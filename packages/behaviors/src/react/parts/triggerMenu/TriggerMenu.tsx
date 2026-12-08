@@ -19,6 +19,7 @@ import {
   type PartsRoot,
   useNearest,
 } from '../../createParts';
+import { useLayerParent } from '../../LayerParentContext';
 import { type ListItemProps, ListItems, type ListParts } from '../../ListItems';
 
 type TriggerMenuSlots = (typeof triggerMenu)['config']['slots'];
@@ -105,7 +106,15 @@ export function createTriggerMenuParts<E extends TriggerMenuElements>(
     return <HintPart key={text ? 'text' : 'children'} {...props} text={text} />;
   }
   Hint.displayName = parts.Hint.displayName;
+  const ContentPart = parts.Content as unknown as Inner;
+  // Nests its layer in the overlay it renders in, like a popover around the field.
+  function Content(props: Record<string, unknown>) {
+    const parentLayer = useLayerParent();
+    return <ContentPart {...props} parentLayer={parentLayer} />;
+  }
+  Content.displayName = parts.Content.displayName;
   return Object.assign({}, parts, {
+    Content,
     Root,
     Group,
     List,

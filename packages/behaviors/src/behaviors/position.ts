@@ -1,6 +1,8 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Places a floating element (the positioner) next to its reference, with the
 // same middleware, options and output as Ark's (Zag's) popper, so DS classes
 // that read `data-side`, `data-placement`, `--transform-origin` or `--available-*` work as is.
+// Only `onAnchorHidden` and its rendered check are UI SDK's (`foundation/platform/position.ts`).
 
 import {
   arrow,
@@ -54,6 +56,21 @@ export interface PositionOptions {
   strategy?: 'absolute' | 'fixed';
   /** Called after each compute with the placement and floating-ui's reference rect (Tour spotlight). */
   onUpdate?: (info: { placement: Placement; reference: ReferenceRect }) => void;
+  /**
+   * Called once each time a reference element still in the page stops rendering, like a trigger a
+   * breakpoint hides (UI SDK's `onAnchorHidden`); overlays close with reason `anchor-hidden`. The
+   * floating element stays where it was meanwhile.
+   */
+  onAnchorHidden?: () => void;
+}
+
+// UI SDK `renderedRect`: whether an element renders a box (a `display: contents` one, its children).
+function renders(el: Element) {
+  if (el.getClientRects().length) return true;
+  if (getComputedStyle(el).display !== 'contents') return false;
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  return range.getClientRects().length > 0;
 }
 
 /**
@@ -121,7 +138,24 @@ export function autoPosition(
   });
 
   let stopped = false;
+  // Whether the reference element was seen rendering, and whether it renders now. Only one seen
+  // rendering counts, since jsdom renders nothing; then a hidden one keeps the floating element
+  // where it was, and `onAnchorHidden` runs once each time it hides, so a canceled close isn't
+  // asked again.
+  let seen = false;
+  let showing = false;
   const update = async () => {
+    // Any realm's element, as one in an iframe; a virtual reference has no node.
+    if ('nodeType' in reference) {
+      const now = renders(reference);
+      if (now) seen = true;
+      const hid = showing && !now;
+      showing = now;
+      if (seen && !now) {
+        if (hid && reference.isConnected) options.onAnchorHidden?.();
+        return;
+      }
+    }
     let rect: ReferenceRect = { x: 0, y: 0, width: 0, height: 0 };
     const result = await computePosition(reference, floating, {
       placement: resolvePlacement(placement, getComputedStyle(floating).direction === 'rtl'),

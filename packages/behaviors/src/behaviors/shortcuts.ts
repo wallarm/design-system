@@ -10,11 +10,11 @@ import { isComposing } from '../kernel/events';
 import type { Store } from '../kernel/types';
 import {
   activeLayers,
+  escapeLayerOf,
   type Layer,
   layerFlags,
   layerOf,
   persistentLayers,
-  topLayer,
 } from './layers';
 import {
   adoptPlatform,
@@ -176,7 +176,7 @@ const inPersistentLayer = (el: Element) => persistentLayers().some(p => p.contai
 // Escape closes the topmost layer first, like an open tooltip, even when the
 // layers started listening after the shortcuts did.
 function escapesLayerAbove(order: number) {
-  const top = topLayer();
+  const top = escapeLayerOf();
   return !!top && layerFlags(top).takesEscape && orderOf(top) > order;
 }
 

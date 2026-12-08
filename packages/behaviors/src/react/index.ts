@@ -19,7 +19,7 @@ export {
 } from './ListItems';
 export { mergeProps, mergeRefs, useMergedRef } from './mergeProps';
 export { OverlayHost, type OverlayHostProps } from './OverlayHost';
-export { Portal, type PortalProps } from './Portal';
+export { Portal, PortalContainerContext, type PortalProps } from './Portal';
 export {
   AccordionContent,
   AccordionHeading,
@@ -336,10 +336,13 @@ export {
   TimelineRoot,
   TimelineTime,
   TimelineTitle,
+  ToastAction,
+  type ToastActionProps,
   ToastClose,
   type ToastCloseProps,
   ToastDescription,
   type ToastPartProps,
+  ToastProgress,
   ToastRegion,
   ToastRoot,
   type ToastRootProps,

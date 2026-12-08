@@ -153,4 +153,47 @@ describe('autoPosition', () => {
       { placement: 'top', reference: { x: 100, y: 100, width: 40, height: 20 } },
     ]);
   });
+
+  // UI SDK `position-anchor-hidden`: a placed popup whose anchor stops rendering asks to close
+  // once, and stays where it was; an anchor never seen rendering (jsdom) asks nothing.
+  it('onAnchorHidden runs once when a rendered reference stops rendering', async () => {
+    let boxes = 1;
+    reference.getClientRects = () =>
+      Object.assign(
+        Array.from({ length: boxes }, () => reference.getBoundingClientRect()),
+        {
+          item: () => null,
+        },
+      ) as unknown as DOMRectList;
+    let hidden = 0;
+    stop = autoPosition(reference, floating, { onAnchorHidden: () => hidden++ });
+    await settle();
+    const placed = xy();
+    boxes = 0;
+    rect(reference, 0, 0, 0, 0);
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    expect(hidden).toBe(1);
+    expect(xy()).toEqual(placed);
+    boxes = 1;
+    rect(reference, 100, 100, 40, 20);
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    boxes = 0;
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    expect(hidden).toBe(2);
+  });
+
+  it('onAnchorHidden never runs for a reference that never rendered, or left the page', async () => {
+    let hidden = 0;
+    stop = autoPosition(reference, floating, { onAnchorHidden: () => hidden++ });
+    await settle();
+    reference.remove();
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    expect(hidden).toBe(0);
+  });
 });

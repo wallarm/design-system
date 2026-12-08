@@ -1,11 +1,13 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // What every overlay primitive shares. Only the focus targets (`InitialFocus`, `FinalFocus`,
 // `focusTarget`), the `method="dialog"` form close and the disabled trigger attributes are UI SDK's
-// (`foundation/popups/popup.ts`, `components/dialog/dialog.ts`); the rest is ours.
+// (`foundation/popups/popup.ts`, `components/dialog/dialog.ts`), and the payload a trigger hands its
+// content (`foundation/popups/popup-payload.ts`); the rest is ours.
 import { popupResult } from '../behaviors/action';
 import { whenExitEnds } from '../behaviors/presence';
+import { changeDetails } from '../kernel/changeDetails';
 import { changeSource } from '../kernel/source';
-import type { ChangeSource, PrimitiveContext, Store } from '../kernel/types';
+import type { ChangeDetails, ChangeSource, PrimitiveContext, Store } from '../kernel/types';
 
 /** The state an overlay primitive shares: whether it is open, and whether its content is in the page. */
 export interface OverlayState {
@@ -296,12 +298,38 @@ export function openResult<R extends string>(
 }
 
 /**
+ * Why an overlay's payload changed (UI SDK `PopupPayloadChangeReason`): a trigger opened it or took
+ * the open one over, or `open({ payload })` did.
+ * @experimental
+ */
+export type PayloadChangeReason =
+  | 'trigger-press'
+  | 'trigger-hover'
+  | 'trigger-focus'
+  | 'imperative';
+
+/**
+ * Hears the payload the content shows change: a trigger opens the overlay with its `payload`, or
+ * takes the open one over (no `onOpenChange` then), or `open({ payload })` replaces it while open.
+ * `details.cancel()` keeps the previous one.
+ * @experimental
+ */
+export type OnPayloadChange = (
+  payload: unknown,
+  details: ChangeDetails<PayloadChangeReason>,
+) => void;
+
+/**
  * An overlay api's `open(options)` and `payload()` on its `setOpen`: `open` stores the payload for
  * this open (put back when the open is refused) and opens with `imperative`; the close clears it.
+ * `take` is a trigger's open or handover (UI SDK `popup-payload.ts`): closed, it writes the
+ * trigger's key and payload, then opens, and puts both back when the open is canceled; open, it
+ * hands the overlay to that trigger with no open change. Every payload change asks
+ * `onPayloadChange` first. Ours: the payload clears on close, so a reopen reports it again.
  * @internal
  */
 export function overlayOpen<R extends string>(
-  ctx: OverlayContext,
+  ctx: OverlayContext & { options(): object },
   setOpen: (open: boolean, reason: 'imperative') => boolean,
 ) {
   const result = openResult<R>(ctx, () => setOpen(false, 'imperative'));
@@ -315,17 +343,137 @@ export function overlayOpen<R extends string>(
       if (!open) payload = undefined;
     });
   });
+  // Asks `onPayloadChange`, then writes it; false when canceled. The same payload is no change.
+  const change = (next: unknown, reason: PayloadChangeReason, event?: Event) => {
+    if (Object.is(next, payload)) return true;
+    const details = changeDetails(reason, event);
+    (ctx.options() as { onPayloadChange?: OnPayloadChange }).onPayloadChange?.(next, details);
+    if (details.canceled) return false;
+    payload = next;
+    return true;
+  };
+  // Before an open: writes the payload, so `onOpenChange` reads it; the returned undo puts it back.
+  const opening = (next: unknown, reason: PayloadChangeReason, event?: Event) => {
+    const before = payload;
+    change(next, reason, event);
+    return () => {
+      if (!change(before, reason, event)) payload = before;
+    };
+  };
+  const store = ctx.store as unknown as Store<{ open: boolean; trigger?: string | null }>;
   return {
     payload: () => payload,
-    open: ({ payload: next, signal }: OpenOptions = {}) =>
+    open: (options: OpenOptions = {}) =>
       result(() => {
-        const before = payload;
-        payload = next;
+        // Open already: a payload it passes replaces the shown one, like a handover.
+        if (store.get().open) {
+          if ('payload' in options) change(options.payload, 'imperative');
+          return setOpen(true, 'imperative');
+        }
+        const undo = opening(options.payload, 'imperative');
         const opened = setOpen(true, 'imperative');
-        if (!opened) payload = before;
+        if (!opened) undo();
         return opened;
-      }, signal),
+      }, options.signal),
+    take(
+      key: string | null,
+      next: unknown,
+      reason: PayloadChangeReason,
+      event: Event | undefined,
+      show: () => boolean,
+    ): boolean {
+      if (store.get().open) {
+        store.set({ trigger: key });
+        change(next, reason, event);
+        return true;
+      }
+      const before = store.get().trigger ?? null;
+      store.set({ trigger: key });
+      const undo = opening(next, reason, event);
+      const opened = show();
+      if (!opened) {
+        store.set({ trigger: before });
+        undo();
+      }
+      return opened;
+    },
   };
+}
+
+/**
+ * The trigger elements of an overlay several triggers share, each with its key (its `value`); the
+ * state's `trigger` names the one that opened it. `active()` is that trigger's element, else the
+ * one bound last, as with a single trigger.
+ * @internal
+ */
+export function overlayTriggers(store: Store<{ trigger: string | null }>) {
+  const all = new Map<HTMLElement, string | null>();
+  let last: HTMLElement | null = null;
+  return {
+    bind(el: HTMLElement, key: string | undefined): () => void {
+      all.set(el, key ?? null);
+      last = el;
+      return () => {
+        all.delete(el);
+        if (last === el) last = [...all.keys()].at(-1) ?? null;
+      };
+    },
+    /** Every trigger: a press on any of them is no outside press. */
+    all: (): HTMLElement[] => [...all.keys()],
+    active(): HTMLElement | null {
+      const { trigger } = store.get();
+      for (const [el, key] of all) if (key === trigger) return el;
+      return last;
+    },
+  };
+}
+
+/**
+ * Whether a trigger part is the one the overlay is open for: its key is the state's `trigger`. A
+ * single keyless trigger always is.
+ * @internal
+ */
+export const isActiveTrigger = (state: { trigger: string | null }, key: string | undefined) =>
+  state.trigger === (key ?? null);
+
+/**
+ * `whileOpen`, started again when another trigger takes the open overlay over, so a positioner
+ * moves to its new anchor.
+ * @internal
+ */
+export function whileOpenFor(
+  store: Store<OverlayState & { trigger: string | null }>,
+  start: () => () => void,
+) {
+  return whileOpen(store, () => {
+    let at = store.get().trigger;
+    let stop = start();
+    const unsubscribe = store.subscribe(() => {
+      if (store.get().trigger === at) return;
+      at = store.get().trigger;
+      stop();
+      stop = start();
+    });
+    return () => {
+      unsubscribe();
+      stop();
+    };
+  });
+}
+
+/**
+ * Closes an open overlay when the window loses focus, like a click into an iframe or a switch to
+ * another window (UI SDK's preset `blur: 'always'`, reason `window-blur`). Returns a cleanup.
+ * @internal
+ */
+export function closeOnWindowBlur(store: Store<OverlayState>, close: (event: Event) => void) {
+  return whileOpen(store, () => {
+    const win = window;
+    // Not capturing: an element's blur doesn't bubble, so only the window's own reaches here.
+    const onBlur = (event: Event) => close(event);
+    win.addEventListener('blur', onBlur);
+    return () => win.removeEventListener('blur', onBlur);
+  });
 }
 
 /**

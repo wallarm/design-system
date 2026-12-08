@@ -23,15 +23,18 @@ afterEach(() => {
 
 const wait = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 // A mouse press off the content's box: jsdom lays everything out at 0,0, which counts as inside.
+// Down and up: a dialog's outside press counts once released (UI SDK `outsidePress: 'click'`).
 const pressOff = async (el: Element) => {
-  el.dispatchEvent(
-    new PointerEvent('pointerdown', {
-      bubbles: true,
-      pointerType: 'mouse',
-      clientX: 300,
-      clientY: 300,
-    }),
-  );
+  for (const type of ['pointerdown', 'pointerup']) {
+    el.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        pointerType: 'mouse',
+        clientX: 300,
+        clientY: 300,
+      }),
+    );
+  }
   await wait();
 };
 const page = () => {

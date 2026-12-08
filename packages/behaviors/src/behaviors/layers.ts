@@ -1,5 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-// Only `bindPersistentLayer`, `persistentLayers` and `keep` are UI SDK's (`platform/layers.ts`);
+// Only `bindPersistentLayer`, `persistentLayers` and `keep` are UI SDK's (`platform/layers.ts`),
+// and from c0159a7b: Escape on a layer's content before its ancestors (`escapeLayer`, f29cbc41),
+// `takesEscape` (139307b4, 26349672), each document listening for its own layers (`listenIn`),
+// targets read through shadow roots (2fe3fbe2) and the window blur (`onBlur`, the `iframe` case);
 // the rest is the kernel's own, after Zag's dismissable layers.
 // Every open overlay is a layer on one stack, shared by every copy of this
 // package on the page. Layers nest through a logical parent, not the DOM, so a
@@ -7,6 +10,7 @@
 // Escape, outside presses and outside focus go to the right layer, the way
 // Ark's (Zag's) dismissable layers send them.
 import { isComposing } from '../kernel/events';
+import { activeElement, composedContains } from './keepFocus';
 
 /** @experimental */
 export type LayerPreset = 'popover' | 'tooltip' | 'dialog';
@@ -33,6 +37,16 @@ export interface LayerOptions {
   inside?: () => readonly Element[];
   /** Default true. A popover that refuses still takes the key, like Ark's `closeOnEscape: false`. */
   dismissOnEscape?: () => boolean;
+  /**
+   * Whether Escape is this layer's right now (UI SDK). When not, the key passes to the layer below,
+   * or stays the page's, like a non-modal dialog without focus. Default true.
+   */
+  takesEscape?: () => boolean;
+  /**
+   * When an outside mouse press dismisses: at `pointerdown` (default, Ark), or at `click`, once it
+   * was also released outside, so a text selection dragged out of a field never does (UI SDK).
+   */
+  outsidePress?: 'pointerdown' | 'click';
   /** Default: false for a tooltip, true otherwise. */
   dismissOnOutsidePress?: () => boolean;
   /** Default: true for a popover and a non-modal dialog, false otherwise. */
@@ -107,6 +121,8 @@ const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1'
   closed?: HTMLElement;
   /** Hear every push and remove. */
   listeners?: Set<() => void>;
+  /** The documents other than the page's (an iframe's) that listen while they hold a layer. */
+  frames?: Map<Document, { layers: number; stop: () => void }>;
 };
 
 const persistent = () => (realm.persistent ??= new Set());
@@ -171,14 +187,14 @@ function controls(root: Element, node: Node, seen: Set<string>): boolean {
 function owns(entry: Entry, node: Node): boolean {
   const { element, inside } = entry.options;
   const roots = [element, ...(inside?.() ?? [])];
-  if (roots.some(el => el.contains(node))) return true;
+  if (roots.some(el => composedContains(el, node))) return true;
   const seen = new Set<string>();
   if (roots.some(el => controls(el, node, seen))) return true;
   return realm.layers.some(other => parentOf(other) === entry && owns(other, node));
 }
 
 const inSet = (set: Set<Element> | undefined, node: Node) => {
-  for (const el of set ?? []) if (el.contains(node)) return true;
+  for (const el of set ?? []) if (composedContains(el, node)) return true;
   return false;
 };
 
@@ -198,9 +214,10 @@ function inRect(entry: Entry, event: MouseEvent) {
 }
 
 // The element whose scrollbar a press landed on, rather than its content.
-function pressedScrollbar(event: MouseEvent): Element | null {
-  const target = event.target;
-  if (!(target instanceof Element)) return null;
+function pressedScrollbar(event: MouseEvent, node: Node): Element | null {
+  // No `instanceof`: an iframe's nodes have their own `Element`.
+  if (node.nodeType !== Node.ELEMENT_NODE) return null;
+  const target = node as Element;
   const root = target.ownerDocument.documentElement;
   if (target === root) {
     const outside = event.clientX >= root.clientWidth || event.clientY >= root.clientHeight;
@@ -208,7 +225,7 @@ function pressedScrollbar(event: MouseEvent): Element | null {
   }
   if (!target.clientWidth && !target.clientHeight) return null;
   const rect = target.getBoundingClientRect();
-  const style = getComputedStyle(target);
+  const style = (target.ownerDocument.defaultView ?? window).getComputedStyle(target);
   const x = event.clientX - rect.left;
   const y = event.clientY - rect.top;
   const inBorders =
@@ -249,30 +266,30 @@ function allows(entry: Entry, reason: LayerDismissReason) {
 // A modal layer is a wall: a press stops after it, and focus-outside never reaches it or below.
 // Only the layers open when the cause happened count, as Ark listens per layer
 // from its mount: the click that opens a layer must not dismiss it.
+// `target` is where it happened, inside shadow roots too; `point` is a press's.
 function dismissOutside(
-  cause: Event,
+  target: Node,
+  point: MouseEvent | null,
   open: readonly Entry[],
   event: Event,
   reason: LayerDismissReason,
 ) {
-  const target = cause.target;
-  if (!(target instanceof Node) || !target.isConnected) return;
+  if (!target.isConnected) return;
   // A persistent layer (a toast region) is inside every layer.
   if (inSet(realm.persistent, target)) return;
   const focus = reason === 'focus-out';
   // Focus landing in a closing dialog is nobody's focus-outside (DS `ignoreProgrammaticFocusOutside`).
   if (focus && inSet(realm.exiting, target)) return;
   // A trap may have pulled focus back since; judge where focus is now, too.
-  const active = focus ? document.activeElement : null;
+  const active = focus ? activeElement(target.ownerDocument ?? document) : null;
   if (active && inSet(realm.persistent, active)) return;
-  const pointer = cause instanceof MouseEvent;
-  const bar = pointer ? pressedScrollbar(cause) : null;
+  const bar = point ? pressedScrollbar(point, target) : null;
   for (const entry of [...open].reverse()) {
     if (focus && entry.options.modal?.()) return;
     const allowed = allows(entry, reason);
     if (!allowed && entry.preset === 'tooltip') continue;
     if (owns(entry, target)) return;
-    if (pointer && (within(entry.options.element, cause) || inRect(entry, cause))) return;
+    if (point && (within(entry.options.element, point) || inRect(entry, point))) return;
     if (active && owns(entry, active)) return;
     if (bar && scrolls(bar, entry)) return;
     if (allowed && realm.layers.includes(entry)) entry.options.onDismiss(reason, event);
@@ -280,48 +297,91 @@ function dismissOutside(
   }
 }
 
-function listen() {
+const docOf = (entry: Entry) => entry.options.element.ownerDocument;
+
+// The top layer of `doc` that takes Escape now (UI SDK `escapeTarget`). A tooltip that refuses
+// the key, or a layer that declines it (`takesEscape`), passes it on; a popover that refuses keeps it.
+function escapeTarget(doc: Document) {
+  for (const entry of stack().reverse()) {
+    if (docOf(entry) !== doc || entry.options.takesEscape?.() === false) continue;
+    if (!(entry.options.dismissOnEscape?.() ?? true) && entry.preset === 'tooltip') continue;
+    return entry;
+  }
+  return undefined;
+}
+
+// UI SDK `escapeTop`: with `from`, only when the key goes to that layer, as its own content hears
+// it before its ancestors; the document hears the rest. The key is marked handled, not stopped.
+function escapeTop(doc: Document, event: KeyboardEvent, from?: Entry) {
+  if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return;
+  const target = escapeTarget(doc);
+  if (!target || (from && target !== from)) return;
+  event.preventDefault();
+  if (target.options.dismissOnEscape?.() ?? true) target.options.onDismiss('escape-key', event);
+}
+
+const targetOf = (event: Event) => (event.composedPath()[0] ?? event.target) as Node;
+
+function listen(doc: Document) {
+  const win = doc.defaultView ?? window;
   let pressing = false;
-  let touch: { event: PointerEvent; open: Entry[] } | null = null;
+  let touch: { event: PointerEvent; target: Node; open: Entry[] } | null = null;
+  // A press outside a layer whose `outsidePress` is `click`, waiting for its release.
+  let held: { event: PointerEvent; target: Node; open: Entry[]; top: Entry } | null = null;
 
   // Like Ark, a mouse press dismisses on the next frame after pointerdown, once
   // it has moved focus. A touch waits for its click, so a scroll never dismisses.
   const onPointerDown = (event: PointerEvent) => {
     pressing = true;
+    held = null;
     const open = stack();
-    touch = event.pointerType === 'touch' ? { event, open } : null;
-    if (!touch) requestAnimationFrame(() => dismissOutside(event, open, event, 'outside-press'));
+    const target = targetOf(event);
+    touch = event.pointerType === 'touch' ? { event, target, open } : null;
+    if (touch) return;
+    // ponytail: only the top layer the press would reach picks the timing (UI SDK's first dismissed).
+    const top = [...open].reverse().find(entry => allows(entry, 'outside-press'));
+    if (top?.options.outsidePress === 'click' && !owns(top, target)) {
+      if (event.button === 0) held = { event, target, open, top };
+      return;
+    }
+    requestAnimationFrame(() => dismissOutside(target, event, open, event, 'outside-press'));
   };
-  const onPointerUp = () => {
+  const onPointerUp = (event: PointerEvent) => {
     pressing = false;
+    const press = held;
+    held = null;
+    if (!press || !realm.layers.includes(press.top) || owns(press.top, targetOf(event))) return;
+    dismissOutside(press.target, press.event, press.open, event, 'outside-press');
   };
   // A touch that turned into a scroll gets no click; a later keyboard click must not pick it up.
   const onPointerCancel = () => {
     pressing = false;
     touch = null;
+    held = null;
   };
   const onClick = (event: MouseEvent) => {
     const press = touch;
     touch = null;
-    if (press) dismissOutside(press.event, press.open, event, 'outside-press');
+    if (press) dismissOutside(press.target, press.event, press.open, event, 'outside-press');
   };
   // Focus that a press moves is the press's to decide.
   const onFocusIn = (event: FocusEvent) => {
     if (pressing) return;
     const open = stack();
-    requestAnimationFrame(() => dismissOutside(event, open, event, 'focus-out'));
+    const target = targetOf(event);
+    requestAnimationFrame(() => dismissOutside(target, null, open, event, 'focus-out'));
   };
-  // The top layer that takes Escape gets it. A tooltip that doesn't passes it on;
-  // a popover that doesn't keeps it. The key is marked handled but not stopped.
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || isComposing(event)) return;
-    for (const entry of stack().reverse()) {
-      const takes = entry.options.dismissOnEscape?.() ?? true;
-      if (!takes && entry.preset === 'tooltip') continue;
-      event.preventDefault();
-      if (takes) entry.options.onDismiss('escape-key', event);
-      return;
-    }
+  // A layer's content hears Escape first (`escapeLayer`); here, what no content took.
+  const onKeyDown = (event: KeyboardEvent) => escapeTop(doc, event);
+  // A press in an iframe never reaches this document: the window blurs, and focus is on the
+  // iframe. It is a press there, as Ark's listeners in same-origin frames take it.
+  // Only this document's layers: one in the frame focus went into judges that press itself.
+  const onBlur = (event: FocusEvent) => {
+    const open = stack().filter(entry => docOf(entry) === doc);
+    setTimeout(() => {
+      const frame = activeElement(doc);
+      if (frame?.tagName === 'IFRAME') dismissOutside(frame, null, open, event, 'outside-press');
+    });
   };
 
   const listeners = [
@@ -330,16 +390,36 @@ function listen() {
     ['pointercancel', onPointerCancel],
     ['click', onClick],
     ['focusin', onFocusIn],
-    ['keydown', onKeyDown],
   ] as const;
-  // The document while capturing, like Ark, so a window listener can still handle a key first.
+  // Presses and focus while capturing, like Ark; Escape while bubbling, after the content and its
+  // children had it.
   for (const [type, listener] of listeners) {
-    document.addEventListener(type, listener as EventListener, true);
+    doc.addEventListener(type, listener as EventListener, true);
   }
+  doc.addEventListener('keydown', onKeyDown);
+  win.addEventListener('blur', onBlur);
   return () => {
     for (const [type, listener] of listeners) {
-      document.removeEventListener(type, listener as EventListener, true);
+      doc.removeEventListener(type, listener as EventListener, true);
     }
+    doc.removeEventListener('keydown', onKeyDown);
+    win.removeEventListener('blur', onBlur);
+  };
+}
+
+// UI SDK `listenIn`: a layer in another document, like an iframe's, has it listen too.
+function listenIn(doc: Document) {
+  if (doc === document) return () => undefined;
+  // In the realm, like UI SDK's `listening`: one copy listens per document, not each.
+  const frames = (realm.frames ??= new Map());
+  let entry = frames.get(doc);
+  if (!entry) frames.set(doc, (entry = { layers: 0, stop: listen(doc) }));
+  const current = entry;
+  current.layers++;
+  return () => {
+    if (--current.layers > 0) return;
+    frames.delete(doc);
+    current.stop();
   };
 }
 
@@ -372,6 +452,7 @@ const depth = (entry: Entry) => {
 /** @stable */
 export function pushLayer(options: LayerOptions): Layer {
   let removing = false;
+  const unlisten = listenIn(options.element.ownerDocument);
   const kept: (() => void)[] = [];
   const keptBy = new Map<Entry, Set<Element>>();
   const entry: Entry = {
@@ -411,6 +492,7 @@ export function pushLayer(options: LayerOptions): Layer {
       for (const other of realm.layers)
         if (parentOf(other) === entry) other.reparented = { to: parent };
       for (const release of kept.splice(0)) release();
+      unlisten();
       sync();
       if (realm.layers.length === 0) {
         realm.stop?.();
@@ -426,7 +508,7 @@ export function pushLayer(options: LayerOptions): Layer {
   };
   realm.layers.push(entry);
   realm.pushed = (realm.pushed ?? 0) + 1;
-  realm.stop ??= listen();
+  realm.stop ??= listen(document);
   sync();
   changed();
   return entry;
@@ -542,6 +624,29 @@ export function layerShared(): Shared {
  * every copy's entry carries. For the shortcut registry.
  */
 export function layerFlags(layer: Layer): { modal: boolean; takesEscape: boolean } {
-  const { modal, dismissOnEscape } = (layer as Entry).options;
-  return { modal: modal?.() ?? false, takesEscape: dismissOnEscape?.() ?? true };
+  const { modal, dismissOnEscape, takesEscape } = (layer as Entry).options;
+  return {
+    modal: modal?.() ?? false,
+    takesEscape: (takesEscape?.() ?? true) && (dismissOnEscape?.() ?? true),
+  };
+}
+
+/**
+ * The layer Escape pressed in `doc` goes to now: the top one that takes it.
+ * @experimental
+ */
+export function escapeLayerOf(doc: Document = document): Layer | undefined {
+  return escapeTarget(doc);
+}
+
+/**
+ * Escape on the content of the layer bound to `element`, called from the content's own `keydown`
+ * (UI SDK `escapeLayer`): the layer takes it before the content's ancestors, in the app and in the
+ * page, hear it, once its children had the chance to take it first by preventing it. A key the
+ * layer doesn't get here reaches the document, which gives it to the top layer.
+ * @experimental
+ */
+export function escapeLayer(element: Element, event: KeyboardEvent): void {
+  const own = realm.layers.find(entry => entry.options.element === element);
+  if (own) escapeTop(element.ownerDocument, event, own);
 }

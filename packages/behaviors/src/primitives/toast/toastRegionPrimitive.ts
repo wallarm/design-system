@@ -3,14 +3,22 @@
 // focus in and out, a hidden page) follow `components/toast/{toast-dom,toast-api}.ts`. The stack
 // geometry, the data attributes, the ghost elements, the Alt+T hotkey, the focus restore and the
 // one-frame mouse ignore are Zag's (the DS oracle), written fresh from its observed behavior.
+// The `action` and `progress` slots follow c0159a7b `toast-parts.ts` (82f88262 for progress):
+// `buttonAttrs`, `holdsProgress` and `placeProgress`. Ours: the pending marks go on the pressed
+// element (two Actions share the slot's attributes, as the dialog's Close parts do), the error goes
+// to `onActionError`, and there is no toaster-level action (the DS `actions` is ReactNode).
+
+import type { ActionDetails } from '../../behaviors/action';
+import { actionErrors, announcePending, runAction } from '../../behaviors/action';
 import { insideActiveTrap } from '../../behaviors/focusTrap';
 import { bindPersistentLayer } from '../../behaviors/layers';
 import { overlays } from '../../behaviors/overlays';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { changeSource } from '../../kernel/source';
 import type { Store } from '../../kernel/types';
 import type { ToastRecord, ToastStore } from './toaster';
 import { REMOVE_DELAY } from './toaster';
-import { createToastTimers, type ToastPauseReason } from './toastTimers';
+import { createToastTimers, type ToastPauseReason, toastPersists } from './toastTimers';
 
 /** @experimental */
 export interface ToastRegionOptions {
@@ -22,6 +30,27 @@ export interface ToastRegionOptions {
   gap?: number;
   /** Toasts shown at once; later ones wait, timers stopped. Default 3. */
   max?: number;
+  /** Runs when a `ToastAction`'s `onAction` throws or its Promise rejects; its toast stays open. */
+  onActionError?: (error: unknown, id: string) => void;
+  /** What a pending `ToastAction` says after a second. Default `'Loading'`. */
+  pendingAnnouncement?: string;
+}
+
+/**
+ * The `action` slot's props: the toast id (`value`, from the enclosing toast in React), what a
+ * press runs, and whether it then dismisses the toast.
+ * @experimental
+ */
+export interface ToastActionProps {
+  value?: string;
+  /**
+   * Runs on a press. A returned Promise makes the part pending (`data-pending`, `aria-busy`,
+   * `aria-disabled`) and holds its toast's timer until it settles. Throws and rejections keep the
+   * toast open and go to `onActionError`.
+   */
+  onAction?: (event: Event | undefined, details: ActionDetails) => unknown;
+  /** Dismiss the toast once the action succeeds. Default true. */
+  dismiss?: boolean;
 }
 
 /** @experimental */
@@ -30,6 +59,8 @@ export type ToastRegionState = {
   paused: boolean;
   /** The store's toasts, newest first: render one `toast` part per entry (past `max` renders nothing). */
   toasts: readonly ToastRecord[];
+  /** Toast ids whose timer a pending `ToastAction` holds. */
+  held: readonly string[];
   /** Toast ids whose title / description part is bound (O1: no dangling references). */
   titled: readonly string[];
   described: readonly string[];
@@ -48,6 +79,10 @@ export interface ToastRegionApi {
   remaining(id: string): number;
   bindRegion(el: HTMLElement): () => void;
   bindToast(el: HTMLElement, id: string): () => void;
+  /** Runs a `ToastAction` press on `el` for toast `id`. */
+  pressAction(el: HTMLElement, id: string, props: ToastActionProps, event?: Event): void;
+  /** Puts a progress bar where its toast's timer is, and again on each timer restart. */
+  bindProgress(el: HTMLElement, id: string): () => void;
 }
 
 const MAX_Z_INDEX = '2147483647';
@@ -204,6 +239,19 @@ function paintGhosts(el: HTMLElement, frontmost: boolean, visible: boolean) {
   }
 }
 
+/** UI SDK `holdsProgress`: a closing toast's bar stops where it is, as does a paused one's. */
+const holdsProgress = (state: ToastRegionState, toast: ToastRecord | undefined) =>
+  !!toast && (toast.state !== 'open' || state.paused || state.held.includes(toast.id));
+
+/** UI SDK `buttonAttrs`, written on the pressed element. */
+function markPending(el: HTMLElement, pending: boolean) {
+  for (const name of ['aria-busy', 'aria-disabled']) {
+    if (pending) el.setAttribute(name, 'true');
+    else el.removeAttribute(name);
+  }
+  el.toggleAttribute('data-pending', pending);
+}
+
 const timed = (toast: ToastRecord) =>
   // A closing toast keeps its place in the line but never expires again.
   toast.state === 'open' ? toast : { id: toast.id, duration: Infinity, timerKey: 'closed' };
@@ -219,6 +267,10 @@ function createRegion(
   const toastEls = new Map<string, HTMLElement>();
   const heights = new Map<string, number>();
   const mounted = new Set<string>();
+  // Bound progress bars, with the countdown start they were placed for.
+  const bars = new Map<string, { el: HTMLElement; began: number }>();
+  const pending = new Map<string, number>();
+  const running = new WeakSet<HTMLElement>();
   const reasons = new Set<ToastPauseReason>();
   let region: HTMLElement | undefined;
   let timers: ReturnType<typeof createToastTimers> | undefined;
@@ -258,6 +310,12 @@ function createRegion(
           }),
           TOAST_KEYS,
         );
+        // UI SDK: on the toast too, for a bar that reads it there.
+        write(
+          el,
+          { '--toast-duration': toastPersists(toast) ? undefined : `${toast.duration}ms` },
+          ['--toast-duration'],
+        );
         el.toggleAttribute('data-mounted', mounted.has(toast.id));
         paintGhosts(el, index === 0, visible);
       }
@@ -287,6 +345,31 @@ function createRegion(
     });
   }
 
+  /**
+   * UI SDK `placeProgress`: the bar's CSS animation runs the whole duration from the time already
+   * gone, so a timer that starts over takes it back and a bar that mounts late picks up midway.
+   */
+  function placeProgress(id: string) {
+    const bar = bars.get(id);
+    const toast = store.get().toasts.find(item => item.id === id);
+    if (!bar || !toast || toast.state !== 'open' || toastPersists(toast)) return;
+    bar.began = timers?.startedAt(id) ?? Number.NaN;
+    const gone = timers ? toast.duration - timers.remaining(id) : 0;
+    bar.el.style.setProperty('--toast-duration', `${toast.duration}ms`);
+    for (const animation of bar.el.getAnimations?.({ subtree: true }) ?? []) {
+      if ('animationName' in animation) animation.currentTime = gone;
+    }
+  }
+
+  function hold(id: string, on: boolean) {
+    const count = (pending.get(id) ?? 0) + (on ? 1 : -1);
+    if (count > 0) pending.set(id, count);
+    else pending.delete(id);
+    timers?.hold(id, count > 0);
+    const held = [...pending.keys()];
+    if (held.join() !== store.get().held.join()) store.set({ held });
+  }
+
   function sync() {
     const toasts = toastStore().toasts() as readonly ToastRecord[];
     const previous = store.get().toasts;
@@ -294,6 +377,10 @@ function createRegion(
     timers?.show(toasts.map(timed));
     // Zag `collapsedIfEmpty`: one toast or none never stays expanded.
     store.set(toasts.length <= 1 ? { toasts, expanded: false } : { toasts });
+    // A restarted countdown (an update's new type or duration) takes its bar back.
+    for (const [id, bar] of bars) {
+      if (!Object.is(timers?.startedAt(id), bar.began)) placeProgress(id);
+    }
   }
 
   return {
@@ -303,6 +390,7 @@ function createRegion(
     connect() {
       timers = createToastTimers(id => toastStore().dismiss(id), undefined, options().max ?? 3);
       for (const reason of reasons) timers.pause(reason);
+      for (const id of pending.keys()) timers.hold(id, true);
       const offStore = toastStore().subscribe(sync);
       const offState = store.subscribe(paint);
       // A connected region is the overlay host the shared toaster's entries need (R274).
@@ -412,6 +500,35 @@ function createRegion(
         }
       };
     },
+    pressAction(el, id, { onAction, dismiss = true }, event) {
+      if (running.has(el)) return;
+      actionErrors.delete(el);
+      let silence: (() => void) | undefined;
+      runAction(details => onAction?.(event, details), changeSource('action', event), {
+        pending(on) {
+          if (on) running.add(el);
+          else running.delete(el);
+          markPending(el, on);
+          silence?.();
+          silence = on ? announcePending(options().pendingAnnouncement) : undefined;
+          hold(id, on);
+        },
+        done() {
+          if (dismiss) toastStore().dismiss(id);
+        },
+        failed(error) {
+          actionErrors.set(el, error);
+          options().onActionError?.(error, id);
+        },
+      });
+    },
+    bindProgress(el, id) {
+      bars.set(id, { el, began: Number.NaN });
+      placeProgress(id);
+      return () => {
+        if (bars.get(id)?.el === el) bars.delete(id);
+      };
+    },
     bindToast(el, id) {
       toastEls.set(id, el);
       let bound = true;
@@ -486,11 +603,19 @@ export const toastRegion = definePrimitive({
     expanded: false,
     paused: false,
     toasts: options.store.toasts() as readonly ToastRecord[],
+    held: [],
     titled: [],
     described: [],
   }),
   controlled: [],
-  options: { store: 'value', label: 'string', gap: 'number', max: 'number' },
+  options: {
+    store: 'value',
+    label: 'string',
+    gap: 'number',
+    max: 'number',
+    onActionError: 'callback',
+    pendingAnnouncement: 'string',
+  },
   api: (ctx): ToastRegionApi => {
     const region = createRegion(ctx.store, ctx.options);
     ctx.onConnect(region.connect);
@@ -550,7 +675,10 @@ export const toastRegion = definePrimitive({
           'data-type': toast?.type,
           'data-first': index === 0 ? '' : undefined,
           'data-stack': state.expanded ? '' : undefined,
-          'data-paused': state.paused || (toast && persistsAttr(toast)) ? '' : undefined,
+          'data-paused':
+            state.paused || (toast && (persistsAttr(toast) || state.held.includes(toast.id)))
+              ? ''
+              : undefined,
         };
       },
       on: {
@@ -572,6 +700,34 @@ export const toastRegion = definePrimitive({
       props: keyProps,
       attrs: (_state, { id, key }) => ({ id: id('description', key) }),
       bind: (_el, { store, key }) => keyed(store, 'described', key),
+    },
+    // UI SDK's Action: a press runs `onAction`, then dismisses the toast (`dismiss`, default true).
+    action: {
+      props: slotProps<ToastActionProps>({ value: true, onAction: 'action', dismiss: 'boolean' }),
+      typeOnButtonHost: true,
+      attrs: () => ({ type: 'button' }),
+      press: (ctx, event) => {
+        if (ctx.key) ctx.api.pressAction(ctx.el, ctx.key, ctx.props, event);
+      },
+    },
+    // UI SDK's Progress: only for a toast that runs out; run it with a CSS animation over
+    // `--toast-duration`, paused on `[data-paused]`.
+    progress: {
+      props: keyProps,
+      present: (state, { key }) => {
+        const toast = state.toasts.find(item => item.id === key);
+        return !!toast && !toastPersists(toast);
+      },
+      attrs: (state, { key }) => ({
+        'aria-hidden': 'true',
+        'data-paused': holdsProgress(
+          state,
+          state.toasts.find(item => item.id === key),
+        )
+          ? ''
+          : undefined,
+      }),
+      bind: (el, { api, key }) => api.bindProgress(el, key ?? ''),
     },
     close: {
       props: keyProps,

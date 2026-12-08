@@ -417,10 +417,13 @@ export {
   Title as TimelineTitle,
 } from './parts/timeline/Timeline';
 export {
+  ToastAction,
+  type ToastActionProps,
   ToastClose,
   type ToastCloseProps,
   ToastDescription,
   type ToastPartProps,
+  ToastProgress,
   ToastRegion,
   ToastRoot,
   type ToastRootProps,

@@ -107,6 +107,8 @@ describe.each(layers)('%s dismissible', (_, create) => {
     return el;
   };
   const frames = () => new Promise(resolve => setTimeout(resolve, 50));
+  // A non-modal dialog takes Escape only while focus is inside it (UI SDK 139307b4).
+  const focusIn = () => view.part('content')?.querySelector('button')?.focus();
 
   it('false keeps it open on Escape and an outside press, and reports each try', async () => {
     const attempts: DismissAttemptDetails[] = [];
@@ -116,6 +118,7 @@ describe.each(layers)('%s dismissible', (_, create) => {
       onDismissAttempt: details => attempts.push(details),
       onOpenChange: (_open, { reason }) => changes.push(reason),
     });
+    focusIn();
     await view.keys('Escape');
     await view.click(outside());
     await frames();
@@ -132,6 +135,7 @@ describe.each(layers)('%s dismissible', (_, create) => {
 
   it('left out, dismissals close it as before', async () => {
     view = create({});
+    focusIn();
     await view.keys('Escape');
     expect(view.state.open).toBe(false);
   });
@@ -156,6 +160,7 @@ describe.each(layers)('%s dismissible', (_, create) => {
     const attempt = rs.fn();
     view = create({ dismissible: false, closeOnEscape: false, onDismissAttempt: attempt });
     const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    focusIn();
     view.part('content')?.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(view.state.open).toBe(true);

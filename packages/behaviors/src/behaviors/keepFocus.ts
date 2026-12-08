@@ -16,7 +16,8 @@ function composedClosest(node: Element, selector: string) {
   return null;
 }
 
-function composedContains(parent: Node, node: Node) {
+/** Whether `parent` holds `node`, across the shadow roots between them. */
+export function composedContains(parent: Node, node: Node) {
   for (let current: Node | null = node; current; ) {
     if (parent.contains(current)) return true;
     const root = current.getRootNode();
@@ -25,7 +26,8 @@ function composedContains(parent: Node, node: Node) {
   return false;
 }
 
-function activeElement(doc: Document) {
+/** The focused element of `doc`, inside shadow roots too. */
+export function activeElement(doc: Document) {
   let active = doc.activeElement;
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
   return active;

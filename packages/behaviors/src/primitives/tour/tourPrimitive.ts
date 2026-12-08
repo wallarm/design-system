@@ -1,6 +1,6 @@
 import { DEV } from '#dev';
 import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
-import { type Layer, pushLayer } from '../../behaviors/layers';
+import { escapeLayer, type Layer, pushLayer } from '../../behaviors/layers';
 import {
   autoPosition,
   type Placement,
@@ -825,13 +825,15 @@ export const tour = definePrimitive({
       on: {
         keydown: (event, ctx) => {
           const { keyboardNavigation } = ctx.store.get();
-          if (!keyboardNavigation) return;
+          if (!keyboardNavigation) return escapeLayer(ctx.el, event);
           const rtl = getComputedStyle(ctx.el).direction === 'rtl';
           const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
           const back = rtl ? 'ArrowRight' : 'ArrowLeft';
           if (event.key === forward && ctx.api.hasNext()) ctx.api.next('list-navigation', event);
           if (event.key === back && ctx.api.hasPrevious())
             ctx.api.previous('list-navigation', event);
+          // Escape closes it before its ancestors hear the key (UI SDK f29cbc41).
+          escapeLayer(ctx.el, event);
         },
       },
       bind: (el, ctx) => ctx.api.bindContent(el),

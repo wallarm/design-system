@@ -590,8 +590,8 @@ describe('menu primitive', () => {
     expect(menu()).not.toBe(null);
   });
 
-  it('Tab is trapped (measured): the menu stays open and focus stays on the content', async () => {
-    render(<Fixture />);
+  it("tab='trap' (Ark's, measured): the menu stays open and focus stays on the content", async () => {
+    render(<Fixture tab='trap' />);
     await openByKey();
     await keys(document, ['Tab']);
     expect(menu()).not.toBe(null);
@@ -600,9 +600,10 @@ describe('menu primitive', () => {
     expect(document.activeElement).toBe(menu());
   });
 
-  it('Tab moves between tabbables in the content, prevented at the edges (measured)', async () => {
+  it("tab='trap': Tab moves between tabbables in the content, prevented at the edges (measured)", async () => {
     render(
       <Fixture
+        tab='trap'
         body={
           <>
             <input aria-label='One' />
@@ -1773,6 +1774,8 @@ describe('MenuReason', () => {
       | 'trigger-hover'
       | 'submenu-switch'
       | 'parent-close'
+      | 'window-blur'
+      | 'anchor-hidden'
       | 'imperative'
     > = true;
     expect(exact).toBe(true);

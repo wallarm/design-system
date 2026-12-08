@@ -7,6 +7,7 @@ import {
   autocomplete,
 } from '../../../primitives/autocomplete/autocompletePrimitive';
 import { createParts, type PartSpec, type Parts, type PartsRoot } from '../../createParts';
+import { useLayerParent } from '../../LayerParentContext';
 
 type AutocompleteSlots = (typeof autocomplete)['config']['slots'];
 
@@ -68,7 +69,14 @@ export function createAutocompleteParts<E extends AutocompleteElements>(
     );
   }
   ItemText.displayName = parts.ItemText.displayName;
-  return Object.assign({}, parts, { Group, ItemText }) as unknown as AutocompleteParts<E>;
+  const ContentPart = parts.Content as unknown as Inner;
+  // Nests its layer in the overlay it renders in, like a popover around the field.
+  function Content(props: Record<string, unknown>) {
+    const parentLayer = useLayerParent();
+    return <ContentPart {...props} parentLayer={parentLayer} />;
+  }
+  Content.displayName = parts.Content.displayName;
+  return Object.assign({}, parts, { Group, ItemText, Content }) as unknown as AutocompleteParts<E>;
 }
 
 const parts = createAutocompleteParts({

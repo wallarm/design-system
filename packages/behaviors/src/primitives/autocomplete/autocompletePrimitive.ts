@@ -15,7 +15,15 @@
 
 import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
 import { afterReset, watchFieldsets } from '../../behaviors/form';
-import { type LayerDismissReason, pushLayer } from '../../behaviors/layers';
+import {
+  escapeLayer,
+  type Layer,
+  type LayerDismissReason,
+  pushLayer,
+} from '../../behaviors/layers';
+
+type ContentProps = { parentLayer?: () => Layer | null };
+
 import { autoPosition } from '../../behaviors/position';
 import {
   type AutocompleteCoreState,
@@ -754,7 +762,7 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
           if (list === el) list = null;
         };
       },
-      bindContent(el: HTMLElement) {
+      bindContent(el: HTMLElement, parent: () => Layer | null = () => null) {
         presence.see(el);
         content = el;
         const untouch = bindTouchPress(el, touchPress);
@@ -767,6 +775,8 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
             preset: 'popover',
             owner: 'autocomplete',
             element: el,
+            // The overlay it renders in, like a popover around the field (`useLayerParent`).
+            parent,
             inside: () => [...controls.values()].flatMap(set => [...set]),
             onDismiss: (reason: LayerDismissReason, event?: Event) => {
               if (reason === 'escape-key') {
@@ -929,6 +939,12 @@ export const autocomplete = definePrimitive({
       }),
       on: {
         ...field.on,
+        keydown: (event, ctx) => {
+          field.on.keydown(event, ctx);
+          // Escape closes the list before the field's ancestors hear the key (UI SDK f29cbc41).
+          const list = ctx.api.internal.contentElement();
+          if (list) escapeLayer(list, event);
+        },
         focusin: (event, { api, store }) => {
           if (api.internal.options().openOnFocus && !store.get().open) {
             api.internal.show(event, 'trigger-focus');
@@ -1022,9 +1038,13 @@ export const autocomplete = definePrimitive({
       on: {
         pointerdown: keepFocus,
         mousedown: keepFocus,
-        keydown: (event, { api }) => api.internal.onListKeyDown(event),
+        keydown: (event, { api, el }) => {
+          api.internal.onListKeyDown(event);
+          escapeLayer(el, event as KeyboardEvent);
+        },
       },
-      bind: (el, { api }) => api.internal.bindContent(el),
+      props: slotProps<ContentProps>({ parentLayer: true }),
+      bind: (el, ctx) => ctx.api.internal.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
       update: contentUpdate,
     },
     list: {

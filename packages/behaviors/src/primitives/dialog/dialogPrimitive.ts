@@ -7,7 +7,9 @@ import {
 } from '../../behaviors/action';
 import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
 import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
+import { activeElement } from '../../behaviors/keepFocus';
 import {
+  escapeLayer,
   holdExiting,
   insideExiting,
   type Layer,
@@ -78,6 +80,17 @@ export interface DialogOptions extends DismissOptions {
   closeOnEscape?: boolean;
   /** Default true; never for an `alertdialog`. Also gates the non-modal focus-outside close. */
   closeOnOutsidePress?: boolean;
+  /**
+   * When an outside mouse press closes it: `'click'` (default, UI SDK), once it was released outside
+   * too, so a text selection dragged out of a field never does; `'pointerdown'` as Ark does.
+   */
+  outsidePress?: 'pointerdown' | 'click';
+  /**
+   * A non-modal dialog takes Escape only while focus is inside it (UI SDK), so the page keeps the
+   * key otherwise. `true` takes it whatever has focus while it is the top layer, as Ark does. A
+   * modal one always takes it. Default false.
+   */
+  escapeWithFocusOutside?: boolean;
   /**
    * Default 'dialog'. An `'alertdialog'` is always modal, an outside press never closes it, and its
    * `'auto'` focus is an `[autofocus]` element, else its first Close part, the least destructive.
@@ -289,6 +302,8 @@ export const dialog = definePrimitive({
     onOpenChangeComplete: 'callback',
     closeOnEscape: 'boolean',
     closeOnOutsidePress: 'boolean',
+    outsidePress: 'string',
+    escapeWithFocusOutside: 'boolean',
     dismissible: 'boolean',
     onDismissAttempt: 'callback',
     initialFocus: 'value',
@@ -459,6 +474,12 @@ export const dialog = definePrimitive({
         modal: () => modalOf(ctx.options()) === true,
         styleTargets: () => [backdrop, positioner],
         dismissOnEscape: () => ctx.options().closeOnEscape ?? true,
+        // UI SDK 139307b4: a non-modal one closes on Escape only while focus is inside it.
+        takesEscape: () =>
+          modalOf(ctx.options()) !== false ||
+          !!ctx.options().escapeWithFocusOutside ||
+          own.contains(activeElement(doc)),
+        outsidePress: ctx.options().outsidePress ?? 'click',
         dismissOnOutsidePress: () => outsidePress(),
         dismissOnFocusOutside: () => outsidePress(),
         keep,
@@ -700,6 +721,8 @@ export const dialog = definePrimitive({
         'data-state': state(s.open),
         style: s.modal === true ? undefined : { pointerEvents: 'auto' },
       }),
+      // Escape closes it before its ancestors hear the key (UI SDK f29cbc41).
+      on: { keydown: (event, ctx) => escapeLayer(ctx.el, event) },
       bind: (el, ctx) => {
         // After UI SDK cfd026e5: its fields would submit the form around it.
         if (DEV && el.parentElement?.closest('form'))
