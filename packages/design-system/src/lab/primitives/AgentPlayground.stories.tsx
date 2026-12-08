@@ -15,8 +15,16 @@ import {
   TriggerMenuRoot,
 } from '@wallarm-org/behaviors/react';
 import { Button } from '../../components/Button';
-import { VStack } from '../../components/Stack';
-import { cn, inputRecipe, menuPanelClasses } from '../../recipes';
+import {
+  cn,
+  codeBlockRecipe,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+  separatorRecipe,
+  textareaHeightRecipe,
+  textareaPaddingRecipe,
+} from '../../recipes';
 import { Checkbox, CheckboxIndicator, CheckboxLabel } from '../Checkbox';
 import {
   Dialog,
@@ -43,15 +51,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../Tabs';
 const meta = {
   title: 'Behaviors/Primitives/Agent playground',
   component: Checkbox,
-  parameters: {
-    layout: 'padded',
-    docs: {
-      description: {
-        component:
-          'The agent bridge (`@wallarm-org/behaviors/agent`) over the lab twins. **Snapshot** lists what an agent sees, **Act** runs the JSON steps through each component’s api with the source `agent`, and **Undo** reverts only the agent’s changes (`history.undoSource("agent")`). Typing `/` in **Chat** lists `agentCommands`: each component’s actions, filtered without asking `allow`; choosing one runs it through `act`. DS Ark components are invisible to the agent until the swap.',
-      },
-    },
-  },
+  parameters: { layout: 'padded' },
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
@@ -69,12 +69,32 @@ const roles = createListCollection({
 
 const show = (value: unknown) => JSON.stringify(value, null, 2);
 
-const chatClass = cn(inputRecipe({ error: false }), 'block h-auto w-full max-w-600 px-12 py-8');
+const textareaClass = cn(
+  inputRecipe({ error: false }),
+  textareaPaddingRecipe({ size: 'default' }),
+  textareaHeightRecipe({ size: 'default' }),
+  'block h-auto w-full',
+);
+const chatClass = cn(textareaClass, 'leading-24');
+const stepsClass = cn(textareaClass, 'h-96 font-mono text-xs');
 const commandsClass = cn(menuPanelClasses, 'w-320 max-h-240');
-// The list renders the commands itself, so they're styled from the list (the TriggerMenu story's way).
-const commandListClass =
-  '[&_[role=option]]:flex [&_[role=option]]:items-center [&_[role=option]]:text-sm [&_[role=option]]:text-text-primary [&_[role=option]]:cursor-pointer [&_[role=option]]:rounded-6 [&_[role=option]]:px-8 [&_[role=option]]:py-6 [&_[role=option][data-highlighted]]:bg-states-primary-hover [&_[hidden]]:hidden';
+// The list renders the commands itself and hides those that don't match with `hidden`,
+// which `flex` would override.
+const commandClass = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
+const commandProps = () => ({ className: commandClass });
+const outputClass = cn(
+  codeBlockRecipe({ size: 'sm' }),
+  'block max-h-320 overflow-auto whitespace-pre p-12 empty:hidden',
+);
+const sectionClass = 'flex w-full max-w-600 flex-col items-start gap-24';
+const headingClass = 'text-xs font-medium uppercase text-text-secondary';
+const separatorClass = separatorRecipe({ orientation: 'horizontal' });
 
+/**
+ * Press Act: Accept the terms gets checked and Volume moves to 40, and the output shows each step.
+ * Press Undo to put back only what the agent changed. Type /sel in the chat box, choose
+ * Role — setValue, then Analyst: the Select shows Analyst. Snapshot lists what the agent sees.
+ */
 export const Playground: StoryFn<typeof meta> = () => {
   // Created before the twins render, so the agent hears them as they are made.
   const [agent] = useState(() => createAgent());
@@ -108,12 +128,13 @@ export const Playground: StoryFn<typeof meta> = () => {
     }
   };
   const handleUndo = async () => {
-    const failed = await history.undoSource('agent');
+    const failed = await history.undoSource('agent', { by: 'person' });
     setOutput(show({ undone: true, failed }));
   };
 
   return (
-    <VStack gap={24} align='start'>
+    <div data-testid='agent-playground' className={sectionClass}>
+      <p className={headingClass}>The page</p>
       <Checkbox data-testid='terms'>
         <CheckboxIndicator />
         <CheckboxLabel>Accept the terms</CheckboxLabel>
@@ -166,7 +187,8 @@ export const Playground: StoryFn<typeof meta> = () => {
           <DialogBody>Nothing else here.</DialogBody>
         </DialogContent>
       </Dialog>
-
+      <div className={separatorClass} />
+      <p className={headingClass}>The agent</p>
       <TriggerMenuRoot data-testid='agent-chat' triggers={commandTriggers} onSelect={handleCommand}>
         <TriggerMenuInput
           aria-label='Chat'
@@ -177,13 +199,13 @@ export const Playground: StoryFn<typeof meta> = () => {
           <TriggerMenuEmpty className='text-text-secondary not-empty:px-8 not-empty:py-6'>
             No commands
           </TriggerMenuEmpty>
-          <TriggerMenuList className={commandListClass} />
+          <TriggerMenuList itemProps={commandProps} />
         </TriggerMenuContent>
       </TriggerMenuRoot>
       <textarea
         data-testid='agent-steps'
         aria-label='Agent steps'
-        className='h-96 w-full max-w-600 rounded-8 border border-border-primary p-8 font-mono text-xs'
+        className={stepsClass}
         value={steps}
         onChange={handleStepsChange}
       />
@@ -203,9 +225,9 @@ export const Playground: StoryFn<typeof meta> = () => {
           Undo
         </Button>
       </div>
-      <pre data-testid='agent-output' className='w-full max-w-600 overflow-auto text-xs'>
+      <pre data-testid='agent-output' className={cn(outputClass, 'w-full')}>
         {output}
       </pre>
-    </VStack>
+    </div>
   );
 };

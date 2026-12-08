@@ -116,7 +116,7 @@ The parts render no styles. Put the DS recipes on them:
 - `buttonBaseRecipe({ size, … })` with `buttonRecipe({ variant: 'ghost', color: 'neutral' })` on the steps, as the DS uses its ghost Button. Set `hasNonTextEnd: true` on Next when it ends with an arrow icon, and `iconOnly: true` on an icon-only step.
 - `separatorRecipe({ orientation: 'vertical' })` between a page size control and the pages.
 
-A step at its end stays focusable, so it has no `disabled`: dim it with `aria-disabled:` classes. Pages and the ellipsis have no recipe yet. The stories copy the DS Pagination's own class strings: a 32px (or 24px small) square with `rounded-8`, a hover state, a focus ring, and `data-[current]:bg-states-primary-active` on the current page. The ellipsis is a square of the same size in `text-text-secondary` at half opacity.
+A step at its end stays focusable, so it has no `disabled`: dim it with `aria-disabled:` classes. Pages are `paginationItemRecipe({ size })`, a 32px (or 24px `small`) square with a hover state and a focus ring. It marks the page by `data-selected` and dims by `disabled`, so add `data-[current]:bg-states-primary-active` and the `aria-disabled:` classes. The ellipsis is `paginationEllipsisRecipe({ size })`.
 
 The current `PaginationLink` has `aria-current="page"` and `data-current`. A step at its end, and every page and step of a disabled root, has `aria-disabled="true"` and `data-disabled`. The [Parts](#pagination-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
 

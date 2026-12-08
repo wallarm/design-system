@@ -1,0 +1,170 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as ImageCropperStories from './ImageCropper.stories';
+
+<Meta of={ImageCropperStories} />
+
+# ImageCropper
+
+Choose part of an image by moving and zooming it under a fixed frame.
+
+Use ImageCropper for an avatar or a cover picture, where the result has a known shape. The image pans and zooms; the frame stays put. `onCropChange` reports the crop in the image's own pixels, and `cropImage` cuts it out in the browser. The parts bring the gestures, keys and ARIA; you bring the look.
+
+<Example of={ImageCropperStories.Basic} />
+
+## Import
+
+```ts
+import {
+  ImageCropperFrame,
+  ImageCropperGrid,
+  ImageCropperImage,
+  ImageCropperRoot,
+  ImageCropperSelection,
+  ImageCropperViewport,
+} from '@wallarm-org/behaviors/react';
+import { cropImage } from '@wallarm-org/behaviors';
+import { cn } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+ImageCropperRoot
+└── ImageCropperFrame
+    └── ImageCropperViewport
+        ├── ImageCropperImage
+        └── ImageCropperSelection
+            └── ImageCropperGrid (optional)
+```
+
+`ImageCropperFrame` is the visible window. Give it a width; its height follows `aspectRatio`. `ImageCropperViewport` is the image at the size that covers the frame, so center it in the frame. Put one `ImageCropperImage` with a `src` and one `ImageCropperSelection` inside the viewport. The parts name themselves, so the cropper needs no label of yours.
+
+## Usage
+
+```tsx
+import { useState } from 'react';
+import type { ImageCrop } from '@wallarm-org/behaviors';
+import {
+  ImageCropperFrame,
+  ImageCropperImage,
+  ImageCropperRoot,
+  ImageCropperSelection,
+  ImageCropperViewport,
+} from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
+
+const frame = 'relative w-280 overflow-hidden rounded-12 bg-bg-surface-2';
+const viewport =
+  'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-grab data-panning:cursor-grabbing';
+const image = 'block size-full select-none data-[state=loading]:invisible data-[state=error]:invisible';
+const selection = cn(focusRingClasses, 'focus-visible:ring-inset');
+
+export const AvatarCropper = ({ src }: { src: string }) => {
+  const [crop, setCrop] = useState<ImageCrop | null>(null);
+  const handleCropChange = (next: ImageCrop | null) => setCrop(next);
+  return (
+    <ImageCropperRoot data-testid='avatar-cropper' onCropChange={handleCropChange}>
+      <ImageCropperFrame className={frame}>
+        <ImageCropperViewport className={viewport}>
+          <ImageCropperImage src={src} alt='' className={image} />
+          <ImageCropperSelection className={selection} />
+        </ImageCropperViewport>
+      </ImageCropperFrame>
+    </ImageCropperRoot>
+  );
+};
+```
+
+`data-testid` on the root cascades to the parts: `avatar-cropper--frame`, `avatar-cropper--viewport`, `avatar-cropper--image`, `avatar-cropper--selection`.
+
+## Styling
+
+The parts write the inline styles the cropper needs to work: the frame's `aspect-ratio`, the viewport's size, `overflow` and `touch-action`, the image's `transform`, and the selection's position and size. Everything else is yours. There is no ImageCropper recipe, so the stories use the DS ImageCropper's own token classes:
+
+- `ImageCropperFrame`: `relative overflow-hidden rounded-12 bg-bg-surface-2` and a width. The rounding is only visual: the crop stays a rectangle.
+- `ImageCropperViewport`: absolute and centered with `-translate-*-1/2`, with `cursor-grab` and `data-panning:cursor-grabbing`.
+- `ImageCropperImage`: `block size-full`. Hide it while `data-state` is `loading` or `error`.
+- `ImageCropperSelection`: `focusRingClasses` plus `focus-visible:ring-inset`. The frame clips an outer ring.
+- `ImageCropperGrid`: an empty `div`. Draw the thirds as four children with `border-border-primary/60`, as the Basic story does.
+
+The root writes `data-state` (`loading`, `loaded` or `error`) and `data-panning` while a drag runs. The [Parts](#imagecropper-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createParts(imageCropper, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { imageCropper } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: AvatarEditor,
+  Frame: AvatarFrame,
+  Viewport: AvatarViewport,
+  Image: AvatarImage,
+  Selection: AvatarHandle,
+} = createParts(imageCropper, {
+  root: 'div',
+  frame: 'div',
+  viewport: 'div',
+  image: 'img',
+  selection: { as: 'div', slot: 'avatar-handle' },
+  grid: 'div',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `avatar-handle`. Each part keeps the gestures, keys and ARIA of its slot. The `Root` you get this way suits an uncontrolled zoom. For a controlled `zoom`, keep `ImageCropperRoot`: it makes each zoom request settle at the next commit.
+
+## Aspect ratio
+
+Set `aspectRatio` to the frame's width divided by its height. The default is `1`. At zoom 1, the first crop is the largest one at that ratio, centered. A new ratio re-centers the crop at the same zoom.
+
+<Example of={ImageCropperStories.AspectRatio} />
+
+## Controlled
+
+Pass `zoom` and `onZoomChange(zoom, details)` to own the zoom, for example to share it with a slider. `onZoomChange` runs before the change. If you don't store the new value, or you call `details.cancel()`, the zoom stays. A new `zoom` from outside, like the slider's, zooms about the crop's center. `minZoom` (default `1`) and `maxZoom` (default `5`) clamp every zoom. `minZoom` below 1, or above `maxZoom`, throws a `RangeError`.
+
+<Example of={ImageCropperStories.Controlled} />
+
+Without `zoom`, set `defaultZoom` to start zoomed in. A new image `src` resets the zoom to `defaultZoom`.
+
+## Save the crop
+
+`onCropChange(crop, details)` reports every move, with a reason like `drag` or `wheel`. It reports `null` when a new `src` starts loading and when the image fails. Pass the crop to `cropImage(source, crop, { width, height })`. It resolves to a PNG `Blob` at that exact size, or `null` when it fails. Without `width` and `height`, the size is the crop's, rounded. Set `type` to `image/jpeg` or `image/webp` for another format. The source is a URL, a `Blob` or a loaded `<img>`. An image from another origin needs CORS headers on its server, or `cropImage` resolves to `null`; a `Blob` needs none. To reset, remount the root with a new `key`.
+
+<Example of={ImageCropperStories.SaveImage} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves to the selection. It is focusable once the image has loaded.'],
+    ['Arrow keys', 'Move the image 1px in that direction. Left and Right are swapped in right-to-left pages.'],
+    ['Shift + Arrow keys', 'Move the image 10px.'],
+    ['Ctrl or Cmd + Arrow keys', 'Move the image 50px.'],
+    ['+ / =', 'Zooms in by 0.1 about the crop\'s center.'],
+    ['- / _', 'Zooms out by 0.1 about the crop\'s center.'],
+  ]}
+/>
+
+The zoom keys with Ctrl, Cmd or Alt are left to the browser's own zoom. The image never leaves the frame: a move stops at the image's edge.
+
+With a pointer, drag to move the image. The mouse wheel zooms by 0.1 at the pointer; a sideways-only wheel does nothing. Pinch with two fingers to zoom about their midpoint.
+
+## Accessibility
+
+There is no APG pattern for a cropper; the ARIA follows Zag's image cropper. The root is a `group` named "Image cropper", with an `aria-description` of the zoom and the crop, and `aria-busy` until the image loads. `ImageCropperSelection` is a `slider` with the role description "2d slider", the name "Position image", and an `aria-valuetext` with the crop position and zoom. It also describes its keys. Before the image loads, it has `aria-disabled` and no tab stop. The image and the grid are hidden from assistive technology.
+
+Pass `aria-label` or `aria-valuetext` to `ImageCropperSelection` to replace the built-in ones. The image has no name of its own, so leave its `alt` empty.
+
+## Agent
+
+<PrimitiveAgent name='imageCropper' />
+
+An agent zooms with `setZoom`. The change reaches `onZoomChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too.
+
+## API reference
+
+<PrimitiveApi name='imageCropper' />

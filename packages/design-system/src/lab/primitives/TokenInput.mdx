@@ -1,0 +1,185 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as TokenInputStories from './TokenInput.stories';
+
+<Meta of={TokenInputStories} />
+
+# TokenInput
+
+A multiline text field with atomic tokens, like mentions, files and filters.
+
+Use TokenInput for a prompt or a query where some words are things: a person, a file, a filter. A token moves, copies and deletes as one piece. The value is text and tokens in memory, and one codec turns it into text for the clipboard and forms. The parts bring the editing, keys and ARIA; the DS recipes and tokens bring the look.
+
+<Example of={TokenInputStories.Mentions} />
+
+## Import
+
+```ts
+import {
+  TokenInputEditor,
+  TokenInputFormInput,
+  TokenInputRoot,
+  TokenInputToken,
+  TokenInputTokenRemove,
+} from '@wallarm-org/behaviors/react';
+import { badgeRecipe, cn } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+TokenInputRoot  (renderToken)
+├── TokenInputEditor
+│   └── each token's host, rendered by the editor
+│       └── TokenInputToken           from renderToken
+│           └── TokenInputTokenRemove
+└── TokenInputFormInput
+```
+
+The editor owns its content: it renders each token in a host of its own. Pass `renderToken` to `TokenInputRoot` to render a token's content into its host, usually a `TokenInputToken`. Without `renderToken`, a token shows its label. `TokenInputToken` and `TokenInputTokenRemove` work only inside `renderToken`; anywhere else they throw.
+
+Name the editor with `aria-label` or `aria-labelledby`. Render `TokenInputFormInput` only when the input submits with a form.
+
+## Usage
+
+```tsx
+import type { Token, TokenInputValue } from '@wallarm-org/behaviors';
+import {
+  TokenInputEditor,
+  TokenInputRoot,
+  TokenInputToken,
+} from '@wallarm-org/behaviors/react';
+import { badgeRecipe, cn } from '@wallarm-org/design-system/recipes';
+
+const editor = cn(
+  'block min-h-90 w-400 rounded-16 border border-border-primary bg-component-input-bg px-11 pt-9 pb-11',
+  'text-sm leading-24 text-text-primary shadow-xs outline-none',
+  'focus:ring-3 focus:ring-focus-primary',
+  'data-empty:before:text-text-secondary data-empty:before:content-[attr(aria-placeholder)]',
+);
+const chip = cn(
+  badgeRecipe({ color: 'blue', type: 'secondary', textVariant: 'default', muted: false, size: 'medium' }),
+  'mx-2 align-middle data-selected:ring-3 data-selected:ring-focus-primary',
+);
+
+const START: TokenInputValue = ['Ask ', { type: 'mention', value: 'ada', label: 'Ada' }, ' '];
+
+const renderToken = (token: Token) => (
+  <TokenInputToken className={chip}>@{token.label}</TokenInputToken>
+);
+
+export const Prompt = () => (
+  <TokenInputRoot data-testid='prompt' defaultValue={START} renderToken={renderToken}>
+    <TokenInputEditor aria-label='Prompt' placeholder='Ask anything…' className={editor} />
+  </TokenInputRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `prompt--editor`, `prompt--token`, `prompt--token-remove`, `prompt--form-input`.
+
+## Styling
+
+The parts render no styles. The one rule they add keeps the editor's white space and new lines as typed, in a cascade layer, so any class wins.
+
+- `TokenInputEditor`: the DS ChatInput box, or `inputRecipe({ error, size })` with `h-auto` for a query bar. A contenteditable has no `::placeholder`: show `aria-placeholder` through `before:content-[attr(aria-placeholder)]` while the editor has `data-empty`. It also writes `data-disabled` and `data-readonly`.
+- `TokenInputToken`: `badgeRecipe` for a chip. It writes `data-token-type`, `data-selected` while the token is in the selection, `data-pending` while it loads and `data-unresolved` while it needs the user.
+- `TokenInputTokenRemove`: an `X` icon with `cursor-pointer`. It writes `data-disabled` and `data-readonly`, so it can hide or dim.
+
+The ChatInput box and the FilterInput chip have recipes, `chatInputBoxRecipe` and `filterChipRecipe` with `filterChipSegmentRecipe`, but they key focus and state on a textarea and on props. The stories copy their tokens onto the editor's own focus and the chip's `data-selected` and `data-unresolved`. Colors come from tokens, so dark mode needs no extra classes. The [Parts](#tokeninput-parts) table lists every attribute.
+
+## Build your own
+
+The parts are `createTokenInputParts(…)`, a `createParts(tokenInput, …)` that adds `renderToken` and the token context. Call it to give the parts your own names or elements:
+
+```ts
+import { createTokenInputParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Prompt,
+  Editor: PromptEditor,
+  Token: PromptChip,
+  TokenRemove: PromptChipRemove,
+  FormInput: PromptFormInput,
+} = createTokenInputParts({
+  root: 'div',
+  editor: 'div',
+  token: { as: 'span', slot: 'prompt-chip' },
+  'token-remove': 'span',
+  'form-input': 'textarea',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `prompt-chip`. Each part keeps the keys, ARIA and state attributes of its slot. Keep `form-input` a `textarea`: an `input` drops new lines.
+
+## Submit
+
+`onSubmit(value, details)` runs on the submit shortcut. With `submitShortcut='enter'`, the default, Enter submits and Shift+Enter adds a line. With `'mod+enter'`, Ctrl+Enter (Cmd+Enter on a Mac) submits and Enter adds a line. Without `onSubmit`, the shortcut submits the form the input is in. With neither, Enter only adds a line. The shortcut does nothing while an input method composes or a trigger menu is open.
+
+<Example of={TokenInputStories.Submit} />
+
+## Filters
+
+`filterCodec(fields)` reads text like `status:active code>400` as filter tokens. A known field with an operator it takes becomes a token; anything else stays text. A value its field rejects becomes an `unresolved` token, so the user sees it. Read a token back with `filterTokenParts(token)` to render its field, operator and value apart, as the story does.
+
+<Example of={TokenInputStories.Filters} />
+
+## Copy and paste
+
+Copy writes the selection as codec text, `[@label](type:value)` by default, so tokens survive any app that pastes text. Pasting codec text gives the tokens back. Set `copy='label'` to copy what people read instead; a paste into another token input still gets the tokens. Pass a `codec` to change the text format; copy, paste and the form value all use it. `toText(value, codec)` turns a value into text by hand, and `codec.parse(text)` reads it back.
+
+## Deleting tokens
+
+`tokenDeletion` sets what Backspace and Delete do next to a token:
+
+- `'whole'`, the default, removes it in one press.
+- `'select'` selects it on the first press and removes it on the second.
+- `'revert'` turns it back into its text, the trigger and the label, so a trigger menu opens on it again.
+
+A removal is announced, like "Removed mention Ada". `onValueChange` lists the removed tokens in `details.removed`.
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the value. Pass back the array you got, so tokens keep their ids. `details.reason` says why it changed, like `input-change`, `paste` or `remove-press`, and `details.cancel()` keeps the old value.
+
+## Forms
+
+Give the root a `name` and render `TokenInputFormInput`: a visually hidden `textarea` that holds the codec text. The form submits, validates and resets it. `required` blocks submission while the input is empty, and a reset returns to `defaultValue`. `form` names a form the input is not inside. A disabled `<fieldset>` disables the input.
+
+`disabled` makes the editor not editable and leaves it out of the form. `readOnly` keeps it focusable and submitted, but stops changes.
+
+## Loading tokens
+
+Make a controller with `createController<TokenInputApi>()` from `@wallarm-org/behaviors` and pass it to the root as `controller`. `controller.insert(token, undefined, undefined, { resolve })` adds a token that loads: it has `data-pending` until the promise settles. A result patches the token and announces it ready; a rejection removes it and announces that it couldn't be added.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Left Arrow / Right Arrow', 'Next to a token, steps over the whole token in one press. Swapped in right-to-left pages.'],
+    ['Backspace / Delete', 'Next to a token, removes it, selects it or reverts it, by `tokenDeletion`.'],
+    ['Enter', 'Submits with `submitShortcut=\'enter\'` when there is something to submit; otherwise adds a line.'],
+    ['Shift+Enter', 'Adds a line with `submitShortcut=\'enter\'`.'],
+    ['Ctrl+Enter (Cmd+Enter on a Mac)', 'Submits with `submitShortcut=\'mod+enter\'`.'],
+    ['Ctrl+Z (Cmd+Z on a Mac)', 'Undoes the last step. Typing joins one step until a pause or a new word.'],
+    ['Ctrl+Shift+Z or Ctrl+Y (Cmd+Shift+Z on a Mac)', 'Redoes the last undone step.'],
+    ['Ctrl+B, I or U (Cmd on a Mac)', 'Does nothing: the text has no formatting.'],
+  ]}
+/>
+
+`TokenInputTokenRemove` is for pointers only. Pressing it keeps focus and the caret in the editor; the keyboard's way to remove a token is Backspace.
+
+## Accessibility
+
+`TokenInputEditor` is a `textbox` with `aria-multiline="true"`, and `aria-placeholder`, `aria-disabled`, `aria-readonly` and `aria-required` from its props and state. Each token's host is not editable and reads as its label and a description, by default its type, plus "loading" or "unresolved". Pass `getTokenDescription` to say more. `TokenInputTokenRemove` and `TokenInputFormInput` are `aria-hidden`. Inserted and removed tokens are announced.
+
+Name the editor with `aria-label` or `aria-labelledby`. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+## Agent
+
+<PrimitiveAgent name='tokenInput' />
+
+An agent calls `setValue`, `insert`, `removeToken` or `clear`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too.
+
+## API reference
+
+<PrimitiveApi name='tokenInput' />

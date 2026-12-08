@@ -1,28 +1,34 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses, listPanelClasses } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Virtualizer',
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'The bare kernel virtualizer (`createVirtualizer` through `useVirtualizer`), after UI SDK `examples/behaviors/react/virtualizer.tsx`: a scroller bound by `ref={virtualizer.connect}`, a sizer as tall as every row, and only the rows in view at their offset. The count under the list shows how few of the 10 000 rows are in the page. Utility classes are only for readability.',
-      },
-    },
-  },
 } satisfies Meta;
 
 export default meta;
 
 const COUNT = 10000;
-const ROW = 32;
+// The DS Table body row: 40px of cell and its 1px bottom border.
+const ROW = 41;
+
+// The DS Table look: its container frame from `listPanelClasses`, and the body cell tokens on each
+// row. `tableBodyCellRecipe` styles a table cell (an end border, a row-group hover), not a whole
+// row, so the row takes its tokens.
+const scroller = cn(listPanelClasses, focusRingClasses, 'h-320 overflow-auto bg-bg-surface-2');
+const row = cn(
+  'absolute inset-x-0 flex items-center justify-between gap-16 px-16',
+  'border-b border-border-primary-light bg-bg-surface-2 text-sm text-text-primary',
+  'hover:overlay-states-primary-hover',
+);
+const value = 'tabular-nums';
+const note = 'text-xs text-text-secondary';
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const amount = (index: number) => ((index * 7919) % 100000) / 100;
 
-/** 10 000 fixed 32 px rows; scroll it, or Tab in and use the keys a scroller takes. */
+/** Scroll the list, or press Tab to focus it and press End: Entry 10000 shows. The count under the list stays small, because only the rows in view and a few past each edge are in the page. */
 export const Ledger: StoryFn<typeof meta> = () => {
   const { items, size, virtualizer } = useVirtualizer({
     count: () => COUNT,
@@ -30,13 +36,13 @@ export const Ledger: StoryFn<typeof meta> = () => {
   });
 
   return (
-    <div className='flex w-320 flex-col gap-8'>
+    <div className='flex w-360 flex-col gap-8'>
       <div
         ref={virtualizer.connect}
         data-testid='ledger'
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller takes focus for its keys, as UI SDK's
         tabIndex={0}
-        className='h-320 overflow-auto border border-border-primary'
+        className={scroller}
       >
         <div role='list' aria-label='Ledger' className='relative' style={{ height: size }}>
           {items.map(item => (
@@ -45,20 +51,16 @@ export const Ledger: StoryFn<typeof meta> = () => {
               role='listitem'
               aria-setsize={COUNT}
               aria-posinset={item.index + 1}
-              className='absolute inset-x-0 flex items-center justify-between px-8 text-text-primary'
+              className={cn(row, item.index === COUNT - 1 && 'border-b-0')}
               style={{ top: item.start, height: ROW }}
             >
-              <span className='text-text-secondary'>Entry {item.index + 1}</span>
-              <span>{money.format(amount(item.index))}</span>
+              <span>Entry {item.index + 1}</span>
+              <span className={value}>{money.format(amount(item.index))}</span>
             </div>
           ))}
         </div>
       </div>
-      <p
-        data-testid='rendered'
-        data-rendered={items.length}
-        className='text-xs text-text-secondary'
-      >
+      <p data-testid='rendered' data-rendered={items.length} className={note}>
         {items.length} of 10,000 rows in the page
       </p>
     </div>

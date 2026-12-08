@@ -18,19 +18,12 @@ import {
   CanvasZoomOut,
 } from '@wallarm-org/behaviors/react';
 import { Maximize, Minus, Plus, X } from '../../icons';
+import { buttonBaseRecipe, buttonRecipe, cardRecipe, cn, focusRingClasses } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Canvas',
   component: CanvasRoot,
-  parameters: {
-    layout: 'padded',
-    docs: {
-      description: {
-        component:
-          'Unstyled Canvas primitive on the behaviors kernel: UI SDK’s `canvas.tsx` node editor (behavior as UI SDK 220c1a0), composing the viewport, roving spatial focus, selection, move, lasso and connect behaviors on one store. Positions, edges, selection and viewport are triads with `details.cancel()`. The world transform, dragged nodes, edges, lasso and loose wire paint in `bind`, so a gesture renders nothing. UI SDK’s root hands its edges to a render prop; ours has none, so the story mirrors them from `onEdgesChange`. Parity with UI SDK (54 Playwright steps, Tab order included): 53 match; the other is the one oracle bug not copied, re-connecting a pair announcing “Connected …” while it disconnected (ours “Disconnected … from ….”). Utility classes are only for readability.',
-      },
-    },
-  },
+  parameters: { layout: 'padded' },
 } satisfies Meta<typeof CanvasRoot>;
 
 export default meta;
@@ -56,20 +49,60 @@ const edges: CanvasEdgeData[] = [
   { id: 'draft:out->check:in', from: 'draft:out', to: 'check:in' },
 ];
 
-const portClass =
-  'absolute top-1/2 size-12 -translate-y-1/2 rounded-full border-2 border-bg-surface-1 bg-border-strong-primary data-[side=left]:-left-6 data-[side=right]:-right-6 data-connect:bg-(--color-text-primary) transition-[scale] ease-[ease] hover:scale-150 data-[connect=target]:scale-150';
+// No DS counterpart: the lab Canvas look, from DS tokens. A dotted surface that scales with the
+// zoom, nodes drawn as small cards, ports and edges in the strong border color, the control row as
+// ghost neutral icon buttons.
+const root = cn(
+  'h-420 w-full max-w-1200 rounded-12 bg-bg-surface-2 shadow-sm',
+  'bg-[radial-gradient(var(--color-border-primary)_1px,transparent_1px)] bg-size-[calc(16px*var(--canvas-zoom,1))_calc(16px*var(--canvas-zoom,1))]',
+  'cursor-grab active:cursor-grabbing data-connecting:cursor-crosshair',
+);
+const node = cn(
+  cardRecipe({ color: 'primary', interactive: false, disabled: false }),
+  focusRingClasses,
+  'h-auto min-w-0 flex-row items-center gap-0 overflow-visible px-16 py-0 font-medium text-text-primary',
+  'cursor-default data-dragging:cursor-grabbing data-dragging:shadow-md',
+  'data-lassoed:bg-bg-light-brand data-selected:border-border-strong-brand data-selected:bg-bg-light-brand',
+);
+const port = cn(
+  'absolute top-1/2 box-border size-12 -translate-y-1/2 rounded-full border-2 border-bg-surface-1 bg-bg-strong-primary',
+  'transition-[scale,background-color] hover:scale-150 data-[side=left]:-left-7 data-[side=right]:-right-7',
+  'data-[connect=candidate]:bg-bg-strong-brand data-[connect=source]:bg-bg-fill-brand data-[connect=target]:scale-150 data-[connect=target]:bg-bg-fill-brand',
+);
+const unlink = cn(
+  focusRingClasses,
+  'grid size-20 place-items-center rounded-full bg-bg-surface-1 p-0 text-text-secondary shadow-sm ring-1 ring-border-primary',
+  'cursor-pointer hover:text-text-primary [&_svg]:size-12',
+);
+const lasso = 'box-content rounded-4 border-1 border-border-strong-brand bg-bg-light-brand/30';
+const controls =
+  'absolute end-12 bottom-12 flex items-center gap-2 rounded-12 bg-bg-surface-1 p-4 shadow-md';
+const control = cn(
+  buttonBaseRecipe({
+    size: 'inline-edit',
+    iconOnly: true,
+    hasNonTextEnd: false,
+    fullWidth: false,
+  }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+);
+const zoom = 'w-40 text-center text-xs leading-20 tabular-nums text-text-secondary';
 
-/** canvas.tsx's Example. */
+/** Drag Reply: it moves on an 8 px grid. Shift and drag on empty space to select with a lasso. Focus User prompt and press Right Arrow to reach Search docs, then press C, Right Arrow, Down Arrow and Enter: Search docs connects to Reply. Press 1 to fit every node. */
 export const NodeEditor: StoryFn<typeof meta> = () => {
-  const [shown, setShown] = useState(edges);
+  // The root draws no edges: own them to render an edge and an unlink for each.
+  const [links, setLinks] = useState(edges);
+
+  const handleEdgesChange = (next: CanvasEdgeData[]) => setLinks(next);
+
   return (
     <CanvasRoot
       nodes={nodes}
       defaultPositions={positions}
-      defaultEdges={edges}
-      onEdgesChange={setShown}
+      edges={links}
+      onEdgesChange={handleEdgesChange}
       data-testid='canvas'
-      className='h-420 w-full max-w-1200 bg-bg-surface-2'
+      className={root}
     >
       <CanvasWorld>
         <svg
@@ -77,47 +110,45 @@ export const NodeEditor: StoryFn<typeof meta> = () => {
           width='1'
           height='1'
           fill='none'
-          className='pointer-events-none absolute top-0 left-0 overflow-visible stroke-text-primary'
+          className='pointer-events-none absolute top-0 left-0 overflow-visible'
         >
-          {shown.map(edge => (
-            <CanvasEdge key={edge.id} value={edge.id} strokeWidth={2} />
+          {links.map(edge => (
+            <CanvasEdge
+              key={edge.id}
+              value={edge.id}
+              strokeWidth={2}
+              className='stroke-border-strong-primary'
+            />
           ))}
-          <CanvasWire strokeWidth={2} strokeDasharray='6 4' />
+          <CanvasWire
+            strokeWidth={2}
+            strokeDasharray='6 4'
+            className='stroke-text-primary data-snapped:[stroke-dasharray:none]'
+          />
         </svg>
-        {shown.map(edge => (
-          <CanvasUnlink
-            key={edge.id}
-            value={edge.id}
-            className='size-20 rounded-full bg-bg-surface-1'
-          >
+        {links.map(edge => (
+          <CanvasUnlink key={edge.id} value={edge.id} className={unlink}>
             <X />
           </CanvasUnlink>
         ))}
-        {nodes.map(node => (
-          <CanvasNode
-            key={node.id}
-            value={node.id}
-            className='flex items-center px-16 bg-bg-surface-1 text-sm data-selected:bg-bg-light-brand data-lassoed:bg-bg-light-brand'
-          >
-            {node.label}
-            {node.inputs && <CanvasPort side='in' className={portClass} />}
-            {node.outputs && <CanvasPort side='out' className={portClass} />}
+        {nodes.map(item => (
+          <CanvasNode key={item.id} value={item.id} className={node}>
+            {item.label}
+            {item.inputs && <CanvasPort side='in' className={port} />}
+            {item.outputs && <CanvasPort side='out' className={port} />}
           </CanvasNode>
         ))}
       </CanvasWorld>
-      <CanvasLasso className='box-content border border-border-strong-primary' />
-      <div
-        data-slot='canvas-controls'
-        className='absolute right-12 bottom-12 flex items-center gap-2 p-4'
-      >
-        <CanvasZoomOut className='size-28'>
+      <CanvasLasso className={lasso} />
+      <div data-slot='canvas-controls' className={controls}>
+        <CanvasZoomOut className={control}>
           <Minus />
         </CanvasZoomOut>
-        <CanvasZoom className='w-40 text-center text-xs leading-20' />
-        <CanvasZoomIn className='size-28'>
+        <CanvasZoom className={zoom} />
+        <CanvasZoomIn className={control}>
           <Plus />
         </CanvasZoomIn>
-        <CanvasFit className='size-28'>
+        <CanvasFit className={control}>
           <Maximize />
         </CanvasFit>
       </div>

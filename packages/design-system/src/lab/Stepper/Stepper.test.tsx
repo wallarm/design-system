@@ -1744,7 +1744,8 @@ describe('Public API (stepper-api)', () => {
         Pick<StepperProps, Exclude<keyof DsStepperProps, Drops>>,
         Pick<DsStepperProps, Exclude<keyof DsStepperProps, Drops>>
       >,
-      Equals<Exclude<keyof StepperProps, keyof DsStepperProps>, never>,
+      // fullWidth is the one lab-only key (see 'Stepper fullWidth (lab only)').
+      Equals<Exclude<keyof StepperProps, keyof DsStepperProps>, 'fullWidth'>,
       // B3: ids is gone.
       Equals<Extract<keyof StepperProps, 'ids'>, never>,
       // B1, B1t: (step, details) with the kernel details, keyed and narrowed.

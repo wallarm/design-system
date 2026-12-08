@@ -21,23 +21,24 @@ Setup:
 - A Module Federation remote takes its classes from the host's stylesheet. A class the host never saw needs `@source inline(...)` in the host.
 - **Never** build a class name from parts (`` `h-${size}` ``). Tailwind only finds literal strings.
 
-Recipes by role, from `@wallarm-org/design-system/recipes`. Colors, radius, spacing and type come from the foundations under Reference.
+Recipes by role, from `@wallarm-org/design-system/recipes`. Tokens come from the foundations under Reference.
 
 | Need | Use | Not |
 | --- | --- | --- |
 | Floating panel (popover, hover card) | `surfaceClasses` | your own border and shadow |
-| Always-visible list or table in the page (a transfer list's panels) | `listPanelClasses` plus your padding and scroll | `surfaceClasses`, which floats |
+| In-page list or table panel | `listPanelClasses` plus your padding and scroll | `surfaceClasses`, which floats |
 | Menu, select or combobox list | `menuPanelClasses`, `menuItemRecipe`, `menuItemIndicatorClasses`, `menuGroupLabelRecipe` | `surfaceClasses` with your own rows |
 | Pressable control | `buttonBaseRecipe` plus `buttonRecipe` | a copied button string |
 | Text field | `inputRecipe`, `inputGroupRecipe`, `inputGroupAddonRecipe` | a hand-built border |
 | Multi-line field | `inputRecipe` with `textareaPaddingRecipe` and `textareaHeightRecipe` | `inputRecipe` alone |
 | Label, help and error | `fieldRecipe`, `fieldLabelClasses`, `fieldDescriptionClasses`, `fieldErrorClasses`, `fieldLegendClasses`, `fieldActionClasses` | plain text classes |
 | Tooltip bubble | `tooltipRecipe` | `surfaceClasses` |
-| Dialog or drawer | `drawerPanelRecipe`, `dialogPanelClasses`, `backdropClasses`, and on the positioner `drawerPositionerRecipe` with `dialogPositionerClasses`, which lift the panel above the backdrop | a fixed `div` with your own shadow or z-index |
+| Dialog or drawer | `drawerPanelRecipe`, `dialogPanelClasses`, `backdropClasses`, and on the positioner `drawerPositionerRecipe` with `dialogPositionerClasses` | a fixed `div` with your own shadow or z-index |
 | Slider or seek bar | `sliderTrackClasses`, `sliderRangeClasses`, `sliderThumbClasses` on the `role="slider"` thumb, plus positioning; `data-disabled:opacity-50` on the root | a `bg-bg-primary` rail |
 | Check box | `checkboxClasses` (by `data-state`) around `Check` or `Minus` | your own fill |
 | Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser styling |
 | Tabs, segments, tree rows | `tabsListRecipe`, `tabsTriggerRecipe`, `tabsIndicatorRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
+| Parts of a DS component (accordion, stepper, tour, toast…) | recipes named after it: `accordionTriggerRecipe`, `tableBodyCellRecipe` | copies |
 | Small pieces | `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
 | Focus ring | `focusRingClasses` | `focus:ring-*` |
 | Icon | `@wallarm-org/design-system/icons` with a `text-icon-*` color; a text character when DS lacks it | an inline SVG or an icon library |

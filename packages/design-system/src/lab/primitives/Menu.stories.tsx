@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { PositionOptions } from '@wallarm-org/behaviors';
 import {
   MenuCheckboxItem,
   MenuContent,
@@ -17,109 +18,250 @@ import {
   MenuTriggerItem,
   Portal,
 } from '@wallarm-org/behaviors/react';
+import { Check, ChevronRight } from '../../icons';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  focusRingClasses,
+  kbdRecipe,
+  menuGroupLabelRecipe,
+  menuItemIndicatorClasses,
+  menuItemRecipe,
+  menuPanelClasses,
+  separatorRecipe,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Menu',
   component: MenuRoot,
-  parameters: {
-    layout: 'centered',
-    docs: {
-      description: {
-        component:
-          'Unstyled Menu primitive on the behaviors kernel (APG `menu`): focus stays on the content and the highlighted item is marked with `aria-activedescendant` and `data-highlighted`. Arrows and typeahead move the highlight, Enter or a click selects, ArrowRight or a hover opens a submenu (a pointer path across a sibling keeps it open), Escape closes one level and gives focus back. Checkbox and radio items keep the menu open. `Root` renders no element; `Positioner` goes in a `Portal`. A `ContextTrigger` opens it on right-click. Utility classes are only for readability.',
-      },
-    },
-  },
+  parameters: { layout: 'centered' },
 } satisfies Meta<typeof MenuRoot>;
 
 export default meta;
 
-const triggerClass =
-  'rounded-8 border border-border-primary px-12 py-6 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const contentClass =
-  'flex flex-col min-w-200 rounded-8 border border-border-primary bg-bg-surface-2 p-4 shadow-md focus-visible:outline-none';
-const itemClass =
-  'flex items-center gap-8 rounded-4 px-8 py-4 cursor-pointer data-[highlighted]:bg-states-primary-active data-[disabled]:opacity-50';
-const labelClass = 'px-8 pt-8 pb-2 text-xs text-text-secondary';
+// The DS DropdownMenu look from its recipes: an outline neutral Button, the menu panel, its rows,
+// labels and indicator. The DS opens the root menu at bottom-start, 4px below the trigger.
+const positioning: PositionOptions = { placement: 'bottom-start', gutter: 4 };
+const trigger = cn(
+  buttonBaseRecipe({ size: 'large', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const panel = cn(menuPanelClasses, 'max-h-(--available-height) origin-(--transform-origin)');
+// A submenu always opens right-start at its row with no gap; the DS shifts it 9px up (padding and
+// border) so its first row lines up with the row that opened it.
+const subPositioning: PositionOptions = { offset: { crossAxis: -9 } };
+const item = menuItemRecipe({ variant: 'default' });
+const dangerItem = menuItemRecipe({ variant: 'destructive' });
+// DropdownMenuRadioItem's selected fill (no recipe yet).
+const radioItem = cn(item, 'data-[state=checked]:bg-states-primary-active');
+const label = menuGroupLabelRecipe({});
+// DS checkbox rows sit straight in the panel, 1px apart; a group keeps that gap.
+const group = 'flex flex-col gap-1';
+// The DS radio label sits outside its group, 1px above it.
+const radioLabel = cn(label, 'mb-1');
+// DropdownMenuSeparator: a 1px line, 4px above and below, inset 8px.
+const separator = cn(separatorRecipe({ orientation: 'horizontal', spacing: 4 }), 'mx-8 w-auto');
+// DropdownMenuShortcut and DropdownMenuTriggerItem's chevron, on the end side.
+const shortcut = 'ms-auto self-start ps-8';
+const kbdGroup = 'inline-flex items-center gap-1';
+const chevron = 'ms-auto flex ps-8 rtl:-scale-x-100';
+const kbd = kbdRecipe({ size: 'small' });
+const area = cn(
+  focusRingClasses,
+  'flex h-192 w-300 items-center justify-center rounded-8 border border-dashed border-border-primary text-sm text-text-primary',
+);
+const note = 'text-sm text-text-secondary';
 
+/** Click Open, or focus it and press Enter: the menu opens with Profile highlighted. Down Arrow skips the disabled API, and Enter on Billing closes the menu and prints it. With the menu open, ⌘B (Ctrl+B elsewhere) picks Billing too. */
 export const Basic: StoryFn<typeof meta> = () => {
-  const [bold, setBold] = useState(true);
+  const [last, setLast] = useState('none');
+
+  const handleSelect = (value: string) => setLast(value);
+
+  return (
+    <div className='flex flex-col items-start gap-12'>
+      <MenuRoot data-testid='menu' positioning={positioning} onSelect={handleSelect}>
+        <MenuTrigger className={trigger}>Open</MenuTrigger>
+        <Portal>
+          <MenuPositioner>
+            <MenuContent className={panel}>
+              <MenuItemGroup>
+                <MenuItemGroupLabel className={label}>My Account</MenuItemGroupLabel>
+                <MenuItem value='profile' shortcut='mod+p' className={item}>
+                  Profile
+                  <span className={shortcut}>
+                    <span className={kbdGroup}>
+                      <kbd className={kbd}>⌘</kbd>
+                      <kbd className={kbd}>P</kbd>
+                    </span>
+                  </span>
+                </MenuItem>
+                <MenuItem value='billing' shortcut='mod+b' className={item}>
+                  Billing
+                  <span className={shortcut}>
+                    <span className={kbdGroup}>
+                      <kbd className={kbd}>⌘</kbd>
+                      <kbd className={kbd}>B</kbd>
+                    </span>
+                  </span>
+                </MenuItem>
+                <MenuItem value='api' disabled className={item}>
+                  API
+                </MenuItem>
+              </MenuItemGroup>
+              <MenuSeparator className={separator} />
+              <MenuItem value='logout' className={dangerItem}>
+                Log out
+              </MenuItem>
+            </MenuContent>
+          </MenuPositioner>
+        </Portal>
+      </MenuRoot>
+      <p data-testid='menu-last' className={note}>
+        Last action: {last}
+      </p>
+    </div>
+  );
+};
+
+/** Hover Invite users, or highlight it and press Right Arrow: its submenu opens beside it. Left Arrow or Escape closes only the submenu. Choosing Email closes both menus. */
+export const Submenu: StoryFn<typeof meta> = () => (
+  <MenuRoot data-testid='menu' positioning={positioning}>
+    <MenuTrigger className={trigger}>Team</MenuTrigger>
+    <Portal>
+      <MenuPositioner>
+        <MenuContent className={panel}>
+          <MenuItem value='members' className={item}>
+            Members
+          </MenuItem>
+          <MenuRoot positioning={subPositioning}>
+            <MenuTriggerItem className={item}>
+              Invite users
+              <span className={chevron}>
+                <ChevronRight />
+              </span>
+            </MenuTriggerItem>
+            <Portal>
+              <MenuPositioner>
+                <MenuContent className={panel}>
+                  <MenuItem value='email' className={item}>
+                    Email
+                  </MenuItem>
+                  <MenuItem value='message' className={item}>
+                    Message
+                  </MenuItem>
+                </MenuContent>
+              </MenuPositioner>
+            </Portal>
+          </MenuRoot>
+          <MenuItem value='roles' className={item}>
+            Roles
+          </MenuItem>
+        </MenuContent>
+      </MenuPositioner>
+    </Portal>
+  </MenuRoot>
+);
+
+/** Open Text style and click Italic: its check appears and the menu stays open. Strikethrough is disabled. Close and reopen the menu: the checks are kept. */
+export const CheckboxItems: StoryFn<typeof meta> = () => (
+  <MenuRoot data-testid='menu' positioning={positioning}>
+    <MenuTrigger className={trigger}>Text style</MenuTrigger>
+    <Portal>
+      <MenuPositioner>
+        <MenuContent className={panel}>
+          <MenuItemGroup className={group}>
+            <MenuItemGroupLabel className={label}>Text style</MenuItemGroupLabel>
+            <MenuCheckboxItem value='bold' defaultChecked className={item}>
+              Bold
+              <MenuItemIndicator className={menuItemIndicatorClasses}>
+                <Check />
+              </MenuItemIndicator>
+            </MenuCheckboxItem>
+            <MenuCheckboxItem value='italic' className={item}>
+              Italic
+              <MenuItemIndicator className={menuItemIndicatorClasses}>
+                <Check />
+              </MenuItemIndicator>
+            </MenuCheckboxItem>
+            <MenuCheckboxItem value='underline' defaultChecked className={item}>
+              Underline
+              <MenuItemIndicator className={menuItemIndicatorClasses}>
+                <Check />
+              </MenuItemIndicator>
+            </MenuCheckboxItem>
+            <MenuCheckboxItem value='strikethrough' disabled className={item}>
+              Strikethrough
+              <MenuItemIndicator className={menuItemIndicatorClasses}>
+                <Check />
+              </MenuItemIndicator>
+            </MenuCheckboxItem>
+          </MenuItemGroup>
+        </MenuContent>
+      </MenuPositioner>
+    </Portal>
+  </MenuRoot>
+);
+
+/** Open View mode and choose Grid: the check moves to Grid, the menu stays open and the text below updates. Compact is disabled. */
+export const RadioGroup: StoryFn<typeof meta> = () => {
   const [view, setView] = useState('list');
 
   const handleViewChange = (value: string) => setView(value);
 
   return (
-    <MenuRoot data-testid='menu'>
-      <MenuTrigger className={triggerClass}>Open</MenuTrigger>
-      <Portal>
-        <MenuPositioner>
-          <MenuContent aria-label='Actions' className={contentClass}>
-            <MenuItem value='profile' className={itemClass}>
-              Profile
-            </MenuItem>
-            <MenuItem value='billing' className={itemClass}>
-              Billing
-            </MenuItem>
-            <MenuItem value='api' disabled className={itemClass}>
-              API
-            </MenuItem>
-            <MenuRoot>
-              <MenuTriggerItem className={itemClass}>Invite users</MenuTriggerItem>
-              <Portal>
-                <MenuPositioner>
-                  <MenuContent aria-label='Invite users' className={contentClass}>
-                    <MenuItem value='email' className={itemClass}>
-                      Email
-                    </MenuItem>
-                    <MenuItem value='message' className={itemClass}>
-                      Message
-                    </MenuItem>
-                  </MenuContent>
-                </MenuPositioner>
-              </Portal>
-            </MenuRoot>
-            <MenuSeparator className='my-4 border-t border-border-primary' />
-            <MenuCheckboxItem
-              value='bold'
-              checked={bold}
-              onCheckedChange={setBold}
-              className={itemClass}
-            >
-              <MenuItemIndicator>✓</MenuItemIndicator>
-              Bold
-            </MenuCheckboxItem>
-            <MenuItemGroup>
-              <MenuItemGroupLabel className={labelClass}>View mode</MenuItemGroupLabel>
-            </MenuItemGroup>
-            <MenuRadioItemGroup value={view} onValueChange={handleViewChange}>
-              <MenuRadioItem value='list' className={itemClass}>
-                <MenuItemIndicator>●</MenuItemIndicator>
-                List
-              </MenuRadioItem>
-              <MenuRadioItem value='grid' className={itemClass}>
-                <MenuItemIndicator>●</MenuItemIndicator>
-                Grid
-              </MenuRadioItem>
-            </MenuRadioItemGroup>
-          </MenuContent>
-        </MenuPositioner>
-      </Portal>
-    </MenuRoot>
+    <div className='flex flex-col items-start gap-12'>
+      <MenuRoot data-testid='menu' positioning={positioning}>
+        <MenuTrigger className={trigger}>View mode</MenuTrigger>
+        <Portal>
+          <MenuPositioner>
+            <MenuContent className={panel}>
+              <MenuRadioItemGroup value={view} onValueChange={handleViewChange}>
+                <MenuItemGroupLabel className={radioLabel}>View mode</MenuItemGroupLabel>
+                <MenuRadioItem value='list' className={radioItem}>
+                  List
+                  <MenuItemIndicator className={menuItemIndicatorClasses}>
+                    <Check />
+                  </MenuItemIndicator>
+                </MenuRadioItem>
+                <MenuRadioItem value='grid' className={radioItem}>
+                  Grid
+                  <MenuItemIndicator className={menuItemIndicatorClasses}>
+                    <Check />
+                  </MenuItemIndicator>
+                </MenuRadioItem>
+                <MenuRadioItem value='compact' disabled className={radioItem}>
+                  Compact
+                  <MenuItemIndicator className={menuItemIndicatorClasses}>
+                    <Check />
+                  </MenuItemIndicator>
+                </MenuRadioItem>
+              </MenuRadioItemGroup>
+            </MenuContent>
+          </MenuPositioner>
+        </Portal>
+      </MenuRoot>
+      <p data-testid='menu-view' className={note}>
+        View: {view}
+      </p>
+    </div>
   );
 };
 
+/** Right-click the area: the menu opens with its corner at the pointer. Or focus the area with Tab and press Shift+F10: it opens under the area with Copy highlighted. */
 export const Context: StoryFn<typeof meta> = () => (
-  <MenuRoot data-testid='context-menu'>
-    <MenuContextTrigger className='flex items-center justify-center w-300 h-192 border border-border-primary border-dashed rounded-8'>
+  <MenuRoot data-testid='context-menu' positioning={positioning}>
+    <MenuContextTrigger tabIndex={0} className={area}>
       Right click here
     </MenuContextTrigger>
     <Portal>
       <MenuPositioner>
-        <MenuContent aria-label='Actions' className={contentClass}>
-          <MenuItem value='copy' className={itemClass}>
+        <MenuContent className={panel}>
+          <MenuItem value='copy' className={item}>
             Copy
           </MenuItem>
-          <MenuItem value='paste' className={itemClass}>
+          <MenuItem value='paste' className={item}>
             Paste
           </MenuItem>
         </MenuContent>

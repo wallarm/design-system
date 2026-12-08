@@ -7,110 +7,120 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from '@wallarm-org/behaviors/react';
-import { cn } from '../../utils/cn';
+import { cn, focusRingClasses, scrollbarRecipe, scrollbarThumbRecipe } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/ScrollArea',
   component: ScrollAreaRoot,
-  parameters: {
-    layout: 'centered',
-    docs: {
-      description: {
-        component:
-          "Unstyled ScrollArea primitive on the behaviors kernel, Zag's model: a native scroller whose bars show the thumb while the pointer is over the area (`data-hover`). The thumb is at least 20 px; dragging it scrolls, a press on the track jumps there and keeps dragging, and a wheel over a bar scrolls that bar's axis. Overflow flags are measured before the first paint; edges (`data-at-*`), `data-scrolling` (1000 ms) and the thumb and corner geometry are written without a render. The viewport is a tab stop only while it overflows and holds nothing focusable. The primitive writes no layout: utility classes place the bars and are only for readability.",
-      },
-    },
-  },
+  parameters: { layout: 'centered' },
 } satisfies Meta<typeof ScrollAreaRoot>;
 
 export default meta;
 
 const ROWS = Array.from({ length: 50 }, (_, index) => `Row ${index + 1}`);
 const COLUMNS = Array.from({ length: 30 }, (_, index) => `Column ${index + 1}`);
+const GRID = ROWS.map(row => ({ row, cells: COLUMNS.map(column => `${row}, ${column}`) }));
 
-const rootClass = 'relative size-320 border border-border-primary';
-const viewportClass =
-  'size-full overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
-const barYClass = 'absolute end-0 top-4 bottom-4 mr-3 w-4 touch-none select-none';
-const barXClass = 'absolute start-4 end-4 bottom-4 mb-3 h-4 touch-none select-none';
-const thumbClass =
-  'bg-badge-slate-dark-alt opacity-0 transition-opacity data-hover:opacity-50 rounded-8';
-const cornerClass = 'absolute bottom-0 end-0 h-(--corner-height) w-(--corner-width)';
+// The DS ScrollArea look from its recipes. The primitive writes no layout: the bars sit over the
+// viewport's end and bottom edges, 4px in from the ends, as the DS scrollbar does. A bar fades out
+// while its axis fits; the thumb shows while the pointer is over the area (`data-hover`).
+const root = 'relative size-320';
+// The viewport hides the native scrollbar inline (`scrollbar-width: none`); old WebKit needs the class.
+const viewport = cn(focusRingClasses, 'size-full overflow-auto [&::-webkit-scrollbar]:hidden');
+const barY = cn(
+  scrollbarRecipe({ orientation: 'vertical' }),
+  // `end-3` in place of the recipe's physical `mr-3`, so the bar keeps its gap right to left.
+  'absolute end-3 top-4 bottom-4 mr-0 touch-none select-none not-data-overflow-y:opacity-0',
+);
+const barX = cn(
+  scrollbarRecipe({ orientation: 'horizontal' }),
+  'absolute start-4 end-4 bottom-4 touch-none select-none not-data-overflow-x:opacity-0',
+);
+const thumbY = cn(
+  scrollbarThumbRecipe({ orientation: 'vertical' }),
+  'h-(--thumb-height) data-hover:opacity-50',
+);
+const thumbX = cn(
+  scrollbarThumbRecipe({ orientation: 'horizontal' }),
+  'w-(--thumb-width) data-hover:opacity-50',
+);
+const corner = 'absolute bottom-0 end-0 h-(--corner-height) w-(--corner-width)';
+// The DS story's sample boxes: info tokens, so dark mode needs no extra classes.
+const box =
+  'flex shrink-0 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info';
 
 const renderRow = (row: string) => (
-  <div key={row} className='h-40 px-12 leading-40'>
+  <div key={row} className={cn(box, 'h-40')}>
     {row}
   </div>
 );
 const renderColumn = (column: string) => (
-  <div key={column} className='h-full w-120 shrink-0 px-12'>
+  <div key={column} className={cn(box, 'h-full w-120')}>
     {column}
   </div>
 );
-const GRID = ROWS.map(row => ({ row, cells: COLUMNS.map(column => `${row}, ${column}`) }));
 const renderCell = (cell: string) => (
-  <span key={cell} className='w-120 shrink-0 px-12'>
+  <span key={cell} className={cn(box, 'h-40 w-160')}>
     {cell}
   </span>
 );
 const renderGridRow = ({ row, cells }: (typeof GRID)[number]) => (
-  <div key={row} className='flex h-40 leading-40'>
+  <div key={row} className='flex gap-4'>
     {cells.map(renderCell)}
   </div>
 );
 
-/** One vertical bar: hover to see the thumb, drag it, press the track, wheel over the bar. */
+/** Point at the list: the thumb shows. Drag it, press the track to jump there, or wheel over the bar. Tab to the list and press Down Arrow to scroll it. */
 export const Vertical: StoryFn<typeof meta> = () => (
-  <ScrollAreaRoot data-testid='scroll-area' className={rootClass}>
-    <ScrollAreaViewport className={viewportClass}>
-      <ScrollAreaContent>{ROWS.map(renderRow)}</ScrollAreaContent>
+  <ScrollAreaRoot data-testid='scroll-area' className={root}>
+    <ScrollAreaViewport className={viewport}>
+      <ScrollAreaContent className='flex flex-col gap-4'>{ROWS.map(renderRow)}</ScrollAreaContent>
     </ScrollAreaViewport>
-    <ScrollAreaScrollbar className={barYClass}>
-      <ScrollAreaThumb className={cn(thumbClass, 'w-4 h-(--thumb-height)')} />
+    <ScrollAreaScrollbar className={barY}>
+      <ScrollAreaThumb className={thumbY} />
     </ScrollAreaScrollbar>
   </ScrollAreaRoot>
 );
 
-/** Both axes and the corner, sized only while both overflow (`data-state`). */
+/** Scroll down and across, or drag either thumb. The bars stop short of the corner where they meet. */
 export const BothAxes: StoryFn<typeof meta> = () => (
-  <ScrollAreaRoot data-testid='scroll-area' className={rootClass}>
-    <ScrollAreaViewport className={viewportClass}>
-      <ScrollAreaContent className='w-fit'>{GRID.map(renderGridRow)}</ScrollAreaContent>
+  <ScrollAreaRoot data-testid='scroll-area' className={root}>
+    <ScrollAreaViewport className={viewport}>
+      <ScrollAreaContent className='flex w-fit flex-col gap-4'>
+        {GRID.map(renderGridRow)}
+      </ScrollAreaContent>
     </ScrollAreaViewport>
-    <ScrollAreaScrollbar className={barYClass}>
-      <ScrollAreaThumb className={cn(thumbClass, 'w-4 h-(--thumb-height)')} />
+    <ScrollAreaScrollbar className={cn(barY, 'bottom-12')}>
+      <ScrollAreaThumb className={thumbY} />
     </ScrollAreaScrollbar>
-    <ScrollAreaScrollbar orientation='horizontal' className={barXClass}>
-      <ScrollAreaThumb className={cn(thumbClass, 'h-4 w-(--thumb-width)')} />
+    <ScrollAreaScrollbar orientation='horizontal' className={cn(barX, 'end-8')}>
+      <ScrollAreaThumb className={thumbX} />
     </ScrollAreaScrollbar>
-    <ScrollAreaCorner className={cornerClass} />
+    <ScrollAreaCorner className={corner} />
   </ScrollAreaRoot>
 );
 
-/** An area inside an area: each measures and shows its own thumb. */
+/** Point at the columns: the inner thumb shows too. Drag it to scroll the columns; the outer list stays put. Each area measures its own content. */
 export const Nested: StoryFn<typeof meta> = () => (
-  <ScrollAreaRoot data-testid='outer' className={rootClass}>
-    <ScrollAreaViewport className={viewportClass}>
-      <ScrollAreaContent>
+  <ScrollAreaRoot data-testid='outer' className={root}>
+    <ScrollAreaViewport className={viewport}>
+      <ScrollAreaContent className='flex flex-col gap-4'>
         {ROWS.slice(0, 5).map(renderRow)}
-        <ScrollAreaRoot
-          data-testid='inner'
-          className='relative mx-12 h-160 border border-border-primary'
-        >
-          <ScrollAreaViewport className={viewportClass}>
-            <ScrollAreaContent className='flex h-full w-fit'>
+        <ScrollAreaRoot data-testid='inner' className='relative h-160 shrink-0'>
+          <ScrollAreaViewport className={viewport}>
+            <ScrollAreaContent className='flex h-full w-fit gap-4'>
               {COLUMNS.map(renderColumn)}
             </ScrollAreaContent>
           </ScrollAreaViewport>
-          <ScrollAreaScrollbar orientation='horizontal' className={barXClass}>
-            <ScrollAreaThumb className={cn(thumbClass, 'h-4 w-(--thumb-width)')} />
+          <ScrollAreaScrollbar orientation='horizontal' className={barX}>
+            <ScrollAreaThumb className={thumbX} />
           </ScrollAreaScrollbar>
         </ScrollAreaRoot>
         {ROWS.slice(5).map(renderRow)}
       </ScrollAreaContent>
     </ScrollAreaViewport>
-    <ScrollAreaScrollbar className={barYClass}>
-      <ScrollAreaThumb className={cn(thumbClass, 'w-4 h-(--thumb-height)')} />
+    <ScrollAreaScrollbar className={barY}>
+      <ScrollAreaThumb className={thumbY} />
     </ScrollAreaScrollbar>
   </ScrollAreaRoot>
 );

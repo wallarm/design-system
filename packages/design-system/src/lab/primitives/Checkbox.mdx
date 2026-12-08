@@ -1,0 +1,183 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as CheckboxStories from './Checkbox.stories';
+
+<Meta of={CheckboxStories} />
+
+# Checkbox
+
+Turn one option on or off, with a third, mixed state for "some of these".
+
+Use a Checkbox for a choice that takes effect on submit, like accepting terms, or for picking several options from a list. Each checkbox is a native `input type="checkbox"` inside a `label`, so forms, autofill and screen readers work as they do with plain HTML. `CheckboxGroupRoot` keeps the checked boxes of a list in one `string[]`.
+
+<Example of={CheckboxStories.TriState} />
+
+## Import
+
+```ts
+import {
+  CheckboxControl,
+  CheckboxDescription,
+  CheckboxGroupRoot,
+  CheckboxInput,
+  CheckboxLabel,
+  CheckboxRoot,
+} from '@wallarm-org/behaviors/react';
+import { checkboxClasses, cn } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+CheckboxGroupRoot (optional)
+└── CheckboxRoot
+    ├── CheckboxControl
+    ├── CheckboxLabel
+    ├── CheckboxDescription (optional)
+    └── CheckboxInput
+```
+
+`CheckboxRoot` is the `label`, and `CheckboxInput` is the real checkbox inside it. A click anywhere on the root toggles the input. `CheckboxControl` is the box you see; it is `aria-hidden`. Hide the input with `sr-only`, not `display: none`, so it still takes focus.
+
+`CheckboxLabel` names the input and `CheckboxDescription` describes it. Without a `CheckboxLabel`, the root's text names it. Inside a `CheckboxGroupRoot`, give each `CheckboxRoot` a `value`: it is the item's key in the group's value. Name the group with `aria-label` or `aria-labelledby`.
+
+## Usage
+
+```tsx
+import {
+  CheckboxControl,
+  CheckboxInput,
+  CheckboxLabel,
+  CheckboxRoot,
+} from '@wallarm-org/behaviors/react';
+import { Check, Minus } from '@wallarm-org/design-system/icons';
+import { checkboxClasses, cn } from '@wallarm-org/design-system/recipes';
+
+const root = 'flex items-center gap-x-8 cursor-pointer data-disabled:cursor-not-allowed data-disabled:opacity-50';
+const control = cn(checkboxClasses, 'group');
+const label = 'text-sm font-normal text-text-primary';
+
+export const Terms = () => (
+  <CheckboxRoot name='terms' data-testid='terms' className={root}>
+    <CheckboxControl className={control}>
+      <Check className='group-not-data-[state=checked]:hidden' />
+      <Minus className='group-not-data-[state=indeterminate]:hidden' />
+    </CheckboxControl>
+    <CheckboxLabel className={label}>Accept the terms</CheckboxLabel>
+    <CheckboxInput className='sr-only' />
+  </CheckboxRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `terms--control`, `terms--label`, `terms--description`, `terms--input`.
+
+## Styling
+
+The parts render no styles. Put the DS recipe on the box:
+
+- `checkboxClasses` on `CheckboxControl`: the size, border, brand fill, hover, press and focus ring. It reads `data-state` (`checked`, `unchecked`, `indeterminate`), `data-hover`, `data-active` and `data-focus-visible`, which the control writes.
+- A `Check` and a `Minus` icon inside the control. The recipe sizes and colors them. Show the one that matches `data-state`, as the examples do with `group-not-data-[state=…]:hidden`. Or read the state with `useCheckboxState(state => state.checked)` inside a `CheckboxRoot` and render one icon.
+
+The root, label and description have no recipe yet. The examples use the DS Checkbox's own classes: `gap-x-8` on the root, `text-sm text-text-primary` on the label and `text-sm text-text-secondary` on the description. With a description, lay the root out as a two-column grid (`grid-cols-[16px_auto]`) and put the description in the second column. A disabled checkbox gets `data-disabled` on the root, control and label; the examples dim it with `data-disabled:opacity-50`.
+
+The root, control and label also write `data-invalid`, `data-readonly` and `data-required`. The [Parts](#checkbox-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*`.
+
+## Build your own
+
+The parts are `createParts(checkbox, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { checkbox } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Option,
+  Control: OptionBox,
+  Label: OptionText,
+  Description: OptionHint,
+  Input: OptionInput,
+} = createParts(checkbox, {
+  root: 'label',
+  control: { as: 'span', slot: 'option-box' },
+  label: 'span',
+  description: 'p',
+  input: 'input',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `option-box`. Keep the root a `label` and the input an `input`: the label passes its clicks to the input. A root made this way doesn't join a `CheckboxGroupRoot`. In a group, use `CheckboxRoot` as the root; your other parts work inside it, as parts find their root by primitive. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Disabled
+
+Set `disabled` to disable the input. It can't take focus, and a click does nothing. The root, control and label get `data-disabled`.
+
+<Example of={CheckboxStories.Disabled} />
+
+## Forms
+
+Set `name` to submit the checkbox. A checked box sends `name=value`; `value` defaults to `"on"`. An unchecked one sends nothing. `required` is the native one, so the browser stops the submit until the box is checked. A form reset brings back the first render's state, and tells a controlled parent with the reason `reset`.
+
+<Example of={CheckboxStories.RequiredInAForm} />
+
+## Group
+
+`CheckboxGroupRoot` holds one `string[]` value, with `value`, `defaultValue` and `onValueChange(value, details)`. A press adds the item's key at the end, or takes it out. The group's `name` goes on every item's input, so a form sends one entry per checked box. `disabled` on the group disables every item; `disabled` on an item disables only it. `invalid` and `readOnly` on the group reach every item too.
+
+An item's own `onCheckedChange` runs before the group's `onValueChange`, and its `details.cancel()` keeps the group's value.
+
+<Example of={CheckboxStories.Group} />
+
+## Select all
+
+A parent checkbox outside the group checks or clears it. `groupChecked(all, value)` gives the parent's state: checked when every key is in `value`, unchecked when none is, else `indeterminate`. `toggleAll(all, value)` gives the value after a click on the parent. Both come from `@wallarm-org/behaviors`. Pass only the enabled keys as `all` when disabled ones shouldn't hold the parent back.
+
+<Example of={CheckboxStories.SelectAll} />
+
+## Controlled
+
+Pass `checked` and `onCheckedChange(checked, details)` to own the state. `checked` is `true`, `false` or `'indeterminate'`. A press on an indeterminate box checks it. If you don't store the new state, the box keeps the old one, indeterminate included. Call `details.cancel()` in `onCheckedChange` to keep the state of an uncontrolled checkbox.
+
+## Read-only and invalid
+
+`readOnly` blocks a click and Space, and the input keeps focus. It writes `data-readonly` on the parts and nothing on the input, so tell screen reader users some other way, like the description. `invalid` sets `aria-invalid` on the input and `data-invalid` on the parts.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab / Shift+Tab', 'Moves to the next or previous checkbox. Each checkbox is its own tab stop, in a group too. Disabled ones are skipped.'],
+    ['Space', 'Toggles the focused checkbox. An indeterminate one becomes checked.'],
+  ]}
+/>
+
+These are the native checkbox's keys. A group adds no arrow keys, so right to left changes nothing.
+
+## Accessibility
+
+Checkbox follows the [WAI-ARIA checkbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/) with a native input. Its `indeterminate` property reports the mixed state. `CheckboxLabel` names the input through `aria-labelledby`, and `CheckboxDescription` describes it through `aria-describedby`, only while they are mounted. `CheckboxControl` is `aria-hidden`. `CheckboxGroupRoot` is a `group`.
+
+Give every checkbox a `CheckboxLabel` or text in its root; a checkbox with no name logs a warning in development builds. Name the group with `aria-label` or `aria-labelledby`.
+
+## Agent
+
+### Checkbox
+
+<PrimitiveAgent name='checkbox' />
+
+An agent finds a checkbox by its label and sets it with `setChecked(true | false | 'indeterminate')`. The change reaches `onCheckedChange` with `details.source === 'agent'` and the reason `press`, so `details.cancel()` refuses it too. A disabled or read-only checkbox refuses it. The agent also reads the box's `value` when it isn't the default `"on"`.
+
+### Checkbox group
+
+<PrimitiveAgent name='checkboxGroup' />
+
+An agent sets a group with `setValue`, by an item's label or a list of labels, or checks or clears every enabled item with `setAll(true | false)`. Disabled items keep their state, so a change that would flip one is refused. Each item whose state changes hears it first through its own `onCheckedChange` and can cancel. Then `onValueChange` runs with `details.source === 'agent'` and the reason `item-press`.
+
+## API reference
+
+### Checkbox
+
+<PrimitiveApi name='checkbox' />
+
+### Checkbox group
+
+<PrimitiveApi name='checkboxGroup' />

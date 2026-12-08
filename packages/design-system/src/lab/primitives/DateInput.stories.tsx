@@ -1,5 +1,11 @@
 import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { ChangeDetails, DateInputSegmentData, EditableType } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  DateInputApi,
+  DateInputSegmentData,
+  DateInputState,
+  EditableType,
+} from '@wallarm-org/behaviors';
 import {
   DateInputDescription,
   DateInputHiddenInput,
@@ -14,27 +20,44 @@ import {
   useDateInputState,
   useTimeInputState,
 } from '@wallarm-org/behaviors/react';
+import { Calendar, Clock, X } from '../../icons';
+import { cn, inputGroupRecipe } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/DateInput',
   component: DateInputRoot,
-  parameters: {
-    layout: 'centered',
-    docs: {
-      description: {
-        component:
-          'Unstyled `dateInput` / `timeInput` primitives on the behaviors kernel. Each segment is a contenteditable `span[role=spinbutton]` whose every `beforeinput` is prevented, so React alone writes its text: digits fill a segment and move on once no other digit fits, ↑/↓ step, Page Up / Page Down take a page step (minutes round to 15), Home / End go to the ends, ←/→ move between segments, Backspace and Delete drop the last digit. A segment emits once it is finished; a value that becomes partial emits `null`; blur fits an impossible day to its month. The order, literals, placeholders and hour cycle follow the user language once connected (`en-US` before), or the `locale` option. Utility classes are only for readability.',
-      },
-    },
-  },
+  parameters: { layout: 'centered' },
 } satisfies Meta<typeof DateInputRoot>;
 
 export default meta;
 
-const rootClass =
-  'inline-flex items-center rounded-8 border border-border-primary px-8 py-4 text-sm data-invalid:border-border-danger';
-const segmentClass =
-  'rounded-2 px-1 caret-transparent outline-none focus:bg-bg-fill-brand focus:text-text-primary-alt data-placeholder:text-text-secondary';
+// The DS DateInput look. The root is the InputGroup box: the recipe keys its hover, focus and
+// disabled looks on a `data-slot="input"` child, which the root is not, so they are added here on
+// the root's own state attributes. Its error look needs nothing: the segments carry `data-slot`
+// and `aria-invalid`. Segment, literal and clear classes are the DS TemporalCore ones.
+const field = cn(
+  inputGroupRecipe({ size: 'default' }),
+  'gap-0.5 px-12',
+  'not-data-disabled:not-data-readonly:hover:border-component-border-input-hover',
+  'focus-within:ring-3 focus-within:border-border-strong-primary',
+  'data-disabled:cursor-not-allowed data-disabled:opacity-50 data-readonly:cursor-not-allowed',
+);
+const dateField = cn(field, 'w-256');
+const timeField = cn(field, 'w-180');
+const icon = 'me-7 size-16 shrink-0 text-icon-secondary';
+const segment = cn(
+  'relative px-1 font-sans text-sm text-text-primary caret-transparent outline-none transition-all',
+  'cursor-text hover:bg-states-primary-default-alt data-placeholder:text-text-secondary',
+  'focus:bg-bg-fill-brand focus:text-text-primary-alt',
+  // A read-only or disabled segment is not contenteditable: no hover, as in the DS.
+  'not-[[contenteditable]]:cursor-not-allowed not-[[contenteditable]]:hover:bg-transparent',
+);
+const literal = 'select-none whitespace-pre font-sans text-sm text-text-primary';
+const clear = cn(
+  'ms-auto inline-flex cursor-pointer items-center justify-center rounded-4 border-0 bg-transparent p-0',
+  'icon-md text-icon-primary outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
+  'disabled:cursor-not-allowed disabled:opacity-50',
+);
 
 const withEnglishPage: Decorator = Story => (
   <div lang='en-US'>
@@ -52,66 +75,102 @@ const logChange = (value: string | null, details: ChangeDetails) => {
   console.info('onValueChange', value, details.reason);
 };
 
-const renderDateSegment = (segment: DateInputSegmentData, index: number) =>
-  segment.editable ? (
-    <DateInputSegment
-      key={segment.type}
-      type={segment.type as EditableType}
-      className={segmentClass}
-    >
-      {segment.text}
+interface View {
+  segments: DateInputSegmentData[];
+  description: string;
+  /** Some segment holds something: the DS shows its clear button then. */
+  filled: boolean;
+  readOnly: boolean;
+  disabled: boolean;
+  clear: () => void;
+}
+
+const selectView = (state: DateInputState, api: DateInputApi): View => ({
+  segments: state.segments,
+  description: state.description,
+  filled: state.segments.some(item => item.editable && !item.placeholder),
+  readOnly: state.readOnly,
+  disabled: state.disabled,
+  clear: () => api.clear(),
+});
+
+const renderDateSegment = (item: DateInputSegmentData, index: number) =>
+  item.editable ? (
+    <DateInputSegment key={item.type} type={item.type as EditableType} className={segment}>
+      {item.text}
     </DateInputSegment>
   ) : (
-    <DateInputLiteral key={`literal-${index}`} index={index}>
-      {segment.text}
+    <DateInputLiteral key={`literal-${index}`} index={index} className={literal}>
+      {item.text}
     </DateInputLiteral>
   );
 
-const renderTimeSegment = (segment: DateInputSegmentData, index: number) =>
-  segment.editable ? (
-    <TimeInputSegment
-      key={segment.type}
-      type={segment.type as EditableType}
-      className={segmentClass}
-    >
-      {segment.text}
+const renderTimeSegment = (item: DateInputSegmentData, index: number) =>
+  item.editable ? (
+    <TimeInputSegment key={item.type} type={item.type as EditableType} className={segment}>
+      {item.text}
     </TimeInputSegment>
   ) : (
-    <TimeInputLiteral key={`literal-${index}`} index={index}>
-      {segment.text}
+    <TimeInputLiteral key={`literal-${index}`} index={index} className={literal}>
+      {item.text}
     </TimeInputLiteral>
   );
 
-/** The segments of the enclosing DateInput root, its description and hidden input. */
+/** The segments of the enclosing DateInput root, its clear button, description and hidden input. */
 function DateSegments() {
-  const segments = useDateInputState(state => state.segments) ?? [];
-  const description = useDateInputState(state => state.description);
+  const view = useDateInputState(selectView);
+  if (!view) return null;
   return (
     <>
-      {segments.map(renderDateSegment)}
-      <DateInputDescription>{description}</DateInputDescription>
+      <Calendar className={icon} />
+      {view.segments.map(renderDateSegment)}
+      {view.filled && !view.readOnly && (
+        <button
+          type='button'
+          aria-label='Clear'
+          className={clear}
+          disabled={view.disabled}
+          onClick={view.clear}
+        >
+          <X size='md' />
+        </button>
+      )}
+      <DateInputDescription>{view.description}</DateInputDescription>
       <DateInputHiddenInput />
     </>
   );
 }
 
-/** The segments of the enclosing TimeInput root, its description and hidden input. */
+/** The segments of the enclosing TimeInput root, its clear button, description and hidden input. */
 function TimeSegments() {
-  const segments = useTimeInputState(state => state.segments) ?? [];
-  const description = useTimeInputState(state => state.description);
+  const view = useTimeInputState(selectView);
+  if (!view) return null;
   return (
     <>
-      {segments.map(renderTimeSegment)}
-      <TimeInputDescription>{description}</TimeInputDescription>
+      <Clock className={icon} />
+      {view.segments.map(renderTimeSegment)}
+      {view.filled && !view.readOnly && (
+        <button
+          type='button'
+          aria-label='Clear'
+          className={clear}
+          disabled={view.disabled}
+          onClick={view.clear}
+        >
+          <X size='md' />
+        </button>
+      )}
+      <TimeInputDescription>{view.description}</TimeInputDescription>
       <TimeInputHiddenInput />
     </>
   );
 }
 
-/** A date in the user's language (`en-US` page). */
+/** Click mm and type 11042026: each segment moves on once no other digit fits, and the console logs `2026-11-04` once, when the year is done. */
 export const DateOnly: StoryFn<typeof meta> = () => (
   <DateInputRoot
-    className={rootClass}
+    className={dateField}
+    aria-label='Date'
     name='date'
     data-testid='date-input'
     onValueChange={logChange}
@@ -121,10 +180,11 @@ export const DateOnly: StoryFn<typeof meta> = () => (
 );
 DateOnly.decorators = [withEnglishPage];
 
-/** A date and time down to the minute, filled. */
+/** Click the hour and press Up Arrow: 02 becomes 03. Type A or P in the last segment to pick AM or PM. Clear empties every segment and logs `null`. */
 export const DateTime: StoryFn<typeof meta> = () => (
   <DateInputRoot
-    className={rootClass}
+    className={dateField}
+    aria-label='Meeting'
     granularity='minute'
     defaultValue='2026-07-08T14:30'
     data-testid='date-input'
@@ -135,10 +195,11 @@ export const DateTime: StoryFn<typeof meta> = () => (
 );
 DateTime.decorators = [withEnglishPage];
 
-/** A time down to the second. */
+/** Click the minutes and press Page Up: 05 jumps to 15, the next quarter hour. Home and End set 00 and 59. */
 export const Time: StoryFn<typeof meta> = () => (
   <TimeInputRoot
-    className={rootClass}
+    className={timeField}
+    aria-label='Alarm'
     granularity='second'
     defaultValue='09:05:00'
     data-testid='time-input'
@@ -149,10 +210,11 @@ export const Time: StoryFn<typeof meta> = () => (
 );
 Time.decorators = [withEnglishPage];
 
-/** A date and time in Russian (`ru-RU` page, `locale='ru-RU'`): `дд.мм.гггг`, 24 hour clock. */
+/** With `locale='ru-RU'` the date reads дд.мм.гггг and the time runs on a 24 hour clock. Click дд and type 080720261430 to fill every segment. */
 export const Russian: StoryFn<typeof meta> = () => (
   <DateInputRoot
-    className={rootClass}
+    className={dateField}
+    aria-label='Дата и время'
     locale='ru-RU'
     granularity='minute'
     data-testid='date-input'
@@ -162,3 +224,49 @@ export const Russian: StoryFn<typeof meta> = () => (
   </DateInputRoot>
 );
 Russian.decorators = [withRussianPage];
+
+/** 03/10/2027 is after `max`, so the border is red. Click 2027 and press Down Arrow: 2026 is in range and the border goes back. */
+export const MinMax: StoryFn<typeof meta> = () => (
+  <DateInputRoot
+    className={dateField}
+    aria-label='Report date'
+    min='2026-01-01'
+    max='2026-12-31'
+    defaultValue='2027-03-10'
+    data-testid='date-input'
+    onValueChange={logChange}
+  >
+    <DateSegments />
+  </DateInputRoot>
+);
+MinMax.decorators = [withEnglishPage];
+
+/** Press Tab: focus skips the segments, and there is no clear button. The value still submits under its `name`. */
+export const ReadOnly: StoryFn<typeof meta> = () => (
+  <DateInputRoot
+    className={dateField}
+    aria-label='Created'
+    name='created'
+    readOnly
+    defaultValue='2026-07-08'
+    data-testid='date-input'
+  >
+    <DateSegments />
+  </DateInputRoot>
+);
+ReadOnly.decorators = [withEnglishPage];
+
+/** Nothing takes focus, and the clear button is disabled. The hidden input is disabled too, so a form leaves the value out. */
+export const Disabled: StoryFn<typeof meta> = () => (
+  <DateInputRoot
+    className={dateField}
+    aria-label='Expires'
+    name='expires'
+    disabled
+    defaultValue='2026-07-08'
+    data-testid='date-input'
+  >
+    <DateSegments />
+  </DateInputRoot>
+);
+Disabled.decorators = [withEnglishPage];
