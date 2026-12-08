@@ -431,8 +431,10 @@ const PARITY = {
     'segment-group': 'radio-group',
     'segment-group-item': 'radio-group-item',
     'segment-group-item-control': 'radio-group-item-control',
-    'segment-group-indicator': 'segmented-control-indicator',
+    'segment-group-indicator': 'radio-group-indicator',
   },
+  // Ark positions the pill with an inline `position: relative` on the group.
+  labOnlyClasses: { 'radio-group': 'relative' },
   classAliases: {
     'focus-visible:outline-none': `${RING}outline-none`,
     'focus-visible:ring-3': `${RING}ring-3`,

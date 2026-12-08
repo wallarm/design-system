@@ -8,9 +8,9 @@ import { Text } from '../../components/Text';
 import { Progress, type ProgressProps } from './index';
 
 const DESCRIPTION = [
-  'The lab Progress (plain elements, no primitive: R123) above, the DS `Progress` story (Ark) below.',
-  'Same markup, classes and ARIA: `role=progressbar` on the track, named by its value text ("70%", "loading..."), the label a sibling span. Zag value rules: no `value` is the midpoint, the percent is unclamped, `complete` only at exactly `max`, `en-US` percent text.',
-  'Not copied: the mount throw on an out-of-range value (OB-1) and `data-value="NaN"` (OB-7). The width comes from `--progress-value` and the indeterminate sweep from lab classes on the global keyframes. Dropped Zag markup: `id`, `dir`, `data-max`, `--percent`, `data-scope`/`data-part`. Final API (R140): `showLabel` is `showValue` (its span is `data-slot=progress-value`), `value` is required, and every rest prop (`id`, `aria-*`, `data-*`, handlers) lands on the progressbar; `ref`, `className`, `style` and `data-testid` stay on the root. An author `aria-label` / `aria-labelledby` names the bar, and the value text then becomes its `aria-valuetext` (`Named`).',
+  'The lab Progress (on the behaviors `progress` primitive) above, the DS `Progress` story (Ark) below.',
+  'Same markup, classes and ARIA: `role=progressbar` on the track (the primitive\'s root slot), named by its value text ("70%", "loading..."), the label a sibling span (its `live` value part). Zag value rules where they are not bugs: no `value` is the midpoint, `en-US` percent text. The primitive clamps: an out-of-range value reads the nearest bound and `complete` starts at `max` (OB-3, OB-4, OB-7 fixed).',
+  "Not copied: the mount throw on an out-of-range value (OB-1). The width comes inline from the primitive's indicator and the indeterminate sweep from lab classes on the global keyframes. Dropped Zag markup: `id`, `dir`, `data-max`, `--percent`, `data-scope`/`data-part`. Final API (R140): `showLabel` is `showValue` (its span is `data-slot=progress-value`), `value` is required, and every rest prop (`id`, `aria-*`, `data-*`, handlers) lands on the progressbar; `ref`, `className`, `style` and `data-testid` stay on the root. An author `aria-label` / `aria-labelledby` names the bar, and the value text then becomes its `aria-valuetext` (`Named`).",
 ].join(' ');
 
 const meta = {

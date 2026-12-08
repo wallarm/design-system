@@ -6,8 +6,6 @@ export interface TabsContextValue {
   size: TabsSize;
   variant: TabsVariant;
   disabled: boolean;
-  /** The selected value, so a panel mounts its children only while selected. */
-  value: string | null;
 }
 
 export const TabsContext = createContext<TabsContextValue>({
@@ -15,7 +13,6 @@ export const TabsContext = createContext<TabsContextValue>({
   size: 'medium',
   variant: 'default',
   disabled: false,
-  value: null,
 });
 
 export const useTabsContext = () => useContext(TabsContext);

@@ -1,10 +1,13 @@
 import { type ComponentPropsWithRef, type FC, useLayoutEffect, useRef, useState } from 'react';
-import { TabsList as ListPart, useMergedRef } from '@wallarm-org/behaviors/react';
-import { tabsListScrollAreaClassNames, tabsListVariants } from '../../components/Tabs/classes';
+import { TabsList as ListPart, TabsIndicator, useMergedRef } from '@wallarm-org/behaviors/react';
+import {
+  tabsListIndicatorVariants,
+  tabsListScrollAreaClassNames,
+  tabsListVariants,
+} from '../../components/Tabs/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { useTabsContext } from './TabsContext';
-import { TabsIndicator } from './TabsIndicator';
 import { TabsListScrollButton } from './TabsListScrollButton';
 
 export type TabsListProps = ComponentPropsWithRef<'div'> & TestableProps & { asChild?: boolean };
@@ -24,7 +27,7 @@ export const TabsList: FC<TabsListProps> = ({
   const testId = useTestId('list');
   // A consumer's data-testid goes on the tablist with the rest of its props.
   const tablistTestId = useTestId('tablist', ownTestId);
-  const { scrollRef, size } = useTabsContext();
+  const { scrollRef, size, variant } = useTabsContext();
   const listRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergedRef<HTMLDivElement>(listRef, ref);
 
@@ -79,7 +82,8 @@ export const TabsList: FC<TabsListProps> = ({
           className={cn(tabsListVariants({ size }), className)}
         >
           {children}
-          <TabsIndicator />
+          {/* The primitive's indicator writes Ark's inline position and move-only transition. */}
+          <TabsIndicator className={tabsListIndicatorVariants({ variant })} />
         </ListPart>
       </div>
       {hasOverflow && <TabsListScrollButton direction='right' visible={canScrollRight} />}

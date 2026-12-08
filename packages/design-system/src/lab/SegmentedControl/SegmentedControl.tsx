@@ -7,14 +7,13 @@ import {
   type ReactNode,
 } from 'react';
 import type { ChangeDetails, RadioGroupReason } from '@wallarm-org/behaviors';
-import { RadioGroupRoot } from '@wallarm-org/behaviors/react';
+import { RadioGroupIndicator, RadioGroupRoot } from '@wallarm-org/behaviors/react';
 import {
   segmentedControlIndicatorClassNames,
   segmentedControlVariants,
 } from '../../components/SegmentedControl/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
-import { TabsIndicator } from '../Tabs/TabsIndicator';
 
 export type SegmentedControlValueChangeReason = RadioGroupReason;
 export type SegmentedControlValueChangeDetails = ChangeDetails<SegmentedControlValueChangeReason>;
@@ -36,14 +35,9 @@ export interface SegmentedControlProps
   asChild?: boolean;
 }
 
-// The sliding pill, measured under the checked item (components/SegmentedControl's indicator).
-const pill = (
-  <TabsIndicator
-    className={segmentedControlIndicatorClassNames}
-    selected='[data-slot="radio-group-item"][data-state="checked"]'
-    slot='segmented-control-indicator'
-  />
-);
+// The sliding pill under the checked item (components/SegmentedControl's indicator): the radio
+// group's indicator writes Ark's inline position, variables and move-only transition.
+const pill = <RadioGroupIndicator className={segmentedControlIndicatorClassNames} />;
 
 /**
  * A row of segments over one `string | null` value: a `role="radiogroup"` of native radios. As in
@@ -73,7 +67,8 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
       itemTabStops
       asChild={asChild}
       data-testid={testId}
-      className={cn(segmentedControlVariants({ fullWidth }), className)}
+      // `relative`: Ark's inline `position: relative` on the root, which positions the pill.
+      className={cn(segmentedControlVariants({ fullWidth }), 'relative', className)}
     >
       {asChild && isValidElement(child)
         ? cloneElement(child, undefined, content(child.props.children))

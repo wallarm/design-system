@@ -87,6 +87,7 @@ import {
   paginationItemVariants,
 } from '../components/Pagination/classes';
 import { popoverSurfaceClassNames } from '../components/Popover/classes';
+import { progressRangeVariants, progressTrackVariants } from '../components/Progress/classes';
 import {
   scrollAreaScrollbarThumbVariants,
   scrollAreaScrollbarVariants,
@@ -427,7 +428,7 @@ export const tabsTriggerPartRecipe = (props?: Parameters<typeof tabsTriggerVaria
     'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed',
     'data-disabled:opacity-50 data-disabled:cursor-not-allowed',
   );
-/** Line under the selected tab, for `TabsIndicator` (add `absolute`). @experimental */
+/** Line under the selected tab, for `TabsIndicator` (it positions itself). @experimental */
 export const tabsIndicatorRecipe = tabsListIndicatorVariants;
 /** Segmented control track. @experimental */
 export const segmentedControlRecipe = segmentedControlVariants;
@@ -579,6 +580,22 @@ export const tourBodyRecipe = tourBodyVariants;
 export const tourFooterRecipe = tourFooterVariants;
 /** Step counter of a tour (`type`). @experimental */
 export const tourProgressRecipe = tourProgressVariants;
+/** Rail of a progress bar or meter (`size`, `color`). @experimental */
+export const progressTrackRecipe = progressTrackVariants;
+/** Fill of a progress bar or meter inside `progressTrackRecipe` (`size`, `color`). @experimental */
+export const progressRangeRecipe = progressRangeVariants;
+/**
+ * `progressRangeRecipe` for the behaviors `progress` or `meter` indicator, which sets its width
+ * inline: also the DS indeterminate sweep on `data-indeterminate`. Same classes otherwise.
+ * @experimental
+ */
+export const progressIndicatorPartRecipe = (
+  props?: Parameters<typeof progressRangeVariants>[0],
+): string =>
+  clsx(
+    progressRangeVariants(props),
+    'data-indeterminate:w-1/2 data-indeterminate:transition-none data-indeterminate:animate-[progress-indeterminate_1s_ease-in-out_infinite]',
+  );
 /** Chat composer box around the editor (`withContext`, `disabled`). @experimental */
 export const chatInputBoxRecipe = chatInputBoxVariants;
 /** Chat composer text area. @experimental */

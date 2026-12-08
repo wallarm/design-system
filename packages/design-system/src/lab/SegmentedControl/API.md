@@ -17,8 +17,10 @@ named exports only.
 | `SegmentedControlButton` | `button` (DS `ButtonBase`, as today) | — | `{parent}--button` |
 | `SegmentedControlSeparator` | `div` (as today) | — | `{parent}--separator` |
 
-The root also renders the sliding pill (`div`, `data-slot='segmented-control-indicator'`,
-internal) under the checked item, and each item an invisible `aria-hidden` control
+The root also renders the sliding pill (the radio group's `indicator`: `div`,
+`data-slot='radio-group-indicator'`, internal; Ark's inline position, `hidden` until measured,
+`data-moving` while it slides) under the checked item; the root adds `relative` for Ark's inline
+`position: relative`, and each item an invisible `aria-hidden` control
 (`radio-group-item-control`, as Ark's `item-control`). The kernel owns the `radio-group*` slot
 names; Ark's are `data-scope='segment-group'`.
 

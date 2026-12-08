@@ -82,6 +82,8 @@ export const Accordion: FC<AccordionProps> = ({
           {...props}
           // Ark's natively disabled triggers (the primitive's default is UI SDK's focusable ones).
           focusableWhenDisabled={false}
+          // Ark keeps closed panels mounted (the primitive's default is UI SDK's: they leave).
+          keepMounted
           data-testid={testId}
           data-variant={variant}
           className={cn(accordionRootVariants(), className)}

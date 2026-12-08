@@ -1,11 +1,10 @@
 import type { ComponentPropsWithRef, FC } from 'react';
-import { TabsList as ListPart } from '@wallarm-org/behaviors/react';
+import { TabsList as ListPart, TabsIndicator } from '@wallarm-org/behaviors/react';
 import {
   segmentedControlIndicatorClassNames,
   segmentedControlVariants,
 } from '../../components/SegmentedControl/classes';
 import { cn } from '../../utils/cn';
-import { TabsIndicator } from '../Tabs/TabsIndicator';
 import { useSegmentedTabsFullWidth } from './SegmentedTabsContext';
 
 export type SegmentedTabsListProps = ComponentPropsWithRef<'div'> & { asChild?: boolean };
