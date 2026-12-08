@@ -221,7 +221,7 @@ export const more = definePrimitive({
 });
 ```
 
-The panel needs `overflow: hidden`, `height: var(--more-height)` and a height transition, and `height: 0` under `data-starting-style` and `data-ending-style`. For sections that open one at a time, render `accordion` with `findable`.
+The panel needs `overflow: hidden`, `height: var(--more-height)` and a height transition, and `height: 0` under `data-starting-style` and `data-ending-style`. For one section, render `collapsible`, which is this panel with a trigger; for sections that open one at a time, `accordion` with `findable`.
 
 ## Naming
 

@@ -43,15 +43,23 @@ Spread [`inputHints(kind)`](../../../docs/guides/forms.md#say-what-a-field-holds
 
 ## A panel that opens and closes
 
-Use `accordion` for sections, with `findable` when closed text should turn up in the browser's find in page. For a panel of your own, call [`bindPanel`](../../../docs/behaviors/panel.md) from its slot's `bind`: it waits for the exit animation and moves focus out of a closing panel. [Define a Primitive](../../../docs/guides/define-a-primitive.md#a-panel-that-opens-and-closes) has one to copy.
+Use [`collapsible`](../../../docs/primitives/collapsible.md) for one section that shows and hides (a step's details, "Show details", a navigation group): `CollapsibleRoot`, `CollapsibleTrigger` and `CollapsiblePanel`, with `keepMounted` to keep it in the page `hidden` and `hiddenUntilFound` for find in page. It writes `data-open` / `data-closed` and `data-starting-style` / `data-ending-style`, not `data-state`: animate the DS grid rows (`grid-rows-[1fr] data-closed:grid-rows-[0fr] data-starting-style:grid-rows-[0fr]`, an inner `min-h-0 overflow-hidden` box). Use `accordion` for sections, with `findable` when closed text should turn up in the browser's find in page. For a panel of your own, call [`bindPanel`](../../../docs/behaviors/panel.md) from its slot's `bind`: it waits for the exit animation and moves focus out of a closing panel. [Define a Primitive](../../../docs/guides/define-a-primitive.md#a-panel-that-opens-and-closes) has one to copy.
 
 ## An indicator that slides
 
-An underline or a pill that moves to the selected tab is one element placed by [`bindIndicator`](../../../docs/behaviors/indicator.md), called from its slot's `bind`. It measures without a render and follows size and `dir` changes. `write` sets the box as styles; animate them in CSS, except under `prefers-reduced-motion`.
+For tabs or a segmented control, use the part that ships: `TabsIndicator` inside a [`tabs`](../../../docs/primitives/tabs.md) list, `RadioGroupIndicator` inside a [`radioGroup`](../../../docs/primitives/radioGroup.md) root (add `relative`). Each positions itself inline, writes `--left` / `--top` / `--width` / `--height` that `tabsIndicatorRecipe` and `segmentedControlIndicatorClasses` read, stays `hidden` until measured, and slides only while the selection moves (`data-moving`, `data-activation-direction`). For a list of your own, an underline or a pill is one element placed by [`bindIndicator`](../../../docs/behaviors/indicator.md), called from its slot's `bind`. It measures without a render and follows size and `dir` changes. `write` sets the box as styles; animate them in CSS, except under `prefers-reduced-motion`.
+
+Tab panels and accordion panels leave the page while closed (UI SDK); pass `keepMounted` to keep them hidden (a tab panel's `keepMounted='visited'` keeps it from its first selection on). An accordion item's `onOpenChange` can cancel, its `onOpenChangeComplete` runs after the animation, and `createAccordionController()` gives "Expand all" (`openAll`, `closeAll`).
 
 ## A button that waits
 
 A button of your own is [`ButtonRoot`](../../../docs/primitives/button.md) with `buttonBasePartRecipe` and `buttonPartRecipe`: when its `onClick` returns a Promise it's pending (`aria-busy`, focus kept) until it settles, further presses do nothing, and `onActionError` gets why it failed; `pending` shows a wait the app runs itself. It is `type="button"` unless you pass `type="submit"`, and `disabled` with `focusableWhenDisabled` keeps it focusable for a tooltip that says why. For a `<button>` you must render yourself, [`useAction(handler)`](../../../docs/behaviors/useAction.md) gives the same wait: spread its `props` on it. In a dialog, `DialogClose` takes `action`: the dialog closes once it resolves and stays open when it fails.
+
+## A bar, a reading, a history
+
+- How far a task has come (an upload, an import) is [`progress`](../../../docs/primitives/progress.md): `ProgressRoot` with `ProgressLabel`, `ProgressTrack`, `ProgressIndicator` and `ProgressValue`; `progressTrackRecipe` on the track, `progressIndicatorPartRecipe` on the indicator. `value={null}` is indeterminate. `getValueLabel` says "3 of 12 files" to screen readers.
+- A reading within bounds that isn't a task (disk, quota, score) is [`meter`](../../../docs/primitives/meter.md), with the same parts and recipes. Never `role="progressbar"` for it.
+- Dated events in order (a rule's lifecycle, an audit log) are [`timeline`](../../../docs/primitives/timeline.md): `TimelineRoot` with `TimelineItem`s, `status` for `aria-current="step"`, `TimelineTitle` names an event. `interactive={false}` is a static list, as the DS Timeline; `feed` with `busy` is an activity feed that loads more (pair it with `createLoadMore`).
 
 ## An overlay with unsaved work
 

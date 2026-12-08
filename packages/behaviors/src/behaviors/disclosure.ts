@@ -12,6 +12,11 @@ export interface DisclosureOptions<S> {
   multiple: () => boolean;
   /** Single: the open item can be closed, leaving none open. Multiple items always close. */
   collapsible: () => boolean;
+  /**
+   * Runs before a change is asked for, with the open keys it would leave; `false` stops it (an
+   * accordion item's own `onOpenChange` canceling).
+   */
+  before?: (value: string[], reason: DisclosureReason, event?: Event) => boolean;
 }
 
 /** @experimental */
@@ -45,6 +50,7 @@ export function createDisclosure<O, S>(
   const openKeys = () => (ctx.store.get()[key] as readonly string[] | undefined) ?? [];
   const isOpen = (item: string) => openKeys().includes(item);
   const write = (value: string[], reason: DisclosureReason, event?: Event) =>
+    (options.before?.(value, reason, event) ?? true) &&
     change(key, value as S[typeof key], { reason, event });
 
   const open = (items: string | readonly string[], reason: DisclosureReason, event?: Event) => {

@@ -7,8 +7,8 @@
 // render their content in a `positioner`; every primitive's fixture comes from
 // `FIXTURES`.
 // Port map, skipped (R292, no such primitive here): `a horizontal playlist
-// follows the reading direction` (sortable); the collapsible, progress, meter
-// and timeline cases of server-references; tabs-indicator-direction (no
+// follows the reading direction` (sortable); the progress, meter and timeline
+// cases of server-references; tabs-indicator-direction (no
 // indicator slot). Skipped, ours differs: `a menu renders on a server from
 // state alone` (our menu content reads the `parent` option for a submenu's
 // label; exempt in `coverageExemptions.ts`), `a slider follows the reading
@@ -18,6 +18,7 @@
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
+import { collapsible } from '../primitives/collapsible/collapsiblePrimitive';
 import { command } from '../primitives/command/commandPrimitive';
 import { dialog } from '../primitives/dialog/dialogPrimitive';
 import { field, fieldSet } from '../primitives/field/fieldPrimitive';
@@ -56,8 +57,16 @@ describe('checkServer', () => {
     const html = checkServer(tabs, { defaultValue: 'b' }, tabsMarkup);
     expect(html).toContain('role="tablist"');
     expect(html).toContain('aria-selected="true"');
-    // Ours: a panel not shown stays in the page, hidden.
-    expect(serverElement(html, '[role="tabpanel"][hidden]').textContent).toBe('A');
+    // As UI SDK: a panel not shown is out of the page, and its tab points at nothing.
+    expect(serverElement(html, '[role="tabpanel"]').textContent).toBe('B');
+    expect(html).not.toContain('>A</div>');
+    // Kept, it stays in the page, hidden.
+    const kept = checkServer(
+      tabs,
+      { defaultValue: 'b' },
+      tabsMarkup.replace('<content value="a">', '<content value="a" keepMounted>'),
+    );
+    expect(serverElement(kept, '[role="tabpanel"][hidden]').textContent).toBe('A');
   });
 
   it('checkServer names a part whose attributes read the clock or an option', () => {
@@ -274,6 +283,32 @@ describe('server references', () => {
     mounts.push(view);
     await settled();
     expect(view.part('input')?.hasAttribute('aria-controls')).toBe(false);
+  });
+
+  const collapsibleMarkup = (panel: boolean) =>
+    `<root><trigger>Details</trigger>${panel ? '<panel>Panel</panel>' : ''}</root>`;
+
+  it("an open collapsible's trigger controls its panel in the server's HTML", () => {
+    const html = checkServer(collapsible, { defaultOpen: true }, collapsibleMarkup(true));
+    const panel = serverElement(html, '[data-slot="collapsible-panel"]');
+    expect(serverElement(html, 'button').getAttribute('aria-controls')).toBe(panel.id);
+  });
+
+  it('an open collapsible without a panel controls nothing once it binds', async () => {
+    const view = mount(collapsible, { defaultOpen: true }, collapsibleMarkup(false));
+    mounts.push(view);
+    await settled();
+    expect(view.part('trigger')?.hasAttribute('aria-controls')).toBe(false);
+  });
+
+  it('a collapsible opened after it binds controls its panel once the panel mounts', async () => {
+    const view = mount(collapsible, {}, collapsibleMarkup(true));
+    mounts.push(view);
+    await settled();
+    expect(view.part('trigger')?.hasAttribute('aria-controls')).toBe(false);
+    await view.click(view.part('trigger') as HTMLElement);
+    await settled();
+    expect(view.part('trigger')?.getAttribute('aria-controls')).toBe(view.part('panel')?.id);
   });
 });
 

@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The hidden-tab case is UI SDK's (tests/specs/tabs.spec.ts, 8636bcf7), as a unit case, and so
 // are the 'UI SDK c0159a7b disabled and default tabs' cases (tests/specs/tabs.spec.ts,
-// tabs.enhancements.spec.ts, packages/core/test/tabs-streamed-default.test.ts); the rest are ours.
+// tabs.enhancements.spec.ts, packages/core/test/tabs-streamed-default.test.ts), and the indicator
+// direction case (packages/core/test/tabs-indicator-direction.test.ts); the rest are ours.
 import {
   Activity,
   type ComponentProps,
@@ -40,7 +41,8 @@ function Fixture({
         ))}
       </List>
       {['a', 'b', 'c'].map(key => (
-        <Content key={key} value={key}>
+        // Kept, so the closed panels' attributes can be read.
+        <Content key={key} value={key} keepMounted>
           Panel {key}
         </Content>
       ))}
@@ -764,21 +766,34 @@ describe('Tabs indicator', () => {
       </Root>
     );
   }
+  // jsdom lays nothing out: give the tabs a box, or the indicator is empty and hides (as Ark).
+  const layOut = () =>
+    screen.getAllByRole('tab').forEach((tab, at) => {
+      Object.defineProperty(tab, 'offsetLeft', { value: at * 50, configurable: true });
+      Object.defineProperty(tab, 'offsetWidth', { value: 40, configurable: true });
+      tab.getBoundingClientRect = () => DOMRect.fromRect({ x: at * 50, width: 40 });
+    });
 
   it('is hidden from assistive tech, cascades its test id and covers the selected tab', async () => {
-    render(<WithIndicator defaultValue='a' />);
+    render(<WithIndicator defaultValue='b' />);
+    layOut();
     const indicator = screen.getByTestId('tabs--indicator');
     expect(indicator.getAttribute('aria-hidden')).toBe('true');
     expect(indicator.getAttribute('data-slot')).toBe('tabs-indicator');
     expect(indicator.getAttribute('data-orientation')).toBe('horizontal');
     await act(() => Promise.resolve());
     expect(indicator.hidden).toBe(false);
-    expect(indicator.style.getPropertyValue('--width')).toMatch(/px$/);
+    expect(indicator.style.getPropertyValue('--left')).toBe('50px');
+    expect(indicator.style.getPropertyValue('--width')).toBe('40px');
+    // Ark's inline position, so the DS recipe needs no `absolute`; no transition at rest.
+    expect(indicator.style.position).toBe('absolute');
+    expect(indicator.style.transitionProperty).toBe('');
+    expect(indicator).not.toHaveAttribute('data-moving');
   });
 
-  it('hides while a controlled value stays null', async () => {
+  it('hides while a controlled value stays null, or while the selected tab has no box', async () => {
     const user = userEvent.setup();
-    render(<WithIndicator value={null} />);
+    const { unmount } = render(<WithIndicator value={null} />);
     const indicator = screen.getByTestId('tabs--indicator');
     await act(() => Promise.resolve());
     expect(indicator.hidden).toBe(true);
@@ -786,6 +801,10 @@ describe('Tabs indicator', () => {
     // Controlled at null, a press doesn't select, so it stays hidden.
     await user.click(screen.getByRole('tab', { name: 'Tab a' }));
     expect(indicator.hidden).toBe(true);
+    unmount();
+    render(<WithIndicator defaultValue='a' />);
+    await act(() => Promise.resolve());
+    expect(screen.getByTestId('tabs--indicator').hidden).toBe(true);
   });
 
   it('follows the selection', async () => {
@@ -796,12 +815,180 @@ describe('Tabs indicator', () => {
       return <WithIndicator value={value} onValueChange={setValue} />;
     }
     render(<Selecting />);
+    layOut();
     const indicator = screen.getByTestId('tabs--indicator');
     await act(() => Promise.resolve());
     expect(indicator.hidden).toBe(true);
     await user.click(screen.getByRole('tab', { name: 'Tab b' }));
     await act(() => Promise.resolve());
     expect(indicator.hidden).toBe(false);
+    // The first placement doesn't move.
+    expect(indicator).not.toHaveAttribute('data-moving');
+  });
+
+  it('animates only while the selection moves: data-moving and the inline transition until transitionend', async () => {
+    const user = userEvent.setup();
+    render(<WithIndicator defaultValue='a' />);
+    layOut();
+    const indicator = screen.getByTestId('tabs--indicator');
+    await act(() => Promise.resolve());
+    await user.click(screen.getByRole('tab', { name: 'Tab b' }));
+    expect(indicator).toHaveAttribute('data-moving', '');
+    expect(indicator.style.transitionProperty).toBe('left, right, top, bottom, width, height');
+    expect(indicator.style.transitionDuration).toBe('var(--transition-duration, 150ms)');
+    act(() => {
+      indicator.dispatchEvent(new Event('transitionend', { bubbles: true }));
+    });
+    expect(indicator).not.toHaveAttribute('data-moving');
+    expect(indicator.style.transitionProperty).toBe('');
+  });
+
+  it('a move that starts no transition settles a frame on (reduced motion, a hidden list)', async () => {
+    const user = userEvent.setup();
+    render(<WithIndicator defaultValue='a' />);
+    layOut();
+    const indicator = screen.getByTestId('tabs--indicator');
+    // jsdom has no getAnimations: nothing runs, as with `--transition-duration: 0s`.
+    indicator.getAnimations = () => [];
+    await act(() => Promise.resolve());
+    await user.click(screen.getByRole('tab', { name: 'Tab b' }));
+    await act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    expect(indicator).not.toHaveAttribute('data-moving');
+    expect(indicator.style.transitionProperty).toBe('');
+  });
+
+  // UI SDK c0159a7b packages/core/test/tabs-indicator-direction.test.ts; ours re-measures on
+  // every store change (focus too), so only the writes that move the box are read.
+  it('the indicator has its direction before its variables move', async () => {
+    const user = userEvent.setup();
+    render(<WithIndicator defaultValue='a' />);
+    layOut();
+    const indicator = screen.getByTestId('tabs--indicator');
+    await act(() => Promise.resolve());
+    expect(indicator.getAttribute('data-activation-direction')).toBe('none');
+    const seen: (string | null)[] = [];
+    const write = indicator.style.setProperty.bind(indicator.style);
+    indicator.style.setProperty = (...args) => {
+      if (args[0] === '--left' && indicator.style.getPropertyValue('--left') !== args[1])
+        seen.push(indicator.getAttribute('data-activation-direction'));
+      write(...args);
+    };
+    await user.click(screen.getByRole('tab', { name: 'Tab b' }));
+    expect(seen.length).toBeGreaterThan(0);
+    expect(new Set(seen)).toEqual(new Set(['right']));
+  });
+});
+
+describe('Tabs panels (UI SDK c0159a7b keepMounted, exit and direction)', () => {
+  function Panels({
+    keepMounted,
+    ...props
+  }: Omit<ComponentProps<typeof Root>, 'keepMounted'> & { keepMounted?: boolean | 'visited' }) {
+    return (
+      <Root data-testid='tabs' {...props}>
+        <List aria-label='Sections'>
+          {['a', 'b', 'c'].map(key => (
+            <Trigger key={key} value={key}>
+              Tab {key}
+            </Trigger>
+          ))}
+        </List>
+        {['a', 'b', 'c'].map(key => (
+          <Content key={key} value={key} keepMounted={keepMounted}>
+            Panel {key}
+          </Content>
+        ))}
+      </Root>
+    );
+  }
+  const tab = (key: string) => screen.getByRole('tab', { name: `Tab ${key}` });
+
+  it('by default only the selected panel is in the page, and only it is in aria-controls', async () => {
+    const user = userEvent.setup();
+    render(<Panels defaultValue='a' />);
+    expect(screen.getAllByTestId('tabs--content')).toHaveLength(1);
+    expect(screen.queryByText('Panel b')).toBeNull();
+    expect(tab('a')).toHaveAttribute('aria-controls');
+    expect(tab('b')).not.toHaveAttribute('aria-controls');
+    await user.click(tab('b'));
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+    expect(screen.getByText('Panel b')).toBeVisible();
+    expect(screen.queryByText('Panel a')).toBeNull();
+    expect(tab('b')).toHaveAttribute('aria-controls', screen.getByRole('tabpanel').id);
+  });
+
+  it('keepMounted keeps every panel from the start; visited from its first selection on', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Panels defaultValue='a' keepMounted />);
+    expect(screen.getAllByTestId('tabs--content', { exact: true })).toHaveLength(3);
+    unmount();
+    render(<Panels defaultValue='a' keepMounted='visited' />);
+    expect(screen.queryByText('Panel b')).toBeNull();
+    await user.click(tab('b'));
+    await user.click(tab('c'));
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+    expect(screen.getByText('Panel a')).not.toBeVisible();
+    expect(screen.getByText('Panel b')).not.toBeVisible();
+    expect(screen.getByText('Panel c')).toBeVisible();
+  });
+
+  it('a panel the selection leaves stays, ending, until its exit animation ends', async () => {
+    const user = userEvent.setup();
+    let finish = (): void => undefined;
+    const original = Element.prototype.getAnimations;
+    // One running animation on the leaving panel, which ends when the test says so.
+    Element.prototype.getAnimations = function (this: Element) {
+      if (!this.hasAttribute('data-ending-style')) return [];
+      return [
+        {
+          finished: new Promise<void>(resolve => (finish = resolve)),
+          effect: { target: this, getComputedTiming: () => ({ endTime: 1000 }) },
+          playState: 'running',
+          currentTime: 0,
+          timeline: document.timeline,
+        } as unknown as Animation,
+      ];
+    };
+    try {
+      render(<Panels defaultValue='a' />);
+      await user.click(tab('b'));
+      const leaving = screen.getByText('Panel a');
+      expect(leaving).toHaveAttribute('data-ending-style');
+      expect(leaving).not.toHaveAttribute('hidden');
+      await act(async () => {
+        finish();
+        await new Promise(resolve => setTimeout(resolve, 50));
+      });
+      expect(screen.queryByText('Panel a')).toBeNull();
+    } finally {
+      Element.prototype.getAnimations = original;
+    }
+  });
+
+  it('data-activation-direction on the root, list, tabs and panels follows the move', async () => {
+    const user = userEvent.setup();
+    render(<Panels defaultValue='b' keepMounted />);
+    screen.getAllByRole('tab').forEach((el, at) => {
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x: at * 50, width: 40 });
+    });
+    expect(screen.getByTestId('tabs')).toHaveAttribute('data-activation-direction', 'none');
+    await user.click(tab('a'));
+    for (const el of [
+      screen.getByTestId('tabs'),
+      screen.getByRole('tablist'),
+      tab('a'),
+      ...screen.getAllByTestId('tabs--content'),
+    ])
+      expect(el).toHaveAttribute('data-activation-direction', 'left');
+    await user.click(tab('c'));
+    expect(screen.getByRole('tablist')).toHaveAttribute('data-activation-direction', 'right');
+  });
+
+  it('autoSelect false selects nothing without a default, as Ark', async () => {
+    render(<Panels autoSelect={false} />);
+    await act(() => Promise.resolve());
+    for (const key of ['a', 'b', 'c']) expect(tab(key)).toHaveAttribute('aria-selected', 'false');
+    expect(screen.queryByRole('tabpanel')).toBeNull();
   });
 });
 

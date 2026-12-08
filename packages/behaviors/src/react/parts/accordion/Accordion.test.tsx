@@ -1,10 +1,12 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-// The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases; the rest are ours.
+// The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases, and the
+// panel and item callback cases are from its packages/core/test/accordion.test.ts; the rest are ours.
 import { type ComponentProps, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+import { createAccordionController } from '../../../primitives/accordion/accordionPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
 import { Content, Heading, Indicator, Item, Root, Trigger } from './Accordion';
 
@@ -14,7 +16,8 @@ const KEYS = ['a', 'b', 'c'];
 
 function Fixture({ off = [], ...props }: FixtureProps) {
   return (
-    <Root data-testid='accordion' {...props}>
+    // Kept, as the DS twin's, so closed panels can be read; the default is below.
+    <Root data-testid='accordion' keepMounted {...props}>
       {KEYS.map(key => (
         <Item key={key} value={key} disabled={off.includes(key)}>
           <Heading>
@@ -589,5 +592,133 @@ describe('Accordion primitive', () => {
       </Root>,
     );
     expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+});
+
+// UI SDK c0159a7b packages/core/test/accordion.test.ts (keepMounted, item callbacks, openAll and
+// closeAll), through the React parts.
+describe('UI SDK c0159a7b accordion panels and item callbacks', () => {
+  type ItemCallbacks = Pick<ComponentProps<typeof Item>, 'onOpenChange' | 'onOpenChangeComplete'>;
+  function Items({
+    items = {},
+    ...props
+  }: Omit<FixtureProps, 'keepMounted'> & {
+    keepMounted?: boolean;
+    items?: Record<string, ItemCallbacks>;
+  }) {
+    return (
+      <Root data-testid='accordion' {...props}>
+        {KEYS.map(key => (
+          <Item key={key} value={key} disabled={props.disabled} {...items[key]}>
+            <Heading>
+              <Trigger value={key}>Section {key}</Trigger>
+            </Heading>
+            <Content value={key}>Panel {key}</Content>
+          </Item>
+        ))}
+      </Root>
+    );
+  }
+
+  it('a closed panel is out of the page by default; keepMounted keeps it, hidden', async () => {
+    const { unmount } = render(<Items collapsible defaultValue={['a']} />);
+    expect(shown()).toEqual(['Panel a']);
+    expect(screen.queryByText('Panel b')).toBeNull();
+    await userEvent.click(trigger('a'));
+    expect(screen.queryByText('Panel a')).toBeNull();
+    unmount();
+    render(<Items defaultValue={['a']} keepMounted />);
+    expect(screen.getByText('Panel b')).toHaveAttribute('hidden');
+  });
+
+  it('an item hears about its change first, and can cancel it', async () => {
+    const onValueChange = rs.fn();
+    const onOpenChange = rs.fn((_open: boolean, details: { cancel: () => void }) =>
+      details.cancel(),
+    );
+    render(<Items onValueChange={onValueChange} items={{ a: { onOpenChange } }} />);
+    await userEvent.click(trigger('a'));
+    expect(onOpenChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'trigger-press' }),
+    );
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(open()).toEqual([]);
+  });
+
+  it('closing one item to open another tells both items; one refusing to close keeps both', async () => {
+    const calls: string[] = [];
+    const told = (value: string) => ({
+      onOpenChange: (isOpen: boolean) => calls.push(`${value}:${isOpen}`),
+    });
+    const { unmount } = render(
+      <Items collapsible defaultValue={['a']} items={{ a: told('a'), b: told('b') }} />,
+    );
+    await userEvent.click(trigger('b'));
+    expect(calls.sort()).toEqual(['a:false', 'b:true']);
+    unmount();
+    const refuse = (isOpen: boolean, details: { cancel: () => void }) => {
+      if (!isOpen) details.cancel();
+    };
+    render(<Items collapsible defaultValue={['a']} items={{ a: { onOpenChange: refuse } }} />);
+    await userEvent.click(trigger('b'));
+    expect(open()).toEqual(['Section a']);
+  });
+
+  it('onOpenChangeComplete runs once the panel has opened or closed', async () => {
+    const onOpenChangeComplete = rs.fn();
+    render(<Items collapsible items={{ a: { onOpenChangeComplete } }} />);
+    await userEvent.click(trigger('a'));
+    expect(onOpenChangeComplete).toHaveBeenLastCalledWith(true);
+    await userEvent.click(trigger('a'));
+    expect(onOpenChangeComplete).toHaveBeenLastCalledWith(false);
+    expect(onOpenChangeComplete).toHaveBeenCalledTimes(2);
+  });
+
+  it('openAll opens every enabled item, and closeAll closes them; toggle flips one', () => {
+    const controller = createAccordionController();
+    const onValueChange = rs.fn();
+    render(
+      <Root multiple controller={controller} onValueChange={onValueChange}>
+        {KEYS.map(key => (
+          <Item key={key} value={key} disabled={key === 'b'}>
+            <Heading>
+              <Trigger value={key}>Section {key}</Trigger>
+            </Heading>
+            <Content value={key}>Panel {key}</Content>
+          </Item>
+        ))}
+      </Root>,
+    );
+    act(() => {
+      controller.openAll();
+    });
+    expect(controller.getValue()).toEqual(['a', 'c']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['a', 'c'],
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+    act(() => {
+      controller.closeAll();
+    });
+    expect(controller.getValue()).toEqual([]);
+    act(() => {
+      controller.toggle('c');
+    });
+    expect(controller.isOpen('c')).toBe(true);
+  });
+
+  it('closeAll leaves the one item that must stay open; openAll needs multiple', () => {
+    const controller = createAccordionController();
+    render(<Items controller={controller} defaultValue={['a']} collapsible={false} />);
+    act(() => {
+      controller.closeAll();
+    });
+    expect(controller.getValue()).toEqual(['a']);
+    let opened = true;
+    act(() => {
+      opened = controller.openAll();
+    });
+    expect(opened).toBe(false);
   });
 });

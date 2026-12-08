@@ -1,8 +1,9 @@
-import { bindIndicator } from '../../behaviors/indicator';
-import type { layoutBox } from '../../behaviors/layout';
+import { directionBetween } from '../../behaviors/indicator';
 import { bindFindable, hiddenAttrs } from '../../behaviors/panel';
+import { animateIn, animateOut } from '../../behaviors/presence';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
+import { bindSelectionIndicator } from '../../behaviors/selectionIndicator';
 import { bindTabStop } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -49,7 +50,18 @@ export interface TabsOptions {
    * closed. Defaults to false.
    */
   findable?: boolean;
+  /**
+   * Whether uncontrolled tabs select the first enabled tab at mount, and again when the selected
+   * one leaves (UI SDK). `false` selects nothing without a `defaultValue` (Ark). Defaults to true.
+   */
+  autoSelect?: boolean;
 }
+
+/**
+ * Which way the selection moved on screen; `none` before the first move.
+ * @experimental
+ */
+export type TabsDirection = 'none' | 'left' | 'right' | 'up' | 'down';
 
 /** @experimental */
 export interface TabsState {
@@ -63,6 +75,14 @@ export interface TabsState {
   findable: boolean;
   /** Disabled tabs stay focusable (`focusableWhenDisabled`). */
   focusable: boolean;
+  /** Which way the last selection moved (UI SDK `data-activation-direction`). */
+  direction: TabsDirection;
+  /** Panels in the page, so a tab's `aria-controls` points only at one that is. */
+  panels: string[];
+  /** Panels the selection left that stay until their exit animation ends. */
+  exiting: string[];
+  /** Tabs selected since mount, for panels with `keepMounted: 'visited'`. */
+  visited: string[];
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -77,29 +97,31 @@ const opensElsewhere = (el: HTMLElement, event: Event | undefined) =>
   event instanceof MouseEvent &&
   (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
 
-// The names Ark's Tabs.Indicator writes, so the DS indicator recipe (`left-(--left) w-(--width)`)
-// works unchanged. Hidden without a selected tab to cover.
-const INDICATOR_VARS = [
-  ['--left', 'left'],
-  ['--top', 'top'],
-  ['--width', 'width'],
-  ['--height', 'height'],
-] as const;
+const add = (list: string[], key: string) => (list.includes(key) ? list : [...list, key]);
+const drop = (list: string[], key: string) =>
+  list.includes(key) ? list.filter(item => item !== key) : list;
 
-function writeIndicator(el: HTMLElement, box: ReturnType<typeof layoutBox> | undefined) {
-  for (const [name, side] of INDICATOR_VARS) {
-    if (box) el.style.setProperty(name, `${box[side]}px`);
-    else el.style.removeProperty(name);
-  }
-  el.hidden = !box;
-}
+type PanelProps = { value: string; keepMounted?: boolean | 'visited' };
+// A panel is in the page while shown or leaving, findable, or kept (UI SDK; `visited` is ours).
+const panelPresent = (state: TabsState, key: string, props: PanelProps) =>
+  state.value === key ||
+  state.exiting.includes(key) ||
+  state.findable ||
+  props.keepMounted === true ||
+  (props.keepMounted === 'visited' && state.visited.includes(key));
 
 /**
  * Tabs (APG): a tablist of tabs with one tab stop, each showing its tabpanel when selected.
  * As UI SDK: disabled tabs stay focusable, uncontrolled tabs always select one (the first enabled
  * at mount, `item-removed` when it leaves), and a panel is a tab stop only while nothing inside it
- * takes focus. Ours: `focusableWhenDisabled: false` keeps Ark's natively disabled tabs; the
- * selected tab holds the stop even while disabled (Ark).
+ * takes focus. A panel is in the page only while selected (or leaving, findable, `keepMounted`), it
+ * plays `data-starting-style` / `data-ending-style` as it enters and leaves, and the root, list,
+ * tabs, panels and indicator carry `data-activation-direction`. Ours: `focusableWhenDisabled:
+ * false` keeps Ark's natively disabled tabs; the selected tab holds the stop even while disabled
+ * (Ark); `autoSelect: false` selects nothing without a default (Ark); a panel's `keepMounted:
+ * 'visited'` keeps it from its first selection on (Ark's `unmountOnExit={false}`); the indicator
+ * writes Ark's inline style and variable names (`--left`, not `--tabs-indicator-left`), with
+ * `data-moving` while the selection moves, so the DS recipes draw it as they are.
  * @experimental
  */
 export const tabs = definePrimitive({
@@ -113,6 +135,10 @@ export const tabs = definePrimitive({
       orientation: 'horizontal',
       findable: false,
       focusable: true,
+      direction: 'none',
+      panels: [],
+      exiting: [],
+      visited: value === null ? [] : [value],
     };
   },
   sync: options => ({
@@ -126,6 +152,7 @@ export const tabs = definePrimitive({
     loop: 'boolean',
     findable: 'boolean',
     focusableWhenDisabled: 'boolean',
+    autoSelect: 'boolean',
     value: 'string',
   },
   api: ctx => {
@@ -153,17 +180,37 @@ export const tabs = definePrimitive({
     let awaited = ctx.options().defaultValue ?? null;
     let standIn: string | null = null;
     let previous = ctx.store.get().value;
+    // A change after mount, whose panel animates in (never the first paint).
+    let changed = false;
+    const triggerOf = (key: string | null) => {
+      for (const part of ctx.parts())
+        if (part.slot === 'trigger' && part.key === key) return part.el;
+      return undefined;
+    };
     ctx.onConnect(() =>
       ctx.store.subscribe(() => {
-        const { value } = ctx.store.get();
+        const state = ctx.store.get();
+        const { value } = state;
         if (value === previous) return;
+        const from = previous;
         previous = value;
+        changed = true;
         if (value !== standIn) awaited = null;
+        // UI SDK `selecting`: the direction the selection moves. The panel it leaves marks itself
+        // exiting (its own `bind`), whichever listener runs first.
+        ctx.store.set({
+          direction: directionBetween(
+            triggerOf(from)?.getBoundingClientRect(),
+            triggerOf(value)?.getBoundingClientRect(),
+            state.orientation,
+          ),
+          visited: value === null ? state.visited : add(state.visited, value),
+        });
       }),
     );
     const check = () => {
       queued = false;
-      if (ctx.options().value !== undefined) {
+      if (ctx.options().value !== undefined || ctx.options().autoSelect === false) {
         awaited = null;
         return;
       }
@@ -205,6 +252,8 @@ export const tabs = definePrimitive({
         queued = true;
         queueMicrotask(check);
       },
+      /** Whether a selection changed since mount, so a panel that mounts with it animates in. */
+      isChanged: () => changed,
       /** Find in page matched text in a closed panel: selects its tab, unless it's disabled. */
       found: (key: string, event: Event) => {
         if (!disabled(key)) change('value', key, { reason: 'find-in-page', event });
@@ -218,13 +267,17 @@ export const tabs = definePrimitive({
   },
   slots: {
     root: {
-      attrs: state => ({ 'data-orientation': state.orientation }),
+      attrs: state => ({
+        'data-orientation': state.orientation,
+        'data-activation-direction': state.direction,
+      }),
     },
     list: {
       role: 'tablist',
       attrs: state => ({
         'aria-orientation': state.orientation,
         'data-orientation': state.orientation,
+        'data-activation-direction': state.direction,
       }),
     },
     trigger: {
@@ -245,7 +298,8 @@ export const tabs = definePrimitive({
           id: view.id('trigger', key),
           type: 'button',
           'aria-selected': selected,
-          'aria-controls': view.id('content', key),
+          // Only a panel in the page can be pointed at (UI SDK).
+          'aria-controls': state.panels.includes(key) ? view.id('content', key) : undefined,
           // As Ark: the selected tab is the one tab stop, even while disabled (Tab then skips the
           // tabs to the panel); with nothing selected the first enabled tab takes it instead. A
           // `tabbable` trigger is a stop of its own (components/Tabs gives every tab tabIndex 0).
@@ -262,6 +316,7 @@ export const tabs = definePrimitive({
           'data-selected': present(selected),
           'data-disabled': present(view.props.disabled),
           'data-focus': present(state.focused === key),
+          'data-activation-direction': state.direction,
         };
       },
       press: (ctx, event) => {
@@ -298,9 +353,15 @@ export const tabs = definePrimitive({
     // The line or pill under the selected tab: put it inside the list, which positions it.
     indicator: {
       props: slotProps<{ followHover?: boolean }>({ followHover: true }),
-      attrs: state => ({ 'aria-hidden': 'true', 'data-orientation': state.orientation }),
+      attrs: state => ({
+        'aria-hidden': 'true',
+        // Until measured, as Ark's (the server render too); the indicator shows itself after.
+        hidden: true,
+        'data-orientation': state.orientation,
+        'data-activation-direction': state.direction,
+      }),
       bind: (el, ctx) =>
-        bindIndicator({
+        bindSelectionIndicator(el, {
           list: () => el.parentElement,
           active: () => {
             const { value } = ctx.store.get();
@@ -310,25 +371,53 @@ export const tabs = definePrimitive({
           itemSelector: '[role="tab"]',
           subscribe: listener => ctx.store.subscribe(listener),
           followHover: () => Boolean(ctx.props.followHover),
-          write: box => writeIndicator(el, box),
+          orientation: () => ctx.store.get().orientation,
         }),
     },
     content: {
       role: 'tabpanel',
-      props: slotProps<{ value: string }>({ value: true }),
+      // `keepMounted`: `true` keeps the panel in the page from the start, `'visited'` from its
+      // first selection on; by default it's there only while selected (UI SDK).
+      props: slotProps<PanelProps>({ value: true, keepMounted: true }),
+      present: (state, view) => panelPresent(state, String(view.key), view.props),
       attrs: (state, view) => {
         const key = String(view.key);
         const selected = state.value === key;
+        const exiting = state.exiting.includes(key);
         return {
           id: view.id('content', key),
           'aria-labelledby': view.id('trigger', key),
-          ...hiddenAttrs(selected, state.findable),
+          ...hiddenAttrs(selected || exiting, state.findable),
           'data-orientation': state.orientation,
           'data-selected': present(selected),
           'data-state': selected ? 'open' : 'closed',
+          'data-activation-direction': state.direction,
         };
       },
       bind: (el, ctx) => {
+        const key = String(ctx.key);
+        const { store } = ctx;
+        store.set({ panels: add(store.get().panels, key) });
+        // Enter and exit animations (UI SDK), never on the first paint.
+        let selected = store.get().value === key;
+        let animation = selected && ctx.api.isChanged() ? animateIn(el) : undefined;
+        const animate = store.subscribe(() => {
+          const state = store.get();
+          if ((state.value === key) === selected) return;
+          selected = !selected;
+          animation?.();
+          animation = undefined;
+          if (selected) {
+            store.set({ exiting: drop(state.exiting, key) });
+            animation = animateIn(el);
+          } else {
+            store.set({ exiting: add(state.exiting, key) });
+            animation = animateOut(el, () => {
+              animation = undefined;
+              store.set({ exiting: drop(store.get().exiting, key) });
+            });
+          }
+        });
         const shown = () => ctx.store.get().value === ctx.key;
         const stopFinding = bindFindable(el, {
           shown,
@@ -344,6 +433,10 @@ export const tabs = definePrimitive({
           stopFinding();
           tabStop.stop();
           unsubscribe();
+          animate();
+          animation?.();
+          const state = store.get();
+          store.set({ panels: drop(state.panels, key), exiting: drop(state.exiting, key) });
         };
       },
     },

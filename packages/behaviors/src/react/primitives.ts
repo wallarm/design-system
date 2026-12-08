@@ -74,6 +74,12 @@ export {
   useCheckboxState,
 } from './parts/checkbox/Checkbox';
 export {
+  Panel as CollapsiblePanel,
+  Root as CollapsibleRoot,
+  Trigger as CollapsibleTrigger,
+  useCollapsibleState,
+} from './parts/collapsible/Collapsible';
+export {
   Chip as ComboboxChip,
   ChipRemove as ComboboxChipRemove,
   Chips as ComboboxChips,
@@ -253,6 +259,14 @@ export {
   useMenuState,
 } from './parts/menu/Menu';
 export {
+  Indicator as MeterIndicator,
+  Label as MeterLabel,
+  Root as MeterRoot,
+  Track as MeterTrack,
+  useMeterState,
+  Value as MeterValue,
+} from './parts/meter/Meter';
+export {
   Control as NumberInputControl,
   DecrementTrigger as NumberInputDecrementTrigger,
   IncrementTrigger as NumberInputIncrementTrigger,
@@ -303,7 +317,16 @@ export {
   usePopoverState,
 } from './parts/popover/Popover';
 export {
+  Indicator as ProgressIndicator,
+  Label as ProgressLabel,
+  Root as ProgressRoot,
+  Track as ProgressTrack,
+  useProgressState,
+  Value as ProgressValue,
+} from './parts/progress/Progress';
+export {
   Description as RadioGroupDescription,
+  Indicator as RadioGroupIndicator,
   Item as RadioGroupItem,
   ItemControl as RadioGroupItemControl,
   ItemInput as RadioGroupItemInput,
@@ -384,6 +407,15 @@ export {
   Root as TabsRoot,
   Trigger as TabsTrigger,
 } from './parts/tabs/Tabs';
+export {
+  Connector as TimelineConnector,
+  Description as TimelineDescription,
+  Item as TimelineItem,
+  Marker as TimelineMarker,
+  Root as TimelineRoot,
+  Time as TimelineTime,
+  Title as TimelineTitle,
+} from './parts/timeline/Timeline';
 export {
   ToastClose,
   type ToastCloseProps,

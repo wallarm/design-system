@@ -84,7 +84,7 @@ function goneOnClose() {
 
 function accordionGoneOnClose() {
   const { unmount } = render(
-    <Accordion.Root defaultValue={['a']} collapsible>
+    <Accordion.Root defaultValue={['a']} collapsible keepMounted>
       <Accordion.Item value='a'>
         <Accordion.Heading>
           <Accordion.Trigger value='a' data-testid='accordion-trigger'>
