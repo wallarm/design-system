@@ -123,17 +123,14 @@ Pass `value` and `onValueChange(value, details)` to own the value. `onValueChang
 
 ## Inside a toolbar
 
-Set `rovingFocus={false}` when the group sits in a `ToolbarRoot`, and wrap each item in a `ToolbarItem asChild`. The group then has no tab stop of its own: its items move with the toolbar's arrows. The items still press and write `aria-pressed`. To disable an item, pass `disabled` to both the `ToolbarItem` and its `ToggleGroupItem`.
+Put the group in a `ToolbarRoot` as it is: it joins the toolbar on its own. The group then has no tab stop of its own; its items move with the toolbar's arrows, press as before and follow the toolbar's `disabled` (and a disabled `ToolbarGroup` around it). Don't wrap the items in `ToolbarItem`s. Pass `scope={null}` for a group that sits in a toolbar's React tree but not in it, like one in a popover.
 
 ```tsx
 <ToolbarRoot aria-label='Formatting'>
-  <ToggleGroupRoot aria-label='Text style' multiple rovingFocus={false}>
-    <ToolbarItem value='bold' asChild>
-      <ToggleGroupItem value='bold'>Bold</ToggleGroupItem>
-    </ToolbarItem>
-    <ToolbarItem value='italic' asChild>
-      <ToggleGroupItem value='italic'>Italic</ToggleGroupItem>
-    </ToolbarItem>
+  <ToolbarItem type='button'>Cut</ToolbarItem>
+  <ToggleGroupRoot aria-label='Text style' multiple>
+    <ToggleGroupItem value='bold'>Bold</ToggleGroupItem>
+    <ToggleGroupItem value='italic'>Italic</ToggleGroupItem>
   </ToggleGroupRoot>
 </ToolbarRoot>
 ```

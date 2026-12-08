@@ -15,7 +15,14 @@ Use a Toolbar to group the commands of one area, like the buttons above an edito
 ## Import
 
 ```ts
-import { ToolbarItem, ToolbarRoot, ToolbarSeparator } from '@wallarm-org/behaviors/react';
+import {
+  ToolbarGroup,
+  ToolbarInput,
+  ToolbarItem,
+  ToolbarLink,
+  ToolbarRoot,
+  ToolbarSeparator,
+} from '@wallarm-org/behaviors/react';
 import {
   buttonBaseRecipe,
   buttonRecipe,
@@ -29,12 +36,15 @@ import {
 ```text
 ToolbarRoot
 ├── ToolbarItem
-├── ToolbarItem
+├── ToolbarInput
+├── ToggleRoot / ToggleGroupRoot   (join on their own)
 ├── ToolbarSeparator
-└── ToolbarItem
+└── ToolbarGroup
+    ├── ToolbarItem
+    └── ToolbarLink
 ```
 
-Name the root with `aria-label` or `aria-labelledby`. Every control in the toolbar must be a `ToolbarItem`: a plain button inside it keeps its own tab stop. `ToolbarItem` renders a `button`; give it `type='button'`. Render a link or another control through `asChild`. `ToolbarSeparator` is optional; the arrows skip it.
+Name the root with `aria-label` or `aria-labelledby`. Every control in the toolbar must be one of its parts, a `ToggleRoot` or a `ToggleGroupRoot`: a plain button inside it keeps its own tab stop. `ToolbarItem` renders a `button`; give it `type='button'`. `ToolbarLink` renders an `a`, `ToolbarInput` an `input`. Render another control through `ToolbarItem asChild`. `ToolbarGroup` is a named `role="group"` of related items. `ToolbarSeparator` is optional; the arrows skip it.
 
 ## Usage
 
@@ -96,25 +106,28 @@ export const {
 
 `{ as, slot }` also changes the part's `data-slot`, here to `action`. Give each `Action` a unique `value`: it is the item's key for the tab stop. The published `ToolbarItem` fills `value` with an id of its own when you leave it out. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`.
 
-## Toggle group inside
+## Toggles inside
 
-A `ToggleGroupRoot` with `rovingFocus={false}` has no tab stop of its own. Wrap each of its items in a `ToolbarItem asChild` with the same `value`, and the toolbar's arrows move through them. The items still press on Enter, Space or a click and write `aria-pressed`. To disable one toggle item, set `disabled` on both its `ToolbarItem` and its `ToggleGroupItem`.
+A `ToggleRoot` or a `ToggleGroupRoot` inside a `ToolbarRoot` joins it on its own, through the toolbar's roving scope: one tab stop for the whole toolbar, its arrows, and its `disabled`. Don't wrap them in a `ToolbarItem`. The toggles still press on Enter, Space or a click and write `aria-pressed` and `data-pressed`. A toggle portalled out of the toolbar (in a popover) would join it too: pass `scope={null}` to keep it out. A member of a primitive of your own reads the scope with `useToolbarScope()` and passes it as its `scope` option.
 
 ```tsx
-const toggle = cn(item, 'data-[state=on]:overlay data-[state=on]:bg-states-primary-active');
+const toggle = cn(item, 'data-[pressed]:overlay data-[pressed]:bg-states-primary-active');
 
 <ToolbarRoot aria-label='Editor' className='flex items-center gap-4'>
   <ToolbarItem type='button' className={item}>Cut</ToolbarItem>
-  <ToggleGroupRoot aria-label='Text style' multiple rovingFocus={false} className='flex gap-4'>
-    <ToolbarItem value='bold' asChild>
-      <ToggleGroupItem value='bold' className={toggle}>Bold</ToggleGroupItem>
-    </ToolbarItem>
-    <ToolbarItem value='italic' asChild>
-      <ToggleGroupItem value='italic' className={toggle}>Italic</ToggleGroupItem>
-    </ToolbarItem>
+  <ToggleGroupRoot aria-label='Text style' multiple className='flex gap-4'>
+    <ToggleGroupItem value='bold' className={toggle}>Bold</ToggleGroupItem>
+    <ToggleGroupItem value='italic' className={toggle}>Italic</ToggleGroupItem>
   </ToggleGroupRoot>
+  <ToggleRoot aria-label='Wrap' className={toggle}>Wrap</ToggleRoot>
 </ToolbarRoot>
 ```
+
+## Fields, links and groups
+
+A `ToolbarInput` keeps the arrows that move its caret. Left and Right Arrow leave it only from the end they point at, with nothing selected; Home and End always stay in it, and Up and Down too in a number field. When the arrows move focus into it, the caret goes to the end they came from, so the same arrow again moves on. Shift with an arrow selects text and never moves focus. Disabled, the field turns `readOnly` with `aria-disabled` and keeps focus. Its `value` is its text; style it with `inputRecipe` like a DS Input. Only a `ToolbarInput` keeps keys: a field rendered through `ToolbarItem asChild` doesn't. A disabled `ToolbarLink` keeps focus with `aria-disabled` and doesn't navigate. `disabled` on a `ToolbarGroup` disables every item in it, the toggles too.
+
+<Example of={ToolbarStories.Fields} />
 
 ## Vertical
 
@@ -128,7 +141,7 @@ The arrows skip separators. A disabled `ToolbarItem` stays in their reach, as th
 
 <Example of={ToolbarStories.Separators} />
 
-Set `disabled` on `ToolbarRoot` to disable every item, the wrapped toggle items too. The root writes `data-disabled`, every item `aria-disabled="true"`, and the toolbar keeps one tab stop, so a keyboard user can still find out what it holds.
+Set `disabled` on `ToolbarRoot` to disable every item, the toggles that joined it too. The root writes `data-disabled`, every item `aria-disabled="true"`, and the toolbar keeps one tab stop, so a keyboard user can still find out what it holds.
 
 ## Keyboard
 
@@ -137,7 +150,8 @@ Set `disabled` on `ToolbarRoot` to disable every item, the wrapped toggle items 
     ['Tab', 'Moves into the toolbar, to the item focused last (the first enabled item at first). The next Tab leaves the toolbar.'],
     ['Right Arrow / Left Arrow', 'In a horizontal toolbar: the next or previous enabled item. Swapped in right-to-left pages.'],
     ['Down Arrow / Up Arrow', 'In a vertical toolbar: the next or previous enabled item.'],
-    ['Home / End', 'The first or the last enabled item.'],
+    ['Home / End', 'The first or the last enabled item. In a field: the start or the end of its text.'],
+    ['Right Arrow / Left Arrow in a field', 'Moves the caret; leaves the field only from the end the arrow points at, with nothing selected.'],
     ['Enter / Space', 'The focused control acts natively: a button clicks, a toggle item presses, a link follows on Enter.'],
   ]}
 />

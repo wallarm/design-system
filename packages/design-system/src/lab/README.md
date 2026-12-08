@@ -117,6 +117,10 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | FileUpload | `fileInput` | none (a `role=button` dropzone over a native file input) | `components/FileUpload` (Ark) |
 | NavRail | lab-local `navRail.primitive.ts` (`createRovingFocus`) + shortcut sequences | none (a `navigation` landmark; one tab stop over its links) | `components/NavRail` (`useArrowNav`, not Ark) |
 | OverflowTooltip | `tooltip` (through the lab Tooltip) | `tooltip` | `components/OverflowTooltip` (Ark Tooltip) |
+| Copyable | `createCopy` (`useCopy`) + the lab Tooltip | none (the child is the button) | `components/Copyable` (Ark Tooltip) |
+| OverflowList | `bindOverflowFit` + the lab Popover | none (`dialog` for the "+N" popover) | `components/OverflowList` (Ark Popover) |
+| ParameterPath | `bindOverflowFit` (`from: 'middle'`) + the lab Tooltip | none (`button` when folded and `expandable`) | `components/ParameterPath` (Ark Tooltip) |
+| InlineEdit | `createInlineEdit` (`useInlineEdit`) + the lab Input, Textarea, NumberInput, Tooltip; no select, date or time editor yet | none (`button` preview, native `textbox`) | `components/InlineEdit` (Ark editors) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 | Pagination | `pagination` (`paginationRange` ported from UI SDK) | none (navigation landmark) | `components/Pagination` (Ark) |
 | Stepper | `stepper` | none | `components/Stepper` (Ark) |
@@ -127,6 +131,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Button, ButtonBase, Link | `button` (ported from UI SDK; `type="submit"` passed by Button, `loading` as `pending`) | none (native `button`; a link stays a link) | `components/Button`, `components/ButtonBase`, `components/Link` (no Ark) |
 | ChainOfThought | `collapsible` (ported from UI SDK; the panel `keepMounted`, `data-state` written by the twin) | `disclosure` | `components/ChainOfThought` (no Ark) |
 | Tree (the outline) | `collapsible` per collapsible item (the header's button the trigger) | `disclosure` | `components/Tree` (no Ark) |
+| ResizablePanelGroup, ResizablePanel, ResizableHandle | `resizable` (ported from UI SDK; `step`/`largeStep` 5, `doubleClick: 'reset'`, layouts mapped by panel id, a number size as px, `data-separator` written by the twin) | `window-splitter` | `components/Resizable` (react-resizable-panels; oracle a browser recon of its stories) |
 | Separator, FieldSeparator | `separator` (ported from UI SDK; `decorative` passed explicitly) | none (`separator`, or `none` when decorative) | `components/Separator`, `components/Field/FieldSeparator` (no Ark) |
 | HoverCard | `hoverCard` | none | `components/HoverCard` (Ark) |
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |
@@ -135,6 +140,8 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Drawer | `drawer` (side `right`, no swipe; its `size` triad is the width) on the shared panel core | `dialog` | `components/Drawer` (Ark) |
 | SearchModal | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/SearchModal` (Ark dialog, hand-written list) |
 | Toast | `toast` store (`sharedToastStore`, realm-wide, R158) + `toastRegion` | none (a live region) | `components/Toast` (Ark) |
+| Selection (Selection, SelectionAll, SelectionItem, SelectionBulkBar) | `createKeySelection` (`toggle` Shift ranges, K7) + the lab Checkbox + `whenExitEnds` presence | none (checkboxes; the bar a `toolbar` without its keys, as DS) | `components/Selection` (Ark Presence, Ark Checkbox) |
+| FeedbackPulse | `rating` (ported from UI SDK; `max` 5, `loop` off) + a non-modal `pushLayer` + `createCountdown` | `radio-group` (the scale) | `components/FeedbackPulse` (Ark Presence) |
 | Tour | `tour` (a page-level `dialog` layer, trap over the content and the target, R159) | `alertdialog` | `components/Tour` (Ark) |
 | DateInput | `dateInput` | `spinbutton` | `components/DateInput` (react-aria) |
 | TimeInput | `timeInput` | `spinbutton` | `components/TimeInput` (react-aria) |
@@ -263,10 +270,12 @@ Per widget:
     color and size are set per group.
 - **Toolbar** (no Ark counterpart; Radix is the reference)
   - Disabled items are skipped and never hold the stop.
-  - One `ToolbarItem` with `asChild` replaces Radix's Button, Link and ToggleGroup parts. A nested
-    lab ToggleGroup joins the toolbar's roving on its own: it finds the toolbar through React
-    context and, once mounted, joins only when it also sits inside it in the DOM, so a ToggleGroup
-    portalled out of the toolbar (a popover) keeps its own tab stop.
+  - One `ToolbarItem` with `asChild` replaces Radix's Button and Link parts; `ToolbarInput` (a text
+    field that keeps the arrows moving its caret) and `ToolbarGroup` (a disabled one disables its
+    items) are UI SDK's. A nested lab ToggleGroup or ToggleButton joins the toolbar's roving through
+    the primitive's `scope` (`useToolbarScope()`): it finds the toolbar through React context and,
+    once mounted, joins only when it also sits inside it in the DOM, so one portalled out of the
+    toolbar (a popover) keeps its own tab stop.
   - `type='button'` is the default.
 - **Listbox** (compared with Ark Select options)
   - Focus moves into the option. There is no `data-highlighted` and no `aria-activedescendant`.
@@ -798,7 +807,7 @@ Several widgets repeat the same code, which makes each one a candidate for a beh
 | Lists of mounted parts (`labelled` / `described` / group labels), so idrefs never dangle | `checkbox`, `radioGroup`, `listbox` | a "part is mounted" kernel helper |
 | Item scope: `Trigger`, `Content` and `Indicator` take the item's `value` / `disabled` again, and a checkbox inside a group is wired by hand through `useRoot` | `accordion`, `radioGroup`, `checkbox` | a kernel item scope, which is the parent spec's public `usePart` |
 | Tabs: root `disabled` in a lab context; scroll overflow copied from `components/Tabs` | lab Tabs, SegmentedTabs | a root `disabled` option, a scroll-area behavior |
-| Roving key from `useId` for keyless items; a toggle group that joins a toolbar through `rovingFocus: false` plus `ToolbarItem asChild` | `toolbar`, `toggleGroup` | slot `keys` (parent spec §12); a "join the enclosing roving" seam |
+| Roving key from `useId` for keyless items | `toolbar` | slot `keys` (parent spec §12) |
 | Normalizing `keysOf(value)` in render | `toggleGroup`, lab ToggleGroupItem | a pure `selectedKeys(value)` next to `createSelection` |
 | Multi-select keys (Ctrl/Cmd+A, Shift+arrow ranges, reading the modifiers for `selection.press`) | `listbox` | a multi-select keyboard layer over roving + selection |
 | Registry of mounted rows → a tree collection; a `shape` counter; clicks and keys that bubble through nested treeitems (each row takes its own keys, the rest go on to its ancestors, as today); wiring of checked state | `tree` | a mounted-parts registry; `treeChecks` |

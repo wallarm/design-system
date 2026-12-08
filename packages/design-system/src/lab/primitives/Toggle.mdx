@@ -116,7 +116,7 @@ A toggle goes under `TooltipTrigger asChild` as one button: it keeps `aria-press
 
 The part is a [toggle button](https://www.w3.org/WAI/ARIA/apg/patterns/button/): a native `button` with `aria-pressed="true"` or `"false"`. Keep its name the same in both states (`Wrap lines`, not `Wrap` and `Unwrap`): the state is `aria-pressed`, and a name that changes too announces it twice.
 
-In a toolbar, wrap it in a `ToolbarItem asChild` so the toolbar's arrows reach it.
+In a `ToolbarRoot` it joins the toolbar's one tab stop and arrows on its own; don't wrap it in a `ToolbarItem`. Pass `scope={null}` to keep a toggle out, like one in a popover over the toolbar.
 
 ## Agent
 

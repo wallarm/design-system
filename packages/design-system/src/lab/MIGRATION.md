@@ -859,6 +859,57 @@ Not breaking: the same props (`Equals` pinned), classes, `data-state` on the `li
 Not breaking: the same props (`Equals` pinned), classes and `data-state` on the header and the
 content; `Tree` is the DS one. The item and content gain `data-open` / `data-closed`.
 
+## selection-api (Selection, SelectionItem, SelectionAll, SelectionBulkBar)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `selection-api` #1 | an item's checkbox had no accessible name → it is named by the item's content (`aria-labelledby`) | report (fix): a test that finds an item's checkbox by role with no name | 0 |
+| `selection-api` #2 | `data-slot="selection-all"` sat on the checkbox's label → on its input | none | 0 |
+| `selection-api` #3 | with nothing selected, the bulk bar stayed in the DOM, `hidden` (Ark `Presence` keeps it mounted) → it isn't rendered until something is selected, and unmounts after its exit animation | report: a test that finds the closed bar by test id | 0 |
+
+Not breaking: the same props (`Equals` pinned), classes, context and Shift-range rule.
+
+## feedback-pulse-api (FeedbackPulse)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `feedback-pulse-api` #1 | the scale's arrow keys were heard on the radiogroup and never flipped → they are the focused radio's (`rating`), and Left / Right swap in right-to-left text (UI SDK); Up / Down and the arrows with no score keep DS's direction | report: a test that fires keys on the radiogroup element fires them on the focused radio | 0 |
+| `feedback-pulse-api` #2 | Escape was a document listener that skipped a `defaultPrevented` key → the card's non-modal layer takes it while focus is in it or no other layer is open; a layer opened over it keeps it | none | 0 |
+| `feedback-pulse-api` #3 | a closed card stayed in the DOM, `hidden` (Ark `Presence`) → it isn't rendered while closed, and unmounts after its exit animation | report: a test that finds the closed card by test id | 0 |
+
+Not breaking: the same props (`Equals` pinned), classes, `data-state`, roles and test ids.
+
+## inline-edit-api (InlineEdit)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `inline-edit-api` #1 | after Enter or Escape (or the Save / Cancel buttons) focus was left on the body → it goes back to the value (`createInlineEdit`'s `returnFocus`, an a11y fix), except under `activationMode='focus'`, where focusing the value would start editing again; a blur still leaves focus where it went | report: a test that expects `document.body` focused after an edit | 0 |
+| `inline-edit-api` #2 | the "Edit" tooltip opened under the pointer → under the value | none | 0 |
+| `inline-edit-api` #3 | `useInlineEdit().error` (the failed commit's message) → `errorMessage` (§10: `error` names no field state) | yes: rename the member read off `useInlineEdit()` | 0 |
+
+Not breaking: the same props, the other context fields (two added: `keydown`, `focusOut`), classes and test
+ids; the DS tests run unchanged on the twin. Copyable, OverflowList and ParameterPath twins have no
+break (their `API.md`).
+
+## resizable-api (ResizablePanelGroup, ResizablePanel, ResizableHandle)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `resizable-api` #1 | `autoSaveId` was only the rrp group's `id` (rrp v4 saves only through `useDefaultLayout`) → the layout is saved to `localStorage` under `wds-resizable:<autoSaveId>` when an interaction ends, and restored on mount (UI SDK) | report (fix): a group with `autoSaveId` now opens at its last layout | 0 |
+| `resizable-api` #2 | rrp reported the first layout through `onLayoutChange` / `onLayoutChanged` (`isUserInteraction: false`) → the primitive reports changes only; read the first layout from `groupRef.getLayout()` | report: grep `onLayoutChanged` handlers that wait for the mount call | 0 |
+| `resizable-api` #3 | `aria-valuenow` after a pointer drag was unrounded (`59.95`) → whole percent (UI SDK) | none | 0 |
+| `resizable-api` #4 | rrp markup gone: `data-group`, `data-panel`, the rrp `id` / `data-testid` fallback on the group and handle (`_r_0_`), the panel's DOM `id` = its `id` prop → the group's `<id>-panel-<id>`; a panel's `data-testid` still falls back to its `id` | report: grep `#<panel id>` selectors and `data-group` / `data-panel` | 0 |
+| `resizable-api` #5 | `groupResizeBehavior` (`'preserve-pixel-size'`) → taken and ignored: pixel `minSize` / `maxSize` still hold as the group resizes | report | 0 |
+| `resizable-api` #6 | Enter on a handle toggled the panel before it only → the one after too, when only it is collapsible (UI SDK); a handle of a disabled group or beside a disabled panel leaves the tab order with `aria-disabled` (rrp kept it focusable, its keys dead), and a disabled panel between two others stops both its handles (rrp moved the panels around it) | none | 0 |
+| `resizable-api` #7 | Where handles of nested groups meet, rrp dragged only the outer one (`ew-resize`) → both drag together with a `move` cursor (UI SDK's shared hit area; checked on the Nested story) | none | 0 |
+| `resizable-api` #8 | Right to left, ArrowRight grew the first panel (rrp ignores `dir`) → Left and Right follow the screen, so ArrowRight moves the line right (UI SDK) | none | 0 |
+
+Not breaking: the same props (`Equals` pinned), classes, `data-slot`s and `data-separator`
+(`active`, `hover`, `disabled`, `inactive`; `focus` is left to `:focus-visible`), keys (5 % steps, Home,
+End, Enter, F6) and double-click reset, checked in a browser against the DS stories. The parts add
+`data-orientation`, `data-dragging`, `data-hovering` and `data-collapsed`, which no DS class reads.
+`react-resizable-panels` leaves the DS dependencies at the swap.
+
 ## escape-routing (every overlay twin, report-only)
 
 | id | Before → after | Codemod | Consumer uses |
