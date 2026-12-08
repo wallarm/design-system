@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { setComponentValidity } from '../../../behaviors/form';
 import { fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
+import * as SelectParts from '../select/Select';
 import {
   Description,
   ErrorText,
@@ -568,4 +569,48 @@ describe('UI SDK 64223f12 field fixes', () => {
     const ids = [screen.getByText('A').id, screen.getByText('B').id];
     expect(new Set(ids).size).toBe(2);
   });
+});
+
+describe('Field around a Select', () => {
+  const OPTIONS = () => [
+    { value: 'de', label: 'Germany' },
+    { value: 'fr', label: 'France' },
+  ];
+
+  function CountryField({ input }: { input?: boolean }) {
+    return (
+      <Root>
+        <Label>Country</Label>
+        <SelectParts.Root items={OPTIONS}>
+          <SelectParts.Trigger data-testid='country' asChild={input}>
+            {input ? (
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: a div host is focusable only by its author, as the lab SelectInput's.
+              <div tabIndex={0}>Pick</div>
+            ) : (
+              'Pick'
+            )}
+          </SelectParts.Trigger>
+          <SelectParts.HiddenSelect />
+          <SelectParts.Positioner>
+            <SelectParts.Content>
+              <SelectParts.Item value='de'>Germany</SelectParts.Item>
+              <SelectParts.Item value='fr'>France</SelectParts.Item>
+            </SelectParts.Content>
+          </SelectParts.Positioner>
+        </SelectParts.Root>
+      </Root>
+    );
+  }
+
+  for (const input of [false, true]) {
+    it(`a label press focuses the ${input ? 'non-button' : 'button'} trigger without opening the list`, async () => {
+      render(<CountryField input={input} />);
+      await act(() => Promise.resolve());
+      const trigger = screen.getByTestId('country');
+      fireEvent.click(screen.getByText('Country'));
+      expect(document.activeElement).toBe(trigger);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(screen.queryByRole('listbox')).toBeNull();
+    });
+  }
 });

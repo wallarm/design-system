@@ -1,0 +1,228 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as FieldStories from './Field.stories';
+
+<Meta of={FieldStories} />
+
+# Field
+
+Tie a control to its label, description and error.
+
+Use Field around any form control that needs a visible label, a hint or an error message. It gives the parts ids and writes the references between them, so a screen reader reads the label, the hint and the error with the control. Use FieldSet for a question with several controls, like a group of checkboxes.
+
+<Example of={FieldStories.FoundControl} />
+
+## Import
+
+```ts
+import {
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldRoot,
+  FieldSetDescription,
+  FieldSetError,
+  FieldSetLegend,
+  FieldSetRoot,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  fieldDescriptionClasses,
+  fieldErrorClasses,
+  fieldLabelClasses,
+  fieldLegendClasses,
+  fieldRecipe,
+  inputRecipe,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+FieldRoot
+├── FieldLabel
+├── control (input, textarea, select, or a part with a control role)
+├── FieldDescription
+└── FieldError
+
+FieldSetRoot
+├── FieldSetLegend
+├── FieldSetDescription
+├── controls
+└── FieldSetError
+```
+
+Put one control in a `FieldRoot`. The root finds the first control inside it: a native `input` (not `hidden`), `select` or `textarea`, or an element with a control role like `checkbox`, `combobox` or `slider`. It gives the control an id if it has none, and points the label's `for` at it. A control inside a nested `FieldRoot` belongs to that field.
+
+The order of the parts is free. Each reference exists only while its part is mounted, so a removed description never leaves a dangling `aria-describedby`.
+
+## Usage
+
+```tsx
+import { FieldDescription, FieldError, FieldLabel, FieldRoot } from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  fieldDescriptionClasses,
+  fieldErrorClasses,
+  fieldLabelClasses,
+  fieldRecipe,
+  inputRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const label = cn(fieldLabelClasses, 'data-disabled:opacity-50');
+
+export const EmailField = ({ error }: { error?: string }) => (
+  <FieldRoot required invalid={Boolean(error)} className={fieldRecipe()} data-testid='email'>
+    <FieldLabel className={label}>Email</FieldLabel>
+    <input type='email' name='email' className={inputRecipe({ error: Boolean(error) })} />
+    <FieldDescription className={fieldDescriptionClasses}>We never share it.</FieldDescription>
+    {error && (
+      <FieldError role='alert' className={fieldErrorClasses}>
+        {error}
+      </FieldError>
+    )}
+  </FieldRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `email--label`, `email--description`, `email--error`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `fieldRecipe({ orientation })` on `FieldRoot`: the column of parts and its gap. It sets `group/field`, so the parts can read the root's state.
+- `fieldLabelClasses` on `FieldLabel`, `fieldDescriptionClasses` on `FieldDescription` and `FieldSetDescription`, `fieldErrorClasses` on `FieldError` and `FieldSetError`.
+- `fieldLegendClasses` on `FieldSetLegend`, with `data-variant='legend'` for the large title or `'label'` for label size.
+- `inputRecipe({ error })` on a text input. Pass the same flag you pass to `invalid`.
+
+The DS classes match `data-disabled="true"` and `data-invalid="true"`. These parts write empty flags (`data-disabled=""`), so those classes never match: add the presence variants yourself, like `data-disabled:opacity-50` on the label, as the story does. The story also hides the error while the field is valid with `hidden group-data-invalid/field:flex`, and puts the DS error icon (`OctagonAlert`) before the message.
+
+`FieldSetRoot` has no recipe: the DS `FieldSet` has its classes inline. The story uses the same ones, `flex flex-col gap-16 min-w-0 max-w-full`.
+
+The [Parts](#field-parts) table lists the state attributes. The root writes `data-disabled`, `data-invalid` and `data-readonly`; the label also writes `data-required`; the description writes `data-disabled`; the error writes none. A found control gets `data-invalid`, `data-required` and `data-readonly`. `FieldSetRoot` writes `data-disabled` and `data-invalid`; its legend, description and error write none. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createParts(field, …)` and `createParts(fieldSet, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { field } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Setting,
+  Label: SettingLabel,
+  Description: SettingHint,
+  Error: SettingError,
+} = createParts(field, {
+  root: 'div',
+  label: 'label',
+  description: 'p',
+  error: { as: 'p', slot: 'setting-error' },
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `setting-error`. Each part keeps the ids and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Found control
+
+Without a control part, the root writes the control's attributes onto the control it found: the id the label names, `aria-describedby` while a description is mounted, `aria-errormessage` while an error is mounted and the field is invalid, `aria-invalid`, `required`, `disabled` and `readonly`. It writes only what the control doesn't set itself, and removes only what it wrote. A control that is not a native labelable element, like a `div` with a role, also gets `aria-labelledby`, since a label's `for` names only native controls.
+
+Try the toggles above: Toggle description removes the hint, and the input loses `aria-describedby`.
+
+## With a Select
+
+A Select inside a Field is its control: the label names the trigger and the description describes it. Pressing the label focuses the trigger without opening the list, as a native select's label does. This holds for any control that opens a popup on click (`role="combobox"` or `aria-haspopup`, other than a native input): the label focuses it rather than clicking it.
+
+<Example of={FieldStories.WithSelect} />
+
+## Field set
+
+`FieldSetRoot` renders a native `<fieldset>`. Its `disabled` disables every native control inside, with no prop on each. The legend names the group while it is mounted. The group is described by the error, then the description; the error only while `invalid` is set.
+
+<Example of={FieldStories.FieldSet} />
+
+## A control of your own
+
+A control that isn't a native element reads the field's state with `useFieldState` and registers itself with `adopt`. The root then stops writing to a found control, and the control renders `fieldControlAttrs(state, id)` itself, with its own props after them:
+
+```tsx
+import type { ComponentProps, Ref } from 'react';
+import { fieldControlAttrs } from '@wallarm-org/behaviors';
+import { useFieldState } from '@wallarm-org/behaviors/react';
+
+export function TokenInput(props: ComponentProps<'input'>) {
+  const field = useFieldState((state, api, id) => ({
+    attrs: fieldControlAttrs(state, id),
+    adopt: api.adopt,
+  }));
+  return (
+    <input
+      {...(field?.attrs as ComponentProps<'input'>)}
+      {...props}
+      ref={field?.adopt as Ref<HTMLInputElement>}
+    />
+  );
+}
+```
+
+A label with its own `htmlFor` keeps it.
+
+## The browser's validation
+
+Once a submit (or `reportValidity()`) finds a native control in the field invalid, the field's state holds `validity`: `{ valid, message }`, with the browser's message in the user's language. It follows the control from then on, and is `null` before that and after a form reset. It changes no attribute: `invalid` stays yours. Read it with `useFieldState(state => state.validity)` and show the message in a `FieldError`.
+
+## Keyboard
+
+Field adds no keys: the control keeps its own. A click on `FieldLabel` focuses the control, because the label's `for` names it. A disabled control leaves the Tab order.
+
+## Accessibility
+
+`FieldRoot` is a `group`. The label names the control through `for` (or `aria-labelledby` for a non-labelable control). `aria-describedby` points at the description, and `aria-errormessage` at the error while the field is invalid. `FieldSetRoot` is a native `<fieldset>`, labelled by its legend and described by its error and description.
+
+The error part writes no `role` or `aria-live`. Add `role='alert'` to it if the message should be announced as it appears, as the DS `FieldError` and the stories do.
+
+Ids are generated. Set them through the root's `ids` prop, never an `id` on a part. A control's own `id` wins, and the label follows it.
+
+## Agent
+
+### Field
+
+<PrimitiveAgent name='field' />
+
+A field has no actions. An agent's snapshot lists it as `field`, with `invalid: true` while it is invalid and its error's text in `text`. A field set is listed as `field` too.
+
+### nativeField
+
+<PrimitiveAgent name='nativeField' />
+
+Join a plain `input` or `textarea` with `useNativeField()`, a stable ref callback, so an agent can read and fill it. The snapshot lists it as `native-field` with its `value`. The markup doesn't change. `setValue` writes the value as typing would, so `input` fires; in the field that has focus it is one edit that Cmd+Z (Ctrl+Z) undoes. The change reports the source `'agent'`.
+
+```tsx
+import { FieldLabel, FieldRoot, useNativeField } from '@wallarm-org/behaviors/react';
+
+export function NameField() {
+  const join = useNativeField();
+  return (
+    <FieldRoot>
+      <FieldLabel>Name</FieldLabel>
+      <input name='name' ref={join} />
+    </FieldRoot>
+  );
+}
+```
+
+## API reference
+
+### Field
+
+<PrimitiveApi name='field' />
+
+### FieldSet
+
+<PrimitiveApi name='fieldSet' />
+
+### nativeField
+
+`nativeField` has no parts and no options: `useNativeField()` runs it. Its api has `getValue()`, `setValue(value)` and `clear()`. `setValue` and `clear` return whether the element now holds the value. A file input takes only `''`.
