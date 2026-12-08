@@ -560,3 +560,18 @@ describe('scrollArea tab stop (O2)', () => {
     expect(viewport()).toHaveAttribute('tabindex', '-1');
   });
 });
+
+describe('ScrollArea native scrollbar', () => {
+  it('hides it on the viewport inline, keeping the consumer style', () => {
+    render(
+      <Root>
+        <Viewport data-testid='native-viewport' style={{ maxHeight: 120 }}>
+          <Content>Rows</Content>
+        </Viewport>
+      </Root>,
+    );
+    const viewport = screen.getByTestId('native-viewport');
+    expect(viewport.style.scrollbarWidth).toBe('none');
+    expect(viewport.style.maxHeight).toBe('120px');
+  });
+});

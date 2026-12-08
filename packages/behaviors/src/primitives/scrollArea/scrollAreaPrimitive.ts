@@ -467,7 +467,10 @@ export const scrollArea = definePrimitive({
     },
     viewport: {
       role: 'presentation',
-      attrs: overflowAttrs,
+      // As Zag's inline style: the native scrollbar hides, the drawn one stands in. Inline, so a
+      // page-wide `* { scrollbar-width: thin }` outside any cascade layer (the DS theme's) can't
+      // bring it back over a utility class. Old WebKit also needs `::-webkit-scrollbar` hidden.
+      attrs: state => ({ ...overflowAttrs(state), style: { scrollbarWidth: 'none' } }),
       bind: (el, { api }) => api.bindViewport(el),
     },
     content: {
