@@ -57,12 +57,16 @@ interface StepperProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>
   defaultStep?: number;       // 0
   onStepChange?: (step: number, details: StepperStepChangeDetails) => void;
   statusLabels?: StepperStatusLabels; // { completed: 'Completed', danger: 'Has errors' }
+  fullWidth?: boolean;        // false; lab only: the bar spans its container
   id?: string;                // useId(); lands on the root and seeds the part ids
   children: ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
 ```
 
+- **`fullWidth` (lab only).** The list takes `w-full`, every item but the last `flex-1`, and every
+  separator `flex-1` with a 32px minimum, so the lines share the free space. Off, the bar keeps
+  the DS's 32px lines.
 - **Guards (the DS's, verbatim).** `step` / `defaultStep` clamp to `[0, count - 1]` with an
   `out of range` warn; `count > 6` and `count < 1` warn.
 - **`onStepChange`.** Never on mount, for a press on the current step, or past the last step (the
