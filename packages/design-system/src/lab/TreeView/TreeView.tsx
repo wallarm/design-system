@@ -38,10 +38,11 @@ export type TreeViewValueChangeDetails = ChangeDetails<TreeViewValueChangeReason
 export type TreeViewCheckedChangeReason = TreeCheckReason;
 export type TreeViewCheckedChangeDetails = ChangeDetails<TreeViewCheckedChangeReason>;
 /**
- * A branch row's press (click, Enter, Space) or an arrow key / `*`. The kernel's `imperative`
- * is sent only by its `expanded.open` / `close` api calls, which the lab doesn't expose.
+ * A branch row's press (click, Enter, Space: `item-press`, UI SDK's), its toggle (`trigger-press`)
+ * or an arrow key / `*` (`list-navigation`). The kernel's `imperative` is sent only by its api
+ * calls and `current`, which the lab doesn't expose.
  */
-export type TreeViewExpandedChangeReason = 'trigger-press' | 'list-navigation';
+export type TreeViewExpandedChangeReason = 'item-press' | 'trigger-press' | 'list-navigation';
 export type TreeViewExpandedChangeDetails = ChangeDetails<TreeViewExpandedChangeReason>;
 /** Flat mode: a keyboard move landed; `details.index` is the row's index in the visible rows. */
 export type TreeViewHighlightDetails = ListHighlightDetails;

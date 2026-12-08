@@ -5,6 +5,7 @@ import { type MouseEvent, type ReactElement, type ReactNode, useState } from 're
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { setAnnouncer } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../components/Button';
 import * as DsIndex from '../../components/SearchModal';
@@ -383,6 +384,19 @@ describe('Keys', () => {
     await userEvent.type(input(), 'a');
     await flush();
     expect(highlighted()).toEqual([0]);
+  });
+
+  it('typing says no result count (DS parity: the twin opts out of UI SDK announcements)', async () => {
+    const announced = rs.fn();
+    setAnnouncer(announced);
+    try {
+      await openByKeyboard();
+      await userEvent.type(input(), 'a');
+      await act(() => new Promise(resolve => setTimeout(resolve, 700)));
+      expect(announced).not.toHaveBeenCalled();
+    } finally {
+      setAnnouncer(undefined);
+    }
   });
 
   it('Home and End stay with the caret', async () => {

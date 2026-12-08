@@ -53,6 +53,8 @@ exports[`@wallarm-org/design-system/recipes > the export names are the public re
   "fileItemRecipe",
   "filterChipRecipe",
   "filterChipSegmentRecipe",
+  "filterPillRecipe",
+  "filterPillTriggerRecipe",
   "focusRingClasses",
   "inputGroupAddonRecipe",
   "inputGroupPartRecipe",

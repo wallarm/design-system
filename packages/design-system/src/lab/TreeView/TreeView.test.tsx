@@ -330,6 +330,23 @@ describe('Expand / collapse', () => {
     );
   });
 
+  it('a branch row press reports item-press, as UI SDK (the toggle stays trigger-press)', async () => {
+    const onExpandedChange = rs.fn();
+    render(
+      <TreeView data-testid='tv' onExpandedChange={onExpandedChange}>
+        <TreeViewItem value='branch'>
+          Branch
+          <TreeViewItem value='child'>Child</TreeViewItem>
+        </TreeViewItem>
+      </TreeView>,
+    );
+    await userEvent.click(screen.getByText('Branch'));
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['branch'],
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+  });
+
   it('Right and Left on a row report list-navigation, not imperative (R203)', async () => {
     const onExpandedChange = rs.fn();
     render(
@@ -777,7 +794,10 @@ describe('Types', () => {
     type Multiple = Extract<TreeViewProps, { multiple: true }>;
     type Pins = [
       Equals<TreeViewValueChangeDetails, ChangeDetails<'item-press' | 'imperative'>>,
-      Equals<TreeViewExpandedChangeDetails, ChangeDetails<'trigger-press' | 'list-navigation'>>,
+      Equals<
+        TreeViewExpandedChangeDetails,
+        ChangeDetails<'item-press' | 'trigger-press' | 'list-navigation'>
+      >,
       Equals<TreeViewCheckedChangeDetails, ChangeDetails<'item-press' | 'imperative'>>,
       Equals<Value['value'], string | null | undefined>,
       Equals<Value['defaultValue'], string | null | undefined>,
@@ -1753,7 +1773,7 @@ describe('tree-api: keyed details names', () => {
       Equals<TreeViewCheckedChangeReason, 'item-press' | 'imperative'>,
       Equals<TreeViewCheckedChangeDetails, ChangeDetails<TreeViewCheckedChangeReason>>,
       // The arrows send `list-navigation` (Task 2); only an api call sends `imperative`.
-      Equals<TreeViewExpandedChangeReason, 'trigger-press' | 'list-navigation'>,
+      Equals<TreeViewExpandedChangeReason, 'item-press' | 'trigger-press' | 'list-navigation'>,
       Equals<Extract<TreeViewExpandedChangeReason, 'imperative'>, never>,
       Equals<TreeViewExpandedChangeDetails, ChangeDetails<TreeViewExpandedChangeReason>>,
       Equals<TreeViewHighlightDetails, ListHighlightDetails>,

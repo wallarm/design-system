@@ -38,7 +38,7 @@ type TreeViewValueChangeReason = 'item-press';
 type TreeViewValueChangeDetails = ChangeDetails<TreeViewValueChangeReason>;     // reason, event, cancel()
 type TreeViewCheckedChangeReason = 'item-press';
 type TreeViewCheckedChangeDetails = ChangeDetails<TreeViewCheckedChangeReason>;
-type TreeViewExpandedChangeReason = 'trigger-press' | 'list-navigation';         // a press; an arrow or `*`
+type TreeViewExpandedChangeReason = 'item-press' | 'trigger-press' | 'list-navigation'; // a row press (UI SDK); the toggle; an arrow or `*`
 type TreeViewExpandedChangeDetails = ChangeDetails<TreeViewExpandedChangeReason>;
 type TreeViewHighlightDetails = ListHighlightDetails;                        // { index, event? }
 

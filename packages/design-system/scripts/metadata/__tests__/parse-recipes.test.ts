@@ -29,7 +29,7 @@ describe('parseRecipes', () => {
   it('lists every runtime export, not the VariantProps type', () => {
     expect(recipes.every(r => r.role.length > 0)).toBe(true);
     expect(byName('VariantProps')).toBeUndefined();
-    expect(recipes.length).toBe(121);
+    expect(recipes.length).toBe(123);
   });
 
   it('reads the variants of a composed part recipe and of a local cva', () => {

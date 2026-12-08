@@ -115,6 +115,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | PasswordInput | `passwordInput` (`pressedState={false}`) + the lab Tooltip (R63) | none | `components/PasswordInput` (Ark Tooltip) |
 | NumberInput | `numberInput` | `spinbutton` | `components/NumberInput` (Ark) |
 | FileUpload | `fileInput` | none (a `role=button` dropzone over a native file input) | `components/FileUpload` (Ark) |
+| NavRail | lab-local `navRail.primitive.ts` (`createRovingFocus`) + shortcut sequences | none (a `navigation` landmark; one tab stop over its links) | `components/NavRail` (`useArrowNav`, not Ark) |
 | OverflowTooltip | `tooltip` (through the lab Tooltip) | `tooltip` | `components/OverflowTooltip` (Ark Tooltip) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 | Pagination | `pagination` (`paginationRange` ported from UI SDK) | none (navigation landmark) | `components/Pagination` (Ark) |
@@ -402,7 +403,18 @@ Per widget:
     and error rows are FilterCascade's. `useSelectSearch(collection, { filter: false })` with
     `useAsyncOptions` keeps the server's results as they are (R106). `virtual.findable` works on
     the flat default rows only; in a popup Ctrl+F reaches only open content (R114).
-  - Deferred: the pill trigger (R53); moving `FilterCascade` onto the engine.
+  - The pill trigger (R53) is the FilterDropdown twin's (`filterPillRecipe`, below); deferred:
+    moving `FilterCascade` onto the engine.
+  - `SelectSeparator` is the kernel `separator` (`role="none"`, `select-api` #8). The kernel select
+    also has select-all, item and value icons, empty and status parts with result announcements
+    (`query`, `announcement`), and `clears` / `alias` rows; the DS twin uses none of them but the
+    separator, so it announces nothing (it passes no `query`).
+- **FilterDropdown**
+  - On the lab Select: the pill is `filterPillRecipe` / `filterPillTriggerRecipe` around the kernel
+    trigger; «All» is a `clears` row and the "Selected" rows are `alias` rows, so the DS value
+    mapping (`lib/values.ts`) is gone and the consumer, the form and an agent only ever see real
+    values. The snapshot, the query's highlight reset, the locked width and the 16 e2e scenarios are
+    DS's (`FilterDropdown/API.md`, `filter-dropdown-api` in MIGRATION.md).
   - It does not nest with Ark overlays, as Popover.
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one

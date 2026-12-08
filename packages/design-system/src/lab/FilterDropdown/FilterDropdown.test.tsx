@@ -1,0 +1,234 @@
+// The lab FilterDropdown against DS components/FilterDropdown: look parity on the DS stories (closed
+// and open), and the DS behavior on the kernel's sentinel («All») and alias ("Selected") rows.
+import type { FC } from 'react';
+import { describe, expect, it, rs } from '@rstest/core';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import * as DsStories from '../../components/FilterDropdown/FilterDropdown.stories';
+import { createListCollection } from '../Select/collection';
+import { lookParity } from '../testing/lookParity';
+import { scrollAreaParity } from '../testing/scrollAreaParity';
+import * as LabStories from './FilterDropdown.stories';
+import {
+  FilterDropdown,
+  FilterDropdownAllOption,
+  FilterDropdownContent,
+  FilterDropdownEmpty,
+  FilterDropdownFooter,
+  FilterDropdownOption,
+  FilterDropdownSearch,
+  FilterDropdownSelected,
+  FilterDropdownTrigger,
+  useFilterDropdown,
+} from './index';
+
+type Stories = Record<string, FC>;
+const Ds = DsStories as unknown as Stories;
+const Lab = LabStories as unknown as Stories;
+
+// As the lab Select's parity: the list is the scroll area root and keeps Ark's `select-list` slot.
+const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
+const PARITY = {
+  // The tooltip trigger is DS's own span (OverflowTooltip's precedent).
+  ignoreSlots: ['select-hidden-select', 'tooltip-trigger'],
+  // The kernel parts keep the Select's `data-slot` (API.md → Differences).
+  aliases: {
+    'filter-dropdown-content': 'select-content',
+    'filter-dropdown-option': 'select-item',
+    'filter-dropdown-all-option': 'select-item',
+    'filter-dropdown-selected': 'select-item-group',
+    'filter-dropdown-group': 'select-item-group',
+    'filter-dropdown-group-label': 'select-item-group-label',
+  },
+  classAliases: scrollArea.classAliases,
+  labOnlyClasses: scrollArea.labOnlyClasses,
+  // The kernel's item parts carry their option's highlight; Zag's indicator doesn't.
+  ignoreAttrs: {
+    'scroll-area-corner': ['data-state'],
+    'select-item-indicator': ['data-highlighted'],
+  } as Record<string, string[]>,
+};
+
+const story = (stories: Stories, name: string) => {
+  const Story = stories[name] as FC;
+  return <Story />;
+};
+
+describe('Look parity (DS stories)', () => {
+  for (const name of ['Default', 'Multi', 'LabelForms', 'States', 'LongLabels']) {
+    it(`${name}, closed`, async () => {
+      expect(await lookParity(story(Lab, name), story(Ds, name), PARITY)).toBe('');
+    });
+  }
+
+  for (const name of ['Default', 'Groups', 'Hint', 'Agent']) {
+    it(`${name}, the first menu open`, async () => {
+      const openFirst = async () => {
+        await act(async () => fireEvent.click(screen.getAllByRole('combobox')[0] as HTMLElement));
+        await act(() => new Promise(resolve => setTimeout(resolve)));
+      };
+      expect(
+        await lookParity(story(Lab, name), story(Ds, name), { ...PARITY, prepare: openFirst }),
+      ).toBe('');
+    });
+  }
+
+  it('WithSearch, the multi menu open with "Selected" on top', async () => {
+    const openMulti = async () => {
+      const trigger = screen.getAllByTestId('filter-dropdown-multi--trigger')[0] as HTMLElement;
+      await act(async () => fireEvent.click(trigger));
+      await act(() => new Promise(resolve => setTimeout(resolve)));
+    };
+    expect(
+      await lookParity(story(Lab, 'WithSearch'), story(Ds, 'WithSearch'), {
+        ...PARITY,
+        prepare: openMulti,
+      }),
+    ).toBe('');
+  });
+});
+
+const ENVIRONMENTS = [
+  { value: 'production', label: 'Production' },
+  { value: 'staging', label: 'Staging' },
+  { value: 'development', label: 'Development' },
+];
+const LETTERS = 'ABCDEFGHIJ'.split('').map(letter => ({
+  value: letter.toLowerCase(),
+  label: `Scope ${letter}`,
+}));
+
+function Menu() {
+  const { groups } = useFilterDropdown();
+  return (
+    <FilterDropdownContent>
+      <FilterDropdownSearch />
+      <FilterDropdownAllOption />
+      <FilterDropdownSelected />
+      {groups.flatMap(([, items]) =>
+        items.map(item => (
+          <FilterDropdownOption
+            key={item.value}
+            item={item}
+            data-analytics-id={`OPT_${item.value}`}
+          >
+            {item.label}
+          </FilterDropdownOption>
+        )),
+      )}
+      <FilterDropdownEmpty />
+      <FilterDropdownFooter />
+    </FilterDropdownContent>
+  );
+}
+
+const trigger = (id = 'fd') => screen.getByTestId(`${id}--trigger`);
+const option = (name: string) => screen.getByRole('option', { name });
+
+describe('Behavior on the kernel rows', () => {
+  it('single: «All» is checked while unset; a pick applies and closes; «All» resets to []', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <FilterDropdown
+        label='Environment'
+        allLabel='All environments'
+        collection={createListCollection({ items: ENVIRONMENTS })}
+        onValueChange={onValueChange}
+        data-testid='fd'
+      >
+        <FilterDropdownTrigger data-analytics-id='FD_TRIGGER' />
+        <Menu />
+      </FilterDropdown>,
+    );
+    expect(trigger()).toHaveAttribute('data-analytics-id', 'FD_TRIGGER');
+    expect(trigger()).toHaveAccessibleName('Environment');
+    await userEvent.click(trigger());
+    expect(option('All environments')).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(option('Staging'));
+    expect(onValueChange.mock.calls.at(-1)?.[0].value).toEqual(['staging']);
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(trigger()).toHaveAccessibleName('Environment, Staging');
+    await userEvent.click(trigger());
+    await userEvent.click(option('All environments'));
+    expect(onValueChange.mock.calls.at(-1)?.[0].value).toEqual([]);
+  });
+
+  it('multi: "Selected" repeats the picks as alias rows; unticking a copy unticks the original', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <FilterDropdown
+        label='Scope'
+        multiple
+        collection={createListCollection({ items: LETTERS })}
+        defaultValue={['c']}
+        onValueChange={onValueChange}
+        data-testid='fd'
+      >
+        <FilterDropdownTrigger />
+        <Menu />
+      </FilterDropdown>,
+    );
+    await userEvent.click(trigger());
+    const copies = within(screen.getByTestId('fd--selected')).getAllByRole('option');
+    expect(copies.map(el => el.textContent)).toEqual(['Scope C']);
+    expect(copies[0]).toHaveAttribute('aria-selected', 'true');
+    // Ticking another keeps the snapshot: no row moves under the pointer.
+    await userEvent.click(screen.getAllByRole('option', { name: 'Scope A' })[0] as HTMLElement);
+    expect(onValueChange.mock.calls.at(-1)?.[0].value).toEqual(['c', 'a']);
+    expect(within(screen.getByTestId('fd--selected')).getAllByRole('option')).toHaveLength(1);
+    await userEvent.click(copies[0] as HTMLElement);
+    expect(onValueChange.mock.calls.at(-1)?.[0].value).toEqual(['a']);
+    const originals = screen.getAllByRole('option', { name: 'Scope C' });
+    expect(originals.every(el => el.getAttribute('aria-selected') === 'false')).toBe(true);
+    // The form never sees an alias: the hidden select holds the real values only.
+    const hidden = screen.getByTestId('fd').querySelector('select') as HTMLSelectElement;
+    expect([...hidden.options].map(item => item.value)).toEqual(['a']);
+  });
+
+  it('a query narrows the list, hides «Selected», and highlights the first row', async () => {
+    render(
+      <FilterDropdown
+        label='Scope'
+        multiple
+        collection={createListCollection({ items: LETTERS })}
+        defaultValue={['c']}
+        data-testid='fd'
+      >
+        <FilterDropdownTrigger />
+        <Menu />
+      </FilterDropdown>,
+    );
+    await userEvent.click(trigger());
+    const search = screen.getByRole('combobox', { name: 'Search Scope' });
+    expect(search).toHaveFocus();
+    expect(search).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
+    await userEvent.keyboard('Scope B');
+    expect(screen.queryByTestId('fd--selected')).toBeNull();
+    expect(screen.getAllByRole('option').map(el => el.textContent)).toEqual(['Scope B']);
+    const active = search.getAttribute('aria-activedescendant');
+    expect(active && document.getElementById(active)?.textContent).toBe('Scope B');
+    await userEvent.keyboard('{Enter}');
+    expect(option('Scope B')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Backspace on a set multi trigger clears it; the ✕ clears and keeps focus on the trigger', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <FilterDropdown
+        label='Scope'
+        multiple
+        collection={createListCollection({ items: LETTERS })}
+        defaultValue={['a', 'b']}
+        onValueChange={onValueChange}
+        data-testid='fd'
+      >
+        <FilterDropdownTrigger />
+        <Menu />
+      </FilterDropdown>,
+    );
+    expect(trigger()).toHaveAccessibleName('Scope, 2 selected: Scope A, Scope B');
+    act(() => trigger().focus());
+    await userEvent.keyboard('{Backspace}');
+    expect(onValueChange.mock.calls.at(-1)?.[0].value).toEqual([]);
+  });
+});

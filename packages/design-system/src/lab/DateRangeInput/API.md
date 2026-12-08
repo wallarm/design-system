@@ -30,7 +30,7 @@ div[data-slot=date-range-input][data-testid=T]   wrapper: className, style, data
 
 The segment layout, segment and literal classes, the TimeDropdown and the hour-cycle resolution are
 DateInput's (`lab/DateInput/internal/`: `dsLayouts`, `dsSegmentText`, `segmentClass`,
-`literalClass`, `clearClass`, `useTimeDropdown`, `TimeDropdown`); the range renders its own fields
+`literalClass`, `clearClass`, `useTimeDropdown`, `TimeDropdown`, on the behaviors `timeList`); the range renders its own fields
 on the kernel `dateRangeInput` parts (`internal/DateSegments.tsx` is bound to the `dateInput` /
 `timeInput` parts).
 

@@ -49,8 +49,11 @@ export interface FileUploadRejection {
   reasons: FileUploadRejectionReason[];
 }
 
-/** The kernel's words the lab sends: no part or api changes the files `imperative`ly. */
-export type FileUploadValueChangeReason = Exclude<FileInputReason, 'imperative'>;
+/**
+ * The kernel's words the lab sends: no part or api changes the files `imperative`ly, and the DS
+ * takes no pastes (`allowPaste={false}`).
+ */
+export type FileUploadValueChangeReason = Exclude<FileInputReason, 'imperative' | 'paste'>;
 export type FileUploadValueChangeDetails = ChangeDetails<FileUploadValueChangeReason>;
 
 /** A pick (a rejected Replace included, as its success reports `picker`) or a drop. */
@@ -271,6 +274,8 @@ export const FileUpload: FC<FileUploadProps> = ({
       invalid={invalid}
       // Off while locked or full, so the kernel never enters `dragging` or accepts the drop.
       allowDrop={allowDrop && !locked && !atLimit}
+      // DS FileUpload takes no pastes: opt out of the kernel's (UI SDK's) paste into the dropzone.
+      allowPaste={false}
       value={value}
       defaultValue={defaultValue}
       onValueChange={handleAccept as KernelValueChange}
