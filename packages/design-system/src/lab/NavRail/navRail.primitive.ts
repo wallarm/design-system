@@ -6,7 +6,7 @@ import { createRovingFocus, definePrimitive, slotProps } from '@wallarm-org/beha
 // on the link reached last (`remember`, the default). Left/Right are left alone by a vertical
 // roving focus, so the rail's root hands ArrowRight to the NavPanel.
 
-interface NavRailState {
+export interface NavRailState {
   stop: string | null;
   current: string | null;
 }

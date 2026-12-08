@@ -147,6 +147,8 @@ describe('Props', () => {
         | 'focus-out'
         | 'escape-key'
         | 'trigger-press'
+        | 'window-blur'
+        | 'anchor-hidden'
         | 'scroll'
         | 'parent-close'
         | 'tooltip-switch'
