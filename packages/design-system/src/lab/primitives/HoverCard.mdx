@@ -124,11 +124,25 @@ Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChan
 
 `onOpenChangeComplete(open)` runs after the enter animation ends, and after the exit animation ends and the card unmounts.
 
+## Tab flow
+
+`tab` is `'native'` by default, as the DS: focus stays on the trigger, and Tab goes on to the page. `tab='flow'` (UI SDK's default, ours only by option) makes actions in the card reachable: Tab on the trigger of an open card moves into it, Tab past its last element goes on to what follows the trigger, Shift+Tab goes back, and focus leaving both closes it with `focus-out`.
+
+<Example of={HoverCardStories.FlowTab} />
+
+## Disabled and other closes
+
+`disabled` never opens the card and closes an open one (reason `disabled`); the trigger stays a link. It also closes when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`).
+
+## One card for many links
+
+Give each `HoverCardTrigger` a `value` and a `payload`: the card opens for the link hovered or focused, and `api.payload()` is its payload. Moving to another link while the card is open hands it over at once, with `onPayloadChange(payload, details)` and no `onOpenChange`; only that link has `data-state="open"`.
+
 ## Keyboard
 
 <KeyTable
   rows={[
-    ['Tab', 'Focus on the trigger opens the card after `openDelay`. Focus stays on the trigger; the card never takes it.'],
+    ['Tab', "Focus on the trigger opens the card after `openDelay`. Focus stays on the trigger; the card never takes it, unless `tab='flow'`."],
     ['Tab / Shift+Tab away', 'Closes it at once if focus opened it. Once the pointer has entered the trigger or the card, it stays until the pointer leaves.'],
     ['Escape', 'Closes the open card, with the reason `escape-key`. Not while it waits out its close delay: it closes when the delay ends.'],
   ]}
@@ -138,7 +152,7 @@ The trigger is your link, so Enter follows it as usual.
 
 ## Accessibility
 
-There is no WAI-ARIA pattern for a hover card, and the parts add no roles. The trigger gets no ARIA and no id: it stays a plain link, named by its text. The content has no role and `tabindex="-1"`, and focus never moves into it.
+There is no WAI-ARIA pattern for a hover card, and the parts add no roles. The trigger gets no ARIA and no id: it stays a plain link, named by its text. The content has no role and `tabindex="-1"`, and focus never moves into it unless `tab='flow'`.
 
 The card is portaled to the end of the page, so links in it are not next to the trigger in the Tab order, and nothing tells a screen reader that it opened. Keep what the card shows on the page the link opens. Don't put the only way to do something in a hover card.
 

@@ -139,7 +139,25 @@ Add a shortcut to the label with a `kbd` that has `data-slot="kbd"` and `kbdReci
 
 ## Dismissal
 
-It closes on Escape, on a press on the trigger, and on a scroll anywhere in the page. Turn each off with `closeOnEscape`, `closeOnPointerDown` and `closeOnScroll`. A click on the trigger, Enter on a button included, closes it even with `closeOnPointerDown={false}`. After Escape or a press closes a tooltip the pointer opened, it stays closed until the pointer leaves the trigger and comes back.
+It closes on Escape, on a press on the trigger, on a scroll anywhere in the page, when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`). Turn each off with `closeOnEscape`, `closeOnPointerDown` and `closeOnScroll`. A click on the trigger, Enter on a button included, closes it even with `closeOnPointerDown={false}`. After Escape or a press closes a tooltip the pointer opened, it stays closed until the pointer leaves the trigger and comes back.
+
+## Type: label or description
+
+By default the trigger is described only while the tooltip is open, and the content leaves the page on close, as Ark's and the DS's. Set `type` to keep the content in the page, `hidden` while closed, so it always resolves: `type='label'` names the trigger (`aria-labelledby`), for an icon button with no name of its own; `type='description'` describes it (`aria-describedby`). UI SDK's default, which names a trigger only when it has no name, is not ours.
+
+<Example of={TooltipStories.Label} />
+
+## Toggleable and closeOnPress
+
+`toggleable` makes a press open and close it, touch included, and a press that opens it announces its text; a press keeps one the pointer opened, and one a press opened stays when the pointer leaves. It is for an info button whose only job is the tip. `closeOnPress` is UI SDK's name for `closeOnPointerDown` and wins over it; `closeOnPress={false}` also keeps it open on the click, like a copy button whose tooltip turns into "Copied".
+
+<Example of={TooltipStories.Toggleable} />
+
+## One tooltip for many triggers
+
+Give each `TooltipTrigger` a `value` and a `payload`: the tooltip opens for the trigger hovered or focused, and its payload is `api.payload()`. Moving to another trigger while it is open hands it over at once, with `onPayloadChange(payload, details)` and no `onOpenChange`; only that trigger is described.
+
+<Example of={TooltipStories.SharedTriggers} />
 
 ## Touch and focus
 

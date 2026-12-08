@@ -241,6 +241,10 @@ autoPosition(target, el, {
 
 A compute that finishes after `stop()` doesn't move the element, write its attributes or call `onUpdate`.
 
+## When the reference hides
+
+`onAnchorHidden` runs once each time a reference element still in the page stops rendering, like a trigger a breakpoint hides or a row a virtual list recycles (UI SDK's). The floating element stays where it was meanwhile. The menu, tooltip and hover card close with the reason `anchor-hidden` from it. A reference never seen rendering, or one that left the page, never calls it.
+
 ## In the primitives
 
 [Popover](?path=/docs/behaviors-primitives-popover--overview), [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview) and [Select](?path=/docs/behaviors-primitives-select--overview) take a `positioning` option, which they pass on to `autoPosition`. Popover also takes `anchor`, an element to place against instead of the trigger. [Tour](?path=/docs/behaviors-primitives-tour--overview) takes `positioning` per step. [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) and [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview) place their lists with it too. [Popups and layers](?path=/docs/behaviors-guides-popups-and-layers--overview) shows it with the other layer rules.

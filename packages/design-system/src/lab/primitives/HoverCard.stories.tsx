@@ -169,3 +169,29 @@ export const Controlled: StoryFn<typeof meta> = () => {
     </div>
   );
 };
+
+/** `tab='flow'` (UI SDK's, ours only by option): Tab to Jane Cooper, wait for the card, then press Tab: focus moves into the card to Message. Tab again goes on to the page and closes the card. The DS HoverCard keeps `'native'`: focus never enters the card. */
+export const FlowTab: StoryFn<typeof meta> = () => (
+  <div className='flex items-center gap-16'>
+    <HoverCardRoot data-testid='hover-card' positioning={positioning} tab='flow'>
+      <HoverCardTrigger asChild>
+        <a href='#jane' className={link}>
+          Jane Cooper
+        </a>
+      </HoverCardTrigger>
+      <Portal>
+        <HoverCardPositioner>
+          <HoverCardContent className={card}>
+            <span className={title}>Jane Cooper</span>
+            <button type='button' className={button}>
+              Message
+            </button>
+          </HoverCardContent>
+        </HoverCardPositioner>
+      </Portal>
+    </HoverCardRoot>
+    <button type='button' className={button}>
+      After
+    </button>
+  </div>
+);

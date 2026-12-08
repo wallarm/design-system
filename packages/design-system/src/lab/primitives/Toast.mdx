@@ -17,8 +17,10 @@ Use a toast to confirm an action or report a result the user doesn't have to act
 ```ts
 import { createToastStore, type ToastStore } from '@wallarm-org/behaviors';
 import {
+  ToastAction,
   ToastClose,
   ToastDescription,
+  ToastProgress,
   ToastRegion,
   ToastRoot,
   ToastTitle,
@@ -38,10 +40,12 @@ ToastRegion
 └── ToastRoot (one per toast)
     ├── ToastTitle
     ├── ToastDescription
-    └── ToastClose
+    ├── ToastAction (optional)
+    ├── ToastClose
+    └── ToastProgress (optional)
 ```
 
-`ToastRegion` takes the `store` but renders no toasts itself: subscribe to the store and render one `ToastRoot` per toast, with the toast's id as `value`. Render all of them; the region shows only the first `max`. `ToastTitle`, `ToastDescription` and `ToastClose` read the id from the enclosing `ToastRoot`. Mount one region per store, once, near the app root.
+`ToastRegion` takes the `store` but renders no toasts itself: subscribe to the store and render one `ToastRoot` per toast, with the toast's id as `value`. Render all of them; the region shows only the first `max`. The other parts read the id from the enclosing `ToastRoot`. Mount one region per store, once, near the app root.
 
 The store holds the toasts, newest first. Each has an `id`, a `type`, a `duration` in milliseconds and your own `content`:
 
@@ -126,7 +130,7 @@ The region writes the stack as inline CSS variables on each toast, without a ren
 
 Each `ToastRoot` renders two empty `[data-ghost]` divs around your children. They keep the pointer inside the stack across the gaps; leave them unstyled.
 
-The DS toast also shows a progress bar. The story has none: read `useToastRegionState((_state, api) => api)` inside the region and draw `api.remaining(id)` against the toast's `duration` each frame. The [Parts](#toastregion-parts) table lists every attribute.
+The DS toast also shows a progress bar: see [Action and progress](#action-and-progress). The [Parts](#toastregion-parts) table lists every attribute.
 
 ## Build your own
 
@@ -165,6 +169,14 @@ Create a toast with your own `id`, then `update` it as the work goes on. A chang
 
 <Example of={ToastStories.UpdateToast} />
 
+## Action and progress
+
+`ToastAction` is a button that runs `onAction(event, details)`, then dismisses its toast; `dismiss={false}` keeps it open. When `onAction` returns a Promise, the button gets `data-pending`, `aria-busy` and `aria-disabled` until it settles, and its toast's timer waits. If it throws or rejects, the toast stays and the region's `onActionError(error, id)` runs. Style it with `buttonBasePartRecipe` and `buttonPartRecipe`, which draw `aria-disabled` as disabled. To keep a DS `Button`, wrap it: `<ToastAction asChild onAction={undo}><Button>Undo</Button></ToastAction>`.
+
+`ToastProgress` is a bar that runs out with the timer. It renders only for a toast that closes on its own, with `aria-hidden`. Animate it with CSS over `var(--toast-duration)` and pause it on `[data-paused]`; the region seeks the animation to the timer when the bar mounts and when the timer restarts. The DS bar is `h-full bg-states-primary-alt-default-alt animate-in slide-in-from-start animation-duration-(--toast-duration) ease-linear fill-mode-forwards data-paused:paused` inside an `absolute inset-0 overflow-hidden rounded-16` track. `data-paused` is on it while the timers are paused, the toast is closing or an action is pending.
+
+<Example of={ToastStories.UndoAction} />
+
 ## Not closable
 
 Set `closable={false}` on a `ToastRoot` to ignore Escape on it, and render no `ToastClose`. Keep a timer or dismiss it from code.
@@ -176,7 +188,7 @@ Set `closable={false}` on a `ToastRoot` to ignore Escape on it, and render no `T
     ['Alt + T', 'Moves focus to the region. It matches the T key by position, so it works in any keyboard layout.'],
     ['Tab', 'Moves through the toasts and their close buttons. Each toast is focusable. When focus leaves the region, it goes back to where it was before it entered.'],
     ['Escape', 'On a focused toast: dismisses it, unless it has `closable={false}`.'],
-    ['Enter / Space', 'On a `ToastClose`: dismisses its toast.'],
+    ['Enter / Space', 'On a `ToastClose`: dismisses its toast. On a `ToastAction`: runs its action, then dismisses the toast.'],
   ]}
 />
 
