@@ -2,7 +2,9 @@
 // Asks for the next page of a list once per page: when the highlight reaches the last row, or a
 // scroller comes near its end. Framework-free. Three changes from UI SDK: `bind` takes an `accept`
 // filter, a count that drops (a new query) re-arms the gate, and the optional `last` makes a new
-// list that lands on the same count with another last row (a new query's page 0) ask again.
+// list that lands on the same count with another last row (a new query's page 0) ask again. Ours
+// too: `edge: 'start'` asks at the top, like a table's previous page, and `bind` takes the document
+// for a list the page scrolls.
 
 /**
  * Where a paged list stands: `loading` while a page loads, `error` when the last one failed.
@@ -31,6 +33,12 @@ export interface LoadMoreOptions {
    * last ask, so a changed query asks again at the same count.
    */
   query?(): string;
+  /**
+   * Which end of the list asks for more: `start` asks near the top, like older messages or a
+   * table's previous page (keep what's in view still with the virtualizer's `prepend`), and `last`
+   * then reads the first row's key. Read once. @defaultValue 'end'
+   */
+  edge?: 'start' | 'end';
 }
 
 /** @experimental */
@@ -41,11 +49,11 @@ export interface LoadMore {
    */
   reached(): void;
   /**
-   * Calls `reached` whenever something inside `el` scrolls within 40px of its end, until the
-   * returned function runs. `accept` picks which scrollers count, like only the top panel of a
+   * Calls `reached` whenever something inside `el` scrolls within 40px of its end (its start with
+   * `edge: 'start'`), until the returned function runs; the document hears the page's own scroll. `accept` picks which scrollers count, like only the top panel of a
    * nested list. Nothing runs on bind, so a first page that doesn't scroll pages by highlight only.
    */
-  bind(el: HTMLElement, accept?: (target: HTMLElement) => boolean): () => void;
+  bind(el: HTMLElement | Document, accept?: (target: HTMLElement) => boolean): () => void;
 }
 
 // Within the height of a row or so of the end.
@@ -62,6 +70,7 @@ export function createLoadMore({
   onLoadMore,
   last,
   query,
+  edge = 'end',
 }: LoadMoreOptions): LoadMore {
   let requestedAt = -1;
   let requestedLast: string | undefined;
@@ -91,11 +100,17 @@ export function createLoadMore({
   }
 
   // Scroll events don't bubble, so one listener in the capture phase hears every scroller inside.
-  function bind(el: HTMLElement, accept?: (target: HTMLElement) => boolean) {
+  function bind(el: HTMLElement | Document, accept?: (target: HTMLElement) => boolean) {
     const onScroll = (event: Event) => {
-      const target = event.target;
+      // The page's own scroll fires on the document.
+      const target =
+        event.target instanceof Document ? event.target.scrollingElement : event.target;
       if (!(target instanceof HTMLElement) || (accept && !accept(target))) return;
-      if (target.scrollTop + target.clientHeight >= target.scrollHeight - THRESHOLD) reached();
+      const near =
+        edge === 'start'
+          ? target.scrollTop <= THRESHOLD
+          : target.scrollTop + target.clientHeight >= target.scrollHeight - THRESHOLD;
+      if (near) reached();
     };
     el.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => el.removeEventListener('scroll', onScroll, { capture: true });

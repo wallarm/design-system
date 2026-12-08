@@ -158,3 +158,57 @@ describe('createLoadMore', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('createLoadMore, ours: the start edge and the page', () => {
+  test('asks once near the top with edge start, keyed by the first row', () => {
+    const onLoadMore = rs.fn();
+    let first = 'a';
+    const gate = createLoadMore({
+      count: () => 20,
+      status: () => 'idle',
+      onLoadMore: () => onLoadMore,
+      last: () => first,
+      edge: 'start',
+    });
+    const el = document.createElement('div');
+    Object.defineProperties(el, {
+      scrollTop: { value: 400, writable: true },
+      clientHeight: { value: 100 },
+      scrollHeight: { value: 1000 },
+    });
+    document.body.append(el);
+    const unbind = gate.bind(el);
+    el.dispatchEvent(new Event('scroll'));
+    expect(onLoadMore).not.toHaveBeenCalled();
+    el.scrollTop = 10;
+    el.dispatchEvent(new Event('scroll'));
+    el.dispatchEvent(new Event('scroll'));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    first = 'older';
+    el.dispatchEvent(new Event('scroll'));
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+    unbind();
+    el.remove();
+  });
+
+  test('bound to the document, hears the page scroll', () => {
+    const onLoadMore = rs.fn();
+    const gate = createLoadMore({
+      count: () => 20,
+      status: () => 'idle',
+      onLoadMore: () => onLoadMore,
+    });
+    const page = document.createElement('div');
+    Object.defineProperties(page, {
+      scrollTop: { value: 960 },
+      clientHeight: { value: 40 },
+      scrollHeight: { value: 1000 },
+    });
+    Object.defineProperty(document, 'scrollingElement', { configurable: true, get: () => page });
+    const unbind = gate.bind(document);
+    document.dispatchEvent(new Event('scroll'));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    unbind();
+    Reflect.deleteProperty(document, 'scrollingElement');
+  });
+});

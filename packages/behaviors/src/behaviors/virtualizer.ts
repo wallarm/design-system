@@ -1,7 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Renders only the rows a scroller shows, measuring each as it renders and estimating the rest.
 // Framework-free: an adapter renders `items()`. With `findable`, rows it doesn't render stay
-// findable through hidden stand-ins.
+// findable through hidden stand-ins. Ours: the page as the scroller (`document.scrollingElement`),
+// a `scrollMargin` read as it changes, and `prepend`, which keeps the rows in view still when rows
+// go in above them, as a table's previous page.
 import type { FindableHost, FindableRows, FindableSlot } from './findableRows';
 
 let loading: Promise<typeof import('./findableRows')> | undefined;
@@ -43,8 +45,12 @@ export interface VirtualizerOptions {
   overscan?: number;
   /** Whether the list scrolls sideways. @defaultValue false */
   horizontal?: boolean;
-  /** Pixels in the scroller before the first row, like a sticky header. @defaultValue 0 */
-  scrollMargin?: number;
+  /**
+   * Pixels in the scroller before the first row, like a sticky header, or the rows' offset in the
+   * page when the page scrolls them. A function is read on every update, for an offset that moves.
+   * @defaultValue 0
+   */
+  scrollMargin?: number | (() => number);
   /** Rows rendered wherever the scroller is, like the one with focus, so scrolling it away doesn't drop focus to the page. */
   keep?: () => readonly number[];
   /** Runs when the last row in view comes within `endThreshold` rows of the end (overscan not counted), to load more. Once per `count`. */
@@ -83,7 +89,9 @@ export interface Virtualizer {
   /** Calls `listener` whenever `items()` or `size()` changes, until the returned function runs. */
   subscribe(listener: () => void): () => void;
   /**
-   * Reads the scroller on every scroll and resize, until the returned function runs. Takes `null`
+   * Reads the scroller on every scroll and resize, until the returned function runs. The page
+   * itself scrolls the rows when the scroller is `document.scrollingElement` (with `scrollMargin`
+   * the rows' offset in the page, and `layers` for `findable`). Takes `null`
    * (and does nothing) so `ref={virtualizer.connect}` type-checks as a React 19 ref. With
    * `findable`, also adds the layers that keep rows that aren't rendered findable.
    */
@@ -106,6 +114,12 @@ export interface Virtualizer {
   findableText(index: number, el: HTMLElement | null, part?: number): () => void;
   /** Forgets every measured size, like after a change that resizes every row. */
   reset(): void;
+  /**
+   * Call right before rows go in above the first, like a previous page: once the count grows, the
+   * row in view keeps its place on screen (the scroller moves by what went in above it), on the
+   * next `refresh()` or update. Ours, not UI SDK's.
+   */
+  prepend(): void;
 }
 
 /**
@@ -156,7 +170,12 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   // the scroller, so the row stays aligned.
   let aimed: number | undefined;
 
-  const margin = () => options.scrollMargin ?? 0;
+  const margin = () => {
+    const at = options.scrollMargin;
+    return (typeof at === 'function' ? at() : at) ?? 0;
+  };
+  // The row in view when `prepend` ran, and where it started then.
+  let held: { key: string; start: number; offset: number; count: number } | undefined;
   const sizeOf = (index: number) => sizes.get(keyOf(index)) ?? options.estimate(index);
   const startOf = (index: number) => starts[index] ?? 0;
 
@@ -173,6 +192,30 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
       at += sizeOf(i);
     }
     total = at;
+    if (held && count > held.count) keepHeld(held);
+  }
+
+  // Rows went in above the held one: the scroller moves by as much, so it stays where it was.
+  function keepHeld(row: { key: string; start: number; offset: number; count: number }) {
+    held = undefined;
+    const added = starts.length - row.count;
+    let index = -1;
+    // Usually it moved down by the rows added.
+    for (const at of [added, ...starts.keys()]) {
+      if (at < starts.length && keyOf(at) === row.key) {
+        index = at;
+        break;
+      }
+    }
+    if (index < 0 || !scroller) return;
+    // Toward where the row is as far from the top as it was, from where the scroller is now.
+    read();
+    const change = startOf(index) - row.start - (offset - row.offset);
+    if (!change) return;
+    if (options.horizontal) scroller.scrollLeft += change;
+    else scroller.scrollTop += change;
+    read();
+    scrolled = false;
   }
 
   // The first row whose end is past `at`, by binary search.
@@ -465,13 +508,20 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
         if (target && Math.abs(offset - target.at) > 1) target = undefined;
         update();
       };
-      el.addEventListener('scroll', onScroll, { passive: true });
+      // The page's scroll fires on the document, not on its scrolling element.
+      const scrolls: HTMLElement | Document =
+        el === el.ownerDocument.scrollingElement ? el.ownerDocument : el;
+      scrolls.addEventListener('scroll', onScroll, { passive: true });
       const view = el.ownerDocument.defaultView;
       const box = view?.ResizeObserver ? new view.ResizeObserver(onScroll) : undefined;
       box?.observe(el);
+      // The page's viewport is the window, which a ResizeObserver on <html> doesn't see.
+      const page = scrolls !== el ? view : undefined;
+      page?.addEventListener('resize', onScroll);
       onScroll();
       return () => {
-        el.removeEventListener('scroll', onScroll);
+        scrolls.removeEventListener('scroll', onScroll);
+        page?.removeEventListener('resize', onScroll);
         el.removeEventListener('pointerdown', done);
         el.removeEventListener('keydown', done);
         for (const type of aimEnds) el.removeEventListener(type, endAim, { capture: true });
@@ -551,6 +601,23 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     reset() {
       sizes.clear();
       api.refresh();
+    },
+    prepend() {
+      const first = snapshot.find(item => item.start + item.size > offset - margin());
+      if (first) held = { key: first.key, start: first.start, offset, count: starts.length };
+      // The browser's own scroll anchoring would move the scroller by the rows too, after ours:
+      // off until the rows are in (two frames).
+      const el = scroller;
+      const view = el?.ownerDocument.defaultView;
+      if (!el || !view) return;
+      const was = el.style.getPropertyValue('overflow-anchor');
+      el.style.setProperty('overflow-anchor', 'none');
+      view.requestAnimationFrame(() =>
+        view.requestAnimationFrame(() => {
+          if (was) el.style.setProperty('overflow-anchor', was);
+          else el.style.removeProperty('overflow-anchor');
+        }),
+      );
     },
   };
   return api;

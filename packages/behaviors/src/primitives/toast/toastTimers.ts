@@ -4,6 +4,7 @@
 // `timerKey` (type or duration) change restarts a countdown at the full duration (Zag). A loading
 // toast, or a time left that is non-finite or above the setTimeout limit, never arms a timeout (R1).
 // `hold` is UI SDK c0159a7b's `setHeld`: a toast whose Action is pending stops on its own.
+import { type Countdown, createCountdown } from '../../behaviors/countdown';
 
 /** @experimental */
 export type ToastPauseReason = 'item-hover' | 'focus-in' | 'page-hide';
@@ -32,15 +33,12 @@ export function toastPersists(toast: { type?: string; duration: number }): boole
   return toast.type === 'loading' || !(toast.duration <= MAX_DELAY);
 }
 
-interface Countdown {
+interface Timed {
   key: string;
   type?: string;
-  remaining: number;
   /** When the countdown began at its full duration. */
   began: number;
-  /** When it last started running, or undefined while it waits. */
-  runningSince?: number;
-  timer?: ReturnType<typeof setTimeout>;
+  clock: Countdown;
 }
 
 /** @experimental */
@@ -50,36 +48,16 @@ export function createToastTimers(
   /** How many toasts run at once (the region's `max`). */
   max = MAX_VISIBLE,
 ) {
-  const countdowns = new Map<string, Countdown>();
+  const countdowns = new Map<string, Timed>();
   const reasons = new Set<ToastPauseReason>();
   const held = new Set<string>();
   let queue: readonly TimedToast[] = [];
 
-  function stop(countdown: Countdown) {
-    if (countdown.runningSince === undefined) return;
-    clearTimeout(countdown.timer);
-    countdown.remaining -= now() - countdown.runningSince;
-    countdown.runningSince = undefined;
-    countdown.timer = undefined;
-  }
+  const stop = (countdown: Timed) => countdown.clock.stop();
 
-  function start(id: string, countdown: Countdown) {
-    if (
-      countdown.runningSince !== undefined ||
-      toastPersists({ type: countdown.type, duration: countdown.remaining })
-    ) {
-      return;
-    }
-    countdown.runningSince = now();
-    countdown.timer = setTimeout(
-      () => {
-        countdown.runningSince = undefined;
-        countdown.timer = undefined;
-        countdown.remaining = 0;
-        expire(id);
-      },
-      Math.max(0, countdown.remaining),
-    );
+  function start(countdown: Timed) {
+    if (toastPersists({ type: countdown.type, duration: countdown.clock.remaining() })) return;
+    countdown.clock.run();
   }
 
   function apply() {
@@ -87,17 +65,18 @@ export function createToastTimers(
       let countdown = countdowns.get(toast.id);
       if (!countdown || countdown.key !== toast.timerKey) {
         if (countdown) stop(countdown);
+        const id = toast.id;
         countdown = {
           key: toast.timerKey,
           type: toast.type,
-          remaining: toast.duration,
           began: now(),
+          clock: createCountdown(toast.duration, () => expire(id), now),
         };
         countdowns.set(toast.id, countdown);
       }
       // Toasts past the first `max` wait with the time they have left.
       if (reasons.size || index >= max || held.has(toast.id)) stop(countdown);
-      else start(toast.id, countdown);
+      else start(countdown);
     });
   }
 
@@ -135,10 +114,7 @@ export function createToastTimers(
     /** The time a toast has left, in ms (0 when it has no countdown), for the progress bar. */
     remaining(id: string): number {
       const countdown = countdowns.get(id);
-      if (!countdown) return 0;
-      return countdown.runningSince === undefined
-        ? countdown.remaining
-        : countdown.remaining - (now() - countdown.runningSince);
+      return countdown ? countdown.clock.remaining() : 0;
     },
     /** When the current countdown began at its full duration; a restart moves it (O8). NaN without one. */
     startedAt(id: string): number {

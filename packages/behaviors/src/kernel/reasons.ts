@@ -86,6 +86,10 @@ export type ReasonVocabulary = {
   drag: PointerEvent | MouseEvent;
   /** Space or Enter dropped a list item that arrow keys moved, or an arrow moved a span. */
   'move-key': KeyboardEvent;
+  /** Enter or a double-click on a resize handle collapsed the panel beside it, or restored it. */
+  collapse: KeyboardEvent | MouseEvent;
+  /** The group changed size, so panels with sizes in pixels moved to stay within their bounds. */
+  resize: undefined;
   /** A number input's increment button was pressed, or held. */
   'increment-press': PointerEvent | MouseEvent;
   /** A number input's decrement button was pressed, or held. */
@@ -202,6 +206,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'clear-press': ['MouseEvent', 'KeyboardEvent'],
   // Ours: a highlight cleared because its menu or select closed.
   close: [],
+  collapse: ['KeyboardEvent', 'MouseEvent'],
   'close-press': ['MouseEvent', 'KeyboardEvent', 'SubmitEvent'],
   // Ours: a select's content level committed a custom value.
   'content-commit': ['MouseEvent', 'KeyboardEvent', 'SubmitEvent'],
@@ -210,8 +215,12 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'decrement-press': ['MouseEvent'],
   // Ours: a tooltip whose `disabled` turned on while open.
   disabled: [],
+  // Ours: createInlineEdit's starts and ends (UI SDK `inline-edit.ts`).
+  'double-click': ['MouseEvent'],
   drag: ['PointerEvent', 'MouseEvent'],
   drop: ['DragEvent'],
+  'edit-key': ['KeyboardEvent'],
+  'enter-key': ['KeyboardEvent'],
   'escape-key': ['KeyboardEvent'],
   'find-in-page': ['Event'],
   'first-press': ['MouseEvent', 'KeyboardEvent'],
@@ -253,6 +262,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   press: ['MouseEvent', 'KeyboardEvent'],
   'previous-press': ['MouseEvent', 'KeyboardEvent'],
   redo: ['KeyboardEvent', 'InputEvent'],
+  resize: [],
   'remove-press': ['MouseEvent', 'KeyboardEvent'],
   // The form's `reset` event (UI SDK's reset carries none).
   reset: ['Event'],
@@ -262,6 +272,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   shortcut: ['KeyboardEvent'],
   'step-key': ['KeyboardEvent'],
   'submenu-switch': ['PointerEvent', 'KeyboardEvent'],
+  'tab-key': ['KeyboardEvent'],
   // A password input's toggle.
   'toggle-press': ['MouseEvent', 'KeyboardEvent'],
   // A drawer dragged toward its edge or to another snap point.
@@ -272,6 +283,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'trigger-focus': ['FocusEvent'],
   'trigger-hover': ['PointerEvent'],
   'trigger-press': ['MouseEvent', 'KeyboardEvent', 'TouchEvent'],
+  type: ['KeyboardEvent'],
   undo: ['KeyboardEvent', 'InputEvent'],
   unmount: [],
   wheel: ['WheelEvent'],

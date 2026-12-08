@@ -1,48 +1,19 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// Ours: formatted by Biome; the no-op cleanup returns undefined (lint).
-// Chips that collapse to "+N more" when they don't fit on the chips' first
-// line, once a chips-overflow part is rendered. Widths come from a
-// ResizeObserver, which reports them after layout, so nothing is measured by
-// forcing layout, and hidden chips keep the width they last had. Decisions are
-// a pure function of those widths.
+// Ours: formatted by Biome; the fitting itself moved to `behaviors/overflowFit.ts`, so any row can
+// use it. Chips that collapse to "+N more" when they don't fit on the chips' first line, once a
+// chips-overflow part is rendered.
+import { bindOverflowFit, itemsThatFit } from '../../behaviors/overflowFit';
 
 // How many chips fit on one line of `available` pixels, in order, leaving
-// room for the input and, when some don't fit, for the overflow part. A chip
-// never measured, like one just added while others were hidden, is shown when
-// everything before it fits, so it can be measured.
-function chipsThatFit({
-  available,
-  gap,
-  widths,
-  overflow,
-  reserve,
-}: {
+// room for the input and, when some don't fit, for the overflow part.
+function chipsThatFit(input: {
   available: number;
   gap: number;
-  // Each chip's width, or undefined when it has never been measured.
   widths: (number | undefined)[];
   overflow: number;
-  // The input's minimum width.
   reserve: number;
 }) {
-  // Whether `count` chips, `used` pixels wide, fit beside `extra` and the input.
-  const fit = (count: number, used: number, extra: number) =>
-    (count ? used + gap : 0) + extra + reserve <= available;
-  const unknown = widths.indexOf(undefined);
-  const measured = unknown === -1 ? widths.length : unknown;
-  let used = 0;
-  let fits = 0;
-  // Every width before `measured` is known.
-  for (let index = 0; index < measured; index++) {
-    used += (index ? gap : 0) + widths[index]!;
-    if (fits === index && fit(index + 1, used, overflow + gap)) {
-      fits = index + 1;
-    }
-  }
-  if (unknown === -1) {
-    return fit(widths.length, used, 0) ? widths.length : fits;
-  }
-  return fits === measured ? measured + 1 : fits;
+  return itemsThatFit(input).length;
 }
 
 // Watches the chips around a combobox's input and reports how many fit, or
@@ -63,86 +34,16 @@ function bindChipsOverflow(
     subscribe: (listener: () => void) => () => void;
   },
 ) {
-  if (typeof ResizeObserver === 'undefined') {
-    return () => undefined;
-  }
-  const widths = new WeakMap<Element, number>();
-  const observed = new Set<Element>();
-  let available = 0;
-  let frame = 0;
-
-  // Decides in the next frame, after this one's layout, and writes nothing here.
-  const schedule = () => {
-    if (!frame) {
-      frame = requestAnimationFrame(decide);
-    }
-  };
-  const observer = new ResizeObserver(entries => {
-    for (const entry of entries) {
-      const box = entry.borderBoxSize?.[0];
-      if (entry.target === container) {
-        available = entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
-        continue;
-      }
-      const width = box?.inlineSize ?? entry.contentRect.width;
-      // A hidden chip reports nothing, and keeps the width it had.
-      if (width > 0) {
-        widths.set(entry.target, width);
-      }
-    }
-    schedule();
+  return bindOverflowFit(container, {
+    items: chips,
+    overflow: () => overflow,
+    reserve: () => {
+      const field = input();
+      return field ? parseFloat(getComputedStyle(field).minWidth) || 0 : 0;
+    },
+    report: visible => report(visible && visible.length),
+    subscribe,
   });
-
-  function observe() {
-    const current = new Set<Element>([container, overflow, ...chips()]);
-    for (const el of current) {
-      if (!observed.has(el)) {
-        observer.observe(el, { box: 'border-box' });
-      }
-    }
-    for (const el of observed) {
-      if (!current.has(el)) {
-        observer.unobserve(el);
-      }
-    }
-    observed.clear();
-    for (const el of current) {
-      observed.add(el);
-    }
-  }
-
-  function decide() {
-    frame = 0;
-    const list = chips();
-    const style = getComputedStyle(container);
-    const field = input();
-    const visible = chipsThatFit({
-      available,
-      gap: parseFloat(style.columnGap) || 0,
-      widths: list.map(el => widths.get(el)),
-      overflow: widths.get(overflow) ?? 0,
-      reserve: field ? parseFloat(getComputedStyle(field).minWidth) || 0 : 0,
-    });
-    report(visible >= list.length ? null : visible);
-  }
-
-  observe();
-  // Chips come and go with the value.
-  let seen = chips();
-  const unsubscribe = subscribe(() => {
-    const next = chips();
-    if (next.length === seen.length && next.every((el, index) => el === seen[index])) {
-      return;
-    }
-    seen = next;
-    observe();
-    schedule();
-  });
-  return () => {
-    unsubscribe();
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-  };
 }
 
 export { bindChipsOverflow, chipsThatFit };

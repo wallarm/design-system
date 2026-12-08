@@ -271,6 +271,13 @@ export {
   RadioGroupItemInput,
   RadioGroupItemText,
   RadioGroupRoot,
+  RatingInput,
+  RatingItem,
+  RatingRadio,
+  RatingRoot,
+  ResizableHandle,
+  ResizablePanel,
+  ResizableRoot,
   ScrollAreaContent,
   ScrollAreaCorner,
   type ScrollAreaElements,
@@ -373,7 +380,10 @@ export {
   TokenInputRoot,
   TokenInputToken,
   TokenInputTokenRemove,
+  ToolbarGroup,
+  ToolbarInput,
   ToolbarItem,
+  ToolbarLink,
   ToolbarRoot,
   ToolbarSeparator,
   TooltipContent,
@@ -441,6 +451,9 @@ export {
   usePopoverState,
   useProgressState,
   useRadioGroupState,
+  useRatingStar,
+  useRatingState,
+  useResizableState,
   useScrollAreaState,
   useSelectLevels,
   useSelectState,
@@ -453,6 +466,7 @@ export {
   useToggleGroupState,
   useToggleState,
   useTokenInputState,
+  useToolbarScope,
   useToolbarState,
   useTooltipState,
   useTourState,
@@ -464,6 +478,12 @@ export { Slot, type SlotProps } from './Slot';
 export { TestIdProvider, useTestId } from './testId';
 export { type UseActionOptions, type UseActionResult, useAction } from './useAction';
 export { useAsyncOptions } from './useAsyncOptions';
+export { type UseCopyResult, useCopy } from './useCopy';
+export {
+  type UseInlineEditOptions,
+  type UseInlineEditResult,
+  useInlineEdit,
+} from './useInlineEdit';
 export { useNativeField } from './useNativeField';
 export { type PrimitiveHandle, usePrimitive, useSlotState } from './usePrimitive';
 export { type UseShortcutOptions, useShortcut, useShortcutHint } from './useShortcut';

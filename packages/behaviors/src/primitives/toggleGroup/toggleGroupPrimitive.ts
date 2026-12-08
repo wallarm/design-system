@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { watchFieldsets } from '../../behaviors/form';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
+import type { RovingScope } from '../../behaviors/rovingScope';
 import { createSelection } from '../../behaviors/selection';
 import { itemIconPart } from '../../collections/itemIcon';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
@@ -24,9 +25,17 @@ interface ToggleGroupCommon {
   loop?: boolean;
   /**
    * Whether the group roves focus itself (one tab stop, arrows). Defaults to `true`; `false` inside
-   * a toolbar, whose items (each toggle item wrapped in one) rove instead (as Radix).
+   * a toolbar, whose items (each toggle item wrapped in one) rove instead (as Radix). `scope`
+   * replaces both.
    */
   rovingFocus?: boolean;
+  /**
+   * The roving group its items join instead of roving themselves, like the toolbar around it
+   * (`useToolbarScope()` in React, UI SDK's toolbar membership): no tab stop of its own and no
+   * wrapper per item, the toolbar's arrows and disabled. Read once, when it mounts. `null` joins
+   * none (the React part joins the toolbar around on its own otherwise).
+   */
+  scope?: RovingScope | null;
 }
 
 /**
@@ -68,13 +77,19 @@ export interface ToggleGroupState {
   rovingFocus: boolean;
   /** Disabled items stay focusable (`focusableWhenDisabled`). */
   focusable: boolean;
+  /** Whether its items join a `scope`. */
+  inScope: boolean;
+  /** In a `scope`: the key there that holds the stop. */
+  scopeStop: string | null;
+  /** In a `scope`: the scope is disabled (a disabled toolbar or toolbar group). */
+  scopeDisabled: boolean;
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 const keysOf = (value: ToggleGroupState['value']) =>
   Array.isArray(value) ? value : value === null ? [] : [value];
 const isOff = (state: ToggleGroupState, props: { disabled?: boolean }) =>
-  state.disabled || Boolean(props.disabled);
+  state.disabled || state.scopeDisabled || Boolean(props.disabled);
 const rovingItem = (state: ToggleGroupState, props: { disabled?: boolean }) => ({
   disabled: isOff(state, props),
   focusable: state.focusable,
@@ -89,6 +104,9 @@ const rovingItem = (state: ToggleGroupState, props: { disabled?: boolean }) => (
  * controller (`createToggleGroupController`) and the agent's `setValue` and `toggle` report reason
  * `imperative`. Differs from UI SDK: the value is `string | null` (or `string[]` with `multiple`),
  * and items are the group's own `item` parts, not `toggle` members (no member `onPressedChange`).
+ * In a toolbar the items join its roving through `scope` (UI SDK's toolbar membership), each under
+ * the key `<group id>:<value>`, and follow its disabled; `rovingFocus: false` with a `ToolbarItem
+ * asChild` per item still works.
  * @experimental
  */
 export const toggleGroup = definePrimitive({
@@ -103,13 +121,17 @@ export const toggleGroup = definePrimitive({
       orientation: 'horizontal',
       rovingFocus: true,
       focusable: true,
+      inScope: false,
+      scopeStop: null,
+      scopeDisabled: false,
     };
   },
   sync: options => ({
     disabled: options.disabled ?? false,
     orientation: options.orientation ?? 'horizontal',
-    rovingFocus: options.rovingFocus ?? true,
-    focusable: options.focusableWhenDisabled ?? true,
+    rovingFocus: !options.scope && (options.rovingFocus ?? true),
+    focusable: options.focusableWhenDisabled ?? options.scope?.focusableWhenDisabled() ?? true,
+    inScope: !!options.scope,
   }),
   options: {
     multiple: 'boolean',
@@ -117,6 +139,7 @@ export const toggleGroup = definePrimitive({
     loop: 'boolean',
     focusableWhenDisabled: 'boolean',
     value: 'value',
+    scope: 'value',
   },
   api: ctx => {
     const roving = createRovingFocus(ctx, {
@@ -136,9 +159,15 @@ export const toggleGroup = definePrimitive({
       for (const part of ctx.parts()) if (part.slot === 'item' && part.key === key) return part;
       return undefined;
     };
+    // An item's key in the scope: the scope holds items of other groups and primitives too.
+    const memberKey = (value: string) => `${ctx.id}:${value}`;
     return {
       roving,
       selection,
+      /** The roving group the items join (the `scope` option), if any. */
+      scope: () => ctx.options().scope,
+      /** An item's key in the `scope`. */
+      memberKey,
       /** The pressed item, `null`, or the pressed items with `multiple`. */
       getValue: () => ctx.store.get().value,
       /** Sets the pressed items, each once (after UI SDK 926c640e); single mode keeps the first. False when canceled. */
@@ -187,7 +216,19 @@ export const toggleGroup = definePrimitive({
         'data-disabled': present(state.disabled),
       }),
       // The browser disables the items; only the agent bridge reads the state.
-      bind: (el, ctx) => watchFieldsets(el, formDisabled => ctx.store.set({ formDisabled })),
+      bind: (el, ctx) => {
+        const unwatch = watchFieldsets(el, formDisabled => ctx.store.set({ formDisabled }));
+        const scope = ctx.api.scope();
+        // In a scope, its stop and disabled are the group's to show.
+        const follow = () =>
+          ctx.store.set({ scopeStop: scope?.stop() ?? null, scopeDisabled: !!scope?.disabled() });
+        follow();
+        const unfollow = scope?.follow(follow);
+        return () => {
+          unfollow?.();
+          unwatch();
+        };
+      },
     },
     item: {
       focus: 'roving',
@@ -199,9 +240,15 @@ export const toggleGroup = definePrimitive({
         return {
           type: 'button',
           'aria-pressed': on,
-          tabIndex: state.rovingFocus
-            ? view.api.roving.tabIndex(state.stop, key, off && !state.focusable)
-            : undefined,
+          tabIndex: state.inScope
+            ? view.api.roving.tabIndex(
+                state.scopeStop,
+                view.api.memberKey(key),
+                off && !state.focusable,
+              )
+            : state.rovingFocus
+              ? view.api.roving.tabIndex(state.stop, key, off && !state.focusable)
+              : undefined,
           disabled: (off && !state.focusable) || undefined,
           'aria-disabled': off && state.focusable ? 'true' : undefined,
           // UI SDK's `data-pressed`, not `data-state`: a tooltip trigger around an item writes that.
@@ -215,16 +262,26 @@ export const toggleGroup = definePrimitive({
       },
       on: {
         keydown: (event, ctx) => {
-          if (ctx.store.get().rovingFocus) ctx.api.roving.keydown(event);
+          const scope = ctx.api.scope();
+          if (scope) scope.keydown(event);
+          else if (ctx.store.get().rovingFocus) ctx.api.roving.keydown(event);
         },
       },
-      // ponytail: read once at bind; flipping rovingFocus on a mounted group needs a remount.
-      bind: (el, ctx) =>
-        ctx.store.get().rovingFocus
-          ? ctx.api.roving.register(String(ctx.key), el, rovingItem(ctx.store.get(), ctx.props))
-          : undefined,
-      update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), rovingItem(ctx.store.get(), ctx.props)),
+      // ponytail: read once at bind; flipping rovingFocus or scope on a mounted group needs a remount.
+      bind: (el, ctx) => {
+        const scope = ctx.api.scope();
+        const item = rovingItem(ctx.store.get(), ctx.props);
+        if (scope) return scope.register(ctx.api.memberKey(String(ctx.key)), el, item);
+        return ctx.store.get().rovingFocus
+          ? ctx.api.roving.register(String(ctx.key), el, item)
+          : undefined;
+      },
+      update: (_el, ctx) => {
+        const scope = ctx.api.scope();
+        const item = rovingItem(ctx.store.get(), ctx.props);
+        if (scope) scope.update(ctx.api.memberKey(String(ctx.key)), item);
+        else ctx.api.roving.update(String(ctx.key), item);
+      },
     },
     // The toggle's icon part, inside an item; the group gets `data-has-icons`.
     'item-icon': itemIconPart<ToggleGroupState, unknown>({

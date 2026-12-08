@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { watchFieldsets } from '../../behaviors/form';
+import type { RovingScope } from '../../behaviors/rovingScope';
 import { itemIconPart } from '../../collections/itemIcon';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
@@ -42,6 +43,13 @@ export interface ToggleOptions {
   focusableWhenDisabled?: boolean;
   /** Presses it from anywhere. Create one with `createToggleController()`. */
   controller?: ToggleController;
+  /**
+   * The roving group it joins, like the toolbar around it (`useToolbarScope()` in React): it
+   * shares the group's one tab stop and arrows, and a disabled group disables it. Its own
+   * `focusableWhenDisabled`, when given, wins over the group's. Read once, when it mounts. `null`
+   * joins none (the React part joins the toolbar around on its own otherwise).
+   */
+  scope?: RovingScope | null;
 }
 
 /**
@@ -55,8 +63,14 @@ export interface ToggleState {
   disabled: boolean;
   /** Disabled by a `<fieldset disabled>` around it. */
   formDisabled: boolean;
-  /** Its `focusableWhenDisabled` option. */
+  /** Its `focusableWhenDisabled` option (in a `scope`, the scope's when it has none). */
   focusableWhenDisabled: boolean;
+  /** In a `scope`: its tab index there (`undefined` until it joins), else `undefined`. */
+  tabStop: 0 | -1 | undefined;
+  /** In a `scope`: the scope is disabled (a disabled toolbar or toolbar group). */
+  scopeDisabled: boolean;
+  /** Whether it joins a `scope`. */
+  inScope: boolean;
 }
 
 /**
@@ -72,6 +86,8 @@ export interface ToggleControllerApi {
   toggle(options?: ToggleChangeOptions): boolean;
   /** Moves focus to it. */
   focus(): void;
+  /** The roving group it joins (its `scope` option), if any. */
+  scope(): RovingScope | null | undefined;
 }
 
 /**
@@ -93,12 +109,46 @@ export const createToggleController = (): ToggleController =>
  * @stable
  */
 export const isToggleDisabled = (state: ToggleState): boolean =>
-  state.disabled || state.formDisabled;
+  state.disabled || state.formDisabled || state.scopeDisabled;
 
 const settings = (options: ToggleOptions) => ({
   disabled: !!options.disabled,
-  focusableWhenDisabled: !!options.focusableWhenDisabled,
+  focusableWhenDisabled:
+    options.focusableWhenDisabled ?? options.scope?.focusableWhenDisabled() ?? false,
+  inScope: !!options.scope,
 });
+
+// The toggle as a member of its scope, and its key there (unique per instance).
+const member = (state: ToggleState) => ({
+  disabled: isToggleDisabled(state),
+  focusable: state.focusableWhenDisabled,
+});
+
+// Joins the scope: registers, and follows its stop and disabled into the toggle's state.
+function joinScope(
+  scope: RovingScope,
+  key: string,
+  el: HTMLElement,
+  store: { get(): ToggleState; set(patch: Partial<ToggleState>): void },
+) {
+  const follow = () => {
+    const { focusableWhenDisabled } = store.get();
+    const scopeDisabled = scope.disabled();
+    const off = isToggleDisabled({ ...store.get(), scopeDisabled });
+    store.set({
+      scopeDisabled,
+      tabStop: scope.tabIndex(scope.stop(), key, off && !focusableWhenDisabled),
+    });
+  };
+  follow();
+  const leave = scope.register(key, el, member(store.get()));
+  const unfollow = scope.follow(follow);
+  follow();
+  return () => {
+    unfollow();
+    leave();
+  };
+}
 
 /**
  * A button that stays pressed (APG button, toggle): a native `<button type="button">` with
@@ -109,9 +159,9 @@ const settings = (options: ToggleOptions) => ({
  * toggle (`data-has-icons` on a toggle group around it).
  *
  * Differs from UI SDK: no `data-state` (it would collide with the `data-state` a tooltip or popover
- * trigger writes on the same button under `asChild`), no group or toolbar membership yet (a toggle
- * group's items are its own `item` parts; a toolbar wraps a toggle in a `ToolbarItem asChild`),
- * no `value` option, and a non-button `asChild` host gets `aria-disabled` and keyboard presses from
+ * trigger writes on the same button under `asChild`), no group membership (a toggle group's items
+ * are its own `item` parts), toolbar membership through the `scope` option (`RovingScope`; the
+ * React part joins the toolbar around on its own) with no server claim, no `value` option, and a non-button `asChild` host gets `aria-disabled` and keyboard presses from
  * the adapter rather than `buttonRole`.
  * @stable
  */
@@ -120,11 +170,18 @@ export const toggle = definePrimitive({
   state: (options: ToggleOptions): ToggleState => ({
     pressed: options.pressed ?? options.defaultPressed ?? false,
     formDisabled: false,
+    tabStop: undefined,
+    scopeDisabled: false,
     ...settings(options),
   }),
   sync: settings,
   controlled: ['pressed'],
-  options: { pressed: 'boolean', disabled: 'boolean', focusableWhenDisabled: 'boolean' },
+  options: {
+    pressed: 'boolean',
+    disabled: 'boolean',
+    focusableWhenDisabled: 'boolean',
+    scope: 'value',
+  },
   api: ctx => {
     const change = createChange(ctx);
     const api = {
@@ -139,6 +196,8 @@ export const toggle = definePrimitive({
       focus: () => {
         for (const part of ctx.parts()) if (part.slot === 'root') part.el.focus();
       },
+      /** The roving group it joins (its `scope` option), if any. */
+      scope: () => ctx.options().scope,
     };
     return api;
   },
@@ -157,6 +216,10 @@ export const toggle = definePrimitive({
           disabled: (off && !state.focusableWhenDisabled) || undefined,
           'aria-disabled': off && state.focusableWhenDisabled ? 'true' : undefined,
           'aria-pressed': state.pressed ? 'true' : 'false',
+          // In a scope: its stop there; before it joins (a server render), a stop unless native.
+          tabIndex: state.inScope
+            ? (state.tabStop ?? (off && !state.focusableWhenDisabled ? -1 : 0))
+            : undefined,
           'data-pressed': state.pressed ? '' : undefined,
           'data-disabled': off ? '' : undefined,
         };
@@ -166,7 +229,20 @@ export const toggle = definePrimitive({
         if (isToggleDisabled(ctx.store.get())) return event?.preventDefault();
         ctx.api.toggle({ reason: 'press', event });
       },
-      bind: (el, ctx) => watchFieldsets(el, formDisabled => ctx.store.set({ formDisabled })),
+      on: {
+        keydown: (event, ctx) => ctx.api.scope()?.keydown(event),
+      },
+      bind: (el, ctx) => {
+        const unwatch = watchFieldsets(el, formDisabled => ctx.store.set({ formDisabled }));
+        // ponytail: the scope is read once here; moving a mounted toggle to another needs a remount.
+        const scope = ctx.api.scope();
+        const leave = scope ? joinScope(scope, ctx.id('root'), el, ctx.store) : undefined;
+        return () => {
+          leave?.();
+          unwatch();
+        };
+      },
+      update: (_el, ctx) => ctx.api.scope()?.update(ctx.id('root'), member(ctx.store.get())),
     },
     // An icon inside the toggle (or a toggle group's item); the group gets `data-has-icons`.
     icon: itemIconPart<ToggleState, unknown>({
