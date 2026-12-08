@@ -85,6 +85,8 @@ const ownControl = (root: HTMLElement) => (el: HTMLElement) => {
 };
 // Elements a `<label for>` names; others get `aria-labelledby` from a found-control field.
 const LABELABLE = 'input,select,textarea,button,meter,output,progress';
+// A control that opens a popup when clicked: its label focuses it instead (see the label slot).
+const POPUP_TRIGGER = '[role="combobox"],[aria-haspopup]:not([aria-haspopup="false"])';
 const tokens = (value: string | null) => (value ?? '').split(/\s+/).filter(Boolean);
 
 /** `fieldControlAttrs` as DOM attributes for a found control, without `id` and describedby. */
@@ -290,6 +292,20 @@ export const field = definePrimitive({
         'data-readonly': present(state.readOnly),
         'data-required': present(state.required),
       }),
+      on: {
+        // Ours: a label focuses a control that opens a popup on click (a select's or a combobox's
+        // button trigger) without opening it, as a native select's label and UI SDK's SelectLabel
+        // do. The browser would click it instead, which opens the list.
+        click: (event, ctx) => {
+          const id = (ctx.el as HTMLLabelElement).htmlFor;
+          const root = ctx.el.getRootNode() as Document | ShadowRoot;
+          const control = id ? root.getElementById?.(id) : null;
+          if (!control || !(event.target instanceof Node) || control.contains(event.target)) return;
+          if (control.matches('input,textarea,select') || !control.matches(POPUP_TRIGGER)) return;
+          event.preventDefault();
+          control.focus();
+        },
+      },
       bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
     },
     description: {
