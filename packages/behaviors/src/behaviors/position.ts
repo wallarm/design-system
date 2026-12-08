@@ -113,7 +113,10 @@ export function autoPosition(
     width: sameWidth ? 'var(--reference-width)' : '',
     top: '0px',
     left: '0px',
-    transform: 'translate3d(var(--x), var(--y), 0)',
+    // Ours: the `translate` property, not `transform`. A content that is its own floating element
+    // (no positioner part) runs an open animation on `transform`; it composes with `translate`,
+    // where it would replace a `transform` and fly the content in from the corner.
+    translate: 'var(--x) var(--y)',
     zIndex: 'var(--z-index)',
   });
 
