@@ -91,7 +91,6 @@ function ConfirmDialog({ entry }: { entry: ConfirmEntry }) {
     <DialogRoot
       controller={entry.controller}
       role='alertdialog'
-      closeOnOutsidePress={false}
       onOpenChangeComplete={handleOpenChangeComplete}
     >
       <Portal>
@@ -135,7 +134,7 @@ function Name() {
   return <>{name}</>;
 }
 
-<DialogRoot controller={confirmLeave.controller} role='alertdialog' closeOnOutsidePress={false}>
+<DialogRoot controller={confirmLeave.controller} role='alertdialog'>
   <DialogContent>
     <DialogTitle>
       Leave <Name />?

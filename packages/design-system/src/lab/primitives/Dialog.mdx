@@ -158,6 +158,12 @@ Set `modal={false}` for a panel that works beside the page. There is no focus tr
 
 <Example of={DialogStories.NonModal} />
 
+Set `modal='trap-focus'` for a panel over the page that keeps Tab inside, like an expanded code view: focus is trapped, but the page stays scrollable and clickable, isn't inert, and a press on it closes the panel. It is not marked `aria-modal`.
+
+<Example of={DialogStories.TrapFocusForm} />
+
+A `<form method="dialog">` inside the content closes the dialog when it submits, as in a native `<dialog>`, with the submit button's `value` as the close's `returnValue` and the reason `close-press`. A submit button's `formmethod="dialog"` does the same in any form. Your own `onSubmit` runs first; if it calls `preventDefault()`, the dialog stays open. Popover does the same.
+
 For a panel that slides in from a side of the screen, use [Drawer](?path=/docs/behaviors-primitives-drawer--overview): it is a dialog with a side, a resize handle, snap points and swipe to dismiss.
 
 ## Unsaved changes
@@ -168,7 +174,7 @@ Set `dismissible={false}` while the dialog holds unsaved work. Escape, an outsid
 
 ## Alert dialog
 
-Set `role='alertdialog'` for a question that needs an answer, like a delete. Set `closeOnOutsidePress={false}` so a stray click doesn't answer it. Put the safe action first: focus goes to the first tabbable element. Give the Close part that agrees a `value`. Pass `controller={createController<DialogApi>()}` to `DialogRoot`: the controller's `open()` resolves with that value as `returnValue`.
+Set `role='alertdialog'` for a question that needs an answer, like a delete. It is always modal, and an outside press never closes it, so a stray click doesn't answer it. Focus goes to an `autofocus` element, else the first Close part: put the safe action first. Give the Close part that agrees a `value`. Pass `controller={createController<DialogApi>()}` to `DialogRoot`: the controller's `open()` resolves with that value as `returnValue`.
 
 <Example of={DialogStories.AlertDialog} />
 
@@ -178,7 +184,11 @@ Pass `open` and `onOpenChange(open, details)` to own the state. `onOpenChange` r
 
 ## Focus
 
-One frame after open, focus moves to the element with `autofocus`, else the first tabbable element, else the content. Pass `initialFocus` to choose. After a modal dialog closes, focus goes back to the trigger; pass `finalFocus` to choose. A focus ring shows there only after a keyboard close.
+One frame after open, focus moves to the element with `autofocus`, else the first tabbable element, else the content. `initialFocus` chooses: `'content'` focuses the panel itself, `'none'` leaves focus where it is, and a CSS selector (looked up in the content), an element or a function picks one. A target that can't take focus, like a disabled button, leaves focus on the content. After a modal dialog closes, focus goes back to the trigger; `finalFocus` takes `'none'`, a selector, an element or a function. A focus ring shows there only after a keyboard close.
+
+A modal dialog makes the rest of the page inert. Pass `persistentElements` (elements, selectors, or a function that returns elements, read as it opens) to keep some usable, like a chat launcher: presses and focus on them never close it. While a Close part's `action` runs, screen readers hear `pendingAnnouncement`.
+
+Give a disabled `DialogTrigger` `focusableWhenDisabled` to keep it in the tab order with `aria-disabled`, so a tooltip can say why; presses still do nothing.
 
 ## Keyboard
 

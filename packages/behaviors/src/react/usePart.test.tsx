@@ -276,6 +276,8 @@ const POPOVER = {
   trigger: 'button',
   positioner: 'div',
   content: 'div',
+  title: 'h2',
+  description: 'p',
   close: 'button',
 } as const;
 const setA = createParts(popover, POPOVER);

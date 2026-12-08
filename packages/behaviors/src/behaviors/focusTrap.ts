@@ -14,8 +14,12 @@ import {
 
 /** @experimental */
 export interface TrapFocusOptions {
-  /** Focus on activation when focus is not already inside a container. Default: initialFocus(containers()[0]). */
-  initialFocus?: () => HTMLElement | null;
+  /**
+   * Focus on activation when focus is not already inside a container. Default (`null`):
+   * initialFocus(containers()[0]). `false` leaves focus where it is at activation; focus that later
+   * leaves goes back to the default.
+   */
+  initialFocus?: () => HTMLElement | null | false;
   /**
    * More nodes that count as inside for the focusin pull-back, like a logical child layer.
    * Containers and persistent layers (toast regions) always count.
@@ -71,9 +75,11 @@ export function trapFocus(
   // Traps already active at call time stay below this one, whatever their containers.
   const older = new Set(realm.traps);
   const list = () => containers().filter((el): el is HTMLElement => !!el);
-  const start = () => {
+  const start = (activating = false) => {
     const first = list()[0];
-    return options.initialFocus?.() ?? (first ? firstFocus(first) : null);
+    const chosen = options.initialFocus?.();
+    if (chosen === false && activating) return null;
+    return chosen || (first ? firstFocus(first) : null);
   };
   let doc = document;
   let last: HTMLElement | null = null;
@@ -191,7 +197,7 @@ export function trapFocus(
     doc.addEventListener('keydown', keydown, true);
     doc.addEventListener('focusin', focusin, true);
     if (top() && !within(entry, doc.activeElement)) {
-      const to = start();
+      const to = start(true);
       if (to) {
         focusInto(list()[0] ?? to, to);
         selectText(to);

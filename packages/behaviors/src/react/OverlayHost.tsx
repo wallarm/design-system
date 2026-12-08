@@ -84,7 +84,6 @@ function HostedConfirm({ entry }: { entry: ConfirmEntry }) {
     <Root
       controller={entry.controller}
       role='alertdialog'
-      closeOnOutsidePress={false}
       onOpenChangeComplete={handleOpenChangeComplete}
     >
       <Portal>

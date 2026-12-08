@@ -1,3 +1,7 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
+// What every overlay primitive shares. Only the focus targets (`InitialFocus`, `FinalFocus`,
+// `focusTarget`), the `method="dialog"` form close and the disabled trigger attributes are UI SDK's
+// (`foundation/popups/popup.ts`, `components/dialog/dialog.ts`); the rest is ours.
 import { popupResult } from '../behaviors/action';
 import { whenExitEnds } from '../behaviors/presence';
 import { changeSource } from '../kernel/source';
@@ -323,3 +327,115 @@ export function overlayOpen<R extends string>(
       }, signal),
   };
 }
+
+/**
+ * Where focus goes as an overlay opens (UI SDK `DialogInitialFocus`). `'auto'` is the overlay's
+ * default; `'content'` focuses the content itself; `'none'` leaves focus where it is. A CSS selector
+ * (looked up inside the content), an element or a function picks one; when it finds nothing, `'auto'`
+ * applies. A target that can't take focus, like a disabled button, leaves it on the content.
+ * @experimental
+ */
+export type InitialFocus =
+  | 'auto'
+  | 'content'
+  | 'none'
+  | (string & {})
+  | HTMLElement
+  | (() => HTMLElement | null | undefined);
+
+/**
+ * Where focus goes as an overlay closes and gives it back (UI SDK `PopupFocusTarget`). `'trigger'`
+ * is the default chain: the trigger, what had focus before, the nearest element that survived.
+ * `'none'` leaves focus alone. A CSS selector (looked up in the document), an element or a function
+ * picks one; when it finds nothing, the chain applies.
+ * @experimental
+ */
+export type FinalFocus =
+  | 'trigger'
+  | 'none'
+  | (string & {})
+  | HTMLElement
+  | (() => HTMLElement | null | undefined);
+
+/**
+ * Resolves a selector, element or function focus target; the keyword ones are the overlay's, so
+ * they resolve to nothing here (UI SDK `resolveTarget`).
+ * @internal
+ */
+export function focusTarget(
+  target: InitialFocus | FinalFocus | undefined,
+  root: ParentNode,
+): HTMLElement | null {
+  if (typeof target === 'function') return target() ?? null;
+  if (typeof target !== 'string') return target ?? null;
+  if (['auto', 'content', 'none', 'trigger'].includes(target)) return null;
+  return root.querySelector<HTMLElement>(target);
+}
+
+/**
+ * Resolves `initialFocus` against an open content: an element to focus, `null` for the overlay's
+ * default, or `false` to leave focus where it is.
+ * @internal
+ */
+export function openFocus(
+  setting: InitialFocus | undefined,
+  content: HTMLElement,
+): HTMLElement | null | false {
+  if (setting === 'none') return false;
+  if (setting === 'content') return content;
+  return focusTarget(setting, content);
+}
+
+/**
+ * A form inside the overlay's content with `method="dialog"` (or a submitter's `formmethod`) closes
+ * it, as one in a native `<dialog>` does, with the submitter's `value` as the close's `returnValue`
+ * (UI SDK `popup.ts`). Listens on the root node, so the page's submit handlers run first and a
+ * prevented submit leaves it open; a submit stopped before the root is checked once it's done.
+ * Only forms `ownForm` accepts count: those whose nearest layer is the overlay's. Returns a cleanup.
+ * @internal
+ */
+export function closeOnDialogForm(
+  el: HTMLElement,
+  ownForm: (form: HTMLFormElement) => boolean,
+  close: (event: Event, returnValue: string | undefined) => void,
+): () => void {
+  let seen: Event | undefined;
+  const onSubmit = (event: Event, form = event.target as HTMLFormElement) => {
+    seen = event;
+    const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+    const method = submitter?.getAttribute('formmethod') ?? form.getAttribute('method');
+    if (event.defaultPrevented || method?.toLowerCase() !== 'dialog' || !ownForm(form)) return;
+    event.preventDefault();
+    close(event, submitter?.value || undefined);
+  };
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const onOwnSubmit = (event: Event) => {
+    const form = event.target as HTMLFormElement;
+    late = setTimeout(() => seen !== event && onSubmit(event, form));
+  };
+  const root = el.getRootNode();
+  root.addEventListener('submit', onSubmit);
+  el.addEventListener('submit', onOwnSubmit, true);
+  return () => {
+    root.removeEventListener('submit', onSubmit);
+    el.removeEventListener('submit', onOwnSubmit, true);
+    clearTimeout(late);
+  };
+}
+
+/**
+ * A trigger's `disabled` and `focusableWhenDisabled` (UI SDK `disabledTriggerAttrs`): natively
+ * disabled by default; with `focusableWhenDisabled`, `aria-disabled` keeps it in the tab order, so
+ * it can host a tooltip that says why. Either way `data-disabled` is set, and presses do nothing.
+ * @internal
+ */
+export const disabledTriggerAttrs = (props: {
+  disabled?: boolean;
+  focusableWhenDisabled?: boolean;
+}) => {
+  // Nothing at all while enabled: a `disabled` the page writes on the element itself stays.
+  if (!props.disabled) return {};
+  return props.focusableWhenDisabled
+    ? { 'aria-disabled': 'true', 'data-disabled': '' }
+    : { disabled: true, 'data-disabled': '' };
+};

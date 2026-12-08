@@ -275,8 +275,10 @@ export {
   Close as PopoverClose,
   Content as PopoverContent,
   type ContentProps as PopoverContentProps,
+  Description as PopoverDescription,
   Positioner as PopoverPositioner,
   Root as PopoverRoot,
+  Title as PopoverTitle,
   Trigger as PopoverTrigger,
   usePopoverState,
 } from './parts/popover/Popover';

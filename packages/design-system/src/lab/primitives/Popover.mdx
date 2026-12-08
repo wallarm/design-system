@@ -18,8 +18,10 @@ Use Popover for a small panel the user works in next to what opened it, like a f
 import {
   PopoverClose,
   PopoverContent,
+  PopoverDescription,
   PopoverPositioner,
   PopoverRoot,
+  PopoverTitle,
   PopoverTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
@@ -34,12 +36,14 @@ PopoverRoot
 └── Portal
     └── PopoverPositioner
         └── PopoverContent
+            ├── PopoverTitle
+            ├── PopoverDescription
             └── PopoverClose
 ```
 
-`PopoverRoot` renders no element. `PopoverTrigger` and `PopoverClose` render a `button`. Put `PopoverPositioner` in a `Portal`, so no `overflow` above the trigger clips the panel. The positioner and the content are in the page only while the popover is open or animating out.
+`PopoverRoot` renders no element. `PopoverTrigger` and `PopoverClose` render a `button`, `PopoverTitle` an `h2` and `PopoverDescription` a `p`; both are optional. Put `PopoverPositioner` in a `Portal`, so no `overflow` above the trigger clips the panel. The positioner and the content are in the page only while the popover is open or animating out.
 
-Name the dialog: give `PopoverContent` an `aria-label`, or an `aria-labelledby` that points at its heading.
+Name the dialog: render a `PopoverTitle`, or give `PopoverContent` an `aria-label`.
 
 ## Usage
 
@@ -115,6 +119,8 @@ export const {
   trigger: { as: 'button', slot: 'filters-button' },
   positioner: 'div',
   content: 'div',
+  title: 'h2',
+  description: 'p',
   close: 'button',
 });
 ```
@@ -145,9 +151,11 @@ While it holds unsaved work, set `dismissible={false}`. Escape, a press outside,
 
 ## Focus
 
-On open, focus moves to the element with `data-autofocus` or `autofocus`, else the first tabbable element, else the content itself.
+On open, focus moves to the element with `data-autofocus` or `autofocus`, else the first tabbable element, else the content itself. `initialFocus` chooses: `'content'`, `'none'` (focus stays where it is), a CSS selector inside the content, an element or a function. A panel beside a field the person keeps typing in takes `'none'`:
 
-On close by Escape, `PopoverClose` or a press on nothing focusable, focus goes back to the trigger. Pass `finalFocus` to return it somewhere else. A press on something focusable outside leaves focus there, and a right press outside doesn't move it back.
+<Example of={PopoverStories.PassivePanel} />
+
+On close by Escape, `PopoverClose` or a press on nothing focusable, focus goes back to the trigger. `finalFocus` returns it somewhere else: a selector, an element, a function, or `'none'` to leave it. A press on something focusable outside leaves focus there, and a right press outside doesn't move it back.
 
 ## Keyboard
 
@@ -168,7 +176,11 @@ Give the trigger a `shortcut`, like `"mod+k"`, and those keys toggle it while it
 
 There is no WAI-ARIA pattern for a non-modal popover; it is a [dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) that does not trap focus or hide the page. `PopoverContent` is a `dialog` with `tabindex="-1"`. `PopoverTrigger` has `aria-haspopup="dialog"` and `aria-expanded`, and `aria-controls` pointing at the content while it is in the page.
 
-Name the dialog with `aria-label` or `aria-labelledby`. A trigger with only an icon needs its own `aria-label`.
+Name the dialog with a `PopoverTitle`, `aria-label` or `aria-labelledby`. While `PopoverTitle` and `PopoverDescription` render, the content is `aria-labelledby` and `aria-describedby` them, from the first render. A trigger with only an icon needs its own `aria-label`. A disabled `PopoverTrigger` with `focusableWhenDisabled` stays in the tab order with `aria-disabled`, so a tooltip can say why; presses do nothing.
+
+<Example of={PopoverStories.TitledPanel} />
+
+A `<form method="dialog">` in the content closes the popover when it submits, as in Dialog.
 
 ## Agent
 

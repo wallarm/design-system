@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { DismissAttemptDetails } from '@wallarm-org/behaviors';
+import type {
+  ChangeDetails,
+  CloseOptions,
+  DialogReason,
+  DismissAttemptDetails,
+} from '@wallarm-org/behaviors';
 import {
   DialogBackdrop,
   DialogClose,
@@ -237,9 +242,9 @@ export const UnsavedChanges: StoryFn<typeof meta> = () => {
   );
 };
 
-/** Click Delete rule: an alert dialog opens with focus on Cancel. A click on the backdrop does nothing; Escape, Cancel and Delete close it. */
+/** Click Delete rule: an alert dialog opens with focus on Cancel, its first Close part. A click on the backdrop does nothing; Escape, Cancel and Delete close it. `role='alertdialog'` alone gives these defaults. */
 export const AlertDialog: StoryFn<typeof meta> = () => (
-  <DialogRoot data-testid='dialog' role='alertdialog' closeOnOutsidePress={false}>
+  <DialogRoot data-testid='dialog' role='alertdialog'>
     <DialogTrigger className={trigger}>Delete rule</DialogTrigger>
     <Portal>
       <DialogBackdrop className={backdrop} />
@@ -264,3 +269,53 @@ export const AlertDialog: StoryFn<typeof meta> = () => (
     </Portal>
   </DialogRoot>
 );
+
+/** Click Expand: the panel opens over the page with no backdrop, and Tab stays inside it, but the page still scrolls and Copy link still works; a click on it closes the panel (`modal='trap-focus'`, as DS CodeSnippet fullscreen). Type a name and press Rename: the form's `method="dialog"` closes it, with `rename` as the close's `returnValue`. */
+export const TrapFocusForm: StoryFn<typeof meta> = () => {
+  const [result, setResult] = useState<string | undefined>();
+
+  const handleOpenChange = (open: boolean, details: ChangeDetails<DialogReason> & CloseOptions) => {
+    if (!open) setResult(details.returnValue ?? 'none');
+  };
+
+  return (
+    <DialogRoot data-testid='dialog' modal='trap-focus' onOpenChange={handleOpenChange}>
+      <div className='flex items-center gap-8'>
+        <DialogTrigger className={trigger}>Expand</DialogTrigger>
+        <button type='button' className={trigger}>
+          Copy link
+        </button>
+        <span className={description} data-testid='dialog-result'>
+          Closed with: {result ?? '—'}
+        </span>
+      </div>
+      <Portal>
+        <DialogPositioner className={topPositioner}>
+          <DialogContent className={panel}>
+            <div className={header}>
+              <div className={heading}>
+                <DialogTitle className={title}>Rename rule</DialogTitle>
+              </div>
+              <DialogClose aria-label='Close' className={close}>
+                <X />
+              </DialogClose>
+            </div>
+            <form method='dialog'>
+              <div className={body}>
+                <label className={label}>
+                  Name
+                  <input className={field} defaultValue='Block scanners' />
+                </label>
+              </div>
+              <div className={footer}>
+                <button type='submit' value='rename' className={primary}>
+                  Rename
+                </button>
+              </div>
+            </form>
+          </DialogContent>
+        </DialogPositioner>
+      </Portal>
+    </DialogRoot>
+  );
+};

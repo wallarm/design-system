@@ -84,6 +84,27 @@ describe('ConfirmHost', () => {
     expect(await asked).toBe(true);
   });
 
+  it('an alertdialog focuses its first Close part and stays open on an outside press', async () => {
+    render(
+      <>
+        <button type='button' data-testid='page'>
+          Page
+        </button>
+        <ConfirmHost data-testid='ask' />
+      </>,
+    );
+    const { asked } = await ask(QUESTION);
+    await act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+    await flush();
+    // The header's close is the first Close part, before Cancel.
+    expect(screen.getByTestId('ask--close')).toHaveFocus();
+    expect(screen.getByTestId('ask--content')).toHaveAttribute('aria-modal', 'true');
+    await userEvent.click(document.body);
+    expect(screen.getByTestId('ask--content')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('ask--cancel'));
+    expect(await asked).toBe(false);
+  });
+
   it('test ids cascade', async () => {
     render(<ConfirmHost data-testid='ask' />);
     const { asked } = await ask({ title: 'Leave?', requiresHuman: true });
