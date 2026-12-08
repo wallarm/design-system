@@ -20,8 +20,13 @@ export interface AccordionOptions {
   multiple?: boolean;
   /** Single mode: the open item can be closed, leaving none. Multiple items always close. */
   collapsible?: boolean;
-  /** Disables every item. */
+  /** Disables every item. Their triggers stay focusable, unless `focusableWhenDisabled` is false. */
   disabled?: boolean;
+  /**
+   * Whether a disabled item's trigger stays focusable (Tab and the arrows reach it), marked
+   * `aria-disabled` (APG, UI SDK). `false` disables it natively (Ark). Defaults to true.
+   */
+  focusableWhenDisabled?: boolean;
   /**
    * Closed panels stay findable (`hidden="until-found"`): the browser's find in page matches their
    * text and opens them. Padding goes inside the panel, whose own box stays while it's closed.
@@ -47,6 +52,8 @@ export interface AccordionState {
   changed: string[];
   /** Closed items whose Content stays shown until its close animation ends. */
   leaving: string[];
+  /** Disabled triggers stay focusable (`focusableWhenDisabled`). */
+  focusable: boolean;
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -58,6 +65,10 @@ type ItemProps = { value: string; disabled?: boolean };
 const itemProps = slotProps<ItemProps>({ value: true, disabled: true });
 const isOff = (state: AccordionState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
+const rovingItem = (state: AccordionState, props: { disabled?: boolean }) => ({
+  disabled: isOff(state, props),
+  focusable: state.focusable,
+});
 // A disabled item can't open, so its text isn't offered to find in page.
 const isFindable = (state: AccordionState, props: { disabled?: boolean }) =>
   state.findable && !isOff(state, props);
@@ -151,7 +162,9 @@ function contentUpdate(el: HTMLElement, ctx: SlotEventContext<AccordionState, un
 }
 
 /**
- * Accordion (APG): header buttons in headings, each showing or hiding its region.
+ * Accordion (APG): header buttons in headings, each showing or hiding its region. As UI SDK, a
+ * disabled item's trigger stays focusable with `aria-disabled`; `focusableWhenDisabled: false` is
+ * Ark's native disabled.
  * @experimental
  */
 export const accordion = definePrimitive({
@@ -165,9 +178,11 @@ export const accordion = definePrimitive({
     findable: false,
     changed: [],
     leaving: [],
+    focusable: true,
   }),
   sync: options => ({
     disabled: options.disabled ?? false,
+    focusable: options.focusableWhenDisabled ?? true,
     level: options.headingLevel ?? 3,
     locked: !options.multiple && !options.collapsible,
     findable: options.findable ?? false,
@@ -176,6 +191,7 @@ export const accordion = definePrimitive({
     multiple: 'boolean',
     collapsible: 'boolean',
     findable: 'boolean',
+    focusableWhenDisabled: 'boolean',
     headingLevel: 'number',
     value: 'list',
   },
@@ -218,28 +234,32 @@ export const accordion = definePrimitive({
       props: itemProps,
       attrs: (state, view) => {
         const key = String(view.key);
+        const off = isOff(state, view.props);
         return {
           type: 'button',
           id: view.id('trigger', key),
           'aria-controls': view.id('content', key),
           'aria-expanded': state.value.includes(key),
           // APG: the header of a panel that can't be collapsed is aria-disabled (as Radix).
-          'aria-disabled': (state.locked && state.value.includes(key)) || undefined,
-          disabled: isOff(state, view.props) ? true : undefined,
+          'aria-disabled':
+            (state.locked && state.value.includes(key)) || (off && state.focusable) || undefined,
+          disabled: (off && !state.focusable) || undefined,
+          // UI SDK's mark; Ark's natively disabled trigger has none.
+          'data-disabled': present(off && state.focusable),
           'data-state': stateOf(state, key),
           'data-orientation': 'vertical',
         };
       },
       press: (ctx, event) => {
-        if (!isOff(ctx.store.get(), ctx.props)) ctx.api.disclosure.toggle(String(ctx.key), event);
+        // A disabled trigger that keeps focus: a link must not navigate either (UI SDK).
+        if (isOff(ctx.store.get(), ctx.props)) return event?.preventDefault();
+        ctx.api.disclosure.toggle(String(ctx.key), event);
       },
       on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
       bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, {
-          disabled: isOff(ctx.store.get(), ctx.props),
-        }),
+        ctx.api.roving.register(String(ctx.key), el, rovingItem(ctx.store.get(), ctx.props)),
       update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), { disabled: isOff(ctx.store.get(), ctx.props) }),
+        ctx.api.roving.update(String(ctx.key), rovingItem(ctx.store.get(), ctx.props)),
     },
     indicator: {
       props: itemProps,

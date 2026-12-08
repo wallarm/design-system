@@ -1,3 +1,5 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
+// The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases; the rest are ours.
 import { type ComponentProps, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -296,9 +298,9 @@ describe('Accordion primitive', () => {
     expect(open()).toEqual([]);
   });
 
-  it('a disabled item is skipped by arrows, cannot toggle and marks its parts', async () => {
+  it('a natively disabled item (focusableWhenDisabled false) is skipped by arrows, cannot toggle and marks its parts', async () => {
     const onValueChange = rs.fn();
-    render(<Fixture off={['b']} onValueChange={onValueChange} />);
+    render(<Fixture off={['b']} focusableWhenDisabled={false} onValueChange={onValueChange} />);
     expect(trigger('b')).toBeDisabled();
     expect(trigger('b')).not.toHaveAttribute('aria-disabled');
     for (const id of ['item', 'indicator', 'content'])
@@ -310,9 +312,9 @@ describe('Accordion primitive', () => {
     expect(open()).toEqual([]);
   });
 
-  it('disabled on Root disables every item', async () => {
+  it('disabled on Root disables every item, natively with focusableWhenDisabled false', async () => {
     const onValueChange = rs.fn();
-    render(<Fixture disabled onValueChange={onValueChange} />);
+    render(<Fixture disabled focusableWhenDisabled={false} onValueChange={onValueChange} />);
     for (const key of KEYS) expect(trigger(key)).toBeDisabled();
     for (const el of screen.getAllByTestId('accordion--item'))
       expect(el).toHaveAttribute('data-disabled', '');
@@ -321,11 +323,11 @@ describe('Accordion primitive', () => {
     expect(screen.getByTestId('accordion')).not.toHaveAttribute('disabled');
   });
 
-  it('every item disabled: no tab stop, keys do nothing, no error', async () => {
+  it('every item natively disabled: no tab stop, keys do nothing, no error', async () => {
     const onValueChange = rs.fn();
     render(
       <>
-        <Fixture off={KEYS} onValueChange={onValueChange} />
+        <Fixture off={KEYS} focusableWhenDisabled={false} onValueChange={onValueChange} />
         <button type='button'>After</button>
       </>,
     );
@@ -335,6 +337,38 @@ describe('Accordion primitive', () => {
     await userEvent.keyboard('{ArrowDown}{End}{Enter} ');
     expect(onValueChange).not.toHaveBeenCalled();
     expect(open()).toEqual([]);
+  });
+
+  // UI SDK c0159a7b, tests/specs/accordion.spec.ts "disabled" and "keyboard", as unit cases.
+  it("a disabled item's trigger is marked disabled and stays focusable; Tab and arrows reach it", async () => {
+    const onValueChange = rs.fn();
+    render(
+      <>
+        <button type='button'>Before</button>
+        <Fixture off={['b']} onValueChange={onValueChange} />
+      </>,
+    );
+    expect(trigger('b')).not.toBeDisabled();
+    expect(trigger('b')).toHaveAttribute('aria-disabled', 'true');
+    expect(trigger('b')).toHaveAttribute('data-disabled', '');
+    act(() => screen.getByRole('button', { name: 'Before' }).focus());
+    for (const key of KEYS) {
+      await userEvent.tab();
+      expect(trigger(key)).toHaveFocus();
+    }
+    expect(await press('a', '{ArrowDown}')).toBe(trigger('b'));
+    await userEvent.keyboard('{Enter} ');
+    await userEvent.click(trigger('b'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(open()).toEqual([]);
+  });
+
+  it('a disabled accordion marks every trigger aria-disabled and opens nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture disabled onValueChange={onValueChange} />);
+    for (const key of KEYS) expect(trigger(key)).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(trigger('a'));
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
   it('controlled value stays when the consumer ignores the change', async () => {

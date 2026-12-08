@@ -1,12 +1,14 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// The hidden-tab case is UI SDK's (tests/specs/tabs.spec.ts, 8636bcf7), as a unit case; the rest
-// are ours.
+// The hidden-tab case is UI SDK's (tests/specs/tabs.spec.ts, 8636bcf7), as a unit case, and so
+// are the 'UI SDK c0159a7b disabled and default tabs' cases (tests/specs/tabs.spec.ts,
+// tabs.enhancements.spec.ts, packages/core/test/tabs-streamed-default.test.ts); the rest are ours.
 import {
   Activity,
   type ComponentProps,
   type KeyboardEvent,
   type MouseEvent,
   StrictMode,
+  useState,
 } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
@@ -150,9 +152,15 @@ describe('Tabs primitive', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('every tab disabled: no tab takes focus, keys do nothing, no error', async () => {
+  it('every tab disabled, natively (focusableWhenDisabled false): no tab takes focus, keys do nothing', async () => {
     const onValueChange = rs.fn();
-    render(<Fixture disabled={['a', 'b', 'c']} onValueChange={onValueChange} />);
+    render(
+      <Fixture
+        disabled={['a', 'b', 'c']}
+        focusableWhenDisabled={false}
+        onValueChange={onValueChange}
+      />,
+    );
     // The disabled selected tab keeps tabindex 0 (as Ark), but a disabled button takes no focus.
     expect(stops()).toEqual([tab('a')]);
     await userEvent.tab();
@@ -268,9 +276,11 @@ describe('Tabs primitive', () => {
     expect(shown()).toEqual(['Panel c']);
   });
 
-  it('disabled tab is skipped by arrows and not selectable by click', async () => {
+  it('a natively disabled tab (focusableWhenDisabled false) is skipped by arrows and not selectable by click', async () => {
     const onValueChange = rs.fn();
-    render(<Fixture disabled={['b']} onValueChange={onValueChange} />);
+    render(
+      <Fixture disabled={['b']} focusableWhenDisabled={false} onValueChange={onValueChange} />,
+    );
     expect(tab('b')).toBeDisabled();
     expect(tab('b')).toHaveAttribute('data-disabled', '');
     expect(await press('a', '{ArrowRight}')).toBe(tab('c'));
@@ -316,11 +326,12 @@ describe('Tabs primitive', () => {
     expect(a).toHaveAttribute('hidden', 'until-found');
   });
 
-  it('without findable the panel markup is as before', () => {
+  it('without findable a closed panel is hidden, and only the shown one is a tab stop', () => {
     render(<Fixture />);
-    const b = screen.getAllByTestId('tabs--content')[1];
+    const [a, b] = screen.getAllByTestId('tabs--content');
     expect(b).toHaveAttribute('hidden', '');
-    expect(b).toHaveAttribute('tabindex', '0');
+    expect(b).not.toHaveAttribute('tabindex');
+    expect(a).toHaveAttribute('tabindex', '0');
   });
 
   it('a canceled find, or one in a disabled tab, keeps it closed and findable', async () => {
@@ -549,16 +560,18 @@ describe('Tabs primitive', () => {
     expect(screen.getAllByRole('tab')).toHaveLength(2);
   });
 
-  it('the selected tab is the tab stop even when disabled: Tab skips the tabs (as Ark)', async () => {
-    render(<Fixture defaultValue='a' disabled={['a']} />);
+  it('the selected tab is the tab stop even when natively disabled: Tab skips the tabs (as Ark)', async () => {
+    render(<Fixture defaultValue='a' disabled={['a']} focusableWhenDisabled={false} />);
     expect(stops()).toEqual([tab('a')]);
     await userEvent.tab();
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel a');
     expect(screen.getByRole('tabpanel')).toHaveFocus();
   });
 
-  it('tabbable triggers each take Tab, the disabled one skipped; arrows still move and select', async () => {
-    render(<Fixture disabled={['b']} triggerProps={{ tabbable: true }} />);
+  it('tabbable triggers each take Tab, the natively disabled one skipped; arrows still move and select', async () => {
+    render(
+      <Fixture disabled={['b']} focusableWhenDisabled={false} triggerProps={{ tabbable: true }} />,
+    );
     expect(stops()).toEqual(screen.getAllByRole('tab'));
     expect(tab('a')).not.toHaveAttribute('tabbable');
     await userEvent.tab();
@@ -593,6 +606,149 @@ describe('Tabs primitive', () => {
     await userEvent.tab({ shift: true });
     expect(tab('a')).toHaveFocus();
     expect(stops()).toEqual([tab('a')]);
+  });
+});
+
+describe('UI SDK c0159a7b disabled and default tabs', () => {
+  it('disabled tabs are focusable but never selected', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture disabled={['b']} onValueChange={onValueChange} />);
+    expect(tab('b')).not.toBeDisabled();
+    expect(tab('b')).toHaveAttribute('aria-disabled', 'true');
+    expect(tab('b')).toHaveAttribute('data-disabled', '');
+    expect(await press('a', '{ArrowRight}')).toBe(tab('b'));
+    expect(selected()).toEqual(['Tab a']);
+    expect(shown()).toEqual(['Panel a']);
+    expect(await press('b', '{ArrowRight}')).toBe(tab('c'));
+    expect(selected()).toEqual(['Tab c']);
+  });
+
+  it('clicking a disabled tab, or Enter on it, does nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture disabled={['b']} activationMode='manual' onValueChange={onValueChange} />);
+    await userEvent.click(tab('b'));
+    await press('b', '{Enter} ');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(selected()).toEqual(['Tab a']);
+  });
+
+  it('every tab disabled: the selected one keeps the tab stop and takes focus, keys select nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture disabled={['a', 'b', 'c']} onValueChange={onValueChange} />);
+    await userEvent.tab();
+    expect(tab('a')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(tab('b')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(selected()).toEqual(['Tab a']);
+  });
+
+  it('without a default value, the first enabled tab is selected, calling nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture defaultValue={null} disabled={['a']} onValueChange={onValueChange} />);
+    await act(() => Promise.resolve());
+    expect(selected()).toEqual(['Tab b']);
+    expect(shown()).toEqual(['Panel b']);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a default whose tab never renders selects the first enabled tab', async () => {
+    render(<Fixture defaultValue='missing' />);
+    await act(() => Promise.resolve());
+    expect(selected()).toEqual(['Tab a']);
+  });
+
+  // packages/core/test/tabs-streamed-default.test.ts: the default's tab binds after the others.
+  it('a default whose tab renders later (Suspense) is selected once it does; the first tab stands in', async () => {
+    const onValueChange = rs.fn();
+    const tree = (keys: string[]) => (
+      <Root defaultValue='b' onValueChange={onValueChange}>
+        <List aria-label='Sections'>
+          {keys.map(key => (
+            <Trigger key={key} value={key}>
+              Tab {key}
+            </Trigger>
+          ))}
+        </List>
+      </Root>
+    );
+    const { rerender } = render(tree(['a']));
+    await act(() => Promise.resolve());
+    expect(selected()).toEqual(['Tab a']);
+    rerender(tree(['a', 'b']));
+    await act(() => Promise.resolve());
+    expect(selected()).toEqual(['Tab b']);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a pick before the late default tab renders keeps the pick', async () => {
+    const tree = (keys: string[]) => (
+      <Root defaultValue='c'>
+        <List aria-label='Sections'>
+          {keys.map(key => (
+            <Trigger key={key} value={key}>
+              Tab {key}
+            </Trigger>
+          ))}
+        </List>
+      </Root>
+    );
+    const { rerender } = render(tree(['a', 'b']));
+    await act(() => Promise.resolve());
+    await userEvent.click(tab('b'));
+    rerender(tree(['a', 'b', 'c']));
+    await act(() => Promise.resolve());
+    expect(selected()).toEqual(['Tab b']);
+  });
+
+  it('removing the selected tab selects the first enabled one, reason item-removed', async () => {
+    const onValueChange = rs.fn();
+    const tree = (keys: string[]) => (
+      <Root defaultValue='b' onValueChange={onValueChange}>
+        <List aria-label='Sections'>
+          {keys.map(key => (
+            <Trigger key={key} value={key} disabled={key === 'a'}>
+              Tab {key}
+            </Trigger>
+          ))}
+        </List>
+      </Root>
+    );
+    const { rerender } = render(tree(['a', 'b', 'c']));
+    await act(() => Promise.resolve());
+    expect(onValueChange).not.toHaveBeenCalled();
+    rerender(tree(['a', 'c']));
+    await act(() => Promise.resolve());
+    expect(onValueChange).toHaveBeenCalledWith(
+      'c',
+      expect.objectContaining({ reason: 'item-removed' }),
+    );
+    expect(selected()).toEqual(['Tab c']);
+  });
+
+  it('controlled tabs keep a value that names no tab', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture value='missing' onValueChange={onValueChange} />);
+    await act(() => Promise.resolve());
+    expect(selected()).toEqual([]);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('a panel that holds a field is not a tab stop of its own', async () => {
+    render(
+      <Root defaultValue='a'>
+        <List aria-label='Sections'>
+          <Trigger value='a'>Tab a</Trigger>
+        </List>
+        <Content value='a' data-testid='panel'>
+          <input aria-label='Current password' />
+        </Content>
+      </Root>,
+    );
+    expect(screen.getByTestId('panel')).not.toHaveAttribute('tabindex');
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(screen.getByRole('textbox', { name: 'Current password' })).toHaveFocus();
   });
 });
 
@@ -634,7 +790,12 @@ describe('Tabs indicator', () => {
 
   it('follows the selection', async () => {
     const user = userEvent.setup();
-    render(<WithIndicator defaultValue={null} />);
+    // Controlled from null: uncontrolled tabs would select the first tab at mount.
+    function Selecting() {
+      const [value, setValue] = useState<string | null>(null);
+      return <WithIndicator value={value} onValueChange={setValue} />;
+    }
+    render(<Selecting />);
     const indicator = screen.getByTestId('tabs--indicator');
     await act(() => Promise.resolve());
     expect(indicator.hidden).toBe(true);

@@ -1,3 +1,5 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
+// The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases; the rest are ours.
 import { type ComponentProps, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
@@ -27,12 +29,19 @@ function Fixture({ keys = KEYS, off = [], itemProps, ...props }: FixtureProps) {
 }
 
 // A toolbar with a nested toggle group that joins its roving: the toggle items are toolbar items.
+// `focusableWhenDisabled` reaches the toggle group too.
 function Nested({ off = [], ...props }: ComponentProps<typeof Root> & { off?: string[] }) {
   return (
     <Root data-testid='bar' aria-label='Editor' {...props}>
       <Item type='button'>Cut</Item>
       <Separator />
-      <ToggleRoot aria-label='Style' multiple rovingFocus={false} data-testid='style'>
+      <ToggleRoot
+        aria-label='Style'
+        multiple
+        rovingFocus={false}
+        focusableWhenDisabled={props.focusableWhenDisabled}
+        data-testid='style'
+      >
         {['bold', 'italic'].map(key => (
           <Item key={key} value={key} asChild disabled={off.includes(key)}>
             <ToggleItem value={key} disabled={off.includes(key)}>
@@ -219,18 +228,18 @@ describe('Toolbar primitive', () => {
     expect(stops()).toEqual([item('c')]);
   });
 
-  it('a disabled item is skipped by arrows and marked', async () => {
-    render(<Fixture off={['b']} />);
+  it('a natively disabled item (focusableWhenDisabled false) is skipped by arrows and marked', async () => {
+    render(<Fixture off={['b']} focusableWhenDisabled={false} />);
     expect(item('b')).toBeDisabled();
     expect(item('b')).toHaveAttribute('data-disabled', '');
     expect(await keys(item('a'), '{ArrowRight}')).toBe(item('c'));
   });
 
-  it('every item disabled: no tab stop, keys do nothing, no error', async () => {
+  it('every item natively disabled: no tab stop, keys do nothing, no error', async () => {
     const onClick = rs.fn();
     render(
       <>
-        <Fixture off={KEYS} itemProps={{ onClick }} />
+        <Fixture off={KEYS} focusableWhenDisabled={false} itemProps={{ onClick }} />
         <button type='button'>After</button>
       </>,
     );
@@ -242,8 +251,8 @@ describe('Toolbar primitive', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('a disabled Root disables every item, nested toggle items too, and marks the toolbar', async () => {
-    render(<Nested disabled />);
+  it('a disabled Root disables every item natively (focusableWhenDisabled false), nested toggle items too, and marks the toolbar', async () => {
+    render(<Nested disabled focusableWhenDisabled={false} />);
     expect(screen.getByTestId('bar')).toHaveAttribute('data-disabled', '');
     for (const el of all().filter(el => el.tagName === 'BUTTON')) expect(el).toBeDisabled();
     expect(control('Help')).toHaveAttribute('aria-disabled', 'true');
@@ -252,10 +261,10 @@ describe('Toolbar primitive', () => {
     await checkPattern(screen.getByTestId('bar'), 'toolbar', { act });
   });
 
-  it('a disabled link does not navigate; its onClick still runs (it runs before the slot)', async () => {
+  it('a natively disabled link does not navigate; its onClick still runs (it runs before the slot)', async () => {
     const onClick = rs.fn((event: { defaultPrevented: boolean }) => event.defaultPrevented);
     render(
-      <Root data-testid='bar' aria-label='Editor' disabled>
+      <Root data-testid='bar' aria-label='Editor' disabled focusableWhenDisabled={false}>
         <Item asChild onClick={onClick}>
           <a href='#help'>Help</a>
         </Item>
@@ -268,6 +277,74 @@ describe('Toolbar primitive', () => {
     document.removeEventListener('click', listener);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(seen).toEqual([true]);
+  });
+
+  // UI SDK c0159a7b, tests/specs/toolbar.spec.ts and packages/core/test/toolbar-disabled.test.ts.
+  it("a disabled button stays reachable, says it's disabled and does nothing", async () => {
+    const onClick = rs.fn();
+    render(<Fixture off={['b']} itemProps={{ onClick }} />);
+    expect(item('b')).not.toBeDisabled();
+    expect(item('b')).toHaveAttribute('aria-disabled', 'true');
+    expect(item('b')).toHaveAttribute('data-disabled', '');
+    expect(await keys(item('a'), '{ArrowRight}')).toBe(item('b'));
+    await userEvent.keyboard('{Enter} ');
+    await userEvent.click(item('b'));
+    expect(onClick).not.toHaveBeenCalled();
+    expect(await keys(item('b'), '{ArrowRight}')).toBe(item('c'));
+  });
+
+  // UI SDK `refuse`: a component rendered through a disabled item (a menu trigger) hears no
+  // press or using key, but the arrows still move past it.
+  it('a disabled item that keeps focus refuses presses and keys, and the arrows still move', async () => {
+    const onKeyDown = rs.fn();
+    const onPointerDown = rs.fn();
+    render(<Fixture off={['b']} itemProps={{ onKeyDown, onPointerDown }} />);
+    expect(await keys(item('b'), '{ArrowDown}{Enter}')).toBe(item('b'));
+    await userEvent.click(item('b'));
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(onPointerDown).not.toHaveBeenCalled();
+    expect(item('b')).toHaveFocus();
+    expect(await keys(item('b'), '{ArrowRight}')).toBe(item('c'));
+    expect(await keys(item('b'), '{Home}')).toBe(item('a'));
+  });
+
+  it("a disabled toolbar keeps one tab stop, and every item says it's disabled", async () => {
+    const onClick = rs.fn();
+    render(
+      <>
+        <button type='button'>Before</button>
+        <Nested disabled />
+        <button type='button'>After</button>
+      </>,
+    );
+    act(() => screen.getByRole('button', { name: 'Before' }).focus());
+    await userEvent.tab();
+    expect(control('Cut')).toHaveFocus();
+    for (const el of all()) expect(el).toHaveAttribute('aria-disabled', 'true');
+    control('Help').addEventListener('click', onClick);
+    await userEvent.keyboard(' ');
+    expect(await keys(control('Cut'), '{ArrowRight}')).toBe(control('bold'));
+    await userEvent.keyboard(' ');
+    expect(control('bold')).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(control('Help'));
+    expect(onClick).not.toHaveBeenCalled();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('a button that becomes disabled and unfocusable hands the tab stop to the next one', () => {
+    const tree = (props: ComponentProps<typeof Item>) => (
+      <Root aria-label='Editor' data-testid='bar'>
+        <Item type='button' {...props}>
+          Item a
+        </Item>
+        <Item type='button'>Item b</Item>
+      </Root>
+    );
+    const { rerender } = render(tree({}));
+    expect(stops()).toEqual([item('a')]);
+    rerender(tree({ disabled: true, focusableWhenDisabled: false }));
+    expect(stops()).toEqual([item('b')]);
   });
 
   it('removing the focused item moves focus to the new stop', async () => {
@@ -384,8 +461,8 @@ describe('Toolbar primitive with a nested toggle group', () => {
     expect(stops()).toEqual([control('italic')]);
   });
 
-  it('a disabled toggle item is skipped by the toolbar arrows', async () => {
-    render(<Nested off={['bold']} />);
+  it('a natively disabled toggle item is skipped by the toolbar arrows', async () => {
+    render(<Nested off={['bold']} focusableWhenDisabled={false} />);
     expect(await keys(control('Cut'), '{ArrowRight}')).toBe(control('italic'));
   });
 

@@ -3,6 +3,7 @@ import type { layoutBox } from '../../behaviors/layout';
 import { bindFindable, hiddenAttrs } from '../../behaviors/panel';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
+import { bindTabStop } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
@@ -11,13 +12,25 @@ import type { ChangeDetails } from '../../kernel/types';
 export interface TabsOptions {
   /** The selected tab, the one tab stop; `null` selects none (the first enabled tab then takes Tab). */
   value?: string | null;
-  /** The selected tab at first, uncontrolled. */
+  /**
+   * The selected tab at first, uncontrolled. Without one (or until its tab renders, as inside
+   * Suspense) the first enabled tab is selected once the tabs mount, which calls no
+   * `onValueChange` (UI SDK).
+   */
   defaultValue?: string | null;
-  /** Called before another tab is selected; `details.cancel()` keeps the current one. */
+  /**
+   * Called before another tab is selected; `details.cancel()` keeps the current one. Uncontrolled
+   * tabs whose selected tab unmounts select the first enabled one with reason `item-removed`.
+   */
   onValueChange?: (
     value: string,
-    details: ChangeDetails<'item-press' | 'list-navigation' | 'find-in-page'>,
+    details: ChangeDetails<'item-press' | 'list-navigation' | 'find-in-page' | 'item-removed'>,
   ) => void;
+  /**
+   * A disabled tab stays focusable and in the arrows' reach, marked `aria-disabled` (APG, UI SDK).
+   * `false` disables it natively, out of the arrows' reach (Ark). Defaults to true.
+   */
+  focusableWhenDisabled?: boolean;
   /**
    * Which arrows move between tabs, `aria-orientation` and `data-orientation`. Defaults to
    * horizontal.
@@ -48,9 +61,15 @@ export interface TabsState {
   orientation: 'horizontal' | 'vertical';
   /** Closed panels are `hidden="until-found"`. */
   findable: boolean;
+  /** Disabled tabs stay focusable (`focusableWhenDisabled`). */
+  focusable: boolean;
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
+const rovingItem = (ctx: { props: { disabled?: boolean }; store: { get(): TabsState } }) => ({
+  disabled: Boolean(ctx.props.disabled),
+  focusable: ctx.store.get().focusable,
+});
 
 // A modified or middle click on a link tab opens the page elsewhere: the browser's, not a selection.
 const opensElsewhere = (el: HTMLElement, event: Event | undefined) =>
@@ -77,50 +96,118 @@ function writeIndicator(el: HTMLElement, box: ReturnType<typeof layoutBox> | und
 
 /**
  * Tabs (APG): a tablist of tabs with one tab stop, each showing its tabpanel when selected.
+ * As UI SDK: disabled tabs stay focusable, uncontrolled tabs always select one (the first enabled
+ * at mount, `item-removed` when it leaves), and a panel is a tab stop only while nothing inside it
+ * takes focus. Ours: `focusableWhenDisabled: false` keeps Ark's natively disabled tabs; the
+ * selected tab holds the stop even while disabled (Ark).
  * @experimental
  */
 export const tabs = definePrimitive({
   name: 'tabs',
   state: (options: TabsOptions): TabsState => {
     const value = options.value ?? options.defaultValue ?? null;
-    return { value, focused: null, stop: value, orientation: 'horizontal', findable: false };
+    return {
+      value,
+      focused: null,
+      stop: value,
+      orientation: 'horizontal',
+      findable: false,
+      focusable: true,
+    };
   },
   sync: options => ({
     orientation: options.orientation ?? 'horizontal',
     findable: options.findable ?? false,
+    focusable: options.focusableWhenDisabled ?? true,
   }),
   options: {
     orientation: 'string',
     activationMode: 'string',
     loop: 'boolean',
     findable: 'boolean',
+    focusableWhenDisabled: 'boolean',
     value: 'string',
   },
   api: ctx => {
     const change = createChange(ctx);
     const automatic = () => (ctx.options().activationMode ?? 'automatic') === 'automatic';
+    const disabled = (key: string) => {
+      for (const part of ctx.parts()) {
+        if (part.slot === 'trigger' && part.key === key) return Boolean(part.props.disabled);
+      }
+      return false;
+    };
+    const roving = createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => ctx.store.get().orientation,
+      loop: () => ctx.options().loop ?? true,
+      preferred: state => state.value,
+      remember: false,
+    });
+    // UI SDK `check`: uncontrolled tabs always select one, so the list never loses its tab stop.
+    // The first pick is the default and calls nothing; a selected tab that leaves later is a change.
+    let picked = false;
+    let queued = false;
+    // The default's tab can bind after the others (inside Suspense): the first enabled tab stands
+    // in until it does, unless someone picks another (UI SDK `awaited`).
+    let awaited = ctx.options().defaultValue ?? null;
+    let standIn: string | null = null;
+    let previous = ctx.store.get().value;
+    ctx.onConnect(() =>
+      ctx.store.subscribe(() => {
+        const { value } = ctx.store.get();
+        if (value === previous) return;
+        previous = value;
+        if (value !== standIn) awaited = null;
+      }),
+    );
+    const check = () => {
+      queued = false;
+      if (ctx.options().value !== undefined) {
+        awaited = null;
+        return;
+      }
+      const keys = new Set<string>();
+      for (const part of ctx.parts()) if (part.slot === 'trigger') keys.add(String(part.key));
+      if (!keys.size) return;
+      const initial = !picked;
+      picked = true;
+      if (awaited !== null && keys.has(awaited)) {
+        const target = awaited;
+        awaited = standIn = null;
+        if (ctx.store.get().value !== target) ctx.store.set({ value: target });
+      }
+      const { value } = ctx.store.get();
+      if (value !== null && keys.has(value)) return;
+      const first = roving.keys().find(key => !disabled(key));
+      if (first === undefined) return;
+      if (initial) {
+        standIn = awaited === null ? null : first;
+        ctx.store.set({ value: first });
+      } else change('value', first, { reason: 'item-removed' });
+    };
     return {
       /** Whether focus moving to a tab selects it. */
       automatic,
-      roving: createRovingFocus(ctx, {
-        key: 'stop',
-        orientation: () => ctx.store.get().orientation,
-        loop: () => ctx.options().loop ?? true,
-        preferred: state => state.value,
-        remember: false,
-      }),
-      // Automatic tabs select the tab focus moves to; manual ones only on press.
+      /** Whether the tab is disabled. */
+      disabled,
+      roving,
+      // Automatic tabs select the tab focus moves to; manual ones only on press. Disabled tabs never.
       selection: createSelection(ctx, {
         key: 'value',
         mode: () => 'single',
         followFocus: automatic,
+        disabled,
       }),
+      /** Runs `check` once the tabs that bind or unbind in this commit are in. */
+      check: () => {
+        if (queued) return;
+        queued = true;
+        queueMicrotask(check);
+      },
       /** Find in page matched text in a closed panel: selects its tab, unless it's disabled. */
       found: (key: string, event: Event) => {
-        for (const part of ctx.parts()) {
-          if (part.slot === 'trigger' && part.key === key && part.props.disabled) return;
-        }
-        change('value', key, { reason: 'find-in-page', event });
+        if (!disabled(key)) change('value', key, { reason: 'find-in-page', event });
       },
     };
   },
@@ -169,7 +256,8 @@ export const tabs = definePrimitive({
               : selected
                 ? 0
                 : -1,
-          disabled: view.props.disabled ? true : undefined,
+          disabled: view.props.disabled && !state.focusable ? true : undefined,
+          'aria-disabled': view.props.disabled ? 'true' : undefined,
           'data-orientation': state.orientation,
           'data-selected': present(selected),
           'data-disabled': present(view.props.disabled),
@@ -177,7 +265,9 @@ export const tabs = definePrimitive({
         };
       },
       press: (ctx, event) => {
-        if (ctx.props.disabled || opensElsewhere(ctx.el, event)) return;
+        // A disabled link tab must not navigate either.
+        if (ctx.props.disabled) return event?.preventDefault();
+        if (opensElsewhere(ctx.el, event)) return;
         ctx.api.selection.press(String(ctx.key), event);
       },
       on: {
@@ -188,16 +278,22 @@ export const tabs = definePrimitive({
           // the one selection (`item-press`), as a mouse press would be.
           const root = ctx.el.getRootNode() as Document | ShadowRoot;
           const link = root.getElementById?.(ctx.id('trigger', moved));
-          if (ctx.api.automatic() && link?.matches('a[href]')) link.click();
+          if (ctx.api.automatic() && link?.matches('a[href]') && !ctx.api.disabled(moved))
+            link.click();
           else ctx.api.selection.focusMoved(moved, event);
         },
         focus: (_event, ctx) => ctx.store.set({ focused: String(ctx.key) }),
         blur: (_event, ctx) => ctx.store.set({ focused: null }),
       },
-      bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, { disabled: Boolean(ctx.props.disabled) }),
-      update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), { disabled: Boolean(ctx.props.disabled) }),
+      bind: (el, ctx) => {
+        const stop = ctx.api.roving.register(String(ctx.key), el, rovingItem(ctx));
+        ctx.api.check();
+        return () => {
+          stop();
+          ctx.api.check();
+        };
+      },
+      update: (_el, ctx) => ctx.api.roving.update(String(ctx.key), rovingItem(ctx)),
     },
     // The line or pill under the selected tab: put it inside the list, which positions it.
     indicator: {
@@ -227,19 +323,29 @@ export const tabs = definePrimitive({
           id: view.id('content', key),
           'aria-labelledby': view.id('trigger', key),
           ...hiddenAttrs(selected, state.findable),
-          // A findable closed panel still has a box, which Tab would stop at.
-          tabIndex: selected || !state.findable ? 0 : undefined,
           'data-orientation': state.orientation,
           'data-selected': present(selected),
           'data-state': selected ? 'open' : 'closed',
         };
       },
-      bind: (el, ctx) =>
-        bindFindable(el, {
-          shown: () => ctx.store.get().value === ctx.key,
+      bind: (el, ctx) => {
+        const shown = () => ctx.store.get().value === ctx.key;
+        const stopFinding = bindFindable(el, {
+          shown,
           findable: () => ctx.store.get().findable,
           reveal: event => ctx.api.found(String(ctx.key), event),
-        }),
+        });
+        // UI SDK: a panel is a tab stop only while nothing inside it takes focus, so a panel that
+        // opens with a field adds no stop before it. A closed findable panel keeps its box, which
+        // Tab would stop at, so only the shown one is. An authored `tabIndex` stays.
+        const tabStop = bindTabStop(el, shown);
+        const unsubscribe = ctx.store.subscribe(tabStop.check);
+        return () => {
+          stopFinding();
+          tabStop.stop();
+          unsubscribe();
+        };
+      },
     },
   },
 });

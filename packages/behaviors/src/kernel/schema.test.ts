@@ -13,7 +13,7 @@ import { definePrimitive, type Primitive } from './definePrimitive';
 // `controller`: the schema must not let a prop start or stop reaching the DOM (R249).
 // The overlays' `onOpenChangeComplete` (L1-07) is new and stays off the DOM too.
 const KEPT: Record<string, string[]> = {
-  accordion: ['multiple', 'collapsible', 'findable', 'headingLevel'],
+  accordion: ['multiple', 'collapsible', 'findable', 'focusableWhenDisabled', 'headingLevel'],
   autocomplete: [
     'onOpenChangeComplete',
     'onSubmit',
@@ -189,7 +189,7 @@ const KEPT: Record<string, string[]> = {
     'onDismissAttempt',
     'finalFocus',
   ],
-  radioGroup: ['orientation'],
+  radioGroup: ['orientation', 'focusableWhenReadOnly'],
   scrollArea: ['tabStop'],
   select: [
     'onOpenChangeComplete',
@@ -217,7 +217,7 @@ const KEPT: Record<string, string[]> = {
   slider: ['onValueCommit', 'largeStep'],
   stepper: [],
   switchPrimitive: ['value'],
-  tabs: ['orientation', 'activationMode', 'loop', 'findable'],
+  tabs: ['orientation', 'activationMode', 'loop', 'findable', 'focusableWhenDisabled'],
   timeInput: [
     'kind',
     'granularity',
@@ -231,7 +231,7 @@ const KEPT: Record<string, string[]> = {
     'autoFocus',
   ],
   toastRegion: ['store', 'label', 'gap', 'max'],
-  toggleGroup: ['multiple', 'deselectable', 'loop'],
+  toggleGroup: ['multiple', 'deselectable', 'loop', 'focusableWhenDisabled'],
   tokenInput: [
     'onSubmit',
     'submitShortcut',
@@ -246,7 +246,7 @@ const KEPT: Record<string, string[]> = {
     'name',
     'form',
   ],
-  toolbar: ['loop'],
+  toolbar: ['loop', 'focusableWhenDisabled'],
   tooltip: [
     'onOpenChangeComplete',
     'openDelay',

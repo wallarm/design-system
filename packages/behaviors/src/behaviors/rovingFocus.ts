@@ -92,6 +92,11 @@ export interface RovingFocusMoveContext {
  */
 export interface RovingItem {
   disabled: boolean;
+  /**
+   * A disabled item that still takes focus and the arrows' stops (APG: disabled but focusable,
+   * UI SDK `focusableWhenDisabled`); it never claims the stop while an enabled item can.
+   */
+  focusable?: boolean;
   /** What typeahead matches; defaults to the item's text (`labelOf`). */
   label?: string;
   /** The item that takes focus when this one unmounts while focused, e.g. a tree row's parent. */
@@ -132,6 +137,7 @@ interface Row {
   key: string;
   el?: HTMLElement;
   disabled: boolean;
+  focusable?: boolean;
   label?: string;
 }
 
@@ -199,8 +205,10 @@ export function createRovingFocus<O, S>(
     if (focused?.isConnected && focused === event.currentTarget) focused = null;
   };
 
-  const focusable = (entry: Entry | { disabled?: boolean }) =>
-    !(skipDisabled && ('item' in entry ? entry.item.disabled : entry.disabled));
+  const focusable = (entry: Entry | { disabled?: boolean; focusable?: boolean }) => {
+    const item = 'item' in entry ? entry.item : entry;
+    return !(skipDisabled && item.disabled && !item.focusable);
+  };
   const data = () => options.items?.();
   const indexOf = (list: readonly RovingDatum[], key: string) => {
     if (indexes?.data !== list)
@@ -452,7 +460,8 @@ export function createRovingFocus<O, S>(
       const entry = entries.get(key);
       if (!entry) return;
       // Pass a fresh snapshot: the slot's `update` runs every commit, so only a change recomputes.
-      const changed = entry.item.disabled !== item.disabled;
+      const changed =
+        entry.item.disabled !== item.disabled || entry.item.focusable !== item.focusable;
       // A new label or fallback is read at the next key press or unmount; no recompute needed.
       entry.item = item;
       if (!changed) return;

@@ -1,3 +1,5 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
+// The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases; the rest are ours.
 import { type ComponentProps, type MouseEvent, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
@@ -253,9 +255,9 @@ describe('ToggleGroup primitive', () => {
     expect(serverStops.map(el => el.textContent)).toEqual(['Item b']);
   });
 
-  it('a disabled item is skipped by arrows, not pressable, and marked', async () => {
+  it('a natively disabled item (focusableWhenDisabled false) is skipped by arrows, not pressable, and marked', async () => {
     const onValueChange = rs.fn();
-    render(<Fixture off={['b']} onValueChange={onValueChange} />);
+    render(<Fixture off={['b']} focusableWhenDisabled={false} onValueChange={onValueChange} />);
     expect(item('b')).toBeDisabled();
     expect(item('b')).toHaveAttribute('data-disabled', '');
     expect(await keys('a', '{ArrowRight}')).toBe(item('c'));
@@ -264,11 +266,16 @@ describe('ToggleGroup primitive', () => {
     expect(pressed()).toEqual([]);
   });
 
-  it('every item disabled: no tab stop, keys do nothing, no error', async () => {
+  it('every item natively disabled: no tab stop, keys do nothing, no error', async () => {
     const onValueChange = rs.fn();
     render(
       <>
-        <Fixture off={KEYS} defaultValue='a' onValueChange={onValueChange} />
+        <Fixture
+          off={KEYS}
+          focusableWhenDisabled={false}
+          defaultValue='a'
+          onValueChange={onValueChange}
+        />
         <button type='button'>After</button>
       </>,
     );
@@ -280,9 +287,9 @@ describe('ToggleGroup primitive', () => {
     expect(pressed()).toEqual(['Item a']);
   });
 
-  it('a disabled Root disables every item and marks the group', async () => {
+  it('a disabled Root disables every item natively (focusableWhenDisabled false) and marks the group', async () => {
     const onValueChange = rs.fn();
-    render(<Fixture disabled onValueChange={onValueChange} />);
+    render(<Fixture disabled focusableWhenDisabled={false} onValueChange={onValueChange} />);
     expect(screen.getByTestId('group')).toHaveAttribute('data-disabled', '');
     for (const el of items()) {
       expect(el).toBeDisabled();
@@ -291,6 +298,35 @@ describe('ToggleGroup primitive', () => {
     expect(stops()).toEqual([]);
     await userEvent.click(item('a'));
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  // UI SDK c0159a7b, tests/specs/toggle.group.spec.ts "a disabled toggle can't be pressed" and "a
+  // disabled group presses nothing", with the group's `focusableWhenDisabled: true` (toggle-group.ts).
+  it("a disabled toggle stays focusable with aria-disabled and can't be pressed", async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture off={['b']} onValueChange={onValueChange} />);
+    expect(item('b')).not.toBeDisabled();
+    expect(item('b')).toHaveAttribute('aria-disabled', 'true');
+    expect(item('b')).toHaveAttribute('data-disabled', '');
+    expect(await keys('a', '{ArrowRight}')).toBe(item('b'));
+    await userEvent.keyboard('{Enter} ');
+    await userEvent.click(item('b'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(pressed()).toEqual([]);
+  });
+
+  it('a disabled group keeps its tab stop and presses nothing', async () => {
+    const onValueChange = rs.fn();
+    render(<Fixture disabled defaultValue='b' onValueChange={onValueChange} />);
+    for (const el of items()) expect(el).toHaveAttribute('aria-disabled', 'true');
+    // As UI SDK: in a disabled group every toggle stays focusable, so the first one takes Tab.
+    expect(stops()).toEqual([item('a')]);
+    await userEvent.tab();
+    expect(item('a')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight} ');
+    await userEvent.click(item('a'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(pressed()).toEqual(['Item b']);
   });
 
   it('controlled value stays when the consumer ignores the change; cancel() vetoes it uncontrolled', async () => {
