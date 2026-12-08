@@ -61,6 +61,8 @@ export const Tabs: FC<TabsProps> = ({
       <TabsContext value={{ scrollRef, size, variant, disabled, value: current }}>
         <TabsRoot
           {...props}
+          // Ark's natively disabled tabs, out of the arrows' reach (the primitive's default is UI SDK's).
+          focusableWhenDisabled={false}
           data-testid={testId}
           className={cn('relative', className)}
           value={current}

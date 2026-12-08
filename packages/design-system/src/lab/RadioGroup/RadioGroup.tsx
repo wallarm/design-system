@@ -85,6 +85,8 @@ export const RadioGroup: FC<RadioGroupProps> = ({
         {...props}
         {...group.props}
         aria-labelledby={legend ?? group.props['aria-labelledby']}
+        // Zag disables a read-only group's inputs (the primitive's default keeps them, as UI SDK).
+        focusableWhenReadOnly={false}
         data-testid={testId}
         className={cn(radioGroupVariants({ variant }), className)}
       />

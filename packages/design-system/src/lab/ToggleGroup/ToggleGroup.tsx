@@ -88,6 +88,8 @@ export const ToggleGroup: FC<ToggleGroupProps> = ({
           // The rest keeps the value union; TS loses it through the destructuring above.
           {...(props as ComponentProps<typeof ToggleGroupRoot>)}
           ref={mergeRefs(ref, setEl)}
+          // Ark's natively disabled items (the primitive's default is UI SDK's focusable ones).
+          focusableWhenDisabled={false}
           orientation={orientation}
           rovingFocus={!inToolbar}
           data-testid={testId}

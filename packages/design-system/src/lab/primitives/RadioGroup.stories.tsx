@@ -143,6 +143,29 @@ export const DisabledGroup: StoryFn<typeof meta> = () => (
   </RadioGroupRoot>
 );
 
+/** Tab to Small and press Down Arrow: focus moves to Medium, but Small stays checked. A click on Large checks nothing either. The radios stay enabled, so a form still submits `small`. */
+export const ReadOnly: StoryFn<typeof meta> = () => (
+  <RadioGroupRoot
+    aria-label='Size'
+    defaultValue='small'
+    readOnly
+    data-testid='radio-group'
+    className={column}
+  >
+    {SIZES.map(size => (
+      <RadioGroupItem key={size.value} value={size.value} className={item}>
+        <RadioGroupItemControl value={size.value} className={control}>
+          <Dot className={dot} />
+        </RadioGroupItemControl>
+        <RadioGroupItemText value={size.value} className={label}>
+          {size.label}
+        </RadioGroupItemText>
+        <RadioGroupItemInput value={size.value} className='sr-only' />
+      </RadioGroupItem>
+    ))}
+  </RadioGroupRoot>
+);
+
 /** Tab to Small and press Right Arrow: Medium is checked. Down Arrow moves as well: `orientation` sets `aria-orientation`, and the arrows work on both axes either way. */
 export const Horizontal: StoryFn<typeof meta> = () => (
   <RadioGroupRoot

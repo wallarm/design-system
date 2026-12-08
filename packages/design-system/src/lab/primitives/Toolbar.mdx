@@ -69,7 +69,7 @@ export const History = () => (
 
 The parts render no styles. Put the DS recipes on them:
 
-- `buttonBaseRecipe({ size, iconOnly, hasNonTextEnd, fullWidth })` and `buttonRecipe({ variant, color })` on `ToolbarItem`: the DS Button look, with its hover, focus ring and disabled look. The examples use `variant: 'ghost'` and `color: 'neutral'`. The recipes read the native `disabled` that a disabled button item writes. A disabled link item gets `aria-disabled` and `data-disabled` instead, which the recipes don't style.
+- `buttonBaseRecipe({ size, iconOnly, hasNonTextEnd, fullWidth })` and `buttonRecipe({ variant, color })` on `ToolbarItem`: the DS Button look, with its hover, focus ring and disabled look. The examples use `variant: 'ghost'` and `color: 'neutral'`. The recipes read a native `disabled`. A disabled item stays focusable and writes `aria-disabled` and `data-disabled` instead, so add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden aria-disabled:bg-transparent!`.
 - `separatorRecipe({ orientation })` on `ToolbarSeparator`: the line. It runs across the toolbar, so a horizontal toolbar takes `orientation: 'vertical'`.
 - Layout on `ToolbarRoot`: `flex items-center gap-4` for a row, `flex flex-col items-start gap-4` for a column.
 
@@ -98,7 +98,7 @@ export const {
 
 ## Toggle group inside
 
-A `ToggleGroupRoot` with `rovingFocus={false}` has no tab stop of its own. Wrap each of its items in a `ToolbarItem asChild` with the same `value`, and the toolbar's arrows move through them. The items still press on Enter, Space or a click and write `aria-pressed`. To disable one toggle item, set `disabled` on both its `ToolbarItem` and its `ToggleGroupItem`; the arrows then skip it.
+A `ToggleGroupRoot` with `rovingFocus={false}` has no tab stop of its own. Wrap each of its items in a `ToolbarItem asChild` with the same `value`, and the toolbar's arrows move through them. The items still press on Enter, Space or a click and write `aria-pressed`. To disable one toggle item, set `disabled` on both its `ToolbarItem` and its `ToggleGroupItem`.
 
 ```tsx
 const toggle = cn(item, 'data-[state=on]:overlay data-[state=on]:bg-states-primary-active');
@@ -124,11 +124,11 @@ Set `orientation='vertical'` to use Up and Down Arrow. Left and Right Arrow then
 
 ## Separators and disabled items
 
-The arrows skip separators and disabled items. A disabled `ToolbarItem` renders a native `disabled` button, so a click does nothing either. Set `loop={false}` to stop the arrows at the first and last item.
+The arrows skip separators. A disabled `ToolbarItem` stays in their reach, as the APG asks: it writes `aria-disabled="true"`, and its presses and keys stop at the item: Enter, Space, a click, or ArrowDown on a menu trigger rendered through it does nothing, its own `onClick` doesn't run, and a link doesn't navigate. The arrows along the toolbar still move. Set `focusableWhenDisabled={false}` on the root, or on one item, for native `disabled` buttons the arrows skip, as Ark (and the DS `Toolbar`) do. Set `loop={false}` to stop the arrows at the first and last item.
 
 <Example of={ToolbarStories.Separators} />
 
-Set `disabled` on `ToolbarRoot` to disable every item, the wrapped toggle items too. The root writes `data-disabled`. A link item gets `aria-disabled="true"` and its click doesn't navigate; its own `onClick` still runs. With every item disabled, the toolbar has no tab stop.
+Set `disabled` on `ToolbarRoot` to disable every item, the wrapped toggle items too. The root writes `data-disabled`, every item `aria-disabled="true"`, and the toolbar keeps one tab stop, so a keyboard user can still find out what it holds.
 
 ## Keyboard
 

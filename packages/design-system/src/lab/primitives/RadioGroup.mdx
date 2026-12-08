@@ -157,7 +157,11 @@ Pass `value` and `onValueChange(value, details)` to own the checked radio, as th
 
 ## Read-only and invalid
 
-`readOnly` disables every input, so a click or an arrow changes nothing. It writes `aria-readonly` on the root and `data-readonly` on the item parts. `invalid` sets `aria-invalid` on the inputs and `data-invalid` on the root and the item parts.
+`readOnly` stops every change: the arrows still move focus, but a click, Space or an arrow checks nothing. The inputs stay enabled, so a read-only group keeps its tab stop and a form still submits its value. It writes `aria-readonly` on the root and `data-readonly` on the item parts. Set `focusableWhenReadOnly={false}` to disable the inputs instead, as Ark does: they then leave Tab and the form.
+
+<Example of={RadioGroupStories.ReadOnly} />
+
+`invalid` sets `aria-invalid` on the inputs and `data-invalid` on the root and the item parts.
 
 ## Item tab stops
 

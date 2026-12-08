@@ -22,6 +22,11 @@ const item = cn(
   buttonRecipe({ variant: 'ghost', color: 'neutral' }),
 );
 const toggle = cn(item, 'data-[state=on]:overlay data-[state=on]:bg-states-primary-active');
+// The recipes style a native `disabled`; a disabled item keeps focus, so it is `aria-disabled`.
+const disabledItem = cn(
+  item,
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden aria-disabled:bg-transparent!',
+);
 const row = 'flex items-center gap-4';
 const column = 'flex flex-col items-start gap-4';
 const across = separatorRecipe({ orientation: 'vertical' });
@@ -80,13 +85,13 @@ export const Vertical: StoryFn<typeof meta> = () => (
   </ToolbarRoot>
 );
 
-/** Redo is disabled. Focus Undo and press Right Arrow: focus skips Redo and the line and lands on Save. With `loop={false}`, Right Arrow on Save stays there. */
+/** Redo is disabled but stays focusable. Focus Undo and press Right Arrow: focus lands on Redo; Enter or a click does nothing. Right Arrow again skips the line to Save. With `loop={false}`, Right Arrow on Save stays there. */
 export const Separators: StoryFn<typeof meta> = () => (
   <ToolbarRoot data-testid='toolbar' aria-label='History' loop={false} className={row}>
     <ToolbarItem type='button' className={item}>
       Undo
     </ToolbarItem>
-    <ToolbarItem type='button' disabled className={item}>
+    <ToolbarItem type='button' disabled className={disabledItem}>
       Redo
     </ToolbarItem>
     <ToolbarSeparator className={across} />

@@ -31,7 +31,8 @@ export const TabsContent: FC<TabsContentProps> = ({
   if (keepMounted && shown && !visited) setVisited(true);
 
   return (
-    <ContentPart {...props} value={value} className={cn('outline-none', className)}>
+    // Ark's panel is always a tab stop; the primitive's (UI SDK) only while it holds no focusable.
+    <ContentPart tabIndex={0} {...props} value={value} className={cn('outline-none', className)}>
       {props.asChild || shown || (keepMounted && visited) ? children : null}
     </ContentPart>
   );

@@ -71,7 +71,7 @@ The parts render no styles. Each item is a button, so it takes the button recipe
 - The toggle colors on top: the DS `ToggleButton` keeps them private, so there is no recipe yet. The stories copy its outline, brand classes and key the pressed ones on `data-state="on"`.
 - Lay the root out yourself: `flex items-center gap-4` in a row, `flex flex-col items-start gap-4` in a column, as the DS lab ToggleGroup does.
 
-Each item writes `aria-pressed`, `data-state="on"` or `"off"`, and `data-disabled` and the native `disabled` when it is off. Both parts write `data-orientation`; the root writes `data-disabled` when the whole group is disabled. The [Parts](#togglegroup-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+Each item writes `aria-pressed`, `data-state="on"` or `"off"`, and `data-disabled` and `aria-disabled="true"` when it is off. The button recipes style a native `disabled`, so add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden`. Both parts write `data-orientation`; the root writes `data-disabled` when the whole group is disabled. The [Parts](#togglegroup-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
 
 To read the value inside the root, like for a pressed look on a part of your own, call `useToggleGroupState(state => state.value)`.
 
@@ -111,7 +111,7 @@ Set `orientation='vertical'` to use Up and Down Arrow, and lay the root out as a
 
 ## Disabled item
 
-Add `disabled` to a `ToggleGroupItem`. It renders a native `disabled` button: the arrows skip it and a click does nothing. Set `disabled` on the root to disable every item; the group then has no tab stop.
+Add `disabled` to a `ToggleGroupItem`. It stays focusable with `aria-disabled`: the arrows reach it, but a click, Enter or Space does nothing. Set `disabled` on the root to disable every item; the group keeps its tab stop, on the first item. Set `focusableWhenDisabled={false}` for native `disabled` buttons the arrows skip, as Ark (and the DS `ToggleGroup`) do.
 
 <Example of={ToggleGroupStories.DisabledItem} />
 
@@ -123,7 +123,7 @@ Pass `value` and `onValueChange(value, details)` to own the value. `onValueChang
 
 ## Inside a toolbar
 
-Set `rovingFocus={false}` when the group sits in a `ToolbarRoot`, and wrap each item in a `ToolbarItem asChild`. The group then has no tab stop of its own: its items move with the toolbar's arrows. The items still press and write `aria-pressed`. To disable an item, pass `disabled` to both the `ToolbarItem` and its `ToggleGroupItem`, so the toolbar's arrows skip it too.
+Set `rovingFocus={false}` when the group sits in a `ToolbarRoot`, and wrap each item in a `ToolbarItem asChild`. The group then has no tab stop of its own: its items move with the toolbar's arrows. The items still press and write `aria-pressed`. To disable an item, pass `disabled` to both the `ToolbarItem` and its `ToggleGroupItem`.
 
 ```tsx
 <ToolbarRoot aria-label='Formatting'>

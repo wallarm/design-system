@@ -37,6 +37,11 @@ const SECTIONS = [
 const root = 'flex w-440 flex-col';
 const trigger = accordionTriggerRecipe({ variant: 'primary' });
 const secondaryTrigger = accordionTriggerRecipe({ variant: 'secondary' });
+// The recipe styles a native `disabled`; a disabled trigger keeps focus, so it is `aria-disabled`.
+const disabledTrigger = cn(
+  trigger,
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent',
+);
 const sectionItem = cn(
   'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center',
   'border-b-1 border-border-primary py-8 ps-16 pe-8 last:border-b-0',
@@ -127,7 +132,7 @@ export const Multiple: StoryFn<typeof meta> = () => (
   </AccordionRoot>
 );
 
-/** Returns is disabled. Focus Shipping and press Down Arrow: focus skips to Warranty. Clicking Returns does nothing. */
+/** Returns is disabled but stays focusable. Focus Shipping and press Down Arrow: focus lands on Returns; Enter or a click does nothing. Tab reaches it too. */
 export const DisabledItem: StoryFn<typeof meta> = () => (
   <AccordionRoot data-testid='accordion' collapsible className={root}>
     {SECTIONS.map(section => (
@@ -136,7 +141,7 @@ export const DisabledItem: StoryFn<typeof meta> = () => (
           <AccordionTrigger
             value={section.value}
             disabled={section.value === 'b'}
-            className={trigger}
+            className={disabledTrigger}
           >
             <AccordionIndicator
               value={section.value}
@@ -156,7 +161,7 @@ export const DisabledItem: StoryFn<typeof meta> = () => (
           disabled={section.value === 'b'}
           className={content}
         >
-          <div className={body}>{section.title} details. Arrow keys skip the disabled header.</div>
+          <div className={body}>{section.title} details. The disabled header stays focusable.</div>
         </AccordionContent>
       </AccordionItem>
     ))}

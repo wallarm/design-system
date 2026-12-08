@@ -25,6 +25,11 @@ const item = cn(
   buttonBaseRecipe({ size: 'large', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
   toggle,
 );
+// The recipes style a native `disabled`; a disabled item keeps focus, so it is `aria-disabled`.
+const disabledItem = cn(
+  item,
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden',
+);
 const row = 'flex items-center gap-4';
 const column = 'flex flex-col items-start gap-4';
 const note = 'text-sm text-text-secondary';
@@ -109,13 +114,13 @@ export const Vertical: StoryFn<typeof meta> = () => (
   </ToggleGroupRoot>
 );
 
-/** Center is disabled. Focus Left and press Right Arrow: focus skips to Right. Clicking Center does nothing. */
+/** Center is disabled but stays focusable. Focus Left and press Right Arrow: focus lands on Center. Pressing Space or clicking it does nothing. */
 export const DisabledItem: StoryFn<typeof meta> = () => (
   <ToggleGroupRoot data-testid='toggle-group' aria-label='Alignment' className={row}>
     <ToggleGroupItem value='left' className={item}>
       Left
     </ToggleGroupItem>
-    <ToggleGroupItem value='center' disabled className={item}>
+    <ToggleGroupItem value='center' disabled className={disabledItem}>
       Center
     </ToggleGroupItem>
     <ToggleGroupItem value='right' className={item}>

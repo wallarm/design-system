@@ -80,6 +80,8 @@ export const Accordion: FC<AccordionProps> = ({
       <AccordionContext value={{ variant }}>
         <AccordionRoot
           {...props}
+          // Ark's natively disabled triggers (the primitive's default is UI SDK's focusable ones).
+          focusableWhenDisabled={false}
           data-testid={testId}
           data-variant={variant}
           className={cn(accordionRootVariants(), className)}
