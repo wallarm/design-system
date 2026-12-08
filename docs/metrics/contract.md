@@ -40,6 +40,7 @@ Pick the seam by the component's target shape:
 | No interactive target (layout / display) | ordinary container props; the component is exempt |
 | One real interactive target | native element attribute types + `{...rest}` on that target |
 | Multiple interactive targets | exported sub-components, one per target |
+| Repeated targets generated from data items (pills, rows, chips) | an `attributes` field on the item — plain data, no handlers — forwarded verbatim to the item's real target; DS-owned props win (`WallyAssistant`) |
 | Internal / closed target (not individually reachable) | a consumer callback as the workaround + a documented gap in the component folder |
 | Custom interaction with no DOM click (drag, sort, …) | a typed callback (e.g. `onResizeEnd`, `onSortingChange`); the consumer tracks outside the DS |
 

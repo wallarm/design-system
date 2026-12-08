@@ -4,6 +4,7 @@ import { Ellipsis, History, Paperclip, Plus, X } from '../../icons';
 import { Button } from '../Button';
 import { Chat, ChatFooter, ChatHeader, ChatHeaderTitle, ChatTrigger } from '../Chat';
 import { ChatInput, ChatInputSubmit, ChatInputTextarea } from '../ChatInput';
+import { ChatPermissionsTrigger } from '../ChatPermissions';
 import {
   ConversationContent,
   Conversation as ConversationRoot,
@@ -40,7 +41,10 @@ import {
   ChatViewProvider,
   copyTextOf,
   deriveChatState,
+  useChatLabels,
+  useWallyComposerContext,
   WallyAssistant,
+  WallyPermissionsMenu,
 } from '.';
 import { APPROVAL_PENDING, CONVERSATION, EMPTY, ERROR_TURN, useMockWally } from './mocks';
 
@@ -591,7 +595,44 @@ export const InDrawer: StoryFn<typeof meta> = () => {
   );
 };
 
-/** Analytics attributes land on real nodes: the root `<section>`, header-action Buttons and a tagged Copy from `renderMessageActions` (like, dislike and timestamp stay default). Closed targets (pills, Send, approval options) report through their callbacks — see ANALYTICS_GAPS.md. */
+const AnalyticsInput = ({
+  permissions,
+  onPermissionChange,
+}: {
+  permissions: readonly ChatToolPermission[];
+  onPermissionChange: (permission: ChatToolPermission, allowed: boolean) => void;
+}) => {
+  const { inputProps, submitProps, state } = useWallyComposerContext();
+  const labels = useChatLabels();
+  return (
+    <ChatInput {...inputProps} disclaimer={labels.disclaimer}>
+      <ChatInputTextarea
+        aria-label={labels.input}
+        placeholder={labels.placeholder}
+        data-analytics-id='wally.input'
+      />
+      <WallyPermissionsMenu
+        items={permissions}
+        labels={labels}
+        onChange={onPermissionChange}
+        trigger={
+          <ChatPermissionsTrigger
+            aria-label={labels.permissions}
+            data-analytics-id='wally.permissions.open'
+          />
+        }
+      />
+      <ChatInputSubmit
+        {...submitProps}
+        sendLabel={labels.send}
+        stopLabel={labels.stop}
+        data-analytics-id={state.running ? 'wally.stop' : 'wally.send'}
+      />
+    </ChatInput>
+  );
+};
+
+/** Analytics attributes land on real nodes: the root `<section>`, header-action Buttons, a tagged Copy from `renderMessageActions`, suggestion pills and permission rows through each item's `attributes`, and the textarea, permissions trigger and Send/Stop through a custom `input` that reads the panel's composer with `useWallyComposerContext()`. Approval options report through `onApprovalRespond` or `renderPart` — see ANALYTICS_GAPS.md. */
 export const Analytics: StoryFn<typeof meta> = () => {
   const wally = useMockWally({ initial: CONVERSATION });
   const [feedback, setFeedback] = useState<Record<string, ChatFeedback | null>>({});
@@ -616,13 +657,31 @@ export const Analytics: StoryFn<typeof meta> = () => {
         data-analytics-props='{"surface":"story"}'
         {...wally.snapshot}
         messages={messages}
+        suggestions={wally.snapshot.suggestions?.map((item, index) => ({
+          ...item,
+          attributes: {
+            'data-analytics-id': 'wally.suggestion',
+            'data-analytics-props': JSON.stringify({ index }),
+          },
+        }))}
         permissions={permissions}
         formatTimestamp={fixedTime}
         onSubmit={wally.send}
         onStop={wally.stop}
         onApprovalRespond={wally.respond}
         onFeedback={handleFeedback}
-        onPermissionChange={handlePermissionChange}
+        input={
+          <AnalyticsInput
+            permissions={(permissions ?? []).map(p => ({
+              ...p,
+              attributes: {
+                'data-analytics-id': 'wally.permission',
+                'data-analytics-props': JSON.stringify({ tool: p.id }),
+              },
+            }))}
+            onPermissionChange={handlePermissionChange}
+          />
+        }
         headerActions={
           <Button
             variant='ghost'

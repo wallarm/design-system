@@ -1,4 +1,5 @@
 export { type ChatViewState, copyTextOf, deriveChatState } from './model/deriveChatState';
+export { withItemAttributes } from './model/itemAttributes';
 export { type ChatLabels, DEFAULT_CHAT_LABELS } from './model/labels';
 export type {
   ChatApprovalOption,
@@ -15,6 +16,7 @@ export type {
   ChatFeedback,
   ChatIconKey,
   ChatId,
+  ChatItemAttributes,
   ChatMessage,
   ChatMeta,
   ChatOpen,
@@ -30,6 +32,24 @@ export type {
   ChatUserMessage,
   ChatUserPart,
 } from './model/model';
+export { useApprovalDockFocus } from './model/useApprovalDockFocus';
+export { useChatLabels } from './model/useChatLabels';
+export {
+  useWallyComposer,
+  useWallyComposerContext,
+  type WallyComposer,
+  type WallyComposerOptions,
+  WallyComposerProvider,
+} from './model/useWallyComposer';
+export {
+  WallyContextChip,
+  type WallyContextChipProps,
+  WallyPermissionsMenu,
+  type WallyPermissionsMenuProps,
+  WallySuggestions,
+  type WallySuggestionsProps,
+} from './parts';
+export { WallyCodeHighlighting } from './parts/WallyCodeHighlighting';
 export { ApprovalCardView, type ApprovalCardViewProps } from './views/ApprovalCardView';
 export { ChainOfThoughtView, type ChainOfThoughtViewProps } from './views/ChainOfThoughtView';
 export { ChatMessageView, type ChatMessageViewProps } from './views/ChatMessageView';
