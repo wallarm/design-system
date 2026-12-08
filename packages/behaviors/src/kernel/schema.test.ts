@@ -114,6 +114,7 @@ const KEPT: Record<string, string[]> = {
     'finalFocus',
     'onActionError',
     'side',
+    'motion',
     'snapPoints',
     'defaultSnapPoint',
     'onSnapPointChange',

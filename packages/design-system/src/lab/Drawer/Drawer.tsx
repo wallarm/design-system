@@ -47,8 +47,8 @@ const useWidth = () => labDrawerParts.useRoot(state => state.size) ?? DRAWER_SIZ
 const useSetSize = () => labDrawerParts.useRoot((_state, api) => api.setSize);
 
 /**
- * A side panel on the behaviors `drawer` primitive (side `right`, no swipe: the content carries
- * `data-drawer-no-drag`), styled as `components/Drawer`. The width triad is the drawer's `size`
+ * A side panel on the behaviors `drawer` primitive (side `right`, `motion='css'`: no sheet, no
+ * swipe), styled as `components/Drawer`. The width triad is the drawer's `size`
  * triad (`size` / `defaultSize` / `onSizeChange`, bounded by `minSize` / `maxSize`); the resize
  * handle drives it. Renders no element.
  */
@@ -78,6 +78,8 @@ export const Drawer: FC<DrawerProps> = ({
     <labDrawerParts.Root
       data-testid={testId}
       side='right'
+      // DS's slide and fade are CSS (DrawerContent): the kernel sheet stays out of it.
+      motion='css'
       open={open}
       defaultOpen={defaultOpen}
       // The kernel objects as is (a copy would break `cancel()`); the lab narrows their reasons.

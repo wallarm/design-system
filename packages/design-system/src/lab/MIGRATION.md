@@ -152,7 +152,7 @@ focus to what followed it; DS drops focus to the page (R357).
 | `drawer-api` #10 | `DrawerTrigger value` is a native attribute only (no multi-trigger) | report | 0 |
 | `drawer-api` #11 | behavior fixes: the resize handle is named "Resize" (O1); the Dialog/Drawer fixes of R154 (content test id wins, `DrawerClose asChild` cascades `--close`, content `data-slot`, no dangling aria refs, only logical children close with a parent) | report text | — |
 | `drawer-api` #12 | test ids under `DrawerBody` lose the `--body` segment (`scroll-area-api` #4) | report | per test-id locator |
-| `drawer-api` #13 | the content slides in and out from the right edge (the behaviors `drawer` primitive writes its `translate`; DS: a 25 % slide class), keeping the fade; it carries `data-side="right"`, `data-snap-point`, `data-expanded` and `data-drawer-no-drag` (no swipe), and the positioner lets presses beside the panel through to the backdrop | report: CSS that sets `translate` on `[data-slot=drawer-content]` | 0 |
+| `drawer-api` #13 | the content carries `data-side="right"` and `data-snap-point` (the behaviors `drawer` primitive), and the positioner an inline `pointer-events: none` with `pointer-events: auto` on the content, so a press beside the panel reaches the backdrop | report: CSS or tests on `[data-slot=dialog-positioner]` pointer events | 0 |
 
 Not breaking: `onResizeStart()` gets a `{ event }` details argument (an extra arg); `(open, details)`,
 `defaultOpen`, `id` on the root, `onWidthChange`, exported details types (`DrawerOpenChange…`,

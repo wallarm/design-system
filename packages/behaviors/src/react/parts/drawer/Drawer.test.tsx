@@ -256,6 +256,42 @@ describe('swiping', () => {
   });
 });
 
+describe("motion: 'css'", () => {
+  it('the sheet moves it by default', async () => {
+    render(<Fixture defaultOpen={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await act(settle);
+    expect(content().style.willChange).toBe('translate');
+  });
+
+  it('leaves its motion to CSS: no translate or backdrop opacity, no swipe, unmounts after the exit animation', async () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent =
+      '[data-testid="drawer--content"][data-state="closed"] { animation-name: out; }';
+    const onOpenChange = rs.fn();
+    render(<Fixture motion='css' onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await act(settle);
+    const el = content();
+    const backdrop = screen.getByTestId('drawer--backdrop');
+    expect(el.style.translate).toBe('');
+    expect(el.style.willChange).toBe('');
+    expect(backdrop.style.opacity).toBe('');
+    await drag(screen.getByRole('heading'), { by: { x: 0, y: 900 } });
+    expect(onOpenChange).not.toHaveBeenCalledWith(false, expect.anything());
+    fireEvent.keyDown(el, { key: 'Escape' });
+    await act(settle);
+    expect(el).toHaveAttribute('data-state', 'closed');
+    expect(el.isConnected).toBe(true);
+    expect(el.style.translate).toBe('');
+    expect(backdrop.style.opacity).toBe('');
+    fireEvent.animationEnd(el);
+    await act(settle);
+    expect(el.isConnected).toBe(false);
+    style.remove();
+  });
+});
+
 describe('the resize handle', () => {
   it('a drag away from the edge resizes it and commits once', async () => {
     const onSizeChange = rs.fn();
