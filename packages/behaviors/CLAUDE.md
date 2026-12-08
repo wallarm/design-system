@@ -11,7 +11,7 @@ Development checks are imported from `#dev` (`package.json` `imports`): the `dev
 ## Ports from UI SDK
 
 - A ported file starts with `// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.` on line 1 (older ports name `220c1a0`). Markdown wraps it as `<!-- // Ported from … -->`, CSS as `/* Ported from … */`; a `SKILL.md` puts it on the line after its front matter.
-- Every port has a line in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md), marked ``(at `64223f12`)`` for a port or re-sync at that commit. A fix cherry-picked into a `220c1a0` port appends `; fixes from 64223f12: <shas>` and keeps its header.
+- Every port has a line in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md), marked ``(at `64223f12`)`` for a port or re-sync at that commit, or ``(at `c0159a7b`)`` (with that header) for the later re-sync. A fix cherry-picked into a `220c1a0` port appends `; fixes from 64223f12: <shas>` and keeps its header.
 - Port, don't rewrite, so the upstream tests come along as the oracle. `noticesProblems` in `src/conventions.test.ts` checks headers and NOTICES agree under `src`, `guides` and `skills`.
 
 ## Docs

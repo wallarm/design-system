@@ -6,12 +6,19 @@
 // those adapters for the number input's increment and the file input's clear.
 import { type ChangeEvent, useState } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createChange } from '../kernel/createChange';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { ChangeDetails } from '../kernel/types';
 import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';
+import {
+  ImageCropperFrame,
+  ImageCropperImage,
+  ImageCropperRoot,
+  ImageCropperViewport,
+} from '../react/parts/imageCropper/ImageCropper';
+import * as NumberInput from '../react/parts/numberInput/NumberInput';
 import * as Popover from '../react/parts/popover/Popover';
 import { useNativeField } from '../react/useNativeField';
 import { AGENT_ACTION_EVENT, type AgentActionDetail, createAgent } from './index';
@@ -414,5 +421,75 @@ describe('a step that changed nothing', () => {
       steps: [{ ref: 'Activity', action: 'setValue', args: ['2026-01-06'] }],
     });
     expect(outcome.ok, outcome.error?.message).toBe(true);
+  });
+});
+
+// From UI SDK `packages/core/test/agent-changed-nothing.test.ts` (4e833542).
+describe('a set already at its goal', () => {
+  it('a set to the value a field already holds passes and says so', async () => {
+    render(
+      <NumberInput.Root defaultValue={50}>
+        <NumberInput.Input aria-label='Volume' />
+      </NumberInput.Root>,
+    );
+    const outcome = await createAgent().act({
+      steps: [{ ref: 'Volume', action: 'setValue', args: [50] }],
+    });
+    expect(outcome.ok, outcome.error?.message).toBe(true);
+    expect(outcome.steps[0]?.result).toMatch(
+      /^Volume \(c\d+\) is already 50, so nothing changed\.$/,
+    );
+  });
+
+  // Ours: the cropper's React parts stand in for `bind`, and the image's load for `loaded`.
+  it('a zoom to the level a cropper already shows passes and says so', async () => {
+    render(
+      <ImageCropperRoot aria-label='Avatar' data-testid='cropper'>
+        <ImageCropperFrame>
+          <ImageCropperViewport>
+            <ImageCropperImage src='/photo.png' alt='' />
+          </ImageCropperViewport>
+        </ImageCropperFrame>
+      </ImageCropperRoot>,
+    );
+    const image = screen.getByTestId('cropper--image');
+    Object.defineProperties(image, {
+      complete: { configurable: true, value: true },
+      naturalWidth: { configurable: true, value: 400 },
+      naturalHeight: { configurable: true, value: 300 },
+    });
+    fireEvent.load(image);
+    await act(async () => undefined);
+    const agent = createAgent();
+    const zoomed = await agent.act({ steps: [{ ref: 'Avatar', action: 'setZoom', args: [1.5] }] });
+    expect(zoomed.ok, zoomed.error?.message).toBe(true);
+    const again = await agent.act({ steps: [{ ref: 'Avatar', action: 'setZoom', args: [1.5] }] });
+    expect(again.ok, again.error?.message).toBe(true);
+    expect(again.steps[0]?.result).toMatch(
+      /^Avatar \(c\d+\) is already zoom 1\.5, so nothing changed\.$/,
+    );
+  });
+
+  it("an app's own action that answers false and changes nothing fails", async () => {
+    const bumper = definePrimitive({
+      name: 'bumper',
+      state: () => ({ count: 0 }),
+      api: ctx => ({
+        bump: (by: unknown) => {
+          if (by !== 1) return false;
+          ctx.store.set({ count: 1 });
+          return true;
+        },
+      }),
+      agent: { actions: { bump: (api, by: unknown) => api.bump(by) } },
+      slots: { root: {} },
+    });
+    const Bumper = createParts(bumper, { root: 'div' });
+    render(<Bumper.Root role='group' aria-label='Counter' />);
+    const agent = createAgent();
+    const stuck = await agent.act({ steps: [{ ref: 'Counter', action: 'bump', args: [99] }] });
+    expect(stuck.error?.message).toMatch(/^bump on Counter \(c\d+\) changed nothing\.$/);
+    const moved = await agent.act({ steps: [{ ref: 'Counter', action: 'bump', args: [1] }] });
+    expect(moved.ok, moved.error?.message).toBe(true);
   });
 });
