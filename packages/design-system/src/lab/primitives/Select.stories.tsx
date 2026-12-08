@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { PathNode } from '@wallarm-org/behaviors';
+import type { PathNode, PositionOptions } from '@wallarm-org/behaviors';
 import {
   Portal,
   SelectApplyTrigger,
@@ -16,32 +16,75 @@ import {
   SelectTrigger,
   SelectValueText,
 } from '@wallarm-org/behaviors/react';
+import { Check, ChevronDown, ChevronRight } from '../../icons';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  checkboxClasses,
+  cn,
+  menuItemIndicatorClasses,
+  menuItemRecipe,
+  menuPanelClasses,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Select',
   component: SelectRoot,
-  parameters: {
-    layout: 'centered',
-    docs: {
-      description: {
-        component:
-          'Unstyled Select primitive on the behaviors kernel: a select-only combobox (`role="combobox"` trigger, `role="listbox"` content). DOM focus moves into the content and the highlighted option is `aria-activedescendant` + `data-highlighted`. The value is a list of paths (`string[][]`; a flat item is `[value]`). Arrows, Home, End and typeahead move the highlight, Enter or a click picks; on the closed trigger they change a single value. Items with `children` open `Level`s, one per branch on the highlighted path. Rendering an `ApplyTrigger` turns on a draft that Apply commits. `Root` renders no element; `Positioner` goes in a `Portal`. Utility classes are only for readability.',
-      },
-    },
-  },
+  parameters: { layout: 'centered' },
 } satisfies Meta<typeof SelectRoot>;
 
 export default meta;
 
-const triggerClass =
-  'min-w-160 rounded-8 border border-border-primary px-12 py-6 text-left focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
-const contentClass =
-  'flex min-w-200 flex-col rounded-8 border border-border-primary bg-bg-surface-2 p-4 shadow-md focus-visible:outline-none';
-const itemClass =
-  'flex items-center justify-between gap-8 rounded-4 px-8 py-4 cursor-pointer data-[highlighted]:bg-states-primary-active data-[disabled]:opacity-50';
-const levelsContentClass =
-  'flex flex-row rounded-8 border border-border-primary bg-bg-surface-2 p-4 shadow-md focus-visible:outline-none';
-const levelClass = 'flex min-w-160 flex-col border-l border-border-primary first:border-0';
+// The DS Select's placement: under the trigger's start edge, 4px away.
+const positioning: PositionOptions = { placement: 'bottom-start', gutter: 4 };
+// The DS `SelectButton`: an outline Button with the value text and a chevron that turns over.
+const trigger = cn(
+  'group/trigger w-300',
+  buttonBaseRecipe({ size: 'large', fullWidth: false, hasNonTextEnd: true }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const valueText = 'truncate';
+const arrow = 'ms-auto transition-transform group-data-[state=open]/trigger:rotate-180';
+// The DS Select panel: the dropdown surface, rows 1px apart. At least as wide as the trigger
+// (`--reference-width`, from SelectPositioner) and never under the DS's 240px.
+const content = cn(
+  menuPanelClasses,
+  'min-w-[max(240px,var(--reference-width))] max-w-320 max-h-(--available-height)',
+);
+// `SelectOption`: a menu row that stays tinted while selected.
+const item = cn(
+  'group/item',
+  menuItemRecipe({ variant: 'default', inset: false }),
+  'data-[state=checked]:bg-states-primary-active',
+);
+const indicator = menuItemIndicatorClasses;
+// Apply mode: the list scrolls, the footer stays (`SelectFooter`'s default variant, no recipe yet).
+const applyContent = cn(content, 'p-0');
+const applyList = 'flex flex-col gap-1 overflow-y-auto p-8';
+const footer =
+  'flex shrink-0 justify-end gap-8 border-t border-border-primary bg-component-outline-button-bg px-16 py-8';
+const cancel = cn(
+  buttonBaseRecipe({ size: 'small', fullWidth: false }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+);
+const apply = cn(
+  buttonBaseRecipe({ size: 'small', fullWidth: false }),
+  buttonRecipe({ variant: 'primary', color: 'brand' }),
+);
+// A multiple select's DS checkbox; the indicator inside shows only while the row is checked.
+const checkbox = cn(
+  checkboxClasses,
+  'my-0 ms-auto self-center group-data-[state=checked]/item:border-none group-data-[state=checked]/item:bg-bg-fill-brand',
+);
+// The DS FilterCascade look (no recipe yet): the content is a bare row, each level a panel.
+const levelsContent = cn(
+  menuPanelClasses,
+  'flex-row items-start overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none',
+);
+const level =
+  'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md max-h-[min(400px,var(--available-height))] not-first:-ms-4';
+const levelItem = cn(item, 'items-start gap-4');
+const levelIndicator = cn(menuItemIndicatorClasses, 'h-20');
 
 const FRAMEWORKS: PathNode[] = [
   { value: 'react', label: 'React' },
@@ -51,24 +94,28 @@ const FRAMEWORKS: PathNode[] = [
 ];
 const frameworks = () => FRAMEWORKS;
 
+/** Click Framework and choose Vue: the list closes and the trigger shows Vue. With the list closed, press Right Arrow on the trigger: the value moves to Svelte, skipping the disabled Angular. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <SelectRoot items={frameworks} name='framework' data-testid='select'>
-    <SelectTrigger aria-label='Framework' className={triggerClass}>
-      <SelectValueText placeholder='Choose...' />
+  <SelectRoot items={frameworks} name='framework' positioning={positioning} data-testid='select'>
+    <SelectTrigger aria-label='Framework' className={trigger}>
+      <SelectValueText placeholder='Choose...' className={valueText} />
+      <ChevronDown className={arrow} />
     </SelectTrigger>
     <SelectHiddenSelect />
     <Portal>
       <SelectPositioner>
-        <SelectContent className={contentClass}>
+        <SelectContent className={content}>
           {FRAMEWORKS.map(node => (
             <SelectItem
               key={node.value}
               value={node.value}
               disabled={node.disabled}
-              className={itemClass}
+              className={item}
             >
               <SelectItemText>{node.label}</SelectItemText>
-              <SelectItemIndicator>✓</SelectItemIndicator>
+              <SelectItemIndicator className={indicator}>
+                <Check />
+              </SelectItemIndicator>
             </SelectItem>
           ))}
         </SelectContent>
@@ -77,28 +124,36 @@ export const Basic: StoryFn<typeof meta> = () => (
   </SelectRoot>
 );
 
+/** Open Frameworks and check React and Vue: the boxes change, but the trigger still says Choose... Click Apply to commit both. Cancel, Escape or a click outside drops the picks. */
 export const Apply: StoryFn<typeof meta> = () => (
-  <SelectRoot items={frameworks} multiple data-testid='select-apply'>
-    <SelectTrigger aria-label='Frameworks' className={triggerClass}>
-      <SelectValueText placeholder='Choose...' />
+  <SelectRoot items={frameworks} multiple positioning={positioning} data-testid='select-apply'>
+    <SelectTrigger aria-label='Frameworks' className={trigger}>
+      <SelectValueText placeholder='Choose...' className={valueText} />
+      <ChevronDown className={arrow} />
     </SelectTrigger>
     <Portal>
       <SelectPositioner>
-        <SelectContent className={contentClass}>
-          {FRAMEWORKS.map(node => (
-            <SelectItem
-              key={node.value}
-              value={node.value}
-              disabled={node.disabled}
-              className={itemClass}
-            >
-              <SelectItemText>{node.label}</SelectItemText>
-              <SelectItemIndicator>✓</SelectItemIndicator>
-            </SelectItem>
-          ))}
-          <div className='flex justify-end gap-4 pt-4'>
-            <SelectCancelTrigger className={triggerClass}>Cancel</SelectCancelTrigger>
-            <SelectApplyTrigger className={triggerClass}>Apply</SelectApplyTrigger>
+        <SelectContent className={applyContent}>
+          <div className={applyList}>
+            {FRAMEWORKS.map(node => (
+              <SelectItem
+                key={node.value}
+                value={node.value}
+                disabled={node.disabled}
+                className={item}
+              >
+                <SelectItemText>{node.label}</SelectItemText>
+                <span aria-hidden='true' className={checkbox}>
+                  <SelectItemIndicator className='flex'>
+                    <Check />
+                  </SelectItemIndicator>
+                </span>
+              </SelectItem>
+            ))}
+          </div>
+          <div className={footer}>
+            <SelectCancelTrigger className={cancel}>Cancel</SelectCancelTrigger>
+            <SelectApplyTrigger className={apply}>Apply</SelectApplyTrigger>
           </div>
         </SelectContent>
       </SelectPositioner>
@@ -132,8 +187,9 @@ const openBranch = (value: string | null) =>
   REGIONS.find(node => node.value === value || node.children?.some(child => child.value === value));
 
 /**
- * Nested: `Level`s side by side. The story tracks the highlight to know which branch's level to
- * render (`useSelectLevels` gives the same list from inside the Root).
+ * Open Region with Down Arrow: Europe is highlighted and its level opens beside it. Press Right
+ * Arrow to enter it, then Down Arrow and Enter: the trigger shows Amsterdam. Hover United States to
+ * open its level instead.
  */
 export const Nested: StoryFn<typeof meta> = () => {
   const [highlighted, setHighlighted] = useState<string | null>(null);
@@ -142,27 +198,45 @@ export const Nested: StoryFn<typeof meta> = () => {
   const handleHighlightChange = (value: string | null) => setHighlighted(value);
 
   return (
-    <SelectRoot items={regions} onHighlightChange={handleHighlightChange} data-testid='region'>
-      <SelectTrigger aria-label='Region' className={triggerClass}>
-        <SelectValueText placeholder='Region' />
+    <SelectRoot
+      items={regions}
+      onHighlightChange={handleHighlightChange}
+      positioning={positioning}
+      data-testid='region'
+    >
+      <SelectTrigger aria-label='Region' className={trigger}>
+        <SelectValueText placeholder='Region' className={valueText} />
+        <ChevronDown className={arrow} />
       </SelectTrigger>
       <Portal>
         <SelectPositioner>
-          <SelectContent className={levelsContentClass}>
-            <SelectLevel parent={null} className={levelClass}>
+          <SelectContent className={levelsContent}>
+            <SelectLevel parent={null} className={level}>
               {REGIONS.map(node => (
-                <SelectItem key={node.value} value={node.value} className={itemClass}>
-                  <SelectItemText>{node.label}</SelectItemText>
-                  {node.children ? '›' : <SelectItemIndicator>✓</SelectItemIndicator>}
+                <SelectItem key={node.value} value={node.value} className={levelItem}>
+                  <SelectItemText className='flex-1 truncate'>{node.label}</SelectItemText>
+                  <span className={levelIndicator}>
+                    {node.children ? (
+                      <ChevronRight />
+                    ) : (
+                      <SelectItemIndicator className='flex'>
+                        <Check />
+                      </SelectItemIndicator>
+                    )}
+                  </span>
                 </SelectItem>
               ))}
             </SelectLevel>
             {branch?.children && (
-              <SelectLevel parent={branch.value} className={levelClass}>
+              <SelectLevel parent={branch.value} className={level}>
                 {branch.children.map(node => (
-                  <SelectItem key={node.value} value={node.value} className={itemClass}>
-                    <SelectItemText>{node.label}</SelectItemText>
-                    <SelectItemIndicator>✓</SelectItemIndicator>
+                  <SelectItem key={node.value} value={node.value} className={levelItem}>
+                    <SelectItemText className='flex-1 truncate'>{node.label}</SelectItemText>
+                    <span className={levelIndicator}>
+                      <SelectItemIndicator className='flex'>
+                        <Check />
+                      </SelectItemIndicator>
+                    </span>
                   </SelectItem>
                 ))}
               </SelectLevel>
