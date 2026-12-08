@@ -9,7 +9,16 @@ import type {
   FileInputRejectDetails,
 } from '../../../primitives/fileInput/fileInputPrimitive';
 import type { Equals } from '../../../testing/typeEquals';
-import { Dropzone, HiddenInput, Root, Trigger, useFileInputState } from './FileInput';
+import {
+  Dropzone,
+  HiddenInput,
+  Item,
+  ItemRemove,
+  List,
+  Root,
+  Trigger,
+  useFileInputState,
+} from './FileInput';
 
 type RootProps = ComponentProps<typeof Root>;
 
@@ -415,16 +424,211 @@ describe('FileInputReason', () => {
   it('lists exactly the words its senders send', () => {
     const exact: Equals<
       FileInputReason,
-      'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative'
+      'picker' | 'drop' | 'paste' | 'remove-press' | 'reset' | 'imperative'
     > = true;
     expect(exact).toBe(true);
   });
 
-  it('onReject details: picker, drop, or the imperative addFiles', () => {
+  it('onReject details: picker, drop, paste, or the imperative addFiles', () => {
     const exact: Equals<
       FileInputRejectDetails,
-      { reason: 'picker' | 'drop' | 'imperative'; event?: Event; source: ChangeSource }
+      { reason: 'picker' | 'drop' | 'paste' | 'imperative'; event?: Event; source: ChangeSource }
     > = true;
     expect(exact).toBe(true);
+  });
+});
+
+// From UI SDK c0159a7b: `packages/core/test/file-input.test.ts` (added / removed / rejected),
+// `packages/web/test/file-input-paste-target.test.ts` and `tests/specs/file-input.list.spec.ts`,
+// as unit cases on the React parts.
+describe('FileInput from UI SDK c0159a7b', () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = recordInputFiles();
+  });
+  afterEach(() => restore());
+
+  const paste = (target: Element, files: File[], text = '', html = '') => {
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    const types: Record<string, string> = { 'text/plain': text, 'text/html': html };
+    Object.defineProperty(event, 'clipboardData', {
+      value: { files, items: [], getData: (type: string) => types[type] ?? '' },
+    });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('addFiles reports what it added, removed and rejected', () => {
+    const onValueChange = rs.fn();
+    render(<Upload accept='image/*' onValueChange={onValueChange} />);
+    const png = makeFile('a.png', 3, 'image/png');
+    const txt = makeFile('a.txt');
+    pick(png, txt);
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({
+      reason: 'picker',
+      added: [png],
+      removed: [],
+      rejected: [{ file: txt, reasons: ['file-type'] }],
+    });
+    const pdf = makeFile('b.png', 4, 'image/png');
+    pick(pdf);
+    expect(onValueChange.mock.calls[1]?.[1]).toMatchObject({ added: [pdf], removed: [png] });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove b.png' }));
+    expect(onValueChange.mock.calls[2]?.[1]).toMatchObject({
+      reason: 'remove-press',
+      added: [],
+      removed: [pdf],
+    });
+  });
+
+  it('a file pasted into the dropzone joins as a drop would, with the paste reason', () => {
+    const onValueChange = rs.fn();
+    render(<Upload maxFiles={3} onValueChange={onValueChange} />);
+    const shot = makeFile('shot.png', 3, 'image/png');
+    expect(paste(dropzone(), [shot])).toBe(true);
+    expect(shown()).toEqual(['Remove shot.png']);
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'paste', added: [shot] });
+  });
+
+  it("a pasteTarget takes pastes too, read when the paste happens; text stays the text field's", () => {
+    render(
+      <>
+        <Root data-testid='fi' maxFiles={3}>
+          <Dropzone pasteTarget='#prompt'>Drop</Dropzone>
+          <HiddenInput />
+          <Files />
+        </Root>
+        <textarea id='prompt' />
+      </>,
+    );
+    const prompt = document.getElementById('prompt') as HTMLTextAreaElement;
+    expect(paste(prompt, [makeFile('shot.png', 3, 'image/png')])).toBe(true);
+    expect(shown()).toEqual(['Remove shot.png']);
+    // Spreadsheet cells: text and HTML beside a picture of them.
+    expect(
+      paste(
+        prompt,
+        [makeFile('cells.png', 3, 'image/png')],
+        'A\t1',
+        '<table><tr><td>A</td></tr></table>',
+      ),
+    ).toBe(false);
+    expect(shown()).toEqual(['Remove shot.png']);
+  });
+
+  it('a paste passes the gates a drop does: disabled, read-only, allowDrop, and allowPaste', () => {
+    for (const props of [
+      { disabled: true },
+      { readOnly: true },
+      { allowDrop: false },
+      { allowPaste: false },
+    ]) {
+      const { unmount } = render(<Upload maxFiles={3} {...props} />);
+      expect(paste(dropzone(), [makeFile('shot.png', 3, 'image/png')])).toBe(false);
+      expect(shown()).toEqual([]);
+      unmount();
+    }
+  });
+
+  it('a drag shows whether its files look acceptable', () => {
+    render(<Upload accept='image/*' />);
+    const drag = (...types: string[]) => ({
+      types: ['Files'],
+      dropEffect: 'none',
+      files: [],
+      items: types.map(type => ({ kind: 'file', type })),
+    });
+    fireEvent.dragOver(dropzone(), { dataTransfer: drag('image/png') });
+    expect(dropzone()).toHaveAttribute('data-drag-accept', '');
+    expect(dropzone()).not.toHaveAttribute('data-drag-reject');
+    fireEvent(dropzone(), new MouseEvent('dragleave', { bubbles: true }));
+    expect(dropzone()).not.toHaveAttribute('data-drag-accept');
+    // A text file, or two files in single mode.
+    fireEvent.dragOver(dropzone(), { dataTransfer: drag('text/plain') });
+    expect(dropzone()).toHaveAttribute('data-drag-reject', '');
+    fireEvent(dropzone(), new MouseEvent('dragleave', { bubbles: true }));
+    fireEvent.dragOver(dropzone(), { dataTransfer: drag('image/png', 'image/png') });
+    expect(dropzone()).toHaveAttribute('data-drag-reject', '');
+  });
+
+  function Listed(props: RootProps) {
+    return (
+      <Root data-testid='fi' maxFiles={5} {...props}>
+        <Trigger>Browse</Trigger>
+        <HiddenInput />
+        <List aria-label='Attachments'>
+          <Item data-testid='item'>
+            <ItemRemove />
+          </Item>
+        </List>
+      </Root>
+    );
+  }
+  const items = () => screen.getAllByRole('listitem');
+  const names = () => items().map(item => item.querySelector('button')?.getAttribute('aria-label'));
+
+  it('each file shows as an item; a remove button is named after its file, out of the tab order', () => {
+    const a = makeFile('a.png');
+    const b = makeFile('b.pdf');
+    render(<Listed defaultValue={[a, b]} />);
+    expect(screen.getByRole('list', { name: 'Attachments' })).toBeInTheDocument();
+    expect(names()).toEqual(['Remove a.png', 'Remove b.pdf']);
+    const remove = screen.getByRole('button', { name: 'Remove a.png' });
+    expect(remove).toHaveAttribute('tabindex', '-1');
+    fireEvent.click(remove);
+    expect(names()).toEqual(['Remove b.pdf']);
+  });
+
+  it('the list is one tab stop, and arrow keys, Home and End move between items', async () => {
+    const user = userEvent.setup();
+    render(<Listed defaultValue={['a.png', 'b.pdf', 'c.png'].map(name => makeFile(name))} />);
+    expect(items().map(item => item.tabIndex)).toEqual([0, -1, -1]);
+    items()[0]?.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(items()[1]).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(items()[2]).toHaveFocus();
+    // The ends stop (UI SDK: no wrap).
+    await user.keyboard('{ArrowDown}');
+    expect(items()[2]).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(items()[0]).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(items()[0]).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(items()[2]).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(items()[1]).toHaveFocus();
+    // Tab leaves, and comes back to the item focused last.
+    expect(items().map(item => item.tabIndex)).toEqual([-1, 0, -1]);
+  });
+
+  it('Backspace on a focused item removes it and focuses the next one, then the trigger', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    render(
+      <Listed
+        defaultValue={['a.png', 'b.pdf'].map(name => makeFile(name))}
+        onValueChange={onValueChange}
+      />,
+    );
+    items()[0]?.focus();
+    await user.keyboard('{Backspace}');
+    expect(names()).toEqual(['Remove b.pdf']);
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'remove-press' });
+    expect(items()[0]).toHaveFocus();
+    await user.keyboard('{Delete}');
+    expect(screen.queryAllByRole('listitem')).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Browse' })).toHaveFocus();
+  });
+
+  it('a removal a controlled owner ignores keeps the item and its focus', async () => {
+    const user = userEvent.setup();
+    const a = makeFile('a.png');
+    render(<Listed value={[a]} onValueChange={() => undefined} />);
+    items()[0]?.focus();
+    await user.keyboard('{Backspace}');
+    expect(names()).toEqual(['Remove a.png']);
+    expect(items()[0]).toHaveFocus();
   });
 });

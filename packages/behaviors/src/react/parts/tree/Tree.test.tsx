@@ -15,6 +15,7 @@ import {
   type TreeRow,
   visibleTreeRows,
 } from '../../../collections/treeCollection';
+import { withSource } from '../../../kernel/source';
 import { checkPattern, patternProblems } from '../../../testing';
 import { Checkbox, Group, Item, Root, Row, Toggle, useTreeItem, useTreeState } from './Tree';
 
@@ -1023,8 +1024,8 @@ describe('Tree primitive', () => {
   });
 });
 
-// B19 probes (R294): one case per UI SDK 64223f12 tree fix, titled by its commit subject. Ours has
-// no `current` (aria-current page) option, so 87353eeb has nothing to probe.
+// B19 probes (R294): one case per UI SDK 64223f12 tree fix, titled by its commit subject. `current`
+// (87353eeb) is probed with the c0159a7b ports below.
 describe('UI SDK 64223f12 tree fixes', () => {
   function Leaf({ value }: { value: string }) {
     return (
@@ -1131,5 +1132,248 @@ describe('UI SDK 64223f12 tree fixes', () => {
     expect(checkedOf('components')).toBe('true');
     act(() => root?.unmount());
     container.remove();
+  });
+});
+
+// Ported from UI SDK c0159a7b packages/core/test/tree.test.ts ("the current item takes the stop",
+// "a key on a child never reaches its parent's handler", "onAction hears how its item was chosen",
+// "loading children"), on our parts.
+describe('UI SDK c0159a7b: onAction, current and loadChildren', () => {
+  const flush = () => act(() => Promise.resolve());
+  const small: TreeItemData[] = [
+    {
+      value: 'src',
+      label: 'src',
+      children: [
+        { value: 'index.ts', label: 'index.ts' },
+        { value: 'lib', label: 'lib', children: [{ value: 'util.ts', label: 'util.ts' }] },
+      ],
+    },
+    { value: 'docs', label: 'docs', children: [{ value: 'README.md', label: 'README.md' }] },
+  ];
+  function All(props: ComponentProps<typeof Root>) {
+    function Rows() {
+      const expanded = useTreeState(state => state.expanded) ?? [];
+      return visibleTreeRows(small, expanded).map(row => (
+        <Item key={row.item.value} value={row.item.value} data-testid={row.item.value}>
+          <Row>{row.item.label}</Row>
+        </Item>
+      ));
+    }
+    return (
+      <Root data-testid='tree' aria-label='Files' items={small} {...props}>
+        <Rows />
+      </Root>
+    );
+  }
+
+  it('the current item takes the stop, and its ancestors start expanded', () => {
+    const onExpandedChange = rs.fn();
+    render(<All current='util.ts' onExpandedChange={onExpandedChange} />);
+    expect(item('src')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('lib')).toHaveAttribute('aria-expanded', 'true');
+    expect(stops().map(el => el.dataset.testid)).toEqual(['util.ts']);
+    expect(item('util.ts')).toHaveAttribute('aria-current', 'page');
+    expect(item('util.ts')).toHaveAttribute('data-current', '');
+    expect(item('util.ts')).not.toHaveAttribute('aria-selected');
+    // At first is no change.
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
+  it('a new current item expands its ancestors through onExpandedChange (imperative)', async () => {
+    const onExpandedChange = rs.fn();
+    const { rerender } = render(<All onExpandedChange={onExpandedChange} />);
+    rerender(<All current='README.md' onExpandedChange={onExpandedChange} />);
+    await flush();
+    expect(onExpandedChange).toHaveBeenLastCalledWith(
+      ['docs'],
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+    expect(item('README.md')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('nested mode: the current row’s ancestors expand once it mounts, every row stays a stop', async () => {
+    const data: Node[] = [
+      { value: 'src', children: [{ value: 'lib', children: [{ value: 'util' }] }] },
+      { value: 'readme' },
+    ];
+    render(<Fixture data={data} current='util' />);
+    await flush();
+    expect(item('src')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('lib')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('util')).toHaveAttribute('aria-current', 'page');
+    // Left on the current leaf still closes its parent: the reveal ran once, at mount.
+    await keys('util', '{ArrowLeft}');
+    expect(item('lib')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it("a key on a child never reaches its parent's handler", async () => {
+    const onAction = rs.fn();
+    render(<Fixture defaultExpanded={['src']} onAction={onAction} />);
+    await keys('lib', '{Enter}');
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith('lib', expect.anything());
+    await click('lib');
+    expect(onAction).toHaveBeenCalledTimes(2);
+    expect(onAction).toHaveBeenLastCalledWith('lib', expect.anything());
+  });
+
+  it('onAction hears how its item was chosen; it makes every row a stop and runs after the branch toggles', async () => {
+    const sources: string[] = [];
+    const onExpandedChange = rs.fn();
+    render(
+      <Fixture
+        onExpandedChange={onExpandedChange}
+        onAction={(_value, { source }) => {
+          sources.push(source);
+        }}
+      />,
+    );
+    expect(stops().map(el => el.dataset.testid)).toEqual(['docs', 'src', 'readme']);
+    // As upstream: a synthetic key is `programmatic`; an agent's click says so.
+    await keys('readme', '{Enter}');
+    act(() => withSource('agent', () => screen.getByText('docs', { selector: 'div' }).click()));
+    expect(sources).toEqual(['programmatic', 'agent']);
+    // A row press on a branch is UI SDK's item-press.
+    expect(onExpandedChange).toHaveBeenCalledWith(
+      ['docs'],
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+  });
+
+  it('a pending action marks its item busy and ignores presses until it settles', async () => {
+    let settle: () => void = () => undefined;
+    const onAction = rs.fn(() => new Promise<void>(done => (settle = done)));
+    render(<Fixture onAction={onAction} />);
+    await keys('readme', '{Enter}');
+    expect(item('readme')).toHaveAttribute('aria-busy', 'true');
+    expect(item('readme')).toHaveAttribute('data-pending', '');
+    await userEvent.keyboard('{Enter}');
+    expect(onAction).toHaveBeenCalledTimes(1);
+    await act(async () => settle());
+    expect(item('readme')).not.toHaveAttribute('data-pending');
+    await userEvent.keyboard('{Enter}');
+    expect(onAction).toHaveBeenCalledTimes(2);
+  });
+
+  describe('loading children', () => {
+    const remote: Node[] = [{ value: 'remote', children: [] }];
+
+    it('a branch with no children loads them, then expands', async () => {
+      let resolve: () => void = () => undefined;
+      const loadChildren = rs.fn(() => new Promise<void>(done => (resolve = done)));
+      render(<Fixture data={remote} loadChildren={loadChildren} />);
+      await click('remote');
+      expect(loadChildren).toHaveBeenCalledWith('remote', { signal: expect.any(AbortSignal) });
+      expect(item('remote')).toHaveAttribute('aria-busy', 'true');
+      expect(item('remote')).toHaveAttribute('data-loading', '');
+      expect(item('remote')).toHaveAttribute('aria-expanded', 'false');
+      await act(async () => resolve());
+      expect(item('remote')).toHaveAttribute('aria-expanded', 'true');
+      expect(item('remote')).not.toHaveAttribute('data-loading');
+    });
+
+    it('a failed load marks the branch, and the next expand tries again', async () => {
+      const loadChildren = rs
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce(undefined);
+      render(<Fixture data={remote} loadChildren={loadChildren} />);
+      await click('remote');
+      await flush();
+      expect(item('remote')).toHaveAttribute('data-failed', '');
+      expect(item('remote')).toHaveAttribute('aria-expanded', 'false');
+      await click('remote');
+      await flush();
+      expect(loadChildren).toHaveBeenCalledTimes(2);
+      expect(item('remote')).toHaveAttribute('aria-expanded', 'true');
+      expect(item('remote')).not.toHaveAttribute('data-failed');
+    });
+
+    it('expanding again while loading cancels', async () => {
+      let signal: AbortSignal | undefined;
+      const loadChildren = (_value: string, details: { signal: AbortSignal }) => {
+        signal = details.signal;
+        return new Promise<void>(() => undefined);
+      };
+      render(<Fixture data={remote} loadChildren={loadChildren} />);
+      await click('remote');
+      await click('remote');
+      expect(signal?.aborted).toBe(true);
+      expect(item('remote')).not.toHaveAttribute('data-loading');
+    });
+
+    it('`*` keeps the other branches open when a load settles at once', async () => {
+      render(
+        <Fixture navigation='apg' data={[...DATA, ...remote]} loadChildren={() => undefined} />,
+      );
+      await keys('docs', '*');
+      for (const key of ['docs', 'src', 'remote'])
+        expect(item(key)).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('flat mode: Right on a folder with `children: []` loads it; a branch with children never loads', async () => {
+      const loadChildren = rs.fn(() => undefined);
+      const data: TreeItemData[] = [
+        { value: 'empty', label: 'empty', children: [] },
+        { value: 'full', label: 'full', children: [{ value: 'a', label: 'a' }] },
+      ];
+      function Rows() {
+        const expanded = useTreeState(state => state.expanded) ?? [];
+        return visibleTreeRows(data, expanded).map(row => (
+          <Item key={row.item.value} value={row.item.value} data-testid={row.item.value}>
+            <Row>{row.item.label}</Row>
+          </Item>
+        ));
+      }
+      render(
+        <Root aria-label='Files' items={data} loadChildren={loadChildren}>
+          <Rows />
+        </Root>,
+      );
+      await keys('empty', '{ArrowRight}');
+      expect(loadChildren).toHaveBeenCalledTimes(1);
+      expect(item('empty')).toHaveAttribute('aria-expanded', 'true');
+      await keys('full', '{ArrowRight}');
+      expect(loadChildren).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe("navigation: 'apg' in the nested mode", () => {
+  it('one tab stop, Up/Down/Home/End over the rows that show, Right/Left as the APG says', async () => {
+    render(<Fixture navigation='apg' />);
+    expect(stops().map(el => el.dataset.testid)).toEqual(['docs']);
+    expect((await keys('docs', '{ArrowDown}')) as HTMLElement).toBe(item('src'));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(item('src')).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(item('lib'));
+    await userEvent.keyboard('{End}');
+    expect(document.activeElement).toBe(item('readme'));
+    await userEvent.keyboard('{Home}');
+    expect(document.activeElement).toBe(item('docs'));
+    await userEvent.keyboard('r');
+    expect(document.activeElement).toBe(item('readme'));
+    expect(stops().map(el => el.dataset.testid)).toEqual(['readme']);
+  });
+
+  it('Left on a nested row moves to its parent, not past it; the toggle is hidden', async () => {
+    render(<Fixture navigation='apg' defaultExpanded={['src']} />);
+    expect(await keys('lib', '{ArrowLeft}')).toBe(item('src'));
+    expect(item('src')).toHaveAttribute('aria-expanded', 'true');
+    expect(item('src-toggle')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('checkboxes: Space checks the treeitem, which carries aria-checked', async () => {
+    render(<Fixture navigation='apg' checks />);
+    await keys('readme', ' ');
+    expect(item('readme')).toHaveAttribute('aria-checked', 'true');
+    expect(item('readme-check')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('is checked as an APG tree', async () => {
+    render(<Fixture navigation='apg' defaultExpanded={['docs']} />);
+    await checkPattern(item('tree'), 'tree', { act });
   });
 });

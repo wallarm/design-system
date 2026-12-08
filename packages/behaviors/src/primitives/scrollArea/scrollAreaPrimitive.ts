@@ -2,7 +2,12 @@
 // The view binds (measure in a bind, per-bar wheel forwarding, the thumb drag on a drag session,
 // the viewport and children observers, the tab stop) follow `components/scroll-area/*`; what they
 // measure, write and when is Zag's (the DS oracle), written fresh from its observed behavior.
+// `stickToEnd` and the `scroll-to-end` part are UI SDK c0159a7b's (`scroll-area.ts`), driven by our
+// `createStickToBottom` rather than UI SDK's view follower, so a plain scroller and a ScrollArea
+// follow the same way: it re-sticks within `stickThreshold`, pauses while text is selected, and
+// scrolls smoothly toward the end (the DS Conversation's spring is not ported).
 import { createDragSession } from '../../behaviors/drag';
+import { createStickToBottom } from '../../behaviors/stickToBottom';
 import { bindTabStop } from '../../behaviors/tabbable';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import {
@@ -22,7 +27,14 @@ export type ScrollAreaOrientation = 'vertical' | 'horizontal';
  * Rendered state: starts `false`/`false` and is measured before the first paint (O7).
  * @experimental
  */
-export type ScrollAreaState = { overflowX: boolean; overflowY: boolean };
+export type ScrollAreaState = {
+  overflowX: boolean;
+  overflowY: boolean;
+  /** Whether the end (the bottom) is in view, within `stickThreshold` while sticking. */
+  atEnd: boolean;
+  /** Whether the view follows the end as the content grows, with `stickToEnd`. */
+  sticking: boolean;
+};
 
 /** @experimental */
 export interface ScrollAreaOptions {
@@ -31,6 +43,14 @@ export interface ScrollAreaOptions {
    * Kernel only; `false` for active-descendant lists (Select, DropdownMenu). Default `true`.
    */
   tabStop?: boolean;
+  /**
+   * Follows the end as the content grows, like a chat or a log: it starts at the end, a wheel,
+   * touch or key going up lets go, and scrolling back to the end, or `scrollToEnd()`, sticks again.
+   * Read when the viewport mounts. Default `false`.
+   */
+  stickToEnd?: boolean;
+  /** How close to the end, in pixels, still counts as at the end while sticking. Default 24. */
+  stickThreshold?: number;
 }
 
 /** @experimental */
@@ -39,6 +59,10 @@ export interface ScrollAreaApi {
   measure(): void;
   /** Asks the viewport's tab stop again, after a `tabStop` change. */
   checkTabStop(): void;
+  /** Scrolls to the bottom; with `stickToEnd`, it sticks to the end again. */
+  scrollToEnd(options?: { behavior?: ScrollBehavior }): void;
+  /** Focuses the viewport, for a part that leaves the tab order, like the end button at the end. */
+  focusViewport(): void;
   bindRoot(el: HTMLElement): () => void;
   bindViewport(el: HTMLElement): () => void;
   bindContent(el: HTMLElement): () => void;
@@ -71,7 +95,16 @@ function observeResize(callback: () => void) {
 function createScrollView(
   store: { get(): ScrollAreaState; set(patch: Partial<ScrollAreaState>): void },
   tabStop: () => boolean,
+  stick: () => { stickToEnd: boolean; threshold: number | undefined },
 ) {
+  const log = createStickToBottom(() => ({
+    threshold: stick().threshold,
+    onChange: ({ following, atBottom }) => {
+      const { sticking, atEnd } = store.get();
+      if (sticking !== following || atEnd !== atBottom)
+        store.set({ sticking: following, atEnd: atBottom });
+    },
+  }));
   let viewport: HTMLElement | undefined;
   let corner: HTMLElement | undefined;
   const bars = new Map<Axis, HTMLElement>();
@@ -171,6 +204,8 @@ function createScrollView(
       store.set({ overflowX, overflowY });
       checkTabStop();
     }
+    // Without `stickToEnd`, the end button reads the edge itself.
+    if (!stick().stickToEnd && state.atEnd !== sides.bottom) store.set({ atEnd: sides.bottom });
   }
 
   function setScrolling(axis: Axis) {
@@ -252,6 +287,11 @@ function createScrollView(
   return {
     measure,
     checkTabStop: () => checkTabStop(),
+    scrollToEnd({ behavior = 'smooth' } = {}) {
+      if (stick().stickToEnd) log.scrollToBottom({ behavior });
+      else viewport?.scrollTo({ top: viewport.scrollHeight, behavior });
+    },
+    focusViewport: () => viewport?.focus({ preventScroll: true }),
     bindRoot(el: HTMLElement) {
       // The pointer may already be over it when it mounts (Zag `checkHovering`).
       if (viewport?.matches(':hover')) setHover(true);
@@ -290,6 +330,8 @@ function createScrollView(
       );
       checkTabStop = stop.check;
       measure();
+      // ponytail: `stickToEnd` is read at mount; a later change needs a remount (a `key`).
+      const unstick = stick().stickToEnd ? log.connect(el) : undefined;
       el.addEventListener('scroll', onScroll);
       const resize = observeResize(measure);
       resize.observe(el);
@@ -304,6 +346,7 @@ function createScrollView(
         visible.observe(el);
       }
       return () => {
+        unstick?.();
         el.removeEventListener('scroll', onScroll);
         resize.stop();
         visible?.disconnect();
@@ -436,6 +479,8 @@ const overflowAttrs = ({ overflowX, overflowY }: ScrollAreaState) => ({
   'data-overflow-x': overflowX ? '' : undefined,
   'data-overflow-y': overflowY ? '' : undefined,
 });
+// The end button hides at the end, and as soon as the view heads there (UI SDK `endButtonShown`).
+const endButtonShown = (state: ScrollAreaState) => !state.atEnd && !state.sticking;
 
 type OrientationProps = { orientation?: ScrollAreaOrientation };
 const orientationProps = slotProps<OrientationProps>({ orientation: true });
@@ -449,11 +494,23 @@ const orientationProps = slotProps<OrientationProps>({ orientation: true });
  */
 export const scrollArea = definePrimitive({
   name: 'scroll-area',
-  state: (_options: ScrollAreaOptions): ScrollAreaState => ({ overflowX: false, overflowY: false }),
+  state: (options: ScrollAreaOptions): ScrollAreaState => ({
+    overflowX: false,
+    overflowY: false,
+    atEnd: true,
+    sticking: !!options.stickToEnd,
+  }),
   controlled: [],
-  options: { tabStop: 'boolean' },
+  options: { tabStop: 'boolean', stickToEnd: 'boolean', stickThreshold: 'number' },
   api: (ctx): ScrollAreaApi => {
-    const view = createScrollView(ctx.store, () => ctx.options().tabStop ?? true);
+    const view = createScrollView(
+      ctx.store,
+      () => ctx.options().tabStop ?? true,
+      () => ({
+        stickToEnd: !!ctx.options().stickToEnd,
+        threshold: ctx.options().stickThreshold,
+      }),
+    );
     // A `tabStop` change asks the viewport's tab stop again.
     ctx.onConnect(() => ctx.onOptions(view.checkTabStop));
     return view;
@@ -462,7 +519,10 @@ export const scrollArea = definePrimitive({
   slots: {
     root: {
       role: 'presentation',
-      attrs: overflowAttrs,
+      attrs: state => ({
+        ...overflowAttrs(state),
+        'data-sticking': state.sticking ? '' : undefined,
+      }),
       bind: (el, { api }) => api.bindRoot(el),
     },
     viewport: {
@@ -494,6 +554,21 @@ export const scrollArea = definePrimitive({
     corner: {
       attrs: overflowAttrs,
       bind: (el, { api }) => api.bindCorner(el),
+    },
+    // A button that scrolls to the end, like "Jump to latest" in a chat. While it shouldn't
+    // show, it's inert, so it can fade out without taking focus (UI SDK).
+    'scroll-to-end': {
+      attrs: state => ({
+        type: 'button',
+        'data-visible': endButtonShown(state) ? '' : undefined,
+        inert: endButtonShown(state) ? undefined : true,
+      }),
+      press: ({ api, el }, event) => {
+        // The button goes inert at the end, which would drop focus on the page.
+        if (el.ownerDocument.activeElement === el) api.focusViewport();
+        api.scrollToEnd();
+        event?.preventDefault();
+      },
     },
   },
 });

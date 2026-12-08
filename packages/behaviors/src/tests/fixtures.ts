@@ -45,6 +45,7 @@ import {
   tabs,
   textarea,
   timeInput,
+  timeList,
   timeline,
   toastRegion,
   toggle,
@@ -272,6 +273,11 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     { orientation: 'horizontal' },
     '<root aria-label="History"><item value="a"><title>Created</title></item><item value="b"><title>Reviewed</title></item><item value="c"><title>Shipped</title></item></root>',
     HORIZONTAL,
+  ),
+  timeList: fixture(
+    timeList,
+    { defaultOpen: true, step: 360 },
+    '<root><control><list aria-label="Times"><option value="00:00">00:00</option><option value="06:00">06:00</option></list></control></root>',
   ),
   toastRegion: fixture(toastRegion, { store: createToastStore() }, '<root></root>'),
   tokenInput: fixture(

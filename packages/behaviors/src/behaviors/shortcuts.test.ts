@@ -400,3 +400,77 @@ describe('the shared registry', () => {
     expect(plain(formatShortcut('mod+shift+z mod+y', false))).toBe('Ctrl+Shift+Z');
   });
 });
+
+// Ours: key sequences, after the DS NavRail's `useShortcut` (`['g', 'd']`, a 1 s timeout).
+describe('key sequences', () => {
+  const key = (k: string, init: KeyboardEventInit = {}) =>
+    press(document.body, { key: k, code: `Key${k.toUpperCase()}`, ...init });
+
+  it('runs on each key in order, marking every step handled', () => {
+    const set = createShortcuts();
+    const go = rs.fn();
+    set.register('g then d', go);
+    expect(key('g')).toBe(true);
+    expect(go).not.toHaveBeenCalled();
+    expect(key('d')).toBe(true);
+    expect(go).toHaveBeenCalledTimes(1);
+    // A lone second key is not a step.
+    expect(key('d')).toBe(false);
+    expect(go).toHaveBeenCalledTimes(1);
+    set.destroy();
+  });
+
+  it('another key, a modifier or the timeout starts over', () => {
+    rs.useFakeTimers();
+    const set = createShortcuts();
+    const go = rs.fn();
+    set.register('g then d', go);
+    key('g');
+    key('x');
+    key('d');
+    key('g');
+    key('d', { ctrlKey: true });
+    key('g');
+    rs.advanceTimersByTime(1001);
+    key('d');
+    expect(go).not.toHaveBeenCalled();
+    key('g');
+    rs.advanceTimersByTime(900);
+    key('d');
+    expect(go).toHaveBeenCalledTimes(1);
+    set.destroy();
+    rs.useRealTimers();
+  });
+
+  it('sequences sharing a first key each go their own way, and a text field keeps its letters', () => {
+    const set = createShortcuts();
+    const dashboard = rs.fn();
+    const settings = rs.fn();
+    set.register('g then d', dashboard);
+    set.register('g then s', settings);
+    key('g');
+    key('s');
+    expect(settings).toHaveBeenCalledTimes(1);
+    expect(dashboard).not.toHaveBeenCalled();
+    const input = field();
+    expect(press(input, { key: 'g', code: 'KeyG' })).toBe(false);
+    expect(press(input, { key: 'd', code: 'KeyD' })).toBe(false);
+    expect(dashboard).not.toHaveBeenCalled();
+    set.destroy();
+  });
+
+  it('mixes with single shortcuts, and list() hints each key', () => {
+    const set = createShortcuts();
+    const go = rs.fn();
+    set.register('g then d ctrl+d', go, { description: 'Dashboard' });
+    press(document.body, { key: 'd', code: 'KeyD', ctrlKey: true });
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(set.list()[0]).toMatchObject({ ariaKeyshortcuts: 'Control+D' });
+    set.destroy();
+    const only = createShortcuts();
+    only.register('g then d', go);
+    expect(plain(only.list()[0]?.hint ?? '')).toBe('G then D');
+    expect(only.list()[0]?.ariaKeyshortcuts).toBe('');
+    only.destroy();
+  });
+});

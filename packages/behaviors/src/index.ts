@@ -79,6 +79,8 @@ export {
   type FileRules,
   formatFileSize,
   parseAccept,
+  pastedFiles,
+  pastesText,
   relativePath,
   validateFiles,
 } from './behaviors/files';
@@ -108,6 +110,13 @@ export {
   type GridFocusOptions,
   type GridFocusReason,
 } from './behaviors/gridFocus';
+export {
+  type BindHoldOptions,
+  bindHold,
+  type HoldDetails,
+  type HoldEndDetails,
+  type HoldInput,
+} from './behaviors/hold';
 export { bindIndicator, type IndicatorOptions } from './behaviors/indicator';
 export { focusLost, keepFocus, keepFocusInside } from './behaviors/keepFocus';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
@@ -625,6 +634,8 @@ export {
   type CommandOptions,
   type CommandReason,
   type CommandState,
+  type CommandValueChangeDetails,
+  type CommandValueReason,
   command,
 } from './primitives/command/commandPrimitive';
 export {
@@ -697,11 +708,14 @@ export {
 } from './primitives/field/fieldPrimitive';
 export type { FieldValidity, ValidityKey } from './primitives/field/fieldValidity';
 export {
+  type FileInputChangeDetails,
   type FileInputOptions,
+  type FileInputPasteTarget,
   type FileInputReason,
   type FileInputRejectDetails,
   type FileInputState,
   fileInput,
+  fileKey,
 } from './primitives/fileInput/fileInputPrimitive';
 export {
   type HoverCardApi,
@@ -893,6 +907,15 @@ export {
   tabs,
 } from './primitives/tabs/tabsPrimitive';
 export {
+  type TimeListApi,
+  type TimeListOption,
+  type TimeListOptions,
+  type TimeListReason,
+  type TimeListState,
+  timeLabel,
+  timeList,
+} from './primitives/timeList/timeListPrimitive';
+export {
   createTimelineController,
   type TimelineApi,
   type TimelineController,
@@ -1009,8 +1032,10 @@ export {
   tour,
 } from './primitives/tour/tourPrimitive';
 export {
+  type TreeActionDetails,
   type TreeCheckReason,
   type TreeExpandReason,
+  type TreeNavigationMode,
   type TreeOptions,
   type TreeRowData,
   type TreeSelectReason,

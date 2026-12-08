@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+import { setAnnouncer } from '../../../behaviors/announce';
 import { currentCause } from '../../../kernel/source';
 import type { ChangeDetails } from '../../../kernel/types';
 import {
@@ -536,5 +537,123 @@ describe('UI SDK modified Enter', () => {
     enter({ ctrlKey: true });
     expect(submit).not.toHaveBeenCalled();
     expect(copy).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Ported from UI SDK c0159a7b packages/core/test/command.test.ts ("the first command is highlighted
+// at first, without reporting a change", "typing … highlights the best match", "a controlled value
+// moves the highlight only when it comes back") and packages/react/test/command-empty-announced-
+// once.test.tsx, on our parts: ours never filters (UI SDK `filter: false`), the fixture does.
+describe('UI SDK c0159a7b: value, index, paging and announcements', () => {
+  function Filtered(props: FixtureProps) {
+    const [query, setQuery] = useState('');
+    const rows = ROWS.filter(row => row.label.toLowerCase().includes(query.toLowerCase()));
+    return <Fixture {...props} rows={rows} query={query} onQueryChange={setQuery} />;
+  }
+
+  it('the first item is highlighted at first, without reporting a change', async () => {
+    const onValueChange = rs.fn();
+    await mount({ onValueChange });
+    expect(highlighted()).toEqual(['Scanner']);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('defaultValue highlights its item at first', async () => {
+    await mount({ defaultValue: 'api' });
+    expect(highlighted()).toEqual(['API Security']);
+  });
+
+  it('arrows, the pointer and typing report the highlight with its reason and index', async () => {
+    const onValueChange = rs.fn();
+    render(<Filtered onValueChange={onValueChange} />);
+    await flush();
+    act(() => input().focus());
+    await userEvent.keyboard('{ArrowDown}');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'waf',
+      expect.objectContaining({ reason: 'list-navigation', index: 1 }),
+    );
+    fireEvent.pointerMove(items()[2] as HTMLElement);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'api',
+      expect.objectContaining({ reason: 'item-hover', index: 2 }),
+    );
+    await userEvent.type(input(), 'c');
+    await flush();
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'scanner',
+      expect.objectContaining({ reason: 'input-change', index: 0 }),
+    );
+  });
+
+  it('a controlled value moves the highlight only when it comes back', async () => {
+    const onValueChange = rs.fn();
+    const { rerender } = render(<Fixture value='scanner' onValueChange={onValueChange} />);
+    await flush();
+    act(() => input().focus());
+    await userEvent.keyboard('{ArrowDown}');
+    expect(onValueChange).toHaveBeenLastCalledWith('waf', expect.anything());
+    expect(highlighted()).toEqual(['Scanner']);
+    rerender(<Fixture value='waf' onValueChange={onValueChange} />);
+    expect(highlighted()).toEqual(['Cloud WAF']);
+    expect(input().getAttribute('aria-activedescendant')).toBe(items()[1]?.id);
+  });
+
+  it('an item index sets aria-posinset, and aria-setsize is the root count', async () => {
+    render(
+      <Root count={500}>
+        <Input aria-label='Search' />
+        <List>
+          <Item value='a' index={41}>
+            A
+          </Item>
+          <Item value='b'>B</Item>
+        </List>
+      </Root>,
+    );
+    await flush();
+    expect(items()[0]).toHaveAttribute('aria-posinset', '42');
+    expect(items()[0]).toHaveAttribute('aria-setsize', '500');
+    expect(items()[1]).not.toHaveAttribute('aria-posinset');
+  });
+
+  it('status sets aria-busy on the list; the highlight reaching the last item loads more, once', async () => {
+    const onLoadMore = rs.fn();
+    const { rerender } = render(<Fixture onLoadMore={onLoadMore} status='loading' />);
+    await flush();
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+    rerender(<Fixture onLoadMore={onLoadMore} status='idle' />);
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+    act(() => input().focus());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{ArrowUp}{ArrowDown}');
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('result counts are said once typing pauses; announcement replaces or silences them', async () => {
+    const announced = rs.fn();
+    setAnnouncer(announced);
+    rs.useFakeTimers();
+    try {
+      const { unmount } = render(<Filtered />);
+      await act(() => Promise.resolve());
+      fireEvent.change(input(), { target: { value: 'zzz' } });
+      act(() => rs.advanceTimersByTime(600));
+      expect(announced.mock.calls).toEqual([['No results', 'polite']]);
+      fireEvent.change(input(), { target: { value: 'a' } });
+      act(() => rs.advanceTimersByTime(600));
+      expect(announced.mock.lastCall).toEqual(['3 results', 'polite']);
+      unmount();
+      announced.mockClear();
+      render(<Filtered announcement={() => null} />);
+      await act(() => Promise.resolve());
+      fireEvent.change(input(), { target: { value: 'scan' } });
+      act(() => rs.advanceTimersByTime(600));
+      expect(announced).not.toHaveBeenCalled();
+    } finally {
+      rs.useRealTimers();
+      setAnnouncer(undefined);
+    }
   });
 });

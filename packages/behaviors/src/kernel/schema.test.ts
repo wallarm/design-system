@@ -98,7 +98,7 @@ const KEPT: Record<string, string[]> = {
     'name',
     'form',
   ],
-  command: ['autoHighlight', 'loop'],
+  command: ['autoHighlight', 'loop', 'count', 'status', 'onLoadMore', 'announcement'],
   dateInput: [
     'kind',
     'granularity',
@@ -242,7 +242,7 @@ const KEPT: Record<string, string[]> = {
     'initialFocus',
   ],
   radioGroup: ['orientation', 'focusableWhenReadOnly'],
-  scrollArea: ['tabStop'],
+  scrollArea: ['tabStop', 'stickToEnd', 'stickThreshold'],
   select: [
     'onOpenChangeComplete',
     'finalFocus',
@@ -265,6 +265,9 @@ const KEPT: Record<string, string[]> = {
     'search',
     'onLoadMore',
     'status',
+    // New with the result announcements (UI SDK select-parts): options only, never on the DOM.
+    'query',
+    'announcement',
   ],
   progress: ['min', 'max', 'format', 'locale', 'getValueLabel', 'valueText', 'value'],
   separator: ['orientation', 'decorative'],
@@ -293,6 +296,7 @@ const KEPT: Record<string, string[]> = {
     'autoFocus',
   ],
   timeline: ['orientation', 'loop', 'feed', 'busy', 'interactive'],
+  timeList: ['value', 'step', 'hourCycle', 'disabled', 'defaultOpen', 'onOpenChange', 'onPick'],
   toastRegion: ['store', 'label', 'gap', 'max', 'onActionError', 'pendingAnnouncement'],
   toggle: ['disabled', 'focusableWhenDisabled'],
   toggleGroup: ['multiple', 'deselectable', 'loop', 'focusableWhenDisabled'],
@@ -339,7 +343,19 @@ const KEPT: Record<string, string[]> = {
     'loop',
     'shortcut',
   ],
-  tree: ['multiple', 'selectable', 'checkStrategy', 'items', 'onHighlight', 'onLoadMore', 'status'],
+  tree: [
+    'multiple',
+    'selectable',
+    'checkStrategy',
+    'items',
+    'onHighlight',
+    'onLoadMore',
+    'onAction',
+    'loadChildren',
+    'current',
+    'navigation',
+    'status',
+  ],
 };
 
 const isPrimitive = (value: unknown): value is Primitive<unknown, unknown, unknown, unknown> =>

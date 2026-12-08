@@ -17,10 +17,13 @@ import {
 type ScrollAreaSlots = (typeof scrollArea)['config']['slots'];
 
 /**
- * Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`.
+ * Each part's element; a `{ as, slot }` keeps a styled component's own `data-slot`. The
+ * `scroll-to-end` button defaults to a `button`.
  * @experimental
  */
-export type ScrollAreaElements = { [K in keyof ScrollAreaSlots]: PartSpec };
+export type ScrollAreaElements = {
+  [K in Exclude<keyof ScrollAreaSlots, 'scroll-to-end'>]: PartSpec;
+} & { 'scroll-to-end'?: PartSpec };
 
 type Tag<S> = (S extends { as: infer A } ? A : S) & keyof JSX.IntrinsicElements;
 
@@ -42,7 +45,7 @@ export type ScrollAreaParts<E extends ScrollAreaElements> = Omit<
 export function createScrollAreaParts<E extends ScrollAreaElements>(
   elements: E,
 ): ScrollAreaParts<E> {
-  const parts = createParts(scrollArea, elements);
+  const parts = createParts(scrollArea, { 'scroll-to-end': 'button', ...elements });
   const OrientationContext = createContext<ScrollAreaOrientation>('vertical');
   const InnerBar = parts.Scrollbar as unknown as (props: Record<string, unknown>) => ReactElement;
   const InnerThumb = parts.Thumb as unknown as (props: Record<string, unknown>) => ReactElement;
@@ -69,6 +72,7 @@ const parts = createScrollAreaParts({
   scrollbar: 'div',
   thumb: 'div',
   corner: 'div',
+  'scroll-to-end': 'button',
 });
 
 /**
@@ -76,9 +80,10 @@ const parts = createScrollAreaParts({
  * `ScrollArea<Part>`. Place the scrollbars yourself (the primitive writes no layout).
  * @stable
  */
-export const { Root, Viewport, Content, Scrollbar, Thumb, Corner } = parts;
+export const { Root, Viewport, Content, Scrollbar, Thumb, Corner, ScrollToEnd } = parts;
 /**
- * `select(state, api)` of the enclosing ScrollArea Root (its `overflowX` / `overflowY`).
+ * `select(state, api)` of the enclosing ScrollArea Root (its `overflowX` / `overflowY`, and
+ * `atEnd` / `sticking`).
  * @experimental
  */
 export const useScrollAreaState = parts.useRoot;

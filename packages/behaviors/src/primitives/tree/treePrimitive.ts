@@ -1,5 +1,15 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
+// Ours keyed like components/TreeView (a tab stop per pressable row); flat mode and
+// `navigation: 'apg'` run UI SDK's keys. From UI SDK's tree: `onAction` (pending), `current`
+// (aria-current, ancestors expand, the stop first) and `loadChildren` (on our `createLazyChildren`;
+// a sync result opens at once) and the `item-press` expand reason. Not ported: `activation`,
+// `expandOnPress`, `pendingAnnouncement`, the `announcement` option (ours says English) and the
+// expand/collapse announcements.
 import { DEV, devWarn } from '#dev';
+import { announcePending, isPromise, runAction } from '../../behaviors/action';
+import { announce } from '../../behaviors/announce';
 import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
+import { createLazyChildren } from '../../behaviors/lazyChildren';
 import { createListPaging, type ListPagingOptions } from '../../behaviors/listPaging';
 import type { ListStatus } from '../../behaviors/loadMore';
 import { createRovingFocus, type RovingDatum } from '../../behaviors/rovingFocus';
@@ -21,15 +31,42 @@ import {
 } from '../../collections/treeCollection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
-import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
+import { changeSource } from '../../kernel/source';
+import type { ChangeDetails, ChangeSource, ListHighlightDetails } from '../../kernel/types';
+import { labelOf } from '../../text/typeahead';
 
 /** @stable */
 export type TreeSelectReason = 'item-press' | 'imperative';
 /** @stable */
 export type TreeCheckReason = 'item-press' | 'imperative';
 
-/** @experimental */
-export type TreeExpandReason = DisclosureReason;
+/**
+ * Why branches open or close: `item-press` for a press on a branch's row (a click, Enter or Space,
+ * as UI SDK's), `trigger-press` for its Toggle, `list-navigation` for the arrows and `*`,
+ * `imperative` for an api or agent call, `current` revealing its ancestors, and a load finishing.
+ * @experimental
+ */
+export type TreeExpandReason = DisclosureReason | 'item-press';
+
+/**
+ * What `onAction` receives besides the item's value.
+ * @experimental
+ */
+export interface TreeActionDetails {
+  /** The click or key press that ran it. */
+  event?: Event;
+  /** How it was chosen, like `"mouse"`, `"keyboard"` or `"agent"`. */
+  source: ChangeSource;
+}
+
+/**
+ * How the keys move between rows in the nested mode. `'rows'` (default, as components/TreeView):
+ * every pressable row is a tab stop and there are no Up/Down/Home/End. `'apg'`: the APG tree, as
+ * flat mode is: one tab stop, Up/Down/Home/End/Right/Left/`*` and typeahead over the rows that
+ * show. Flat mode (`items`) is always `'apg'`. Set it once; it isn't read again after mount.
+ * @experimental
+ */
+export type TreeNavigationMode = 'rows' | 'apg';
 
 /** `onLoadMore` pages the root rows in flat mode (`items`) only; nested mode ignores it. */
 interface TreeCommon extends ListPagingOptions {
@@ -64,6 +101,30 @@ interface TreeCommon extends ListPagingOptions {
   items?: readonly TreeItemData[];
   /** Flat mode: a move by keyboard (or to the stop), mounted or not: scroll to `details.index`. */
   onHighlight?: (value: string, details: ListHighlightDetails) => void;
+  /**
+   * Runs when an item is pressed (a click, Enter or Space), after its selection or branch change,
+   * like opening a file. With it every enabled row presses, so in the nested mode every row is a
+   * tab stop. Return a Promise to mark the item pending (`data-pending`, `aria-busy`) until it
+   * settles; presses on it wait, and after a second "Loading" is announced. UI SDK's.
+   */
+  onAction?: (value: string, details: TreeActionDetails) => unknown;
+  /**
+   * The item of the page shown now: it gets `aria-current="page"` and `data-current`, its
+   * ancestors expand (at first and whenever it changes, with reason `imperative`), and in the APG
+   * keys it takes the tab stop first. UI SDK's. In the nested mode its ancestors expand once its
+   * row mounts.
+   */
+  current?: string | null;
+  /**
+   * Loads a branch's children the first time it opens with none (`branch` without children, or
+   * `children: []` in `items`). The item shows `data-loading` and `aria-busy` and the branch
+   * opens once the result settles (a non-Promise opens at once); a rejection or throw marks it
+   * `data-failed` and the next open tries again. Opening it again while loading cancels through
+   * `signal`. Render the children yourself when it resolves. UI SDK's, on `createLazyChildren`.
+   */
+  loadChildren?: (value: string, details: { signal: AbortSignal }) => unknown;
+  /** The nested mode's keys: `'rows'` (default, every row a tab stop) or `'apg'`. */
+  navigation?: TreeNavigationMode;
 }
 
 /**
@@ -109,6 +170,18 @@ export interface TreeState {
   listStatus: ListStatus | undefined;
   /** @internal How many Checkboxes are mounted: flat mode checks on the treeitem while any are. */
   boxes: number;
+  /** The `current` option: the item of the page shown now, or `null`. */
+  current: string | null;
+  /** Branches whose children are loading (`loadChildren`). */
+  loading: string[];
+  /** Branches whose last load failed. */
+  failed: string[];
+  /** Items whose `onAction` Promise hasn't settled. */
+  pending: string[];
+  /** The nested mode's keys; flat mode is always `'apg'`. */
+  navigation: TreeNavigationMode;
+  /** @internal Whether `onAction` is given, so every enabled row presses. */
+  actionable: boolean;
 }
 
 type ItemProps = {
@@ -159,9 +232,13 @@ const isActive = (
   state: TreeState,
   props: { disabled?: boolean; branch?: boolean; selectable?: boolean },
 ) =>
-  !isOff(state, props) && (state.selectable ? props.selectable !== false : Boolean(props.branch));
-/** Flat mode with Checkboxes: an APG checkbox tree, checked on the treeitem by Space. */
-const flatChecks = (state: TreeState) => Boolean(state.items) && state.boxes > 0;
+  !isOff(state, props) &&
+  (state.actionable || (state.selectable ? props.selectable !== false : Boolean(props.branch)));
+/** The APG keys: flat mode, or the nested mode with `navigation: 'apg'`. */
+const apg = (state: TreeState) => Boolean(state.items) || state.navigation === 'apg';
+/** APG keys with Checkboxes: an APG checkbox tree, checked on the treeitem by Space. */
+const flatChecks = (state: TreeState) => apg(state) && state.boxes > 0;
+const without = (list: string[], key: string) => list.filter(other => other !== key);
 const dataChecked = (checked: TreeCheckedState) =>
   checked === 'indeterminate' ? 'indeterminate' : checked ? 'checked' : 'unchecked';
 // Document order: parents before children (a branch's group is inside its treeitem).
@@ -184,17 +261,25 @@ const rowData = (ctx: {
  * branch's children in a `role="group"` inside it (kept mounted, `inert` while closed). Every
  * pressable row is a tab stop; Enter and Space press it, Right opens and Left closes a branch, and a
  * key a row doesn't take goes on to the rows around it. No Up/Down/Home/End between rows: for an APG
- * tree (one tab stop, arrows, `checkPattern(el, 'tree')`), use flat mode (`items`). Optional single
- * or multiple selection and tri-state checks.
+ * tree (one tab stop, arrows, `checkPattern(el, 'tree')`), use flat mode (`items`) or
+ * `navigation: 'apg'`. Optional single or multiple selection and tri-state checks; UI SDK's
+ * `onAction`, `current` and `loadChildren`.
  * @experimental
  */
 export const tree = definePrimitive({
   name: 'tree-view',
   state: (options: TreeOptions): TreeState => {
     const value = options.value ?? options.defaultValue ?? (options.multiple ? [] : null);
+    const current = options.current ?? null;
+    let expanded = options.expanded ?? options.defaultExpanded ?? [];
+    // UI SDK: with data, the current item's ancestors start expanded (uncontrolled only).
+    if (options.items && current !== null && options.expanded === undefined) {
+      const shape = createTreeCollection(treeDataNodes(options.items));
+      if (shape.has(current)) expanded = [...new Set([...expanded, ...shape.ancestors(current)])];
+    }
     return {
       value,
-      expanded: options.expanded ?? options.defaultExpanded ?? [],
+      expanded,
       checked: options.checked ?? options.defaultChecked ?? [],
       disabled: false,
       selectable: false,
@@ -205,9 +290,18 @@ export const tree = definePrimitive({
       items: undefined,
       listStatus: options.status,
       boxes: 0,
+      current,
+      loading: [],
+      failed: [],
+      pending: [],
+      navigation: options.navigation ?? 'rows',
+      actionable: options.onAction !== undefined,
     };
   },
   sync: options => ({
+    current: options.current ?? null,
+    navigation: options.navigation ?? 'rows',
+    actionable: options.onAction !== undefined,
     disabled: options.disabled ?? false,
     selectable: options.selectable ?? false,
     multiple: options.multiple ?? false,
@@ -223,6 +317,10 @@ export const tree = definePrimitive({
     items: 'value',
     onHighlight: 'callback',
     onLoadMore: 'callback',
+    onAction: 'callback',
+    loadChildren: 'callback',
+    current: 'string',
+    navigation: 'string',
     status: 'string',
     value: 'value',
     expanded: 'list',
@@ -292,6 +390,7 @@ export const tree = definePrimitive({
       key: 'expanded',
       multiple: () => true,
       collapsible: () => true,
+      before: (value, reason, event) => beforeExpand(value, reason, event),
     });
     const reshape = () => store.set({ shape: store.get().shape + 1 });
     const offKey = (key: string) => {
@@ -305,7 +404,8 @@ export const tree = definePrimitive({
       key: 'stop',
       // UI SDK `focusableWhenDisabled` defaults to true, as `TreeItemData.disabled` says.
       skipDisabled: false,
-      preferred: state => keysOf(state.value)[0] ?? null,
+      // UI SDK: the current page's item, else the first selected.
+      preferred: state => state.current ?? keysOf(state.value)[0] ?? null,
       typeahead: () => true,
       items: rovingData,
       reveal: (key, details) => {
@@ -330,13 +430,173 @@ export const tree = definePrimitive({
         return flat;
       },
     });
-    const navigation = createTreeNavigation({ roving, rows: () => visible().rows, expanded });
+    // `navigation: 'apg'` in the nested mode: the mounted rows whose branches are all open.
+    const mountedRows = (): TreeRow[] => {
+      const open = new Set(store.get().expanded);
+      const shows = (row: TreeRowData): boolean =>
+        row.parent === null ||
+        (open.has(row.parent) && !!rows.get(row.parent) && shows(rows.get(row.parent)!));
+      return ordered()
+        .filter(([, row]) => shows(row))
+        .map(([key, row], index) => ({
+          // Only `value`, `children` (a branch) and `parent` are read by the navigation.
+          item: { value: key, label: key, children: row.branch ? [] : undefined },
+          parent: row.parent,
+          level: 0,
+          index,
+        }));
+    };
+    const navigation = createTreeNavigation({
+      roving,
+      rows: () => (store.get().items ? visible().rows : mountedRows()),
+      expanded,
+    });
     // A focused row that leaves the rows that show hands focus to its parent.
     const rovingItem = (
       items: readonly TreeItemData[],
       key: string,
       row: Omit<TreeRowData, 'el'>,
     ) => ({ disabled: row.disabled, fallback: dataOf(items).tree.parent(key) ?? undefined });
+    const isBranchKey = (key: string) => {
+      const { items } = store.get();
+      return items ? dataOf(items).tree.isBranch(key) : Boolean(rows.get(key)?.branch);
+    };
+    const hasChildren = (key: string) => {
+      const { items } = store.get();
+      if (items) return dataOf(items).tree.children(key).length > 0;
+      for (const row of rows.values()) if (row.parent === key) return true;
+      return false;
+    };
+    const rowLabel = (key: string) => {
+      const el = rows.get(key)?.el.querySelector<HTMLElement>('[data-slot$="-row"]');
+      return el ? labelOf(el) : key;
+    };
+
+    // UI SDK `loadChildren`, on our `createLazyChildren`: why each load's branch opens once it ends.
+    const opening = new Map<string, { reason: TreeExpandReason; event?: Event }>();
+    const lazy = createLazyChildren<never>({
+      load: (key, details) => {
+        const result = ctx.options().loadChildren?.(key, details);
+        return isPromise(result) ? Promise.resolve(result).then(() => []) : [];
+      },
+      onChange: (key, status) => {
+        const { loading, failed } = store.get();
+        store.set({
+          loading: status === 'loading' ? [...without(loading, key), key] : without(loading, key),
+          failed: status === 'error' ? [...without(failed, key), key] : without(failed, key),
+        });
+        // ponytail: English like listPaging's; add UI SDK's `announcement` option when localized.
+        if (status === 'loading') announce('Loading');
+        else if (status === 'error') announce(`Couldn’t load ${rowLabel(key)}.`);
+        const why = opening.get(key);
+        if (status === 'loading' || !why) return;
+        opening.delete(key);
+        if (status === 'ready') {
+          const next = [...store.get().expanded, key];
+          if (beforeExpand(next, why.reason, why.event))
+            change('expanded', next, { reason: why.reason, event: why.event });
+        }
+      },
+    });
+    ctx.onConnect(() => () => {
+      lazy.abort();
+      opening.clear();
+      store.set({ loading: [] });
+    });
+    const needsLoad = (key: string) =>
+      ctx.options().loadChildren !== undefined &&
+      lazy.status(key) !== 'ready' &&
+      isBranchKey(key) &&
+      !hasChildren(key);
+    /**
+     * Every open goes through here: a branch that needs its children loads them first, and opening
+     * it again while it loads cancels. The other keys of the change still open.
+     */
+    function beforeExpand(value: string[], reason: TreeExpandReason, event?: Event): boolean {
+      const { expanded: open } = store.get();
+      const lazyKeys = value.filter(key => !open.includes(key) && needsLoad(key));
+      if (!lazyKeys.length) return true;
+      // The other keys first: a load that settles at once opens its key on top of them.
+      const rest = value.filter(key => !lazyKeys.includes(key));
+      if (rest.length !== open.length || rest.some(key => !open.includes(key)))
+        change('expanded', rest, { reason, event });
+      for (const key of lazyKeys) {
+        if (lazy.status(key) === 'loading') {
+          lazy.abort(key);
+          opening.delete(key);
+          store.set({ loading: without(store.get().loading, key) });
+        } else {
+          opening.set(key, { reason, event });
+          lazy.retry(key);
+        }
+      }
+      return false;
+    }
+    /** A row's own press opening or closing its branch: UI SDK's reason `item-press`. */
+    function pressBranch(key: string, event?: Event) {
+      const open = store.get().expanded;
+      const next = open.includes(key) ? without(open, key) : [...open, key];
+      if (beforeExpand(next, 'item-press', event))
+        change('expanded', next, { reason: 'item-press', event });
+    }
+
+    // `current`: its ancestors expand at first (the nested mode once its row mounts) and on change.
+    let waiting: string | null = store.get().items ? null : store.get().current;
+    function revealCurrent(key: string) {
+      const { items, expanded: open } = store.get();
+      let path: string[] = [];
+      if (items) {
+        const shape = dataOf(items).tree;
+        if (shape.has(key)) path = shape.ancestors(key);
+      } else {
+        if (!rows.has(key)) {
+          waiting = key;
+          return;
+        }
+        for (let parent = rows.get(key)?.parent; parent; parent = rows.get(parent)?.parent)
+          path.unshift(parent);
+      }
+      waiting = null;
+      const hidden = path.filter(ancestor => !open.includes(ancestor));
+      if (hidden.length) expanded.open(hidden, undefined, 'imperative');
+    }
+    ctx.onConnect(() => {
+      let last = store.get().current;
+      return store.subscribe(() => {
+        const { current } = store.get();
+        if (current === last) return;
+        last = current;
+        waiting = null;
+        if (current !== null) revealCurrent(current);
+      });
+    });
+
+    // UI SDK `act`: an `onAction` Promise marks its item pending until it settles.
+    function act(key: string, event?: Event) {
+      const action = ctx.options().onAction;
+      if (!action) return;
+      let quiet: (() => void) | undefined;
+      runAction(
+        details => action(key, { event, source: details.source }),
+        changeSource('item-press', event),
+        {
+          pending: on => {
+            const { pending } = store.get();
+            if (on) {
+              store.set({ pending: [...without(pending, key), key] });
+              quiet = announcePending();
+            } else {
+              quiet?.();
+              store.set({ pending: without(pending, key) });
+            }
+          },
+          // Nothing follows an action, and a failure only ends the wait (as UI SDK's tree).
+          done: () => undefined,
+          failed: () => undefined,
+        },
+      );
+    }
+
     const selection = createSelection(ctx, {
       key: 'value',
       mode: () => (ctx.options().multiple ? 'multiple' : 'single'),
@@ -370,14 +630,13 @@ export const tree = definePrimitive({
      * tree an unselectable row does nothing (its toggle still opens it), as components/TreeView.
      */
     function activate(key: string, event?: Event) {
-      if (offKey(key)) return;
+      if (offKey(key) || store.get().pending.includes(key)) return;
       const row = rows.get(key);
-      const { selectable, items } = store.get();
-      if (selectable) {
+      if (store.get().selectable) {
         // No Shift ranges: in components/TreeView a press toggles one row whatever the modifiers.
         if (row?.selectable !== false) selection.press(key, event);
-      } else if (items ? dataOf(items).tree.isBranch(key) : row?.branch)
-        expanded.toggle(key, event);
+      } else if (isBranchKey(key)) pressBranch(key, event);
+      act(key, event);
     }
     // One pass over the tree per state, shared by every row's attrs.
     let cached: { state: TreeState; read: (key: string) => TreeCheckedState } | undefined;
@@ -424,8 +683,18 @@ export const tree = definePrimitive({
         const row = { el, ...data };
         rows.set(key, row);
         const flat = store.get().items;
+        // The nested mode's APG keys: every mounted row joins, falling back to its parent.
+        const nestedApg = !flat && store.get().navigation === 'apg';
+        const nestedItem = () => ({ disabled: row.disabled, fallback: row.parent ?? undefined });
         // Flat mode: the shape is the data's, so a mount changes nothing but late focus.
-        const unroving = flat ? roving.register(key, el, rovingItem(flat, key, data)) : reshape();
+        const unroving = flat
+          ? roving.register(key, el, rovingItem(flat, key, data))
+          : nestedApg
+            ? roving.register(key, el, nestedItem())
+            : undefined;
+        if (!flat) reshape();
+        // The current item's ancestors expand once it and they have mounted (a microtask later).
+        if (key === waiting) queueMicrotask(() => waiting === key && revealCurrent(key));
         return () => {
           unroving?.();
           if (rows.get(key) !== row) return;
@@ -440,7 +709,11 @@ export const tree = definePrimitive({
         Object.assign(row, data);
         const flat = store.get().items;
         if (flat) roving.update(key, rovingItem(flat, key, data));
-        else if (moved) reshape();
+        else {
+          if (store.get().navigation === 'apg')
+            roving.update(key, { disabled: row.disabled, fallback: row.parent ?? undefined });
+          if (moved) reshape();
+        }
       },
       /**
        * Flat mode: a key pressed in a row. Enter presses it, Space too (it checks the row while
@@ -512,23 +785,37 @@ export const tree = definePrimitive({
       attrs: (state, view) => {
         const key = String(view.key);
         const props = view.api.flags(state, key, view.props);
+        const current = state.current === key;
+        const loading = state.loading.includes(key);
+        const pending = state.pending.includes(key);
         const own = {
           tabIndex: isActive(state, props) ? 0 : -1,
           'aria-expanded': props.branch ? state.expanded.includes(key) : undefined,
           'aria-selected': canSelect(state, props) ? isOn(state, key) : undefined,
           // A div takes no `disabled`: the adapter turns it into `aria-disabled`.
           disabled: isOff(state, props) || undefined,
+          'aria-current': current ? ('page' as const) : undefined,
+          'aria-busy': loading || pending ? ('true' as const) : undefined,
+          'data-current': present(current),
+          'data-loading': present(loading),
+          'data-failed': present(state.failed.includes(key)),
+          'data-pending': present(pending),
         };
-        if (!state.items) return own;
-        // Flat mode: one tab stop, and the place in the tree from the data (no nested groups).
-        const shape = view.api.collection(state.items);
-        const { index, size } = shape.position(key);
-        return {
+        if (!apg(state)) return own;
+        // APG keys: one tab stop, and an APG checkbox tree with Checkboxes.
+        const keyed = {
           ...own,
           'aria-checked': flatChecks(state)
             ? ariaChecked(view.api.checkedOf(state, key))
             : undefined,
           tabIndex: view.api.roving.tabIndex(state.stop, key, isOff(state, props)),
+        };
+        if (!state.items) return keyed;
+        // Flat mode: the place in the tree from the data (no nested groups).
+        const shape = view.api.collection(state.items);
+        const { index, size } = shape.position(key);
+        return {
+          ...keyed,
           'aria-level': shape.level(key),
           'aria-posinset': index,
           'aria-setsize': size,
@@ -551,6 +838,12 @@ export const tree = definePrimitive({
           place?.index,
           place?.size,
           flatChecks(state) && view.api.checkedOf(state, key),
+          state.actionable,
+          state.navigation,
+          state.current === key,
+          state.loading.includes(key),
+          state.failed.includes(key),
+          state.pending.includes(key),
         ].join();
       },
       on: {
@@ -567,11 +860,18 @@ export const tree = definePrimitive({
             ctx.api.keydownFlat(String(ctx.key), event);
             return;
           }
+          if (apg(ctx.store.get())) {
+            // Nested rows: a key bubbling from a row inside this one is that row's.
+            const target = event.target as Element | null;
+            if (target?.closest?.('[role="treeitem"]') === ctx.el)
+              ctx.api.keydownFlat(String(ctx.key), event);
+            return;
+          }
           // As components/TreeView: a row that doesn't take the key (a leaf, a disabled row, Right on
           // an open branch) lets it bubble to the rows around it, which take it for themselves. A
           // taken key is prevented, so the rows further out skip it. Focus stays where it is.
           const state = ctx.store.get();
-          if (!isActive(state, ctx.props)) return;
+          if (!isActive(state, ctx.props) || state.pending.includes(String(ctx.key))) return;
           const key = String(ctx.key);
           const open = state.expanded.includes(key);
           if (event.key === 'Enter' || event.key === ' ') {
@@ -610,7 +910,7 @@ export const tree = definePrimitive({
         // there bubble to its row. Flat mode is an APG tree, which owns only treeitems: Right and
         // Left open and close, so the button is hidden.
         tabIndex: -1,
-        'aria-hidden': state.items ? true : undefined,
+        'aria-hidden': apg(state) ? true : undefined,
         disabled: isOff(state, view.api.flags(state, String(view.key), view.props)) || undefined,
       }),
       press: (ctx, event) => {
@@ -618,8 +918,8 @@ export const tree = definePrimitive({
         event?.preventDefault();
         if (ctx.api.offKey(String(ctx.key), ctx.props)) return;
         ctx.api.expanded.toggle(String(ctx.key), event);
-        // Flat mode: focus leaves the hidden button for its row.
-        if (ctx.store.get().items) ctx.el.closest<HTMLElement>('[role="treeitem"]')?.focus();
+        // APG keys: focus leaves the hidden button for its row.
+        if (apg(ctx.store.get())) ctx.el.closest<HTMLElement>('[role="treeitem"]')?.focus();
       },
     },
     group: {
@@ -634,15 +934,15 @@ export const tree = definePrimitive({
       // Nested mode: a tab stop of its own, like the Checkbox components/TreeView rows compose.
       // Flat mode: hidden and not focusable; the treeitem is checked (APG checkbox tree).
       role: 'checkbox',
-      focus: state => (state.items ? { none: 'flat mode checks on the treeitem' } : 'tab-stop'),
+      focus: state => (apg(state) ? { none: 'the APG keys check on the treeitem' } : 'tab-stop'),
       props: partProps,
       attrs: (state, view) => {
         const checked = view.api.checkedOf(state, String(view.key));
         const off = isOff(state, view.api.flags(state, String(view.key), view.props));
         return {
-          // Flat mode: not focusable, so a click focuses its treeitem.
-          tabIndex: state.items ? undefined : off ? -1 : 0,
-          'aria-hidden': state.items ? true : undefined,
+          // APG keys: not focusable, so a click focuses its treeitem.
+          tabIndex: apg(state) ? undefined : off ? -1 : 0,
+          'aria-hidden': apg(state) ? true : undefined,
           'aria-checked': ariaChecked(checked),
           'data-state': dataChecked(checked),
           // Its row carries aria-disabled; out of the Tab order like a disabled input.

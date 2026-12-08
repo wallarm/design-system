@@ -23,8 +23,11 @@ export interface LazyChildren<T> {
   retry(key: string): boolean;
   children(key: string): T[] | undefined;
   status(key: string): LoadStatus | undefined;
-  /** Aborts every running load; their results are ignored (R41). */
-  abort(): void;
+  /**
+   * Aborts every running load, or only `key`'s; their results are ignored (R41) and the keys
+   * forgotten, so a later `load` starts again (a tree's second expand cancels, as UI SDK's).
+   */
+  abort(key?: string): void;
 }
 
 const isPromise = <T>(value: T[] | Promise<T[]>): value is Promise<T[]> =>
@@ -76,13 +79,14 @@ export function createLazyChildren<T>(options: LazyChildrenOptions<T>): LazyChil
     },
     children: key => results.get(key),
     status: key => statuses.get(key),
-    abort: () => {
+    abort: only => {
       for (const [key, controller] of loads) {
+        if (only !== undefined && key !== only) continue;
         controller.abort();
         // Forgotten, so a later connect loads the key again.
         statuses.delete(key);
+        loads.delete(key);
       }
-      loads.clear();
     },
   };
 }

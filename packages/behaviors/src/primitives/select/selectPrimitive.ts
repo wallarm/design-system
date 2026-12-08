@@ -2,6 +2,14 @@
 // The content keymap comes from the menu primitive's port of UI SDK `onKeyDown` (menu-api.ts).
 // Each open level's order and typeahead come from its own listbox engine (L1-18, R334, R335);
 // Select's own `highlight` stays the only writer.
+// UI SDK `select-parts.ts` (c0159a7b) parts through our shared list parts: `separator`
+// (`optionSeparatorPart`'s `role="none"`), `item-icon`/`value-icon` (`itemIcon.ts`), `select-all`
+// (`listbox-select-all.ts`'s coverage, here over one list of the levels: its selectable leaves) and
+// `empty`/`status` with `announceResults`. Ours: the query is the `query` option, since a consumer
+// filters the items; the select-all option is a registered item, so the keys reach it. The value
+// icon is learned once its option mounts: UI SDK keeps root `items` mounted while closed, ours
+// doesn't, so a value given while closed shows its icon after the first open (a component with
+// icons in its data, like the DS twin, renders them itself).
 
 import { DEV, devWarn } from '#dev';
 import { announce } from '../../behaviors/announce';
@@ -19,13 +27,24 @@ import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { scrollToItem } from '../../behaviors/scrollToItem';
 import { focusInto } from '../../behaviors/tabbable';
+import {
+  createItemIcons,
+  type ItemIcons,
+  itemIconPart,
+  rememberIcon,
+  valueIconPart,
+} from '../../collections/itemIcon';
 import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
+import { isSelectAll, SELECT_ALL, selectAllKey } from '../../collections/listboxKeys';
+import { announceResults, type ListAnnouncement } from '../../collections/listboxSearch';
+import type { ListSelectAllState } from '../../collections/listboxSelectAll';
 import type { ListData } from '../../collections/listData';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { dispatch } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
+import { slotId } from '../../kernel/ids';
 import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
@@ -208,6 +227,17 @@ export interface SelectOptions {
   onLoadMore?: () => void;
   /** The paged list's status: `loading` sets `aria-busy` on the list. Default `idle`. */
   status?: ListStatus;
+  /**
+   * The text a search field filters the items by (the filtering is yours): once typing pauses, the
+   * open list announces how many options match, unless a Status part is rendered, and an Empty
+   * part reads it. Default `''`.
+   */
+  query?: string;
+  /**
+   * What the result count announces (UI SDK's): `change.count` options for `change.query`. Return
+   * `null` to say nothing, as the DS twin does. Default `describeList`'s "3 results".
+   */
+  announcement?: (change: ListAnnouncement) => string | null | undefined;
 }
 
 /** @experimental */
@@ -256,6 +286,10 @@ export interface SelectState extends OverlayState {
   mounts: number;
   /** @internal The `status` option, so the parts render again when it changes. */
   listStatus: ListStatus | undefined;
+  /** @internal Bumps when an option's icon registers, so the value icon renders again. */
+  icons: number;
+  /** The `query` option. */
+  query: string;
 }
 
 /** @experimental */
@@ -294,7 +328,11 @@ export interface SelectApi {
 // ponytail: `allowParentSelection` branches stay out; list them when an agent needs to pick one.
 const leavesOf = (nodes: PathNode[]): PathNode[] =>
   nodes.flatMap(node =>
-    node.children ? leavesOf(node.children) : node.lazy || node.content ? [] : [node],
+    node.children
+      ? leavesOf(node.children)
+      : node.lazy || node.content || node.alias !== undefined || node.clears
+        ? []
+        : [node],
   );
 
 /** Which option a keyboard or click open highlights once the options are in the page. */
@@ -358,6 +396,24 @@ export interface SelectInternals extends SelectApi {
   rows(level: string | null | undefined): readonly PathNode[];
   /** The top list's paging gate: the highlight, the keys and the content's scroll feed it. */
   loadMore: LoadMore;
+  /**
+   * The select-all option `key`'s state over `value`: checked, mixed or not, and disabled while
+   * its list has no option it can select.
+   */
+  selectAllState(value: string[][], key: string): ListSelectAllState;
+  /** How many enabled options the top list (or the search list) has. */
+  resultCount(): number;
+  /**
+   * The highlighted option's element id while it's in the page: the content's
+   * `aria-activedescendant`, for a field in the content that keeps the focus (a search).
+   */
+  activeId(state: SelectState): string | undefined;
+  /** The content's element id, for a field in it that names the list (`aria-controls`). */
+  contentId(): string;
+  /** An Empty or Status part is in the page: a Status says the count instead of the announcer. */
+  bindCount(slot: 'empty' | 'status'): () => void;
+  /** The item icons and the selected keys, for the shared icon parts. @internal */
+  internal: { icons: ItemIcons; selection: { keys: () => string[] } };
 }
 
 type ItemProps = {
@@ -382,6 +438,8 @@ type ValueTextProps = {
 };
 
 const present = (flag: unknown) => (flag ? '' : undefined);
+// A select-all option's key: the top list's (flat, search or the top level) or a branch's level.
+const allKey = (level: string | null | undefined) => selectAllKey(level ?? undefined);
 const isOff = (state: SelectState) => state.disabled || state.fieldsetDisabled;
 // Zag `isInteractive`: a read-only select is enabled and focusable but never opens or changes.
 const isInert = (state: SelectState) => isOff(state) || state.readOnly;
@@ -489,6 +547,8 @@ export const select = definePrimitive({
       searched: undefined,
       mounts: 0,
       listStatus: options.status,
+      icons: 0,
+      query: options.query ?? '',
       custom: options.custom ?? options.defaultCustom,
       draftCustom: undefined,
       levelClosed: null,
@@ -504,6 +564,7 @@ export const select = definePrimitive({
     invalid: options.invalid ?? false,
     readOnly: options.readOnly ?? false,
     listStatus: options.status,
+    query: options.query ?? '',
     ...(options.highlightedValue === undefined
       ? {}
       : {
@@ -538,6 +599,8 @@ export const select = definePrimitive({
     search: 'action',
     onLoadMore: 'callback',
     status: 'string',
+    query: 'string',
+    announcement: 'action',
     open: 'boolean',
     value: 'value',
   },
@@ -629,11 +692,23 @@ export const select = definePrimitive({
     };
     const nodes = () => merge().map;
     const node = (value: string) => nodes().get(value)?.node;
-    const pathOf = (value: string | null) => pathIn(nodes(), value);
+    // A select-all option sits in its list: the path to its branch, then its key.
+    const pathOf = (value: string | null): string[] =>
+      value !== null && isSelectAll(value)
+        ? [
+            ...pathIn(nodes(), value === SELECT_ALL ? null : value.slice(SELECT_ALL.length + 1)),
+            value,
+          ]
+        : pathIn(nodes(), value);
     // An unloaded lazy node is a branch: it opens a level that loads.
     const isBranch = (value: string) => {
       const found = node(value);
       return Boolean(found?.children) || isUnloaded(found);
+    };
+    // An alias or a sentinel row: a row that's no item of its own.
+    const isSpecial = (value: string) => {
+      const found = node(value);
+      return found?.alias !== undefined || Boolean(found?.clears);
     };
     const labelFor = (value: string) => node(value)?.label ?? value;
     const isContent = (value: string) => {
@@ -880,8 +955,52 @@ export const select = definePrimitive({
       return true;
     };
 
+    // The options a select-all option covers: the enabled leaves of its list (UI SDK
+    // `listbox.selectable(group)`), not branches, content nodes or parent rows.
+    const coverage = (key: string) =>
+      rows(key === SELECT_ALL ? levelOf(null) : key.slice(SELECT_ALL.length + 1))
+        .map(row => row.value)
+        .filter(
+          value =>
+            !isParentKey(value) &&
+            !isBranch(value) &&
+            !isContent(value) &&
+            !isDisabled(value) &&
+            !isSpecial(value),
+        );
+    const selectAllState = (value: string[][], key: string): ListSelectAllState => {
+      const keys = coverage(key);
+      const selected = keys.filter(item => isSelected(value, item)).length;
+      const all = keys.length > 0 && selected === keys.length;
+      return { checked: all ? true : selected > 0 ? 'mixed' : false, disabled: !keys.length };
+    };
+    // UI SDK `toggledAll`: adds the covered options, or removes them once they all are selected.
+    const toggleAll = (key: string, event?: Event) => {
+      const now = shown(store.get());
+      const keys = coverage(key);
+      if (!keys.length) return;
+      const all = keys.every(item => isSelected(now, item));
+      const covered = new Set(keys);
+      const next = all
+        ? now.filter(path => !covered.has(path.at(-1) ?? ''))
+        : [...now, ...keys.filter(item => !isSelected(now, item)).map(item => pathOf(item))];
+      if (store.get().draft !== null) store.set({ draft: next, draftCustom: undefined });
+      else setValue(next, 'item-press', event);
+    };
+
     const select = (value: string, event?: Event) => {
       if (isDisabled(value) || (!items.has(value) && !node(ownerOf(value)))) return;
+      if (isSelectAll(value)) return toggleAll(value, event);
+      const own = node(value);
+      // An alias row picks the item it stands for (DS FilterDropdown's "Selected").
+      if (own?.alias !== undefined) return select(own.alias, event);
+      // A sentinel row clears the value (DS FilterDropdown's "All").
+      if (own?.clears) {
+        if (store.get().draft !== null) store.set({ draft: [], draftCustom: undefined });
+        else if (!setValue([], 'item-press', event)) return;
+        if (closesOnSelect()) setOpen(false, 'item-press', event);
+        return;
+      }
       // The press that picked names the highlight it moves (R221); it behaves as before, no hover.
       const pressed: SelectHighlightReason = event ? 'item-press' : 'imperative';
       // A content row only opens its level; its content commits the value (R78).
@@ -1276,6 +1395,26 @@ export const select = definePrimitive({
       return ctx.onOptions(sync);
     });
 
+    // The enabled options of the top list (or the search list), from its data.
+    const resultCount = () =>
+      rows(levelOf(null)).filter(
+        row => !isParentKey(row.value) && !nodeDisabled(row.value) && !isSpecial(row.value),
+      ).length;
+    const bound = { empty: 0, status: 0 };
+    ctx.onConnect(() =>
+      announceResults({
+        store,
+        query: () => store.get().query,
+        count: resultCount,
+        loading: () => store.get().listStatus === 'loading',
+        shown: () => store.get().open,
+        silent: () => bound.status > 0,
+        empty: () => bound.empty > 0,
+        announcement: () => options().announcement,
+      }),
+    );
+    const icons = createItemIcons(store);
+
     // R108: a page loading or failing is announced, politely, while the list is open.
     ctx.onConnect(() => {
       let last = store.get().listStatus;
@@ -1364,8 +1503,18 @@ export const select = definePrimitive({
           const list = dataMode() ? order(levelOf(null)) : enabled().map(([key]) => key);
           // The first item on a selected path takes that whole path, so its levels open.
           const { value } = store.get();
-          const chosen = list.find(key => value.some(path => path.includes(key)));
-          const end = chosen && value.find(path => path.includes(chosen))?.at(-1);
+          // An alias row stands for its item, and a sentinel row is chosen while none is: each
+          // opens on itself, as Zag's internal value doubled with them did (DS FilterDropdown).
+          const special = (key: string) => node(key)?.alias !== undefined || node(key)?.clears;
+          const chosen = list.find(key =>
+            node(key)?.clears
+              ? !value.length
+              : value.some(path => path.includes(node(key)?.alias ?? key)),
+          );
+          const end =
+            chosen && special(chosen)
+              ? chosen
+              : chosen && value.find(path => path.includes(chosen))?.at(-1);
           // A picked branch reopens on its parent row (P2).
           const selected =
             end !== undefined && options().parentLabel && isBranch(end) ? parentKey(end) : end;
@@ -1469,10 +1618,15 @@ export const select = definePrimitive({
       levelListbox,
       // A parent row shows its branch's state; with parent rows a single select's branch row is
       // never checked (P3: the picked branch's parent row is).
-      checked: (value, multiple, key) =>
-        !multiple && options().parentLabel && isBranch(key)
+      // An alias row reads the item it stands for; a sentinel row is checked while none is.
+      checked: (value, multiple, own) => {
+        const found = node(own);
+        if (found?.clears) return value.length ? 'unchecked' : 'checked';
+        const key = found?.alias ?? own;
+        return !multiple && options().parentLabel && isBranch(key)
           ? 'unchecked'
-          : checked(nodes(), value, multiple, ownerOf(key)),
+          : checked(nodes(), value, multiple, ownerOf(key));
+      },
       isDisabled: value => isDisabled(value),
       pressTrigger: event => {
         const state = store.get();
@@ -1603,6 +1757,25 @@ export const select = definePrimitive({
       },
       isMounted: key => Boolean(items.get(key)?.el.isConnected),
       loadMore,
+      selectAllState,
+      resultCount,
+      activeId: state => {
+        const key = state.highlighted.at(-1);
+        return key === undefined || !items.get(key)?.el.isConnected
+          ? undefined
+          : slotId(ctx.id, options(), 'item', key);
+      },
+      contentId: () => slotId(ctx.id, options(), 'content'),
+      bindCount: (slot: 'empty' | 'status') => {
+        bound[slot]++;
+        return () => {
+          bound[slot]--;
+        };
+      },
+      internal: {
+        icons,
+        selection: { keys: () => store.get().value.map(path => path.at(-1) ?? '') },
+      },
     };
   },
   agent: {
@@ -1663,14 +1836,12 @@ export const select = definePrimitive({
       props: slotProps<ContentProps>({ parentLayer: true }),
       present: state => state.open || state.mounted,
       attrs: (state, view) => {
-        const key = state.highlighted.at(-1);
         return {
           id: view.id('content'),
           tabIndex: 0,
           'aria-labelledby': view.id('trigger'),
           // Only while that item is in the page (R84, UI SDK); a `mounts` bump renders this again.
-          'aria-activedescendant':
-            key === undefined || !view.api.isMounted(key) ? undefined : view.id('item', key),
+          'aria-activedescendant': view.api.activeId(state),
           'aria-multiselectable': state.multiple ? 'true' : undefined,
           // The listbox holds the paged list, flat or a search's; with levels the top one too.
           'aria-busy': state.listStatus === 'loading' ? 'true' : undefined,
@@ -1873,6 +2044,92 @@ export const select = definePrimitive({
           else ctx.api.retry(parent);
         },
       },
+    },
+    // UI SDK `optionSeparatorPart`: a listbox holds only options and groups, so a separator is
+    // hidden from assistive technology.
+    separator: {
+      role: 'none',
+      attrs: () => ({ 'aria-hidden': 'true' }),
+    },
+    // An option's icon, remembered by its option's key for the value icon.
+    'item-icon': itemIconPart<SelectState, SelectInternals>({
+      item: '[role="option"],[role="treeitem"]',
+      list: '[role="listbox"]',
+      register: rememberIcon,
+    }),
+    // The selected option's icon, in the trigger: rendered while one option is selected and has one.
+    'value-icon': valueIconPart<SelectState, SelectInternals>(),
+    // UI SDK `selectAllFeature`, multiple only: selects every option it covers (its list's enabled
+    // leaves, `level` the Level it's in), or unselects them once they all are. A registered item,
+    // so the arrows, Enter and a hover reach it.
+    'select-all': {
+      focus: 'active-descendant',
+      props: slotProps<{ level?: string | null }>({ level: true }),
+      present: state => state.multiple,
+      state: (state, { api, props }) => api.selectAllState(shown(state), allKey(props.level)),
+      attrs: (state, { id, api, props }) => {
+        const key = allKey(props.level);
+        const { checked, disabled } = api.selectAllState(shown(state), key);
+        return {
+          role: props.level === undefined ? 'option' : 'treeitem',
+          id: id('item', key),
+          'aria-selected': checked === true,
+          'aria-checked': String(checked),
+          'aria-disabled': disabled ? 'true' : undefined,
+          'data-disabled': present(disabled),
+          'data-checked': present(checked === true),
+          'data-unchecked': present(checked === false),
+          'data-indeterminate': present(checked === 'mixed'),
+          'data-highlighted': present(onPath(state, key, props.level)),
+        };
+      },
+      on: {
+        pointermove: (event, ctx) => {
+          if (event.pointerType === 'mouse')
+            ctx.api.highlight(allKey(ctx.props.level), 'item-hover');
+        },
+        click: (event, ctx) => ctx.api.select(allKey(ctx.props.level), event),
+      },
+      bind: (el, ctx) =>
+        ctx.api.registerItem(allKey(ctx.props.level), el, () => ({
+          value: allKey(ctx.props.level),
+          level: ctx.props.level,
+          disabled: ctx.api.selectAllState(shown(ctx.store.get()), allKey(ctx.props.level))
+            .disabled,
+        })),
+    },
+    // UI SDK `emptyPart`: in the page all along, so its message is announced when it appears;
+    // `data-empty` while the list has no enabled option and isn't loading.
+    empty: {
+      role: 'status',
+      state: (state, { api }) => ({
+        loading: state.listStatus === 'loading',
+        empty: !api.resultCount() && state.listStatus !== 'loading',
+        query: state.query,
+      }),
+      attrs: (state, { api }) => ({
+        'aria-live': 'polite',
+        'aria-atomic': 'true',
+        'data-empty': present(!api.resultCount() && state.listStatus !== 'loading'),
+        'data-loading': present(state.listStatus === 'loading'),
+      }),
+      bind: (_el, { api }) => api.bindCount('empty'),
+    },
+    // UI SDK `statusPart`: a polite live region for loading and the result count, whose content is
+    // yours; while one is in the page, the count isn't announced.
+    status: {
+      role: 'status',
+      state: (state, { api }) => ({
+        status: state.listStatus ?? 'idle',
+        loading: state.listStatus === 'loading',
+        count: api.resultCount(),
+      }),
+      attrs: state => ({
+        'aria-live': 'polite',
+        'aria-atomic': 'true',
+        'data-loading': present(state.listStatus === 'loading'),
+      }),
+      bind: (_el, { api }) => api.bindCount('status'),
     },
     'item-group': {
       role: 'group',

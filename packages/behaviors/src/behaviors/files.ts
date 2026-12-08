@@ -201,3 +201,44 @@ export function relativePath(file: File): string {
   // Ours: no paths of dropped folders, since our file input doesn't read folders.
   return file.webkitRelativePath || file.name;
 }
+
+/**
+ * The files a paste carries, like a screenshot. Empty for text. From UI SDK `file-drop.ts`
+ * (c0159a7b).
+ * @experimental
+ */
+export function pastedFiles(event: ClipboardEvent): File[] {
+  const data = event.clipboardData;
+  if (!data) return [];
+  const files = Array.from(data.files ?? []);
+  if (files.length) return files;
+  return Array.from(data.items ?? [])
+    .filter(item => item.kind === 'file')
+    .map(item => item.getAsFile())
+    .filter((file): file is File => !!file);
+}
+
+const isTextField = (target: EventTarget | null) =>
+  target instanceof HTMLTextAreaElement ||
+  (target instanceof HTMLInputElement &&
+    !/^(button|checkbox|radio|submit|reset|range|color|file|image)$/.test(target.type)) ||
+  (target instanceof HTMLElement && target.isContentEditable);
+
+// Markup that holds only an image, in the comments and wrappers a browser adds.
+const wrappers = String.raw`(?:\s|<!--(?:[^-]|-(?!->))*-->|<\/?(?:html|head|body|meta)\b[^>]*>)*`;
+const loneImage = new RegExp(`^${wrappers}<img\\b[^>]*>${wrappers}$`, 'i');
+
+/**
+ * Whether a paste into a text field is the text's: cells copied from a spreadsheet carry a
+ * picture of themselves beside their text and HTML. A file copied in a file manager carries no
+ * HTML, and a copied image no text but its URL. From UI SDK `file-drop.ts` (c0159a7b).
+ * @experimental
+ */
+export function pastesText(event: ClipboardEvent): boolean {
+  const data = event.clipboardData;
+  if (!isTextField(event.target) || !data) return false;
+  const text = data.getData('text/plain').trim();
+  const html = data.getData('text/html').trim();
+  if (!text || !html) return false;
+  return !/^[a-z][\w+.-]*:\S+$/i.test(text) || !loneImage.test(html);
+}

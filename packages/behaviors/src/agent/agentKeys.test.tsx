@@ -95,6 +95,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   timeInput: { args: { setValue: ['10:30'] } },
   tokenInput: { args: { setValue: [['a']], insert: ['b'], removeToken: ['t1'], clear: [] } },
   timeline: { args: {} },
+  timeList: { args: {} },
   toastRegion: { options: { store: behaviors.createToastStore() }, args: {} },
   toggle: { args: { setPressed: [true] } },
   toggleGroup: { args: { setValue: ['a'], toggle: ['a'] } },
@@ -113,8 +114,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer, the separator, the toggle, the button, the input, the textarea, the input group, the password input, the collapsible, the progress, the meter and the timeline.
-    expect(blocks).toHaveLength(51);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer, the separator, the toggle, the button, the input, the textarea, the input group, the password input, the collapsible, the progress, the meter, the timeline and the time list.
+    expect(blocks).toHaveLength(52);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });
