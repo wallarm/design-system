@@ -109,11 +109,9 @@ const markup =
   '<root aria-label="Format"><item value="b">Bold</item><item value="i">Italic</item></root>';
 const pagerMarkup = '<root></root>';
 
-const lastChange = (changes: { value: unknown; details: ChangeDetails }[]) => {
+const lastChange = (changes: { value: unknown; reason: string; source: string }[]) => {
   const change = changes.at(-1);
-  return change
-    ? `${JSON.stringify(change.value)} · ${change.details.reason} · ${change.details.source}`
-    : 'none';
+  return change ? `${JSON.stringify(change.value)} · ${change.reason} · ${change.source}` : 'none';
 };
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -134,7 +132,7 @@ export const MountTest: StoryFn<typeof meta> = () => {
       log.push(
         `click: value ${JSON.stringify(view.state.value)}, change ${lastChange(view.changes)}`,
       );
-      const problems = await patternProblems(view.container, 'toggle-group');
+      const problems = await patternProblems(view.root, 'toggle-group');
       log.push(`checkPattern: ${problems.length ? problems.join('; ') : 'no problems'}`);
     } catch (error) {
       log.push(`failed: ${errorText(error)}`);

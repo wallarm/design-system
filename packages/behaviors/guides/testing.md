@@ -5,7 +5,7 @@
 
 | You built | Test with |
 | --- | --- |
-| A primitive | `mount` with `keys`, `typeText`, `click`, `hover`, `drag`; then `checkPattern`, `checkServer` and `checkDirection` |
+| A primitive | `mount` with `keys`, `type`, `click`, `hover`, `drag`; then `checkPattern`, `checkServer` and `checkDirection` |
 | A component on a primitive | Testing Library for what you wired, then `checkComponent` (names, test ids, analytics, conventions, pattern, server, direction in one call) |
 | An interface from existing parts | Testing Library for names, values and callbacks. The parts are tested already: don't run `checkPattern` on them |
 | Popups, layout, focus moving between fields | Also a real browser |
@@ -29,9 +29,10 @@ it('arrows move between items and Space presses one', async () => {
     expect(view.state.value).toEqual(['i']);
     expect(view.changes.at(-1)).toMatchObject({
       key: 'value',
-      details: { reason: 'item-press', source: 'keyboard' },
+      reason: 'item-press',
+      source: 'keyboard',
     });
-    await checkPattern(view.container, 'toggle-group');
+    await checkPattern(view.root, 'toggle-group');
   } finally {
     view.unmount();
   }
@@ -43,11 +44,12 @@ it('renders on the server and follows the reading direction', async () => {
 });
 ```
 
-- `view.part('item', 'i')` finds a part by slot and key. It returns `HTMLElement | null`, so read it with `?.`. `view.click`, `hover` and `drag` take the part's name instead: `view.click('item:i')`. The kit's `click`, `hover` and `drag` act at the middle of the element's box (`mount` gives parts boxes): stub `getBoundingClientRect` for an exact point. `hover` leaves the element the last `hover` rested on, as a browser does; `hover(document.body)` moves the pointer off.
-- `view.state`, `view.api`, `view.changes` (each with `details.reason` and `details.source`) and `view.announced` (what a screen reader heard) read the result.
-- `view.keys('Tab', 'Shift+Tab', 'Space', 'ArrowDown')` presses keys on the focused element; Tab follows tab order. Focus a field before `view.typeText('…')`.
+- `view.root` is the first element of the markup; `view.part('item', 'i')` finds another part by slot and key. It returns `HTMLElement | undefined`, so read it with `?.`. `view.click`, `hover` and `drag` take an element or the part's name: `view.click('item:i')`. `view.drag(target, { to: 'item:b' })` drags onto another part or element, `view.drag(target, { by: { x, y } })` by a distance. The kit's `click`, `hover` and `drag` act at the middle of the element's box (`mount` gives parts boxes): stub `getBoundingClientRect` for an exact point. `hover` leaves the element the last `hover` rested on, as a browser does; `hover(document.body)` moves the pointer off.
+- `view.state`, `view.api`, `view.changes` and `view.announced` (what a screen reader heard) read the result. Each change is what `observe` reports: `key`, `value`, `previous`, `reason`, `source`, the component and its `label`. `view.changes` holds every step; `view.settled` one change per interaction a commit settles, like a slider's drag.
+- `view.keys('Tab', 'Shift+Tab', 'Space', 'ArrowDown')` presses keys on the focused element; Tab follows tab order. Focus a field before `view.type('…')`. `await view.settle()` waits for what the primitive scheduled (microtasks, a timer and two frames) before you read delayed work, like an announcement.
 - `view.asAgent(run)` runs `run` as an agent: its changes report `source: 'agent'`.
 - `view.rerender(options)` renders again with new options, like a parent's next render: test options that change later, above all disabled to enabled. Always `unmount`.
+- `partAttrs(instance, slot, props?)`, `partState` and `partPresent` read a part's attributes, the state its render function gets and whether it renders, with no DOM: `partAttrs(tabs.create({ defaultValue: 'a' }, 'tabs'), 'trigger', { value: 'a' })`.
 - `checkServer` creates the primitive with no DOM, clock or randomness and renders every part's attributes from state alone; it returns the markup. `checkDirection` checks that in right-to-left text ArrowLeft does what ArrowRight does in left-to-right, with only `dir` on the page.
 
 ## Check a Pattern

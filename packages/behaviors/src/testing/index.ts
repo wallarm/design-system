@@ -32,3 +32,4 @@ export {
 export { type LeakCounts, leaked, trackLeaks } from './leaks';
 export { type Mounted, mount } from './mount';
 export { collectNameWarnings } from './nameWarnings';
+export { partAttrs, partPresent, partState } from './parts';

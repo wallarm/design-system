@@ -124,7 +124,8 @@ describe('keyboard', () => {
       await view.keys('ArrowLeft');
       expect(view.state.value).toBe(0);
       expect(view.changes.at(-1)).toMatchObject({
-        details: { reason: 'step-key', source: 'keyboard' },
+        reason: 'step-key',
+        source: 'keyboard',
       });
     } finally {
       view.unmount();
@@ -136,7 +137,7 @@ describe('keyboard', () => {
     try {
       await view.keys('Tab', ']');
       expect(view.state.value).toBe(120);
-      expect(view.changes.at(-1)).toMatchObject({ details: { reason: 'chapter-key' } });
+      expect(view.changes.at(-1)).toMatchObject({ reason: 'chapter-key' });
       await view.keys(']');
       expect(view.state.value).toBe(120);
       await view.keys('ArrowRight', '[');

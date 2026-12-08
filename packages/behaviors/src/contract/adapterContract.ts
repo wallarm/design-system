@@ -372,7 +372,7 @@ function valueControl<O, S, A, Slots>(
         },
         value: () => mounted.state[key],
         reasons: () =>
-          mounted.changes.filter(change => change.key === key).map(change => change.details.reason),
+          mounted.changes.filter(change => change.key === key).map(change => change.reason),
         unmount: mounted.unmount,
       };
     },

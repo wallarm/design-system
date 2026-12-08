@@ -149,7 +149,8 @@ describe('ScheduleGrid', () => {
       expect(view.state.value).toEqual(['tue-01']);
       expect(view.part('cell', 'tue-01')?.getAttribute('aria-selected')).toBe('true');
       expect(view.changes.at(-1)).toMatchObject({
-        details: { reason: 'keyboard', source: 'keyboard' },
+        reason: 'keyboard',
+        source: 'keyboard',
       });
       await view.keys('Space');
       expect(view.state.value).toEqual([]);
@@ -213,7 +214,7 @@ describe('ScheduleGrid', () => {
       expect([...view.state.value].sort()).toEqual(['mon-00', 'mon-01', 'mon-02', 'tue-01']);
       await view.click('columnHeader:01');
       expect([...view.state.value].sort()).toEqual(['mon-00', 'mon-02']);
-      expect(view.changes.at(-1)).toMatchObject({ details: { reason: 'item-press' } });
+      expect(view.changes.at(-1)).toMatchObject({ reason: 'item-press' });
       await view.keys('ArrowUp', 'ArrowLeft', 'Enter');
       expect(document.activeElement).toBe(view.part('columnHeader', 'day'));
       expect(view.state.value).toHaveLength(6);
@@ -228,7 +229,8 @@ describe('ScheduleGrid', () => {
       await view.click('cell:tue-02');
       expect(view.state.value).toEqual(['tue-02']);
       expect(view.changes.at(-1)).toMatchObject({
-        details: { reason: 'item-press', source: 'mouse' },
+        reason: 'item-press',
+        source: 'mouse',
       });
       await view.click('cell:tue-02');
       expect(view.state.value).toEqual([]);
@@ -240,10 +242,10 @@ describe('ScheduleGrid', () => {
   it('a drag paints the rectangle it covers, once, on release', async () => {
     const view = mount(scheduleGrid, {}, markup);
     try {
-      await view.drag('cell:mon-00', center(view.part('cell', 'tue-01')));
+      await view.drag('cell:mon-00', { to: 'cell:tue-01' });
       expect([...view.state.value].sort()).toEqual(['mon-00', 'mon-01', 'tue-00', 'tue-01']);
       expect(view.changes).toHaveLength(1);
-      expect(view.changes[0]).toMatchObject({ details: { reason: 'drag' } });
+      expect(view.changes[0]).toMatchObject({ reason: 'drag' });
       expect(view.container.querySelector('[data-preview]')).toBeNull();
     } finally {
       view.unmount();

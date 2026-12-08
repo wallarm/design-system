@@ -69,7 +69,8 @@ describe('keyboard', () => {
       await view.keys('ArrowRight');
       expect(view.state.value).toBe(3);
       expect(view.changes.at(-1)).toMatchObject({
-        details: { reason: 'list-navigation', source: 'keyboard' },
+        reason: 'list-navigation',
+        source: 'keyboard',
       });
       await view.keys('End', 'ArrowRight');
       expect(view.state.value).toBe(1);

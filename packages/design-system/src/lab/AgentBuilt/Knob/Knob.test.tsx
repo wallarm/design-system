@@ -139,7 +139,7 @@ it('a controlled knob keeps its value until the parent takes it; cancel refuses'
   const view = mount(knob, { value: 10 }, markup);
   try {
     await view.keys('Tab', 'ArrowUp');
-    expect(view.changes.at(-1)).toMatchObject({ value: 11, details: { reason: 'step-key' } });
+    expect(view.changes.at(-1)).toMatchObject({ value: 11, reason: 'step-key' });
     expect(view.state.value).toBe(10);
   } finally {
     view.unmount();
@@ -162,8 +162,7 @@ const dragBy = async (
   dx: number,
   dy: number,
 ) => {
-  const box = (view.part('root') as HTMLElement).getBoundingClientRect();
-  await view.drag('root', { x: box.left + box.width / 2 + dx, y: box.top + box.height / 2 + dy });
+  await view.drag('root', { by: { x: dx, y: dy } });
 };
 
 it('drags up to raise the value and down to lower it, snapped to the step', async () => {
@@ -172,7 +171,7 @@ it('drags up to raise the value and down to lower it, snapped to the step', asyn
     await dragBy(view, 0, -38);
     // 38px of 200 is 19, which snaps to the step of 5.
     expect(view.state.value).toBe(70);
-    expect(view.changes.at(-1)).toMatchObject({ details: { reason: 'drag' } });
+    expect(view.changes.at(-1)).toMatchObject({ reason: 'drag' });
     expect(view.state.dragging).toBe(false);
     await dragBy(view, 0, 100);
     expect(view.state.value).toBe(20);

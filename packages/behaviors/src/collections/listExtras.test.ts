@@ -150,7 +150,7 @@ describe('typeahead skips the icon', () => {
     );
     mounts.push(view);
     (view.part('input') as HTMLInputElement).focus();
-    await view.typeText('b');
+    await view.type('b');
     await settle();
     expect(view.api.listbox.labelOf('beta')).toBe('Beta');
     expect(view.part('item', 'beta')?.hidden).toBe(false);
@@ -167,7 +167,7 @@ describe('item text', () => {
     );
     mounts.push(view);
     (view.part('input') as HTMLInputElement).focus();
-    await view.typeText('lp');
+    await view.type('lp');
     await settle();
     const text = view.part('item-text') as HTMLElement;
     expect(text.textContent).toBe('Alpha');
@@ -185,7 +185,7 @@ describe('item text', () => {
     );
     mounts.push(view);
     (view.part('input') as HTMLInputElement).focus();
-    await view.typeText('pr');
+    await view.type('pr');
     await settle();
     const marks = [...view.container.querySelectorAll('mark')].map(mark => mark.textContent);
     expect(marks).toEqual(['Pr']);
@@ -249,7 +249,7 @@ describe('select all', () => {
     );
     mounts.push(view);
     (view.part('input') as HTMLInputElement).focus();
-    await view.typeText('al');
+    await view.type('al');
     await settle();
     const option = view.part('select-all') as HTMLElement;
     expect(option.getAttribute('role')).toBe('option');
@@ -279,9 +279,9 @@ describe('result announcements', () => {
     );
     mounts.push(view);
     (view.part('input') as HTMLInputElement).focus();
-    await view.typeText('z');
+    await view.type('z');
     await new Promise(resolve => setTimeout(resolve, 600));
-    await view.typeText('q');
+    await view.type('q');
     await new Promise(resolve => setTimeout(resolve, 600));
     expect(view.announced.filter(text => text === 'No results').length).toBe(1);
   });
@@ -294,7 +294,7 @@ describe('result announcements', () => {
     );
     mounts.push(view);
     (view.part('input') as HTMLInputElement).focus();
-    await view.typeText('ap');
+    await view.type('ap');
     await new Promise(resolve => setTimeout(resolve, 600));
     expect(view.announced).toEqual(['2 results']);
   });

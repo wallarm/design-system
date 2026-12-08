@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // A primitive rendered without a framework, for tests: every slot in the
 // markup becomes a plain element, wired the way a renderer wires it, and the
 // test drives it with a person's input and reads what changed and what was
@@ -6,18 +6,15 @@
 // from its definition the way `createParts` does (`slotAttrs`, `on`, `press`,
 // `bind`/`update`, `present`), records it in `instance.parts` and connects the
 // instance, so the agent registry sees a mount as it sees a React one.
+// `changes` and `settled` are what `observe` hears from it, as upstream's. Also
+// ours: a string target names a part, `asAgent`, `rerender` and `container`.
+import { listen, type ObservedChange } from '../agent/registry';
 import { setAnnouncer } from '../behaviors/announce';
 import { type Primitive, readState } from '../kernel/definePrimitive';
 import { slotId } from '../kernel/ids';
 import { slotAttrs } from '../kernel/slotAttrs';
 import { withSource } from '../kernel/source';
-import type {
-  Attrs,
-  ChangeDetails,
-  SlotDefinition,
-  SlotEventContext,
-  SlotView,
-} from '../kernel/types';
+import type { Attrs, SlotDefinition, SlotEventContext, SlotView } from '../kernel/types';
 import type { Part } from '../kernel/watchers';
 import { click, drag, hover, keys, settle, typeText } from './input';
 import { type MarkupNode, parseMarkup, slotOfTag } from './markup';
@@ -80,6 +77,25 @@ function layOut(el: HTMLElement) {
     (el.isConnected ? [el.getBoundingClientRect()] : []) as unknown as DOMRectList;
 }
 
+let styleHolders = 0;
+
+// No top layer in a test DOM, so popups render in place, and the DOM's own styles would keep an
+// open one hidden, where nothing inside can take focus. Held while a mount lives and removed after
+// the last, so a real page that runs the kit keeps its own popover display.
+function holdTestingStyle(doc: Document): () => void {
+  styleHolders += 1;
+  if (!doc.querySelector('style[data-wds-testing]')) {
+    const style = doc.createElement('style');
+    style.setAttribute('data-wds-testing', '');
+    style.textContent = '[popover][data-open] { display: block !important }';
+    doc.head.append(style);
+  }
+  return () => {
+    styleHolders -= 1;
+    if (styleHolders === 0) doc.querySelector('style[data-wds-testing]')?.remove();
+  };
+}
+
 // What a DOM made for tests leaves out that primitives call: animations, which
 // it never runs, visibility, which it can't compute without layout, and hit
 // testing, answered from the boxes parts are given.
@@ -90,14 +106,6 @@ function fillGaps(doc: Document) {
   };
   proto.getAnimations ??= () => [];
   Element.prototype.scrollIntoView ??= () => undefined;
-  // No top layer here, so popups render in place, and the DOM's own styles
-  // would keep an open one hidden, where nothing inside can take focus.
-  if (!doc.querySelector('style[data-wds-testing]')) {
-    const style = doc.createElement('style');
-    style.setAttribute('data-wds-testing', '');
-    style.textContent = '[popover][data-open] { display: block !important }';
-    doc.head.append(style);
-  }
   // Shown unless it or an ancestor is hidden, not displayed or invisible.
   proto.checkVisibility ??= function (this: Element) {
     if (!this.isConnected) {
@@ -207,26 +215,35 @@ const activatesOn = (el: HTMLElement, key: string) =>
 export interface Mounted<S, A, O = Record<string, unknown>> {
   /** The element the markup renders into, in the page. */
   container: HTMLElement;
+  /** The first element of the markup, usually the root part. */
+  root: HTMLElement;
   /** The instance's state now, with the options over it. */
   readonly state: S;
   /** The instance's api, the methods a controller calls. */
   api: A;
   /** The element of a part, by slot and, for a slot with several parts, its key, like an item's value. */
-  part(slot: string, key?: string): HTMLElement | null;
-  /** Every change that went through, with its details (reason, source). */
-  changes: { key: string; value: unknown; details: ChangeDetails }[];
+  part(slot: string, key?: string): HTMLElement | undefined;
+  /** Every change that went through, step by step, with its reason and source. */
+  changes: ObservedChange[];
+  /** Changes as `observe` reports them: one per interaction a commit settles. */
+  settled: ObservedChange[];
   /** What screen readers would read, in order. */
   announced: string[];
   /** Presses keys one after another on the focused element, like `"Tab"`, `"Shift+Tab"` or `"Space"`. Tab from elsewhere in the page goes into the markup. */
   keys(...names: string[]): Promise<void>;
   /** Types text into the focused element, a key per character. */
-  typeText(text: string): Promise<void>;
+  type(text: string): Promise<void>;
   /** Clicks a part (`'slot'` or `'slot:key'`) or an element with a mouse. */
   click(target: Element | string): Promise<void>;
   /** Moves a mouse onto a part or an element. */
   hover(target: Element | string): Promise<void>;
-  /** Drags a part or an element with a mouse to a point in the page. */
-  drag(target: Element | string, to: { x: number; y: number }): Promise<void>;
+  /** Drags a part or an element with a mouse onto another, or by a distance. */
+  drag(
+    target: Element | string,
+    to: { to: Element | string } | { by: { x: number; y: number } },
+  ): Promise<void>;
+  /** Waits for what the primitive scheduled: microtasks, a timer and two frames. */
+  settle(): Promise<void>;
   /** Runs `run` as an agent: the changes it makes report the source `'agent'`. */
   asAgent(run: () => unknown): Promise<void>;
   /** Renders again with these options over the current ones, as a framework does after its first render. */
@@ -270,9 +287,13 @@ function mount<O, S, A>(
   const doc = document;
   fillGaps(doc);
   const id = `mount-${++mounted}`;
-  const changes: Mounted<S, A>['changes'] = [];
+  const changes: ObservedChange[] = [];
+  const settled: ObservedChange[] = [];
   const announced: string[] = [];
-  const cleanups: (() => void)[] = [];
+  const cleanups: (() => void)[] = [
+    listen(change => change.id === id && changes.push(change), true),
+    listen(change => change.id === id && settled.push(change)),
+  ];
   // A cleanup that throws doesn't stop the rest, so nothing a mount made outlives it.
   function unmount() {
     const errors: unknown[] = [];
@@ -295,6 +316,7 @@ function mount<O, S, A>(
       throw error;
     }
   }
+  cleanups.push(holdTestingStyle(doc));
   cleanups.push(listenToAnnouncements(text => announced.push(text)));
   const container = doc.createElement('div');
   doc.body.append(container);
@@ -302,7 +324,6 @@ function mount<O, S, A>(
   let current = options;
   const instance = unmountingOnError(() => primitive.create(current, id));
   const { store, api } = instance;
-  cleanups.push(instance.onChange((key, value, details) => changes.push({ key, value, details })));
   const entries: Entry[] = [];
   const state = () => readState(primitive, store.get(), current);
   const committedId = (slot: string, key?: string) => slotId(id, current, slot, key);
@@ -531,25 +552,22 @@ function mount<O, S, A>(
 
   const view: Mounted<S, A, O> = {
     container,
+    root: (container.firstElementChild as HTMLElement | null) ?? container,
     get state() {
       return state();
     },
     api,
     part: (slot, key) =>
-      entries.find(entry => entry.slot === slot && (key === undefined || entry.key === key))?.el ??
-      null,
+      entries.find(entry => entry.slot === slot && (key === undefined || entry.key === key))?.el,
     changes,
+    settled,
     announced,
     keys: (...names) => keys(doc, names, container),
-    typeText: text => typeText(doc, text),
+    type: text => typeText(doc, text),
     click: target => click(resolve(target)),
     hover: target => hover(resolve(target)),
-    drag: (target, to) => {
-      const el = resolve(target);
-      const box = el.getBoundingClientRect();
-      const from = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-      return drag(el, { by: { x: to.x - from.x, y: to.y - from.y } });
-    },
+    drag: (target, to) => drag(resolve(target), 'to' in to ? { to: resolve(to.to) } : to),
+    settle,
     async asAgent(run) {
       await withSource('agent', run);
       await settle();

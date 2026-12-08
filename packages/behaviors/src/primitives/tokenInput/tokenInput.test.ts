@@ -185,7 +185,14 @@ describe('the editor (ours)', () => {
   });
 
   test('Backspace after a token removes the whole token, announced', async () => {
-    const view = create({ defaultValue: ['Ask ', ada] });
+    // Ours: the details beyond reason and source reach the callback, not `view.changes`.
+    const heard: unknown[] = [];
+    const view = create({
+      defaultValue: ['Ask ', ada],
+      onValueChange: (_value, details) => {
+        heard.push(details);
+      },
+    });
     const editor = view.part('editor') as HTMLElement;
     editor.focus();
     view.api.internal.view()?.select({ start: 5, end: 5 });
@@ -197,7 +204,7 @@ describe('the editor (ours)', () => {
       }),
     );
     expect(view.api.getValue()).toEqual(['Ask ']);
-    expect(view.changes.at(-1)?.details).toMatchObject({
+    expect(heard.at(-1)).toMatchObject({
       reason: 'input-change',
       inputType: 'deleteContentBackward',
       removed: [expect.objectContaining({ id: 'ada' })],

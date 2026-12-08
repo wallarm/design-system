@@ -423,7 +423,7 @@ describe('highlight', () => {
 
   test('results that arrive while open take the highlight autoHighlight placed', async () => {
     const view = combo({ items: ['Apple'], autoHighlight: true });
-    await view.typeText('b');
+    await view.type('b');
     await settle();
     storeOf(view).set({ items: ['Banana', 'Blueberry'] });
     await settle();
@@ -432,7 +432,7 @@ describe('highlight', () => {
 
   test('items appended while open leave a highlight the user moved', async () => {
     const view = combo({ items: ['Banana', 'Blueberry'], autoHighlight: true });
-    await view.typeText('b');
+    await view.type('b');
     await settle();
     await view.keys('ArrowDown');
     expect(view.state.highlighted).toBe('Blueberry');
@@ -443,7 +443,7 @@ describe('highlight', () => {
 
   test("results that keep the first match's item still move the highlight to the new first match", async () => {
     const view = combo({ items: ['Apple', 'Apricot'], autoHighlight: true });
-    await view.typeText('ap');
+    await view.type('ap');
     await settle();
     expect(view.state.highlighted).toBe('Apple');
     storeOf(view).set({ items: ['Apex', 'Apple'] });
@@ -453,7 +453,7 @@ describe('highlight', () => {
 
   test('a highlight the user moved back to the first match stays as results arrive', async () => {
     const view = combo({ items: ['Banana', 'Blueberry'], autoHighlight: true });
-    await view.typeText('b');
+    await view.type('b');
     await settle();
     await view.keys('ArrowDown');
     await view.keys('ArrowUp');
@@ -465,7 +465,7 @@ describe('highlight', () => {
 
   test('turning autoHighlight on after typing highlights the best match', async () => {
     const view = combo({ items: ['Apple', 'Banana', 'Blueberry'], autoHighlight: false });
-    await view.typeText('b');
+    await view.type('b');
     await settle();
     expect(view.state.highlighted).toBeNull();
     view.rerender({ autoHighlight: true });
@@ -481,10 +481,10 @@ describe('highlight', () => {
       query: '',
       onQueryChange: next => queueMicrotask(() => view?.rerender({ query: next })),
     });
-    await view.typeText('b');
+    await view.type('b');
     await settle();
     expect(view.state.highlighted).toBe('Banana');
-    await view.typeText('l');
+    await view.type('l');
     await settle();
     expect(view.state.highlighted).toBe('Blueberry');
   });
@@ -511,7 +511,7 @@ describe('Enter while the list is kept closed', () => {
     );
     const input = mounted.part('input') as HTMLInputElement;
     input.focus();
-    await mounted.typeText('alpha');
+    await mounted.type('alpha');
     const state = () => mounted.state as { open: boolean; value: unknown; query: string };
     expect(state().open).toBe(false);
     const event = enter(input);
@@ -541,7 +541,7 @@ describe('Enter while the list is kept closed', () => {
     );
     const input = mounted.part('input') as HTMLInputElement;
     input.focus();
-    await mounted.typeText('al');
+    await mounted.type('al');
     expect((mounted.state as { open: boolean }).open).toBe(false);
     enter(input);
     expect((mounted.state as { value: unknown }).value).toEqual(['al']);
@@ -844,7 +844,7 @@ describe('chips named by a field', () => {
     label.id = 'native-label';
     label.htmlFor = input.id;
     input.focus();
-    await mounted.typeText('a');
+    await mounted.type('a');
     expect((mounted.part('chips') as HTMLElement).getAttribute('aria-labelledby')).toBe(label.id);
   });
 });

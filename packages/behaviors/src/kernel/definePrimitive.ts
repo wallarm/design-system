@@ -55,12 +55,6 @@ export interface Instance<O, S, A> {
   /** Its current options. @experimental */
   options(): O;
   setOptions(options: O): void;
-  /**
-   * Calls `listener` after each accepted change, as `PrimitiveContext.onChange`; for a renderer
-   * that reads changes from outside, like the testing kit's `mount`. Returns the unsubscribe.
-   * @experimental
-   */
-  onChange: PrimitiveContext<O, S>['onChange'];
   /** Runs the `onConnect` setups; a no-op while connected. */
   connect(): void;
   /** Runs their cleanups; `connect` sets them up again. */
@@ -183,7 +177,6 @@ export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
         api,
         parts,
         options: () => options,
-        onChange: ctx.onChange,
         setOptions(next) {
           if (DEV) {
             warnUncontrolled(primitive, store.get(), options, next, warned);
