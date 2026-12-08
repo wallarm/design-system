@@ -6,7 +6,7 @@ import { EventSchedulerParts } from './parts';
 
 export type EventSchedulerResizeHandleProps = ComponentProps<typeof EventSchedulerParts.Handle>;
 
-/** The event's bottom edge: dragged, it moves the end. Shift, Alt and Up or Down is its keyboard twin. */
+/** The event's bottom edge: dragged, it moves the end. Its keyboard twin is Shift with Up or Down on a picked-up event, or with Alt at once. */
 export function EventSchedulerResizeHandle({
   className,
   ...props

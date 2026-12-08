@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { TestIdProvider, useTestId } from '@wallarm-org/behaviors/react';
 import { cn } from '../../../recipes';
 import { columnClasses } from './classes';
+import { shownOf } from './kanbanPrimitive';
 import { KanbanParts } from './parts';
 
 export type KanbanColumnProps = Omit<
@@ -12,14 +13,14 @@ export type KanbanColumnProps = Omit<
   value: string;
   /**
    * The column's parts, or a function of its card ids in order: it works without a controlled
-   * value, and shows a drag's draft, the dragged card where it would land.
+   * value, and shows a move's draft, the moving card where it would land.
    */
   children?: ReactNode | ((cards: string[]) => ReactNode);
 };
 
 export function KanbanColumn({ className, children, ...props }: KanbanColumnProps) {
   const testId = useTestId(`column-${props.value}`);
-  const cards = KanbanParts.useRoot(state => (state.draft ?? state.value)[props.value]) ?? [];
+  const cards = KanbanParts.useRoot(state => shownOf(state)[props.value]) ?? [];
   return (
     <KanbanParts.Column data-testid={testId} {...props} className={cn(columnClasses, className)}>
       <TestIdProvider value={testId}>

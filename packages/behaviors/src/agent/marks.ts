@@ -29,7 +29,9 @@ function confirmOf(elements: Element[], mark = 'data-agent-confirm'): string | u
   for (const el of elements) {
     const text = el.closest(`[${mark}]`)?.getAttribute(mark);
     if (text != null) {
-      texts.add(text.trim().slice(0, 200) || 'This needs a person.');
+      // A bare mark is `""` in HTML and `"true"` from JSX: neither is a sentence.
+      const said = text.trim() === 'true' ? '' : text.trim();
+      texts.add(said.slice(0, 200) || 'This needs a person.');
     }
   }
   return texts.size ? [...texts].join('; ') : undefined;

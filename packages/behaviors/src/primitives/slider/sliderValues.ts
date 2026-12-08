@@ -156,8 +156,8 @@ export function normalizeValues(
 
 /**
  * What a key does to a thumb's value, or `null` for a key the slider leaves alone (Ark): only the
- * arrows along the orientation step, Shift takes the large step like Page Up/Down, Ctrl, Meta and
- * Alt change nothing, Home and End go to the thumb's own bounds. A step lands on its own grid,
+ * arrows along the orientation step, Shift takes the large step like Page Up/Down (Ctrl, Meta and
+ * Alt don't change the step size), Home and End go to the thumb's own bounds. A step lands on its own grid,
  * counted from `base` (the thumb below, else `min`) up to `top` (the thumb above, else `max`),
  * as zag does: 63 Page Up is 70.
  */

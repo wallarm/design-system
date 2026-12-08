@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// The action half of `components/button/button.ts`, as a hook for any button: we have no button
-// primitive.
+// A button's async action as a hook, for any button: it is pending while the action runs, and
+// presses do nothing until it settles.
+// Porting note: the action half of `components/button/button.ts`; there is no button primitive.
 import { type MouseEvent, useEffect, useLayoutEffect, useState } from 'react';
 import { type ActionDetails, actionErrors, announcePending, runAction } from '../behaviors/action';
 import { changeSource } from '../kernel/source';
@@ -36,7 +37,7 @@ export interface UseActionResult {
 
 /**
  * Runs a button's async `handler`: while the Promise it returns is running, the button is pending
- * and further presses wait. Spread the returned `props` on the button.
+ * and presses do nothing until it settles. Spread the returned `props` on the button.
  * @experimental
  */
 export function useAction(

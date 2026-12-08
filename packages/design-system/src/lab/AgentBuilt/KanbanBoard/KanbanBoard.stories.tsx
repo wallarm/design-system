@@ -17,7 +17,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A board of columns people move cards between. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes: each column is a listbox of option cards, the whole board is one tab stop, arrows move focus (Left and Right skip empty columns), Alt and the arrows move the focused card, and a pointer drags it. A drag floats a copy of the card under the pointer, keeps the card as a dashed slot where it would land, highlights that column and scrolls the board near its edge; Escape puts it back. Every move is announced as "<card> moved to <column>, position N of M". Column order is the key order of `value`.',
+          'A board of columns people move cards between, built on `createTransfer` from `@wallarm-org/behaviors` and styled with the DS recipes. Each column is a listbox of option cards and the whole board is one tab stop: arrows move focus (Left and Right skip empty columns). Space or Enter picks the focused card up; then Up and Down carry it in its column, Home and End to its ends, Left and Right to the next column, Space or Enter drops it, and Escape or Tab puts it back. A pointer drags a card once it travels 3 pixels: a copy follows the pointer, the card waits as a dashed slot where it would land, its column lights up, and a drag near the edge of the board scrolls it; Escape puts it back. The board shows each step as a draft and `onValueChange` fires once, on the drop. Screen readers hear the pickup, each step ("Card, Column, position N of M") and where it landed. Column order is the key order of `value`.',
       },
     },
   },
@@ -44,9 +44,8 @@ const BOARD: KanbanValue = {
 };
 
 /**
- * Incident triage: the board is controlled and the last move shows below it. Each column renders
- * its cards from a function, so a drag shows the card where it would land, and the cards around
- * it slide out of the way.
+ * Incident triage: the board is controlled and the last move shows below it, one per drop. Each
+ * column renders its cards from a function, so a move shows the card where it would land.
  */
 export const Basic: StoryFn<typeof meta> = () => {
   const [board, setBoard] = useState(BOARD);
@@ -109,7 +108,7 @@ export const Uncontrolled: StoryFn<typeof meta> = () => {
   );
 };
 
-/** An empty column: arrows skip it, and Alt+arrows or a drop still put a card in it. */
+/** An empty column: focus skips it, but a carried or dragged card still lands in it. */
 export const EmptyColumn: StoryFn<typeof meta> = () => {
   const renderColumn = (column: string) => (cards: string[]) => (
     <>
@@ -136,7 +135,7 @@ export const EmptyColumn: StoryFn<typeof meta> = () => {
   );
 };
 
-/** Right to left: columns run from the right, and Left and Right swap. */
+/** Right to left: columns run from the right, and Left and Right swap, for focus and a carried card. */
 export const RightToLeft: StoryFn<typeof meta> = () => {
   const renderColumn = (column: string) => (cards: string[]) => (
     <>

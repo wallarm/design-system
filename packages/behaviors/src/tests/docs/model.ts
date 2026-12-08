@@ -66,6 +66,18 @@ const ENTRIES: Record<string, string> = {
 };
 
 const PORT_LINE = /^\/\/ Ported from UI SDK/;
+// Porting notes in a header or a summary: where code came from and the tracking ids of its changes.
+// They belong in source comments, not in what a reader of the docs sees.
+const PROVENANCE =
+  /UI SDK|upstream|^Porting note|^Kept local|\bOurs\b|\brecon\b|^Modified:|^Behavior:|\bported\b|\bR\d{2,}\b|\(O\d+\)|`(?:packages|components|popups|motion|platform|react\/src)\/|@ui-sdk\//;
+
+/** `text` without its porting-note sentences (see `PROVENANCE`). */
+export const forReaders = (text: string) =>
+  text
+    .split(/(?<=[.!?])\s+(?=[A-Z`"(])/)
+    .filter(sentence => !PROVENANCE.test(sentence))
+    .join(' ')
+    .trim();
 const STABILITY = /\s*@(stable|experimental)\b/g;
 
 const rel = (root: string, file: string) => relative(root, file).split(sep).join('/');
@@ -365,7 +377,7 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
     const agent = primitive.config.agent;
     primitives.push({
       name,
-      summary: oneLine(text),
+      summary: forReaders(oneLine(text)) || oneLine(text),
       stability: stabilityOf(tags),
       ...(tags.get('example') ? { example: tags.get('example')?.trim() } : {}),
       options: (options ? propertiesOf(options) : []).map(option => {
@@ -403,7 +415,10 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
     behaviors.push({
       name: pageName(file),
       file: rel(root, file),
-      summary: headerOf(first[1].decl) || firstSentence(docOf(first[1].symbol).text),
+      summary:
+        forReaders(headerOf(first[1].decl)) ||
+        forReaders(firstSentence(docOf(first[1].symbol).text)) ||
+        firstSentence(docOf(first[1].symbol).text),
       exports: members.map(([name, { symbol, decl, entry }]) => {
         const { text, tags } = docOf(symbol);
         const own = membersOf(decl);

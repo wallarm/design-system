@@ -51,7 +51,7 @@ export function Content(props: ContentProps) {
 Content.displayName = 'TourContent';
 
 /**
- * "N of M" over the steps that show something (O7), unless children replace it.
+ * "N of M" over the steps that show something, unless children replace it.
  * @stable
  */
 export function Progress({ children, ...props }: PartProps<'div'>) {

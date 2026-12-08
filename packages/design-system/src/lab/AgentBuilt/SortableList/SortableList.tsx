@@ -15,7 +15,7 @@ const childValue = (child: ReactNode) =>
 
 // Renders the items in the list's order, so `defaultValue` reorders items the consumer maps once.
 function Ordered({ children }: { children: ReactNode }) {
-  const order = SortableListParts.useRoot(state => state.draft ?? state.value) ?? [];
+  const order = SortableListParts.useRoot(state => state.draft?.order ?? state.value) ?? [];
   const rank = (child: ReactNode) => {
     const at = order.indexOf(childValue(child) ?? '');
     return at === -1 ? order.length : at;
@@ -26,7 +26,7 @@ function Ordered({ children }: { children: ReactNode }) {
 export function SortableList({
   className,
   children,
-  keyHint = 'Alt and arrow keys move the focused item.',
+  keyHint = 'Press Space to pick up an item, the arrow keys to move it, and Space to drop it. Escape puts it back.',
   ...props
 }: SortableListProps) {
   return (
