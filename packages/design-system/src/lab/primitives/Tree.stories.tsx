@@ -8,7 +8,7 @@ import {
   TreeRow,
   TreeToggle,
 } from '@wallarm-org/behaviors/react';
-import { Check, FileText, Folder, Minus, SquareMinus, SquarePlus } from '../../icons';
+import { Check, FileText, Folder, LoaderCircle, Minus, SquareMinus, SquarePlus } from '../../icons';
 import { checkboxClasses, cn, focusRingClasses, treeRowRecipe } from '../../recipes';
 
 const meta = {
@@ -270,6 +270,102 @@ export const TriStateChecks: StoryFn<typeof meta> = () => {
       </TreeRoot>
       <output data-testid='tree-view-checked' className={note}>
         checked: {checked.join(', ')}
+      </output>
+    </div>
+  );
+};
+
+// The current page's row, and the spinner of a branch whose children load.
+const currentRow = cn(
+  '[&[data-current]>[data-slot=tree-view-row]]:font-medium',
+  '[&[data-current]>[data-slot=tree-view-row]]:text-text-brand',
+);
+// `invisible`, not `hidden`: the icon's own `icon-xs` sets its display.
+const spinner = 'invisible animate-spin in-data-loading:visible';
+const FILES = new Set(['button', 'index', 'deploy', 'ci']);
+const waitFor = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    });
+  });
+
+/** A file browser with the APG keys (`navigation='apg'`): Tab reaches one row, and Up, Down, Home, End and letters move between the rows that show. Button.tsx is the `current` page, so src starts open. Press a file (a click or Enter): `onAction` makes it current. Open workflows: its children load for a moment (`loadChildren`), then it opens. */
+export const FileBrowser: StoryFn<typeof meta> = () => {
+  const [current, setCurrent] = useState<string | null>('button');
+  const [workflows, setWorkflows] = useState<string[] | null>(null);
+  const handleAction = (value: string) => {
+    if (FILES.has(value)) setCurrent(value);
+  };
+  const loadChildren = async (_value: string, { signal }: { signal: AbortSignal }) => {
+    await waitFor(800, signal);
+    setWorkflows(['deploy', 'ci']);
+  };
+
+  return (
+    <div className='flex flex-col gap-8'>
+      <TreeRoot
+        data-testid='tree-view'
+        aria-label='Files'
+        navigation='apg'
+        current={current}
+        onAction={handleAction}
+        loadChildren={loadChildren}
+        className={tree}
+      >
+        <TreeItem value='src' branch className={item}>
+          <TreeRow className={row(0)}>
+            <TreeToggle className={toggle}>
+              <SquarePlus size='xs' className={plus} />
+              <SquareMinus size='xs' className={minus} />
+            </TreeToggle>
+            <Folder />
+            src
+          </TreeRow>
+          <TreeGroup className={group[0]}>
+            <TreeItem value='button' className={cn(item, currentRow)}>
+              <TreeRow className={row(1)}>
+                {spacer}
+                <FileText />
+                Button.tsx
+              </TreeRow>
+            </TreeItem>
+            <TreeItem value='index' className={cn(item, currentRow)}>
+              <TreeRow className={row(1)}>
+                {spacer}
+                <FileText />
+                index.ts
+              </TreeRow>
+            </TreeItem>
+          </TreeGroup>
+        </TreeItem>
+        <TreeItem value='workflows' branch className={item}>
+          <TreeRow className={row(0)}>
+            <TreeToggle className={toggle}>
+              <SquarePlus size='xs' className={plus} />
+              <SquareMinus size='xs' className={minus} />
+            </TreeToggle>
+            <Folder />
+            workflows
+            <LoaderCircle size='xs' className={spinner} />
+          </TreeRow>
+          <TreeGroup className={group[0]}>
+            {workflows?.map(name => (
+              <TreeItem key={name} value={name} className={cn(item, currentRow)}>
+                <TreeRow className={row(1)}>
+                  {spacer}
+                  <FileText />
+                  {name}.yml
+                </TreeRow>
+              </TreeItem>
+            ))}
+          </TreeGroup>
+        </TreeItem>
+      </TreeRoot>
+      <output data-testid='tree-view-current' className={note}>
+        current: {String(current)}
       </output>
     </div>
   );

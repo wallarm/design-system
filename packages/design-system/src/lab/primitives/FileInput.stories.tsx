@@ -4,6 +4,9 @@ import { type FileRejection, formatFileSize } from '@wallarm-org/behaviors';
 import {
   FileInputDropzone,
   FileInputHiddenInput,
+  FileInputItem,
+  FileInputItemRemove,
+  FileInputList,
   FileInputRoot,
   FileInputTrigger,
 } from '@wallarm-org/behaviors/react';
@@ -153,5 +156,45 @@ export const Disabled: StoryFn<typeof meta> = () => (
       <Share size='md' />
       Uploads are off
     </FileInputDropzone>
+  </FileInputRoot>
+);
+
+const composer = cn(
+  zone,
+  'data-drag-accept:border-border-success data-drag-reject:border-border-danger',
+);
+const chip = cn(
+  row,
+  'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary items-center',
+);
+
+/** Copy a screenshot and paste it while the text area has focus: it joins the list below (a text paste stays text). Drag an image over the area: its border turns green; a PDF turns it red. Tab to the list: one stop, the arrows move between files, Backspace removes one and focus moves to the next. */
+export const Attachments: StoryFn<typeof meta> = () => (
+  <FileInputRoot
+    maxFiles={5}
+    accept='image/*'
+    data-testid='file-input-attachments'
+    className={root}
+  >
+    <FileInputHiddenInput />
+    <FileInputDropzone pasteTarget='#attachments-prompt' className={composer}>
+      <Share size='md' />
+      Drop images, or paste them into the message
+    </FileInputDropzone>
+    <textarea
+      id='attachments-prompt'
+      aria-label='Message'
+      placeholder='Write a message, paste a screenshot'
+      className='min-h-64 rounded-8 border border-border-primary p-8 text-sm'
+    />
+    <FileInputList aria-label='Attachments' className={list}>
+      <FileInputItem className={chip}>
+        <FileIcon size='md' className={rowIcon} />
+        <span className={rowName}>attachment</span>
+        <FileInputItemRemove className={remove}>
+          <X />
+        </FileInputItemRemove>
+      </FileInputItem>
+    </FileInputList>
   </FileInputRoot>
 );

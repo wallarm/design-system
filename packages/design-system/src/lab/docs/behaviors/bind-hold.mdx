@@ -1,0 +1,54 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as HoldStories from './examples/bind-hold.stories';
+
+<Meta title='Behaviors/Behaviors/Moving and resizing/bindHold' />
+
+# bindHold
+
+Press and hold: a long press on touch, a button held to confirm, a key held to talk.
+
+`bindHold` makes an element respond to a press that lasts. After `delay`, `onHold` runs. A short press clicks as usual; a held or canceled one doesn't click. It works with a mouse, a finger, a pen, and Space or Enter while the element has focus.
+
+<Example of={HoldStories.HoldToConfirm} />
+
+## What it does
+
+- **Held after `delay`.** 500 milliseconds by default. `onHold` runs once, or every `repeat` milliseconds when you set it, until it returns `false`.
+- **A short press clicks.** Only a short press that's released clicks the element. The click after a held lift is swallowed, so a held button never also clicks.
+- **It cancels.** A pointer that moves more than `tolerance` pixels (10 by default) before it's held, a finger that starts to scroll, Escape, or focus leaving the element or the window cancels the press. Escape is stopped there, so it never closes a dialog around the button.
+- **CSS hooks.** The element has `data-holding` while pressed and `data-held` once held, and `--hold-delay` is the delay, so a fill can run across the button over exactly that time.
+- **Touch is quiet.** It turns off iOS's long-press callout on the element, and the browser's context menu while a finger or pen presses.
+
+## Use it
+
+Call it with the element; keep the cleanup it returns. In a primitive, call it from a slot's `bind`:
+
+```ts
+import { bindHold } from '@wallarm-org/behaviors';
+
+const unbind = bindHold(button, { delay: 1000, onHold: () => deleteProject() });
+```
+
+`onPress` runs as a press starts: return `false` to ignore it, like a mouse press where only touch should hold. `keys: []` leaves Space and Enter to the element, like an area whose keys mean something else. `onEnd` reports how the press ended: `held` and `canceled`.
+
+## Long press on touch
+
+A menu's context trigger opens at the pointer after a 700 millisecond touch or pen press, while a mouse has its right click. That's `bindHold` with `onPress` turning the mouse down, `keys: []` and `tolerance: 0`, so any move cancels, as Zag's long press does. [Menu](?path=/docs/behaviors-primitives-menu--overview) binds its context trigger this way.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Space / Enter', 'Pressed while the element has focus: held after `delay`, clicks when released sooner. A key repeat never clicks again.'],
+    ['Escape', 'Cancels a press under way, without reaching anything around it.'],
+  ]}
+/>
+
+## Differences from UI SDK
+
+None in behavior. A stepper that steps on the press itself stays [holdToRepeat](?path=/docs/behaviors-behaviors-moving-and-resizing-holdtorepeat--overview).
+
+## API reference
+
+<BehaviorApi names={['hold']} />

@@ -90,6 +90,17 @@ registerShortcut('mod+shift+z mod+y', redo, { allowInInput: false, description: 
 
 Either set runs the action. The hint shows the first, and `aria-keyshortcuts` lists both.
 
+## Keys one after another
+
+Join keys with `then` for a sequence, like the app rail's `G` then `D`:
+
+```ts
+registerShortcut('g then d', openDashboard, { description: 'Dashboard' });
+registerShortcut('g then s mod+,', openSettings, { description: 'Settings' });
+```
+
+Each key of the sequence must come within a second of the last. Every step's key press is marked handled; another key, a modifier, or the wait starts it over, and a held key's repeats aren't steps. A sequence can sit beside single shortcuts in one string. Its hint names each key (`G then D`), and it has no `aria-keyshortcuts`, which can't express a sequence. Sequences are ours: UI SDK has none.
+
 ## While someone is typing
 
 `allowInInput` decides what happens in a text field, a text area, a select or an editable element. The default, `'modifier'`, runs only keys that hold Command, Control or Option. `true` runs the shortcut there too, like Escape to clear a search. `false` keeps it out, like an undo that leaves a field's own undo alone.

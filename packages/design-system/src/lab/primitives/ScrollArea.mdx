@@ -41,10 +41,11 @@ ScrollAreaRoot
 │   └── ScrollAreaThumb
 ├── ScrollAreaScrollbar orientation='horizontal'
 │   └── ScrollAreaThumb
-└── ScrollAreaCorner
+├── ScrollAreaCorner
+└── ScrollAreaScrollToEnd
 ```
 
-The viewport is the real scroller. Give the root a size, and the viewport the root's full size with `overflow: auto`. Add one `ScrollAreaScrollbar` per axis you style; `orientation` defaults to `'vertical'`. Each `ScrollAreaThumb` takes its bar's orientation. Add `ScrollAreaCorner` only with both bars.
+The viewport is the real scroller. Give the root a size, and the viewport the root's full size with `overflow: auto`. Add one `ScrollAreaScrollbar` per axis you style; `orientation` defaults to `'vertical'`. Each `ScrollAreaThumb` takes its bar's orientation. Add `ScrollAreaCorner` only with both bars, and `ScrollAreaScrollToEnd` for a log that sticks to its end.
 
 ## Usage
 
@@ -146,6 +147,16 @@ Add a horizontal bar and `ScrollAreaCorner`. Each bar measures its own axis. Sto
 An area inside another area works on its own: each root measures its own viewport and shows its own thumbs. The outer viewport holds the inner one, which is focusable, so only the inner viewport is a tab stop.
 
 <Example of={ScrollAreaStories.Nested} />
+
+## Stick to the end
+
+A chat or a log follows its newest lines. Set `stickToEnd` on the root: the area starts at the end and follows the content as it grows. A wheel, a touch or a key going up lets go, so the reader can read; scrolling back within `stickThreshold` pixels of the end (24 by default, 70 in the DS Conversation) sticks again. While text is selected inside, it stays still.
+
+`ScrollAreaScrollToEnd` is the "Jump to latest" button. It has `data-visible` while the view is away from the end, and `inert` otherwise, so hide it with `not-data-visible:hidden` or fade it out. Pressing it scrolls to the end and sticks again. The root has `data-sticking` while it follows.
+
+The parts are `presentation`, so put `role="log"` and its name on a wrapper inside `ScrollAreaContent`. The same engine runs on a plain scroller through `useStickToBottom`, for a log that isn't a ScrollArea.
+
+<Example of={ScrollAreaStories.ChatLog} />
 
 ## Pointer
 

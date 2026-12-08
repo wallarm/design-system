@@ -6,17 +6,22 @@ import {
   SelectApplyTrigger,
   SelectCancelTrigger,
   SelectContent,
+  SelectEmpty,
   SelectHiddenSelect,
   SelectItem,
+  SelectItemIcon,
   SelectItemIndicator,
   SelectItemText,
   SelectLevel,
   SelectPositioner,
   SelectRoot,
+  SelectSelectAll,
+  SelectSeparator,
   SelectTrigger,
+  SelectValueIcon,
   SelectValueText,
 } from '@wallarm-org/behaviors/react';
-import { Check, ChevronDown, ChevronRight } from '../../icons';
+import { Check, ChevronDown, ChevronRight, Globe, Minus, Server } from '../../icons';
 import {
   buttonBaseRecipe,
   buttonRecipe,
@@ -247,3 +252,105 @@ export const Nested: StoryFn<typeof meta> = () => {
     </SelectRoot>
   );
 };
+
+// A filter list's rows: «All» clears the value (`clears`), and a "Selected" row stands for its
+// item (`alias`): neither is ever a value, so the form never sees them.
+const SERVICES: PathNode[] = [
+  { value: 'all', label: 'All services', clears: true },
+  { value: 'selected:api', label: 'API gateway', alias: 'api' },
+  { value: 'api', label: 'API gateway' },
+  { value: 'auth', label: 'Auth' },
+  { value: 'billing', label: 'Billing' },
+];
+const services = () => SERVICES;
+const SERVICE_ICONS: Record<string, typeof Globe> = { api: Globe, auth: Server, billing: Server };
+// The separator: DS SelectSeparator's classes (it has no recipe of its own).
+const rule = 'mx-8 my-4 h-px shrink-0 bg-border-primary';
+// The select-all row's DS checkbox, by its own `data-checked` / `data-indeterminate`.
+const allBox = cn(
+  checkboxClasses,
+  'my-0 ms-auto self-center group-data-checked/item:border-none group-data-checked/item:bg-bg-fill-brand',
+  'group-data-indeterminate/item:border-none group-data-indeterminate/item:bg-bg-fill-brand',
+);
+const iconClass = 'size-16 shrink-0 text-icon-secondary';
+const empty = 'px-8 py-6 text-sm text-text-secondary not-data-empty:hidden';
+
+/** Open Frameworks: Select all is mixed, since React is picked. Click it: every enabled framework is picked (not the disabled Angular) and it reads checked; click again to unpick them all. */
+export const SelectAll: StoryFn<typeof meta> = () => (
+  <SelectRoot
+    items={frameworks}
+    multiple
+    defaultValue={[['react']]}
+    positioning={positioning}
+    data-testid='select-all'
+  >
+    <SelectTrigger aria-label='Frameworks' className={trigger}>
+      <SelectValueText placeholder='Choose...' className={valueText} />
+      <ChevronDown className={arrow} />
+    </SelectTrigger>
+    <Portal>
+      <SelectPositioner>
+        <SelectContent className={content}>
+          <SelectSelectAll className={item}>
+            Select all
+            <span aria-hidden='true' className={allBox}>
+              <Check className='group-not-data-checked/item:hidden' />
+              <Minus className='group-not-data-indeterminate/item:hidden' />
+            </span>
+          </SelectSelectAll>
+          <SelectSeparator className={rule} />
+          {FRAMEWORKS.map(node => (
+            <SelectItem
+              key={node.value}
+              value={node.value}
+              disabled={node.disabled}
+              className={item}
+            >
+              <SelectItemText>{node.label}</SelectItemText>
+              <span aria-hidden='true' className={checkbox}>
+                <SelectItemIndicator className='flex'>
+                  <Check />
+                </SelectItemIndicator>
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </SelectPositioner>
+    </Portal>
+  </SelectRoot>
+);
+
+/** Open Service: «All services» is checked while nothing is picked. Pick Billing, open again and pick «All services»: the value is empty again. Pick the "Selected" API gateway row: the one below it reads picked too, and the trigger shows its globe icon. */
+export const FilterRows: StoryFn<typeof meta> = () => (
+  <SelectRoot items={services} name='service' positioning={positioning} data-testid='select-filter'>
+    <SelectTrigger aria-label='Service' className={trigger}>
+      <SelectValueIcon className={iconClass} />
+      <SelectValueText placeholder='All services' className={valueText} />
+      <ChevronDown className={arrow} />
+    </SelectTrigger>
+    <SelectHiddenSelect />
+    <Portal>
+      <SelectPositioner>
+        <SelectContent className={content}>
+          {SERVICES.map(node => {
+            const Icon = SERVICE_ICONS[node.alias ?? node.value];
+            return (
+              <SelectItem key={node.value} value={node.value} className={item}>
+                {Icon && (
+                  <SelectItemIcon className={iconClass}>
+                    <Icon />
+                  </SelectItemIcon>
+                )}
+                <SelectItemText>{node.label}</SelectItemText>
+                <SelectItemIndicator className={indicator}>
+                  <Check />
+                </SelectItemIndicator>
+              </SelectItem>
+            );
+          })}
+          <SelectEmpty className={empty}>Nothing matches</SelectEmpty>
+        </SelectContent>
+      </SelectPositioner>
+    </Portal>
+  </SelectRoot>
+);

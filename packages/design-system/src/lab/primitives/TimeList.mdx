@@ -1,0 +1,115 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as TimeListStories from './TimeList.stories';
+
+<Meta of={TimeListStories} />
+
+# TimeList
+
+Offer the times of a day under a date or time input, while focus stays in the input.
+
+Use TimeList for the DS time dropdown: a list of times every `step` minutes that opens when the input gets focus. The focused segment keeps the focus and names the list's highlighted option with `aria-activedescendant`, so typing into the segments goes on while the list is open. A click or Enter picks a time; scrolling the list only browses. For a list that takes focus, use [Listbox](?path=/docs/behaviors-primitives-listbox--overview).
+
+<Example of={TimeListStories.Basic} />
+
+## Import
+
+```ts
+import {
+  TimeListControl,
+  TimeListList,
+  TimeListOption,
+  TimeListRoot,
+  useTimeListState,
+} from '@wallarm-org/behaviors/react';
+import { menuItemRecipe, menuPanelClasses } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+TimeListRoot
+└── TimeListControl
+    ├── (the input: its segments)
+    └── TimeListList
+        └── TimeListOption
+```
+
+`TimeListRoot` renders no element: it holds the options. `TimeListControl` goes around the input and the list: focus coming into it opens the list, focus leaving it closes the list, and it takes the list's keys before the segments see them. Spread `api.anchorAttrs(state)` (from `useTimeListState`) on the focused segment only. Name the list with `aria-label`.
+
+## Usage
+
+```tsx
+import type { ISOTime } from '@wallarm-org/behaviors';
+import {
+  TimeListControl,
+  TimeListList,
+  TimeListOption,
+  TimeListRoot,
+  useTimeListState,
+} from '@wallarm-org/behaviors/react';
+import { menuItemRecipe, menuPanelClasses } from '@wallarm-org/design-system/recipes';
+
+function Times() {
+  const options = useTimeListState((state, api) => api.options(state)) ?? [];
+  return (
+    <TimeListList aria-label='Time selection' className={menuPanelClasses}>
+      {options.map(option => (
+        <TimeListOption key={option.value} value={option.value} className={menuItemRecipe()}>
+          {option.label}
+        </TimeListOption>
+      ))}
+    </TimeListList>
+  );
+}
+
+export const AlarmTimes = ({ value, onPick }: { value: string | null; onPick: (time: ISOTime) => void }) => (
+  <TimeListRoot value={value} step={30} onPick={onPick}>
+    <TimeListControl className='relative' data-testid='alarm-times'>
+      {/* the time input, with api.anchorAttrs(state) on its focused segment */}
+      <Times />
+    </TimeListControl>
+  </TimeListRoot>
+);
+```
+
+## Styling
+
+The parts render no styles. The DS look is `menuPanelClasses` on the list and `menuItemRecipe` on each option. An option writes `data-highlighted` while the focused segment names it and `data-selected` while it's the value's hour and minute; `aria-selected` says the same to screen readers. Place the list under the field yourself (the story uses `absolute top-full`). See [Parts](#timelist-parts).
+
+## Build your own
+
+The parts are `createParts(timeList, { root: null, control: 'div', list: 'div', option: 'div' })`. A component that draws its own control element calls `api.bindControl(el)` from a ref instead: the lab DateInput does, since its control must keep no `data-slot`.
+
+## 12 hour clock
+
+`hourCycle={12}` labels the options `12:00 AM` to `11:45 PM`; the values stay `HH:mm`. `step` sets the minutes between options.
+
+<Example of={TimeListStories.TwelveHour} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`ArrowDown`', 'Open: highlights the next time, from the last wrapping to the first. With none highlighted, the first.'],
+    ['`ArrowUp`', 'Open: highlights the previous time, from the first wrapping to the last. With none highlighted, the last.'],
+    ['`Enter`', 'Open: picks the highlighted time and closes. Closed: opens the list.'],
+    ['`Escape`', 'Closes the list. The key is prevented, so a dialog around it stays open until the next Escape.'],
+  ]}
+/>
+
+Every other key reaches the segments, so typing digits and moving between segments go on while the list is open.
+
+## Accessibility
+
+The list writes `role="listbox"` and each option `role="option"` with `aria-selected`; options are never in the Tab order. While open, the focused segment gets `aria-expanded`, `aria-controls` (the list) and `aria-activedescendant` (the highlighted option), the [WAI-ARIA combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) pattern with the segment as the field. A press on the list keeps the focus in the segment. Name the list with `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='timeList' />
+
+An agent sets the input's value, not the list's: the list only offers times, so agents never list it.
+
+## API reference
+
+<PrimitiveApi name='timeList' />

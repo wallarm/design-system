@@ -1,13 +1,23 @@
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   ScrollAreaContent,
   ScrollAreaCorner,
   ScrollAreaRoot,
   ScrollAreaScrollbar,
+  ScrollAreaScrollToEnd,
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses, scrollbarRecipe, scrollbarThumbRecipe } from '../../recipes';
+import { ArrowDown } from '../../icons';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  focusRingClasses,
+  scrollbarRecipe,
+  scrollbarThumbRecipe,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/ScrollArea',
@@ -124,3 +134,47 @@ export const Nested: StoryFn<typeof meta> = () => (
     </ScrollAreaScrollbar>
   </ScrollAreaRoot>
 );
+
+const MESSAGES = Array.from({ length: 12 }, (_, index) => `Message ${index + 1}`);
+
+// The DS Conversation's end button: the small outline neutral icon Button, floated at the bottom
+// centre; hidden (inert) at the end and while heading there.
+const smallButton = (iconOnly: boolean) =>
+  cn(
+    buttonBaseRecipe({ size: 'small', iconOnly, hasNonTextEnd: false, fullWidth: false }),
+    buttonRecipe({ variant: 'outline', color: 'neutral' }),
+  );
+// Floated by a wrapper, as the DS does: the Button's hover overlay sets `position: relative`.
+const endAnchor = 'absolute bottom-12 left-1/2 flex -translate-x-1/2';
+const endButton = cn(smallButton(true), 'not-data-visible:hidden');
+
+/** A chat log that sticks to its end (`stickToEnd`, the DS Conversation's 70 px): add messages and it follows them. Scroll up and it lets go, and "Scroll to latest message" shows; press it to follow again. */
+export const ChatLog: StoryFn<typeof meta> = () => {
+  const [messages, setMessages] = useState(MESSAGES);
+  const add = () => setMessages(current => [...current, `Message ${current.length + 1}`]);
+  return (
+    <div className='flex flex-col gap-8'>
+      <button type='button' className={cn(smallButton(false), 'self-start')} onClick={add}>
+        Add a message
+      </button>
+      <ScrollAreaRoot data-testid='chat' className={root} stickToEnd stickThreshold={70}>
+        <ScrollAreaViewport className={viewport}>
+          {/* The parts are `presentation`: the log role goes on a wrapper inside. */}
+          <ScrollAreaContent>
+            <div role='log' aria-label='Chat messages' className='flex flex-col gap-4'>
+              {messages.map(renderRow)}
+            </div>
+          </ScrollAreaContent>
+        </ScrollAreaViewport>
+        <ScrollAreaScrollbar className={barY}>
+          <ScrollAreaThumb className={thumbY} />
+        </ScrollAreaScrollbar>
+        <div className={endAnchor}>
+          <ScrollAreaScrollToEnd aria-label='Scroll to latest message' className={endButton}>
+            <ArrowDown />
+          </ScrollAreaScrollToEnd>
+        </div>
+      </ScrollAreaRoot>
+    </div>
+  );
+};
