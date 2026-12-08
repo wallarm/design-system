@@ -1,0 +1,109 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as RatingStories from './Rating.stories';
+
+<Meta of={RatingStories} />
+
+# Rating
+
+A score picked from a row of stars or numbers.
+
+Use a Rating to ask for a score on a short scale: stars for quality, 1 to 5 for how easy something was. Shown read-only, it is an average like 4.2. It is a radio group: one tab stop on the checked score, arrows move and check, a native radio per score for forms. The DS recipes bring the look.
+
+<Example of={RatingStories.Basic} />
+
+## Import
+
+```ts
+import { RatingItem, RatingRadio, RatingRoot, useRatingStar } from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, toggleButtonRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+RatingRoot          (radiogroup; img when readOnly)
+└── RatingItem      (rendered once per star, `max` of them)
+    ├── your icon
+    └── RatingRadio + RatingInput   (one per score in the star, added for you)
+```
+
+`RatingRoot` renders its children once per star. With no children it renders a bare `RatingItem` each. Name the root with `aria-label`; each radio is named by `getValueLabel` ("3 stars").
+
+## Usage
+
+```tsx
+import { useState } from 'react';
+import { RatingItem, RatingRoot } from '@wallarm-org/behaviors/react';
+
+export const Quality = () => {
+  const [value, setValue] = useState<number | null>(null);
+  return (
+    <RatingRoot aria-label='Quality' value={value} onValueChange={setValue} data-testid='quality'>
+      <RatingItem className='relative text-lg leading-[1] text-icon-secondary data-filled:text-text-warning'>★</RatingItem>
+    </RatingRoot>
+  );
+};
+```
+
+`onValueChange(value, details)` runs before the change, with the reason `item-press`, `list-navigation` (an arrow), `reset` (a form reset) or `imperative` (a controller, the `api` or an agent). `details.cancel()` keeps the score.
+
+## Styling
+
+The parts render no styles but the radios' hit areas. Each `RatingItem` carries `--rating-fill` (0 to 1) and `data-filled`, `data-partial`, `data-checked`, `data-highlighted` (the pointer's preview reaches it), `data-disabled` and `data-readonly`: draw a hollow icon with a filled one cut to `calc(var(--rating-fill) * 100%)` over it, so a star never relies on color alone. The radios sit over the icon, a part of the star wide each; show focus on the star with `has-[:focus-visible]`. The [Parts](#rating-parts) table lists every attribute.
+
+## Build your own
+
+The parts are `createParts(rating, { root: 'div', item: 'span', radio: 'button', input: 'input' })`, with `RatingRoot` and `RatingItem` rendering the stars. A scale whose radio is the visible button renders `RatingRadio` itself, inside the root's children, with `useRatingStar()` for its place, and gives it the button's look. Its `style` takes the hit area off:
+
+<Example of={RatingStories.NumberScale} />
+
+## Half stars
+
+`step={0.5}` gives each star two radios, one per half; the score is a number like 2.5.
+
+<Example of={RatingStories.HalfStars} />
+
+## Read-only
+
+`readOnly` turns the root into one `role="img"` named by `getValueLabel(value, max)`. It shows any score, like an average, and holds nothing focusable.
+
+<Example of={RatingStories.ReadOnly} />
+
+## Forms and the controller
+
+With a `name`, each score submits as a native radio; a form reset goes back to the first score. `required` blocks the submit until there is a score. `createRatingController()` sets it from outside: `getValue()`, `setValue(value)` (false for a score no star has) and `focus()`.
+
+<Example of={RatingStories.Form} />
+
+## Disabled
+
+`disabled`, or a `<fieldset disabled>` around it, stops changes, takes the stars out of the tab order and leaves the score out of the form.
+
+<Example of={RatingStories.Disabled} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves focus to the checked score, or the first one.'],
+    ['ArrowRight / ArrowDown', 'Checks the next score; Left and Right swap right to left. Stops at the end unless `loop`.'],
+    ['ArrowLeft / ArrowUp', 'Checks the previous score.'],
+    ['Space', 'Checks the focused score; on the checked one, clears it when `deselectable`.'],
+    ['Enter', 'Submits the form, as on a native radio.'],
+  ]}
+/>
+
+## Accessibility
+
+The rating is a [radio group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/): every score is a `role="radio"` with its own name, and the group needs a name of its own. Read-only, it is one image whose name says the score, so its stars stay out of the accessibility tree.
+
+## Agent
+
+<PrimitiveAgent name='rating' />
+
+An agent sets the score with `setValue(4)`, naming the rating by its label; a score no star has is refused.
+
+## API reference
+
+<PrimitiveApi name='rating' />

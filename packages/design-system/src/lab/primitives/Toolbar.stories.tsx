@@ -2,11 +2,15 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   ToggleGroupItem,
   ToggleGroupRoot,
+  ToggleRoot,
+  ToolbarGroup,
+  ToolbarInput,
   ToolbarItem,
+  ToolbarLink,
   ToolbarRoot,
   ToolbarSeparator,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn, separatorRecipe } from '../../recipes';
+import { buttonBaseRecipe, buttonRecipe, cn, inputRecipe, separatorRecipe } from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Toolbar',
@@ -16,12 +20,12 @@ const meta = {
 export default meta;
 
 // Items look like a ghost, neutral DS Button; separators like the DS Separator. A toggle item adds
-// ToggleButton's ghost, neutral pressed look, keyed on the `data-state="on"` it writes.
+// ToggleButton's ghost, neutral pressed look, keyed on the `data-pressed` it writes.
 const item = cn(
   buttonBaseRecipe({ size: 'large', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
   buttonRecipe({ variant: 'ghost', color: 'neutral' }),
 );
-const toggle = cn(item, 'data-[state=on]:overlay data-[state=on]:bg-states-primary-active');
+const toggle = cn(item, 'data-[pressed]:overlay data-[pressed]:bg-states-primary-active');
 // The recipes style a native `disabled`; a disabled item keeps focus, so it is `aria-disabled`.
 const disabledItem = cn(
   item,
@@ -31,6 +35,7 @@ const row = 'flex items-center gap-4';
 const column = 'flex flex-col items-start gap-4';
 const across = separatorRecipe({ orientation: 'vertical' });
 const along = separatorRecipe({ orientation: 'horizontal' });
+const field = cn(inputRecipe({ error: false, size: 'default' }), 'w-160');
 
 /** Press Tab: focus lands on Cut, the toolbar's one tab stop. Press Right Arrow to move through Copy, Bold, Italic and Help; the separators are skipped. Space on Bold presses it; the arrows only move focus. */
 export const MixedControls: StoryFn<typeof meta> = () => (
@@ -42,23 +47,13 @@ export const MixedControls: StoryFn<typeof meta> = () => (
       Copy
     </ToolbarItem>
     <ToolbarSeparator className={across} />
-    <ToggleGroupRoot
-      data-testid='toolbar-style'
-      aria-label='Text style'
-      multiple
-      rovingFocus={false}
-      className={row}
-    >
-      <ToolbarItem value='bold' asChild>
-        <ToggleGroupItem value='bold' className={toggle}>
-          Bold
-        </ToggleGroupItem>
-      </ToolbarItem>
-      <ToolbarItem value='italic' asChild>
-        <ToggleGroupItem value='italic' className={toggle}>
-          Italic
-        </ToggleGroupItem>
-      </ToolbarItem>
+    <ToggleGroupRoot data-testid='toolbar-style' aria-label='Text style' multiple className={row}>
+      <ToggleGroupItem value='bold' className={toggle}>
+        Bold
+      </ToggleGroupItem>
+      <ToggleGroupItem value='italic' className={toggle}>
+        Italic
+      </ToggleGroupItem>
     </ToggleGroupRoot>
     <ToolbarSeparator className={across} />
     <ToolbarItem asChild>
@@ -98,5 +93,27 @@ export const Separators: StoryFn<typeof meta> = () => (
     <ToolbarItem type='button' className={item}>
       Save
     </ToolbarItem>
+  </ToolbarRoot>
+);
+
+/** Focus Find and press Right Arrow: focus moves into the field with the caret at its end, so Right Arrow again moves on to Wrap. Left Arrow walks the text and leaves the field only from its start; Home and End stay in it. Wrap, a `ToggleRoot`, joins the tab stop on its own. The Replace group is disabled: its items keep focus and do nothing. */
+export const Fields: StoryFn<typeof meta> = () => (
+  <ToolbarRoot data-testid='toolbar' aria-label='Find' className={row}>
+    <ToolbarItem type='button' className={item}>
+      Find
+    </ToolbarItem>
+    <ToolbarInput aria-label='Search' defaultValue='needle' className={field} />
+    <ToggleRoot aria-label='Wrap' className={toggle}>
+      Wrap
+    </ToggleRoot>
+    <ToolbarSeparator className={across} />
+    <ToolbarGroup aria-label='Replace' disabled className={row}>
+      <ToolbarItem type='button' className={disabledItem}>
+        Replace
+      </ToolbarItem>
+      <ToolbarLink href='#help' className={disabledItem}>
+        Help
+      </ToolbarLink>
+    </ToolbarGroup>
   </ToolbarRoot>
 );

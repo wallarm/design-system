@@ -295,6 +295,26 @@ roving: createRovingFocus(ctx, {
 
 `rows` and `onLoadMore` are this primitive's own options. Return the same array while the data is the same: the stop is recomputed only when it, `preferred` or the remembered item change. A custom `move` still sees only the mounted items. [Listbox](?path=/docs/behaviors-primitives-listbox--overview) runs on this mode, with `page: 10`.
 
+## Share one group with other primitives
+
+`createRovingScope(ctx, roving, options)` opens a group to members of other primitives, like toggles in a toolbar: they share its one tab stop and arrows. The toolbar primitive does this (`api.scope`, and `api.scopeIn(true)` for a disabled group inside), and `toggle` and `toggleGroup` join any scope passed as their `scope` option. A member of your own primitive registers under a key unique in the group, mirrors the stop and `disabled()` into its state from `follow`, and hands its key presses to `keydown`:
+
+```ts
+// not checked
+bind: (el, ctx) => {
+  const scope = ctx.api.scope(); // the member's `scope` option
+  const key = ctx.id('root');
+  const follow = () =>
+    ctx.store.set({ tabStop: scope.tabIndex(scope.stop(), key), groupOff: scope.disabled() });
+  const leave = scope.register(key, el, { disabled: false });
+  const unfollow = scope.follow(follow);
+  follow();
+  return () => { unfollow(); leave(); };
+},
+```
+
+In React, `useToolbarScope()` reads the scope of the toolbar around. Before members register (a server render), every enabled member is a stop, as in a plain roving group. `fieldKeeps(event, el)` and `placeCaret(el, forward)` are the toolbar's text-field rules: a field keeps the arrows that move its caret until the caret reaches the end they point at (`fieldKeepsKey` is the pure rule).
+
 ## Collection helpers
 
 The rules roving focus uses are pure functions, exported for groups that move focus their own way. `createRovingFocus` and the listbox engine run on them.

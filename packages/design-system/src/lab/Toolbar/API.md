@@ -4,9 +4,10 @@ A new widget (no DS counterpart) on the behaviors `toolbar` primitive: a `role="
 controls with one tab stop (`createRovingFocus`, the item focused last keeps it), arrows along the
 orientation, Home/End, wrapping by default. Items look 1:1 like `components/Button` (`buttonBaseVariants`
 and `buttonVariants`, imported from its `classes.ts`); separators 1:1 like `components/Separator`
-(`separatorVariants` from its `classes.ts`, `orientation` only). A lab `ToggleGroup`
-placed inside a `Toolbar` joins the toolbar's roving: its items become toolbar items and the group
-adds no tab stop of its own. No Ark/Zag type or import; flat named exports only.
+(`separatorVariants` from its `classes.ts`, `orientation` only); `ToolbarInput` like `Input`
+(`inputVariants`). A lab `ToggleGroup` or `ToggleButton` placed inside a `Toolbar` joins the
+toolbar's roving through the primitive's `scope` (UI SDK's toolbar membership): its buttons share
+the toolbar's tab stop and the group adds none of its own. No Ark/Zag type or import; flat named exports only.
 
 ## Parts
 
@@ -15,6 +16,9 @@ adds no tab stop of its own. No Ark/Zag type or import; flat named exports only.
 | `Toolbar` | `div` `role="toolbar"` | `toolbar` (kernel) | `{id}` |
 | `ToolbarItem` | `button` (the interactive node: `ref` and every prop; `asChild` for a link or another control) | `toolbar-item` (kernel) | `{id}` or `{parent}--item` |
 | `ToolbarSeparator` | `div` `role="separator"` | `toolbar-separator` (kernel) | `{id}` or `{parent}--separator` |
+| `ToolbarInput` | `input` (arrows move its caret, leave it only from the end they point at) | `toolbar-input` (kernel) | `{id}` or `{parent}--input` |
+| `ToolbarGroup` | `div` `role="group"` (give it an `aria-label`; `disabled` disables its items) | `toolbar-group` (kernel) | `{id}` or `{parent}--group` |
+| `ToggleButton` (lab, unchanged API) | inside a `Toolbar`: shares its tab stop | `toggle` | the consumer's |
 | `ToggleGroup` / `ToggleGroupItem` (lab, unchanged API) | inside a `Toolbar`: the group's buttons are toolbar items | `toggle-group`, `toggle-group-item` | as ToggleGroup's |
 
 State attributes: the root has `aria-orientation`, `data-orientation` and `data-disabled`; each item
@@ -42,6 +46,17 @@ type ToolbarItemProps = ComponentPropsWithRef<'button'> & TestableProps & {
 };
 
 type ToolbarSeparatorProps = ComponentPropsWithRef<'div'> & TestableProps & { asChild?: boolean };
+
+type ToolbarInputProps = ComponentPropsWithRef<'input'> & TestableProps & {
+  size?: 'default' | 'medium' | 'small';   // Input's sizes; default medium (a medium item's height)
+  value?: string;
+  asChild?: boolean;
+};
+
+type ToolbarGroupProps = ComponentPropsWithRef<'div'> & TestableProps & {
+  disabled?: boolean;    // disables every item in it, a ToggleGroup's and a ToggleButton's too
+  asChild?: boolean;
+};
 ```
 
 Rules (spec §5.6): no state of its own, so no triad (1) and no callback (2); a nested `ToggleGroup`
@@ -85,6 +100,9 @@ moves like this:
 | `Button asChild` | `ToolbarItem asChild` |
 | `Button` with no `type` (a submit button in a form) | `ToolbarItem` defaults `type='button'`; pass `type='submit'` to submit |
 | a row of `ToggleButton`s | a lab `ToggleGroup` inside the `Toolbar` (see the ToggleGroup migration) |
+| a single `ToggleButton` in the row | the lab `ToggleButton`, unchanged: inside the `Toolbar` it shares the tab stop |
+| an `Input` in the row (a search field) | `ToolbarInput`: Left/Right move the caret, leave the field at its ends |
+| a labelled sub-row (`div role='group'`) | `ToolbarGroup aria-label=…`; `disabled` disables what it holds |
 | `Separator orientation='vertical' decorative={false}` between buttons | `ToolbarSeparator` (orientation follows the toolbar) |
 | every button a tab stop | one tab stop (the item focused last, else the first enabled one); arrows by `orientation`, Home/End, wrap with `loop` |
 | test id per button | `{toolbar}--item` / `{toolbar}--separator` when the part has none |
@@ -93,7 +111,5 @@ moves like this:
 
 - `Separator`'s `spacing` and `decorative`: a toolbar separator is always semantic; margins go in
   `className`.
-- Text fields in a toolbar: arrows move focus out of them (as Radix); add a guard when a toolbar
-  with an input shows up.
-- A `ToolbarGroup` (labelled sub-group of plain items): the nested `ToggleGroup` covers the one
-  case seen so far.
+- A `ToolbarLink` part: `ToolbarItem asChild` around an `<a>` draws a link with the Button look; the
+  primitive's `link` slot (`ToolbarLink` in behaviors) is there when a plain link look is needed.

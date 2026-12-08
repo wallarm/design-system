@@ -101,9 +101,15 @@ Files a person picks, drops or pastes are a `fileInput`: `FileInputDropzone past
 
 A button held to confirm, push to talk or a touch long press uses [`bindHold`](../../../docs/behaviors/hold.md) (`data-holding`, `--hold-delay` for the fill); a stepper that steps on the press stays `holdToRepeat`. An app-level sequence like "G then D" is one shortcut: `useShortcut('g then d', go)`, not a key listener with a timer.
 
+## Copy, edit in place, fit a row
+
+A copy button uses [`useCopy`](../../../docs/behaviors/useCopy.md) (`createCopy` outside React): `copy(text)` on click, `copied` for the check icon or "Copied" for `resetDelay`, and screen readers hear it. A value edited where it's shown, like a name in a detail panel or a table cell, uses [`useInlineEdit`](../../../docs/behaviors/useInlineEdit.md) (`createInlineEdit` in a primitive): Enter or a double click starts, Enter or leaving saves, Escape reverts, a Promise from `commit` holds the edit, and `submitOn`, `draft` and `tab` fit a textarea, a select or a grid. Tags or path segments that must fit one line use [`bindOverflowFit`](../../../docs/behaviors/overflowFit.md) over a hidden layer with every item: it reports which show, and you render the rest as "+N" (`from: 'middle'` keeps the first and the last).
+
 ## A grid of cells
 
 A table people move through by cell uses [`createGridFocus`](../../../docs/behaviors/gridFocus.md), and [`createCellRange`](../../../docs/behaviors/cellRange.md) to select a rectangle and copy it as a spreadsheet does. Both work by index, so they reach rows a virtualizer hasn't rendered. Compose Behaviors has a grid with both. For a few choices in two dimensions, use the next pattern.
+
+A data table keeps TanStack Table for columns, sorting and sizing, and takes its interactions from behaviors: rows the page scrolls are a [`createVirtualizer`](../../../docs/behaviors/virtualizer.md) connected to `document.scrollingElement` with `scrollMargin` reading the body's offset in the page; a previous page is [`createLoadMore`](../../../docs/behaviors/loadMore.md) with `edge: 'start'` bound to `document`, and `virtualizer.prepend()` before the `refresh()` keeps the rows in view still; checkbox Shift-clicks are `createKeySelection`'s `extend` with `toggle: true`; a column's edge is [`bindSizeHandle`](../../../docs/behaviors/sizeHandle.md) writing `setColumnSizing`; the bar of bulk actions is `autoPosition` on a virtual reference (the table's visible bottom edge) and `pushLayer`, whose Escape clears the selection. Row actions stay in the first cell's menu, never in a column of their own.
 
 ## Grid arrows with `createRovingFocus` and `move`
 

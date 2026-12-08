@@ -40,7 +40,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Tokens come from the
 | Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser styling |
 | Tabs, segments, tree rows | `tabsListRecipe`, `tabsTriggerRecipe`, `tabsIndicatorRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |
 | Parts of a DS component (accordion, stepper, tour, toast…) | recipes named after it: `accordionTriggerRecipe`, `tableBodyCellRecipe` | copies |
-| Small pieces | `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
+| Small pieces | `separatorRecipe`, `resizableHandleRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe` | copies |
 | Focus ring | `focusRingClasses` | `focus:ring-*` |
 | Icon | `@wallarm-org/design-system/icons` with a `text-icon-*` color; a text character when DS lacks it | an inline SVG or an icon library |
 | Merge classes | `cn` | template literals |

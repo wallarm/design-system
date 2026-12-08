@@ -1,0 +1,57 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as SizeHandleStories from './examples/bind-size-handle.stories';
+
+<Meta title='Behaviors/Behaviors/Moving and resizing/bindSizeHandle' />
+
+# bindSizeHandle
+
+The edge that sizes one box: a table column, a side panel, a drawer.
+
+`bindSizeHandle` makes an element a [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/): `role="separator"` with `aria-valuenow`, in the tab order, dragged by a pointer and moved by the arrow keys. It sizes one box in pixels. Panels that share a container and give space to each other are [Resizable](?path=/docs/behaviors-primitives-resizable--overview) instead.
+
+<Example of={SizeHandleStories.SidePanel} />
+
+## What it does
+
+- **A separator with a value.** `aria-orientation`, `aria-valuenow`, `aria-valuemin` and `aria-valuemax` (when `max` is finite), and `tabindex="0"`. Name it with `aria-label`, after what it sizes.
+- **A drag follows the pointer** from where it pressed, clamped to `min` and `max`.
+- **Arrows move it by `step`** (10 pixels), Left and Right for a vertical line, Up and Down for a horizontal one. Home and End go to `min` and `max`. Right to left, Left grows the box.
+- **`fromEnd`** flips both, for a box that grows toward the start, like a panel on the end side.
+- **`onCommit`** runs when a drag or a key press ends, to save the size.
+
+## Use it
+
+Bind the handle once it mounts, read the size through `value`, write it back in `onChange`, and call `update()` after it changed so `aria-valuenow` follows:
+
+```ts
+import { bindSizeHandle } from '@wallarm-org/behaviors';
+
+const handle = bindSizeHandle(edge, {
+  value: () => column.getSize(),
+  min: () => 60,
+  max: () => 600,
+  onChange: width => table.setColumnSizing(sizes => ({ ...sizes, [column.id]: width })),
+});
+// later: handle.update(); handle.disconnect();
+```
+
+The lab's DataTable recipe sizes its TanStack columns this way.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['ArrowRight / ArrowLeft', 'Grows or shrinks the box by `step` (a vertical line); swapped right to left and with `fromEnd`.'],
+    ['ArrowDown / ArrowUp', 'The same for a horizontal line.'],
+    ['Home / End', 'Goes to `min`, or to `max` when it is finite.'],
+  ]}
+/>
+
+## Differences from UI SDK
+
+Ours: UI SDK's resizable handle shares space between panels; this one sizes a single box.
+
+## API reference
+
+<BehaviorApi names={['sizeHandle']} />

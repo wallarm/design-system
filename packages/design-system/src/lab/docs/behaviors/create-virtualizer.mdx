@@ -240,6 +240,34 @@ useLayoutEffect(() => {
 
 <Example of={VirtualizerStories.LoadMore} />
 
+## The page as the scroller
+
+When the page scrolls the rows, like a table in a long page, connect `document.scrollingElement`. Its scroll is heard on the document, and `scrollMargin` as a function gives the rows' offset in the page, read as what's above them grows:
+
+```ts
+const rows = createVirtualizer({
+  count: () => data.length,
+  estimate: () => 40,
+  scrollMargin: () => body.getBoundingClientRect().top + document.documentElement.scrollTop,
+});
+rows.connect(document.scrollingElement as HTMLElement);
+```
+
+With `findable`, pass `layers` too: the page's own element can't hold them.
+
+## Rows loaded above
+
+A previous page goes in above the first row. Call `prepend()` right before, then `refresh()` once the count grew: the row in view keeps its place on screen, and the scroller moves by what went in above it. It needs `key`, so it finds that row again. The browser's own scroll anchoring is off meanwhile, so the two never add up:
+
+```tsx
+useLayoutEffect(() => {
+  if (firstChanged && oldFirstStillThere) virtualizer.prepend();
+  virtualizer.refresh();
+}, [rows, virtualizer]);
+```
+
+Pair it with [createLoadMore](?path=/docs/behaviors-behaviors-lists-createloadmore--overview)'s `edge: 'start'`. The lab's DataTable recipe loads older rows this way.
+
 ## Keep a row rendered
 
 `keep` returns indexes that stay rendered wherever the scroller is, like the row with focus. Without it, scrolling the focused row away would remove it, and focus would drop to the page:

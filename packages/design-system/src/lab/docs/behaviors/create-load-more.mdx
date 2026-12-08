@@ -166,6 +166,21 @@ createLoadMore({
 bind: (el, ctx) => ctx.api.more.bind(el, target => target.matches('[data-load-more]')),
 ```
 
+## A previous page at the top
+
+`edge: 'start'` asks when a scroller comes within 40 pixels of its top, like older messages or a table's previous page; `last` then reads the first row's key, so a page that landed asks again. Bind it to `document` when the page itself scrolls the list. Keep the rows in view still with the virtualizer's `prepend()`:
+
+```ts
+const older = createLoadMore({
+  count: () => rows.length,
+  status: () => status,
+  onLoadMore: () => loadPrevious,
+  last: () => rows[0]?.id,
+  edge: 'start',
+});
+const unbind = older.bind(document);
+```
+
 ## In a primitive
 
 [Listbox](?path=/docs/behaviors-primitives-listbox--overview) runs one gate over its root. `onLoadMore` runs when focus moves onto the last enabled option, when End or Down Arrow presses against it, or when the root's scroller nears its end. `status='loading'` sets `aria-busy` on the root, and a status that turns `loading` or `error` is announced politely. The same `onLoadMore` and `status` page [Select](?path=/docs/behaviors-primitives-select--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) and the root rows of a flat [Tree](?path=/docs/behaviors-primitives-tree--overview).

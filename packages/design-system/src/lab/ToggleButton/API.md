@@ -41,6 +41,8 @@ The DS `ToggleButtonProps`, unchanged (`Equals` pinned in the test): `active`, `
 - **`disabled`.** Native, as the DS (the primitive's default; `focusableWhenDisabled` is not
   exposed by the twin).
 - **`className`.** Merged after the toggle classes; the DS dropped it (MIGRATION #2).
+- **In a lab `Toolbar` (lab only).** It joins the toolbar's one tab stop and arrows through the
+  primitive's `scope`; outside one (or portalled out of one) it is its own tab stop, as the DS.
 - **`as`.** Typed as in the DS (`'button'` only) and ignored: the element is always a `button`.
 
 ## Migration from `components/ToggleButton`
