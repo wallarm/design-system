@@ -18,6 +18,10 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
     { check: 'pattern', why: 'an image and its fallback: no APG pattern' },
     { check: 'direction', why: NOT_HORIZONTAL },
   ],
+  button: [
+    { check: 'pattern', why: 'a native button: checkPattern has no button pattern' },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
   calendar: [{ check: 'pattern', why: 'a date grid: checkPattern has no grid pattern' }],
   canvas: [
     { check: 'pattern', why: 'a node editor: no APG pattern' },
@@ -85,6 +89,13 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
     {
       check: 'server',
       why: 'items read the `items`, `multiple` and `parentLabel` options while they render',
+    },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
+  toggle: [
+    {
+      check: 'pattern',
+      why: 'one native toggle button: APG button has no keys of its own to check',
     },
     { check: 'direction', why: NOT_HORIZONTAL },
   ],

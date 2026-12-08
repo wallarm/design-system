@@ -44,6 +44,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   accordion: { args: { setValue: [['a']], open: ['a'], close: ['a'] } },
   autocomplete: { args: { setValue: ['a'], setOpen: [true], clear: [] } },
   avatar: { args: {} },
+  button: { args: {} },
   calendar: { args: { setValue: ['2026-12-03'], setMonth: ['2026-12'] } },
   canvas: { args: { setViewport: [{ x: 0, y: 0, zoom: 1 }], select: [['a']] } },
   checkbox: { args: { setChecked: [true] } },
@@ -85,7 +86,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   timeInput: { args: { setValue: ['10:30'] } },
   tokenInput: { args: { setValue: [['a']], insert: ['b'], removeToken: ['t1'], clear: [] } },
   toastRegion: { options: { store: behaviors.createToastStore() }, args: {} },
-  toggleGroup: { args: { setValue: ['a'] } },
+  toggle: { args: { setPressed: [true] } },
+  toggleGroup: { args: { setValue: ['a'], toggle: ['a'] } },
   toolbar: { args: {} },
   tooltip: { args: { setOpen: [true] } },
   tour: {
@@ -101,8 +103,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer and the separator.
-    expect(blocks).toHaveLength(41);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer, the separator, the toggle and the button.
+    expect(blocks).toHaveLength(43);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });

@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // A button's async action as a hook, for any button: it is pending while the action runs, and
 // presses do nothing until it settles.
-// Porting note: the action half of `components/button/button.ts`; there is no button primitive.
+// Porting note: the action half of `components/button/button.ts`, for a button the page renders
+// itself; `ButtonRoot` (the `button` primitive) is the whole part.
 import { type MouseEvent, useEffect, useLayoutEffect, useState } from 'react';
 import { type ActionDetails, actionErrors, announcePending, runAction } from '../behaviors/action';
 import { changeSource } from '../kernel/source';

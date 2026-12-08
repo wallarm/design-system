@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+import { createToggleGroupController } from '../../../primitives/toggleGroup/toggleGroupPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
-import { Item, Root, useToggleGroupState } from './ToggleGroup';
+import { Item, ItemIcon, Root, useToggleGroupState } from './ToggleGroup';
 
 const KEYS = ['a', 'b', 'c'];
 
@@ -106,9 +107,10 @@ describe('ToggleGroup primitive', () => {
     expect(item('a')).toHaveAttribute('type', 'button');
     expect(item('a')).toHaveAttribute('data-slot', 'toggle-group-item');
     expect(item('a')).toHaveAttribute('aria-pressed', 'false');
-    expect(item('a')).toHaveAttribute('data-state', 'off');
+    expect(item('a')).not.toHaveAttribute('data-pressed');
+    expect(item('a')).not.toHaveAttribute('data-state');
     expect(item('b')).toHaveAttribute('aria-pressed', 'true');
-    expect(item('b')).toHaveAttribute('data-state', 'on');
+    expect(item('b')).toHaveAttribute('data-pressed', '');
     expect(item('b')).toHaveAttribute('data-orientation', 'horizontal');
     expect(item('b')).not.toHaveAttribute('data-disabled');
   });
@@ -470,5 +472,82 @@ describe('ToggleGroup primitive', () => {
       </>,
     );
     expect(screen.getAllByRole('group')).toHaveLength(4);
+  });
+});
+
+// UI SDK c0159a7b: packages/react/test/toggle-group-controller-values.test.tsx and the group cases of
+// packages/core/test/toggle.test.ts, on our value shape (`string | null`, `string[]` with multiple).
+describe('ToggleGroup controller', () => {
+  it('toggle presses no value that no toggle has', () => {
+    const controller = createToggleGroupController();
+    render(<Fixture controller={controller} defaultValue='a' deselectable={false} />);
+    let changed: boolean | undefined;
+    act(() => {
+      changed = controller.toggle('nope');
+    });
+    expect(changed).toBe(false);
+    expect(controller.getValue()).toBe('a');
+    act(() => {
+      controller.toggle('c');
+    });
+    expect(pressed()).toEqual(['Item c']);
+  });
+
+  it('deselectable={false} keeps the pressed toggle pressed', () => {
+    const controller = createToggleGroupController();
+    render(<Fixture controller={controller} defaultValue='a' deselectable={false} />);
+    expect(controller.toggle('a')).toBe(false);
+    expect(controller.getValue()).toBe('a');
+  });
+
+  it('a disabled group and a disabled item refuse it', () => {
+    const controller = createToggleGroupController();
+    const { rerender } = render(<Fixture controller={controller} off={['b']} />);
+    expect(controller.toggle('b')).toBe(false);
+    rerender(<Fixture controller={controller} disabled />);
+    expect(controller.toggle('a')).toBe(false);
+  });
+
+  it('writes report reason imperative; setValue keeps each value once; isPressed reads it', () => {
+    const controller = createToggleGroupController();
+    const onValueChange = rs.fn();
+    render(<Fixture controller={controller} multiple onValueChange={onValueChange} />);
+    act(() => {
+      controller.setValue(['c', 'a', 'c']);
+    });
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['c', 'a'],
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+    expect(controller.isPressed('a')).toBe(true);
+    act(() => {
+      controller.toggle('a');
+    });
+    expect(controller.getValue()).toEqual(['c']);
+  });
+
+  it('focus moves to an item, or to the tab stop', () => {
+    const controller = createToggleGroupController();
+    render(<Fixture controller={controller} defaultValue='b' />);
+    act(() => controller.focus());
+    expect(item('b')).toHaveFocus();
+    act(() => controller.focus('c'));
+    expect(item('c')).toHaveFocus();
+  });
+
+  it('an item icon is hidden and marks its item and the group', async () => {
+    render(
+      <Root aria-label='Align' data-testid='group'>
+        <Item value='left' aria-label='Left'>
+          <ItemIcon data-testid='icon'>←</ItemIcon>
+        </Item>
+      </Root>,
+    );
+    await act(async () => {
+      // The icon finds its item a microtask after it binds.
+    });
+    expect(screen.getByTestId('icon')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('button', { name: 'Left' })).toHaveAttribute('data-has-icon', '');
+    expect(screen.getByTestId('group')).toHaveAttribute('data-has-icons', '');
   });
 });

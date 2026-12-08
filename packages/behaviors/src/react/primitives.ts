@@ -34,6 +34,7 @@ export {
   Root as AvatarRoot,
   useAvatarState,
 } from './parts/avatar/Avatar';
+export { type ButtonRootProps, Root as ButtonRoot } from './parts/button/Button';
 export {
   CalendarDay,
   CalendarDayTrigger,
@@ -376,7 +377,13 @@ export {
   useToastRegionState,
 } from './parts/toast/ToastRegion';
 export {
+  Icon as ToggleIcon,
+  Root as ToggleRoot,
+  useToggleState,
+} from './parts/toggle/Toggle';
+export {
   Item as ToggleGroupItem,
+  ItemIcon as ToggleGroupItemIcon,
   Root as ToggleGroupRoot,
   useToggleGroupState,
 } from './parts/toggleGroup/ToggleGroup';
