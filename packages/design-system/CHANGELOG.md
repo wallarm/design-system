@@ -1,3 +1,9 @@
+## [5.1.0](https://github.com/wallarm/design-system/compare/v5.0.0...v5.1.0) (2026-12-08)
+
+### Features
+
+* **wally-assistant:** composable parts, hooks and item attributes for analytics (WDS-211) ([#557](https://github.com/wallarm/design-system/issues/557)) ([aac8440](https://github.com/wallarm/design-system/commit/aac8440aada35ac8c6bb242ba3fd4ea8518231ad))
+
 ## [5.0.0](https://github.com/wallarm/design-system/compare/v4.30.0...v5.0.0) (2026-12-07)
 
 ### ⚠ BREAKING CHANGES
