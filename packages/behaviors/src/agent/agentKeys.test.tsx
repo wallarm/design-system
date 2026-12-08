@@ -56,6 +56,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   dateInput: { args: { setValue: ['2026-12-03'] } },
   dateRangeInput: { args: { setValue: [['2026-12-01', '2026-12-03']] } },
   dialog: { args: { setOpen: [true] } },
+  drawer: { args: { setOpen: [true], setSnapPoint: [1], setSize: [400] } },
   field: { args: {} },
   fieldSet: { args: {} },
   fileInput: { args: { remove: ['a.txt'] } },
@@ -66,7 +67,9 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   nativeField: { args: { setValue: ['a'] } },
   numberInput: { args: { setValue: [3] } },
   otpInput: { args: { setValue: ['1234'] } },
-  pagination: { args: { setPage: [2], setPageSize: [20], next: [], previous: [] } },
+  pagination: {
+    args: { setPage: [2], setPageSize: [20], next: [], previous: [], first: [], last: [] },
+  },
   popover: { args: { setOpen: [true] } },
   radioGroup: { args: { setValue: ['a'] } },
   scrollArea: { args: {} },
@@ -97,8 +100,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu.
-    expect(blocks).toHaveLength(39);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, and the drawer.
+    expect(blocks).toHaveLength(40);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });

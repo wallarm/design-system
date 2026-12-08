@@ -131,7 +131,15 @@ describe('Pagination root', () => {
       for (const attr of ['data-scope', 'data-part', 'dir', 'style', 'role'])
         expect(el.hasAttribute(attr)).toBe(false);
     }
-    for (const li of nav.querySelectorAll('li')) expect(li.attributes).toHaveLength(0);
+    // Each li is the kernel's item part: its data-slot and test id, nothing else.
+    for (const li of nav.querySelectorAll('li')) {
+      expect([...li.attributes].map(attr => attr.name).sort()).toEqual([
+        'data-slot',
+        'data-testid',
+      ]);
+      expect(li.getAttribute('data-slot')).toBe('pagination-list-item');
+      expect(li.getAttribute('data-testid')).toBe('pg--list-item');
+    }
   });
 });
 
@@ -814,7 +822,9 @@ describe('Review Focus 5: the page size reset, end to end', () => {
     expect(shown()).toBe('[1] 2 3');
   });
 
-  it('a consumer cancel() on the reset leaves the out-of-range page 12 (O5)', async () => {
+  // O5 no longer copied: the kernel reads a page past the end as the last (UI SDK), where the DS
+  // (Zag) marks no page current.
+  it('a consumer cancel() on the reset leaves page 12, which reads as the last (O5)', async () => {
     const vetoReset = (_page: number, details: PaginationPageChangeDetails) => {
       if (details.reason === 'page-size-reset') details.cancel();
     };
@@ -835,8 +845,8 @@ describe('Review Focus 5: the page size reset, end to end', () => {
       reason: 'page-size-reset',
       canceled: true,
     });
-    // Page 12 of 3: no current item, Previous enabled (page 1 would read [1] and disable it).
-    expect(shown()).toBe('1 2 3');
+    // Page 12 of 3 reads as page 3: Previous enabled (page 1 would read [1] and disable it).
+    expect(shown()).toBe('1 2 [3]');
     expect(screen.getByRole('button', { name: /previous/i })).toBeEnabled();
   });
 });
@@ -858,9 +868,14 @@ const ds = (page: number, size: PaginationSize = 'medium') => (
   </DsPagination>
 );
 
+// Lab only: the li is the kernel's item part; the DS renders a bare li.
+const LAB_ONLY_SLOTS = ['pagination-list-item'];
+
 describe('Look parity with components/Pagination', () => {
   it('Full (page 2): every slot has the DS classes and state attributes', async () => {
-    expect(await lookParity(lab(2), ds(2), { labOnlyAttrs: {} })).toBe('');
+    expect(await lookParity(lab(2), ds(2), { labOnlyAttrs: {}, ignoreSlots: LAB_ONLY_SLOTS })).toBe(
+      '',
+    );
   });
 
   it('Sizes (page 2, medium and small)', async () => {
@@ -870,15 +885,21 @@ describe('Look parity with components/Pagination', () => {
         {make(2, 'small')}
       </VStack>
     );
-    expect(await lookParity(sizes(lab), sizes(ds), { labOnlyAttrs: {} })).toBe('');
+    expect(
+      await lookParity(sizes(lab), sizes(ds), { labOnlyAttrs: {}, ignoreSlots: LAB_ONLY_SLOTS }),
+    ).toBe('');
   });
 
   it('Full at page 1 (Previous disabled)', async () => {
-    expect(await lookParity(lab(1), ds(1), { labOnlyAttrs: {} })).toBe('');
+    expect(await lookParity(lab(1), ds(1), { labOnlyAttrs: {}, ignoreSlots: LAB_ONLY_SLOTS })).toBe(
+      '',
+    );
   });
 
   it('Full at the last page (Next disabled)', async () => {
-    expect(await lookParity(lab(12), ds(12), { labOnlyAttrs: {} })).toBe('');
+    expect(
+      await lookParity(lab(12), ds(12), { labOnlyAttrs: {}, ignoreSlots: LAB_ONLY_SLOTS }),
+    ).toBe('');
   });
 });
 

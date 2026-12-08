@@ -556,7 +556,7 @@ Every behaviors primitive a lab twin renders (`packages/behaviors/src/primitives
 declares an `agent` key (`AgentSurface`, `@wallarm-org/behaviors`), so an AI agent reads and
 changes a lab component the way a person does, and nothing a person sees changes.
 `packages/behaviors/src/agent/agentKeys.test.tsx` fails on a `definePrimitive` there without one.
-Lab-local `*.primitive.ts` files (the Drawer's internal `drawerWidth`, the Canvas story examples)
+Lab-local `*.primitive.ts` files (the Canvas story examples)
 are not scanned and need none: without an `agent` key the bridge offers them no actions (D1).
 
 - Adapters take UI SDK's verbs (`setValue`, `setOpen`, `setChecked`, `open`, `close`, `next`,

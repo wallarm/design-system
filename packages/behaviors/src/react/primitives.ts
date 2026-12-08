@@ -158,6 +158,22 @@ export {
   useDialogState,
 } from './parts/dialog/Dialog';
 export {
+  Backdrop as DrawerBackdrop,
+  Close as DrawerClose,
+  Content as DrawerContent,
+  createDrawerParts,
+  Description as DrawerDescription,
+  type DrawerElements,
+  type DrawerParts,
+  Handle as DrawerHandle,
+  Positioner as DrawerPositioner,
+  ResizeHandle as DrawerResizeHandle,
+  Root as DrawerRoot,
+  Title as DrawerTitle,
+  Trigger as DrawerTrigger,
+  useDrawerState,
+} from './parts/drawer/Drawer';
+export {
   Description as FieldDescription,
   ErrorText as FieldError,
   Label as FieldLabel,
@@ -241,12 +257,18 @@ export {
 } from './parts/otpInput/OTPInput';
 export {
   Ellipsis as PaginationEllipsis,
+  First as PaginationFirst,
   Item as PaginationItem,
+  Last as PaginationLast,
+  Link as PaginationLink,
+  type LinkProps as PaginationLinkProps,
   List as PaginationList,
   type ListProps as PaginationListProps,
   Next as PaginationNext,
+  type PaginationListState,
   Previous as PaginationPrevious,
   Root as PaginationRoot,
+  type StepProps as PaginationStepProps,
   usePaginationState,
 } from './parts/pagination/Pagination';
 export {

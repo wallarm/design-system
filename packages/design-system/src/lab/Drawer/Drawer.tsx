@@ -1,13 +1,16 @@
 import { type FC, type ReactNode, useState } from 'react';
-import type { ChangeDetails, DialogOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, DrawerOptions } from '@wallarm-org/behaviors';
 import { DRAWER_SIZES, DRAWER_WIDTH_CONSTRAINTS } from '../../components/Drawer/constants';
 import { TestIdProvider } from '../../utils/testId';
 import type { DialogOpenChangeReason, DialogProps } from '../Dialog/Dialog';
-import { drawerWidthParts } from './internal/drawerWidth.primitive';
 import { NestingProvider } from './internal/NestingContext';
 import { PanelContext } from './internal/PanelContext';
-import { drawerParts, seedIds } from './internal/parts';
-import { type DrawerWidthCommitDetails, ResizeContext } from './internal/ResizeContext';
+import { drawerParts, labDrawerParts, seedIds } from './internal/parts';
+import {
+  type DrawerWidthCommitDetails,
+  ResizeContext,
+  type ResizeContextValue,
+} from './internal/ResizeContext';
 
 export type {
   DrawerWidthCommitDetails,
@@ -39,10 +42,17 @@ export interface DrawerProps extends Omit<DialogProps, 'width' | 'onOpenChange'>
   maxWidth?: number;
 }
 
-type PanelProps = Omit<DrawerProps, 'width' | 'defaultWidth' | 'onWidthChange'>;
+// The size the kernel `drawer` keeps for the root's width triad.
+const useWidth = () => labDrawerParts.useRoot(state => state.size) ?? DRAWER_SIZES.small;
+const useSetSize = () => labDrawerParts.useRoot((_state, api) => api.setSize);
 
-// Inside the width root: reads the width and its api for the panel and the resize handle.
-const Panel = ({
+/**
+ * A side panel on the behaviors `drawer` primitive (side `right`, no swipe: the content carries
+ * `data-drawer-no-drag`), styled as `components/Drawer`. The width triad is the drawer's `size`
+ * triad (`size` / `defaultSize` / `onSizeChange`, bounded by `minSize` / `maxSize`); the resize
+ * handle drives it. Renders no element.
+ */
+export const Drawer: FC<DrawerProps> = ({
   children,
   open,
   defaultOpen,
@@ -54,39 +64,73 @@ const Panel = ({
   dismissible,
   onDismissAttempt,
   onActionError,
+  width,
+  defaultWidth = DRAWER_SIZES.small,
+  onWidthChange,
   onWidthCommit,
   minWidth = DRAWER_WIDTH_CONSTRAINTS.min,
   maxWidth = DRAWER_WIDTH_CONSTRAINTS.max,
   id,
   'data-testid': testId,
-}: PanelProps) => {
-  const width = drawerWidthParts.useRoot(state => state.width) ?? DRAWER_SIZES.small;
-  const setWidth = drawerWidthParts.useRoot((_state, api) => api.setWidth);
+}) => {
   const [resizing, setResizing] = useState(false);
+  return (
+    <labDrawerParts.Root
+      data-testid={testId}
+      side='right'
+      open={open}
+      defaultOpen={defaultOpen}
+      // The kernel objects as is (a copy would break `cancel()`); the lab narrows their reasons.
+      onOpenChange={onOpenChange as DrawerOptions['onOpenChange']}
+      modal={modal}
+      closeOnEscape={closeOnEscape}
+      closeOnOutsidePress={closeOnInteractOutside}
+      dismissible={dismissible}
+      onDismissAttempt={onDismissAttempt}
+      onActionError={onActionError}
+      size={width}
+      defaultSize={defaultWidth}
+      onSizeChange={onWidthChange as DrawerOptions['onSizeChange']}
+      minSize={minWidth}
+      maxSize={maxWidth}
+      ids={id === undefined ? undefined : seedIds(id)}
+    >
+      <Panel
+        closeOnEscape={closeOnEscape}
+        overlay={overlay}
+        modal={modal}
+        resize={{ resizing, setResizing, minWidth, maxWidth, onWidthCommit }}
+      >
+        <TestIdProvider value={testId}>{children}</TestIdProvider>
+      </Panel>
+    </labDrawerParts.Root>
+  );
+};
 
+Drawer.displayName = 'Drawer';
+
+// Inside the kernel Root: the panel and resize contexts, with the drawer's size and api.
+const Panel = ({
+  children,
+  closeOnEscape,
+  overlay,
+  modal,
+  resize,
+}: {
+  children: ReactNode;
+  closeOnEscape: boolean;
+  overlay: boolean;
+  modal: boolean;
+  resize: Omit<ResizeContextValue, 'setWidth'>;
+}) => {
+  const width = useWidth();
+  const setWidth = useSetSize();
   return (
     <PanelContext
       value={{ kind: 'drawer', parts: drawerParts, closeOnEscape, overlay, modal, width }}
     >
-      <ResizeContext value={{ resizing, setResizing, minWidth, maxWidth, setWidth, onWidthCommit }}>
-        <drawerParts.Root
-          data-testid={testId}
-          open={open}
-          defaultOpen={defaultOpen}
-          // The kernel object as is (a copy would break `cancel()`); the lab narrows its reasons.
-          onOpenChange={onOpenChange as DialogOptions['onOpenChange']}
-          modal={modal}
-          closeOnEscape={closeOnEscape}
-          closeOnOutsidePress={closeOnInteractOutside}
-          dismissible={dismissible}
-          onDismissAttempt={onDismissAttempt}
-          onActionError={onActionError}
-          ids={id === undefined ? undefined : seedIds(id)}
-        >
-          <Nesting>
-            <TestIdProvider value={testId}>{children}</TestIdProvider>
-          </Nesting>
-        </drawerParts.Root>
+      <ResizeContext value={{ ...resize, setWidth }}>
+        <Nesting>{children}</Nesting>
       </ResizeContext>
     </PanelContext>
   );
@@ -98,20 +142,3 @@ const Nesting = ({ children }: { children: ReactNode }) => (
     {children}
   </NestingProvider>
 );
-
-/**
- * A side panel on the behaviors `dialog` primitive, styled as `components/Drawer`, with a width
- * triad (`width` / `defaultWidth` / `onWidthChange`) the resize handle drives. Renders no element.
- */
-export const Drawer: FC<DrawerProps> = ({
-  width,
-  defaultWidth = DRAWER_SIZES.small,
-  onWidthChange,
-  ...panel
-}) => (
-  <drawerWidthParts.Root width={width} defaultWidth={defaultWidth} onWidthChange={onWidthChange}>
-    <Panel {...panel} />
-  </drawerWidthParts.Root>
-);
-
-Drawer.displayName = 'Drawer';

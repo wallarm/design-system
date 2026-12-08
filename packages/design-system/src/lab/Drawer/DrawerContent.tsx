@@ -8,9 +8,11 @@ import { useDrawerResize } from './internal/ResizeContext';
 export type DrawerContentProps = PanelContentProps;
 
 // components/Drawer/DrawerContent.tsx, after the shared panel classes.
+// The drawer slides it in and out (the kernel sheet's `translate`), so DS's 25 % slide classes go;
+// the fade stays, held at its end while the slide finishes.
 const CONTENT = cn(
   'h-full',
-  'slide-in-from-right-[25%] slide-out-to-right-[25%]',
+  'data-[state=closed]:fill-mode-forwards',
   'origin-left',
   // Pushed back while a nested Drawer is open (a nested Dialog does not count)
   'data-[has-nested-same]:scale-[calc(var(--drawer-pushed-back-scale)-(var(--nested-same-kind-count)*var(--drawer-pushed-back-ratio)))]',
@@ -19,7 +21,7 @@ const CONTENT = cn(
 
 /**
  * The drawer: portaled with its backdrop and a right-aligned positioner (DrawerPositioner), sliding
- * in from 25 %. While the handle drags, the content has `data-resizing` and no transition, and the
+ * in from the right edge (the kernel `drawer`; no swipe: `data-drawer-no-drag`). While the handle drags, the content has `data-resizing` and no transition, and the
  * positioner `transition-transform` (DS). A consumer `data-testid` wins over `--content` (O1); its
  * `data-slot` is `drawer-content` (O5 of the recon).
  */
@@ -29,6 +31,7 @@ export const DrawerContent = (props: DrawerContentProps): ReactElement | null =>
   return (
     <PanelContent
       {...props}
+      data-drawer-no-drag=''
       data-resizing={resizing || undefined}
       positionerClassName={cn(
         drawerPositionerVariants({ isResizing: resizing }),

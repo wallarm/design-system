@@ -580,6 +580,17 @@ export {
   dialog,
 } from './primitives/dialog/dialogPrimitive';
 export {
+  type DrawerApi,
+  type DrawerOptions,
+  type DrawerReason,
+  type DrawerSizeReason,
+  type DrawerSnapPointReason,
+  type DrawerState,
+  drawer,
+} from './primitives/drawer/drawerPrimitive';
+export type { DrawerSide, PhysicalSide } from './primitives/drawer/sheet';
+export type { SnapPoint } from './primitives/drawer/snapPoints';
+export {
   type FieldApi,
   type FieldOptions,
   type FieldSetOptions,
@@ -655,10 +666,12 @@ export {
 export type { CloseOptions, OpenOptions, OpenResult } from './primitives/overlay';
 export {
   type PaginationApi,
-  type PaginationEntry,
+  type PaginationChangeDetails,
+  type PaginationChangeOptions,
   type PaginationOptions,
   type PaginationReason,
   type PaginationState,
+  type PaginationStep,
   pagination,
 } from './primitives/pagination/paginationPrimitive';
 export {

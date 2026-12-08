@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeSource } from '@wallarm-org/behaviors';
-import { holdExiting } from '@wallarm-org/behaviors';
+import { drawer, holdExiting } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { AgentItem, AvatarContent, AvatarName } from '../../components/Avatar';
 import { Badge } from '../../components/Badge';
@@ -91,7 +91,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from './index';
-import { drawerWidth } from './internal/drawerWidth.primitive';
 
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 const frames = async (n = 2) => {
@@ -643,32 +642,34 @@ describe('Width triad (Review Focus 7)', () => {
     expect(onWidthCommit).toHaveBeenCalledWith(690, expect.objectContaining({ reason: 'drag' }));
   });
 
-  it('the kernel primitive: setWidth runs createChange (cancel, controlled, defaultWidth once)', () => {
+  it('the kernel drawer: setSize runs createChange (cancel, controlled, defaultSize once)', () => {
     const changes: [number, boolean][] = [];
-    const instance = drawerWidth.create(
+    const instance = drawer.create(
       {
-        defaultWidth: 640,
-        onWidthChange: (width, details) => {
-          if (width === 900) details.cancel();
-          changes.push([width, details.canceled]);
+        defaultSize: 640,
+        maxSize: 1130,
+        onSizeChange: (size, details) => {
+          if (size === 900) details.cancel();
+          changes.push([size, details.canceled]);
         },
       },
       'w',
     );
-    expect(instance.api.width()).toBe(640);
-    expect(instance.api.setWidth(700, 'drag')).toBe(true);
-    expect(instance.api.width()).toBe(700);
-    expect(instance.api.setWidth(900, 'drag')).toBe(false);
-    expect(instance.api.width()).toBe(700);
+    const size = () => instance.store.get().size;
+    expect(size()).toBe(640);
+    expect(instance.api.setSize(700, 'drag')).toBe(true);
+    expect(size()).toBe(700);
+    expect(instance.api.setSize(900, 'drag')).toBe(false);
+    expect(size()).toBe(700);
     expect(changes).toEqual([
       [700, false],
       [900, true],
     ]);
-    instance.setOptions({ defaultWidth: 400 });
-    expect(instance.api.width()).toBe(700);
-    instance.setOptions({ width: 500 });
-    expect(instance.api.setWidth(800, 'drag')).toBe(true);
-    expect(instance.api.width()).toBe(500);
+    instance.setOptions({ defaultSize: 400, maxSize: 1130 });
+    expect(size()).toBe(700);
+    instance.setOptions({ size: 500, maxSize: 1130 });
+    expect(instance.api.setSize(800, 'drag')).toBe(true);
+    expect(size()).toBe(500);
   });
 });
 
@@ -1585,9 +1586,16 @@ const PARITY = {
   // DS content has no data-slot (Ark's `dialog-content`); the lab's is `drawer-content`.
   aliases: { 'drawer-content': 'dialog-content' },
   ignoreSlots: ['drawer-footer-controls', 'tabs', 'tabs-list', 'tabs-trigger', 'tabs-content'],
-  classAliases: { ...area.classAliases, ...borderAliases },
+  // The kernel drawer slides the content (its `translate`), not DS's 25 % slide classes.
+  classAliases: {
+    ...area.classAliases,
+    ...borderAliases,
+    'slide-in-from-right-[25%]': '',
+    'slide-out-to-right-[25%]': '',
+  },
   labOnlyClasses: {
     ...area.labOnlyClasses,
+    'dialog-content': 'data-[state=closed]:fill-mode-forwards',
     'drawer-scroll-area-content': 'min-w-fit',
   },
 };

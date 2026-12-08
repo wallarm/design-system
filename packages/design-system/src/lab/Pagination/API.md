@@ -1,8 +1,8 @@
 # Lab Pagination — API sketch
 
-DS `Pagination` on the behaviors `pagination` primitive (Zag semantics, UI SDK `paginationRange`:
-R116, R117), styled with the DS classes (`components/Pagination/classes.ts`, imported; Ark-free).
-The markup is DS's: a `nav`, a `ul` of plain `li`s, page `button`s, an `aria-hidden` ellipsis
+DS `Pagination` on the behaviors `pagination` primitive (UI SDK's, with our page size and its
+Zag reset; UI SDK `paginationRange`: R116, R117), styled with the DS classes (`components/Pagination/classes.ts`, imported; Ark-free).
+The markup is DS's: a `nav`, a `ul` of `li`s (the kernel item part, `data-slot="pagination-list-item"`; a bare `li` in DS), page `button`s, an `aria-hidden` ellipsis
 `div` with the `Ellipsis` icon, Previous/Next on the DS ghost `Button`, and the rows-per-page
 control on the lab `Select`. No Ark/Zag type or import.
 
@@ -22,10 +22,10 @@ control on the lab `Select`. No Ark/Zag type or import.
 | Part | Element | `data-slot` | Test id (cascade) | Kernel part |
 | --- | --- | --- | --- | --- |
 | `Pagination` | `nav` (rest props, `ref`) | `pagination` | the consumer's | `PaginationRoot` |
-| `PaginationList` | `ul` > plain `li` per entry (rest props, `ref`) | `pagination-list` | `{id}--list` | `PaginationList` |
-| `PaginationItem` | `button` | `pagination-item` | `{id}--item` | `PaginationItem` |
-| `PaginationEllipsis` | `div aria-hidden` (no `index`) | `pagination-ellipsis` | `{id}--ellipsis` | `PaginationEllipsis` |
-| `PaginationPrevious` / `PaginationNext` | DS `Button` (`asChild`) | `pagination-previous` / `-next` | `{id}--previous` / `--next` | `PaginationPrevious` / `PaginationNext` |
+| `PaginationList` | `ul` > one `li` per entry, the kernel item part (rest props, `ref`) | `pagination-list`; each `li` `pagination-list-item` | `{id}--list`; each `li` `{id}--list-item` | `PaginationList` (no consumer writes an `li`; DS renders a bare one) |
+| `PaginationItem` | `button` | `pagination-item` | `{id}--item` | the kernel `link` slot, `{ as: 'button', slot: 'pagination-item' }` (`internal/parts.ts`) |
+| `PaginationEllipsis` | `div aria-hidden` (no `index`) | `pagination-ellipsis` | `{id}--ellipsis` | the kernel `ellipsis` slot as a `div` |
+| `PaginationPrevious` / `PaginationNext` | DS `Button` (`asChild`), natively disabled at an end (`internal/StepButton.tsx`) | `pagination-previous` / `-next` | `{id}--previous` / `--next` | the kernel `previous` / `next` slots |
 | `PaginationPageSize` | `div` (`className`) > label, lab `Select`, `Separator`; rest props and `ref` on the combobox | `pagination-page-size` | `{id}--page-size`, on the Select | `usePaginationState` |
 
 A part's own `data-testid` wins over the cascade (O6, not copied). Also exported: the lab-owned
@@ -45,8 +45,8 @@ type PaginationPage = { type: 'page'; value: number } | { type: 'ellipsis' };
 
 interface PaginationProps
   extends Omit<ComponentProps<'nav'>, 'aria-label' | 'children' | 'className' | 'ref'>, TestableProps {
-  total?: number;            // items, default 1; 0 gives no pages (O4). Was `count`.
-  page?: number;             // controlled, 1-based, never clamped for display (O5)
+  total?: number;            // items, default 1; at least one page (O4). Was `count`.
+  page?: number;             // controlled, 1-based; past the end it reads as the last (O5)
   defaultPage?: number;      // 1
   pageSize?: number;
   defaultPageSize?: number;  // 10
@@ -66,7 +66,7 @@ interface PaginationProps
   controlled parent simply does not set it. `onPageChange` reasons: a page click `item-press`,
   the steps `previous-press` / `next-press`, and `page-size-reset` after a page size commit that
   left the page out of range (one render stale, O5). `cancel()` on a reset leaves the
-  out-of-range page. `onPageSizeChange` reports `item-press` plus the Select's `event` (the
+  out-of-range page, which reads as the last. `onPageSizeChange` reports `item-press` plus the Select's `event` (the
   Select's own reasons are not passed on). Nothing public sends `imperative`.
 - **`PaginationPageSize`.** `options`, `label?` (`'Rows per page'`, also the combobox name unless
   `aria-label` is passed), `className?` (wrapper), `data-testid?` (the Select), plus the
@@ -108,13 +108,14 @@ Not breaking: the root takes all `nav` props, a part's own `data-testid` wins (O
   A consumer `aria-label` on the part still wins. Follow-up: UI SDK's unnamed steps.
 - **O3 focus drops to the body (copied, R119).** Previous/Next are natively `disabled` at the ends,
   so a step that disables itself under the keyboard (Enter on Next onto the last page) loses focus.
-  Follow-up: UI SDK `keepFocus` with `aria-disabled` steps that stay focusable.
-- **O4 0 pages (copied, R117).** `total=0` gives `ceil(0 / pageSize) = 0` pages: an empty list,
-  both steps disabled.
+  The kernel's steps now stay focusable (`aria-disabled`, UI SDK); the lab keeps Ark's native
+  `disabled` by its own choice (`internal/StepButton.tsx`), for parity.
+- **O4 0 pages (no longer copied).** Ark gives `total=0` no pages (an empty list); the kernel
+  (UI SDK) always has one, so the lab shows page 1 with both steps disabled.
 - **O5 no re-validation on a total change (copied, R117).** The page size watch resets an
   out-of-range page to 1 after the commit that changed the page size (never on mount; one render
-  shows the stale page). A `total` change does not reset the page; the page is never clamped for
-  display (no current item, Previous enabled).
+  shows the stale page). A `total` change does not reset the page. Display is no longer copied: Ark
+  marks no page current past the end, the kernel (UI SDK) reads it as the last page.
 - **O6 dropped part test ids (not copied, R120).** DS Item, Ellipsis, Previous, Next and List
   overwrite a consumer `data-testid`; the lab keeps it.
 - **O7 root `id` and untyped root props (not copied, R120).** Ark eats `id` as the Zag scope and

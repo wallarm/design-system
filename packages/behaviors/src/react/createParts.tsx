@@ -396,8 +396,11 @@ function useSlot<O, S, A>(
     });
   }
   if (press) {
-    const run = (event: SyntheticEvent<HTMLElement>) =>
+    const run = (event: SyntheticEvent<HTMLElement>) => {
       press(context(event.currentTarget), event.nativeEvent);
+      // A press that prevents the native event prevents React's too: a router's link checks it.
+      if (event.nativeEvent.defaultPrevented) event.preventDefault();
+    };
     add('onClick', run);
     // Keyboard press for elements that don't click on Enter/Space: Enter on keydown, Space on
     // keyup (its keydown is prevented so the page doesn't scroll, as for a native button).
