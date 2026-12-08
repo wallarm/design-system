@@ -1,6 +1,6 @@
-import { createContext, type FC, type ReactNode, useContext, useState } from 'react';
-import { type ChatViewState, deriveChatState } from './deriveChatState';
-import type { ChatMessage, ChatStatus, ChatSuggestionItem } from './model';
+import { useState } from 'react';
+import { type ChatViewState, deriveChatState } from '../model/deriveChatState';
+import type { ChatMessage, ChatStatus, ChatSuggestionItem } from '../model/model';
 
 export interface WallyComposerOptions {
   messages: readonly ChatMessage[];
@@ -88,23 +88,4 @@ export const useWallyComposer = ({
     },
     submitProps: { disabled: state.awaitingApproval && !state.running },
   };
-};
-
-const WallyComposerContext = createContext<WallyComposer | null>(null);
-
-/** Shares one composer with custom parts (`input`, `footerStart`, …). `WallyAssistant` provides it. */
-export const WallyComposerProvider: FC<{ value: WallyComposer; children: ReactNode }> = ({
-  value,
-  children,
-}) => <WallyComposerContext.Provider value={value}>{children}</WallyComposerContext.Provider>;
-
-/** The panel's composer, inside `WallyAssistant` slots or a `WallyComposerProvider`. */
-export const useWallyComposerContext = (): WallyComposer => {
-  const composer = useContext(WallyComposerContext);
-  if (!composer) {
-    throw new Error(
-      'useWallyComposerContext must be used inside WallyAssistant or WallyComposerProvider',
-    );
-  }
-  return composer;
 };

@@ -6,8 +6,8 @@ import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Button } from '../Button';
 import { ChatInput, ChatInputSubmit, ChatInputTextarea } from '../ChatInput';
 import { APPROVAL_PENDING, CONVERSATION, EMPTY } from './mocks';
-import { useWallyComposerContext } from './model/useWallyComposer';
 import { WallyAssistant, type WallyAssistantProps } from './WallyAssistant';
+import { useWallyComposerContext } from './WallyComposerContext';
 
 rs.mock('../../utils/copyText', () => ({ copyText: rs.fn(() => Promise.resolve()) }));
 

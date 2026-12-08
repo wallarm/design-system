@@ -92,7 +92,11 @@ resolves to; the exact node is confirmed by the analytics test with `captureAnal
 
 ### 2. Hooks
 
-All in `WallyAssistant/model/`, exported from the `WallyAssistant` entry.
+Hooks in `WallyAssistant/hooks/`, the composer context in `WallyAssistant/WallyComposerContext/`,
+the merge helper in `WallyAssistant/lib/` (the compound-component layout of
+`packages/design-system/docs/adding-components.md`); all exported from the `WallyAssistant` entry.
+The parts in `WallyAssistant/parts/` follow the component API: native attributes of their root,
+`ref`, `...props` and `TestableProps` with the `data-testid` cascade, and an exported `…Props` type.
 
 **One composer per panel.** `WallyAssistant` runs `useWallyComposer` once and provides the result
 through `WallyComposerContext`. Inside the `input` slot (or `footerStart`, `emptyState`) the consumer

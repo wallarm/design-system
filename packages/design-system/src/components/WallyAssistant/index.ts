@@ -1,5 +1,12 @@
+export {
+  useApprovalDockFocus,
+  useChatLabels,
+  useWallyComposer,
+  type WallyComposer,
+  type WallyComposerOptions,
+} from './hooks';
+export { withItemAttributes } from './lib';
 export { type ChatViewState, copyTextOf, deriveChatState } from './model/deriveChatState';
-export { withItemAttributes } from './model/itemAttributes';
 export { type ChatLabels, DEFAULT_CHAT_LABELS } from './model/labels';
 export type {
   ChatApprovalOption,
@@ -32,16 +39,9 @@ export type {
   ChatUserMessage,
   ChatUserPart,
 } from './model/model';
-export { useApprovalDockFocus } from './model/useApprovalDockFocus';
-export { useChatLabels } from './model/useChatLabels';
 export {
-  useWallyComposer,
-  useWallyComposerContext,
-  type WallyComposer,
-  type WallyComposerOptions,
-  WallyComposerProvider,
-} from './model/useWallyComposer';
-export {
+  WallyCodeHighlighting,
+  type WallyCodeHighlightingProps,
   WallyContextChip,
   type WallyContextChipProps,
   WallyPermissionsMenu,
@@ -49,7 +49,6 @@ export {
   WallySuggestions,
   type WallySuggestionsProps,
 } from './parts';
-export { WallyCodeHighlighting } from './parts/WallyCodeHighlighting';
 export { ApprovalCardView, type ApprovalCardViewProps } from './views/ApprovalCardView';
 export { ChainOfThoughtView, type ChainOfThoughtViewProps } from './views/ChainOfThoughtView';
 export { ChatMessageView, type ChatMessageViewProps } from './views/ChatMessageView';
@@ -63,3 +62,8 @@ export type {
 } from './views/ChatViewContext';
 export { ChatViewProvider, type ChatViewProviderProps } from './views/ChatViewProvider';
 export { WallyAssistant, type WallyAssistantProps } from './WallyAssistant';
+export {
+  useWallyComposerContext,
+  WallyComposerProvider,
+  type WallyComposerProviderProps,
+} from './WallyComposerContext';

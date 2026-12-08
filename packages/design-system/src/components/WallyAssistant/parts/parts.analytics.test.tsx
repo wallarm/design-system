@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { createRef, type ReactElement } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render as rtlRender, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -97,9 +97,13 @@ describe('WallyContextChip — item attributes', () => {
 });
 
 describe('WallyPermissionsMenu — item attributes and trigger slot', () => {
-  const items: ChatToolPermission[] = [
-    { id: 'deny', title: 'propose_add_to_denylist', allowed: false, attributes: tagged('PERM') },
-  ];
+  const deny: ChatToolPermission = {
+    id: 'deny',
+    title: 'propose_add_to_denylist',
+    allowed: false,
+    attributes: tagged('PERM'),
+  };
+  const items: ChatToolPermission[] = [deny];
 
   it('row attributes land on the switch root, survive a toggle, and resolve one click', async () => {
     const spy = captureAnalyticsClicks();
@@ -112,12 +116,12 @@ describe('WallyPermissionsMenu — item attributes and trigger slot', () => {
     expect(row).toHaveAttribute('data-analytics-id', 'PERM');
     expect(row.getAttribute('data-analytics-props')).toBe(PROPS);
     await userEvent.click(row);
-    expect(onChange).toHaveBeenCalledWith(items[0], true);
+    expect(onChange).toHaveBeenCalledWith(deny, true);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith('PERM');
     rerender(
       <WallyPermissionsMenu
-        items={[{ ...items[0], allowed: true }]}
+        items={[{ ...deny, allowed: true }]}
         labels={DEFAULT_CHAT_LABELS}
         onChange={onChange}
       />,
@@ -200,5 +204,64 @@ describe('item attributes cannot override DS-owned props (final review)', () => 
       'data-analytics-id',
       'CHIP',
     );
+  });
+});
+
+describe('parts follow the component API (ref, rest, className, data-testid cascade)', () => {
+  it('WallySuggestions forwards ref, rest and className to its root and cascades data-testid', () => {
+    const ref = createRef<HTMLDivElement>();
+    rtlRender(
+      <WallySuggestions
+        ref={ref}
+        data-testid='pills'
+        data-analytics-id='ROOT'
+        className='extra'
+        items={[{ id: 's1', label: 'Why?' }]}
+        placement='footer'
+        label='Suggestions'
+        onSelect={() => undefined}
+      />,
+    );
+    const root = screen.getByTestId('pills');
+    expect(ref.current).toBe(root);
+    expect(root).toHaveAttribute('data-analytics-id', 'ROOT');
+    expect(root).toHaveClass('extra');
+    expect(screen.getByTestId('pills--suggestion-0').tagName).toBe('BUTTON');
+  });
+
+  it('WallyContextChip forwards ref, rest and className to the badge and cascades data-testid', () => {
+    const ref = createRef<HTMLDivElement>();
+    rtlRender(
+      <WallyContextChip
+        ref={ref}
+        data-testid='chip'
+        data-analytics-id='CHIP_ROOT'
+        className='extra'
+        index={0}
+        item={{ id: 'c1', label: 'Rule 42' }}
+        label='Remove Rule 42'
+        onRemove={() => undefined}
+      />,
+    );
+    const root = screen.getByTestId('chip');
+    expect(ref.current).toBe(root);
+    expect(root).toHaveAttribute('data-analytics-id', 'CHIP_ROOT');
+    expect(root).toHaveClass('extra');
+    expect(screen.getByTestId('chip--close').tagName).toBe('BUTTON');
+  });
+
+  it('WallyPermissionsMenu cascades data-testid and passes open / onOpenChange', () => {
+    const onOpenChange = rs.fn();
+    rtlRender(
+      <WallyPermissionsMenu
+        data-testid='perms'
+        open
+        onOpenChange={onOpenChange}
+        items={[{ id: 'deny', title: 'deny', allowed: false }]}
+        labels={DEFAULT_CHAT_LABELS}
+        onChange={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId('perms--item-0')).toBeInTheDocument();
   });
 });

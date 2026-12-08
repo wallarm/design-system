@@ -23,9 +23,13 @@ const LAZY_PRISM: AdapterContextValue = {
   },
 };
 
+export interface WallyCodeHighlightingProps {
+  children: ReactNode;
+}
+
 /** Code-block highlighting for a Wally layout: a lazy Prism adapter unless an outer
  *  `CodeSnippetAdapterProvider` supplies one (that one wins). */
-export const WallyCodeHighlighting: FC<{ children: ReactNode }> = ({ children }) => {
+export const WallyCodeHighlighting: FC<WallyCodeHighlightingProps> = ({ children }) => {
   // ponytail: an outer lazy provider reads as null until its adapter resolves, so Prism covers that window
   // (and may load once); it is the same provider node either way, so nothing remounts.
   const outerAdapter = useAdapter();

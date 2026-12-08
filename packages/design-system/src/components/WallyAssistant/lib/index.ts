@@ -1,0 +1,1 @@
+export { withItemAttributes } from './withItemAttributes';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@rstest/core';
-import { withItemAttributes } from './itemAttributes';
-import type { ChatItemAttributes, ChatSuggestionItem } from './model';
+import type { ChatItemAttributes, ChatSuggestionItem } from '../model/model';
+import { withItemAttributes } from './withItemAttributes';
 
 describe('withItemAttributes', () => {
   it('forwards data-*, aria-*, id verbatim', () => {

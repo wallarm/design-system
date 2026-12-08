@@ -1,14 +1,20 @@
 import type { FC } from 'react';
-import { useTestId } from '../../../utils/testId';
-import { ChatSuggestion, ChatSuggestions, type ChatSuggestionsPlacement } from '../../Chat';
-import { withItemAttributes } from '../model/itemAttributes';
+import { TestIdProvider, useTestId } from '../../../utils/testId';
+import {
+  ChatSuggestion,
+  ChatSuggestions,
+  type ChatSuggestionsPlacement,
+  type ChatSuggestionsProps,
+} from '../../Chat';
+import { withItemAttributes } from '../lib/withItemAttributes';
 import type { ChatSuggestionItem } from '../model/model';
 
-export interface WallySuggestionsProps {
+export interface WallySuggestionsProps extends Omit<ChatSuggestionsProps, 'children' | 'onSelect'> {
   items: readonly ChatSuggestionItem[];
   placement: ChatSuggestionsPlacement;
   /** Group label (`ChatLabels.suggestions`). */
   label: string;
+  /** Disables every pill. */
   disabled?: boolean;
   onSelect: (item: ChatSuggestionItem) => void;
 }
@@ -30,20 +36,26 @@ const Pill: FC<{
   </ChatSuggestion>
 );
 
-/** The suggestion pills; each item's `attributes` land on its `<button>`. Renders nothing for no items. */
+/** The suggestion pills. Root props land on `ChatSuggestions`; each item's `attributes` land on its
+ *  pill `<button>`. Renders nothing for no items. */
 export const WallySuggestions: FC<WallySuggestionsProps> = ({
   items,
-  placement,
-  label,
   disabled,
   onSelect,
-}) =>
-  items.length ? (
-    <ChatSuggestions placement={placement} label={label}>
-      {items.map((s, i) => (
-        <Pill key={s.id} index={i} item={s} disabled={disabled} onSelect={() => onSelect(s)} />
-      ))}
+  'data-testid': testIdProp,
+  ...props
+}) => {
+  // Pills derive from the root's test id when given, else from the enclosing cascade.
+  const testId = useTestId(undefined, testIdProp);
+  return items.length ? (
+    <ChatSuggestions {...props} data-testid={testIdProp}>
+      <TestIdProvider value={testId}>
+        {items.map((s, i) => (
+          <Pill key={s.id} index={i} item={s} disabled={disabled} onSelect={() => onSelect(s)} />
+        ))}
+      </TestIdProvider>
     </ChatSuggestions>
   ) : null;
+};
 
 WallySuggestions.displayName = 'WallySuggestions';

@@ -1,5 +1,5 @@
 import { cn } from '../../../utils/cn';
-import type { ChatItemAttributes } from './model';
+import type { ChatItemAttributes } from '../model/model';
 
 /** An item's `attributes` first, then the DS's own props (they win); `className` merges. */
 export const withItemAttributes = <const P extends object>(

@@ -4,14 +4,16 @@ import {
   ChatPermissions,
   ChatPermissionsContent,
   ChatPermissionsItem,
+  type ChatPermissionsProps,
   ChatPermissionsTrigger,
 } from '../../ChatPermissions';
 import { Separator } from '../../Separator';
-import { withItemAttributes } from '../model/itemAttributes';
+import { withItemAttributes } from '../lib/withItemAttributes';
 import type { ChatLabels } from '../model/labels';
 import type { ChatToolPermission } from '../model/model';
 
-export interface WallyPermissionsMenuProps {
+/** `ChatPermissions` renders no DOM node of its own, so there is no root `ref` or attributes. */
+export interface WallyPermissionsMenuProps extends Omit<ChatPermissionsProps, 'children'> {
   items: readonly ChatToolPermission[];
   labels: ChatLabels;
   onChange: (permission: ChatToolPermission, allowed: boolean) => void;
@@ -43,6 +45,7 @@ export const WallyPermissionsMenu: FC<WallyPermissionsMenuProps> = ({
   labels,
   onChange,
   trigger,
+  ...props
 }) => {
   const row = (p: ChatToolPermission) => (
     <PermissionItem key={p.id} index={items.indexOf(p)} item={p} onChange={onChange} />
@@ -50,7 +53,7 @@ export const WallyPermissionsMenu: FC<WallyPermissionsMenuProps> = ({
   const allowed = items.filter(p => p.allowed);
   const others = items.filter(p => !p.allowed);
   return (
-    <ChatPermissions>
+    <ChatPermissions {...props}>
       {trigger ?? <ChatPermissionsTrigger aria-label={labels.permissions} />}
       <ChatPermissionsContent label={labels.permissionsHeading}>
         {allowed.map(row)}

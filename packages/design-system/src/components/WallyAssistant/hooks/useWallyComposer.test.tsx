@@ -1,13 +1,10 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, renderHook } from '@testing-library/react';
 import { APPROVAL_PENDING, CONVERSATION } from '../mocks';
-import { DEFAULT_CHAT_LABELS } from './labels';
+import { DEFAULT_CHAT_LABELS } from '../model/labels';
+import { useWallyComposerContext } from '../WallyComposerContext';
 import { useChatLabels } from './useChatLabels';
-import {
-  useWallyComposer,
-  useWallyComposerContext,
-  type WallyComposerOptions,
-} from './useWallyComposer';
+import { useWallyComposer, type WallyComposerOptions } from './useWallyComposer';
 
 const composer = (options: Partial<WallyComposerOptions> = {}) => {
   const onSubmit = rs.fn();

@@ -14,6 +14,7 @@ import {
   ConversationEmptyState,
   ConversationScrollButton,
 } from '../Conversation';
+import { useApprovalDockFocus, useChatLabels, useWallyComposer } from './hooks';
 import type {
   ChatContextItem,
   ChatMessage,
@@ -21,17 +22,17 @@ import type {
   ChatSuggestionItem,
   ChatToolPermission,
 } from './model/model';
-import { useApprovalDockFocus } from './model/useApprovalDockFocus';
-import { useChatLabels } from './model/useChatLabels';
-import { useWallyComposer, WallyComposerProvider } from './model/useWallyComposer';
-import { WallyCodeHighlighting } from './parts/WallyCodeHighlighting';
-import { WallyContextChip } from './parts/WallyContextChip';
-import { WallyPermissionsMenu } from './parts/WallyPermissionsMenu';
-import { WallySuggestions } from './parts/WallySuggestions';
+import {
+  WallyCodeHighlighting,
+  WallyContextChip,
+  WallyPermissionsMenu,
+  WallySuggestions,
+} from './parts';
 import { ChatMessageView } from './views/ChatMessageView';
 import { ChatPartView } from './views/ChatPartView';
 import type { ChatViewConfig } from './views/ChatViewContext';
 import { ChatViewProvider } from './views/ChatViewProvider';
+import { WallyComposerProvider } from './WallyComposerContext';
 
 /** DOM attribute names WallyAssistant keeps for its own props (now or later); they never reach the root. */
 export type WallyAssistantReservedProps =
