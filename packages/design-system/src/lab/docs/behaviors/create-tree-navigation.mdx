@@ -1,0 +1,202 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TreeNavigationStories from './examples/create-tree-navigation.stories';
+
+<Meta title='Behaviors/Behaviors/Trees/createTreeNavigation' />
+
+# createTreeNavigation
+
+The keys of a tree: move through the rows that show, open and close branches.
+
+`createTreeNavigation` is the keyboard of a tree whose rows render flat: a file explorer, a docs sidebar, a list of rules grouped by folder. It sits on top of two other behaviors. [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) keeps one Tab stop and moves focus. `createDisclosure` keeps the open branches. `createTreeNavigation` adds the rest of the tree pattern: Right and Left open, close and move between levels, and Up and Down step only through the rows that show.
+
+<Example of={TreeNavigationStories.Explorer} />
+
+## What it does
+
+You give it the roving focus, the disclosure and a function that returns the rows that show. Its `keydown` handles a key pressed in a row:
+
+- **Right Arrow.** Opens a closed branch. On an open branch, moves to its first child. On a leaf, does nothing.
+- **Left Arrow.** Closes an open branch. On a closed branch or a leaf, moves to its parent. A closed top-level row has no parent, so nothing happens.
+- **`*`.** Opens every branch next to the focused row, in one change. Focus stays where it is.
+- **Up, Down, Home, End.** Move through the rows that show, in order. They don't wrap at the ends.
+- **Right to left.** Right and Left Arrow swap when the row's computed `direction` is `rtl`.
+- **Any other key.** Goes to `roving.keydown`, so typeahead works when the roving focus has it on.
+
+A row hidden under a closed branch is never stepped into, even if it is still mounted. Rows that render after a branch opens are reachable as soon as they show.
+
+## Use it
+
+Everything here comes from `@wallarm-org/behaviors`, and `createParts` from `@wallarm-org/behaviors/react`. The behavior lives in a primitive's `api`. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep the stop and the open branches in state
+
+The roving focus needs a field for the row with the Tab stop. The disclosure needs a `string[]` of open branches. Let a parent control `expanded`, and take the tree data as an option:
+
+```ts
+import {
+  type ChangeDetails,
+  createDisclosure,
+  createRovingFocus,
+  createTreeNavigation,
+  definePrimitive,
+  slotProps,
+  type TreeItemData,
+  visibleTreeRows,
+} from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+interface FileTreeOptions {
+  items: TreeItemData[];
+  expanded?: string[];
+  defaultExpanded?: string[];
+  onExpandedChange?: (expanded: string[], details: ChangeDetails) => void;
+}
+
+const fileTree = definePrimitive({
+  name: 'fileTree',
+  state: (options: FileTreeOptions) => ({
+    stop: null as string | null,
+    expanded: options.expanded ?? options.defaultExpanded ?? [],
+  }),
+  controlled: ['expanded'],
+  options: { items: 'value', expanded: 'list' },
+  // api and slots below
+});
+```
+
+### Build it in the api
+
+Create the roving focus and the disclosure first, then hand both to `createTreeNavigation` with `rows`. `rows` returns the rows that show now, in order. `visibleTreeRows` reads them from your data and the open branches:
+
+```ts
+api: ctx => {
+  const roving = createRovingFocus(ctx, { key: 'stop', typeahead: () => true });
+  const expanded = createDisclosure(ctx, {
+    key: 'expanded',
+    multiple: () => true,
+    collapsible: () => true,
+  });
+  const rows = () => visibleTreeRows(ctx.options().items, ctx.store.get().expanded);
+  const navigation = createTreeNavigation({ roving, rows, expanded });
+  return { roving, expanded, navigation };
+},
+```
+
+A tree opens branches on their own, so the disclosure is `multiple`. `rows` is a function: the behavior calls it on each key press, so it always sees the rows of the current state. Each row's `item.value` is the key the roving focus knows the row by.
+
+### Bind the rows
+
+The item slot registers with the roving focus and sends its key presses to `navigation.keydown`. Register each row with its parent as the `fallback`: when the focused row is removed, focus moves to its parent.
+
+```ts
+slots: {
+  root: { role: 'tree' },
+  item: {
+    role: 'treeitem',
+    focus: 'roving',
+    props: slotProps<{ value: string; parent: string | null; branch: boolean }>({
+      value: true,
+      parent: true,
+      branch: true,
+    }),
+    attrs: (state, { api, key, props }) => ({
+      tabIndex: api.roving.tabIndex(state.stop, String(key)),
+      'aria-expanded': props.branch ? state.expanded.includes(String(key)) : undefined,
+    }),
+    press: (ctx, event) => {
+      if (ctx.props.branch) ctx.api.expanded.toggle(String(ctx.key), event);
+    },
+    on: { keydown: (event, ctx) => ctx.api.navigation.keydown(event) },
+    bind: (el, ctx) =>
+      ctx.api.roving.register(String(ctx.key), el, {
+        disabled: false,
+        fallback: ctx.props.parent ?? undefined,
+      }),
+  },
+},
+```
+
+`keydown` finds the row from the event's target, so one handler serves every row. It calls `preventDefault()` only for a key it handled.
+
+### Render the rows flat
+
+Render `visibleTreeRows(items, expanded)` as sibling items. Each row gives you its `item`, `parent` and `level`:
+
+```tsx
+const FileTree = createParts(fileTree, { root: 'div', item: 'div' });
+
+const [expanded, setExpanded] = useState<string[]>([]);
+
+<FileTree.Root aria-label='Files' items={files} expanded={expanded} onExpandedChange={setExpanded}>
+  {visibleTreeRows(files, expanded).map(({ item, parent, level }) => (
+    <FileTree.Item
+      key={item.value}
+      value={item.value}
+      parent={parent}
+      branch={item.children !== undefined}
+      aria-level={level}
+    >
+      {item.label}
+    </FileTree.Item>
+  ))}
+</FileTree.Root>;
+```
+
+A row whose `item` has `children`, even an empty array, is a branch. The rows aren't nested, so give each one `aria-level`, and indent it by the level. [createTreeCollection](?path=/docs/behaviors-behaviors-trees-createtreecollection--overview) gives you `aria-posinset` and `aria-setsize` too.
+
+## Right to left
+
+`keydown` reads the computed `direction` of the focused row. In `rtl`, Left Arrow opens and moves in, and Right Arrow closes and moves out. Up, Down, Home and End stay the same.
+
+<Example of={TreeNavigationStories.RightToLeft} />
+
+## Children that load later
+
+A branch can open before its children exist: give it `children: []`, open it, then load them. `rows` is read on every key press, so Down Arrow reaches the new rows as soon as they render:
+
+```ts
+const items: TreeItemData[] = [
+  { value: 'src', label: 'src', children: [] }, // a branch, children not loaded yet
+  { value: 'README.md', label: 'README.md' },
+];
+// onExpandedChange(['src']) → fetch src's children, then pass the new items.
+```
+
+## Canceled changes
+
+Right, Left and `*` open and close through the disclosure, so the change reaches `onExpandedChange` with `reason: 'trigger-key'` and the key event. Call `details.cancel()` there and the branch stays as it was. For Right and Left, `keydown` then returns `undefined` and leaves the key press alone.
+
+`*` opens all the branches in one change, so a controlled `expanded` gets every key at once.
+
+## Typeahead and hidden rows
+
+Keys the tree doesn't handle go to `roving.keydown`. With `typeahead: () => true`, a printable key moves focus to the next row whose text starts with it. Typeahead searches the rows registered with the roving focus, not `rows()`. Render only the rows that show, as above, and it never lands in a closed branch.
+
+## Keys it leaves alone
+
+`keydown` returns early, without moving focus, when:
+
+- the event's default was already prevented,
+- Alt, Ctrl or Meta is held,
+- an input method is composing text,
+- the target isn't a registered row itself. A key pressed in a button or input inside a row is left to that control.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Right Arrow', 'Opens a closed branch. On an open branch, moves to its first child.'],
+    ['Left Arrow', 'Closes an open branch, or moves to the parent.'],
+    ['Down Arrow / Up Arrow', 'Moves to the next or previous row that shows. No wrap.'],
+    ['Home / End', 'Moves to the first or last row that shows.'],
+    ['*', 'Opens every sibling branch of the focused row.'],
+    ['A printable key', 'Typeahead, when the roving focus has it on.'],
+  ]}
+/>
+
+Right and Left swap in right to left. The [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive runs on `createTreeNavigation` in flat mode (`items`), with selection, checks and paging on top.
+
+## API reference
+
+<BehaviorApi names={['treeNavigation']} />

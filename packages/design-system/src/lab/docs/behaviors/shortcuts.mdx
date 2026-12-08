@@ -1,0 +1,172 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ShortcutsStories from './examples/shortcuts.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/createShortcuts' />
+
+# createShortcuts
+
+Run actions from the keyboard, across the whole app, in the layers that are open.
+
+`registerShortcut` connects keys to an action. One registry serves the whole page, the shared `shortcuts`, so every shortcut knows about the others: which one wins when two share keys, which pause while a modal dialog is open, and which stay quiet while someone types. The primitives' own shortcuts, like a popover trigger's `shortcut`, go into the same registry.
+
+<Example of={ShortcutsStories.Notes} />
+
+## What it does
+
+- **One listener.** Every shortcut goes through one `keydown` listener on the document. It starts with the first registration and stops after the last one is removed.
+- **Platform keys.** `mod` is Command on Apple platforms and Control elsewhere. Hints come out as `⌘K` or `Ctrl+K`.
+- **Typing stays typing.** A plain key like `n` is text while focus is in a text field, so its shortcut waits. Keys with Command, Control or Option run there too.
+- **Several keys.** One action can answer to more than one set of keys, like Command+Shift+Z and Command+Y for redo.
+- **Layers.** A modal dialog pauses the page's shortcuts and runs its own. When two shortcuts share keys, the one in the topmost open layer runs. Escape goes to an open layer first, so it closes a popover before a page shortcut on Escape runs.
+- **Scopes.** Shortcuts can belong to one area of the app and switch on and off with it.
+- **A list.** `shortcuts.list()` tells you which shortcuts can run right now, for a help screen.
+- **One per page.** Two copies of the package on one page share one registry, so a modal from one copy pauses the other copy's page shortcuts.
+
+## Use it
+
+Import `registerShortcut` from `@wallarm-org/behaviors`. Pass the keys, the action, and a description:
+
+```ts
+import { registerShortcut } from '@wallarm-org/behaviors';
+
+const unregister = registerShortcut('mod+s', save, { description: 'Save' });
+```
+
+Keys are joined with `+`. `mod` is Command or Control. The other modifiers are `shift`, `alt` (or `option`), `ctrl` and `meta` (or `cmd`). [Platform](?path=/docs/behaviors-utilities-platform--overview) covers the key names, how they match a press, and how `formatShortcut` and `ariaKeyshortcuts` write them.
+
+`registerShortcut` returns a function that removes the shortcut. Call it when the view that owns it goes away. The key press is marked handled (`preventDefault()`) before your action runs, so the browser's own action for those keys stays out of the way. A press that something else already marked handled runs nothing.
+
+In React, `useShortcut(keys, handler, options)` from `@wallarm-org/behaviors/react` registers for as long as the component is mounted. [React adapter](?path=/docs/behaviors-guides-react-adapter--overview#useshortcut) shows it.
+
+### In a primitive
+
+Register from a slot's `bind`, and return the function it gives back, so the shortcut lives exactly as long as the part. Pass the part's element as `layer`: the shortcut then belongs to whatever layer the part is in.
+
+```ts
+import { definePrimitive, registerShortcut } from '@wallarm-org/behaviors';
+
+const saveBar = definePrimitive({
+  name: 'save-bar',
+  options: { onSave: 'callback' },
+  state: (_options: { onSave?: () => void }) => ({}),
+  api: ctx => ({ save: () => ctx.options().onSave?.() }),
+  slots: {
+    save: {
+      attrs: () => ({ type: 'button' }),
+      press: ctx => ctx.api.save(),
+      bind: (el, ctx) =>
+        registerShortcut('mod+s', () => ctx.api.save(), { layer: el, description: 'Save' }),
+    },
+  },
+});
+```
+
+Give the part an `aria-keyshortcuts` with the same keys too. Write it with `ariaKeyshortcuts(keys, apple)`, keeping the platform in state as [Platform](?path=/docs/behaviors-utilities-platform--overview) shows, so the server and the first client render agree.
+
+The [Popover](?path=/docs/behaviors-primitives-popover--overview) and [Dialog](?path=/docs/behaviors-primitives-dialog--overview) triggers take a `shortcut` prop that toggles them. [Menu](?path=/docs/behaviors-primitives-menu--overview) takes one on its trigger, and on each item, which runs while its menu is open. A disabled trigger or item ignores its keys.
+
+## Show the keys
+
+`formatShortcut(keys)` writes the keys the way the platform does, and `ariaKeyshortcuts(keys)` writes them for assistive technology:
+
+```ts
+import { ariaKeyshortcuts, formatShortcut } from '@wallarm-org/behaviors';
+
+const hint = formatShortcut('mod+shift+p');
+const aria = ariaKeyshortcuts('mod+shift+p');
+```
+
+On a Mac, `hint` is `⇧⌘P` and `aria` is `Meta+Shift+P`. Elsewhere they are `Ctrl+Shift+P` and `Control+Shift+P`. Put the hint in a `<kbd>` with `aria-hidden` next to the control's label, and the other on the control's `aria-keyshortcuts`. The hint keeps its left-to-right order on a right-to-left page. In React, `useShortcutHint(keys)` returns both, and the server and the first client render agree. `ShortcutInfo` from `list()` carries both too.
+
+## Several keys for one action
+
+Put them in one string with a space between:
+
+```ts
+registerShortcut('mod+z', undo, { allowInInput: false, description: 'Undo' });
+registerShortcut('mod+shift+z mod+y', redo, { allowInInput: false, description: 'Redo' });
+```
+
+Either set runs the action. The hint shows the first, and `aria-keyshortcuts` lists both.
+
+## While someone is typing
+
+`allowInInput` decides what happens in a text field, a text area, a select or an editable element. The default, `'modifier'`, runs only keys that hold Command, Control or Option. `true` runs the shortcut there too, like Escape to clear a search. `false` keeps it out, like an undo that leaves a field's own undo alone.
+
+```ts
+registerShortcut('escape', clearSearch, { allowInInput: true });
+```
+
+Checkboxes, radios, buttons and range inputs don't count as text fields.
+
+## Hold to repeat
+
+A shortcut runs once per press. Set `repeat` to keep it running while the keys are held, like `j` moving down a list:
+
+```ts
+registerShortcut('j', nextMessage, { repeat: true });
+```
+
+A held key never falls through to an older shortcut with the same keys.
+
+## Run only when it makes sense
+
+`when` is checked on every press, and by `list()`. The shortcut runs while it returns `true`; the rest of the time the keys pass through to the browser. The example mutes N this way while the Filters panel is open:
+
+```ts
+registerShortcut('n', addNote, {
+  description: 'New note',
+  when: () => !panel.current,
+});
+```
+
+## Inside a popup
+
+A page shortcut keeps running over a popover, which isn't modal, and pauses under a modal dialog. To give a popup shortcuts of its own, pass `layer`: an element inside it, or a function that returns one.
+
+```ts
+registerShortcut('mod+enter', applyFilters, {
+  description: 'Apply filters',
+  layer: () => panel.current,
+});
+```
+
+The shortcut then belongs to that popup. It runs while the popup is open and rests while it's closed. A modal dialog's own shortcuts run this way while the page's pause. An element in a persistent layer, like a toast region, keeps its shortcut running over every modal.
+
+When two shortcuts share keys, the one in the topmost open layer runs. Between two in the same place, the newest registration runs, and development builds warn `WDS-B060` about the clash. A `when` on either side silences the warning, since it picks one.
+
+## Limit a shortcut to an area
+
+Give shortcuts a `scope` to tie them to one area, like an editor. They run while `shortcuts.setScope(name, true)` is in effect:
+
+```ts
+import { registerShortcut, shortcuts } from '@wallarm-org/behaviors';
+
+registerShortcut('escape', clearNote, { scope: 'note', allowInInput: true });
+
+note.addEventListener('focus', () => shortcuts.setScope('note', true));
+note.addEventListener('blur', () => shortcuts.setScope('note', false));
+```
+
+Two areas can use the same keys this way. `shortcuts.isScopeActive(name)` tells you whether a scope is on.
+
+## List the shortcuts
+
+`shortcuts.list()` returns every shortcut that can run now, oldest first. Each entry is a `ShortcutInfo`: the `keys` it was registered with, the `hint` for this platform, its `ariaKeyshortcuts`, and the `description`, `scope` and `owner` you gave it. Paused shortcuts, ones out of scope and ones failing their `when` are left out, so the list matches what the keys will do.
+
+```ts
+for (const { hint, description } of shortcuts.list()) {
+  console.log(hint, description);
+}
+```
+
+Read it when a help screen opens, or after a layer opens or closes. The example reads it once its shortcuts register, and again from the ref of the Filters panel as the panel enters and leaves the page. In development, `__WDS__.shortcuts()` in the console returns the same list for the shared registry.
+
+## A registry of your own
+
+`createShortcuts()` returns a separate `Shortcuts` with the same methods: `register`, `list`, `setScope`, `isScopeActive` and `destroy`. It has its own key listener and knows nothing of the shared one. A press one registry handles is marked handled, so the other skips it. Use it in a test, or for a tool that must stay apart from the app. `destroy()` unregisters everything and stops listening. Everything else goes into `shortcuts`, which `registerShortcut` uses.
+
+## API reference
+
+<BehaviorApi names={['shortcuts']} />

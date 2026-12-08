@@ -1,0 +1,367 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as DefineStories from './examples/define-a-primitive.stories';
+
+<Meta title='Behaviors/Core/Define a primitive' />
+
+# Define a primitive
+
+Write a component's behavior once: its state, the changes it makes, its keys and the ARIA of each part.
+
+A primitive has no markup and no styles. `definePrimitive` takes one config with three things in it: the **state** and the options that drive it, the **api** that parts and apps call, and one **slot** per part. `createParts` from `@wallarm-org/behaviors/react` turns it into React parts ([Render a primitive](?path=/docs/behaviors-core-render-a-primitive--overview)). The testing kit's `mount` renders it with no framework at all. This page builds the star rating from [Build a component](?path=/docs/behaviors-core-build-a-component--overview) field by field, then a panel that opens and closes.
+
+<Example of={DefineStories.Rating} />
+
+## What it does
+
+- Builds each instance's store from `state(options)`, and puts `sync(options)` and every defined controlled option over it at each render.
+- Lets a parent own `open`, `value` and `checked` when the state has them, or the keys you list in `controlled`.
+- Runs `api(ctx)` once per instance. Its return value is `view.api` in every slot and the `controller` a parent can drive.
+- Gives each part `data-slot`: the primitive's `name`, then the slot's name in kebab case. The root gets the name alone.
+- Writes the slot's `role` on the part, over any `role` in `attrs`.
+- Gives every Root two options of its own: `ids`, to override generated ids, and `controller`.
+- Throws in development when a slot's `attrs` sets `data-slot`, `data-testid` or a `data-analytics-*` attribute: those belong to the kernel and the app.
+
+## Use it
+
+1. Type the options and the state. A controlled key `value` comes with `defaultValue` and `onValueChange(value, details)`.
+
+```ts
+import {
+  type ChangeDetails,
+  createChange,
+  createRovingFocus,
+  definePrimitive,
+  slotProps,
+} from '@wallarm-org/behaviors';
+
+type RatingReason = 'item-press' | 'list-navigation';
+
+interface RatingOptions {
+  value?: number;
+  defaultValue?: number;
+  disabled?: boolean;
+  onValueChange?: (value: number, details: ChangeDetails<RatingReason>) => void;
+}
+
+interface RatingState {
+  value: number;
+  /** The star holding the tab stop. */
+  stop: string | null;
+  disabled: boolean;
+}
+
+const starOf = (value: number) => (value > 0 ? String(value) : null);
+```
+
+2. Build the state from the options in `state`. Copy options that only shape behavior, like `disabled`, into state with `sync`, so `attrs` reads state alone. List each option's kind in `options`.
+
+```ts
+export const rating = definePrimitive({
+  name: 'rating',
+  state: (options: RatingOptions): RatingState => {
+    const value = options.value ?? options.defaultValue ?? 0;
+    return { value, stop: starOf(value), disabled: false };
+  },
+  sync: options => ({ disabled: options.disabled ?? false }),
+  options: { value: 'number', disabled: 'boolean' },
+```
+
+3. Return the methods from `api`. Make `change` once with `createChange(ctx)` and send every change a person can see through it, with a reason and the event. Behaviors like [`createRovingFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) take `ctx` too.
+
+```ts
+  api: ctx => {
+    const change = createChange(ctx);
+    const roving = createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => 'both',
+      loop: () => true,
+      preferred: state => starOf(state.value),
+      remember: false,
+    });
+    return {
+      roving,
+      set: (value: number, reason: RatingReason = 'item-press', event?: Event) =>
+        roving.keys().includes(String(value)) && change('value', value, { reason, event }),
+    };
+  },
+```
+
+4. Name what an agent may do in `agent`. Each action adapts the api.
+
+```ts
+  agent: { actions: { setValue: (api, value: number) => api.set(value) } },
+```
+
+5. Write one slot per part. The `star` slot below declares its role and how it takes focus, its input props, its attributes, its press, its keys and its DOM work.
+
+```ts
+  slots: {
+    root: {
+      role: 'radiogroup',
+      attrs: state => ({
+        'aria-disabled': state.disabled || undefined,
+        'data-disabled': state.disabled ? '' : undefined,
+      }),
+    },
+    star: {
+      role: 'radio',
+      focus: 'roving',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, view) => ({
+        type: 'button',
+        disabled: state.disabled || undefined,
+        'aria-checked': state.value === Number(view.key),
+        tabIndex: view.api.roving.tabIndex(state.stop, String(view.key), state.disabled),
+        'data-state': state.value >= Number(view.key) ? 'on' : 'off',
+      }),
+      press: (ctx, event) => ctx.api.set(Number(ctx.key), 'item-press', event),
+      on: {
+        keydown: (event, ctx) => {
+          const to = ctx.api.roving.keydown(event);
+          if (to) ctx.api.set(Number(to), 'list-navigation', event);
+        },
+      },
+      bind: (el, ctx) =>
+        ctx.api.roving.register(String(ctx.key), el, { disabled: ctx.store.get().disabled }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: ctx.store.get().disabled }),
+    },
+  },
+});
+```
+
+6. Render it. Each slot becomes a part, named in Pascal case.
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const RatingParts = createParts(rating, { root: 'div', star: 'button' });
+
+<RatingParts.Root aria-label='Detection accuracy' defaultValue={3}>
+  <RatingParts.Star value='1' aria-label='1 of 5' />
+  <RatingParts.Star value='2' aria-label='2 of 5' />
+</RatingParts.Root>;
+```
+
+## State and options
+
+`state(options)` runs once per instance and builds the store. `sync(options, stored)` runs at every render and returns what options impose on state. A defined controlled option goes over the store the same way. That merge is pure, so a server render shows the right attributes.
+
+`value`, `open` and `checked` are controlled by default, when the state has them. A key with another name, like `page`, needs `controlled: ['page']`. A list you write replaces the default one.
+
+`options` maps each option and controlled key to its kind: `'string'`, `'number'`, `'boolean'`, `'list'`, `'value'`, `'callback'`, `'action'`, `'id'` or `'key'`. The Root keeps these options off the DOM, with every state key and its `default<Key>` and `on<Key>Change`. Any other prop lands on the Root's element. The agent bridge checks an agent's `set<Key>` argument against the kind. A kind can also be `{ kind, from, required }`, for a part's prop that a nested part takes from its parent.
+
+`ctx` is a `PrimitiveContext`. Besides `store` and `options()`, it has `onConnect(setup)` for subscriptions that live while the instance is mounted, `onOptions(listener)` for work an option change needs, and `parts()` for the bound parts.
+
+## Changes and reasons
+
+`change(key, value, details)` calls `on<Key>Change(value, details)` first. It writes the store only when the key is uncontrolled and the callback didn't call `details.cancel()`. `details` is a `ChangeDetails`: `reason` says why, `source` says how (`mouse`, `keyboard`, `agent`…), and `event` is the DOM event. In the rating above, a click reports `item-press` and an arrow key reports `list-navigation`.
+
+Reasons are part of your API. Declare them as a union and keep them stable. Use the shared words where one fits: `item-press`, `list-navigation`, `trigger-press`, `escape`, `outside-press`, `imperative`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) covers the rest.
+
+## Slots
+
+A slot is a part's behavior. Each field is optional:
+
+- **`attrs(state, view)`**: ARIA and `data-*`, from state and `view.props` only. It runs at render and on a server, so keep it pure.
+- **`press(ctx, event)`**: activation. A click, and Enter or Space.
+- **`on`**: other DOM events, as `{ keydown: (event, ctx) => … }`. A handler the app passes on the part runs first, and its `event.preventDefault()` skips the slot's.
+- **`bind(el, ctx)`**: DOM work once the element mounts: register with a behavior, observe, listen. Return the cleanup.
+- **`update(el, ctx)`**: runs after each later commit while the part is bound, when props or state may have changed.
+- **`props`**: the part's inputs that aren't attributes, declared with `slotProps`. They reach `view.props` and never the DOM.
+- **`present(state, view)`**: whether the part renders at all.
+- **`track(state)`**: a value that re-renders the part when it changes, so `update` runs even when no attribute did.
+
+`view` holds `id(slot, key)`, the part's `key`, its `props` and the `api`. The event handlers' `ctx` adds `el` and `store`.
+
+### Part inputs
+
+`slotProps` declares a slot's inputs and types them. The record lists every key, so the runtime list matches the type:
+
+```ts
+props: slotProps<{ value: string; disabled?: boolean }>({ value: true, disabled: true }),
+```
+
+A part's `value` is its key, or its `id` when it has no `value`: `view.key` in `attrs`, `ctx.key` in handlers. A slot with no `props` takes an optional `value` anyway.
+
+### Read state in content
+
+`attrs` covers styling. When a part's children need state, like a label that names the rating, read it with `useRoot` from the parts `createParts` returns:
+
+```tsx
+const verdict = RatingParts.useRoot(state => state.value);
+```
+
+It returns `undefined` outside a Root.
+
+## Roles and focus
+
+Put a part's role on its slot, never in `attrs`. A role from `FocusableRole` (`button`, `radio`, `option`, `tab`, `menuitem`, `checkbox`, `slider`, `textbox` and more) must say how the part takes focus:
+
+- `'roving'`: one tab stop for the group, arrows move it. The stars use it.
+- `'tab-stop'`: the part is a tab stop of its own.
+- `'active-descendant'`: focus stays on another element, which points at the part.
+- `'native'`: the element takes focus by itself, like a `<button>`.
+- `{ none: 'why' }`: the part never takes focus, and the string says why.
+
+`focus` can also be a function of the state, for a part that takes focus only sometimes. TypeScript requires `focus` for a focusable role, and development builds throw when it's missing. A role from `StaticRole` (`radiogroup`, `group`, `dialog`, `region`…) may leave it out.
+
+Development builds also check the element once it binds. A `'native'` part rendered as a `<div>`, or a `'roving'` part with no `tabindex`, warns.
+
+## Ids
+
+Build every id a slot writes or points at with `view.id(slot, key)`. The trigger and the panel below agree on the panel's id that way:
+
+```ts
+trigger: {
+  role: 'button',
+  focus: 'native',
+  attrs: (state, view) => ({ type: 'button', 'aria-controls': view.id('panel') }),
+},
+panel: {
+  attrs: (state, view) => ({ id: view.id('panel') }),
+},
+```
+
+By default `view.id` returns `partId(instanceId, slot, key)`: `_r_0_-panel` under React's `useId`, or `_r_0_-trigger-a` with a key. The key is URI-encoded with `%` replaced by `_`, so a value with spaces still makes a valid id. A literal `_` is escaped first, so two keys never share an id.
+
+To choose ids yourself, pass the Root's `ids` option. Each slot takes a function of the key, and every part that writes or points at that id follows:
+
+```tsx
+<TabsRoot ids={{ trigger: key => `tab-${key}`, content: key => `panel-${key}` }}>
+  …
+</TabsRoot>
+```
+
+An `id` written on a part whose slot writes its own `id` throws in development: other parts may point at the generated one. Set it through `ids` instead.
+
+## A panel that opens and closes
+
+[`bindPanel`](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) runs a panel's enter and exit animations, keeps it in the page until the exit ends, and moves focus out of a panel that closes around it. A findable panel also stays in the page while closed, with `hidden="until-found"`, so the browser's find in page can match its text and open it.
+
+<Example of={DefineStories.Panel} />
+
+The state keeps `shown` next to `open`: it stays `true` until the exit animation ends. The panel slot calls the api's `bind` from its own `bind`:
+
+```ts
+import {
+  bindPanel,
+  type ChangeDetails,
+  createChange,
+  definePrimitive,
+  hiddenAttrs,
+} from '@wallarm-org/behaviors';
+
+type MoreReason = 'trigger-press' | 'find-in-page';
+
+interface MoreOptions {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: ChangeDetails<MoreReason>) => void;
+}
+
+export const more = definePrimitive({
+  name: 'more',
+  state: (options: MoreOptions) => {
+    const open = options.open ?? options.defaultOpen ?? false;
+    return { open, shown: open };
+  },
+  options: { open: 'boolean' },
+  api: ctx => {
+    const change = createChange(ctx);
+    // A panel open from the start doesn't animate, and a match in it shows at once.
+    let opening: 'mount' | 'instant' | 'animate' = 'mount';
+    ctx.onConnect(() =>
+      ctx.store.subscribe(() => {
+        const { open, shown } = ctx.store.get();
+        if (open && !shown) ctx.store.set({ shown: true });
+      }),
+    );
+    const setOpen = (open: boolean, reason: MoreReason, event?: Event) => {
+      opening = reason === 'find-in-page' ? 'instant' : 'animate';
+      return change('open', open, { reason, event });
+    };
+    const bind = (el: HTMLElement) => {
+      const cleanup = bindPanel(el, {
+        size: (panel, height) => panel.style.setProperty('--more-height', height),
+        isOpen: () => ctx.store.get().open,
+        isExiting: () => !ctx.store.get().open && ctx.store.get().shown,
+        isFindable: () => true,
+        opening: () => opening,
+        reveal: event => setOpen(true, 'find-in-page', event),
+        trigger: () => [...ctx.parts()].find(part => part.slot === 'trigger')?.el,
+        subscribe: ctx.store.subscribe,
+        settled: () => undefined,
+        exited: () => ctx.store.set({ shown: false }),
+      });
+      opening = 'animate';
+      return cleanup;
+    };
+    return { setOpen, bind };
+  },
+  agent: { actions: { setOpen: (api, open: boolean) => api.setOpen(open, 'trigger-press') } },
+  slots: {
+    root: {},
+    trigger: {
+      role: 'button',
+      focus: 'native',
+      attrs: (state, view) => ({
+        type: 'button',
+        'aria-expanded': state.open,
+        'aria-controls': view.id('panel'),
+      }),
+      press: ({ api, store }, event) => api.setOpen(!store.get().open, 'trigger-press', event),
+    },
+    panel: {
+      attrs: (state, view) => ({
+        id: view.id('panel'),
+        ...hiddenAttrs(state.open || state.shown, true),
+        'data-open': state.open ? '' : undefined,
+        'data-closed': state.open ? undefined : '',
+      }),
+      bind: (el, { api }) => api.bind(el),
+    },
+  },
+});
+```
+
+Style the panel with `overflow: hidden`, `height: var(--more-height)` and a height transition, and `height: 0` under `data-starting-style` and `data-ending-style`. The example does it with Tailwind:
+
+```ts
+const panelClasses = cn(
+  'h-(--more-height) overflow-hidden transition-[height] duration-200 ease-out',
+  'motion-reduce:transition-none data-starting-style:h-0 data-ending-style:h-0',
+);
+```
+
+For sections that open one at a time, use the [Accordion](?path=/docs/behaviors-primitives-accordion--overview) primitive with `findable`.
+
+## Agents
+
+`agent` is an `AgentSurface`. `actions` names what an AI agent may do, each one an adapter over `api` with the agent's arguments after it. The rest is optional:
+
+- `read(state, api)`: extra state the agent may read, besides the controlled keys.
+- `closed: true`: the value is always one of the items, so text that names none is refused.
+- `secret: true`: the value never reaches the agent, like a password.
+
+The rating's `set` ignores a number no star has. Changing nothing is how an action refuses an argument: the agent's step fails and says what the value still is. A change an agent makes reports `source: 'agent'` in its details. See [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview).
+
+## Naming
+
+- The primitive's `name` is kebab case: `'rating'`, `'toggle-group'`. Its parts get `data-slot` from it: `rating` on the root, `rating-star` on a star.
+- A slot named in camel case is kebab case in `data-slot`: `columnHeader` in `schedule-grid` is `schedule-grid-column-header`.
+- Reason strings are kebab case.
+- Api methods an agent calls are verbs: `setValue`, `open`, `press`.
+
+## Used by
+
+Every primitive is defined this way. Compare the rating with the [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview), the panel with the [Accordion](?path=/docs/behaviors-primitives-accordion--overview), and the `ids` option with [Tabs](?path=/docs/behaviors-primitives-tabs--overview). To drive an instance from outside, see [Controllers](?path=/docs/behaviors-core-controllers--overview).
+
+## Next
+
+[Render a primitive](?path=/docs/behaviors-core-render-a-primitive--overview) puts the rating on the page: as React parts, as a root you write yourself, with no framework, and on a server.
+
+## API reference
+
+<BehaviorApi names={['definePrimitive', 'ids', 'roles', 'types']} />

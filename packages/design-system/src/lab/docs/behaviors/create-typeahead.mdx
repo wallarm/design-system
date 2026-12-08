@@ -1,0 +1,222 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TypeaheadStories from './examples/create-typeahead.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/createTypeahead' />
+
+# createTypeahead
+
+Jump to an item in a list by typing the first letters of its name.
+
+`createTypeahead` lets people reach an item by typing the start of its name: a country in a form, a file in a folder, a command in a menu. One letter jumps to the next item that starts with it. A few letters typed quickly narrow it down. Most of the time you don't call it yourself: [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) runs it for you when you turn on its `typeahead` option. Call it directly when focus stays on the list and a highlight moves instead.
+
+<Example of={TypeaheadStories.Countries} />
+
+## What it does
+
+There's nothing to keep in state: the search remembers the typed characters itself. You hand it each key, the labels of your items and the current index, and it answers with the index of the match, or `-1`.
+
+- **A query that builds up.** Keys typed within 500 milliseconds of each other join into one query, so "ch" finds Chile. Each key starts the wait again.
+- **Stepping.** Pressing the same character again moves to the next item that starts with it, and wraps around at the end of the list.
+- **The current item.** A single character searches from the item after the current one. A longer query starts at the current item, so focus stays put while that item still matches.
+- **Case and accents.** Labels and keys go through `normalize`, so "e" finds "Éditer" in English.
+- **Spaces.** Space joins a query that's in progress, so "new z" finds New Zealand. Before a query starts, the search ignores Space, so Space stays free to pick an item.
+
+What happens with the match is up to you: move focus to it, or move a highlight while focus stays on the list.
+
+## Use it
+
+All five helpers come from `@wallarm-org/behaviors`.
+
+### Turn it on in roving focus
+
+In a list built on [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview), pass `typeahead: () => true`. The roving focus creates one search for the group, and its `keydown` runs it for keys that the arrows, Home and End don't use:
+
+```ts
+import { createRovingFocus, definePrimitive, slotProps } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const pickList = definePrimitive({
+  name: 'pick-list',
+  state: (options: { defaultValue?: string }) => ({
+    stop: null as string | null,
+    value: options.defaultValue ?? null,
+  }),
+  api: ctx => ({
+    roving: createRovingFocus(ctx, {
+      key: 'stop',
+      preferred: state => state.value,
+      typeahead: () => true,
+    }),
+  }),
+  slots: {
+    root: { role: 'listbox' },
+    item: {
+      role: 'option',
+      focus: 'roving',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, view) => ({
+        'aria-selected': state.value === view.key,
+        tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+      }),
+      press: ctx => ctx.store.set({ value: String(ctx.key) }),
+      on: {
+        keydown: (event, ctx) => {
+          ctx.api.roving.keydown(event);
+        },
+      },
+      bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+    },
+  },
+});
+
+export const PickList = createParts(pickList, { root: 'div', item: 'div' });
+```
+
+The state needs only the stop field that roving focus already uses. Each item's label is its text, read with `labelOf` on every key press, so items added or renamed since the last key are part of the search. Pass `label` to `register` and `update` to match something else. Disabled items are skipped, as they are for the arrows.
+
+When the search consumes a key, `keydown` prevents its default. That keeps Space from picking an item while it continues a query: the press never sees it. `roving.typing()` tells you a query is in progress, for a Space handler of your own.
+
+Primitives that already do this: [Listbox](?path=/docs/behaviors-primitives-listbox--overview) and [Tree](?path=/docs/behaviors-primitives-tree--overview) turn on the roving focus option. [Menu](?path=/docs/behaviors-primitives-menu--overview) and [Select](?path=/docs/behaviors-primitives-select--overview) run their own typeahead, with a 350 millisecond window.
+
+### Call it yourself
+
+`createTypeahead()` returns a search function. Call it with the typed key, the labels of your items and the index of the current item:
+
+```ts
+import { createTypeahead } from '@wallarm-org/behaviors';
+
+const fruits = ['Apple', 'Pear', 'Plum'];
+const typeahead = createTypeahead();
+
+typeahead('p', fruits, 0); // 1 (Pear)
+typeahead('l', fruits, 1); // 2 (Plum): the query is now "pl"
+```
+
+A search with no match returns `-1`, and so does a key that isn't a single character, such as Enter. Pass `-1` as the current index when no item is current: the search starts from the top.
+
+In a primitive, create the search once in `api`, so every key press reaches the same query. In a `keydown` handler, `isTypeaheadKey(event)` tells you whether the press types a character. It leaves out arrows and shortcuts with Control, Command or Alt. Shift is fine, since it types capitals.
+
+## Keep focus on the list
+
+The search only returns an index, so it works the same when focus stays on the list and a highlight moves through the items. Keep the highlighted item in state, search from it, and point the list's `aria-activedescendant` at it:
+
+```ts
+import { createTypeahead, definePrimitive, isTypeaheadKey, slotProps } from '@wallarm-org/behaviors';
+
+const fileList = definePrimitive({
+  name: 'file-list',
+  options: { files: 'list' },
+  state: (_options: { files: string[] }) => ({ highlighted: null as string | null }),
+  api: ctx => {
+    const typeahead = createTypeahead(1000);
+    return {
+      keydown(event: KeyboardEvent) {
+        const names = ctx.options().files;
+        if (event.key === 'Escape') return typeahead.reset();
+        if (!isTypeaheadKey(event)) return;
+        event.preventDefault();
+        const current = names.indexOf(ctx.store.get().highlighted ?? '');
+        const next = typeahead(event.key, names, current);
+        if (next !== -1) ctx.store.set({ highlighted: names[next] });
+      },
+    };
+  },
+  slots: {
+    root: {
+      role: 'listbox',
+      attrs: (state, view) => ({
+        tabIndex: 0,
+        'aria-activedescendant':
+          state.highlighted === null ? undefined : view.id('item', state.highlighted),
+      }),
+      on: { keydown: (event, ctx) => ctx.api.keydown(event) },
+    },
+    item: {
+      role: 'option',
+      focus: 'active-descendant',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, view) => ({
+        id: view.id('item', view.key),
+        'aria-selected': state.highlighted === view.key,
+      }),
+    },
+  },
+});
+```
+
+The labels come straight from the `files` option, which keeps the search away from the page. The example also moves the highlight with Up and Down, and a click highlights a file.
+
+<Example of={TypeaheadStories.Files} />
+
+## Step through matches
+
+Pressing the same character again steps to the next item that starts with it. In a list with Lamp, Lock and Note, "l" lands on Lamp and a second "l" lands on Lock. Stepping wraps around, so a third "l" returns to Lamp.
+
+A label that starts with the repeated characters wins over stepping. If the list also has Llama, "ll" goes there.
+
+Any other character continues the query instead. A longer query starts at the current item, so focus stays where it is while that item still matches. In a list with Peach, Pear and Plum, "p" lands on Peach. Typing "e" and "a" keeps it there, and "r" moves on to Pear.
+
+A character that leaves no match returns `-1`. The query keeps it until the pause, so the next keys find nothing either, and people start over by waiting a moment.
+
+## Names with spaces
+
+While a query is in progress, Space joins it. Before a query starts, the search ignores Space and returns `-1`, because Space is usually the key that picks an item. `typeahead.active()` tells you which of the two it is. Check it before you treat Space as a pick:
+
+```ts
+if (event.key === 'Enter' || (event.key === ' ' && !typeahead.active())) {
+  event.preventDefault();
+  pick(key);
+  return;
+}
+```
+
+With roving focus, `roving.typing()` answers the same question.
+
+Call `event.preventDefault()` when Space continues a query, so the page doesn't scroll. The file list does it for every key it searches, and roving focus does it for you.
+
+## Give people more time
+
+Pass a longer timeout, in milliseconds, if people need more time between keys, for long names or names with spaces. The file list above allows a full second:
+
+```ts
+const typeahead = createTypeahead(1000);
+```
+
+The timeout is fixed when the search is created. To change it later, call `reset()` on the old search and create a new one. The roving focus option always uses the default 500.
+
+## Clear the search
+
+`typeahead.reset()` clears the query at once, without waiting for the pause. Call it when your component handles Escape, or when the list closes. The next key then starts a new query.
+
+## Read names from the page
+
+When the names aren't in your data, `labelOf(el)` reads what an item shows. It collapses whitespace, skips anything marked `aria-hidden`, such as a shortcut hint, and falls back to `aria-label` for an item with only an icon. Roving focus reads its labels this way.
+
+```ts
+labelOf(el); // 'New file' for <div>  New file <kbd aria-hidden="true">⌘N</kbd></div>
+```
+
+`textOf(el)` is the raw text under it, with the same parts skipped and whitespace kept. An element's own `hidden` doesn't count, so an item a filter hid keeps its text and can match again.
+
+<Example of={TypeaheadStories.Commands} />
+
+## Case and accents
+
+`normalize(text)` is the form the search compares: case and accents the user's language ignores are gone, and so is surrounding space. `normalize('Éditer')` is `'editer'` in English, so "e" finds it. Other scripts work too: "ж" finds "Журнал". The language comes from the browser. [Text](?path=/docs/behaviors-utilities-text--overview) has more on folding and how to set the language.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['A letter, digit or symbol', 'Joins the query and moves to the next item that starts with it.'],
+    ['The same character again', 'Steps to the next item that starts with that character.'],
+    ['Space, during a query', 'Joins the query, so a name with a space can match.'],
+  ]}
+/>
+
+A pause of 500 milliseconds, or the timeout you passed, ends the query. Every other key is yours: the arrows, Enter, Escape, and Space outside a query.
+
+## API reference
+
+<BehaviorApi names={['typeahead']} />

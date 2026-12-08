@@ -1,0 +1,325 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TreeCollectionStories from './examples/create-tree-collection.stories';
+
+<Meta title='Behaviors/Behaviors/Trees/createTreeCollection' />
+
+# createTreeCollection
+
+Read a tree's shape from plain data: parents, children, levels, and the rows that show.
+
+`createTreeCollection` is for nested things that people open and close: folders in a file explorer, sections of a docs sidebar, rules grouped by category. It reads the shape of your data once. Then you can ask what each node sits in, what's inside it, how deep it is, and which rows show while some branches are closed. `treeFromPaths`, `treeDataNodes` and `visibleTreeRows` turn the data you have into that shape, and `pathItems` flattens a tree into one searchable list.
+
+<Example of={TreeCollectionStories.Explorer} />
+
+## What it does
+
+You keep the keys of the open branches in state. The collection answers the rest:
+
+- **Family.** Each node's parent, children, ancestors and descendants.
+- **Levels and places.** How deep a node sits and where it is among its siblings, counted from 1, the way `aria-level`, `aria-posinset` and `aria-setsize` count.
+- **Open branches.** The nodes that show for the branches that are open, in order.
+- **Your data's shape.** File paths and nested data turn into a collection, or straight into rows for a flat list.
+- **Plain data.** It never touches the page, so it runs in components, on the server and in tests.
+
+## Use it
+
+Everything on this page comes from `@wallarm-org/behaviors`.
+
+### List the nodes
+
+Give `createTreeCollection` a list of nodes. Each has a `key` and the key of its `parent`, or `null` at the top level. List siblings in the order they show:
+
+```ts
+import { createTreeCollection } from '@wallarm-org/behaviors';
+
+const outline = createTreeCollection([
+  { key: 'Getting started', parent: null },
+  { key: 'Install', parent: 'Getting started' },
+  { key: 'First page', parent: 'Getting started' },
+  { key: 'Guides', parent: null },
+  { key: 'Routing', parent: 'Guides' },
+  { key: 'Links', parent: 'Routing' },
+  { key: 'Changelog', parent: null, branch: true },
+]);
+```
+
+A node with children is a branch. Add `branch: true` for a branch with no children yet, like an empty folder or one whose children load later. A child listed before its parent still nests under it. A node whose parent isn't in the list sits at the top level, and a key listed twice keeps its first entry.
+
+### Read levels and places
+
+Ask the collection about any node by its key:
+
+```ts
+outline.parent('Links'); // 'Routing'
+outline.level('Links'); // 3
+outline.position('First page'); // { index: 2, size: 2 }
+outline.isBranch('Changelog'); // true
+```
+
+`level` and `position` count from 1. `size` is how many nodes the tree has, and `has(key)` tells you whether a key is one of them.
+
+### Show open branches
+
+`visible(expanded)` returns the keys that show while the branches in `expanded` are open: the top-level nodes, and the children of every open branch whose ancestors are open too.
+
+```ts
+outline.visible([]); // ['Getting started', 'Guides', 'Changelog']
+outline.visible(['Guides']); // ['Getting started', 'Guides', 'Routing', 'Changelog']
+outline.visible(['Routing']); // ['Getting started', 'Guides', 'Changelog']
+```
+
+A branch inside a closed one stays hidden, even when its own key is open. `visible` hands back the same array while `expanded` holds the same keys, so it's cheap to call on every render.
+
+### Connect it to a primitive
+
+Keep the collection on a [primitive](?path=/docs/behaviors-core-define-a-primitive--overview)'s `api`, so every slot reads it from `view.api`. The open branches are a state field, `expanded`, which the outline lets a parent control. Every open and close goes through `createChange`, so `onExpandedChange` runs with a reason and the event. Each item reads its level and place from the collection, and [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) moves focus between the rows:
+
+```ts
+import {
+  type ChangeDetails,
+  createChange,
+  createRovingFocus,
+  definePrimitive,
+  slotProps,
+} from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+interface OutlineOptions {
+  expanded?: string[];
+  defaultExpanded?: string[];
+  onExpandedChange?: (expanded: string[], details: ChangeDetails) => void;
+}
+
+const outlinePrimitive = definePrimitive({
+  name: 'outline',
+  state: (options: OutlineOptions) => ({
+    expanded: options.expanded ?? options.defaultExpanded ?? [],
+    stop: null as string | null,
+  }),
+  controlled: ['expanded'],
+  options: { expanded: 'list' },
+  api: ctx => {
+    const tree = outline;
+    const roving = createRovingFocus(ctx, { key: 'stop', orientation: () => 'vertical' });
+    const change = createChange(ctx);
+    // Opens or closes a branch. False when `key` is a leaf or already is that way.
+    const setOpen = (key: string, open: boolean, event: Event | undefined) => {
+      const { expanded } = ctx.store.get();
+      if (!tree.isBranch(key) || expanded.includes(key) === open) return false;
+      const next = open ? [...expanded, key] : expanded.filter(k => k !== key);
+      const reason = event instanceof KeyboardEvent ? 'trigger-key' : 'trigger-press';
+      change('expanded', next, { reason, event });
+      return true;
+    };
+    return { tree, roving, setOpen };
+  },
+  slots: {
+    root: { role: 'tree' },
+    item: {
+      role: 'treeitem',
+      focus: 'roving',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, { api, key }) => {
+        const value = String(key);
+        const { index, size } = api.tree.position(value);
+        return {
+          'aria-level': api.tree.level(value),
+          'aria-posinset': index,
+          'aria-setsize': size,
+          'aria-expanded': api.tree.isBranch(value) ? state.expanded.includes(value) : undefined,
+          tabIndex: api.roving.tabIndex(state.stop, value),
+        };
+      },
+      press: (ctx, event) => {
+        const key = String(ctx.key);
+        ctx.api.setOpen(key, !ctx.store.get().expanded.includes(key), event);
+      },
+      on: {
+        keydown: (event, ctx) => {
+          const key = String(ctx.key);
+          const { tree, roving, setOpen } = ctx.api;
+          // In right-to-left text, Left opens and Right closes.
+          const rtl = getComputedStyle(ctx.el).direction === 'rtl';
+          if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
+            event.preventDefault();
+            const child = tree.children(key)[0];
+            if (!setOpen(key, true, event) && child !== undefined) roving.focus(child);
+          } else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) {
+            event.preventDefault();
+            const parent = tree.parent(key);
+            if (!setOpen(key, false, event) && parent !== null) roving.focus(parent);
+          } else {
+            roving.keydown(event);
+          }
+        },
+      },
+      bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+    },
+  },
+});
+
+export const Outline = createParts(outlinePrimitive, { root: 'div', item: 'div' });
+```
+
+Render the rows of `outline.visible(expanded)` as sibling items, with `expanded` in your own state:
+
+```tsx
+const [expanded, setExpanded] = useState<string[]>(['Getting started']);
+
+<Outline.Root aria-label='Docs' expanded={expanded} onExpandedChange={setExpanded}>
+  {outline.visible(expanded).map(key => (
+    <Outline.Item key={key} value={key}>
+      {key}
+    </Outline.Item>
+  ))}
+</Outline.Root>;
+```
+
+The rows aren't nested in their parent's markup, so each one needs all three numbers: screen readers read the tree's shape from them. Use the level for the indent too.
+
+<Example of={TreeCollectionStories.Levels} />
+
+[Tree](?path=/docs/behaviors-primitives-tree--overview) does all of this for you in flat mode: pass the data as `items`, and it builds a collection from it and reads levels, places and branches from there.
+
+## Walk up and down
+
+`children(key)` lists a node's own children, and `children(null)` the top level. `descendants(key)` is everything below a node, and `ancestors(key)` its path from the outermost parent in. `keys()` lists the whole tree in order, parents before their children.
+
+```ts
+outline.children(null); // ['Getting started', 'Guides', 'Changelog']
+outline.ancestors('Links'); // ['Guides', 'Routing']
+outline.descendants('Guides'); // ['Routing', 'Links']
+```
+
+A key that isn't in the tree has no children, level 1 and a position of `{ index: 0, size: 0 }`. No lookup throws.
+
+## Start from file paths
+
+`treeFromPaths` builds nested data from a list of paths:
+
+```ts
+import { treeFromPaths } from '@wallarm-org/behaviors';
+
+const files = treeFromPaths(['src/index.ts', 'src/lib/paths.ts', 'docs/', 'README.md']);
+// [
+//   { value: 'src', label: 'src', children: [
+//     { value: 'src/lib', label: 'lib', children: [{ value: 'src/lib/paths.ts', label: 'paths.ts' }] },
+//     { value: 'src/index.ts', label: 'index.ts' },
+//   ] },
+//   { value: 'docs', label: 'docs', children: [] },
+//   { value: 'README.md', label: 'README.md' },
+// ]
+```
+
+Each folder becomes a branch whose `value` is its path, like `src/lib`, and each file a leaf labelled with its name. Folders come before files, each in the order you listed them. A path ending in `/` is an empty folder, and a path listed twice is one item. The explorer at the top of the page is built this way.
+
+## Start from nested data
+
+When your data is already nested, `treeDataNodes` lists it as collection nodes, parents before children:
+
+```ts
+import { createTreeCollection, treeDataNodes } from '@wallarm-org/behaviors';
+
+const nodes = treeDataNodes(files);
+const tree = createTreeCollection(nodes);
+
+nodes[0]?.item.label; // 'src'
+tree.level('src/lib/paths.ts'); // 3
+```
+
+Each node keeps your object as `item`. An item with `children`, even an empty array, is a branch. Leave `children` out for a leaf.
+
+## Render flat rows
+
+You don't need a collection to render nested data as a flat list. `visibleTreeRows(items, expanded)` returns each row that shows, with its `item`, `parent`, `level` and `index`:
+
+```ts
+import { visibleTreeRows } from '@wallarm-org/behaviors';
+
+visibleTreeRows(files, ['src']).map(row => [row.item.label, row.level, row.index]);
+// [['src', 1, 0], ['lib', 2, 1], ['index.ts', 2, 2], ['docs', 1, 3], ['README.md', 1, 4]]
+```
+
+`item` is the same object you passed in, `parent` is the value of the item it's nested in, or `null`. `level` counts from 1 for the indent. `index` counts from 0 among the rows that show, for a [long list that renders only what's in view](?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview).
+
+The explorer at the top renders `visibleTreeRows(files, expanded)` as sibling `TreeItem`s of a [Tree](?path=/docs/behaviors-primitives-tree--overview) in flat mode:
+
+```tsx
+const files = treeFromPaths(PATHS);
+const [expanded, setExpanded] = useState<string[]>(['src']);
+
+<TreeRoot aria-label='Files' items={files} expanded={expanded} onExpandedChange={setExpanded}>
+  {visibleTreeRows(files, expanded).map(({ item, level }) => (
+    <TreeItem key={item.value} value={item.value}>
+      <TreeRow className={indent[level - 1]}>{item.label}</TreeRow>
+    </TreeItem>
+  ))}
+</TreeRoot>;
+```
+
+The tree writes `aria-level`, `aria-posinset` and `aria-setsize` from the data and handles the keyboard. `disabled` and `href` on an item are for your renderer and the Tree primitive: a disabled item can still take focus, but can't be selected, checked or activated.
+
+## Nest items in markup
+
+When each item renders inside its parent's element, a click or key press on a nested item bubbles through every item around it. Before an item handles one, check that the closest tree item is its own element:
+
+```ts
+const own = (el: HTMLElement, event?: Event) =>
+  !(event?.target instanceof Element) || event.target.closest('[role="treeitem"]') === el;
+```
+
+Use it at the top of the item's handlers, with `ctx.el`:
+
+```ts
+press: (ctx, event) => {
+  if (!own(ctx.el, event)) return;
+  // …
+},
+```
+
+The [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive's nested mode checks the same way: a click presses an item only when it lands on that item's own row.
+
+## Search a tree as a list
+
+`pathItems(nodes)` flattens a tree into one list for a [Combobox](?path=/docs/behaviors-primitives-combobox--overview)'s `items`. Each leaf keeps its own `label`. Its `keywords` are its path, then its ancestors' labels, so a search finds a leaf through any folder above it:
+
+```ts
+import { pathItems } from '@wallarm-org/behaviors';
+
+pathItems(files, { separator: '/' });
+// [
+//   { value: 'src/lib/paths.ts', label: 'paths.ts', keywords: ['src/lib/paths.ts', 'src', 'lib'] },
+//   { value: 'src/index.ts', label: 'index.ts', keywords: ['src/index.ts', 'src'] },
+//   { value: 'README.md', label: 'README.md', keywords: ['README.md'] },
+// ]
+```
+
+Tree data from `treeFromPaths` works as is. With `filter='fuzzy'`, a leaf whose own name matches ranks above one found only through an ancestor.
+
+<Example of={TreeCollectionStories.SearchFiles} />
+
+- **Branches.** Only leaves are listed. Pass `branches: true` to list the branches too, as items you can pick.
+- **Separator.** The path in the first keyword is joined with ` › ` unless you pass `separator`.
+- **Disabled.** A node under a disabled one is disabled too.
+- **Left out.** A `lazy` branch with no children yet, and a `content` node, have nothing to pick and aren't listed.
+
+## Keyboard
+
+The collection is plain data, so the keys are yours. The outline above handles these, and each reads its answer from the collection. In right-to-left text, Left and Right swap:
+
+<KeyTable
+  rows={[
+    ['Down Arrow / Up Arrow', 'Moves to the next or previous row. The rows rendered are visible(expanded).'],
+    ['Home / End', 'Moves to the first or last row.'],
+    ['Right Arrow', 'Opens a closed branch, or moves to its first child: isBranch(key), children(key).'],
+    ['Left Arrow', 'Closes an open branch, or moves to its parent: parent(key).'],
+    ['Enter / Space', 'Opens or closes a branch.'],
+  ]}
+/>
+
+For the full tree pattern, with `*` and [typeahead](?path=/docs/behaviors-behaviors-focus-and-keys-createtypeahead--overview), use the [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive.
+
+## API reference
+
+<BehaviorApi names={['treeCollection', 'pathItems']} />

@@ -1,0 +1,243 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as DragPreviewStories from './examples/create-drag-preview.stories';
+
+<Meta title='Behaviors/Behaviors/Drag and drop/createDragPreview' />
+
+# createDragPreview
+
+Show a copy of a dragged item that follows the pointer, then flies to where it lands.
+
+`createDragPreview` is what people hold in their hand during a drag: a card on its way to another column, a row headed for a new place in a list, a widget moved across a dashboard. The item itself stays in the page, so it can show the gap the drop will fill. The copy floats above everything, and on release it flies to the item's new box, or back to where it started on a cancel.
+
+<Example of={DragPreviewStories.Cards} />
+
+## What it does
+
+You keep the result of the drag in state, such as which lane holds each card. The copy isn't state. `createDragPreview` makes it when the drag starts and removes it after the drop:
+
+- **A copy, not the item.** The source stays in the page, so your component keeps rendering it. Style it as a placeholder while the copy floats.
+- **Held where it was grabbed.** The copy starts exactly over the source, at its size, and moves as far as the pointer has moved from the press. The grab offset stays the same. A source placed absolutely, like a calendar event, still fills the copy's box, and the copy keeps the source's text direction.
+- **Above the page.** The copy is `position: fixed` with the highest `z-index`, at the end of the source's `body` by default. A list that scrolls or clips can't hide it.
+- **Out of the way.** The copy is `aria-hidden`, `inert` and ignores the pointer, so screen readers skip it and you can still find what lies under it.
+- **Safe to add.** The copy loses every `id`, `data-testid` and `name`, so ids stay unique and a checked radio inside it leaves the source checked.
+- **A landing.** `drop` waits one frame for the page to render the drop, then flies the copy to the target's box in 200 ms and removes it. Its promise resolves once the copy is gone.
+- **Reduced motion.** When the person asked for less motion, `drop` removes the copy without the flight.
+- **The grabbing cursor.** From `start` until you call `drop` or `stop`, the whole page shows `cursor: grabbing`, over handles and buttons with their own cursor too.
+
+`createDragPreview` only shows the copy. You follow the pointer with `createDragSession` or `bindDrag`, decide where a drop counts, and add a keyboard path.
+
+## Use it
+
+`createDragPreview` comes from `@wallarm-org/behaviors`, with `createDragSession` and `dragThreshold`. It lives in a primitive's `api`, next to the drag that moves it. The steps below build the lanes above.
+
+### Keep the drag in state
+
+Keep what a drop changes, the dragged key, and the lane under the pointer:
+
+```ts
+interface TasksState {
+  value: Record<string, string>;
+  dragging: string | null;
+  over: string | null;
+}
+```
+
+`value` holds the lane of each card. `dragging` marks the source as a placeholder until the copy lands. `over` highlights the lane a drop would land in.
+
+### Make the preview once
+
+Call `createDragPreview` once per instance, in `api`. Remove the copy when the component goes away, mid-flight too:
+
+```ts
+api: ctx => {
+  const change = createChange(ctx);
+  const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
+  const preview = createDragPreview({ className: 'rounded-8 shadow-lg scale-[1.02]' });
+  ctx.onConnect(() => preview.stop);
+  // …
+},
+```
+
+One preview holds one copy. Calling `start` again removes the copy before it.
+
+### Start, move and drop
+
+Start the copy in `onStart`, with the element to copy and the point the press started at. Call `start` before you set `dragging`: the copy clones the source as it looks now, not as a placeholder.
+
+```ts
+pointerdown(event: PointerEvent, card: string, el: HTMLElement) {
+  if (!drags.accepts(event)) return;
+  let started = false;
+  drags.start(el, event, {
+    threshold: dragThreshold,
+    cancelOnEscape: true,
+    onStart: () => {
+      preview.start(el, event.clientX, event.clientY);
+      started = true;
+      ctx.store.set({ dragging: card });
+    },
+    onMove: ({ x, y }) => {
+      preview.move(x, y);
+      ctx.store.set({ over: laneAt(x, y) });
+    },
+    onEnd: (end, canceled) => {
+      if (!started) return;
+      const { over } = ctx.store.get();
+      ctx.store.set({ over: null });
+      if (over && !canceled) moveTo(card, over, { reason: 'drag', event: end });
+      preview.drop(() => elOf('card', card)).then(() => ctx.store.set({ dragging: null }));
+    },
+  });
+},
+```
+
+`onStart` runs once the pointer has moved `dragThreshold` (3 pixels), so a plain click never makes a copy. `laneAt` compares the point with each lane's `getBoundingClientRect()`. The copy ignores the pointer, so `document.elementFromPoint(x, y)` would find the lane too. `moveTo` makes the change through `createChange`, and `elOf` finds a part's element in `ctx.parts()`.
+
+### Connect the item
+
+The card's slot hands its press to the handler. Add `touch-action: none` (the class `touch-none`) so a finger drags the card instead of scrolling the page:
+
+```ts
+card: {
+  role: 'button',
+  focus: 'native',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, { key }) => ({
+    type: 'button',
+    'data-dragging': state.dragging === key ? '' : undefined,
+  }),
+  press: ({ api, key }, event) => api.press(key, event),
+  on: {
+    pointerdown: (event, { api, key, el }) => api.pointerdown(event, key, el),
+  },
+},
+```
+
+Then make the parts with `createParts(tasks, { root: 'div', lane: 'div', card: 'button' })`. `press` sends the card to the other lane on a click, Enter or Space, so the keyboard makes the same change as a drag.
+
+## Style the copy
+
+`className` goes on a box inside the moving element, around the copy. Give it a shadow, a radius and a `scale`:
+
+```ts
+createDragPreview({ className: 'rounded-8 shadow-lg scale-[1.02]' });
+```
+
+The moving element only takes `transform`, so a `scale` or `translate` in `className` leaves the pointer offset alone. The copy also keeps the source's own classes. The moving element carries `data-drag-preview`, and `preview.element` returns it while a drag runs, or `null`.
+
+## Lift it off the pointer
+
+A `translate` in `className` moves the copy away from the pointer, so the drop mark under the pointer stays in view:
+
+```ts
+createDragPreview({ className: 'rounded-8 shadow-lg translate-y-12' });
+```
+
+As the copy lands, its `translate` and `scale` animate back to none, so it settles exactly on the item.
+
+## Mark the original
+
+The source stays in place while the copy floats. Turn `dragging` into an attribute and style the placeholder from it. The cards above get a dashed brand border:
+
+```ts
+const card = cn(
+  cardRecipe({ color: 'primary', interactive: true, disabled: false }),
+  'data-dragging:border-dashed data-dragging:border-border-brand data-dragging:bg-bg-light-brand',
+);
+```
+
+Clear `dragging` when `drop` resolves, not in `onEnd`: the placeholder then lasts until the copy is on it. A new drag can start before an old copy lands. Its `start` removes the old copy, and the old `drop` resolves while the new drag runs. So count starts and drops, and let only the latest clear `dragging`:
+
+```ts
+let drops = 0;
+
+// onStart
+drops++;
+ctx.store.set({ dragging: card });
+
+// onEnd
+const drop = ++drops;
+preview.drop(() => elOf('card', card)).then(() => {
+  if (drop === drops) ctx.store.set({ dragging: null });
+});
+```
+
+## Copy part of an item
+
+`start` copies the element you pass, not the one that was pressed. Press a row, and pass only its title to carry a smaller copy:
+
+```ts
+preview.start(rowEl.querySelector<HTMLElement>('[data-title]') ?? rowEl, event.clientX, event.clientY);
+```
+
+The copy starts over that element, so the pointer keeps its offset from it.
+
+## Land where it dropped
+
+`drop` takes a function that returns the element to fly to. It's called after the frame that renders the drop, so it finds the item in its new place, even when a move to another lane remounted it. When it returns nothing, the copy flies back to the source, if the source is still in the page. On a cancel, the item hasn't moved, so the same call flies the copy home:
+
+```ts
+preview.drop(() => elOf('card', card));
+```
+
+Without a target or a source to fly to, the copy is removed without a flight. `duration` sets the flight, in milliseconds:
+
+```ts
+createDragPreview({ duration: 300 });
+```
+
+## Respect reduced motion
+
+With `prefers-reduced-motion: reduce`, `drop` skips the flight: the copy is removed one frame after the drop, and the promise resolves. The same check is exported as `reducedMotion()`. Ask it before an animation of your own:
+
+```ts
+import { reducedMotion } from '@wallarm-org/behaviors';
+
+if (!reducedMotion()) el.animate(keyframes, { duration: 200 });
+```
+
+`createFlip`, which slides the other items into place, checks it too.
+
+## Mount it elsewhere
+
+The copy mounts at the end of the source's `body`. Pass `container` to mount it somewhere else, like inside a dialog that sits in the top layer:
+
+```ts
+createDragPreview({ container: dialogEl });
+```
+
+## Remove it now
+
+`stop` removes the copy at once and gives the page its cursor back, with no flight. Use it when the component goes away, as `ctx.onConnect(() => preview.stop)` does above.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Escape, while dragging', 'Ends the drag as canceled (from cancelOnEscape). The copy flies back to the source.'],
+    ['Enter or Space, on a card', 'In the example, sends the card to the other lane without a drag.'],
+  ]}
+/>
+
+`createDragPreview` has no keys of its own. The copy follows a pointer only, and screen readers never meet it, so give every drag a second way to make the same change. Say what happened with `announce`, since the item may move far from focus. The example announces "Rotate API keys moved to Done".
+
+## Where it's used
+
+The lab's agent-built components drag a copy with it:
+
+- [KanbanBoard](?path=/docs/behaviors-agent-built-kanbanboard--overview): cards between columns.
+- [SortableList](?path=/docs/behaviors-agent-built-sortablelist--overview): items in a list.
+- [ReorderTree](?path=/docs/behaviors-agent-built-reordertree--overview): nodes in a tree.
+- [DashboardGrid](?path=/docs/behaviors-agent-built-dashboardgrid--overview): widgets on a grid.
+- [EventScheduler](?path=/docs/behaviors-agent-built-eventscheduler--overview): events across days and times.
+
+## Related
+
+- [bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview): following the pointer, which a preview moves with.
+- [createAutoScroll](?path=/docs/behaviors-behaviors-drag-and-drop-createautoscroll--overview): scrolling a list while the copy nears its edge.
+- [Style a component](?path=/docs/behaviors-core-style-a-component--overview): the recipes the example uses, and motion.
+
+## API reference
+
+<BehaviorApi names={['dragPreview']} />

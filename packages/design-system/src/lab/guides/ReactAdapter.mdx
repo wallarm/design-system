@@ -1,0 +1,328 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../.storybook/docs/behaviors/blocks';
+import * as DialogStories from '../Dialog/Dialog.stories';
+import * as FormsStories from './examples/Forms.stories';
+import * as ListsStories from './examples/Listsandmenus.stories';
+import * as PartsStories from './examples/Partsandcomposition.stories';
+import * as StickToBottomStories from '../primitives/StickToBottom.stories';
+import * as VirtualizerStories from '../primitives/Virtualizer.stories';
+import * as AdapterStories from './examples/ReactAdapter.stories';
+
+<Meta title='Behaviors/Guides/React adapter' />
+
+# React adapter
+
+The `@wallarm-org/behaviors/react` entry: the primitive hook, parts and slots, portals, test ids, item renderers and React hooks over kernel behaviors.
+
+A primitive has state, an api and slots, but no markup. This entry renders it in React. `createParts` turns its slots into components, and `usePrimitive` owns an instance when you write the root yourself. The other exports are what those parts are made of (`mergeProps`, `Slot`, test ids, the layer context), and hooks that wrap a kernel behavior for React, like `useAction` and `useVirtualizer`. The step-by-step guide is [Render a primitive](?path=/docs/behaviors-core-render-a-primitive--overview).
+
+## Import
+
+```ts
+import {
+  createParts,
+  LayerParentContext,
+  ListItems,
+  MenuItems,
+  mergeProps,
+  OverlayHost,
+  Portal,
+  Slot,
+  TestIdProvider,
+  useAction,
+  useAsyncOptions,
+  useLayerParent,
+  useNativeField,
+  usePart,
+  usePrimitive,
+  useShortcut,
+  useShortcutHint,
+  useSlotState,
+  useStickToBottom,
+  useTestId,
+  useVirtualizer,
+} from '@wallarm-org/behaviors/react';
+```
+
+Every export on this page comes from `/react`. The shipped part sets, like `TabsTrigger`, come from the same entry.
+
+## createParts
+
+Turns a primitive's slots into React components.
+
+<Example of={PartsStories.RenamedParts} />
+
+### What it does
+
+- `createParts(primitive, elements)` returns one component per slot you map, in Pascal case: `root` becomes `Root`, `trigger` becomes `Trigger`.
+- A slot maps to a tag, to `{ as, slot }` to set its `data-slot`, or, for the root only, to `null`: a root with no element, like an overlay's.
+- `Root` creates the instance. Its props are the primitive's options, plus `ids` and `controller`. Other parts take their slot's inputs, like `value`.
+- Each part merges its slot's role, ARIA, `data-*` attributes and handlers into your props with `mergeProps`. Every part takes `asChild`.
+- `data-testid` on `Root` cascades: a part's test id is `{base}--{slot}`.
+- It also returns `useRoot(select)`, which reads the nearest `Root`'s state and api, and `undefined` outside one.
+- A slot the primitive lacks throws `WDS-B020`. A part outside its `Root` throws `WDS-B026`.
+
+### Use it
+
+```tsx
+import { tabs } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const { Root: Segments, List: SegmentList, Trigger: Segment, Content: SegmentPanel } =
+  createParts(tabs, {
+    root: 'div',
+    list: 'div',
+    trigger: { as: 'button', slot: 'segment' },
+    indicator: 'span',
+    content: 'div',
+  });
+```
+
+Every shipped part set is `createParts` over a primitive, from [Tabs](?path=/docs/behaviors-primitives-tabs--overview) to [Dialog](?path=/docs/behaviors-primitives-dialog--overview). Each primitive page shows its own set under Build your own.
+
+## usePrimitive
+
+Owns one primitive instance when you write the root by hand.
+
+<Example of={PartsStories.HandWrittenRoot} />
+
+### What it does
+
+- `usePrimitive(primitive, options)` creates the instance once and returns a handle that never changes.
+- Each commit passes it that render's options. It connects while mounted and disconnects on unmount. StrictMode connects the same instance again.
+- `useSlotState(handle, select, options)` reads the state and re-renders when it changes. Pass this render's `options`: the handle alone holds the committed ones, one render behind.
+- `usePart(target, slot, slotProps, props, tag)` renders one slot by hand, as the generated part renders it. `target` is a handle, or the primitive to find its nearest instance.
+- `useNearest(primitive)` returns the nearest instance above, so a hand-written part can call its api.
+
+### Use it
+
+```tsx
+import { tabs } from '@wallarm-org/behaviors';
+import { usePart, usePrimitive } from '@wallarm-org/behaviors/react';
+
+export const Sections = ({ children }: { children: ReactNode }) => {
+  const handle = usePrimitive(tabs, { defaultValue: 'overview' });
+  return usePart(handle, 'root', {}, { children });
+};
+```
+
+Generated parts inside `Sections` find this instance. `useNativeField` is `usePrimitive` over the `nativeField` primitive.
+
+## Parts and slots
+
+### mergeProps
+
+How a part's built-in props meet yours:
+
+- Your handler runs first. Call `event.preventDefault()` to skip the built-in one.
+- `className` concatenates, yours first. `style` merges, and yours wins.
+- Every ref is set.
+- Other keys keep the built-in value unless it is `undefined`. `id`, `data-testid` and the author's own attributes are the exceptions: yours wins.
+
+`mergeRefs` makes one ref callback from several. `useMergedRef(a, b)` is the same as a callback that never changes, so React doesn't detach the element and re-run the slot's `bind` on every render.
+
+### Slot
+
+`asChild` on a part renders your only child instead of the part's element, with the part's props merged in by `Slot`. The child's handlers run first, classNames concatenate and refs merge. A child that isn't one React element throws `WDS-B027`.
+
+<Example of={PartsStories.AsChild} />
+
+### Test ids
+
+`TestIdProvider` sets the base `data-testid` of a tree. A generated `Root` provides its own `data-testid` prop. `useTestId('item')` returns `{base}--item`, `useTestId('item', own)` returns `own` when it is defined, and `useTestId()` the base. Without a base it returns `undefined`, so the DOM gets no test ids.
+
+<Example of={PartsStories.Attributes} />
+
+## Portal and layers
+
+### Portal
+
+`Portal` renders its children into `container`, or `document.body` when `container` is left out or `null`. Where no `document` exists, on the server, it renders nothing. Overlay roots render no element: put their `Positioner` (and a dialog's `Backdrop`) in a `Portal`.
+
+### LayerParentContext
+
+Holds the layer of the overlay content around a part, so an overlay opened inside it becomes its logical child wherever it portals. A press inside the child then keeps the parent open.
+
+- `LayerParentContext` holds a function that returns the open layer, or `null` while it is closed.
+- `useLayerParent()` reads it.
+- The content parts of [Popover](?path=/docs/behaviors-primitives-popover--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview), [Select](?path=/docs/behaviors-primitives-select--overview), [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview), [Dialog](?path=/docs/behaviors-primitives-dialog--overview), the drawer and [Tour](?path=/docs/behaviors-primitives-tour--overview) provide it.
+
+Content parts you build yourself do the same as `PopoverContent`: pass the enclosing layer to the content slot as its parent, and provide your own layer to what is inside.
+
+```tsx
+const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
+
+export function Content(props: ContentProps) {
+  const parent = useLayerParent();
+  const layer = parts.useRoot(ownLayer);
+  return (
+    <LayerParentContext value={layer ?? parent}>
+      <parts.Content {...props} parentLayer={parent} />
+    </LayerParentContext>
+  );
+}
+```
+
+`parts` is `createParts(popover, { … })`. [pushLayer](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) covers the layer stack itself.
+
+### OverlayHost
+
+Renders what `confirm()` opens. Mount it once, near the root.
+
+<Example of={DialogStories.Confirm} />
+
+- It renders every `confirm` entry of the shared `overlays` registry, or of the `overlays` you pass.
+- Without a `confirm` prop it draws an unstyled alert dialog. Pass your own component to style it: an alert dialog on `entry.controller` whose agreeing Close has `value='confirm'`, which calls `entry.done()` once it has finished closing.
+- With no host mounted, development builds warn `WDS-B040` and the question waits.
+
+The example above mounts the lab's `ConfirmHost`, which is `OverlayHost` with a `confirm` component built from the lab Dialog. See [createOverlays](?path=/docs/behaviors-behaviors-popups-and-layers-createoverlays--overview) for the question itself.
+
+## ListItems
+
+Renders list data with the parts you pass.
+
+<Example of={AdapterStories.DataItems} />
+
+### What it does
+
+- `ListItems` renders a `ListData` array: an `Item` per item, a `Group` with its `GroupLabel` per group, and a `Separator` per separator when you pass one.
+- Items are keyed by value and groups by label, so a filtered list keeps its options.
+- `itemProps(entry)` gives each item its props, like a recipe's class. Groups, labels and separators get none: pass parts that already carry their classes, or style them by `data-slot`, as the example does.
+- `MenuItems` renders a `MenuData` array the same way, with checkbox items, radio groups and submenus. `onCheckedChange(value, checked)` and `onValueChange(name, value)` report their changes.
+- An entry that can't render, like a duplicate value, renders nothing, and development builds warn `WDS-B006` once per array.
+
+### Use it
+
+```tsx
+const parts = { Item: ListboxItem, Group: ListboxGroup, GroupLabel: ListboxGroupLabel };
+const itemProps = () => ({ className: item });
+
+<ListboxRoot aria-label='Region'>
+  <ListItems items={REGIONS} parts={parts} itemProps={itemProps} />
+</ListboxRoot>;
+```
+
+Use it with the item parts of [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview) or [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), and `MenuItems` with [Menu](?path=/docs/behaviors-primitives-menu--overview). [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) has both in full.
+
+## useAction
+
+Runs a button's async handler and marks the button pending while it waits.
+
+<Example of={AdapterStories.Action} />
+
+### What it does
+
+- `useAction(handler, options)` returns `pending`, `error` and `props`. Spread `props` on the button.
+- When `handler` returns a Promise, the button is pending until it settles: it gets `aria-busy`, `aria-disabled` and `data-pending`. Presses meanwhile do nothing, and a submit button doesn't submit again.
+- After a second of pending, a screen reader hears `pendingAnnouncement` (default "Loading").
+- When the handler throws or its Promise rejects, `error` holds the reason until the next press, and `onActionError(error)` runs. The rejection is never unhandled.
+- `details.source` says how the button was pressed, like `'agent'` for an agent's step.
+- A handler that only opens an overlay, like `() => dialog.open()`, isn't a wait: the button doesn't go pending.
+
+### Use it
+
+```tsx
+const save = useAction(handleSave, { onActionError: showError });
+
+<button type='button' className={button} {...save.props}>
+  {save.pending ? 'Saving…' : 'Save'}
+</button>;
+```
+
+Style the wait with `data-pending`. There is no button primitive: a [Dialog](?path=/docs/behaviors-primitives-dialog--overview) Close part's `action` runs the same way, and keeps the dialog open until it settles.
+
+## useNativeField
+
+Joins a plain `<input>` or `<textarea>` to the kernel, so the agent bridge sees it.
+
+<Example of={FormsStories.AgentFill} />
+
+`useNativeField()` returns a ref callback that never changes. Put it on the field: the markup stays the same, and an agent can find the field by its label and type into it. It runs the `nativeField` primitive, documented with [Field](?path=/docs/behaviors-primitives-field--overview). The lab's `Input` and `Textarea` use it.
+
+```tsx
+const ref = useNativeField();
+
+<input ref={ref} aria-label='Contact email' />;
+```
+
+## useAsyncOptions
+
+Options loaded for what the user types, latest first.
+
+<Example of={ListsStories.AsyncSearch} />
+
+### What it does
+
+- `useAsyncOptions(load, options)` returns `items`, `status`, `query`, `error` and `hasMore`, plus `setQuery`, `reload` and `loadMore`.
+- `setQuery` loads once typing pauses for `debounce` (200 ms), and drops a load still running: `load` gets an aborted `signal`.
+- `load(query, { signal, page })` returns the items, or `{ items, hasMore }` to load more pages.
+- `minLength` loads nothing for shorter text. `immediate` loads once the component mounts, and shows `loading` until then.
+- Nothing loads while rendering or on the server. The options are read once, and the latest `load` always runs.
+
+### Use it
+
+```tsx
+const cities = useAsyncOptions(searchCities, { minLength: 1 });
+
+<ComboboxRoot
+  items={cities.items}
+  filter={false}
+  status={cities.status}
+  onQueryChange={handleQueryChange}
+>
+  {/* … */}
+</ComboboxRoot>;
+```
+
+`handleQueryChange` calls `cities.setQuery(query)` when `details.reason` is `'input-change'`. Pass `loadMore` to the list's `onLoadMore`. Used with [Combobox](?path=/docs/behaviors-primitives-combobox--overview); [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) has the paged version.
+
+## useShortcut
+
+Registers a keyboard shortcut while the component is mounted.
+
+<Example of={AdapterStories.Shortcut} />
+
+- `useShortcut(keys, handler, options)` registers `keys`, like `'mod+k'`, in the shared `shortcuts`. `null` registers nothing.
+- The latest `handler` and `when` run, so they needn't be stable.
+- `layer` takes an element, a ref or a function: the shortcut then belongs to that popup.
+- `useShortcutHint(keys)` returns `text`, like `⌘S` on Apple platforms and `Ctrl+S` elsewhere, and the matching `ariaKeyshortcuts`. The server and the first client render agree, and the text updates after mount.
+
+A dialog, popover or menu trigger and a menu item take a `shortcut` option of their own. [createShortcuts](?path=/docs/behaviors-behaviors-focus-and-keys-createshortcuts--overview) covers `shortcuts` and its formatters.
+
+## useStickToBottom
+
+Keeps a growing log scrolled to its end while the reader is there.
+
+<Example of={StickToBottomStories.BuildLog} />
+
+`useStickToBottom(options)` returns `ref`, `state` and `scrollToBottom`. Put `ref` on the scroller, and show a jump button that calls `scrollToBottom` while `!state.following`. It is `createStickToBottom` for React, one log for the component's lifetime. See [StickToBottom](?path=/docs/behaviors-primitives-sticktobottom--overview).
+
+## useVirtualizer
+
+Renders only the rows in view of a long list.
+
+<Example of={VirtualizerStories.Ledger} />
+
+`useVirtualizer(options)` returns `items`, `size` and `virtualizer`. Connect the scroller with `ref={virtualizer.connect}`, and call `virtualizer.refresh()` in a layout effect when the rows change without a scroll. It returns values, not getters, so React Compiler re-renders when they change. See [Virtualizer](?path=/docs/behaviors-primitives-virtualizer--overview).
+
+## API reference
+
+<BehaviorApi
+  names={[
+    'usePrimitive',
+    'createParts',
+    'mergeProps',
+    'Slot',
+    'Portal',
+    'LayerParentContext',
+    'testId',
+    'ListItems',
+    'OverlayHost',
+    'useAction',
+    'useNativeField',
+    'useAsyncOptions',
+    'useShortcut',
+    'useStickToBottom',
+    'useVirtualizer',
+  ]}
+/>

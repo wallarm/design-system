@@ -1,7 +1,8 @@
-# Primitive docs pages
+# Lab docs pages
 
-How to write `src/lab/primitives/<Name>.mdx`, the Overview page of a behaviors primitive in the lab
-Storybook (`storybook:lab`). The model is UI SDK's component pages. The exemplar is
+How to write the behaviors docs in the lab Storybook (`storybook:lab`). The model is UI SDK's docs
+(ui-sdk.dev/docs). Most of this file is about `src/lab/primitives/<Name>.mdx`, the Overview page of a
+primitive; [The docs tree](#the-docs-tree) says where every other kind of page goes. The exemplar is
 [`primitives/Tabs.mdx`](./primitives/Tabs.mdx) with [`primitives/Tabs.stories.tsx`](./primitives/Tabs.stories.tsx):
 copy their shape.
 
@@ -24,6 +25,8 @@ copy their shape.
   `Navigation/…`) in light and dark, and compare.
   Eyeballing misses a pixel: compare `getBoundingClientRect()` of the matching parts (an underline
   sits on the list's border, as the DS indicator does, not 1px above it).
+- Some DS recipes use physical sides (`pl`, `border-l`, `rounded-l`). Where right to left matters,
+  copy that one recipe's tokens with logical sides and say so in a comment.
 - No recipe for a piece? Use the same token classes the DS component uses
   (`src/components/<Name>/classes.ts`). If several primitive stories need the same DS class string,
   add a re-export to `src/recipes/index.ts` (one `const` with a one-line JSDoc, a pure alias of the
@@ -70,7 +73,8 @@ Sections, in this order (skip one only when it has nothing true to say):
    spec, as `packages/behaviors/src/react/parts/<name>/` builds them.
 8. One `##` section per remaining story: a sentence or two on the option, then `<Example of>`.
    Text-only sections for tested features with no story (like Find in page).
-9. `## Keyboard`: `<KeyTable rows={[['Key', 'What it does'], …]} />`, from the primitive's slots
+9. `## Keyboard`: ``<KeyTable rows={[['`ArrowRight`', 'Moves focus to the next tab.'], …]} />`` (it
+   renders its own header row), from the primitive's slots
    and the tests. Then loop, orientation and right-to-left notes.
 10. `## Accessibility`: the APG pattern link, roles and ARIA the parts write, what the consumer must
     name.
@@ -87,12 +91,45 @@ one throws with the list of names. Most are the file name in camel case. The exc
   `nativeField`, `DateInput` adds `timeInput`. Give each its own `### Name` with its own
   `<PrimitiveAgent>` and `<PrimitiveApi>`.
 - No primitive (`StickToBottom`, `Virtualizer` are hooks; `AgentPlayground`, `Preview` are demos):
-  no `## Agent` or `## API reference` blocks. Document the hook's options from its TSDoc in prose.
+  no `## Agent` or `<PrimitiveApi>`. A hook page may end with `## API reference` and
+  `<BehaviorApi names={['stickToBottom']} />`, which renders the hook's exports from `behaviors.json`.
 
 `PrimitiveApi` renders `h3` headings with lowercased ids `<name>-parts`, `<name>-options`, `<name>-reasons`,
-`<name>-tested-behavior`.
+`<name>-tested-behavior`, and skips a section with nothing in it. `BehaviorApi` ids are `api-<name>` and
+`api-<name>-<export>`, so they never clash with a page's own headings.
 
-MDX here has no GFM: a markdown table renders as text. Use `KeyTable`, or a block.
+MDX here has no GFM: a markdown table renders as text. Use `KeyTable`, or a block. `KeyTable` takes
+`head={['Reason', 'When']}` for rows that aren't keys, and renders `` `code` `` and `[text](href)` in cells.
+
+## The docs tree
+
+The sidebar follows UI SDK's docs. Each section is a `<Meta title>` prefix; the order is `storySort` in
+`.storybook/preview.tsx`, so add a new page there too.
+
+| Section | What goes there | File | Title |
+| --- | --- | --- | --- |
+| Get started | Introduction (the landing page) and Installation | `guides/Introduction.mdx`, `guides/Installation.mdx` | `Behaviors/Get started/<Title>` |
+| Guides | Task pages for a React app that uses the shipped parts: parts, lists, popups, forms, rendering, the React adapter | `guides/<Title>.mdx` | `Behaviors/Guides/<Title>` |
+| Core | Building your own component: build, define, render, style, compose, handle changes, customize, controllers, form helpers, reference | `docs/core/<slug>.mdx` | `Behaviors/Core/<Title>` |
+| Utilities | Helpers with no primitive: text, numbers, date, collections, files, image, platform | `docs/utilities/<slug>.mdx` | `Behaviors/Utilities/<Title>` |
+| Behaviors | One page per behavior, grouped by job (Focus and keys, Selection, Drag and drop, Moving and resizing, Lists, Trees, Motion, Popups and layers, Canvas) | `docs/behaviors/<slug>.mdx` | `Behaviors/Behaviors/<Group>/<export>` |
+| Tools | Agent bridge, Observe, Testing | `docs/tools/<slug>.mdx` | `Behaviors/Tools/<Title>` |
+| Primitives | One page per primitive (the rest of this file) | `primitives/<Name>.mdx` | `of={Stories}` |
+| Components, Recipes, Agent-built, Canvas | Stories, not docs pages | `<Name>/`, `Recipes/`, `AgentBuilt/`, `Canvas/` | |
+
+- One topic, one page. A guide never repeats a Core page: link to it. The Core and Tools pages are
+  the reference; a guide shows the shipped parts in an app.
+- A page that is not a primitive page has a hook line, `<Example>` near the top, `## What it does`,
+  `## Use it`, one `##` per option or case, `## Related` (or `## Next`), and `## API reference` with
+  `<BehaviorApi names={[…]} />` last. `names` are `behaviors[].name` in `behaviors.json`.
+- Its examples live next to it: `docs/<section>/examples/<slug>.stories.tsx` (or
+  `guides/examples/<Title>.stories.tsx`), with `tags: ['!dev', '!autodocs']` so they stay out of the
+  sidebar, and a title under `Behaviors/Examples/…` (`Behaviors/Guides/Examples/…` for guides).
+- An export that only one primitive uses, like `toastTimers`, goes in Core › Reference under
+  Primitive internals, with a link to its primitive.
+- Link a page as `?path=/docs/<id>--overview`, with an id from `http://localhost:6007/index.json`.
+- Delete a page file by file, not its whole folder: the dev indexer misses a removed folder and
+  `index.json` answers 500 until Storybook restarts.
 
 ## Writing
 
@@ -110,5 +147,6 @@ MDX here has no GFM: a markdown table renders as text. Use `KeyTable`, or a bloc
 3. `npx tsc -p tsconfig.storybook.json --noEmit --composite false --incremental false`.
 4. Open `http://localhost:6007/iframe.html?id=behaviors-primitives-<name>--overview&viewMode=docs`
    and each story (`--<story>`), light and dark (`&globals=theme:dark`). Try every caption.
-   If a new `.mdx` doesn't show up in the sidebar, ask for a Storybook restart.
+   If `index.json` returns 500 ("Could not parse import/exports"), another file is mid-edit: retry
+   after a minute. If a new `.mdx` still doesn't show up in the sidebar, ask for a Storybook restart.
 5. The sidebar has one Overview entry for the primitive: the `.mdx` replaces the autodocs page.

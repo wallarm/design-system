@@ -1,0 +1,461 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TestingStories from './examples/testing-checks.stories';
+import * as Stories from './examples/testing.stories';
+
+<Meta title='Behaviors/Tools/Testing' />
+
+# Testing
+
+Test a primitive's keys, pointer input, ARIA, server render and reading direction.
+
+`@wallarm-org/behaviors/testing` mounts a primitive without a framework, sends input the way a browser sends it, and holds the result to its WAI-ARIA pattern. It needs a DOM, like jsdom or a browser, but no test runner: the examples use Rstest. `checkServer` needs no DOM at all. Every check reports every problem it finds, not only the first.
+
+<Example of={Stories.MountTest} />
+
+## What it does
+
+- `mount(primitive, options, markup)` renders a primitive's slots from markup, wired the way `createParts` wires them. The view reads state, changes and announcements, and sends keys, text, clicks, hovers and drags.
+- `keys`, `typeText`, `click`, `hover`, `drag` and `settle` send the same input to any element, like one React rendered. The events count as a person's, so `details.source` reads `keyboard` or `mouse`.
+- `checkPattern(element, pattern)` checks roles, states, names, id references and the pattern's keys. `patternProblems` returns the list instead of throwing.
+- `checkServer` renders the parts with no DOM, clock or randomness and returns the HTML.
+- `checkDirection` checks that the arrows swap in right-to-left text.
+- `fixture` closes a primitive over its options and markup, for `checkComponent` and for tables of primitives.
+- `checkComponent(render, spec)` runs the checks a component owes in one call. `formatReport` prints the result.
+- `trackLeaks` and `leaked` count the listeners, frames, observers and layers left behind.
+- `collectNameWarnings` collects the development warnings, so a test can fail on them.
+
+## Pick the check
+
+- **A primitive of your own.** Drive it with `mount`, then run `checkPattern`, `checkServer` and `checkDirection`.
+- **A component on a primitive.** Test what you wired with Testing Library, then run `checkComponent`. It runs the other checks in one call.
+- **An interface made of existing parts.** Test names, values and callbacks with Testing Library. The parts are tested already, so don't run `checkPattern` on them.
+- **Popups, layout, focus moving between fields.** Also check them in a real browser.
+
+## Use it
+
+Mount the primitive, send input, read the result, and always unmount:
+
+1. Write markup with one tag per slot: `<root>`, `<item>`. A tag's attributes are the part's props, like `value`. Other tags and text stay as they are.
+2. Call `mount(primitive, options, markup)`. Options are the primitive's own, like `multiple`.
+3. Send input from the view. `keys` presses keys on the focused element; `Tab` moves into the markup.
+4. Read `view.state`, `view.changes` and the parts' attributes.
+5. Call `view.unmount()` in `finally`, so a failed test cleans up too.
+
+```ts title="toggleGroup.test.ts"
+import { expect, it } from '@rstest/core';
+import { toggleGroup } from '@wallarm-org/behaviors';
+import { checkPattern, mount } from '@wallarm-org/behaviors/testing';
+
+const markup =
+  '<root aria-label="Format"><item value="b">Bold</item><item value="i">Italic</item></root>';
+
+it('arrows move between items and Space presses one', async () => {
+  const view = mount(toggleGroup, { multiple: true }, markup);
+  try {
+    await view.keys('Tab', 'ArrowRight', 'Space');
+    expect(view.state.value).toEqual(['i']);
+    expect(view.changes.at(-1)).toMatchObject({
+      key: 'value',
+      details: { reason: 'item-press', source: 'keyboard' },
+    });
+
+    await view.click('item:b');
+    expect(view.state.value).toEqual(['i', 'b']);
+    expect(view.changes.at(-1)?.details.source).toBe('mouse');
+
+    await checkPattern(view.container, 'toggle-group');
+  } finally {
+    view.unmount();
+  }
+});
+```
+
+What the view has:
+
+- `part(slot, key)` finds a part's element by slot and key, like `view.part('item', 'i')`. It returns `null` when there is none, so read it with `?.`.
+- `click`, `hover` and `drag` take a part as `'slot'` or `'slot:key'`, or an element.
+- `state` is the state with the options over it. `api` is the primitive's api.
+- `changes` lists every change that went through, as `{ key, value, details }`. `details` has `reason` and `source`.
+- `announced` lists what a screen reader would read, in order.
+- `asAgent(run)` runs `run` as an agent: the changes it makes report `source: 'agent'`.
+- `rerender(options)` renders again with new options, like a parent's next render. Use it for options that change later, like disabled to enabled.
+- `container` is the element the markup renders into.
+
+`mount` fills in what jsdom lacks: animations, visibility, hit testing and open popovers. It gives each part a box by its place among its siblings, in a row when the list is horizontal, so drags and spatial arrows have positions to move past. The instance connects, so the agent bridge finds it as it finds a React one.
+
+## Typing and announcements
+
+Focus a field before `typeText`. It types a key per character. A part renders as an `input` when its slot's attributes have a `type` other than `button` or `submit`. `as="…"` on the tag picks the element too.
+
+This search field is a primitive of its own. It clears on Escape and announces it:
+
+```ts title="searchField.ts"
+import { announce, type ChangeDetails, createChange, definePrimitive } from '@wallarm-org/behaviors';
+
+interface SearchOptions {
+  query?: string;
+  defaultQuery?: string;
+  onQueryChange?: (query: string, details: ChangeDetails<'input' | 'escape'>) => void;
+}
+
+export const searchField = definePrimitive({
+  name: 'searchField',
+  state: (options: SearchOptions) => ({ query: options.query ?? options.defaultQuery ?? '' }),
+  controlled: ['query'],
+  api: ctx => {
+    const change = createChange(ctx);
+    return {
+      setQuery: (query: string, reason: 'input' | 'escape', event?: Event) =>
+        change('query', query, { reason, event }),
+    };
+  },
+  slots: {
+    root: {},
+    input: {
+      attrs: state => ({ type: 'search', value: state.query }),
+      on: {
+        input: (event, ctx) =>
+          ctx.api.setQuery((event.target as HTMLInputElement).value, 'input', event),
+        keydown: (event, ctx) => {
+          if (event.key !== 'Escape' || !ctx.store.get().query) return;
+          ctx.api.setQuery('', 'escape', event);
+          announce('Search cleared');
+        },
+      },
+    },
+  },
+});
+```
+
+```ts title="searchField.test.ts"
+import { expect, it } from '@rstest/core';
+import { mount } from '@wallarm-org/behaviors/testing';
+import { searchField } from './searchField';
+
+it('types a query and Escape clears it', async () => {
+  const search = mount(searchField, {}, '<root><input aria-label="Search"></input></root>');
+  try {
+    search.part('input')?.focus();
+    await search.typeText('pear');
+    expect(search.state.query).toBe('pear');
+
+    await search.keys('Escape');
+    expect(search.state.query).toBe('');
+    expect(search.announced).toEqual(['Search cleared']);
+  } finally {
+    search.unmount();
+  }
+});
+```
+
+`keys` takes names like `'Tab'`, `'Shift+Tab'`, `'Space'` and `'ArrowDown'`. Each input call ends by waiting for what the component scheduled, as `settle` does.
+
+## Pointers
+
+The view's pointer calls act at the middle of a part's box:
+
+- `view.click(target)` presses down, focuses, releases and clicks. A disabled control gets the pointer events and nothing else, as in a browser.
+- `view.hover(target)` moves the mouse onto the part. It first leaves the part the last `hover` rested on, as a browser does.
+- `view.drag(target, { x, y })` drags the part to a point in the page, past the drag threshold in steps.
+
+The kit's own `drag(element, { to })` drags onto another element, and `drag(element, { by: { x, y } })` drags by a distance. `hover(document.body)` moves the pointer off. Stub `getBoundingClientRect` to press at an exact point.
+
+## Check a pattern
+
+`checkPattern(element, pattern)` holds a rendered widget to its WAI-ARIA pattern:
+
+```ts
+await checkPattern(view.container, 'toggle-group');
+```
+
+<Example of={TestingStories.CheckPattern} />
+
+- It checks roles, required states, names, id references and one tab stop per composite. Then it presses the pattern's keys from the focused element: arrows by `aria-orientation` (swapped right to left), Home and End, typeahead, Escape, Enter and Space. After each key, focus must not fall to the page or into `aria-hidden` or `inert` content.
+- `element` is the widget or an element around it. A trigger finds its popup through `aria-controls`.
+- Patterns use the APG's names: `listbox`, `menu`, `menubar`, `tabs`, `radio-group`, `toolbar`, `tree`, `dialog`, `alertdialog`, `disclosure`, `accordion`, `combobox`, `slider`, `spinbutton`, `switch`, `checkbox`, `tooltip`, `window-splitter` and `grid`. `toggle-group` is ours: toggle buttons with `aria-pressed` in a `role="group"`.
+- Open a menu, dialog or tooltip first. A menu check presses Enter on an item and runs its action, so give it safe items.
+- It is stricter than the APG in places: Home and End in a listbox, tabs and a toolbar, a name on a tab list, and `aria-modal="true"` on a modal dialog. Pass `{ exempt: STRICTER_THAN_APG }` to follow the APG's letter. `exempt` takes any substrings of the problems to drop.
+- In React, pass Testing Library's `act` as `{ act }`, so each key's update renders.
+- It throws one error that lists every problem. `patternProblems` takes the same arguments and returns the list.
+
+## The server's HTML
+
+`checkServer(primitive, options, markup)` renders the parts the way a server does, with the same markup as `mount`. It checks that creating the instance reads no browser global, clock or randomness, and that each part's attributes and presence read none of those nor options. It returns the HTML, or throws with every read it caught.
+
+```ts
+import { checkServer } from '@wallarm-org/behaviors/testing';
+
+const html = checkServer(toggleGroup, { multiple: true }, markup);
+// <div aria-label="Format" data-slot="toggle-group" data-orientation="horizontal" role="group">
+//   <button data-slot="toggle-group-item" type="button" aria-pressed="false" …>Bold</button> …
+```
+
+A pass rules out those reads as a cause of server and client HTML differing. It doesn't run a framework's hydration. The pager below is a `definePrimitive` with one focusable root:
+
+<Example of={Stories.CheckServer} />
+
+## Both directions
+
+`checkDirection(primitive, options, markup)` mounts the primitive left to right and right to left, Tabs into it and presses each horizontal arrow. ArrowLeft in right-to-left text must do what ArrowRight does in left-to-right text, and the other way around, with only `dir` on the page.
+
+```ts
+import { checkDirection } from '@wallarm-org/behaviors/testing';
+
+await checkDirection(toggleGroup, { multiple: true }, markup);
+```
+
+It fails when the arrows do nothing, since there is nothing to compare. Checks take turns, because the page has one direction and one focus. The pager reads `getComputedStyle(el).direction` in its key handler, as [Platform](?path=/docs/behaviors-utilities-platform--overview) shows:
+
+<Example of={Stories.CheckDirection} />
+
+## Fixtures
+
+`fixture(primitive, options, markup, keys)` closes over the arguments. `server()`, `direction()` and `mount()` then run `checkServer`, `checkDirection` and `mount` with them. `keys` are the horizontal keys the primitive answers; leave them out when it has none.
+
+```ts
+const format = fixture(toggleGroup, { multiple: true }, markup, ['ArrowRight', 'ArrowLeft']);
+
+format.server();
+await format.direction();
+```
+
+## Check a component
+
+`checkComponent(render, spec)` is the one call a component built on behaviors owes. It calls `render(extra)` per check: spread `extra` on the component and return its root. It reports on `name`, `testid`, `analytics` and `conventions`, on `pattern` with `spec.pattern`, on `server` and `direction` with `spec.primitive`, and on `parts` with `spec.parts`.
+
+```tsx title="Format.test.tsx"
+import { expect, it } from '@rstest/core';
+import { act, cleanup, render } from '@testing-library/react';
+import { toggleGroup } from '@wallarm-org/behaviors';
+import { ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+import { checkComponent, fixture, formatReport } from '@wallarm-org/behaviors/testing';
+
+it('Format passes checkComponent', async () => {
+  const report = await checkComponent(
+    // extra is { 'data-testid': 'format', 'data-analytics-id': 'format-check' }.
+    extra =>
+      render(
+        <ToggleGroupRoot aria-label='Format' multiple {...extra}>
+          <ToggleGroupItem value='b' data-testid='format--item-b'>
+            Bold
+          </ToggleGroupItem>
+          <ToggleGroupItem value='i' data-testid='format--item-i'>
+            Italic
+          </ToggleGroupItem>
+        </ToggleGroupRoot>,
+      ).container.firstElementChild as Element,
+    {
+      name: 'Format',
+      pattern: 'toggle-group',
+      act,
+      cleanup,
+      primitive: fixture(toggleGroup, { multiple: true }, markup, ['ArrowRight', 'ArrowLeft']),
+    },
+  );
+  expect(report.ok, formatReport(report)).toBe(true);
+});
+```
+
+It reports instead of throwing. `report.ok` is `true` when nothing failed, `report.problems` lists `{ check, message }`, and `report.ran` names the checks that ran. `formatReport(report)` prints one line per check:
+
+```text
+PASS name: no problems
+PASS testid: no problems
+PASS analytics: no problems
+PASS conventions: no problems
+PASS pattern: no problems
+PASS server: no problems
+PASS direction: no problems
+SKIP parts: no spec.parts
+```
+
+A `SKIP` checked nothing, and its line says what it needs. `spec.exempt` drops problems by substring. This example runs the check in the browser. Uncheck Key each tab's test id to see `testid` fail:
+
+<Example of={TestingStories.CheckComponent} />
+
+What each check asks:
+
+- `name`: every control has an accessible name.
+- `testid`: the root has `data-testid` set to the kebab name, and every inner test id starts with it and `--`. No two elements share one, and every control has one.
+- `analytics`: `data-analytics-id` lands on a control or on the composite's container, like the tab list. A wrapper that only holds the control is not a target.
+- `conventions`: no `dark:` class, no arbitrary or palette color, no inline style but CSS variables and the styles behaviors writes, and a `data-slot` on the root.
+
+### Check every part
+
+`spec.parts` maps each exported part but the root to a render, keyed by its name. Render the part inside the root, as a consumer writes it. Spread `root` on the root and `part` on the part:
+
+```tsx
+parts: {
+  FormatItem: (extra, part) =>
+    render(
+      <ToggleGroupRoot aria-label='Format' {...extra}>
+        <ToggleGroupItem value='b' {...part}>
+          Bold
+        </ToggleGroupItem>
+      </ToggleGroupRoot>,
+    ).container.firstElementChild as Element,
+},
+```
+
+Each part must pass `data-analytics-id`, `className` and `ref` to an element with a `data-slot`, a test id derived from the root's and classes of its own. The root must take `className` and `ref` too. An empty `parts` map is skipped, not passed. [Build a component](?path=/docs/behaviors-core-build-a-component--overview) ends with a full check of a rating and its stars.
+
+### Popups and cleanup
+
+A popup's parts count as the component's own, in a `Portal` too. Check a component with a popup both closed and open. `spec.cleanup` runs before `direction` and each part's render: when a render opens a modal or a menu, pass Testing Library's `cleanup`. Otherwise what stays open makes the next render inert.
+
+In this repo, `pnpm check:component <path>` runs the component's `checkComponent` tests, `compiler:audit` and Biome. While Storybook runs, it also runs axe on the component's stories.
+
+## Find elements by test id
+
+Tests find elements by `data-testid`. Give the root one, and the parts derive theirs from it: `{root}--{slot}`. With `data-testid='tabs'` on `TabsRoot`, the list is `tabs--list` and each tab is `tabs--trigger`. Without a test id on the root, the parts render none.
+
+Repeated parts share the derived id, so give each its own, with its key: `tabs--trigger-overview`. `checkComponent` fails `testid` when two elements share one.
+
+```ts
+screen.getByTestId('tabs--trigger-settings');
+```
+
+Don't find elements by `data-slot`: it is a CSS hook. `getByRole` is fine for checking roles and names.
+
+## Input on React parts
+
+Testing Library sends events the browser doesn't trust, so `details.source` reads `programmatic`. To assert `mouse` or `keyboard`, press with the kit's `click(element)` or `keys(document, ['ArrowRight'])`, inside `act`:
+
+```tsx
+import { click } from '@wallarm-org/behaviors/testing';
+
+const sources: string[] = [];
+const handleValueChange = (_value: string[], details: ChangeDetails) => sources.push(details.source);
+
+const { getByText } = render(
+  <ToggleGroupRoot aria-label='Format' multiple onValueChange={handleValueChange}>
+    <ToggleGroupItem value='b'>Bold</ToggleGroupItem>
+  </ToggleGroupRoot>,
+);
+await act(() => click(getByText('Bold')));
+expect(sources).toEqual(['mouse']);
+```
+
+- `keys(document, names, scope)` presses keys on the focused element. Tab from outside `scope` goes into it.
+- `typeText(document, text)` types into the focused element.
+- `settle()` waits for microtasks, a timer and two animation frames. A tooltip's name and focus moving into a menu that opened arrive this way. Run it inside `act` in React, or query with `findByRole`.
+- Under fake timers, `settle` and the input calls run the microtasks only. Advance the clock for a timer or a frame.
+- `trustedEvent(event)` marks an event you send yourself as a person's.
+- `nativeKey(input, key)` does what a browser does for a key on a native range input or a radio, which an event sent from script never does. `keys` calls it on a focused input.
+
+## Find leaks
+
+`trackLeaks()` counts the window and document listeners, animation frames, observers and open layers. Read it before and after, compare with `leaked`, and call `restore`. Run a few warm-up cycles first, since some listeners are shared and set up once. Under fake timers, start it after them.
+
+```ts
+import { expect, it } from '@rstest/core';
+import { toggleGroup } from '@wallarm-org/behaviors';
+import { leaked, mount, trackLeaks } from '@wallarm-org/behaviors/testing';
+
+const markup =
+  '<root aria-label="Format"><item value="b">Bold</item><item value="i">Italic</item></root>';
+
+
+it('leaves nothing behind', () => {
+  const openAndClose = () => mount(toggleGroup, { multiple: true }, markup).unmount();
+  for (let i = 0; i < 3; i++) openAndClose();
+
+  const track = trackLeaks();
+  openAndClose();
+  const before = track.read();
+  for (let i = 0; i < 50; i++) openAndClose();
+  const leaks = leaked(before, track.read());
+  track.restore();
+
+  expect(leaks).toEqual([]);
+});
+```
+
+`leaked` lists what grew, like `['window keydown: +1']`.
+
+## Development warnings
+
+Development builds warn when a part has no name, a change's event isn't one its reason lists, a change callback prevents the event instead of canceling the change, or a part can't take focus the way its slot says. `collectNameWarnings()` wraps `console.warn` once and returns a drain of those warnings. A setup file can fail every test that left any:
+
+```ts title="setup.ts"
+import { afterEach, expect } from '@rstest/core';
+import { cleanup } from '@testing-library/react';
+import { collectNameWarnings } from '@wallarm-org/behaviors/testing';
+
+const drain = collectNameWarnings();
+const later = globalThis.setTimeout;
+
+afterEach(async () => {
+  // The name check runs a task after mount: wait one before unmounting.
+  await new Promise(resolve => later(resolve));
+  const warnings = drain();
+  cleanup();
+  expect(warnings).toEqual([]);
+});
+```
+
+Register it with `setupFiles` in the runner's config. `mount` fills in what jsdom lacks itself, but a test that renders parts with React also needs these stubs in the same file:
+
+```ts title="setup.ts"
+Element.prototype.getAnimations ??= () => [];
+Element.prototype.scrollIntoView ??= () => undefined;
+Element.prototype.checkVisibility ??= () => true;
+Element.prototype.scrollBy ??= () => undefined;
+window.scrollBy = () => undefined;
+document.elementsFromPoint ??= () => [];
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+```
+
+## Picking the platform
+
+Shortcut labels use Command on Apple platforms and Control elsewhere. Pin the platform, so the machine that runs the test doesn't change the result:
+
+```ts
+import { formatShortcut } from '@wallarm-org/behaviors';
+import { setPlatform } from '@wallarm-org/behaviors/testing';
+
+setPlatform('apple');
+expect(formatShortcut('mod+b')).toContain('⌘B');
+
+setPlatform('other');
+expect(formatShortcut('mod+b')).toContain('Ctrl+B');
+```
+
+The override stays for later tests. Set it in each test that needs it, or in the setup file.
+
+## Break it on purpose
+
+A test that still passes with the behavior removed tests nothing. For each key behavior, break it once: return early from a handler, skip a `register`, drop an attribute. Run the tests, see one fail, then restore the code. For a composite, test both arrow directions, that exactly one item is in the tab order, Space and Enter, and every state attribute you set.
+
+## In a real browser
+
+jsdom has no layout. Check placement, scrolling and focus that moves between fields in a browser. Tab through the whole interface once and confirm every control is reachable and named.
+
+## Related
+
+- [Build a component](?path=/docs/behaviors-core-build-a-component--overview): a rating, written and checked end to end.
+- [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview): the slots `mount` renders.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview): the `reason` and `source` a test asserts.
+- [Platform](?path=/docs/behaviors-utilities-platform--overview): `announce` and `formatShortcut`.
+- Primitives with their checks: [Toggle group](?path=/docs/behaviors-primitives-togglegroup--overview), [Tabs](?path=/docs/behaviors-primitives-tabs--overview).
+
+## API reference
+
+<BehaviorApi
+  names={[
+    'mount',
+    'input',
+    'checkPattern',
+    'checkServer',
+    'checkDirection',
+    'fixture',
+    'checkComponent',
+    'leaks',
+    'nameWarnings',
+  ]}
+/>

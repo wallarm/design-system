@@ -1,0 +1,231 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TreeCheckedStories from './examples/tree-checked-states.stories';
+
+<Meta title='Behaviors/Behaviors/Trees/treeCheckedStates' />
+
+# treeCheckedStates
+
+Check a branch and everything in it, and show which branches are partly checked.
+
+`treeCheckedStates` and `toggleTreeChecked` run the checkboxes of a tree, where checking a branch checks everything inside it: permissions grouped by area, folders to back up, rule categories in a filter. A branch with only some of its items checked shows a mixed checkbox.
+
+<Example of={TreeCheckedStories.Access} />
+
+## What it does
+
+You keep one array of checked keys in state. The two functions read it and change it:
+
+- **Cascading.** Checking a branch checks everything under it, and unchecking it clears everything under it.
+- **Mixed branches.** A branch with some of its leaves checked reads as `'indeterminate'`, which you show as a mixed checkbox.
+- **Your choice of value.** The array holds the checked leaves, the outermost checked branches, every checked node, or each node on its own.
+- **Locked items.** Items you refuse keep their state, and a refused branch shields everything inside it.
+- **Plain data.** Both are pure functions over a [tree collection](?path=/docs/behaviors-behaviors-trees-createtreecollection--overview), so they work in a component, on the server and in tests.
+
+## Use it
+
+Everything on this page comes from `@wallarm-org/behaviors`:
+
+```ts
+import {
+  createTreeCollection,
+  toggleTreeChecked,
+  treeCheckedStates,
+} from '@wallarm-org/behaviors';
+```
+
+### Describe the tree
+
+Both functions read the shape of your data from a [tree collection](?path=/docs/behaviors-behaviors-trees-createtreecollection--overview):
+
+```ts
+const tree = createTreeCollection([
+  { key: 'pages', parent: null },
+  { key: 'pages.view', parent: 'pages' },
+  { key: 'pages.edit', parent: 'pages' },
+]);
+```
+
+### Read each node
+
+`treeCheckedStates(tree, value)` works out every node's checkbox in one pass, and returns a function that reads one node:
+
+```ts
+const checked = treeCheckedStates(tree, ['pages.view']);
+checked('pages.view'); // true
+checked('pages'); // 'indeterminate'
+checked('pages.edit'); // false
+```
+
+Work out the states once for a value, then read each node with `checked(key)`. A read is a map lookup, however big the node's branch is.
+
+### Toggle a node
+
+`toggleTreeChecked(tree, value, key)` returns the value after someone presses a node's checkbox:
+
+```ts
+toggleTreeChecked(tree, ['pages.view'], 'pages'); // ['pages.view', 'pages.edit']
+toggleTreeChecked(tree, ['pages.view', 'pages.edit'], 'pages'); // []
+```
+
+A branch checks everything under it, unless all of it is checked already: then it clears it. So a mixed branch checks fully on the first press. The result is always a new array.
+
+### Connect it to a primitive
+
+Keep the checked keys as a state field of a [primitive](?path=/docs/behaviors-core-define-a-primitive--overview), `checked`, which a parent can control. `api` toggles them and reads each box. `createChange` calls `onCheckedChange` and writes the store unless the parent controls `checked`. The reader is made again only when the value changes, so every box shares one pass over the tree:
+
+```ts
+import {
+  type ChangeDetails,
+  type TreeCheckedState,
+  createChange,
+  definePrimitive,
+  slotProps,
+  toggleTreeChecked,
+  treeCheckedStates,
+} from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+interface PermissionsOptions {
+  checked?: string[];
+  defaultChecked?: string[];
+  onCheckedChange?: (checked: string[], details: ChangeDetails) => void;
+}
+
+const permissions = definePrimitive({
+  name: 'permissions',
+  state: (options: PermissionsOptions) => ({
+    checked: options.checked ?? options.defaultChecked ?? [],
+  }),
+  controlled: ['checked'],
+  options: { checked: 'list' },
+  api: ctx => {
+    let states = { checked: [] as string[], read: treeCheckedStates(tree, []) };
+    const checkedOf = (state: { checked: string[] }, key: string): TreeCheckedState => {
+      if (states.checked !== state.checked) {
+        states = { checked: state.checked, read: treeCheckedStates(tree, state.checked) };
+      }
+      return states.read(key);
+    };
+    const change = createChange(ctx);
+    const toggle = (key: string, event: Event | undefined) => {
+      const next = toggleTreeChecked(tree, ctx.store.get().checked, key);
+      change('checked', next, { reason: 'item-press', event });
+    };
+    return { checkedOf, toggle };
+  },
+  slots: {
+    root: { role: 'group' },
+    box: {
+      role: 'checkbox',
+      focus: 'tab-stop',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, { api, key }) => {
+        const checked = api.checkedOf(state, String(key));
+        return {
+          type: 'button',
+          'aria-checked': checked === 'indeterminate' ? 'mixed' : String(checked),
+          'data-state':
+            checked === 'indeterminate' ? 'indeterminate' : checked ? 'checked' : 'unchecked',
+        };
+      },
+      press: ({ api, key }, event) => api.toggle(String(key), event),
+    },
+  },
+});
+
+export const Permissions = createParts(permissions, { root: 'div', box: 'button' });
+```
+
+Render `'indeterminate'` as `aria-checked='mixed'`. `data-state` is what `checkboxClasses` from `@wallarm-org/design-system/recipes` draws the box from. Render one box per node, in a `label` with its text:
+
+```tsx
+const [checked, setChecked] = useState<string[]>([]);
+
+<Permissions.Root aria-label='Editor permissions' checked={checked} onCheckedChange={setChecked}>
+  {tree.keys().map(key => (
+    <label key={key} className={indent[tree.level(key) - 1]}>
+      <Permissions.Box value={key} className={checkboxClasses}>
+        <Check className={checkIcon} />
+        <Minus className={minusIcon} />
+      </Permissions.Box>
+      {LABELS[key]}
+    </label>
+  ))}
+</Permissions.Root>;
+```
+
+The boxes are buttons, so Tab moves between them and Space or Enter presses one.
+
+## Choose what the value lists
+
+`TreeCheckStrategy` decides which keys the value holds:
+
+- **`'leaf'`.** The checked leaves. A branch is checked when all its leaves are. This is the default.
+- **`'trunk'`.** The outermost fully checked nodes, so a checked branch stands for everything in it.
+- **`'branch'`.** Every fully checked node, branches and leaves.
+- **`'independent'`.** Each node on its own, with no cascading and no mixed state.
+
+Pass the same strategy to both functions:
+
+```ts
+const checked = treeCheckedStates(tree, value, 'trunk');
+const next = toggleTreeChecked(tree, value, 'users', { strategy: 'trunk' });
+```
+
+With a cascading strategy, the value comes back in tree order. With `'independent'`, pressing a node adds its key to the end or removes it, and nothing else changes.
+
+<Example of={TreeCheckedStories.Strategies} />
+
+The example passes the strategy as an option, and `sync` copies it into state, so `checkedOf` and `toggle` read the one the parent picked.
+
+## A branch in the value
+
+For the cascading strategies, a branch in the value stands for all its leaves. So a value stays right after a change of strategy, or after a branch's children load:
+
+```ts
+const checked = treeCheckedStates(tree, ['pages']);
+checked('pages.edit'); // true
+```
+
+A node with no known children counts as a leaf. A branch whose children haven't loaded yet checks like a leaf, and once they load, the branch in the value checks all of them.
+
+With a cascading strategy, keys that aren't in the tree are skipped, and `toggleTreeChecked` leaves them out of the value it returns. `'independent'` keeps every key as it is.
+
+## Lock items
+
+Pass `checkable` to `toggleTreeChecked`. A refused node keeps its state, and a refused branch shields what's under it:
+
+```ts
+toggleTreeChecked(tree, value, key, {
+  strategy,
+  checkable: node => !locked.includes(node),
+});
+```
+
+Pressing a refused node returns the value unchanged. `checkable` only guards changes, so show the lock yourself: the example at the top writes `aria-disabled` on the box, dims it, and links a hint to it with `aria-describedby`.
+
+A branch can stay mixed because of a locked leaf. Pressing it again still unchecks the leaves it can change once those are all checked. At the top, **View pages** is locked on, so **Pages** checks its other pages, then goes back to mixed.
+
+## Show the value as chips
+
+With `'trunk'`, a fully checked branch is one key, so a summary of the value stays short: the chips show **Pages** once every page permission is checked, not each one. Removing a chip is the same press as its box, one `toggleTreeChecked` call with the same `checkable`:
+
+```ts
+const remove = (key: string) =>
+  setChecked(toggleTreeChecked(tree, checked, key, { strategy: 'trunk', checkable }));
+```
+
+A locked key can't be removed, so its chip has no remove button. When a chip goes away, move focus to its box, so keyboard focus isn't lost.
+
+<Example of={TreeCheckedStories.Summary} />
+
+## In the primitives
+
+The [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive runs its checkboxes on these two functions. Its `checked`, `onCheckedChange` and `checkStrategy` options take the same value and the same four strategies, and a disabled item is refused, like `checkable` refuses it. See its [tri-state checks](?path=/docs/behaviors-primitives-tree--tri-state-checks) story.
+
+For a flat group with a "select all" box, use `groupChecked` and `toggleAll` from the [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview) primitive's page.
+
+## API reference
+
+<BehaviorApi names={['treeChecked']} />

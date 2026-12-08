@@ -1,0 +1,143 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ControllersStories from './examples/controllers.stories';
+
+<Meta title='Behaviors/Core/Controllers' />
+
+# Controllers
+
+Drive a component from outside its tree.
+
+Some code that opens a dialog or reads a component's state isn't inside the component: a route handler, a keyboard shortcut, a data hook, an "Are you sure?" before a delete. A controller is a handle you create outside any component and pass to its Root as the `controller` option. Its methods call the api of the instance it is attached to.
+
+<Example of={ControllersStories.OpenFromOutside} />
+
+## What it does
+
+- `createController<Api>()` returns a handle with the api's methods plus `subscribe`.
+- Every primitive takes a `controller` option. The instance attaches it while it is mounted and detaches it when it unmounts or a hidden `<Activity>` disconnects it.
+- Calls go to whichever instance is attached when they run. A method read earlier still reaches the instance attached now.
+- Before it attaches, and once its instance is gone, the methods do nothing and return `undefined`. Development builds warn once for each action called before the first attach (`WDS-B030`), like `open()`, but never for reads named `is…`, `get…`, `has…` or `can…`, like `isOpen()`.
+- `subscribe(listener)` hears every change of the attached instance's state, and each attach and detach. A listener added before anything attaches hears the attach.
+- A controller never hands out the api's `internal` member, which is for adapters.
+
+## Use it
+
+First, create the controller once, outside any component, typed by the primitive's api:
+
+```ts
+import { createController, type DialogApi } from '@wallarm-org/behaviors';
+
+export const rename = createController<DialogApi>();
+```
+
+Then pass it to the Root. A dialog driven only by a controller needs no `DialogTrigger`:
+
+```tsx
+import {
+  DialogClose,
+  DialogContent,
+  DialogPositioner,
+  DialogRoot,
+  DialogTitle,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+
+export const RenameDialog = () => (
+  <DialogRoot controller={rename}>
+    <Portal>
+      <DialogPositioner>
+        <DialogContent>
+          <DialogTitle>Rename rule</DialogTitle>
+          <DialogClose>Cancel</DialogClose>
+          <DialogClose value='save'>Save</DialogClose>
+        </DialogContent>
+      </DialogPositioner>
+    </Portal>
+  </DialogRoot>
+);
+```
+
+Now call its methods from anywhere. A dialog's `open({ payload, signal })` opens it with the reason `imperative` and resolves at the next close:
+
+```ts
+export async function renameRule(name: string): Promise<boolean> {
+  const result = await rename.open({ payload: name });
+  return result.returnValue === 'save';
+}
+```
+
+The result has the close's `reason`, its `source` and a `returnValue`: the `value` of the Close part that closed it. Escape resolves `{ reason: 'escape' }` and an unmount `{ reason: 'unmount' }`, so the `await` never hangs. `payload()` returns the payload of the `open()` that opened it, until the close: one dialog, opened for different records. Aborting `signal` closes it.
+
+## Read state
+
+A controller's reads (`isOpen()`, `payload()`) answer for the instance it drives. They are plain calls, so pair them with `subscribe` to re-render when they change:
+
+```tsx
+import { useSyncExternalStore } from 'react';
+
+const isRenameOpen = () => rename.isOpen() === true;
+
+export const RenameState = () => {
+  const open = useSyncExternalStore(rename.subscribe, isRenameOpen, isRenameOpen);
+  return <output>{open ? `Renaming ${String(rename.payload())}` : 'Closed'}</output>;
+};
+```
+
+`subscribe` is the same function on every read, and so is each method, so `useSyncExternalStore` never resubscribes. Read `payload()` only while it is open: development builds warn when it is called before the first attach. Inside the tree, read the nearest Root instead, with the part set's `use<Name>State(select)`: `useDialogState(state => state.open)`. See [Handle changes](?path=/docs/behaviors-core-handle-changes--overview).
+
+## Attach and detach
+
+`isControllerAttached(controller)` says whether a controller drives an instance now. Until one attaches, a call does nothing: `open()` returns `undefined` instead of a promise.
+
+<Example of={ControllersStories.AttachAndDetach} />
+
+```ts
+import { isControllerAttached } from '@wallarm-org/behaviors';
+
+const isSettingsAttached = () => isControllerAttached(settings);
+```
+
+One controller drives one instance at a time. Pass it to a second Root and the one that attached last has it. When that one unmounts, the controller drives nothing, even while the first is still mounted. Swap a Root's `controller` for another and the old one lets go, unless another instance has it already.
+
+## Any primitive
+
+Every primitive's api works the same way: `createController<SelectApi>()`, `createController<TourApi>()`. A primitive you build with `definePrimitive` takes the option too, with no extra code. The controller forwards to whatever its `api` returns:
+
+```tsx
+import { createController, definePrimitive } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const counter = definePrimitive({
+  name: 'counter',
+  state: (_options: object) => ({}),
+  api: () => ({ count: (): number => 1 }),
+  slots: { root: {} },
+});
+const Counter = createParts(counter, { root: 'div' });
+
+const counterController = createController<{ count: () => number }>();
+
+export const App = () => <Counter.Root controller={counterController} />;
+// Once mounted, counterController.count() returns 1.
+```
+
+## Ask a question
+
+For a yes-or-no question, `confirm(options)` drives an alert dialog through a controller of its own and resolves `true` or `false`. Mount `OverlayHost` from `@wallarm-org/behaviors/react` once near the root, or pass `confirm.controller` to an alert dialog of your own and give the Close part that agrees `value='confirm'`. See the alert dialog on the [Dialog](?path=/docs/behaviors-primitives-dialog--overview) page.
+
+For every change on the page, like analytics or an audit trail, use `observe` from `@wallarm-org/behaviors/agent` instead of a controller per component: it names the component, the reason and the source. See [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview).
+
+## Used by
+
+Every primitive takes a `controller`, through `definePrimitive`. `confirm` drives its alert dialog with one, and `OverlayHost` renders each question with `entry.controller`. The lab Dialog's [Confirm](?path=/story/behaviors-components-dialog--confirm) story asks through `confirm`.
+
+## Next
+
+- Read and cancel the changes a controller makes: [Handle changes](?path=/docs/behaviors-core-handle-changes--overview).
+- Build a primitive a controller can drive: [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview).
+- Every export and warning code: [Reference](?path=/docs/behaviors-core-reference--overview).
+
+## API reference
+
+<BehaviorApi names={['controller']} />

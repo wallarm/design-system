@@ -1,0 +1,231 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as PanelStories from './examples/bind-panel.stories';
+
+<Meta title='Behaviors/Behaviors/Motion/bindPanel' />
+
+# bindPanel
+
+Open and close a panel with a height transition, and let find in page open it too.
+
+`bindPanel` runs a panel that shows and hides: a collapsible section, a group of filters, a tree's children. Your CSS animates the height. The panel stays in the page until its closing transition ends. A closed panel can stay searchable, so the browser's find in page reaches the text inside it. `hiddenAttrs` writes the panel's `hidden` attribute, and `bindFindable` does the find in page part on its own.
+
+<Example of={PanelStories.Basic} />
+
+## What it does
+
+You keep in state whether the panel is open, and whether it is still closing. `bindPanel` does the rest:
+
+- **Height.** It measures the panel and hands you the height, so a `height` transition has real numbers to go between. Once the panel is open, the height goes back to `auto` and the content can grow.
+- **Coming and going.** `data-starting-style` marks the first frame of an opening. `data-ending-style` and `inert` mark a closing. It waits for your transitions to end before it calls `exited`, with a timeout from the computed durations so a stuck one can't hold it.
+- **Interruptions.** A panel that closes while it opens shrinks from the height it has now, not from the full one.
+- **Focus.** When a panel closes with focus inside it, focus moves to its trigger instead of dropping to the page.
+- **Find in page.** A closed panel can stay in the page with `hidden="until-found"`. A match in it calls your `reveal`.
+- **Reduced motion.** With no transition running, an opening or a closing finishes at once. A `motion-reduce:transition-none` class is all it takes.
+
+## Use it
+
+Import `bindPanel` and `hiddenAttrs` from `@wallarm-org/behaviors`. `bindPanel` runs in the `bind` of a [primitive](?path=/docs/behaviors-core-define-a-primitive--overview)'s panel slot and returns the cleanup. The example above is this primitive.
+
+### Keep the panel in state
+
+Keep two fields: `open`, and `shown`, which stays `true` until the closing transition ends:
+
+```ts
+interface CollapsibleState {
+  open: boolean;
+  /** Outlives `open` until the exit transition ends. */
+  shown: boolean;
+}
+
+state: (options: CollapsibleOptions): CollapsibleState => {
+  const open = options.open ?? options.defaultOpen ?? false;
+  return { open, shown: open };
+},
+options: { open: 'boolean' },
+```
+
+`open` is a default controlled key, so `open`, `defaultOpen` and `onOpenChange` work with no more setup. An opening also has to set `shown`. A store listener in the api does it, so a parent's `open` counts too:
+
+```ts
+ctx.onConnect(() =>
+  ctx.store.subscribe(() => {
+    const { open, shown } = ctx.store.get();
+    if (open && !shown) ctx.store.set({ shown: true });
+  }),
+);
+```
+
+### Bind the panel
+
+Put the binding in the api, next to `setOpen`. `opening` lives there too, so each change can say how the panel opens:
+
+```ts
+import { bindPanel, createChange, definePrimitive, hiddenAttrs } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const change = createChange(ctx);
+  // Open at mount: no animation. A find in page match: at once.
+  let opening: 'mount' | 'instant' | 'animate' = 'mount';
+  const setOpen = (open: boolean, reason: CollapsibleReason, event?: Event) => {
+    opening = reason === 'find-in-page' ? 'instant' : 'animate';
+    return change('open', open, { reason, event });
+  };
+  const bind = (el: HTMLElement) => {
+    const cleanup = bindPanel(el, {
+      size: (panel, height) => panel.style.setProperty('--collapsible-height', height),
+      isOpen: () => ctx.store.get().open,
+      isExiting: () => !ctx.store.get().open && ctx.store.get().shown,
+      isFindable: () => true,
+      opening: () => opening,
+      reveal: event => setOpen(true, 'find-in-page', event),
+      trigger: () => [...ctx.parts()].find(part => part.slot === 'trigger')?.el,
+      subscribe: ctx.store.subscribe,
+      settled: () => undefined,
+      exited: () => ctx.store.set({ shown: false }),
+    });
+    opening = 'animate';
+    return cleanup;
+  };
+  return { setOpen, bind };
+},
+```
+
+- `isOpen` and `isExiting` read your state. `subscribe` tells the behavior when to read them again.
+- `trigger` returns the element that takes focus when the panel closes around it. `ctx.parts()` lists the bound parts.
+- `exited` runs once the closing transition ends. It clears `shown`, so the panel can hide.
+- `size` gets the height, and a width as its third argument, for a panel that slides in from the side.
+
+### Write the slots
+
+The trigger toggles. The panel writes its `hidden` with `hiddenAttrs` and binds through the api:
+
+```ts
+slots: {
+  root: {},
+  trigger: {
+    role: 'button',
+    focus: 'native',
+    attrs: (state, view) => ({
+      type: 'button',
+      'aria-expanded': state.open,
+      'aria-controls': view.id('panel'),
+    }),
+    press: ({ api, store }, event) => api.setOpen(!store.get().open, 'trigger-press', event),
+  },
+  panel: {
+    attrs: (state, view) => ({
+      id: view.id('panel'),
+      ...hiddenAttrs(state.open || state.shown, true),
+      'data-open': state.open ? '' : undefined,
+      'data-closed': state.open ? undefined : '',
+    }),
+    bind: (el, { api }) => api.bind(el),
+  },
+},
+```
+
+`hiddenAttrs(shown, findable)` returns `{ hidden }`: nothing while shown, `'until-found'` when find in page may open the panel, else `true`. Pass `shown`, not `open`, so a closing panel stays visible while it animates out. An animated change sets `data-open` or `data-closed` itself before it measures, so keyframes keyed on them run before React renders.
+
+### Write the transition
+
+Read the height from the variable, and make the starting and ending styles the closed ends:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import { cn } from '@wallarm-org/design-system/recipes';
+
+const Collapsible = createParts(collapsible, { root: 'div', trigger: 'button', panel: 'div' });
+
+// `trigger` holds the DS Accordion trigger's token classes; see the example's source.
+const panel = cn(
+  'h-(--collapsible-height) overflow-hidden',
+  'transition-[height] duration-[220ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none',
+  'data-[starting-style]:h-0 data-[ending-style]:h-0',
+);
+
+<Collapsible.Root className='flex w-440 flex-col' data-testid='collapsible'>
+  <Collapsible.Trigger className={trigger}>Blocking rules</Collapsible.Trigger>
+  <Collapsible.Panel className={panel}>
+    <div className='px-12 pt-8 pb-12 text-sm text-text-secondary'>…</div>
+  </Collapsible.Panel>
+</Collapsible.Root>
+```
+
+`size` gets a measured height while the panel animates, `auto` once it's open and `0px` once it's closed. Put padding on an inner box: the panel's own height goes to 0. The example's trigger is `accordionTriggerRecipe({ variant: 'primary' })`, the DS Accordion trigger.
+
+## Open without animating
+
+`opening` says how the panel opens. It returns one of three values:
+
+- `'mount'`: the panel is open as the page first shows it. Nothing animates, keyframes included, and `settled` doesn't run.
+- `'instant'`: it opens at once, like for a find in page match, so the browser can scroll to it. `settled(true)` runs right away.
+- `'animate'`: it opens with your transition. Use it when someone presses the trigger.
+
+The example starts at `'mount'`, switches to `'animate'` once the panel binds, and each `setOpen` picks the value for its reason. This section is open at first, and still closes with the transition:
+
+<Example of={PanelStories.OpenAtFirst} />
+
+## Know when it has finished
+
+`settled(open)` runs once the panel has finished opening or closing, instant changes included. Use it for work that waits until the panel is in place, like moving focus into it:
+
+```ts
+settled: open => {
+  if (open) el.querySelector('input')?.focus();
+},
+```
+
+## Close at once
+
+A closing panel animates only while `isExiting` returns `true`. Return `false` and it closes at once: the size goes to `0px`, `settled(false)` runs, and `exited` doesn't. Without a `shown` field, `hiddenAttrs(state.open, …)` hides it in the same render.
+
+## Unmount a closed panel
+
+A panel that doesn't need find in page can leave the page when closed. Keep it [present](?path=/docs/behaviors-core-define-a-primitive--overview) while it's open or exiting, and drop `hiddenAttrs`:
+
+```ts
+panel: {
+  present: state => state.open || state.shown,
+  attrs: (_state, view) => ({ id: view.id('panel') }),
+  bind: (el, { api }) => api.bind(el),
+},
+```
+
+Set `isFindable: () => false` in the binding.
+
+## Find in page on its own
+
+For content that shows and hides without a transition, use `bindFindable` with `hiddenAttrs`. It calls `reveal` with the browser's `beforematch` event on a match. It also puts `hidden="until-found"` back whenever it goes missing: React writes `hidden` as a plain boolean, and find in page removes it even when the opening is canceled. When `findable` returns `false`, a closed element goes back to a plain `hidden`.
+
+```ts
+import { bindFindable, hiddenAttrs } from '@wallarm-org/behaviors';
+
+panel: {
+  attrs: state => hiddenAttrs(state.open, true),
+  bind: (el, ctx) => {
+    const findable = bindFindable(el, {
+      shown: () => ctx.store.get().open,
+      findable: () => true,
+      reveal: event => ctx.api.setOpen(true, 'find-in-page', event),
+    });
+    const unsubscribe = ctx.store.subscribe(findable.check);
+    return () => {
+      unsubscribe();
+      findable();
+    };
+  },
+},
+```
+
+`bindFindable` returns a cleanup with a `check()` to call whenever the state changes. `bindPanel` does all of this for you. [Accordion](?path=/docs/behaviors-primitives-accordion--overview) runs its closed panels this way with `findable`, and [Tabs](?path=/docs/behaviors-primitives-tabs--overview) its hidden panels.
+
+Find in page opens `hidden="until-found"` content only in browsers that support it, like Chrome. Elsewhere the panel stays closed, so always give people a trigger that opens it.
+
+## Used by
+
+[Accordion](?path=/docs/behaviors-primitives-accordion--overview) and [Tabs](?path=/docs/behaviors-primitives-tabs--overview) use `bindFindable` and `hiddenAttrs`. Related: [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) lists where each behavior goes in a primitive.
+
+## API reference
+
+<BehaviorApi names={['panel']} />

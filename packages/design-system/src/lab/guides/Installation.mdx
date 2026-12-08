@@ -1,0 +1,158 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example } from '../../../.storybook/docs/behaviors/blocks';
+import * as InstallationStories from './examples/Installation.stories';
+
+<Meta title='Behaviors/Get started/Installation' />
+
+# Installation
+
+Add behaviors and the DS recipes to a React app, and render your first component.
+
+<Example of={InstallationStories.FirstComponent} />
+
+## Install the packages
+
+`@wallarm-org/behaviors` is private today: it lives in this repo and is not on npm yet. Inside the monorepo, add it as a workspace dependency, next to the design system:
+
+```json
+{
+  "dependencies": {
+    "@wallarm-org/behaviors": "workspace:*",
+    "@wallarm-org/design-system": "workspace:*"
+  }
+}
+```
+
+Once it is published, install both from npm:
+
+```bash
+pnpm add @wallarm-org/behaviors @wallarm-org/design-system
+```
+
+Behaviors brings the state, keys, focus and ARIA. The design system brings the look, as recipes. You need both to build something that looks like DS.
+
+## Peer dependencies
+
+- **Behaviors** needs `react` and `react-dom` 19 or newer, and only for the `/react` entry. The other entries never import React, so they also run in a plain script or a test without it. `@floating-ui/dom` comes with it as a regular dependency.
+- **The design system** needs `react` and `react-dom` 19, `tailwindcss` 4, `tw-animate-css` 1 and `@internationalized/date` 3.12 or newer.
+
+```bash
+pnpm add react react-dom tailwindcss tw-animate-css @internationalized/date
+```
+
+## Entry points
+
+Import from the entry that holds what you need. The package's `exports` map opens only these, plus `metadata/behaviors.json`: there are no deep imports into `dist`.
+
+- **`@wallarm-org/behaviors`**: the framework-free layer. Behaviors such as `createRovingFocus` and `pushLayer`, primitives as plain objects (`tabs`, `listbox`, `menu`), `definePrimitive`, and types such as `ChangeDetails`. No React.
+- **`@wallarm-org/behaviors/react`**: the React parts, one per piece (`TabsRoot`, `TabsTrigger`, `ListboxItem`), and `createParts` for your own primitive.
+- **`@wallarm-org/behaviors/testing`**: the testing kit: `mount`, `keys`, `checkPattern`, `checkComponent`, `checkServer`, `checkDirection`. Import it from tests only.
+- **`@wallarm-org/behaviors/agent`**: the agent bridge: `createAgent`, `agentTools`, `registerTools`, `observe`, `createHistory`.
+- **`@wallarm-org/behaviors/layer.css`**: a stylesheet that declares the `wds-behaviors` cascade layer. See the next section.
+
+The recipes have their own entry in the design system:
+
+```ts
+import { cn, focusRingClasses, menuItemRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+Because the entries come from that map, TypeScript needs `"moduleResolution": "bundler"` (or `node16`, `nodenext`) to find the entries.
+
+## Set up the stylesheet
+
+The parts render no styles. The recipes are Tailwind classes, so the app's global stylesheet must load Tailwind and the DS theme. Import the files in this order:
+
+```css
+/* src/styles.css */
+@import '@wallarm-org/behaviors/layer.css';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@wallarm-org/design-system/theme';
+```
+
+- **`layer.css` goes first.** It declares the `wds-behaviors` layer before every other layer, so any style of yours wins over the few rules behaviors adds at runtime. It also holds those rules, so server-rendered markup has them before it hydrates.
+- **The theme** holds the DS tokens and scans the DS package with `@source`, so every recipe class is generated. Tailwind finds your own files by itself, except ignored ones and `node_modules`.
+- **A library package** that ships components ships its own stylesheet with `@source './';`, and the app imports it.
+
+Then import the stylesheet once, from the app's entry:
+
+```tsx
+// src/main.tsx
+import './styles.css';
+```
+
+If `tsc` rejects that import (TS2882), add a `src/css.d.ts` with `declare module '*.css';`.
+
+Recipe classes are literal strings, so Tailwind finds them. Keep yours literal too: never build a class like `` `h-${size}` ``.
+
+## Render a component
+
+No provider is needed. Render a primitive's parts and put the recipes on them:
+
+```tsx
+// src/ReportSchedule.tsx
+import { ListboxItem, ListboxItemText, ListboxRoot } from '@wallarm-org/behaviors/react';
+import { cn, listPanelClasses, menuItemRecipe } from '@wallarm-org/design-system/recipes';
+
+const list = cn(listPanelClasses, 'flex w-240 flex-col gap-1 p-8');
+const item = cn(
+  menuItemRecipe({ variant: 'default', inset: false }),
+  'data-[state=checked]:bg-states-primary-active',
+);
+
+export const ReportSchedule = () => (
+  <ListboxRoot aria-label='Report schedule' defaultValue='daily' className={list}>
+    <ListboxItem value='daily' className={item}>
+      <ListboxItemText>Daily</ListboxItemText>
+    </ListboxItem>
+    <ListboxItem value='weekly' className={item}>
+      <ListboxItemText>Weekly</ListboxItemText>
+    </ListboxItem>
+    <ListboxItem value='monthly' className={item}>
+      <ListboxItemText>Monthly</ListboxItemText>
+    </ListboxItem>
+  </ListboxRoot>
+);
+```
+
+Pass every variant a recipe has, `false` included: most have no defaults. The parts write their state as attributes, like `data-state="checked"`, and you style those with Tailwind variants. The [Listbox](?path=/docs/behaviors-primitives-listbox--overview) page lists what its parts write.
+
+The parts use React hooks. In the Next.js App Router, render them from a file that starts with `'use client'`.
+
+## If it looks unstyled
+
+The keys and ARIA still work, but the list looks like plain text:
+
+<Example of={InstallationStories.Unstyled} />
+
+Check that the stylesheet is imported from the entry, that `@wallarm-org/design-system/theme` comes after `tailwindcss`, and that your file is not in a folder Tailwind ignores.
+
+## Add the agent bridge
+
+Optional. To let an AI agent read and drive the page, create the agent in the app's entry, before the first render, so it hears components as they are made:
+
+```tsx
+// src/main.tsx
+import { createAgent } from '@wallarm-org/behaviors/agent';
+import './styles.css';
+
+export const agent = createAgent();
+```
+
+Every component built on behaviors joins it on its own. [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview) covers the tools, the marks that gate actions and the history.
+
+## Set up tests
+
+The testing kit needs no particular runner. A test that renders the React parts in jsdom needs one setup file, registered with the runner's `setupFiles`. Import the kit in test files only:
+
+```ts
+import { checkComponent } from '@wallarm-org/behaviors/testing';
+```
+
+[Testing](?path=/docs/behaviors-tools-testing--overview) shows which check fits what you built.
+
+## Next steps
+
+- [Introduction](?path=/docs/behaviors-get-started-introduction--overview): the layers, and when to use a DS component instead.
+- [Build a component](?path=/docs/behaviors-core-build-a-component--overview): a component DS lacks, from primitive to recipes.
+- [Tabs](?path=/docs/behaviors-primitives-tabs--overview): a primitive page, with its parts, recipes, keys and API.

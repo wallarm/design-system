@@ -1,0 +1,269 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as MoveStories from './examples/create-move.stories';
+
+<Meta title='Behaviors/Behaviors/Moving and resizing/createMove' />
+
+# createMove
+
+Drag items anywhere on a surface, or nudge them with the keyboard.
+
+`createMove` lets people place things where they like: cards on a board, nodes on a [Canvas](?path=/docs/behaviors-primitives-canvas--overview), windows on a desktop. They drag an item with a mouse, finger or pen, or focus it and nudge it with Alt and the arrow keys.
+
+<Example of={MoveStories.Basic} />
+
+## What it does
+
+You keep each item's position in state. `createMove` changes those positions for you:
+
+- **Dragging.** A press becomes a drag once the pointer travels 3 pixels (`dragThreshold`), so a click stays a click. Escape puts everything back.
+- **Keyboard.** Alt with an arrow key moves the focused item one step. Add Shift for a large step.
+- **One change per move.** During a drag, the item follows the pointer without a React render. `set` hears about the new positions once, on the drop.
+- **Announcements.** Screen readers hear where the item landed, such as "Attacks moved to 24, 16."
+- **Rules.** A grid to land on, an area to stay inside, lines to snap to, items that stay put and groups that move together are each one option.
+
+## Use it
+
+Import `createMove` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the state it changes. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep positions in state
+
+Positions are a record of points, one per item. Add a second field for the drag in progress, and start it at `null`:
+
+```ts
+import type { MoveDraft, MovePoint } from '@wallarm-org/behaviors';
+
+interface BoardState {
+  positions: Record<string, MovePoint>;
+  focused: string | null;
+  moving: MoveDraft | null;
+}
+
+state: (options: BoardOptions): BoardState => ({
+  positions: options.defaultPositions,
+  focused: null,
+  moving: null,
+}),
+```
+
+A `MovePoint` is `{ x, y }` in the units you position with, usually CSS pixels. `focused` is for the arrow keys, below.
+
+### Add the behavior
+
+Call `createMove` in `api` and name the two fields. `set` is how it asks for new positions, so connect it to a [change](?path=/docs/behaviors-core-handle-changes--overview):
+
+```ts
+api: ctx => {
+  const change = createChange(ctx);
+  return {
+    roving: createRovingFocus(ctx, { key: 'focused', move: spatialMove() }),
+    move: createMove<BoardState>(ctx, {
+      key: 'positions',
+      draft: 'moving',
+      set: (value, details) => change('positions', value, details),
+    }),
+  };
+},
+```
+
+`change` calls the root's `onPositionsChange` with every move, then stores the positions. The state above starts them from a `defaultPositions` option.
+
+### Connect the item
+
+The item's slot hands the pointer and the keys to the behavior, and paints its position in `bind`. Our `attrs` carry no `style`, so `paintStyle` writes the saved position from the store, and `move.bindStyle` writes the drag offset:
+
+```ts
+card: {
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, { api, props }) => ({
+    tabIndex: api.roving.tabIndex(state.focused, props.value),
+  }),
+  on: {
+    keydown: (event, { api, props }) => {
+      if (!api.move.keydown(event, props.value)) api.roving.keydown(event);
+    },
+    pointerdown: (event, { el, api, props }) => api.move.pointerdown(event, props.value, el),
+  },
+  bind: (el, { api, props, store }) => {
+    const key = props.value;
+    const unregister = api.roving.register(key, el, { disabled: false });
+    const unplace = paintStyle(
+      el,
+      () => {
+        const at = store.get().positions[key] ?? { x: 0, y: 0 };
+        return `left:${at.x}px;top:${at.y}px`;
+      },
+      store.subscribe,
+    );
+    const unpaint = api.move.bindStyle(el, key);
+    return () => {
+      unregister();
+      unplace();
+      unpaint();
+    };
+  },
+},
+```
+
+Render the items inside a container with `position: relative`, give each `position: absolute` and an accessible name, and `touch-action: none` so a finger drags the item instead of scrolling the page.
+
+During a drag, `move.style(state, key)` is a `translate` for the item, with `--move-x` and `--move-y` if your styles want the offset. `bindStyle` paints it on each store change and clears it when the drag ends. `move.dragging(state, key)` says which items are in the air. The example sets `data-dragging` from it in `bind` to lift the card's shadow.
+
+`keydown` returns `true` when it handled the key, so the plain arrows stay free for [spatialMove](?path=/docs/behaviors-behaviors-focus-and-keys-spatialmove--overview), which moves focus to the nearest card.
+
+## Snap to a grid
+
+`step` is the grid a dropped item lands on, and how far Alt with an arrow moves. `largeStep` is the distance for Alt with Shift:
+
+```ts
+step: () => 8,
+largeStep: () => 40,
+```
+
+`step` is 1 by default, and `largeStep` is ten steps. The item follows the pointer freely and settles on the grid when it drops. The example at the top uses a step of 8, so Alt with Shift moves 80 pixels.
+
+## Snap to what's near
+
+`snap` lines an item up with something else while it moves, like another card's edge. It runs on every step of a drag with the offset from where the drag started, and returns the offset to use. `details.event` is the pointer move, so a held key can turn snapping off. Here `nearestLine` is your own function, which returns the other cards' line within reach:
+
+```ts
+snap: ({ dx, dy }, { keys: [key], event }) => {
+  const { positions } = ctx.store.get();
+  const at = key === undefined ? undefined : positions[key];
+  if (!at || event.altKey) return { dx, dy };
+  const others = Object.entries(positions).filter(([other]) => other !== key);
+  const x = nearestLine(at.x + dx, others.map(([, point]) => point.x));
+  if (x === undefined) return { dx, dy };
+  return { dx: x - at.x, dy, guides: [{ x1: x, y1: 0, x2: x, y2: 216 }] };
+},
+```
+
+The `guides` you return come back on the draft, as `state.moving.guides`, while the drag holds them. Each `SnapGuide` is a line from `x1, y1` to `x2, y2` in your units. A guide slot draws one with `paintStyle`:
+
+```ts
+guide: {
+  attrs: () => ({ 'aria-hidden': 'true' }),
+  bind: (el, { store }) =>
+    paintStyle(
+      el,
+      () => {
+        const [line] = store.get().moving?.guides ?? [];
+        return line ? `left:${line.x1}px;top:${line.y1}px;height:${line.y2 - line.y1}px` : 'display:none';
+      },
+      store.subscribe,
+    ),
+},
+```
+
+<Example of={MoveStories.SnapGuides} />
+
+`snap` shapes pointer drags only. Alt with an arrow still moves by `step`, and a drop still lands on `step` and inside `bounds`.
+
+## Stay inside an area
+
+`bounds` keeps positions inside a box. A position is the item's top left corner, so subtract the item's size from the far edges:
+
+```ts
+bounds: () => ({ minX: 0, minY: 0, maxX: 240, maxY: 160 }),
+```
+
+`bounds` gets the item's key, so each item can have its own box. A drag can carry an item past the edge. It lands on the edge when it drops.
+
+## Move several at once
+
+`group` gets the pressed item's key and returns every key that travels with it, like the selection when it holds that item:
+
+```ts
+group: key => {
+  const { selected } = ctx.store.get();
+  return selected.includes(key) ? selected : [key];
+},
+```
+
+Select on `pointerdown`, before you call `move.pointerdown`, and keep the selection when the pressed item is already in it. `group` runs when the drag starts, so it sees that selection. The whole group commits in one change. [Canvas](?path=/docs/behaviors-primitives-canvas--overview) does this with its selection, and [createLasso](?path=/docs/behaviors-behaviors-selection-createlasso--overview) draws a rectangle to select several. See the [Move group](?path=/docs/behaviors-canvas-movegroup--overview) example.
+
+## Keep an item in place
+
+`disabled` turns moving off for an item. It ignores the pointer and Alt with the arrows, and stays behind when its group moves:
+
+```ts
+disabled: key => key === 'stage',
+```
+
+## Move on a zoomed surface
+
+When the surface is scaled, `scale` says how many screen pixels one unit takes, so the item keeps up with the pointer at any zoom. At zoom 2, a 60 pixel drag moves 30 units:
+
+```ts
+scale: () => ctx.store.get().zoom,
+```
+
+For a surface people pan and zoom, pair it with [createViewport](?path=/docs/behaviors-behaviors-canvas-createviewport--overview) and pass its zoom. See the [Move zoom](?path=/docs/behaviors-canvas-movezoom--overview) example.
+
+## Move from code
+
+Two methods move items without a drag, in your units:
+
+```ts
+api.move.moveTo('attacks', { x: 100, y: 60 });
+api.move.moveBy(['attacks', 'rules'], 10, 0);
+```
+
+Each returns `false` when nothing changed or `set` refused the move. They keep to `bounds` and report the reason `imperative`. They skip the `step` grid and `disabled`, which are rules for people.
+
+## Respond to a move
+
+`set` gets the new positions and `details.reason`:
+
+- `drag`: a pointer dropped the item.
+- `move-key`: Alt with an arrow moved it.
+- `imperative`: your code called `moveTo` or `moveBy`.
+
+`set` returns whether the move went through. With `change`, it returns `false` when the callback calls `details.cancel()`, and the items stay where they were. A move that changes nothing, or is refused, announces nothing.
+
+## Follow a drag
+
+Positions change once, on the drop. To show a drag somewhere else while it happens, like on another person's screen, pass `onDraftChange`:
+
+```ts
+onDraftChange: draft => channel.send({ type: 'moving', draft }),
+```
+
+`channel` is whatever carries your updates. `onDraftChange` runs with the draft when a drag starts and on every step, then with `null` when it ends, before a drop commits. Escape sends `null` too. The `MoveDraft` has the `keys` being moved and how far they've gone as `dx` and `dy`, so the other side adds that offset to the positions it has.
+
+## What's read out
+
+After each move, screen readers hear a short sentence through an assertive live region. `label` gives the item's name, and `message` writes the sentence:
+
+```ts
+label: key => LABELS[key],
+message: ({ keys, label, at }) =>
+  keys.length > 1 ? `Moved ${keys.length} cards.` : `${label} is at ${at.x}, ${at.y}.`,
+```
+
+`message` gets a `MoveMessage`: the `keys` that moved, the first one's `label` (its key when `label` returns nothing), and its new position `at`. `moveMessage` is the default wording in English: "Attacks moved to 24, 16.", or "2 items moved to 24, 16." for a group.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Alt + Arrow', 'Moves the item, and its group, one step.'],
+    ['Alt + Shift + Arrow', 'Moves it one large step.'],
+    ['Escape, while dragging', 'Ends the drag and puts every item back.'],
+  ]}
+/>
+
+Plain arrow keys are yours. The examples on this page give them to [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) with `spatialMove`. Roving focus ignores keys pressed with Alt, so the two never both act on one key.
+
+The arrows are physical. Alt with Right adds to `x` in a right-to-left page too, because a position is a `left` and a `top`.
+
+## Used by
+
+[Canvas](?path=/docs/behaviors-primitives-canvas--overview) moves its nodes with `createMove`, with its selection as the `group`, a step of 8 and its zoom as the `scale`. [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview) changes an item's size the same way.
+
+## API reference
+
+`createMove` returns `pointerdown`, `keydown`, `style`, `dragging`, `bindStyle`, `moveTo` and `moveBy`. Keep it on your `api` so slots can reach them.
+
+<BehaviorApi names={['move']} />

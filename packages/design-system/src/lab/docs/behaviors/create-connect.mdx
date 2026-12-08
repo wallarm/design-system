@@ -1,0 +1,278 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ConnectStories from './examples/create-connect.stories';
+
+<Meta title='Behaviors/Behaviors/Canvas/createConnect' />
+
+# createConnect
+
+Draw connections between ports with the pointer or the keyboard, like wires between nodes.
+
+`createConnect` lets people link one thing to another: steps in a flow, nodes on a [Canvas](?path=/docs/behaviors-primitives-canvas--overview), columns in a schema. They drag a line out of a port and let go on another one, or start from the keyboard and choose the other end with the arrow keys. `edgePath` draws the line between two points.
+
+<Example of={ConnectStories.Basic} />
+
+## What it does
+
+You keep the saved connections in state and decide what a new one means. `createConnect` takes care of the one being drawn:
+
+- **Dragging.** A press on a port pulls a loose line out of it. Within 28 pixels of a port that can take it, the loose end snaps on, and letting go there connects. Escape lets go without connecting.
+- **Keyboard.** Start from a port, and the arrow keys go to the nearest port that can take it in their direction. Enter or Space connects. Escape or Tab cancels.
+- **Rules.** One function says which pairs can connect. While a line is drawn, every port gets a role in `data-connect`, so the ones that can take it light up.
+- **No extra renders.** The loose line and the port roles are painted from the store, so a drag renders nothing. A drag reads the port boxes once, when it starts.
+- **Announcements.** Screen readers hear each step of a keyboard connection, and every connection made.
+
+## Use it
+
+Import `createConnect`, `edgePath` and the `ConnectDraft` and `EdgeEnd` types from `@wallarm-org/behaviors`. `createConnect` lives in a primitive's `api`, next to the state it changes. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep the draft in state
+
+Keep your connections in state, the way you'd save them. Add a second field for the connection being drawn, and start it at `null`:
+
+```ts
+import type { ConnectDraft } from '@wallarm-org/behaviors';
+
+interface FlowState {
+  edges: { from: string; to: string }[];
+  connecting: ConnectDraft | null;
+}
+
+state: (_options: FlowOptions): FlowState => ({ edges: [], connecting: null }),
+```
+
+While someone draws, `connecting` holds `{ from, to, x, y, keyboard }`. `from` is the port it starts from, and `to` is the port it would land on, or `null`. `x` and `y` are its loose end, and `keyboard` says whether the keyboard started it.
+
+### Add the behavior
+
+Call `createConnect` in `api`. `draft` names the field above, and `connect` saves a connection through a [change](?path=/docs/behaviors-core-handle-changes--overview):
+
+```ts
+api: ctx => {
+  const change = createChange(ctx);
+  let board: HTMLElement | null = null;
+  const connect = createConnect<FlowState>(ctx, {
+    draft: 'connecting',
+    canConnect: (from, to) =>
+      from.endsWith(':out') &&
+      to.endsWith(':in') &&
+      !ctx.store.get().edges.some(edge => edge.from === from && edge.to === to),
+    point: (clientX, clientY) => {
+      const box = board?.getBoundingClientRect();
+      return { x: clientX - (box?.left ?? 0), y: clientY - (box?.top ?? 0) };
+    },
+    connect: (from, to, details) =>
+      change('edges', [...ctx.store.get().edges, { from, to }], details),
+  });
+  return {
+    connect,
+    holdBoard(el: HTMLElement) {
+      board = el;
+      return () => {
+        board = null;
+      };
+    },
+  };
+},
+```
+
+Here, port keys end in `:out` or `:in`. `canConnect` takes only an output to an input that isn't connected to it yet. Without it, any port can connect to any other. A port never connects to itself.
+
+`point` turns a point on screen into the units you draw in, here pixels from the board's corner. The root slot's `bind` hands the board to `holdBoard`. Without `point`, the loose end is in client pixels. `connect` saves the connection and returns whether it went through, which `change` does for you: it calls the root's `onEdgesChange`, then stores the edges.
+
+### Connect the ports
+
+Give each port a `value`, such as `'attacks:out'` or `'block:in'`. Hand its press to `pointerdown`, and register it with `bindPort` in the slot's `bind`:
+
+```ts
+port: {
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: () => ({ 'aria-hidden': 'true' }),
+  on: {
+    pointerdown: (event, { el, api, props }) => api.connect.pointerdown(event, props.value, el),
+  },
+  bind: (el, { api, props }) => api.connect.bindPort(el, props.value),
+},
+```
+
+`bindPort` makes the element that port. It paints `data-connect` on it on each store change: `source`, `target`, `candidate`, or nothing for a port that can't take the line. Style those states, like `data-[connect=candidate]:bg-bg-light-brand`. It also sets `touch-action: none`, so a finger draws instead of scrolling the page. Its cleanup takes the port out.
+
+The line starts as soon as a port is pressed. `pointerdown` stops the press at the port, so a node that moves when it's dragged stays put.
+
+### Draw the line
+
+Draw saved edges and the loose line in an SVG over the board. `edgePath` turns two ends into a path's `d`. `bindDraft` paints the loose line's `d` from the store on each change, and `d=""` while none is drawn:
+
+```ts
+function portPoint(port: string): EdgeEnd {
+  const node = NODES.find(other => other.value === nodeOf(port));
+  const out = port.endsWith(':out');
+  return { x: (node?.x ?? 0) + (out ? 120 : 0), y: (node?.y ?? 0) + 24, side: out ? 'right' : 'left' };
+}
+
+edge: {
+  props: slotProps<{ from: string; to: string }>({ from: true, to: true }),
+  attrs: (_state, { props }) => ({ d: edgePath(portPoint(props.from), portPoint(props.to)).d }),
+},
+draft: {
+  bind: (el, { api }) =>
+    api.connect.bindDraft(el, draft => {
+      const from = portPoint(draft.from);
+      const to: EdgeEnd = draft.to ? portPoint(draft.to) : { x: draft.x, y: draft.y, side: 'left' };
+      return edgePath(from, to).d;
+    }),
+},
+```
+
+`portPoint` is your own: it says where a port sits in your units. While `to` is `null`, the line ends at `x` and `y`. Render the parts with `createParts`, the edge and the draft as `path`s:
+
+```tsx
+const Flow = createParts(flow, { root: 'div', node: 'div', port: 'span', edge: 'path', draft: 'path' });
+
+<Flow.Root aria-label='Flow' onEdgesChange={handleEdgesChange} className={boardClass}>
+  <svg fill='none' aria-hidden='true' className={edgesClass}>
+    {edges.map(edge => (
+      <Flow.Edge key={`${edge.from}>${edge.to}`} from={edge.from} to={edge.to} />
+    ))}
+    <Flow.Draft className={draftClass} />
+  </svg>
+  <Flow.Node value='attacks' aria-label='Attacks' className={nodeClass}>
+    Attacks
+    <Flow.Port value='attacks:out' className={outClass} />
+  </Flow.Node>
+  …
+</Flow.Root>
+```
+
+The nodes in the example are styled with `cardRecipe` and `focusRingClasses` from `@wallarm-org/design-system/recipes`. Ports and edges have no recipe: they use token classes.
+
+## Connect from the keyboard
+
+Call `start` with a port's key from a key on its node, and pass the node's keys to `keydown` first. It returns `true` for the keys it uses while a connection is drawn, so the node's own keys wait their turn:
+
+```ts
+node: {
+  role: 'button',
+  focus: 'tab-stop',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: () => ({ tabIndex: 0 }),
+  on: {
+    keydown: (event, { api, props }) => {
+      if (api.connect.keydown(event)) return;
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      api.connect.start(`${props.value}:out`);
+    },
+  },
+},
+```
+
+`start` returns `false` when the port isn't there, or no port can take a line from it. Once it starts, the arrow keys point the line at the nearest port that can take it in their direction, and Enter or Space connects. Escape cancels. So does Tab, and focus moves on as usual. Focus stays on the node the whole time.
+
+## Choose what connects
+
+`canConnect` decides which ports can take the line, and the line only snaps to those. It reads your state like any function in `api`, so it can refuse a pair that's already connected, as the example does. `connect` decides what to save, so a connection can replace another one, or remove it. [Canvas](?path=/docs/behaviors-primitives-canvas--overview) lets a line start at either end, turns the pair around in `connect`, and unplugs a connected pair when Enter connects it again. See the [Connect patch](?path=/docs/behaviors-canvas-connectpatch--overview) example.
+
+## Snap from farther away
+
+`radius` is how close, in screen pixels, the pointer must come to a port before the line snaps to it. It's 28 unless you set it:
+
+```ts
+radius: () => 48,
+```
+
+The distance is measured to the middle of each port. Of two ports in reach, the nearer one wins. When the ports are large, like whole cards, base `radius` on their size, so letting go anywhere near the middle of a card is close enough.
+
+## Connect on a canvas
+
+On a surface people can pan and zoom, pass [createViewport](?path=/docs/behaviors-behaviors-canvas-createviewport--overview)'s `toCanvas` as `point`, so the loose end lands in canvas units. `radius` stays in screen pixels at any zoom.
+
+For a full editor, add [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview) to move the nodes, [createSelection](?path=/docs/behaviors-behaviors-selection-createselection--overview) to choose them, and [spatialMove](?path=/docs/behaviors-behaviors-focus-and-keys-spatialmove--overview) to walk between them with the arrow keys. [Testing](?path=/docs/behaviors-tools-testing--overview) covers the keyboard and accessibility checks for the result.
+
+## Connect from code
+
+The methods the keyboard uses draw a connection from your code too:
+
+```ts
+if (connect.start('attacks:out')) {
+  connect.target('alert:in');
+  connect.commit({ reason: 'connect-key' });
+}
+```
+
+`target` points the line at a port, or at none with `null`, and returns `false` for a port that can't take it. `commit` makes the connection the line points at, ends it, and returns whether it went through. `active()` tells you whether a connection is being drawn, and `cancel()` clears it.
+
+## Respond to a connection
+
+`connect` gets both ports and `details` with the `reason` and the `event`:
+
+- `drag`: a pointer let go on a port.
+- `connect-key`: Enter or Space connected it, or your code called `commit` without details.
+
+Return `false` to refuse a connection. With `change`, that happens when the root's callback calls `details.cancel()`. Nothing is announced, and the draft is cleared either way.
+
+## What's read out
+
+Screen readers hear each step through an assertive live region, in English unless you change it:
+
+- `start`: "Connecting from Attacks. Arrows choose a port, Enter connects, Escape cancels."
+- `target`: "To Alert."
+- `connect`: "Connected Attacks to Alert."
+- `cancel`: "Canceled.", when a keyboard connection ends without one.
+
+`label` gives each port a readable name. Without it, screen readers hear the port's key. `message` writes the sentences, and `connectMessage` gives you the default for the steps you leave alone:
+
+```ts
+label: port => labelOf(nodeOf(port)),
+message: (message, label) =>
+  message.type === 'connect'
+    ? `${label(message.from)} into ${label(message.to)}.`
+    : connectMessage(message, label),
+```
+
+Lines are for the eyes, so say the same thing in words. The example hides its ports with `aria-hidden`, keeps the keyboard on nodes with an accessible name, and describes what each node connects to with `aria-description`, such as "Connected to Alert.".
+
+## Edge paths
+
+`edgePath(from, to, options)` returns `{ d, mid }` for two ends in your units. `d` goes on a `path`, and `mid` is a point in the middle of it, where a label or an unlink button goes. Each end is an `EdgeEnd`: `{ x, y, side }`, where `side` says which way the line leaves it. `from` leaves to the `right` and `to` comes in from the `left` unless you set them.
+
+<Example of={ConnectStories.Shapes} />
+
+`shape` picks the line:
+
+- `curve`, the default: a curve that leaves each end along its side.
+- `step`: right-angle turns with rounded corners. `offset` is how far it goes straight out of an end before it turns, 20 by default, and `radius` rounds the corners, 8 by default.
+- `straight`: a straight line.
+
+```ts
+const { d, mid } = edgePath(
+  { x: 16, y: 20, side: 'right' },
+  { x: 144, y: 76, side: 'left' },
+  { shape: 'step', offset: 20, radius: 8 },
+);
+```
+
+`edgePath` only does math, so it also runs in a test or on a server.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Arrows, while connecting', 'Point the line at the nearest port that can take it in that direction.'],
+    ['Enter or Space, while connecting', 'Connects to the port the line points at.'],
+    ['Escape', 'Cancels, during a drag too.'],
+    ['Tab, while connecting', 'Cancels, and focus moves on.'],
+  ]}
+/>
+
+The keys that start and remove a connection are yours. The example starts one with Enter on a node. [spatialMove](?path=/docs/behaviors-behaviors-focus-and-keys-spatialmove--overview) explains `nearestInDirection`, which picks the next port.
+
+## Used by
+
+[Canvas](?path=/docs/behaviors-primitives-canvas--overview) wires its nodes with `createConnect`, passes its viewport's `toCanvas` as `point`, and draws its edges, its loose wire and its unlink buttons with `edgePath`. The [Connect](?path=/docs/behaviors-canvas-connect--overview) and [Connect patch](?path=/docs/behaviors-canvas-connectpatch--overview) examples show it on its own. [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview) moves the nodes.
+
+## API reference
+
+`createConnect` returns `active`, `start`, `target`, `commit`, `cancel`, `keydown`, `pointerdown`, `role`, `bindPort` and `bindDraft`. Keep it on your `api` so slots can reach them.
+
+<BehaviorApi names={['connect', 'edgePath']} />

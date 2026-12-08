@@ -1,0 +1,291 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example } from '../../../.storybook/docs/behaviors/blocks';
+import * as FormsStories from './examples/Forms.stories';
+
+<Meta title='Behaviors/Guides/Forms' />
+
+# Forms
+
+Submit component values, label controls, show validation errors and reset a form.
+
+Behaviors keep the browser's form model. A control with a `name` submits with its form, a reset puts it back, and the browser checks `required` and `type` before your submit handler runs. `FieldRoot` ties the control to its label, description and error.
+
+<Example of={FormsStories.Submit} />
+
+## Submit a value
+
+Give a control a `name`. A native `input`, `select` or `textarea` submits as usual. A primitive with a value of its own submits it through a native element part, so render that part:
+
+- `CheckboxInput` is a real `input type="checkbox"`. Set `name` and `value` on `CheckboxRoot`. A checked box sends `name=value` (`value` defaults to `"on"`); an unchecked one sends nothing.
+- `SelectHiddenSelect`, `SliderHiddenInput`, `DateInputHiddenInput`, `TimeInputHiddenInput`, `FileInputHiddenInput` and `OtpInputHiddenInput` are native elements a form reads. Set `name` on the root.
+
+Don't add a hidden input of your own: the part already submits, resets and takes part in validation.
+
+```tsx
+import type { FormEvent } from 'react';
+import {
+  CheckboxControl,
+  CheckboxInput,
+  CheckboxLabel,
+  CheckboxRoot,
+} from '@wallarm-org/behaviors/react';
+
+const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  // data.get('updates') === 'yes' while the box is checked
+};
+
+export const Preferences = () => (
+  <form onSubmit={handleSubmit}>
+    <CheckboxRoot name='updates' value='yes' defaultChecked>
+      <CheckboxControl />
+      <CheckboxLabel>Email me updates</CheckboxLabel>
+      <CheckboxInput className='sr-only' />
+    </CheckboxRoot>
+    <button type='submit'>Save</button>
+    <button type='reset'>Reset</button>
+  </form>
+);
+```
+
+Without a handler, the form submits through its `action`, as any form does.
+
+## Label a control
+
+Put the control inside `FieldRoot`, with a `FieldLabel` and, when it helps, a `FieldDescription` and a `FieldError`. The root finds the control and writes the references between them: the label's `for`, `aria-describedby` for the description, and `aria-errormessage` and `aria-invalid` while the field is invalid. A reference exists only while its part is mounted.
+
+```tsx
+import {
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldRoot,
+  useNativeField,
+} from '@wallarm-org/behaviors/react';
+import {
+  fieldDescriptionClasses,
+  fieldErrorClasses,
+  fieldLabelClasses,
+  fieldRecipe,
+  inputRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+export const EmailField = ({ error }: { error?: string }) => {
+  const join = useNativeField();
+  return (
+    <FieldRoot required invalid={Boolean(error)} className={fieldRecipe()}>
+      <FieldLabel className={fieldLabelClasses}>Email</FieldLabel>
+      <input
+        type='email'
+        name='email'
+        ref={join}
+        className={inputRecipe({ error: Boolean(error) })}
+      />
+      <FieldDescription className={fieldDescriptionClasses}>We never share it.</FieldDescription>
+      {error && <FieldError className={fieldErrorClasses}>{error}</FieldError>}
+    </FieldRoot>
+  );
+};
+```
+
+`required`, `disabled` and `readOnly` on the root reach the control as the native attributes. The root and the label write `data-invalid`, `data-disabled` and `data-readonly`, and the label also `data-required`, for your styles. The root finds the control a microtask after it mounts, so a test waits for it with `findByRole`.
+
+`useNativeField` is optional here. It joins the input to the agent bridge (see [Let an agent fill a field](#let-an-agent-fill-a-field)).
+
+[Field](?path=/docs/behaviors-primitives-field--overview) covers the parts, the recipes and the states in full.
+
+## Validate
+
+### The browser's checks
+
+`required`, `type='email'`, `pattern` and the rest are the browser's own. On submit, the browser stops the form, focuses the first invalid control and shows its message. Your `onSubmit` runs only once every control is valid.
+
+To show that message in the page, read the field's `validity`. Once a submit finds a control in the field invalid, it holds `{ valid, message }`, with the message in the user's language, and follows the control from then on. It is `null` before the first submit and after a reset. It changes no attribute, so mark the control yourself. `useFieldState` reads it from a component inside the root:
+
+```tsx
+import { FieldError, FieldLabel, FieldRoot, useFieldState } from '@wallarm-org/behaviors/react';
+
+const WebsiteInput = () => {
+  const error = useFieldState((state, _api, id) =>
+    state.validity?.valid === false ? { id: id('error'), message: state.validity.message } : null,
+  );
+  return (
+    <>
+      <input
+        type='url'
+        name='website'
+        required
+        aria-invalid={error ? true : undefined}
+        aria-errormessage={error?.id}
+      />
+      {error && <FieldError>{error.message}</FieldError>}
+    </>
+  );
+};
+
+export const WebsiteField = () => (
+  <FieldRoot>
+    <FieldLabel>Website</FieldLabel>
+    <WebsiteInput />
+  </FieldRoot>
+);
+```
+
+### Your own checks
+
+Keep validation in your form code or your form library: the field shows the result. Pass `invalid` to `FieldRoot` and render the message in a `FieldError`. In the example at the top, the submit handler plays a server that rejects `taken@example.com`, and an edit clears the error:
+
+```tsx
+const [serverError, setServerError] = useState('');
+const handleEmailChange = () => setServerError('');
+
+<FieldRoot required invalid={Boolean(serverError)}>
+  <FieldLabel>Email</FieldLabel>
+  <input type='email' name='email' onChange={handleEmailChange} />
+  {serverError && <FieldError role='alert'>{serverError}</FieldError>}
+</FieldRoot>
+```
+
+`FieldError` writes no `role` or `aria-live`. Add `role='alert'` when the message should be announced as it appears.
+
+A control with a check the browser can't make, like text that isn't a date, calls `setComponentValidity(input, message)` from `@wallarm-org/behaviors`. The message blocks the submit and reaches the field like a native one. An empty message gives the input back the one your app had set.
+
+## Reset
+
+A `type='reset'` button puts every control back. A primitive with a form value goes back to its first render's state, controlled or not. When that is a change, it calls its change callback with the reason `reset`, so update your state there as after a click:
+
+<Example of={FormsStories.ResetControlled} />
+
+```tsx
+import { useState } from 'react';
+import type { ChangeDetails, CheckboxReason, CheckedState } from '@wallarm-org/behaviors';
+
+const [checked, setChecked] = useState<CheckedState>(true);
+const handleCheckedChange = (next: CheckedState, details: ChangeDetails<CheckboxReason>) => {
+  setChecked(next); // details.reason === 'reset' after a form reset
+};
+
+<CheckboxRoot name='updates' checked={checked} onCheckedChange={handleCheckedChange}>
+  …
+</CheckboxRoot>
+```
+
+A reset also sets every field's `validity` back to `null`. Clear your own errors in the form's `onReset`, as the example at the top does.
+
+## Group fields
+
+`FieldSetRoot` is a native `<fieldset>`. `disabled` on it disables every native control inside, with no prop on each. `FieldSetLegend` names the group, and `FieldSetDescription` and `FieldSetError` describe it.
+
+```tsx
+import {
+  FieldLabel,
+  FieldRoot,
+  FieldSetLegend,
+  FieldSetRoot,
+} from '@wallarm-org/behaviors/react';
+
+export const Address = ({ disabled }: { disabled: boolean }) => (
+  <FieldSetRoot disabled={disabled}>
+    <FieldSetLegend>Shipping address</FieldSetLegend>
+    <FieldRoot>
+      <FieldLabel>Street</FieldLabel>
+      <input name='street' />
+    </FieldRoot>
+  </FieldSetRoot>
+);
+```
+
+Try it on the [Field page](?path=/docs/behaviors-primitives-field--overview).
+
+## Let an agent fill a field
+
+The agent bridge sees behaviors components. A plain `input` or `textarea` joins it through `useNativeField()`, a ref callback that changes no markup and no behavior. The agent then finds the input by its label, reads its value and fills it as typing would, so your `onChange` runs. In the field that has focus, the fill is one edit that Cmd+Z (Ctrl+Z) undoes.
+
+<Example of={FormsStories.AgentFill} />
+
+```tsx
+import { FieldLabel, FieldRoot, useNativeField } from '@wallarm-org/behaviors/react';
+
+export const ContactField = () => {
+  const join = useNativeField();
+  return (
+    <FieldRoot>
+      <FieldLabel>Contact email</FieldLabel>
+      <input type='email' name='contact' ref={join} />
+    </FieldRoot>
+  );
+};
+```
+
+- **Label every control.** The label is the name the agent looks for. An unlabeled control is one it can't find.
+- **Keep secrets out.** A password field's value, or any value inside an element with `data-agent-secret`, reaches the model as `"[redacted]"`.
+- **Keep a person in the loop.** An agent's step on an element marked `data-agent-human` fails: only a person may do it.
+
+[Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview) covers the bridge.
+
+## Say what a field holds
+
+`inputHints(kind)` from `@wallarm-org/behaviors` returns the attributes that suit a field's value: the phone keyboard, the Return key, autofill, capitals and spell check. Spread it first, then your own attributes:
+
+```tsx
+import { inputHints } from '@wallarm-org/behaviors';
+
+<input {...inputHints('ip', { enter: 'next' })} name='ip' />
+<input {...inputHints('api-token')} name='token' />
+```
+
+- Wallarm's values: `ip`, `cidr`, `domain`, `regex`, `header` and `api-token`. They are kept exactly as typed, with no autofill. An `api-token` also reads `"[redacted]"` to an agent.
+- The rest: `search`, `email`, `tel`, `url`, `one-time-code`, `numeric`, `decimal`, `name`, `username`, `current-password`, `new-password`, `postal-code` and `message`.
+
+They are hints only: `type`, `required` and `pattern` stay yours.
+
+## Hide a shown password
+
+A password shown as text is one the browser may keep in history and offer to autofill. `hideOnLeave(input, hide)` from `@wallarm-org/behaviors` turns it back into a password field when its form submits or resets and when the page goes away. It returns a cleanup, so return it from the ref callback:
+
+```tsx
+import { useState } from 'react';
+import { hideOnLeave } from '@wallarm-org/behaviors';
+
+const [visible, setVisible] = useState(false);
+const [leave] = useState(() => (el: HTMLInputElement | null) => {
+  if (el) return hideOnLeave(el, () => setVisible(false));
+});
+
+<input type={visible ? 'text' : 'password'} aria-label='Password' ref={leave} />
+```
+
+## A control of your own
+
+A control that isn't a native element reads the field's state and renders the attributes itself. `fieldControlAttrs(state, id)` is the whole set: the control's `id`, its ARIA references, `aria-invalid`, its `data-*` states and the native `required`, `disabled` and `readOnly`. `adopt` registers it, so the root stops writing to the DOM. Put your own props after the attributes:
+
+```tsx
+import type { ComponentProps, Ref } from 'react';
+import { fieldControlAttrs } from '@wallarm-org/behaviors';
+import { useFieldState } from '@wallarm-org/behaviors/react';
+
+export const TokenInput = (props: ComponentProps<'input'>) => {
+  const field = useFieldState((state, api, id) => ({
+    attrs: fieldControlAttrs(state, id),
+    adopt: api.adopt,
+  }));
+  return (
+    <input
+      {...(field?.attrs as ComponentProps<'input'>)}
+      {...props}
+      ref={field?.adopt as Ref<HTMLInputElement>}
+    />
+  );
+};
+```
+
+Outside a field, `useFieldState` returns `undefined`, and the control renders as a plain input.
+
+A control written from scratch needs two more helpers from `@wallarm-org/behaviors`. `afterReset(event, run)` runs a task after a form's `reset` event, once the browser has put every field back, and not at all when the reset was canceled. `watchFieldsets(el, listener)` tells whether a disabled `<fieldset>` around the element disables it, now and on every change. A native control knows both by itself; a `div` with a role doesn't.
+
+## Next
+
+- The parts, recipes and states of a field: [Field](?path=/docs/behaviors-primitives-field--overview).
+- Change callbacks, reasons and `cancel()`: [Handle changes](?path=/docs/behaviors-core-handle-changes--overview).
+- How an agent reads and fills a page: [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview).

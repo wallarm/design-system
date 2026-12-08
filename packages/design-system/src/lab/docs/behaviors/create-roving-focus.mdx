@@ -1,0 +1,352 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as RovingStories from './examples/create-roving-focus.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/createRovingFocus' />
+
+# createRovingFocus
+
+Give a group one Tab stop and move focus inside it with the arrow keys.
+
+`createRovingFocus` turns a group of controls into one stop for the Tab key: the buttons of a toolbar, the triggers of [Tabs](?path=/docs/behaviors-primitives-tabs--overview), the radios of a [RadioGroup](?path=/docs/behaviors-primitives-radiogroup--overview). Tab moves into the group and out again, and the arrow keys move between its items.
+
+<Example of={RovingStories.FormattingToolbar} />
+
+## What it does
+
+You keep the key of one item in a state field: the item Tab lands on, the tab stop. `createRovingFocus` moves it for you.
+
+- **One Tab stop.** The stop's `tabIndex` is `0` and the rest are `-1`, so the group takes one place in the Tab order.
+- **Arrow keys.** The arrows along `orientation` move focus to the next or previous item. Home and End jump to the first and last.
+- **A stop that remembers.** By default, the item focused last keeps the stop, whether an arrow, a click or `el.focus()` put focus there. With `remember: false`, the stop goes back to the `preferred` item, like the selected tab.
+- **Server rendering.** Before any item registers, every enabled item is `0`, so the group is reachable by Tab. It collapses to one stop once the items register.
+- **Items that change.** The arrows skip disabled, hidden and `inert` items. When the focused item unmounts, focus moves to its `fallback`, else to the new stop.
+- **Rules.** Which arrows work, wrapping at the ends, disabled items, typeahead and a layout of your own are each one option.
+
+## Use it
+
+Import `createRovingFocus` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the state it changes. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape, and [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) adds it to a tag list one step at a time.
+
+### Keep the stop in state
+
+Add a field for the key of the item with the stop, and start it at `null`:
+
+```ts
+interface FormatToolbarState {
+  stop: string | null;
+  marks: string[];
+}
+
+state: (options: FormatToolbarOptions): FormatToolbarState => ({
+  stop: null,
+  marks: options.defaultMarks ?? [],
+}),
+```
+
+The behavior writes this field. You read it in `attrs`.
+
+### Add the behavior
+
+Call `createRovingFocus` in `api`. `key` names the state field:
+
+```ts
+import { createRovingFocus, definePrimitive, slotProps } from '@wallarm-org/behaviors';
+
+api: ctx => ({
+  roving: createRovingFocus(ctx, {
+    key: 'stop',
+    orientation: () => 'horizontal',
+    loop: () => true,
+  }),
+}),
+```
+
+`orientation` and `loop` are functions, so they can read options or state when a key is pressed.
+
+### Connect the items
+
+An item slot sets `focus: 'roving'` and takes four things from the behavior: its `tabIndex` in `attrs`, `keydown` in `on`, `register` in `bind`, and, when its data can change, `update`:
+
+```ts
+mark: {
+  role: 'button',
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => ({
+    type: 'button',
+    'aria-pressed': state.marks.includes(String(view.key)),
+    tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+  }),
+  on: {
+    keydown: (event, ctx) => {
+      ctx.api.roving.keydown(event);
+    },
+  },
+  bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+},
+```
+
+- An item's key is its `value`: `view.key` in `attrs`, `ctx.key` in handlers.
+- `tabIndex(stop, key, disabled?)` is pure, so `attrs` can call it on every render.
+- `register(key, el, item)` joins the item when it mounts and returns the cleanup. `bind` returns it, so the item leaves when it unmounts.
+- `update(key, item)` replaces the item's data. Call it from the slot's `update` when `disabled`, `label` or `fallback` can change.
+- `keydown` handles a key pressed on the item itself. Keys typed in a descendant, like an input inside the item, are left alone.
+
+Give the root a role and render it with `createParts`. Name the group with `aria-label`:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
+
+const FormatToolbar = createParts(formatToolbar, {
+  root: 'div',
+  mark: 'button',
+  clear: 'button',
+  separator: 'div',
+});
+
+const item = cn(
+  buttonBaseRecipe({ size: 'medium', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+  'aria-pressed:overlay aria-pressed:bg-states-primary-active',
+);
+
+export const Formatting = () => (
+  <FormatToolbar.Root aria-label='Formatting' className='flex items-center gap-4' data-testid='format-toolbar'>
+    <FormatToolbar.Mark value='Bold' className={item}>Bold</FormatToolbar.Mark>
+    <FormatToolbar.Mark value='Italic' className={item}>Italic</FormatToolbar.Mark>
+  </FormatToolbar.Root>
+);
+```
+
+Roving focus moves focus and nothing else. Your slot's `press` decides what a focused item does, and [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) pairs it with `createSelection`.
+
+## Choose the arrow keys
+
+`orientation` says which arrows move focus. It defaults to `'vertical'`, Up and Down. A row of buttons uses `'horizontal'`, Left and Right. With `'both'`, every arrow works, as in a RadioGroup: Down and Right go forward, Up and Left go back.
+
+```ts
+orientation: () => ctx.store.get().orientation,
+```
+
+Home and End work with every orientation. Arrows across the orientation are left alone.
+
+## Right to left
+
+Left and Right follow the item's text direction, read from its computed `direction`. In right-to-left text they swap: Left goes forward.
+
+<Example of={RovingStories.RightToLeft} />
+
+## Wrap at the ends
+
+`loop` wraps from the last item to the first, and back. It defaults to `false`: an arrow on the last item keeps focus there and doesn't prevent the key's default. Toolbar, Tabs and ToggleGroup turn it on by default:
+
+```ts
+loop: () => ctx.options().loop ?? true,
+```
+
+## Reach disabled items
+
+By default, disabled items are skipped by the keyboard and never hold the stop (`skipDisabled: true`). When every item is disabled, the stop is `null`, and `tabIndex` gives `-1` to each item that passes its `disabled`.
+
+An unavailable action can still be useful to find. Set `skipDisabled: false`: the arrows reach every item, and the stop still prefers an enabled one. Pass the item's `disabled` to `register`, to `update` and to `tabIndex`:
+
+```ts
+api: ctx => ({
+  roving: createRovingFocus(ctx, { key: 'stop', orientation: () => 'horizontal', loop: () => true, skipDisabled: false }),
+}),
+
+clear: {
+  role: 'button',
+  focus: 'roving',
+  attrs: (state, view) => {
+    const off = state.marks.length === 0;
+    return {
+      type: 'button',
+      'aria-disabled': off || undefined,
+      tabIndex: view.api.roving.tabIndex(state.stop, 'clear', off),
+    };
+  },
+  press: ctx => {
+    if (ctx.store.get().marks.length) ctx.store.set({ marks: [] });
+  },
+  on: { keydown: (event, ctx) => { ctx.api.roving.keydown(event); } },
+  bind: (el, ctx) => ctx.api.roving.register('clear', el, { disabled: ctx.store.get().marks.length === 0 }),
+  update: (_el, ctx) => ctx.api.roving.update('clear', { disabled: ctx.store.get().marks.length === 0 }),
+},
+```
+
+The item needs `aria-disabled` and a `press` that ignores it: a native `disabled` button can't take focus. In the toolbar at the top of this page, **Clear Formatting** turns itself off when you press it, and focus stays on it.
+
+## Start on the selected item
+
+In a group with a selection, like tabs or radios, Tab should land on the selected item. `preferred` reads it from the state, and `remember: false` gives the stop back to it each time focus leaves the group. This is how RadioGroup calls it. Tabs does the same with its own `orientation`:
+
+```ts
+roving: createRovingFocus(ctx, {
+  key: 'stop',
+  orientation: () => 'both',
+  loop: () => true,
+  preferred: state => state.value,
+  remember: false,
+}),
+```
+
+When `preferred` changes, the stop follows it, unless focus is on an item of the group: then the stop stays with focus. If the preferred item is disabled, or nothing is selected, the first enabled item holds the stop.
+
+## Select as focus moves
+
+`keydown` returns the key focus moved to. It returns `undefined` when the key isn't the group's, and at an end without `loop`. A slot can act on the move. Tabs selects the tab focus lands on in automatic mode:
+
+```ts
+on: {
+  keydown: (event, ctx) => {
+    const moved = ctx.api.roving.keydown(event);
+    if (moved !== undefined) ctx.api.selection.focusMoved(moved, event);
+  },
+},
+```
+
+`focusMoved` comes from `createSelection` with `followFocus`: it selects the key with reason `list-navigation`.
+
+## Type to move
+
+With `typeahead: () => true`, a printable key moves focus to the next item whose label starts with what you typed. The label is the item's text, or the `label` you pass to `register`:
+
+```ts
+roving: createRovingFocus(ctx, { key: 'stop', typeahead: () => true }),
+
+props: slotProps<{ value: string; label?: string }>({ value: true, label: true }),
+bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false, label: ctx.props.label }),
+```
+
+`typing()` is `true` while a query is in progress. A slot that acts on Space checks it first, so a Space continues the search. Tree does this. [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) shows it on a list of tags.
+
+## Focus items that come and go
+
+`focus(key)` moves focus and the stop to an item. It returns `false` for an item that can't take focus. `keys()` lists the keys the keyboard reaches, in document order, and `keyOf(el)` finds the key of a registered element.
+
+When the focused item unmounts, focus moves after the commit, unless something else took it meanwhile. It goes to the item's `fallback` when that item can take focus, else to the new stop. A tree row passes its parent:
+
+```ts
+props: slotProps<{ value: string; parent?: string }>({ value: true, parent: true }),
+bind: (el, ctx) =>
+  ctx.api.roving.register(String(ctx.key), el, { disabled: false, fallback: ctx.props.parent }),
+```
+
+An item that mounts again under the same key, like an event moved to another day, keeps focus on its new element.
+
+## Fit any layout
+
+`move` decides where each key goes. Return a key to move there, or `undefined` to leave the press alone. It replaces the arrows, Home, End, `loop`, `page` and `typeahead`, so include any of those your group needs. This keypad moves three keys at a time for Up and Down:
+
+<Example of={RovingStories.KeypadMove} />
+
+```ts
+roving: createRovingFocus(ctx, {
+  key: 'stop',
+  move: (event, { from, items, rtl }) => {
+    if (event.ctrlKey || event.metaKey) return undefined;
+    const index = items.findIndex(item => item.key === from.key);
+    const by: Record<string, number> = {
+      ArrowDown: 3,
+      ArrowUp: -3,
+      ArrowRight: rtl ? -1 : 1,
+      ArrowLeft: rtl ? 1 : -1,
+    };
+    const step = by[event.key];
+    if (step === undefined) return undefined;
+    return (items[index + step] ?? from).key;
+  },
+}),
+```
+
+- `move` gets the focused item (`from`), the items that can take focus now in document order, and `rtl`.
+- To stay put and still handle the press, return the focused item's own key. The press is prevented, so the page doesn't scroll.
+- Keys with Ctrl or ⌘ reach `move`, so check them yourself. Keys with Alt never do.
+- The key may be one that isn't mounted yet, like the first day of next month in a calendar. The stop moves to it at once, and focus follows when it registers, as long as focus is still where the press left it. With `items`, an unmounted key is ignored.
+
+For items placed freely on a surface, [`spatialMove()`](?path=/docs/behaviors-behaviors-focus-and-keys-spatialmove--overview) is a ready-made `move` that goes to the nearest item in the arrow's direction:
+
+```ts
+import { createRovingFocus, spatialMove } from '@wallarm-org/behaviors';
+
+createRovingFocus(ctx, { key: 'focused', move: spatialMove() });
+```
+
+Rows and columns of cells have their own behavior, [`createGridFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-creategridfocus--overview).
+
+## Long and virtual lists
+
+A list whose rows mount late passes its data order with `items`. Keys, typeahead and the stop then run over the data, not the mounted rows. `reveal` scrolls the window to a row before it mounts, and focus follows once it registers. `page` makes PageUp and PageDown move by that many items. `clamped` hears an arrow that can't move on from an end, where a paged list asks for its next page.
+
+```ts
+roving: createRovingFocus(ctx, {
+  key: 'stop',
+  items: () => ctx.options().rows,
+  page: 10,
+  // `virtualizer` is your list's windowing, like createVirtualizer.
+  reveal: (_key, { index }) => virtualizer.scrollToIndex(index),
+  clamped: () => ctx.options().onLoadMore?.(),
+}),
+```
+
+`rows` and `onLoadMore` are this primitive's own options. Return the same array while the data is the same: the stop is recomputed only when it, `preferred` or the remembered item change. A custom `move` still sees only the mounted items. [Listbox](?path=/docs/behaviors-primitives-listbox--overview) runs on this mode, with `page: 10`.
+
+## Collection helpers
+
+The rules roving focus uses are pure functions, exported for groups that move focus their own way. `createRovingFocus` and the listbox engine run on them.
+
+```ts
+import { inOrder, moveIndex, orientationOf, radioStep, rovingStop, stepFor } from '@wallarm-org/behaviors';
+
+stepFor('ArrowRight', 'horizontal', false); // 1
+stepFor('ArrowRight', 'horizontal', true); // -1: right to left
+stepFor('ArrowDown', 'horizontal', false); // undefined: the other axis
+stepFor('End', 'vertical', false); // 'last'
+
+radioStep('ArrowRight', false); // 1: both axes, like native radios
+
+moveIndex(2, 1, 3, true); // 0: wraps
+moveIndex(2, 1, 3, false); // 2: stops at the end
+moveIndex(1, 'first', 4, false); // 0
+
+rovingStop([
+  { key: 'a', disabled: false, focusable: true, preferred: false },
+  { key: 'b', disabled: false, focusable: true, preferred: true },
+]); // 'b'
+
+inOrder(['c', 'x', 'a'], ['a', 'b', 'c']); // ['a', 'c', 'x']
+orientationOf('diagonal', 'horizontal'); // 'horizontal'
+```
+
+- `stepFor(key, orientation, rtl)` is how far a key moves: `1`, `-1`, `'first'`, `'last'`, or `undefined` for a key the group doesn't handle.
+- `radioStep(key, rtl)` is the step for `'both'`: Down and the inline end go forward.
+- `moveIndex(index, step, count, loop)` is the index a step lands on, wrapping or stopping at the ends.
+- `rovingStop(items, remembered)` picks the stop: the remembered item while it can take focus, else the first preferred enabled item, else the first enabled one, else the first that can take focus.
+- `inOrder(values, order)` sorts values by their place in `order`, like a group's items in document order. Unknown values go last.
+- `orientationOf(value, fallback)` reads an orientation attribute: anything but `'horizontal'` or `'vertical'` is the fallback.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves into the group, onto the item with the stop, and out of it again.'],
+    ['Down Arrow / Up Arrow', "Moves to the next or previous item with orientation 'vertical' (the default) or 'both'."],
+    ['Right Arrow / Left Arrow', "Moves to the next or previous item with orientation 'horizontal' or 'both'. Swapped right to left."],
+    ['Home / End', 'Moves to the first or last item.'],
+    ['Page Down / Page Up', 'Moves by `page` items, when the option is set.'],
+    ['A printable key', 'Moves to the next item whose label starts with it, when `typeahead` is on.'],
+    ['An arrow past either end', 'Stays on the item, or wraps around with `loop`.'],
+  ]}
+/>
+
+Keys with Alt are always left alone, and so are keys during IME composition. Keys with Ctrl or ⌘ are left alone unless a custom `move` handles them.
+
+## Used by
+
+[Tabs](?path=/docs/behaviors-primitives-tabs--overview), [RadioGroup](?path=/docs/behaviors-primitives-radiogroup--overview), [Toolbar](?path=/docs/behaviors-primitives-toolbar--overview), [ToggleGroup](?path=/docs/behaviors-primitives-togglegroup--overview), [Accordion](?path=/docs/behaviors-primitives-accordion--overview), [Tree](?path=/docs/behaviors-primitives-tree--overview), [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Calendar](?path=/docs/behaviors-primitives-calendar--overview) and [Canvas](?path=/docs/behaviors-primitives-canvas--overview).
+
+## API reference
+
+<BehaviorApi names={['rovingFocus', 'collection']} />
