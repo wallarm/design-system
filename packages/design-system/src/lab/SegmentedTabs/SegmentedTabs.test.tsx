@@ -551,15 +551,13 @@ describe('Behavior', () => {
     expect(tab('Tab b')).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('mounts only the selected panel content; the other panels stay hidden and empty', async () => {
+  it('mounts only the selected panel, as Ark (lazyMount, unmountOnExit)', async () => {
     render(<Fixture defaultValue='a' />);
-    const [a, b] = screen.getAllByTestId('seg--content');
-    expect(a).toHaveTextContent('Panel a');
-    expect(b).toHaveAttribute('hidden');
-    expect(b).toBeEmptyDOMElement();
+    expect(screen.getAllByTestId('seg--content')).toHaveLength(1);
+    expect(screen.getByTestId('seg--content')).toHaveTextContent('Panel a');
     await userEvent.click(tab('Tab b'));
-    expect(a).toBeEmptyDOMElement();
-    expect(b).toHaveTextContent('Panel b');
+    expect(screen.getAllByTestId('seg--content')).toHaveLength(1);
+    expect(screen.getByTestId('seg--content')).toHaveTextContent('Panel b');
   });
 
   it('controlled: onValueChange(value, details) and the value stays until the parent changes it', async () => {

@@ -1,8 +1,7 @@
-import { type ComponentPropsWithRef, type FC, useState } from 'react';
+import type { ComponentPropsWithRef, FC } from 'react';
 import { TabsContent as ContentPart } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
-import { useTabsContext } from './TabsContext';
 
 export interface TabsContentProps
   extends Omit<ComponentPropsWithRef<'div'>, 'value'>,
@@ -14,28 +13,24 @@ export interface TabsContentProps
 }
 
 /**
- * The tabpanel. It stays in the DOM (hidden) so every tab's aria-controls resolves; its children
- * mount only while it is selected, as components/Tabs; `keepMounted` keeps them after the first
- * selection. With `asChild` the child is the panel itself.
+ * The tabpanel, in the page only while selected, as components/Tabs (Ark's lazy mount and unmount
+ * on exit); `keepMounted` keeps it, hidden, from its first selection on (the primitive's
+ * `keepMounted: 'visited'`). With `asChild` the child is the panel itself.
  */
 export const TabsContent: FC<TabsContentProps> = ({
   value,
   keepMounted = false,
   className,
-  children,
   ...props
-}) => {
-  const { value: selected } = useTabsContext();
-  const [visited, setVisited] = useState(false);
-  const shown = selected === value;
-  if (keepMounted && shown && !visited) setVisited(true);
-
-  return (
-    // Ark's panel is always a tab stop; the primitive's (UI SDK) only while it holds no focusable.
-    <ContentPart tabIndex={0} {...props} value={value} className={cn('outline-none', className)}>
-      {props.asChild || shown || (keepMounted && visited) ? children : null}
-    </ContentPart>
-  );
-};
+}) => (
+  // Ark's panel is always a tab stop; the primitive's (UI SDK) only while it holds no focusable.
+  <ContentPart
+    tabIndex={0}
+    {...props}
+    value={value}
+    keepMounted={keepMounted ? 'visited' : false}
+    className={cn('outline-none', className)}
+  />
+);
 
 TabsContent.displayName = 'TabsContent';

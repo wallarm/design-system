@@ -589,15 +589,13 @@ describe('Behavior', () => {
     expect(tab('Tab b')).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('mounts only the selected panel content; the other panels stay hidden and empty', async () => {
+  it('mounts only the selected panel, as Ark (lazyMount, unmountOnExit)', async () => {
     render(<Fixture defaultValue='a' />);
-    const [a, b] = screen.getAllByTestId('tabs--content');
-    expect(a).toHaveTextContent('Panel a');
-    expect(b).toHaveAttribute('hidden');
-    expect(b).toBeEmptyDOMElement();
+    expect(screen.getAllByTestId('tabs--content')).toHaveLength(1);
+    expect(screen.getByTestId('tabs--content')).toHaveTextContent('Panel a');
     await userEvent.click(tab('Tab b'));
-    expect(a).toBeEmptyDOMElement();
-    expect(b).toHaveTextContent('Panel b');
+    expect(screen.getAllByTestId('tabs--content')).toHaveLength(1);
+    expect(screen.getByTestId('tabs--content')).toHaveTextContent('Panel b');
   });
 
   it('controlled: onValueChange(value, details) and the value stays until the parent changes it', async () => {
@@ -611,7 +609,7 @@ describe('Behavior', () => {
     expect(tab('Tab a')).toHaveAttribute('aria-selected', 'true');
     rerender(<Fixture value='b' onValueChange={onValueChange} />);
     expect(tab('Tab b')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByTestId('tabs--content')[1]).toHaveTextContent('Panel b');
+    expect(screen.getByTestId('tabs--content')).toHaveTextContent('Panel b');
   });
 
   it('details.cancel() vetoes an uncontrolled switch', async () => {
@@ -619,7 +617,7 @@ describe('Behavior', () => {
     render(<Fixture defaultValue='a' onValueChange={veto} />);
     await userEvent.click(tab('Tab b'));
     expect(tab('Tab a')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByTestId('tabs--content')[0]).toHaveTextContent('Panel a');
+    expect(screen.getByTestId('tabs--content')).toHaveTextContent('Panel a');
   });
 
   it('a value no tab has: nothing selected, every tab still takes Tab, value kept', () => {

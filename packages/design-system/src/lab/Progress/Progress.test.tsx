@@ -1,5 +1,7 @@
 // The DS Progress has no unit, a11y or e2e test, so this suite pins the recon §2 value table (Zag
-// semantics, R123) on the lab twin, plus type and export parity and look parity with the DS.
+// semantics, R123) on the lab twin, plus type and export parity and look parity with the DS. The
+// twin is built on the behaviors `progress` primitive, which clamps: the out-of-range rows (OB-3,
+// OB-4, OB-7) read the nearest bound now, recorded in API.md and MIGRATION.md.
 import { type CSSProperties, createRef, type MouseEventHandler, type Ref } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
@@ -96,48 +98,48 @@ const ROWS: Row[] = [
     width: '50%',
   },
   {
-    name: 'min == max → complete, NaN%',
+    name: 'min == max → complete, 100% (OB-3 fixed)',
     props: { value: 20, min: 20, max: 20 },
     state: 'complete',
     dataValue: '20',
     valueNow: '20',
     min: '20',
     max: '20',
-    text: 'NaN%',
-    width: 'NaN%',
+    text: '100%',
+    width: '100%',
   },
   {
-    name: '150 → loading, unclamped, no throw (OB-1 not copied)',
+    name: '150 → clamped to 100, complete, no throw (OB-1 not copied, OB-4 fixed)',
     props: { value: 150 },
-    state: 'loading',
+    state: 'complete',
     dataValue: '150',
-    valueNow: '150',
+    valueNow: '100',
     min: '0',
     max: '100',
-    text: '150%',
-    width: '150%',
+    text: '100%',
+    width: '100%',
   },
   {
-    name: '-5 → unclamped, no throw (OB-1 not copied)',
+    name: '-5 → clamped to 0, no throw (OB-1 not copied, OB-4 fixed)',
     props: { value: -5 },
     state: 'loading',
     dataValue: '-5',
-    valueNow: '-5',
+    valueNow: '0',
     min: '0',
     max: '100',
-    text: '-5%',
-    width: '-5%',
+    text: '0%',
+    width: '0%',
   },
   {
-    name: 'NaN → loading at -1%, no data-value (OB-7 not copied)',
+    name: 'NaN → 0, no data-value (OB-7 fixed)',
     props: { value: Number.NaN },
     state: 'loading',
     dataValue: null,
-    valueNow: 'NaN',
+    valueNow: '0',
     min: '0',
     max: '100',
-    text: '-1%',
-    width: '-1%',
+    text: '0%',
+    width: '0%',
   },
 ];
 
@@ -165,21 +167,23 @@ describe('value model (recon §2, R123)', () => {
       expect(track.getAttribute('aria-valuenow')).toBe(row.valueNow);
       expect(track.hasAttribute('aria-valuetext')).toBe(false);
       expect(label?.textContent).toBe(row.text);
-      expect(range.style.getPropertyValue('--progress-value')).toBe(row.width);
+      expect(range.style.width).toBe(row.width);
+      expect(track.style.getPropertyValue('--progress-value')).toBe(row.width);
       // No React "Received NaN for …" warning.
       expect(error).not.toHaveBeenCalled();
     });
   }
 
-  it('updates --progress-value with the value', () => {
+  it('updates the width with the value', () => {
     const { rerender } = render(<Progress value={70} data-testid='p' />);
-    expect(parts().range.style.getPropertyValue('--progress-value')).toBe('70%');
+    expect(parts().range.style.width).toBe('70%');
     rerender(<Progress value={10} data-testid='p' />);
-    expect(parts().range.style.getPropertyValue('--progress-value')).toBe('10%');
+    expect(parts().range.style.width).toBe('10%');
     rerender(<Progress value={null} data-testid='p' />);
-    expect(parts().range.style.getPropertyValue('--progress-value')).toBe('');
+    expect(parts().range.style.width).toBe('');
+    expect(parts().track.style.getPropertyValue('--progress-value')).toBe('');
     rerender(<Progress value={40} data-testid='p' />);
-    expect(parts().range.style.getPropertyValue('--progress-value')).toBe('40%');
+    expect(parts().range.style.width).toBe('40%');
   });
 });
 
@@ -194,7 +198,7 @@ describe('indeterminate', () => {
     expect(track.hasAttribute('aria-valuenow')).toBe(false);
     expect(track.getAttribute('aria-valuemin')).toBe('0');
     expect(track.getAttribute('aria-valuemax')).toBe('100');
-    expect(range.style.getPropertyValue('--progress-value')).toBe('');
+    expect(range.style.width).toBe('');
     expect(label?.textContent).toBe('');
     expect(label?.getAttribute('aria-live')).toBe('polite');
     expect(screen.getByRole('progressbar', { name: 'loading...' })).toBe(track);
@@ -255,7 +259,7 @@ describe('DOM', () => {
       expect(root.hasAttribute(name)).toBe(false);
     expect(root).toHaveClass('flex-1');
     expect(root.style.marginTop).toBe('4px');
-    expect(track.hasAttribute('style')).toBe(false);
+    expect(track.style.marginTop).toBe('');
     track.click();
     expect(onClick).toHaveBeenCalledTimes(1);
   });

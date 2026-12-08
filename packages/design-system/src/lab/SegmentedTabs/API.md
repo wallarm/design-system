@@ -43,7 +43,7 @@ interface SegmentedTabsTriggerProps extends Omit<ComponentPropsWithRef<'button'>
 }
 interface SegmentedTabsContentProps extends Omit<ComponentPropsWithRef<'div'>, 'value'>, TestableProps {
   value: string; asChild?: boolean;
-  keepMounted?: boolean;            // default false: children mount on the first selection, then stay (hidden)
+  keepMounted?: boolean;            // default false: the panel mounts on the first selection, then stays (hidden)
 }
 type SegmentedTabsTriggerButtonProps = Omit<ButtonProps<'span'>, 'children' | 'variant' | 'color' | 'size' | 'tabIndex' | 'as'> & { ref?: Ref<HTMLElement> }; // no `as` (R223)
 type SegmentedTabsButtonProps = SegmentedControlButtonProps;       // the lab SegmentedControlButton's: no `as` (R223)
@@ -90,12 +90,12 @@ const [scope, setScope] = useState('all');
 | `value`, `defaultValue` | same, also accept `null` (nothing selected) |
 | `onChange(value)` | `onValueChange(value, details)` — `details.cancel()` vetoes |
 | `fullWidth`, `data-testid` | same |
-| `lazyMount` (default `true`), `unmountOnExit` (default `true`) | removed; `unmountOnExit={false}` → `keepMounted` on each `SegmentedTabsContent`. By default a panel's children mount only while it is selected (today's default) |
+| `lazyMount` (default `true`), `unmountOnExit` (default `true`) | removed; `unmountOnExit={false}` → `keepMounted` on each `SegmentedTabsContent`. By default a panel is in the page only while it is selected (today's default) |
 | — | `activationMode`, `disabled`, `asChild`, `className`, `ref`, any `div` prop (new) |
 | `SegmentedTabsList` `children` (only prop) | same; plus `aria-label`/`aria-labelledby` (the tablist now needs a name), `className`, `ref`, `asChild`, `div` props |
 | `SegmentedTabsTrigger` `value`, `disabled`, `asChild`, `indicator`, `className`, button props, `data-testid` | same |
 | `SegmentedTabsContent` `value`, `children`, `asChild` | same; plus `className`, `ref`, `div` props, `keepMounted` |
-| `SegmentedTabsContent` unmounted when not selected | the `tabpanel` stays (hidden), so every `aria-controls` resolves; its children still unmount |
+| `SegmentedTabsContent` unmounted when not selected | same (the primitive's panel presence); a tab's `aria-controls` is left out while its panel is out of the page (Ark points at a missing id) |
 | `SegmentedTabsTriggerButton`, `SegmentedTabsButton`, `SegmentedTabsSeparator` | same, except `SegmentedTabsTriggerButton` and `SegmentedTabsButton` `as` (removed: one polymorphism prop per part, R223; the part keeps `asChild`) (`SegmentedTabsTriggerButtonProps`, `SegmentedTabsButtonProps`, `SegmentedTabsSeparatorProps` now exported) |
 | test ids `{id}`, `--list`, `--trigger`, `--content`, `--trigger-button`, `--button`, `--separator` | same |
 | `data-scope`/`data-part`, Zag ids; root `[&_[data-part=list]]:w-full` | gone; style on `data-slot` and state attributes, `w-full` on the list and triggers |

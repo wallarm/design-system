@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type FC, useRef, useState } from 'react';
+import { type ComponentPropsWithRef, type FC, useRef } from 'react';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
 import { TabsRoot } from '@wallarm-org/behaviors/react';
 import type {
@@ -33,7 +33,6 @@ export interface TabsProps
 }
 
 export const Tabs: FC<TabsProps> = ({
-  value,
   defaultValue = null,
   onValueChange,
   size = 'medium',
@@ -44,28 +43,23 @@ export const Tabs: FC<TabsProps> = ({
   ...props
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
-  // ponytail: the lab keeps the uncontrolled value itself (the primitive is always controlled) so
-  // TabsContent can mount only the selected panel; a public state read from the kernel removes it.
-  const [uncontrolled, setUncontrolled] = useState(defaultValue);
-  const current = value === undefined ? uncontrolled : value;
 
-  const handleValueChange = (next: string, given: ChangeDetails<string>) => {
-    // Never `find-in-page`: these tabs don't pass `findable`.
-    const details = given as TabsValueChangeDetails;
-    onValueChange?.(next, details);
-    if (!details.canceled && value === undefined) setUncontrolled(next);
-  };
+  // Never `find-in-page` or `item-removed`: these tabs don't pass `findable`, and don't auto-select.
+  const handleValueChange = (next: string, details: ChangeDetails<string>) =>
+    onValueChange?.(next, details as TabsValueChangeDetails);
 
   return (
     <TestIdProvider value={testId}>
-      <TabsContext value={{ scrollRef, size, variant, disabled, value: current }}>
+      <TabsContext value={{ scrollRef, size, variant, disabled }}>
         <TabsRoot
           {...props}
+          defaultValue={defaultValue}
           // Ark's natively disabled tabs, out of the arrows' reach (the primitive's default is UI SDK's).
           focusableWhenDisabled={false}
+          // Ark selects nothing without a default (the primitive's default picks the first tab).
+          autoSelect={false}
           data-testid={testId}
           className={cn('relative', className)}
-          value={current}
           onValueChange={handleValueChange}
         />
       </TabsContext>
