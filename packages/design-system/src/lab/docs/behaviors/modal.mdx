@@ -1,0 +1,249 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ModalStories from './examples/modal.stories';
+
+<Meta title='Behaviors/Behaviors/Popups and layers/lockScroll' />
+
+# lockScroll
+
+Stop the page from scrolling, and make the rest of it inert, while a modal is open.
+
+A modal owns the screen until it closes. Two things make that true for the page behind it: the page doesn't scroll, and nothing on it can be clicked, focused or reached by a screen reader. `lockScroll` does the first and `inertOutside` does the second. Both are page-wide, so both count their holders: several modals, and other copies of this package on the page, can hold them at once, and each release puts back only what it changed. Use them for a modal of your own: a confirm, a lightbox, a full-screen editor.
+
+<Example of={ModalStories.DeleteProject} />
+
+## What it does
+
+`lockScroll(doc, modal)` locks the document's scroller and returns a release:
+
+- **One lock per page.** The first lock on a document freezes its scroller. The last release unfreezes it. A release is safe to call twice.
+- **The right scroller.** The root scrolls most pages. A body with `overflow: auto` or `scroll`, under a root whose `overflow` isn't `visible`, is the scroller instead.
+- **No shift.** The scroller gets `overflow: hidden`. A classic scrollbar keeps its room: `scrollbar-gutter: stable` where the browser has it, else `padding-right` grows by the scrollbar's width. Overlay scrollbars take no room, so nothing is added.
+- **No smooth jump.** `scroll-behavior: auto` while locked, so the page doesn't animate when the lock lifts.
+- **`--scrollbar-width`.** With a classic scrollbar, the root gets `--scrollbar-width` in pixels while locked. Without one, it stays unset.
+- **iOS.** iOS scrolls the page behind a modal even with `overflow: hidden`. There, `lockScroll` marks `modal` with `data-scroll-guard` and stops a one-finger drag that nothing under it can take. It never sets `position: fixed` on the body.
+- **Only its own styles.** Each style property is put back as it was, one by one. A property that something else changed while locked is left as it is.
+
+`inertOutside(keep)` makes everything else inert and returns a release:
+
+- **Siblings along the path.** For each kept element, the siblings of it and of every ancestor up to the body get the `inert` attribute. It works without a portal, and through shadow roots.
+- **What stays live.** The kept elements and their ancestors, live regions (`aria-live`, `role="status"`, `role="alert"`, `role="log"`, `<output>`) and persistent layers. A region set to `aria-live="off"`, like a quiet `<output>`, is page content, so it goes inert with the page.
+- **Moved in, moved out.** An element the modal made inert that the page moves into the modal is live again. Moved back out while the modal is open, it is inert again. `inertByModal(el)` tells you whether a modal made `el` inert.
+- **Counted.** Two modals that make the same element inert share it. It comes back when the last one releases.
+- **The page's own `inert`.** An element that was inert before stays inert. An `inert` the page writes while the modal is open stays after it closes, and one the page clears stays cleared.
+- **Nothing else.** No `aria-hidden` and no `pointer-events` on the body. Focus, Escape and closing are yours.
+
+## Use it
+
+Import both from `@wallarm-org/behaviors`. Call them in the `bind` of the part that holds the modal, and release them in the cleanup, so the page is locked exactly as long as the part is there. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep open in state
+
+The modal renders only while it is open:
+
+```ts
+interface ModalState {
+  open: boolean;
+}
+
+state: (): ModalState => ({ open: false }),
+```
+
+### Lock in the content's bind
+
+`bindContent` locks the page when the content mounts. Pass the content as `modal`, so iOS guards touch on it. Keep the content live, and release both in the cleanup:
+
+```ts
+import { definePrimitive, inertOutside, lockScroll, measureScrollerEarly } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  let trigger: HTMLElement | null = null;
+  return {
+    setOpen(open: boolean) {
+      if (open) measureScrollerEarly(document);
+      ctx.store.set({ open });
+    },
+    bindTrigger(el: HTMLElement) {
+      trigger = el;
+      return () => {
+        trigger = null;
+      };
+    },
+    bindContent(el: HTMLElement) {
+      const unlock = lockScroll(el.ownerDocument, el);
+      const inert = inertOutside([el]);
+      el.focus();
+      return () => {
+        inert();
+        unlock();
+        trigger?.focus();
+      };
+    },
+  };
+},
+```
+
+`measureScrollerEarly(document)` reads the scrollbar as the modal starts to open, before React renders it, while layout is still clean. A lock later in the same task uses that reading instead of reading layout again. It is optional: without it, `lockScroll` measures on its own.
+
+Release the inert before you return focus: the trigger is inert until then.
+
+### Connect the parts
+
+The backdrop, the positioner and the content are present while `open` is true. Only the content binds. The backdrop is inert with the rest of the page, so a press on it does nothing:
+
+```ts
+slots: {
+  root: {},
+  trigger: {
+    role: 'button',
+    focus: 'native',
+    attrs: () => ({ type: 'button', 'aria-haspopup': 'dialog' }),
+    press: ctx => ctx.api.setOpen(true),
+    bind: (el, ctx) => ctx.api.bindTrigger(el),
+  },
+  backdrop: { present: state => state.open, attrs: () => ({ 'data-state': 'open' }) },
+  positioner: { present: state => state.open },
+  content: {
+    role: 'dialog',
+    present: state => state.open,
+    attrs: (_state, view) => ({
+      tabIndex: -1,
+      'aria-modal': true,
+      'aria-labelledby': view.id('title'),
+    }),
+    on: {
+      keydown: (event, ctx) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        event.preventDefault();
+        ctx.api.setOpen(false);
+      },
+    },
+    bind: (el, ctx) => ctx.api.bindContent(el),
+  },
+  title: { attrs: (_state, view) => ({ id: view.id('title') }) },
+  close: {
+    role: 'button',
+    focus: 'native',
+    attrs: () => ({ type: 'button' }),
+    press: ctx => ctx.api.setOpen(false),
+  },
+},
+```
+
+Render the parts with `createParts`, and the layer in a `Portal`:
+
+```tsx
+import { createParts, Portal } from '@wallarm-org/behaviors/react';
+
+const Modal = createParts(modal, {
+  root: 'div',
+  trigger: 'button',
+  backdrop: 'div',
+  positioner: 'div',
+  content: 'div',
+  title: 'h2',
+  close: 'button',
+});
+
+<Modal.Root>
+  <Modal.Trigger>Delete project</Modal.Trigger>
+  <Portal>
+    <Modal.Backdrop className={backdropClasses} />
+    <Modal.Positioner className={positioner}>
+      <Modal.Content className={panel}>…</Modal.Content>
+    </Modal.Positioner>
+  </Portal>
+</Modal.Root>
+```
+
+The example at the top styles them with `backdropClasses`, `drawerPositionerRecipe` with `dialogPositionerClasses`, and `drawerPanelRecipe` with `dialogPanelClasses`, as the DS Dialog does.
+
+This modal does only what this page covers. A real one also keeps Tab inside with [`trapFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-trapfocus--overview), joins the popup stack with [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) and returns focus with [`createReturnFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview). The [Dialog](?path=/docs/behaviors-primitives-dialog--overview) primitive does all of it.
+
+## Modals over modals
+
+A modal opened from another one locks and makes inert again. Its content is a sibling of the first modal's portal, so the first modal goes inert too. Each release gives back only its own share: the first modal works again when the second closes, and the page scrolls again when the last one closes.
+
+<Example of={ModalStories.StackedModals} />
+
+React sends the second modal's Escape on to the first one's `keydown`, through the portal. The handler above takes it once: it returns when `event.defaultPrevented` is already set.
+
+## Keep a popup live
+
+A select or a menu opened inside the modal may render into a container outside it, and that container is inert. `inertOutside` returns a release with a `keep(el)` method: it frees one more element, and returns its own release:
+
+```ts
+const inert = inertOutside([el]);
+const release = inert.keep(popupContainer);
+// Later, when the popup closes.
+release();
+```
+
+Dialog passes `keep` to [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview), so a layer pushed over it stays live. A persistent layer, like the [Toast](?path=/docs/behaviors-primitives-toast--overview) region, stays live with no `keep`. One that binds after the modal opened stays live only over a modal that passed `keep` to `pushLayer`, as Dialog does.
+
+## Pad a fixed header
+
+The lock keeps the scrollbar's room on the scroller. A header with `position: fixed` can keep the same room by padding itself with the width the lock writes:
+
+```css
+.header {
+  padding-inline-end: var(--scrollbar-width, 0px);
+}
+```
+
+`scrollLockStyles({ scrollbar, gutter, padding })` returns the styles the lock writes, as a pure function. `scrollbar` is the scrollbar's width, `gutter` is whether the browser has `scrollbar-gutter`, and `padding` is the scroller's own `padding-right`:
+
+```ts
+import { scrollLockStyles } from '@wallarm-org/behaviors';
+
+scrollLockStyles({ scrollbar: 15, gutter: false, padding: 10 });
+// { overflow: 'hidden', 'scroll-behavior': 'auto', 'padding-right': '25px' }
+```
+
+## Touch on iOS
+
+The guard decides who owns a touch once, when a finger lands. `touchOwner` is that decision:
+
+```ts
+import { touchOwner } from '@wallarm-org/behaviors';
+
+touchOwner({ fingers: 1, zoomed: false, scroller: false, slider: false, selecting: false });
+// 'page': the drag would scroll the page behind the modal, so it's stopped.
+```
+
+It returns `'browser'` for a pinch or a zoomed page, `'element'` when a scroller, a range slider or a text selection is under the finger, and `'page'` otherwise. A tap that wobbles on a button while its drag was stopped still clicks once.
+
+`guardRule` is the CSS that contains overscroll inside a guarded modal, so reaching the end of a list never scrolls the page. The guard writes it to the document on its own. The same rule is in `@wallarm-org/behaviors/layer.css`, so server-rendered markup has it before hydration. Import it first in your global stylesheet:
+
+```css
+@import '@wallarm-org/behaviors/layer.css';
+```
+
+## Restyle after the paint
+
+Locking and making the page inert restyle the whole page. `afterPaint(work)` runs `work` once the current frame has painted, so what the press shows comes first. It returns a cancel:
+
+```ts
+import { afterPaint, lockScroll } from '@wallarm-org/behaviors';
+
+bindContent(el: HTMLElement) {
+  let unlock: (() => void) | undefined;
+  const cancel = afterPaint(() => {
+    unlock = lockScroll(el.ownerDocument, el);
+  });
+  return () => {
+    cancel();
+    unlock?.();
+  };
+},
+```
+
+`measureScrollerEarly` keeps its reading only for the current task, so a lock that `afterPaint` delays measures on its own.
+
+## Used by
+
+[Dialog](?path=/docs/behaviors-primitives-dialog--overview) and [Drawer](?path=/docs/behaviors-primitives-drawer--overview), while they are modal. A modal dialog locks the page and makes the rest inert one frame after its content binds, and keeps its content, backdrop and positioner live. The [Popups and layers](?path=/docs/behaviors-guides-popups-and-layers--overview) guide shows how the layers fit together.
+
+## API reference
+
+<BehaviorApi names={['modal']} />

@@ -82,6 +82,27 @@ describe('matching shortcuts', () => {
     expect(matchesShortcut(key({ key: '¡', code: 'Digit1', alt: true }), 'alt+1', true)).toBe(true);
   });
 
+  // UI SDK 267ec0fc.
+  it('punctuation with Option or Shift matches by physical key', () => {
+    const pressed = (init: Parameters<typeof key>[0], shortcut: string, apple = true) =>
+      matchesShortcut(key(init), shortcut, apple);
+    expect(pressed({ key: '≤', code: 'Comma', alt: true }, 'alt+,')).toBe(true);
+    expect(pressed({ key: '≥', code: 'Period', alt: true }, 'alt+.')).toBe(true);
+    expect(pressed({ key: '÷', code: 'Slash', alt: true }, 'alt+/')).toBe(true);
+    expect(pressed({ key: '<', code: 'Comma', shift: true }, 'shift+,', false)).toBe(true);
+    expect(pressed({ key: '>', code: 'Period', shift: true }, 'shift+.', false)).toBe(true);
+    expect(pressed({ key: '<', code: 'Comma', meta: true, shift: true }, 'mod+shift+,')).toBe(true);
+    expect(pressed({ key: '≤', code: 'Comma', meta: true, alt: true }, 'mod+alt+,')).toBe(true);
+    expect(pressed({ key: '¯', code: 'Comma', alt: true, shift: true }, 'alt+,')).toBe(false);
+    expect(pressed({ key: 'Dead', code: 'Backquote', alt: true }, 'alt+`')).toBe(true);
+    expect(pressed({ key: '_', code: 'Slash', shift: true }, 'shift+/', false)).toBe(false);
+    expect(pressed({ key: '<', code: 'Comma', shift: true }, '<')).toBe(true);
+    expect(pressed({ key: '<', code: 'Comma', shift: true }, ',')).toBe(false);
+    expect(pressed({ key: ';', code: 'Comma' }, ',')).toBe(false);
+    expect(pressed({ key: 'w', code: 'Comma', alt: true }, 'alt+,')).toBe(false);
+    expect(pressed({ key: '<', code: 'IntlBackslash' }, 'shift+,', false)).toBe(false);
+  });
+
   it('other alphabets match by physical key', () => {
     expect(matchesShortcut(key({ key: 'т', code: 'KeyN', ctrl: true }), 'mod+n', false)).toBe(true);
   });

@@ -795,3 +795,26 @@ describe('UI SDK 64223f12 calendar fixes', () => {
     expect(api?.value).toEqual(['2026-10-20', '2026-10-22']);
   });
 });
+
+describe('calendar (UI SDK c0159a7b re-sync)', () => {
+  // 7a875ae3: an empty calendar opens on today's month within its bounds (Zag clamps it too).
+  it.each([
+    ['min', { min: '2027-03-15' }, 'March 2027', '2027-03-15'],
+    ['max', { max: '2026-05-20' }, 'May 2026', '2026-05-01'],
+  ] as const)(
+    'with nothing selected, today past %s shows the month inside the bounds',
+    (_, bounds, label, stop) => {
+      render(<Cal {...bounds} />);
+      expect(grids()).toEqual([label]);
+      expect(stops()).toEqual([stop]);
+    },
+  );
+
+  // 29dd15f0.
+  it('weekdayFormat writes the weekday headers', () => {
+    render(<Cal defaultMonth='2026-07' weekdayFormat='two-letter' />);
+    expect(screen.getAllByRole('columnheader', { hidden: true }).map(th => th.textContent)).toEqual(
+      ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+    );
+  });
+});

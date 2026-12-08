@@ -197,6 +197,9 @@ function normalize(keys: string) {
     .map(one => one.split('+').sort().join('+'));
 }
 
+// Each set's matching, for the primitives, kept off the public `Shortcuts`.
+const claimants = new WeakMap<Shortcuts, (event: KeyboardEvent) => boolean>();
+
 /**
  * Creates a set of keyboard shortcuts with one key listener. The page has one, the shared
  * `shortcuts`, which components and apps register into.
@@ -219,8 +222,9 @@ export function createShortcuts(): Shortcuts {
     return isShortcutAllowed(order, blocking) ? order : null;
   }
 
-  function onKeydown(event: KeyboardEvent) {
-    if (event.defaultPrevented || isComposing(event)) return;
+  // The shortcut this key press runs, if any.
+  function shortcutFor(event: KeyboardEvent) {
+    if (event.defaultPrevented || isComposing(event)) return undefined;
     // Read only once some keys match, so typing that matches nothing allocates nothing.
     let context: { typing: boolean; blocking: number | undefined } | undefined;
     let best: { entry: Entry; order: number } | undefined;
@@ -244,10 +248,17 @@ export function createShortcuts(): Shortcuts {
       (event.repeat && !best.entry.options.repeat) ||
       (event.key === 'Escape' && escapesLayerAbove(best.order))
     ) {
-      return;
+      return undefined;
     }
-    event.preventDefault();
-    best.entry.handler(event);
+    return best.entry;
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    const entry = shortcutFor(event);
+    if (entry) {
+      event.preventDefault();
+      entry.handler(event);
+    }
   }
 
   function listen() {
@@ -259,7 +270,7 @@ export function createShortcuts(): Shortcuts {
     off = () => document.removeEventListener('keydown', onKeydown);
   }
 
-  return {
+  const set: Shortcuts = {
     register(keys, handler, options = {}) {
       // Development builds only, so production skips the scan.
       const taken =
@@ -324,7 +335,17 @@ export function createShortcuts(): Shortcuts {
       off = undefined;
     },
   };
+  claimants.set(set, event => !!shortcutFor(event));
+  return set;
 }
+
+/**
+ * Whether a shortcut in `set` would run for this key press, like a modified Enter a list's field
+ * leaves to the app's shortcuts. A set from another copy of the package answers `false`.
+ * @experimental
+ */
+export const runsShortcut = (set: Shortcuts, event: KeyboardEvent): boolean =>
+  claimants.get(set)?.(event) ?? false;
 
 // The record is the protocol between package copies: change its shape only with a new key.
 /**

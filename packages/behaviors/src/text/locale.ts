@@ -1,8 +1,12 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-// A language tag Intl accepts, read from a BCP 47 or POSIX one (`en_US`), or
-// undefined. Pages and systems hand out tags every Intl constructor rejects
-// with a RangeError: `lang="en_US"` is common, and headless Chromium on Linux
-// reports `navigator.language` as `en-US@posix`.
+// Pages and systems hand out tags every Intl constructor rejects with a RangeError:
+// `lang="en_US"` is common, and headless Chromium on Linux reports `navigator.language` as
+// `en-US@posix`.
+/**
+ * A language tag `Intl` accepts, read from a BCP 47 or POSIX one (`en_US`, `de_DE.UTF-8@euro`), or
+ * `undefined` when there's none.
+ * @experimental
+ */
 function toLocale(tag: string | null | undefined): string | undefined {
   // A POSIX locale's encoding and modifier go, as in `de_DE.UTF-8@euro`.
   try {
@@ -14,7 +18,10 @@ function toLocale(tag: string | null | undefined): string | undefined {
   }
 }
 
-// The user's language, which their typing is in. Undefined on the server.
+/**
+ * The user's language, which their typing is in, as `toLocale` reads it. `undefined` on the server.
+ * @experimental
+ */
 function userLocale(): string | undefined {
   if (typeof navigator === 'undefined') {
     return undefined;

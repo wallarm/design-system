@@ -433,4 +433,48 @@ describe('modal page inert (UI SDK)', () => {
     second();
     expect(inert(strip)).toBe(false);
   });
+
+  // 1b96213e.
+  it('an element the modal made inert is freed when it moves into the modal', async () => {
+    const { strip, dialog } = page();
+    const owned = el(strip, 'button');
+    owned.setAttribute('inert', '');
+    const release = inertOutside([dialog]);
+    expect(inert(strip)).toBe(true);
+    dialog.append(strip);
+    await Promise.resolve();
+    expect(inert(strip)).toBe(false);
+    expect(inert(owned)).toBe(true);
+    release();
+    expect(inert(strip)).toBe(false);
+    expect(inert(owned)).toBe(true);
+  });
+
+  it('an element moved back out of the open modal is inert again', async () => {
+    const { strip, dialog } = page();
+    const release = inertOutside([dialog]);
+    const home = strip.parentElement as HTMLElement;
+    dialog.append(strip);
+    await Promise.resolve();
+    expect(inert(strip)).toBe(false);
+    home.append(strip);
+    await Promise.resolve();
+    expect(inert(strip)).toBe(true);
+    release();
+    expect(inert(strip)).toBe(false);
+  });
+
+  // fff7a4b9 (`create-popup.test.ts`), through `inertOutside`. Ours: no calendar heading exempted,
+  // as our calendar's heading isn't live.
+  it('a modal makes a quiet output and a quiet status inert', () => {
+    const output = el(document.body, 'output');
+    output.setAttribute('role', 'status');
+    output.setAttribute('aria-live', 'off');
+    const status = el();
+    status.setAttribute('role', 'status');
+    const release = inertOutside([el()]);
+    expect(inert(output)).toBe(true);
+    expect(inert(status)).toBe(false);
+    release();
+  });
 });

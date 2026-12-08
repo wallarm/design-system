@@ -73,6 +73,16 @@ function remaining(animations: Animation[]) {
 // A scroll-driven animation runs on its scroller's timeline, so it has no end in time.
 const onClock = (animation: Animation) => !animation.timeline || !('source' in animation.timeline);
 
+// Only what an exit starts holds it (bbe59fb8, 40a6e137). One it starts in script, like a sheet's
+// settle, starts no earlier than this frame; a progress bar inside started before, or is paused.
+// An enter reads a frame late, so keeps them all.
+const startsNow = (animation: Animation) =>
+  onClock(animation) &&
+  animation.playState !== 'paused' &&
+  (animation.pending ||
+    typeof animation.startTime !== 'number' ||
+    animation.startTime >= Number(animation.timeline?.currentTime ?? Number.POSITIVE_INFINITY));
+
 /**
  * Calls `done` once every running animation on `el` has finished or been canceled, or after a
  * timeout from the computed durations plus 50 ms, so an infinite or stuck animation cannot block
@@ -85,12 +95,24 @@ export function whenFinished(
   done: () => void,
   { transitions = false, subtree = false }: { transitions?: boolean; subtree?: boolean } = {},
 ): () => void {
+  return waitFor(
+    el,
+    done,
+    subtree,
+    animation => (transitions || !isTransition(animation)) && onClock(animation),
+  );
+}
+
+function waitFor(
+  el: HTMLElement,
+  done: () => void,
+  subtree: boolean,
+  holds: (animation: Animation) => boolean,
+) {
   let finished = false;
   // Reading animations flushes styles, so animations just triggered are included.
   // Ours: a test DOM has no getAnimations.
-  const animations = (el.getAnimations?.({ subtree }) ?? []).filter(
-    animation => (transitions || !isTransition(animation)) && onClock(animation),
-  );
+  const animations = (el.getAnimations?.({ subtree }) ?? []).filter(holds);
   const finish = () => {
     if (finished) {
       return;
@@ -285,7 +307,7 @@ function exit(
     });
   };
   let isAnimating = false;
-  const stop = whenFinished(el, () => finished(settle, isAnimating), everything);
+  const stop = waitFor(el, () => finished(settle, isAnimating), true, startsNow);
   // Without animations `finished` ran already, before anything painted the ending style.
   isAnimating = true;
   return () => {

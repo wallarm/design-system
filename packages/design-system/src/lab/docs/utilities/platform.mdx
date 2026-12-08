@@ -1,0 +1,261 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as PlatformStories from './examples/platform.stories';
+
+<Meta title='Behaviors/Utilities/Platform' />
+
+# Platform
+
+Announce a result, label a shortcut for the user's platform, and work around the on-screen keyboard.
+
+A component sometimes needs to know about the page around it. A copy button has nothing on screen to tell a screen reader that the copy worked. A shortcut is ⌘K on a Mac and Ctrl+K elsewhere. A focus ring should show for the keyboard, not for a click. A bar at the bottom of a phone screen hides under the keyboard. These helpers cover that. They come from `@wallarm-org/behaviors`, and you can call them in a primitive or on their own.
+
+<Example of={PlatformStories.CopyButton} />
+
+## What it does
+
+- `announce(text, options)` has screen readers read text that has no live region of its own. `prepareAnnouncements(doc)` makes the live regions ahead of time.
+- `matchesShortcut(event, keys)` tests a key press against a shortcut like `"mod+k"`. `matchesKey(event, key)` tests one key.
+- `formatShortcut(keys)` gives the label to show, and `ariaKeyshortcuts(keys)` the `aria-keyshortcuts` value.
+- `bindShortcut(doc, match, handler)` listens on the document for one shortcut.
+- `isApple()` says whether `mod` means Command here.
+- `sourceOf(event)` says how an event came about, and `isFocusFromKeyboard()` whether focus just moved by the keyboard.
+- `bindViewport(el, options)` follows the on-screen keyboard and the visible part of the page. `bindAvoidKeyboard(el)` keeps an element above the keyboard.
+- `accessibleName(el)` and `hasAccessibleName(el)` read an element's accessible name, close to how browsers compute it.
+
+## Use it
+
+The copy button above is a primitive. It announces from its `api`, after the copy succeeds:
+
+1. Call `announce` in an event handler, a `press` or the `api`. Never in `attrs` or `state`: they run on every render.
+2. Prepare the live regions in the root's `bind`, so the first announcement isn't missed.
+3. Keep what the page shows in state, like `copied`, and write it as a `data-*` attribute to style.
+
+```tsx
+import { announce, definePrimitive, prepareAnnouncements } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+interface CopyOptions {
+  text: string;
+}
+
+const copyButton = definePrimitive({
+  name: 'copyButton',
+  state: (options: CopyOptions) => ({ text: options.text, copied: false }),
+  sync: options => ({ text: options.text }),
+  api: ctx => ({
+    copy: async () => {
+      try {
+        await navigator.clipboard.writeText(ctx.store.get().text);
+      } catch {
+        announce('Couldn’t copy', { priority: 'assertive' });
+        return;
+      }
+      ctx.store.set({ copied: true });
+      announce('Copied');
+    },
+  }),
+  slots: {
+    root: {
+      role: 'button',
+      focus: 'native',
+      attrs: state => ({ type: 'button', 'data-copied': state.copied ? '' : undefined }),
+      press: ({ api }) => api.copy(),
+      bind: el => prepareAnnouncements(el.ownerDocument),
+    },
+  },
+});
+
+export const CopyParts = createParts(copyButton, { root: 'button' });
+```
+
+The story also sets `copied` back to `false` after two seconds. Render it with `<CopyParts.Root text='…' aria-label='Copy API key'>`.
+
+## Announcements
+
+`announce` writes to one of two live regions per document. It makes each region on first use, hidden off screen.
+
+- `priority: 'polite'`, the default, waits for the screen reader to pause. The region has `role="status"`.
+- `priority: 'assertive'` interrupts it. The region has `role="alert"`. Keep it for errors, like the failed copy above.
+- The text lands 100 ms after the call, so the screen reader sees it change. The same text twice is read twice.
+- A newer text replaces one still waiting in the same region.
+- The region empties seven seconds after the text lands, so a virtual cursor or read-all doesn't read it again later as page content.
+- An empty text does nothing.
+- `doc` picks the document, for an element in a frame: `announce('Copied', { doc: el.ownerDocument })`.
+
+Some screen readers only notice a region that was there before its text changed. That's why `prepareAnnouncements(doc)` makes both regions early.
+
+Select, Combobox, Calendar, Date input, Token input and TriggerMenu announce this way, like a list loading or a picked date. An agent's changes are announced politely by the agent bridge itself.
+
+In tests, `setAnnouncer(fn)` takes every announcement instead of the live regions. `setAnnouncer(undefined)` puts them back:
+
+```ts
+import { setAnnouncer } from '@wallarm-org/behaviors';
+
+const heard: string[] = [];
+setAnnouncer((text, priority) => heard.push(`${priority}: ${text}`));
+```
+
+## Shortcuts
+
+A shortcut is a string like `"mod+k"`. `mod` is Command on Apple platforms and Control elsewhere. Several shortcuts for one action go in one string with a space between: `"mod+shift+z mod+y"`.
+
+<Example of={PlatformStories.ShortcutLabels} />
+
+`formatShortcut(keys)` shows the first shortcut: `⌘K` on a Mac, with Apple's symbols in Apple's order (`⌃⌥⇧⌘`), and `Ctrl+K` elsewhere. It wraps the label in a left-to-right isolate, so a right-to-left page never shows `K⌘`. `ariaKeyshortcuts(keys)` lists every shortcut: `Meta+Shift+Z Meta+Y`.
+
+Both take the platform as a second argument, `true` for Apple. Without it, they ask `isApple()`, which reads `navigator` once. A server has no `navigator`, so it renders the other platform's label. In a primitive, keep the platform in state, start it at `false` and set it in `bind`, so the server's markup and the first client render agree. Dialog, Popover and Menu keep an `apple` flag this way for their `shortcut` option, and switch it a microtask after `bind`:
+
+```ts
+import { ariaKeyshortcuts, definePrimitive, isApple } from '@wallarm-org/behaviors';
+
+export const searchButton = definePrimitive({
+  name: 'searchButton',
+  state: () => ({ apple: false }),
+  api: () => ({}),
+  slots: {
+    root: {
+      role: 'button',
+      focus: 'native',
+      attrs: state => ({ type: 'button', 'aria-keyshortcuts': ariaKeyshortcuts('mod+k', state.apple) }),
+      bind: (_el, { store }) => store.set({ apple: isApple() }),
+    },
+  },
+});
+```
+
+In React, `useShortcutHint(keys)` from `@wallarm-org/behaviors/react` does the same for a label: it returns `{ text, ariaKeyshortcuts }` for the other platform first, then the client's after mount.
+
+### Match a key press
+
+`matchesShortcut(event, keys)` is true when the press matches any of the shortcuts. It only checks the keys: your handler calls `preventDefault()` and does the work.
+
+<Example of={PlatformStories.SendOnShortcut} />
+
+```tsx
+import { announce, isComposing, matchesShortcut } from '@wallarm-org/behaviors';
+
+const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  if (isComposing(event) || !matchesShortcut(event.nativeEvent, 'mod+enter')) return;
+  event.preventDefault();
+  send(event.currentTarget.value);
+  announce('Sent');
+};
+```
+
+- Modifiers must match exactly: `mod+k` doesn't match ⌘⇧K.
+- A letter or digit matches the character typed, ignoring case. When that character isn't a Latin letter or digit, it matches the physical key instead. So Cyrillic `л` on the K key matches `k`, and Option+K on a Mac matches `alt+k`. Dvorak keeps its own letters.
+- A symbol matches whether or not the layout needs Shift for it, so `"?"` matches Shift+/ on a US keyboard.
+- Punctuation held with Option or Shift matches by physical key: Option+, on a Mac types `≤`, yet matches `alt+,`, and Shift+, matches `shift+,`.
+- Key names take aliases: `esc`, `return`, `up`, `cmd`, `option`, `space`.
+- A keydown with no `key`, like the one Chrome's autofill sends, matches nothing.
+
+`matchesKey(event, key)` is the key half alone, with no modifiers checked: `matchesKey(event, 'k')`, `matchesKey(event, 'Space')`.
+
+### A document listener
+
+`bindShortcut(doc, match, handler)` listens for `keydown` on the document. On a match it calls `preventDefault()`, then your handler. It skips auto-repeat, a press another listener already handled and a press while an input method composes. It returns the unbind:
+
+```ts
+import { bindShortcut, matchesShortcut } from '@wallarm-org/behaviors';
+
+const unbind = bindShortcut(document, event => matchesShortcut(event, 'mod+k'), openSearch);
+```
+
+For shortcuts that respect dialogs and layers, list themselves on a help screen and warn on duplicates, use `useShortcut` and `useShortcutHint` from `@wallarm-org/behaviors/react`, or `registerShortcut` outside React. See [createShortcuts](?path=/docs/behaviors-behaviors-focus-and-keys-createshortcuts--overview). Dialog, Popover, Menu and TriggerMenu triggers take a `shortcut` option themselves.
+
+In tests, `setPlatform('apple')` or `setPlatform('other')` from `@wallarm-org/behaviors/testing` pins the platform for `isApple()`, the labels and the matching.
+
+## The input in use
+
+A change's `details.source` says how it came about. `sourceOf(event)` reads it from an event:
+
+- `'mouse'`, `'touch'`, `'pen'` or `'keyboard'`.
+- `'virtual'`: a click with no pointer or key behind it, often from assistive technology.
+- `'programmatic'`: an event a script dispatched, like `el.click()`.
+
+A change can also have `details.source` set to `'agent'`, when the agent bridge made it. `sourceOf` never returns that.
+
+With no event, `sourceOf()` is how the person is working now, by their last key or pointer press.
+
+`isFocusFromKeyboard()` says whether the focus that just moved came from the keyboard. It is false after a pointer press, when the window gets focus back, and when a popup moves focus in or back. Use it to choose where focus goes or whether to show a ring, never to change what a component does.
+
+<Example of={PlatformStories.InputSource} />
+
+```ts
+import { isFocusFromKeyboard, sourceOf } from '@wallarm-org/behaviors';
+
+const handleFocus = () => setFocus(isFocusFromKeyboard() ? 'keyboard' : 'pointer');
+const handleClick = (event: MouseEvent<HTMLButtonElement>) => setPress(sourceOf(event.nativeEvent));
+```
+
+Primitives fill `details.source` for you: see [Handle changes](?path=/docs/behaviors-core-handle-changes--overview).
+
+## The on-screen keyboard
+
+On a phone, the keyboard covers the bottom of the page, and iOS pans the page to keep a field in view. Both helpers return a cleanup, so they fit a slot's `bind`.
+
+`bindViewport(el, { onChange })` writes these on `el`:
+
+- `--keyboard-inset`: how much of the page's bottom the keyboard covers. Less while iOS pans the page, and 0 when the browser resizes the page for the keyboard.
+- `--visual-viewport-width` and `--visual-viewport-height`: the part of the page on screen.
+- `--visual-viewport-top`: how far the page is panned down.
+- `data-keyboard` while a keyboard is open: it covers part of the page, or a field has it open after iOS panned the page. Without a touch screen there's no on-screen keyboard, so a window made shorter sets none.
+
+`onChange` runs once at the start and on every change, with a `ViewportState`: `keyboard`, `keyboardInset`, `width`, `height`, `offsetTop`, `offsetLeft`, `scale` and `safeArea`. The safe areas are 0 unless the page uses `viewport-fit=cover`. The cleanup removes everything it wrote.
+
+```ts
+import { bindViewport } from '@wallarm-org/behaviors';
+
+const stop = bindViewport(document.documentElement, {
+  onChange: viewport => console.log(viewport.keyboard, viewport.safeArea.bottom),
+});
+```
+
+`bindAvoidKeyboard(el)` lifts a bar, like a composer or a toolbar, above the keyboard through its `translate`. It keeps the element's own translate, percentages too, and lifts only as far as the keyboard covers it. An element below the screen stays put. It sets `data-keyboard` while the keyboard is open, and the cleanup puts the element's own `translate` back. Leave `translate` without a transition, so the bar doesn't trail behind a scroll.
+
+```tsx
+import { bindAvoidKeyboard } from '@wallarm-org/behaviors';
+
+composer: {
+  bind: el => bindAvoidKeyboard(el),
+},
+```
+
+A desktop browser has no on-screen keyboard. Open [ViewportBind](?path=/docs/behaviors-canvas-viewportbind--overview) and [ViewportAvoidKeyboard](?path=/docs/behaviors-canvas-viewportavoidkeyboard--overview) on a phone to see them work.
+
+To pick which keyboard a phone shows, and what its Return key says, see [inputHints](?path=/docs/behaviors-behaviors-focus-and-keys-inputhints--overview).
+
+## Direction
+
+There is no direction helper. In a right-to-left layout, Left goes forward. Read the computed direction in your key handler, so it follows a change to the page's `dir`:
+
+```ts
+const isForwardKey = (event: KeyboardEvent, el: HTMLElement) =>
+  event.key === (getComputedStyle(el).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+```
+
+In a slot's `on.keydown`, pass `ctx.el`, the part's own element: `isForwardKey(event, ctx.el)`. Don't read `event.currentTarget` there. Under React's `createParts` the event is the native one, so its `currentTarget` is React's root container, not the part.
+
+[createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) already does this for Left and Right. `formatShortcut` keeps its label left to right on its own.
+
+## Layers and positioning
+
+Building a popup? [autoPosition](?path=/docs/behaviors-behaviors-popups-and-layers-autoposition--overview) places it beside its anchor, and [pushLayer](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) stacks it over the page.
+
+## Accessible names
+
+`accessibleName(el)` reads an element's name the way browsers mostly do, without layout. It takes the first of: `aria-labelledby`, `aria-label`, its labels, an image's `alt`, an icon's `<title>` or a fieldset's `<legend>`, its text for roles named by content (a button, a tab, an option), then `title`. Whitespace collapses. Hidden content is left out, but a hidden element that `aria-labelledby` points at still names it.
+
+```ts
+import { accessibleName, hasAccessibleName } from '@wallarm-org/behaviors';
+
+accessibleName(button); // 'Copy API key'
+hasAccessibleName(iconButton); // false: an icon with no label names nothing
+```
+
+`hasAccessibleName(el)` asks only whether there is one, and reads labels last. The development warnings for unnamed parts and the testing kit's `checkComponent` use it. Both helpers are also exported from `@wallarm-org/behaviors/testing`. See [Testing](?path=/docs/behaviors-tools-testing--overview).
+
+## API reference
+
+<BehaviorApi names={['announce', 'shortcut', 'modality', 'visualViewport', 'accessibleName']} />

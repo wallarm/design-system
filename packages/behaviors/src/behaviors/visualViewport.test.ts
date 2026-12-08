@@ -1,4 +1,4 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // UI SDK's packages/core/test/viewport.test.ts: the visual viewport and the on-screen keyboard.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
 import { bindAvoidKeyboard, bindViewport } from './visualViewport';
@@ -496,5 +496,141 @@ describe('the shared viewport', () => {
     window.dispatchEvent(new Event('resize'));
     tabThroughButtons(2);
     expect(reads.count).toBe(0);
+  });
+});
+
+// UI SDK 1a84633b: the keyboard marked open after an iOS pan, and the touch-pointer guard. Without
+// a `trackKeyboard` of ours (the dialog and drawer don't track the keyboard), its Dialog half runs
+// on `bindViewport`, and its case on `trackKeyboard`'s unchanged styles has no target.
+function fakeOuterHeight(value: number, matches?: (query: string) => boolean) {
+  const outer = Object.getOwnPropertyDescriptor(window, 'outerHeight');
+  Object.defineProperty(window, 'outerHeight', { value, configurable: true });
+  if (matches) {
+    Object.defineProperty(window, 'matchMedia', {
+      value: (query: string) => ({ media: query, matches: matches(query) }),
+      configurable: true,
+    });
+  }
+  cleanups.push(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia;
+    delete (window as { outerHeight?: unknown }).outerHeight;
+    if (outer) Object.defineProperty(window, 'outerHeight', outer);
+  });
+  return (next: number) =>
+    Object.defineProperty(window, 'outerHeight', { value: next, configurable: true });
+}
+
+describe('the keyboard on a panned page', () => {
+  test('marks the keyboard open when iOS pans the page to a field focused from code', () => {
+    const { move } = phone(664);
+    const sheet = document.createElement('div');
+    cleanups.push(bindViewport(sheet));
+    type();
+    // iOS reports the panned visual viewport's height as the layout's too, so nothing lies below it.
+    move({ height: 352, offsetTop: 312, layoutHeight: 352 });
+    expect(sheet.style.getPropertyValue('--keyboard-inset')).toBe('0px');
+    expect(sheet.hasAttribute('data-keyboard')).toBe(true);
+  });
+
+  test('drops the mark once the field loses focus and the keyboard closes', () => {
+    const { move } = phone(664);
+    const sheet = document.createElement('div');
+    cleanups.push(bindViewport(sheet));
+    const field = type();
+    move({ height: 352, offsetTop: 312, layoutHeight: 352 });
+    field.blur();
+    move({ height: 664, offsetTop: 0, layoutHeight: 664 });
+    expect(sheet.hasAttribute('data-keyboard')).toBe(false);
+  });
+});
+
+describe('the keyboard on a window', () => {
+  test('bindViewport drops the mark of a panned page as the field loses focus', () => {
+    const { move } = phone(664);
+    const composer = document.createElement('div');
+    cleanups.push(bindViewport(composer));
+    const field = type();
+    move({ height: 352, offsetTop: 312, layoutHeight: 352 });
+    expect(composer.hasAttribute('data-keyboard')).toBe(true);
+    field.blur();
+    expect(composer.hasAttribute('data-keyboard')).toBe(false);
+  });
+
+  test('bindViewport and bindAvoidKeyboard keep the mark together while the keyboard closes after a blur', () => {
+    const { move } = phone(800);
+    const composer = document.createElement('div');
+    const bar = document.createElement('div');
+    box(bar, 740, 800);
+    cleanups.push(bindViewport(composer), bindAvoidKeyboard(bar));
+    const field = type();
+    move({ height: 500 });
+    field.blur();
+    for (const el of [composer, bar]) expect(el.hasAttribute('data-keyboard')).toBe(true);
+    move({ height: 800 });
+    for (const el of [composer, bar]) expect(el.hasAttribute('data-keyboard')).toBe(false);
+  });
+
+  test("a pan after a blur that uncovers the page drops an avoided element's mark", () => {
+    const { visual, move } = phone(800);
+    const bar = document.createElement('div');
+    box(bar, 740, 800);
+    cleanups.push(bindAvoidKeyboard(bar));
+    const field = type();
+    move({ height: 500 });
+    field.blur();
+    expect(bar.hasAttribute('data-keyboard')).toBe(true);
+    visual.offsetTop = 300;
+    visual.dispatchEvent(new Event('scroll'));
+    expect(bar.hasAttribute('data-keyboard')).toBe(false);
+  });
+
+  test('a phone turned with the keyboard open keeps the keyboard', () => {
+    const setOuter = fakeOuterHeight(900);
+    const { move } = phone(800);
+    const sheet = document.createElement('div');
+    const onChange = rs.fn();
+    cleanups.push(bindViewport(sheet, { onChange }));
+    type();
+    move({ height: 500 });
+    setOuter(450);
+    move({ width: 800, height: 150, layoutHeight: 400 });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ keyboard: 250 });
+    expect(sheet.hasAttribute('data-keyboard')).toBe(true);
+  });
+
+  test('a phone whose window shrinks with the keyboard, as some Android browsers do, keeps the keyboard', () => {
+    const setOuter = fakeOuterHeight(900, query => query.includes('coarse'));
+    const { move } = phone(800);
+    const onChange = rs.fn();
+    cleanups.push(bindViewport(document.createElement('div'), { onChange }));
+    type();
+    setOuter(600);
+    move({ height: 500, layoutHeight: 500 });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ keyboard: 300 });
+  });
+
+  test("a touch laptop's window made shorter while a field has focus opens no keyboard", () => {
+    const setOuter = fakeOuterHeight(900, () => true);
+    const { move } = phone(800);
+    const sheet = document.createElement('div');
+    const onChange = rs.fn();
+    cleanups.push(bindViewport(sheet, { onChange }));
+    type();
+    setOuter(600);
+    move({ height: 500, layoutHeight: 500 });
+    expect(sheet.hasAttribute('data-keyboard')).toBe(false);
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ keyboard: 0 });
+  });
+
+  test('a desktop window made shorter while a field has focus opens no keyboard', () => {
+    fakeOuterHeight(window.outerHeight, () => false);
+    const { move } = phone(800);
+    const sheet = document.createElement('div');
+    const onChange = rs.fn();
+    cleanups.push(bindViewport(sheet, { onChange }));
+    type();
+    move({ height: 500, layoutHeight: 500 });
+    expect(sheet.hasAttribute('data-keyboard')).toBe(false);
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ keyboard: 0, height: 500 });
   });
 });

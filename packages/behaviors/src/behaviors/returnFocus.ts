@@ -3,7 +3,9 @@
 // overlay it opened from returns to, else the nearest element that survived, so focus never falls
 // to the page. Ours: the order stays Zag's (R357), so what had focus never comes before the trigger,
 // and everything after the trigger runs only while focus is lost.
+import { focusedBefore } from '../kernel/modality';
 import { isAfter } from '../kernel/order';
+import { keepFocusInside } from './keepFocus';
 import { activeLayers, insideExiting, type Layer, layerCount, layerOf } from './layers';
 import { tabbables } from './tabbable';
 
@@ -21,7 +23,11 @@ export interface ReturnFocusOptions {
 export interface ReturnFocus {
   /** Call as it opens, before focus moves in; and as content that mounts open binds. */
   opened(): void;
-  /** Call with its layer, so an overlay opened from inside it can return where it would. Returns a cleanup. */
+  /**
+   * Call with its layer, so an overlay opened from inside it can return where it would. While it
+   * stays open, focus that an element inside the content loses goes to the content
+   * (`keepFocusInside`). Returns a cleanup.
+   */
   bind(layer: Layer): () => void;
   /** Call as it closes: an overlay that opens in the same task can return where it would. */
   closed(): void;
@@ -258,11 +264,15 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
       open = true;
       path = [];
       const active = document.activeElement;
+      const content = options.content();
+      // What had focus before a field in the content took it as they mounted, like with React's
+      // `autoFocus`, which focuses before the open is heard (99999a5f). Ours: `document.activeElement`
+      // and `contains`, not upstream's shadow-piercing reads, like the rest of this file.
       openedFrom(
-        active instanceof HTMLElement &&
-          active !== active.ownerDocument.body &&
-          !options.content()?.contains(active)
-          ? active
+        active instanceof HTMLElement && active !== active.ownerDocument.body
+          ? content
+            ? focusedBefore(active, node => content.contains(node))
+            : active
           : undefined,
       );
     },
@@ -289,8 +299,12 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
           previous: previous && new WeakRef(previous),
         });
       }
+      // Ours: focus the content loses while open goes to the content (UI SDK `popup.ts`, 318b39bb).
+      const content = options.content();
+      const unkeep = content ? keepFocusInside(content, () => open) : () => undefined;
       return () => {
         realm.layers.delete(layer);
+        unkeep();
       };
     },
     closed() {

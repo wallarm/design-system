@@ -101,6 +101,7 @@ export {
   type GridFocusReason,
 } from './behaviors/gridFocus';
 export { bindIndicator, type IndicatorOptions } from './behaviors/indicator';
+export { focusLost, keepFocus, keepFocusInside } from './behaviors/keepFocus';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
   activeLayers,
@@ -141,6 +142,7 @@ export {
 export {
   afterPaint,
   guardRule,
+  inertByModal,
   inertOutside,
   lockScroll,
   measureScrollerEarly,
@@ -418,7 +420,7 @@ export { DEV_CODES, type DevCode } from './kernel/devCodes';
 export { createCommit, dispatch, notify } from './kernel/dispatch';
 export { type ComposingEvent, isComposing } from './kernel/events';
 export { type Ids, partId } from './kernel/ids';
-export { isFocusFromKeyboard, sourceOf } from './kernel/modality';
+export { focusedBefore, isFocusFromKeyboard, sourceOf } from './kernel/modality';
 export type { FocusableRole, StaticRole } from './kernel/roles';
 export { withSource } from './kernel/source';
 export type {
@@ -489,6 +491,7 @@ export {
   type CalendarState,
   type CalendarValue,
   type CalendarValueReason,
+  type CalendarWeekdayFormat,
   calendar,
 } from './primitives/calendar/calendarPrimitive';
 export {
@@ -858,7 +861,7 @@ export {
   inputHints,
 } from './text/inputHints';
 export { createInputHistory, type InputHistoryOptions } from './text/inputHistory';
-export { bindPageLocale, localeOf, pageLocale } from './text/locale';
+export { bindPageLocale, localeOf, pageLocale, toLocale, userLocale } from './text/locale';
 export {
   createFolder,
   foldText,
