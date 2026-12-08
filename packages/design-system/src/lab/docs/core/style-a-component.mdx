@@ -14,7 +14,7 @@ Parts render with no styles. Each one writes what it is and what state it is in 
 ## What it does
 
 - Every part gets `data-slot`: the primitive's `name` on the root, `name-slot` on the others (`pin`, `spot-dot`). It is a CSS hook; tests find parts by `data-testid`.
-- A slot's `attrs` write its state, like `data-state="on"` or `aria-pressed`. Classes read them with Tailwind's data variants, so the look follows the state, whoever changed it: a press, the keyboard or an agent.
+- A slot's `attrs` write its state, like `data-pressed` or `aria-pressed`. Classes read them with Tailwind's data variants, so the look follows the state, whoever changed it: a press, the keyboard or an agent.
 - Recipes use tokens only, so dark theme needs no extra classes.
 - `paintStyle` paints a `;`-separated style string on an element, now and on each store change, without a render. It returns the cleanup, so a slot's `bind` can return it as is.
 
@@ -26,7 +26,7 @@ Parts render with no styles. Each one writes what it is and what state it is in 
 import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
 ```
 
-2. Give each slot an attribute for each state you want to style. An empty string adds a `data-*` attribute, and `undefined` leaves it off. A slot's `attrs` may not set `data-slot`, `data-testid` or `data-analytics-*`: the kernel and the consumer own those.
+2. Give each slot an attribute for each state you want to style. (The pin below shows the wiring; a pressed button in an app is the shipped `ToggleRoot`, which writes `aria-pressed` and `data-pressed`.) An empty string adds a `data-*` attribute, and `undefined` leaves it off. A slot's `attrs` may not set `data-slot`, `data-testid` or `data-analytics-*`: the kernel and the consumer own those.
 
 ```ts
 import { type ChangeDetails, createChange, definePrimitive } from '@wallarm-org/behaviors';
@@ -61,7 +61,7 @@ const pin = definePrimitive({
       attrs: state => ({
         type: 'button',
         'aria-pressed': state.pressed,
-        'data-state': state.pressed ? 'on' : 'off',
+        'data-pressed': state.pressed ? '' : undefined,
       }),
       press: (ctx, event) => ctx.api.toggle(event),
     },
@@ -79,7 +79,7 @@ const { Root: Pin } = createParts(pin, { root: 'button' });
 const pinClasses = cn(
   buttonBaseRecipe({ size: 'medium', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
   buttonRecipe({ variant: 'outline', color: 'neutral' }),
-  "data-[state=on]:bg-states-primary-pressed data-[state=on]:after:content-['✓']",
+  "data-pressed:bg-states-primary-pressed data-pressed:after:content-['✓']",
 );
 
 export const PinRule = () => (
@@ -142,6 +142,7 @@ ARIA attributes work too, like `aria-pressed:` or `aria-disabled:`. Style state 
 The ones the shipped parts write most:
 
 - `data-state`: `open` or `closed` on overlays, panels and their triggers; `checked`, `unchecked` or `indeterminate` on check boxes and checkable rows.
+- `data-pressed` on a toggle and a toggle group item, with `aria-pressed`; never `data-state`, which a trigger around it writes.
 - `data-selected`, `data-highlighted`, `data-disabled`, `data-invalid`, `data-readonly`.
 - `data-orientation` on lists that go either way, like tabs and toolbars.
 - `data-side`, `data-align` and `data-placement` on a floating part: where it opened, after flipping.

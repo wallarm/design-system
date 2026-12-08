@@ -41,7 +41,7 @@ const pin = definePrimitive({
       attrs: state => ({
         type: 'button',
         'aria-pressed': state.pressed,
-        'data-state': state.pressed ? 'on' : 'off',
+        'data-pressed': state.pressed ? '' : undefined,
       }),
       press: (ctx, event) => ctx.api.toggle(event),
     },
@@ -102,7 +102,7 @@ const pinClasses = cn(
   buttonBaseRecipe({ size: 'medium', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
   buttonRecipe({ variant: 'outline', color: 'neutral' }),
   // The pressed fill, and a check mark so the state never relies on color alone.
-  "data-[state=on]:bg-states-primary-pressed data-[state=on]:after:content-['✓']",
+  "data-pressed:bg-states-primary-pressed data-pressed:after:content-['✓']",
 );
 const area = cn(
   listPanelClasses,
@@ -115,7 +115,7 @@ const dot = cn(
   'data-inside:opacity-100',
 );
 
-/** Press both buttons. Each one toggles `aria-pressed` and `data-state="on"`, but only the one with recipes shows it: a pressed fill and a check mark. Switch the theme in the toolbar: the recipe colors follow it. */
+/** Press both buttons. Each one toggles `aria-pressed` and `data-pressed`, but only the one with recipes shows it: a pressed fill and a check mark. Switch the theme in the toolbar: the recipe colors follow it. */
 export const UnstyledAndStyled: StoryFn<typeof meta> = () => (
   <div data-testid='style-pair' className={pair}>
     <div className={column}>

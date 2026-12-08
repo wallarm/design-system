@@ -10,16 +10,15 @@ const meta = {
 
 export default meta;
 
-// The DS ToggleButton look (outline, brand, large). Its pressed look is a cva `active` variant that
-// ToggleButton keeps file-private, so the item classes are copied here and keyed on the
-// `data-state="on"` the item writes.
+// The DS ToggleButton look (outline, brand, large). `toggleButtonRecipe` takes the pressed look as
+// an `active` variant; a group of uncontrolled items keys it on the `data-pressed` each item writes.
 const toggle = cn(
   'disabled:opacity-50 border-1 not-focus:shadow-xs',
   'border-border-primary bg-component-outline-button-bg overlay text-text-primary',
   'hover:overlay-states-primary-hover active:overlay-states-primary-pressed focus-visible:ring-focus-primary',
-  'data-[state=on]:border-border-brand data-[state=on]:overlay-states-brand-active data-[state=on]:text-text-brand',
-  'data-[state=on]:hover:overlay-states-brand-hover data-[state=on]:active:overlay-states-brand-pressed',
-  'data-[state=on]:focus-visible:ring-focus-brand',
+  'data-pressed:border-border-brand data-pressed:overlay-states-brand-active data-pressed:text-text-brand',
+  'data-pressed:hover:overlay-states-brand-hover data-pressed:active:overlay-states-brand-pressed',
+  'data-pressed:focus-visible:ring-focus-brand',
 );
 const item = cn(
   buttonBaseRecipe({ size: 'large', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
