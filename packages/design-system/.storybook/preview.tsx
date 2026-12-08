@@ -110,6 +110,61 @@ const preview: Preview = {
           // then whole example pages from src/guidelines/templates/<slug>.stories.tsx.
           'Patterns',
           'Templates',
+          // The Behaviors Lab (`storybook:lab` only), after every DS section. Its sections follow
+          // UI SDK's docs: get started, guides, core, utilities, behaviors, tools, then the
+          // primitives and what is built on them.
+          'Behaviors',
+          [
+            'Get started',
+            ['Introduction', 'Installation'],
+            'Guides',
+            [
+              'Parts and composition',
+              'Lists and menus',
+              'Popups and layers',
+              'Forms',
+              'Rendering and server',
+              'React adapter',
+              '*',
+              'Examples',
+            ],
+            'Core',
+            [
+              'Build a component',
+              'Define a primitive',
+              'Render a primitive',
+              'Style a component',
+              'Compose behaviors',
+              'Handle changes',
+              'Customize a behavior',
+              'Controllers',
+              'Forms',
+              'Reference',
+            ],
+            'Utilities',
+            ['Text', 'Numbers', 'Date', 'Collections', 'Files', 'Image', 'Platform'],
+            'Behaviors',
+            [
+              'Focus and keys',
+              'Selection',
+              'Drag and drop',
+              'Moving and resizing',
+              'Lists',
+              'Trees',
+              'Motion',
+              'Popups and layers',
+              'Canvas',
+            ],
+            'Tools',
+            ['Agent bridge', 'Observe', 'Testing'],
+            'Primitives',
+            'Components',
+            'Recipes',
+            'Agent-built',
+            'Canvas',
+            '*',
+            'Examples',
+          ],
         ],
       },
     },
@@ -174,12 +229,16 @@ export const decorators: Decorator[] = [
     const dateOrder = (context.globals.dateOrder as DateOrder | undefined) ?? 'day-first';
     const hourCycleGlobal = context.globals.hourCycle as '12' | '24' | 'locale' | undefined;
     const hourCycle = hourCycleGlobal === '12' ? 12 : hourCycleGlobal === '24' ? 24 : undefined;
+    // Lab pages built on behaviors bring their own toast region; the DS Toaster's Alt+T would
+    // fight theirs. The lab's DS-vs-lab comparisons (Behaviors/Components) still need it.
+    const dsToaster =
+      !context.title.startsWith('Behaviors/') || context.title.startsWith('Behaviors/Components/');
     return (
       <ThemeProvider>
         <DateFormatProvider order={dateOrder} hourCycle={hourCycle}>
           <Story />
         </DateFormatProvider>
-        <SingletonToaster />
+        {dsToaster && <SingletonToaster />}
       </ThemeProvider>
     );
   },

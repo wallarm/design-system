@@ -1,0 +1,154 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
+import * as RenderingStories from './examples/Renderingandserver.stories';
+
+<Meta title='Behaviors/Guides/Rendering and server' />
+
+# Rendering and server
+
+Render parts on the server, hydrate them without a mismatch, and keep them right in right-to-left pages.
+
+Parts render their first HTML from state alone: roles, ARIA state, `data-*` attributes and the tab stop. Hydration adds the event handlers. Nothing reads the window while rendering, so the server and the browser write the same HTML.
+
+## Render on the server
+
+Render parts the way you render any React component: `renderToString`, `renderToPipeableStream` or a framework that calls them. The server sends the selected tab with `aria-selected="true"` and `tabindex="0"`, the other tabs with `tabindex="-1"`, and the hidden panels with `hidden`. Once React hydrates, the arrows move between the tabs.
+
+<Example of={RenderingStories.Hydration} />
+
+```tsx
+import { renderToString } from 'react-dom/server';
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
+
+export const html = renderToString(
+  <TabsRoot defaultValue='settings'>
+    <TabsList aria-label='Sections'>
+      <TabsTrigger value='overview'>Overview</TabsTrigger>
+      <TabsTrigger value='settings'>Settings</TabsTrigger>
+    </TabsList>
+    <TabsContent value='overview'>Overview panel</TabsContent>
+    <TabsContent value='settings'>Settings panel</TabsContent>
+  </TabsRoot>,
+);
+```
+
+- **Import `layer.css` first** in the app's global stylesheet. It holds the rules behaviors adds at runtime, so server HTML has them before it hydrates. [Installation](?path=/docs/behaviors-get-started-installation--overview) shows where.
+- **`Portal` renders nothing on the server.** Its children render in the browser, into `document.body` or its `container`.
+- **DOM work waits for the browser.** A part's listeners and measurements, like the selected tab's box that `TabsIndicator` reads, start after hydration.
+
+## Server Components
+
+The package's modules have no `'use client'` directive. In an app with React Server Components, like Next.js, render parts from a module of your own that starts with `'use client'`, then render that module's components from a server page:
+
+```tsx title="sections.tsx"
+'use client';
+
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
+
+export const Sections = () => (
+  <TabsRoot defaultValue='overview'>
+    <TabsList aria-label='Sections'>
+      <TabsTrigger value='overview'>Overview</TabsTrigger>
+      <TabsTrigger value='settings'>Settings</TabsTrigger>
+    </TabsList>
+    <TabsContent value='overview'>Overview panel</TabsContent>
+    <TabsContent value='settings'>Settings panel</TabsContent>
+  </TabsRoot>
+);
+```
+
+Change callbacks are functions, and functions can't cross from a Server Component as props. Keep state and callbacks inside the client module, as in [Handle changes](?path=/docs/behaviors-core-handle-changes--overview).
+
+## Keep the first render the same
+
+Hydration expects the browser's first render to match the server's HTML. Behaviors keeps its side of that:
+
+<KeyTable
+  rows={[
+    ['Ids', "Each root takes its id from React's `useId`, so the server and the browser build the same part ids."],
+    ['Shortcut hints', '`useShortcutHint` and a trigger\'s `shortcut` write the other platforms\' names, like `Ctrl+K`, on the server and in the first render. On Apple platforms, `⌘K` and `Meta+K` come right after hydration.'],
+    ['Date ranges', '`formatDateRange` writes plain spaces, where Node writes thin ones, so a range label matches.'],
+    ['Controllers', 'An instance made on the server never attaches its controller. A controller at module level never holds one request\'s instance.'],
+  ]}
+/>
+
+Your side: start from the same values on both. Pass `defaultValue` from data the server has too, not from `localStorage`, the clock or the window size. Read those in an effect or an event handler, after hydration.
+
+## Ids
+
+Parts link each other by id: a tab's `aria-controls` names its panel, and the panel's `aria-labelledby` names the tab. You don't need to supply them.
+
+To give a part an id of your own, like an anchor a link points to, pass `ids` to the root. It maps a slot to a function of the part's key:
+
+```tsx
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
+
+export const Sections = () => (
+  <TabsRoot
+    defaultValue='overview'
+    ids={{ trigger: key => `tab-${key}`, content: key => `panel-${key}` }}
+  >
+    <TabsList aria-label='Sections'>
+      <TabsTrigger value='overview'>Overview</TabsTrigger>
+      <TabsTrigger value='settings'>Settings</TabsTrigger>
+    </TabsList>
+    <TabsContent value='overview'>Overview panel</TabsContent>
+    <TabsContent value='settings'>Settings panel</TabsContent>
+  </TabsRoot>
+);
+```
+
+The trigger gets `id="tab-overview"`, and its panel's `aria-labelledby` follows. Don't put `id` on a part whose id other parts reference: development builds throw `WDS-B022`, since the references would break. Style by classes and `data-*` attributes, not by generated ids: they change with the render tree.
+
+## Right to left
+
+There's no direction provider. Set `dir` on the page or on any element around the parts. Each behavior reads the direction from the element when a key is pressed, so a change of `dir` takes effect on the next key:
+
+<Example of={RenderingStories.Direction} />
+
+- In right-to-left text, Left Arrow does what Right Arrow does in left to right. Tabs, toolbars, toggle groups, radio groups and grids swap them, and so do a menu's submenu keys.
+- A menu in a `Portal` takes the direction from its trigger, so its keys and submenus follow the page.
+- A slider keeps its arrows: Right Arrow raises the value in both directions.
+- Lay the parts out with logical classes (`ps-*`, `me-*`, `-end-*`), so the layout flips with the keys. [Style a component](?path=/docs/behaviors-core-style-a-component--overview) shows the tabs right to left.
+
+## Check a primitive
+
+`@wallarm-org/behaviors/testing` checks both in a plain test, with no browser. `checkServer` creates the primitive with no DOM, clock or randomness, renders each part's attributes from state, and returns the HTML. `checkDirection` mounts the primitive in both directions and presses each horizontal arrow:
+
+```ts title="tabs.test.ts"
+import { expect, it } from '@rstest/core';
+import { tabs } from '@wallarm-org/behaviors';
+import { checkDirection, checkServer } from '@wallarm-org/behaviors/testing';
+
+const markup =
+  '<root><list aria-label="Sections"><trigger value="a">Overview</trigger><trigger value="b">Settings</trigger></list><content value="a">A</content><content value="b">B</content></root>';
+
+it('renders on the server and follows the reading direction', async () => {
+  const html = checkServer(tabs, { defaultValue: 'b' }, markup);
+  expect(html).toContain('aria-selected="true"');
+  await checkDirection(tabs, { defaultValue: 'a' }, markup);
+});
+```
+
+- Each throws one error that lists every problem it found.
+- A pass of `checkServer` rules out those reads as a cause of a mismatch. It doesn't run React's hydration: test that in the app.
+- `checkDirection` fails too when the arrows do nothing, since there's nothing to compare.
+- For a component, `checkComponent` runs both through a `fixture(primitive, options, markup, keys)`. Leave out `keys` when the primitive answers no horizontal keys: the direction check is then skipped.
+
+A primitive of your own passes when `attrs` reads state and the part's props only, and DOM work stays in `bind`. Options that shape behavior, like `disabled`, go into state through `sync`.
+
+## React Compiler
+
+The package is built with React Compiler and imports `react/compiler-runtime`, so it needs React 19. Your app works with or without the compiler.
+
+- **Don't memoize for the parts.** A part keeps its ref callback while its id and key stay the same, with or without the compiler, so React doesn't detach and attach the element on each render. `mergeRefs` and `useMergedRef` keep that for refs you merge yourself.
+- **Handlers needn't be stable.** `useShortcut` runs the latest `handler` and `when`.
+- **Keep render pure.** Don't read or write `ref.current` while rendering, and don't mutate props or state. Compute derived values while rendering, not in an effect.
+
+In the design-system repo, `pnpm check:component <path>` runs `compiler:audit` with the tests. It lists every function the compiler skipped.
+
+## Next
+
+- Ship a component that passes all of this: [Build a component](?path=/docs/behaviors-core-build-a-component--overview).
+- Name and link parts: [Parts and composition](?path=/docs/behaviors-guides-parts-and-composition--overview).
+- Tabs, the example on this page: [Tabs](?path=/docs/behaviors-primitives-tabs--overview).

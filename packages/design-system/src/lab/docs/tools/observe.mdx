@@ -1,0 +1,198 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ObserveStories from './examples/observe.stories';
+
+<Meta title='Behaviors/Tools/Observe' />
+
+# Observe
+
+Hear every change to every behaviors component on the page, from a person or an agent, in one stream.
+
+`observe` reports each change with the component's name, the key, the value before and after, the reason and the source. Use it for an activity log, analytics, an audit trail or a preview that follows the page. `createHistory` builds undo and redo on the same stream. Both live in `@wallarm-org/behaviors/agent`. A page that never imports that entry pays only the kernel's empty hooks.
+
+<Example of={ObserveStories.Basic} />
+
+## What it does
+
+- Calls your listener with an `ObservedChange` for every change that goes through: a click, a key, an agent's step or a call from code.
+- Names the component the way the agent's `snapshot` does: a `ref` like `c4`, the component's kind and its accessible name.
+- Leaves out a change the app canceled with `details.cancel()`.
+- Reports a change made in steps, like a slider's drag, once, when it commits. `live: true` hears every step instead.
+- Reads `"[redacted]"` for password, card and one-time-code values, and for any value inside `data-agent-secret`. Whether such a field is open or visible still reads as is.
+- Hears only one part of the page with `within`.
+- Stops when you call the function it returns.
+
+## Use it
+
+1. Start observing. Components connected before the first call still join: the kernel keeps them until a listener installs the registry. To hear a whole app, start in the browser entry, before it renders.
+
+```ts
+import { observe } from '@wallarm-org/behaviors/agent';
+
+const stop = observe(change => {
+  console.log(`${change.label}: ${change.key} ${change.previous} → ${change.value} (${change.reason}, ${change.source})`);
+});
+```
+
+Clicking Block bots in the example above logs `Block bots: checked false → true (press, mouse)`.
+
+2. In a component, start it in an effect, scope it with `within`, and return the stop function:
+
+```tsx
+useEffect(() => {
+  const within = () => rootRef.current;
+  return observe(change => setLog(lines => [...lines, change]), { within });
+}, []);
+```
+
+3. Your primitives need nothing extra. Any change made through `createChange` reaches the stream, with the reason you pass and the source the kernel works out. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) shows how a primitive makes one.
+
+## Read a change
+
+<KeyTable
+  rows={[
+    ['`ref`', 'The component\'s ref, the same as in the agent\'s `snapshot`, like `c4`. Pass it to `elementOf`.'],
+    ['`component`, `id`', 'The primitive\'s name, like `checkbox`, and the instance\'s id.'],
+    ['`label`, `row`', 'Its accessible name, and other text on its row, when there is any.'],
+    ['`key`', 'What changed, like `value`, `checked` or `open`.'],
+    ['`value`, `previous`', 'The new value and the value before it.'],
+    ['`reason`', 'Why it changed, like `item-press` or `escape-key`. A settled change has its commit\'s.'],
+    ['`source`', '`mouse`, `touch`, `pen`, `keyboard`, `virtual`, `programmatic` or `agent`.'],
+  ]}
+/>
+
+A controlled component reports the change when it's asked for, before its owner passes the value back. The report doesn't mean the owner took it.
+
+## Watch part of a page
+
+Pass `within` to hear only components with a part inside an element. Pass the element, or a function that returns it, so it can mount later:
+
+```ts
+const stop = observe(change => console.log(change), {
+  within: () => document.querySelector('#settings'),
+});
+```
+
+Any part counts. A popup that renders elsewhere belongs to the panel through its trigger.
+
+## Wait for an interaction to finish
+
+A key the primitive lists in `commits`, like a slider's `value`, changes in steps and then commits. `observe` reports it once, at the commit, with `previous` from before the interaction began. Pass `live: true` to hear every step instead, and no commits. A key the primitive doesn't commit reports every change either way, and so does a committed key set from code.
+
+<Example of={ObserveStories.Live} />
+
+A primitive declares the keys it commits next to its state, and calls the commit when the interaction ends:
+
+```ts
+import { type ChangeDetails, createChange, createCommit, definePrimitive } from '@wallarm-org/behaviors';
+
+interface DialOptions {
+  onValueChange?: (value: number, details: ChangeDetails<'drag'>) => void;
+}
+
+const dial = definePrimitive({
+  name: 'dial',
+  state: (_options: DialOptions) => ({ value: 0 }),
+  commits: ['value'],
+  api: ctx => {
+    const change = createChange(ctx);
+    const commit = createCommit(ctx);
+    return {
+      drag: (value: number) => change('value', value, { reason: 'drag' }),
+      release: () => commit('value', ctx.store.get().value, { reason: 'drag' }),
+      setValue: (value: number) => change('value', value, { reason: 'imperative' }),
+    };
+  },
+  // Lets an agent, and the history below, set the value.
+  agent: { actions: { setValue: (api, value: number) => api.setValue(value) } },
+  slots: { root: {} },
+});
+```
+
+## Keep the source after an await
+
+An agent's step reports `agent`, and so does every change it causes while it runs. Work that finishes after an `await` runs later, so its changes report `programmatic`. Wrap them in `withSource` with the source you received:
+
+```ts
+import type { CommitDetails } from '@wallarm-org/behaviors';
+import { withSource } from '@wallarm-org/behaviors/agent';
+
+async function save(event: MouseEvent, { source }: CommitDetails) {
+  await saveDraft();
+  withSource(source, () => status.setValue('Saved'));
+}
+```
+
+Here `status` is a [controller](?path=/docs/behaviors-core-controllers--overview). `withSource` is also exported from `@wallarm-org/behaviors`.
+
+## Find the element
+
+`elementOf(ref)` returns a component's element: its root, or its first part on the page. Use it to point at what changed, like scrolling an agent's change into view:
+
+```ts
+import { elementOf, observe } from '@wallarm-org/behaviors/agent';
+
+const stop = observe(change => {
+  if (change.source === 'agent') {
+    elementOf(change.ref)?.scrollIntoView({ block: 'nearest' });
+  }
+});
+```
+
+## The registry
+
+`observe` and the agent bridge share one registry. It has no exports of its own beyond the `ObservedChange` type.
+
+- It holds every component on the page with a `ref` that stays the same while the component is there. StrictMode and `Activity` keep one entry and one ref per component.
+- It reads each component's accessible name and row text from its elements.
+- It installs itself on the kernel's watchers the first time `observe` or `createAgent` runs, and only in a browser. A server render installs nothing.
+- Its state is one record per page, so a second copy of behaviors on the page reads and writes the same components.
+
+`agent.subscribe(listener)` hears the same changes, but leaves out components the agent's `snapshot` hides.
+
+## Watchers
+
+The kernel's watchers are the hooks under the registry. Every instance `definePrimitive` makes joins them while it's connected, with its bound parts and the keys it controls and commits. Every accepted change and every commit goes through them. Until something installs the registry they are empty, so an instance costs one weak reference and a change costs one property read.
+
+Each bound element is a `Part`: its `slot`, its `key` (a string `value` prop, else `''`), its latest `props` and its `el`. `createParts` binds one per rendered part. A behavior inside a primitive reads the same records through `ctx.parts()`, and hears one instance's accepted changes through `ctx.onChange(listener)`. Reach for those when you need one instance; reach for `observe` when you need the page.
+
+## History and undo
+
+`createHistory(agent, options)` records changes through `observe` and puts values back through the agent bridge, so it wires to no control. Pass the agent `createAgent` returned, with its original `act`; anything else throws.
+
+```ts
+import { createAgent, createHistory, describeEntry } from '@wallarm-org/behaviors/agent';
+
+const agent = createAgent();
+const history = createHistory(agent, { within: () => panel });
+history.subscribe(() => render(history.entries().map(describeEntry), history.position()));
+
+// A person's Undo and Redo buttons.
+const handleUndo = () => history.seek(history.position() - 1, { by: 'person' });
+const handleRedo = () => history.seek(history.position() + 1, { by: 'person' });
+
+// On unmount.
+history.destroy();
+```
+
+- It records `value`, `checked` and `pressed` by default. `keys` sets others.
+- With `coalesce` (default `true`), a drag or a run of key presses on one control is one entry. `false` records every step.
+- `entries()` and `position()` read it. `subscribe(listener)` hears it change.
+- `seek(n)` puts the page back to how it was after `n` entries, or forward again. A new change after seeking back drops the entries after it, like undo in an editor.
+- `undoSource('agent')` reverts only what one source did, keeps the rest, and marks those entries `reverted`.
+- `{ by: 'person' }` is for a person's button: the restores report `programmatic`, with no `wds:agent-action` and no announcement. What an agent may not change stays as it is either way.
+- `seek` and `undoSource` resolve with the changes they couldn't put back, like one a change callback canceled or a controlled owner didn't take. When nothing goes back, a seek keeps its position. A redacted field is never put back.
+- `describeEntry(entry)` says an entry in words, like `Agent set Block bots to true`. `clear()` forgets every entry, and `destroy()` stops recording.
+
+To put a value back, the history calls the component's agent action `set<Key>`, like `setChecked` for `checked`. A primitive you write needs that action in its `agent` key for its changes to be undone, like `setValue` on the dial above.
+
+## Related
+
+- [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview): wiring an agent into an app, with staged changes and commands.
+- [Agent playground](?path=/docs/behaviors-primitives-agent-playground--overview): every piece on one page, with Undo.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview): how a primitive reports a change, with its reason and source.
+- Primitives with an agent action to undo, like [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview), [Switch](?path=/docs/behaviors-primitives-switch--overview) and [Slider](?path=/docs/behaviors-primitives-slider--overview).
+
+## API reference
+
+<BehaviorApi names={['observe', 'registry', 'history', 'watchers', 'source']} />

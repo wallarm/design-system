@@ -1,0 +1,292 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as AppStories from './examples/handle-changes-app.stories';
+import * as HandleChangesStories from './examples/handle-changes.stories';
+
+<Meta title='Behaviors/Core/Handle changes' />
+
+# Handle changes
+
+Report a change of state to the app before it happens, and let the app accept it or cancel it.
+
+A primitive doesn't write a key the app can control. It asks through `createChange`. The app's `on<Key>Change` callback hears the next value with `details`: why it changed, the DOM event, who caused it and `cancel()`. Then the change writes the store, unless the app controls the key or canceled it. The same details reach callbacks that aren't a state change through `dispatch`, `createCommit` and `notify`.
+
+<Example of={HandleChangesStories.Basic} />
+
+## What it does
+
+- Calls `on<Key>Change(value, details)` before it writes: `onValueChange` for `value`, `onOpenChange` for `open`.
+- Writes the store only when the key is uncontrolled and the callback didn't call `details.cancel()`.
+- Does nothing when the store already holds the value: the callback isn't called.
+- Puts `source` on the details: `mouse`, `touch`, `pen`, `keyboard`, `virtual`, `programmatic` or `agent`. It comes from the reason, the event and the change running now.
+- Runs the callback and the write under that source, so a change they cause in turn reports it too.
+- Returns whether the value is now in effect.
+
+## Use it
+
+1. Give the state the key, and its change callback in the options type. `value`, `open` and `checked` are controlled by default when the state has them. For other keys, list them in `controlled`: it replaces the defaults.
+
+```ts
+import { type ChangeDetails, createChange, definePrimitive } from '@wallarm-org/behaviors';
+
+type QuantityReason = 'increment-press' | 'decrement-press' | 'step-key';
+
+interface QuantityOptions {
+  value?: number;
+  defaultValue?: number;
+  onValueChange?: (value: number, details: ChangeDetails<QuantityReason>) => void;
+}
+```
+
+2. Make `change` once in `api`, and call it from each method that changes the key. Pass the reason and the event:
+
+```ts
+const quantity = definePrimitive({
+  name: 'quantity',
+  state: (options: QuantityOptions) => ({
+    value: options.value ?? options.defaultValue ?? 0,
+  }),
+  options: { value: 'number' },
+  api: ctx => {
+    const change = createChange(ctx);
+    const step = (by: number, reason: QuantityReason, event?: Event) =>
+      change('value', ctx.store.get().value + by, { reason, event });
+    return { step };
+  },
+  slots: {
+    root: { role: 'group' },
+    increment: {
+      attrs: () => ({ type: 'button' }),
+      press: (ctx, event) => ctx.api.step(1, 'increment-press', event),
+    },
+  },
+});
+```
+
+3. Bind the parts with `createParts`. The root takes `value`, `defaultValue` and `onValueChange` as props:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const Quantity = createParts(quantity, { root: 'div', increment: 'button' });
+
+<Quantity.Root aria-label='Seats' value={value} onValueChange={handleValueChange}>
+  <Quantity.Increment aria-label='Add a seat'>+</Quantity.Increment>
+</Quantity.Root>;
+```
+
+Write the store directly (`ctx.store.set`) only for bookkeeping no app hears about, like which item has the tab stop.
+
+## In the app
+
+Every primitive's root takes the same props for a key, whoever wrote the primitive. Pass the starting value as `default<Key>`, and the component owns the value from then on. Pass the value and its change callback together to control it: the component asks for the next value, your callback stores it, and the component shows what you pass back.
+
+<Example of={AppStories.Controlled} />
+
+```tsx
+import { useState } from 'react';
+import { TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
+
+export const Sections = () => {
+  const [value, setValue] = useState<string | null>('overview');
+  const handleValueChange = (next: string) => setValue(next);
+  return (
+    <TabsRoot value={value} onValueChange={handleValueChange}>
+      <TabsList aria-label='Sections'>
+        <TabsTrigger value='overview'>Overview</TabsTrigger>
+        <TabsTrigger value='settings'>Settings</TabsTrigger>
+      </TabsList>
+    </TabsRoot>
+  );
+};
+```
+
+- Every controlled key comes as a trio: `value`, `defaultValue` and `onValueChange`; `open`, `defaultOpen` and `onOpenChange`; `checked`, `defaultChecked` and `onCheckedChange`.
+- A value you set from your own code, like Show Logs above, calls no callback: you already know about it.
+- `undefined` means uncontrolled. To say "nothing selected" while you control tabs or a radio group, pass `null`.
+- Update the state in the callback, right away. To keep a value in the URL, set the state first, then navigate.
+
+The callback reads the details below. Here they say what caused each change, and an agent's change can be refused:
+
+<Example of={AppStories.Details} />
+
+## Read the details
+
+<KeyTable
+  head={['Field', 'What it holds']}
+  rows={[
+    ['`reason`', 'What asked for the change, like `item-press` or `step-key`.'],
+    ['`event`', 'The DOM event behind it, when there is one.'],
+    ['`source`', 'How it came: `mouse`, `touch`, `pen`, `keyboard`, `virtual`, `programmatic` or `agent`.'],
+    ['`cancel()`', 'Refuses the change: the value stays as it is.'],
+    ['`canceled`', 'Whether a callback already canceled it.'],
+  ]}
+/>
+
+Every field you pass to `change` reaches the callback, extra ones included: `{ reason, event, thumb: 0 }` arrives with `thumb`. Reasons like `imperative`, `reset` and `image-load` always report `programmatic`. An agent's change reports `agent`, and so does every change it causes. Use `source` for analytics and focus choices, never to decide what the change does.
+
+## Reasons
+
+A reason names the interaction, not just the fact of a change. List the reasons a callback can get in its `ChangeDetails<R>` type, like `QuantityReason` above, so the app can tell `step-key` from `increment-press`. Reuse a common reason when one fits. The same name means the same thing in every primitive:
+
+<KeyTable
+  head={['Reason', 'What asked for the change']}
+  rows={[
+    ['`item-press`', 'A click, Enter or Space on an item: a tab, an option, a menu item.'],
+    ['`list-navigation`', 'An arrow key moved the selection, as in tabs and radio groups.'],
+    ['`trigger-press`', 'A press on the part that opens or toggles, like a popover trigger.'],
+    ['`close-press`', 'A press on a Close part.'],
+    ['`escape`, `escape-key`', 'Escape closed an overlay, or a combobox or autocomplete list.'],
+    ['`outside-press`', 'A press outside an open overlay.'],
+    ['`focus-outside`', 'Focus left an open overlay.'],
+    ['`parent-close`', 'The overlay this one sits in closed.'],
+    ['`input-change`', 'Typing changed a text value.'],
+    ['`step-key`', 'A step key, like an arrow, stepped a number, a date or a slider.'],
+    ['`drag`', 'A pointer drag, like a slider thumb.'],
+    ['`reset`', 'The form the component is in was reset.'],
+    ['`imperative`', "Your code called the primitive's api, as through a controller."],
+  ]}
+/>
+
+Each primitive page lists the reasons it reports in its API reference, like [Popover](?path=/docs/behaviors-primitives-popover--overview). A custom reason works too.
+
+Development builds check each common reason against its events. `escape-key` with a `MouseEvent`, for example, warns once (`WDS-B004`). A custom reason isn't checked.
+
+## State the app controls
+
+The app controls a key by passing it, like `value={value}`. While the option is defined, it wins over the store on every render: the primitive needs no `sync` for it. `sync(options, stored)` is for other state that options decide.
+
+- Read `default<Key>` once, in `state`. Changing it later doesn't reset the value.
+- Keep a key controlled or uncontrolled for the instance's whole life. When a controlled option turns `undefined`, the store keeps its last value, and development builds warn (`WDS-B001`).
+- Pass the key or its default, not both (`WDS-B003`).
+- After an accepted change of a controlled key, pass the new value back. If it doesn't come back within a second, development builds warn (`WDS-B002`). Call `details.cancel()` to refuse instead.
+
+The shipped primitives agree on the shape of a value:
+
+- Tabs, radio group and a single toggle group use a string, and `null` for none.
+- Accordion and a multiple toggle group use `string[]`.
+- Select uses `string[][]`: one path per selected item, root first. A flat item's path is `[value]`.
+
+## Cancel a change
+
+Call `details.cancel()` in the callback. It works the same whether the app controls the value or not:
+
+```ts
+const handleValueChange = (next: number, details: ChangeDetails<QuantityReason>) => {
+  if (details.reason === 'step-key') details.cancel();
+  else setValue(next);
+};
+```
+
+`details.event.preventDefault()` stops the browser's default, not the change. Development builds warn about it (`WDS-B008`).
+
+The same call refuses one kind of close. This popover stays open when someone clicks outside it, while Escape and Done still close it:
+
+<Example of={AppStories.KeepOpen} />
+
+```tsx
+const handleOpenChange = (open: boolean, details: ChangeDetails<PopoverReason>) => {
+  if (!open && details.reason === 'outside-press') details.cancel();
+};
+```
+
+To refuse every dismissal of a dialog or popover at once, `dismissible={false}` is shorter. Its `onDismissAttempt` hears who tried. See [createDismissal](?path=/docs/behaviors-behaviors-popups-and-layers-createdismissal--overview).
+
+## What change returns
+
+`change` returns whether the value is now in effect:
+
+- `true` when it was written, and when the store already held the value.
+- For a controlled key, `true` means the app accepted it. The app still passes the value back.
+- `false` when the callback canceled it.
+- `false` when the callback asked for another change of the same key. The inner change wins.
+
+The slider uses it to remember the last accepted value of a drag:
+
+```ts
+const set = (next: number[], reason: SliderReason, event?: Event) => {
+  if (change('value', next, { reason, event })) asked = next;
+};
+```
+
+## Pass details through
+
+`changeDetails(reason, event?, source?)` makes cancelable details without a change. Use it when a callback isn't an option of the primitive, like a prop of one item, or when several callbacks share one decision. Pass the same object to each: a spread copies `canceled` once and loses later cancels. Run the callbacks under `details.source` with `withSource`, so what they change reports it too.
+
+```ts
+import { changeDetails, withSource } from '@wallarm-org/behaviors';
+
+const details = changeDetails('item-press', event);
+withSource(details.source, () => {
+  item.onSelect?.(details);
+  options().onSelect?.(value, details);
+});
+if (!details.canceled) close('item-press', event);
+```
+
+The menu does this: an item's `onSelect` and the root's `onSelect` get one details object, so either can keep the menu open. `close` stands for the menu's own close.
+
+## Events that aren't state
+
+`dispatch(ctx, name, value, details)` calls an option that isn't a state change, with the same details: reason, event, source and `cancel()`. It returns `true` when the callback canceled it, so the primitive can skip the work. The select calls `onSelect` this way before it picks an item:
+
+```ts
+if (dispatch(ctx, 'onSelect', value, { reason: 'item-press', event })) return;
+```
+
+## Commits
+
+`createCommit(ctx)` returns `commit(key, value, details)`. It calls `on<Key>Commit`, like `onValueCommit`, once an interaction that changed a key in steps ends. It doesn't write the store and can't be canceled. Its details carry the reason, the event, the source and any extra field. A slider commits on release and a number input on Enter and on blur, so an app saves on the commit, not on each step. The slider commits this way:
+
+```ts
+const commit = createCommit(ctx);
+commit('value', value, { reason, event, thumb });
+```
+
+Type the callback with `CommitDetails` from `@wallarm-org/behaviors`.
+
+## Notifications
+
+`notify(ctx, name, value, details)` calls an option that only informs, with the source added and nothing to cancel. The number input reports a value out of range this way:
+
+```ts
+notify(ctx, 'onValueInvalid', value, { reason: 'range-overflow', event, valueAsString: text });
+```
+
+## Keep the source after await
+
+`withSource(source, run)` runs `run` as part of an interaction made with `source`, and returns what it returns. The changes it makes report that source. An action that awaits runs on after its press ended, so wrap what it changes after the `await`:
+
+```ts
+import { type CommitDetails, withSource } from '@wallarm-org/behaviors';
+
+async function save(event: MouseEvent, { source }: CommitDetails) {
+  await saveDraft();
+  withSource(source, () => status.setValue('Saved'));
+}
+```
+
+Without it, an agent's save would report `programmatic` for the status change.
+
+## How people are working
+
+`sourceOf(event)` reads the source of one event: `mouse`, `touch`, `pen`, `keyboard`, `virtual` or `programmatic`. Without an event, `sourceOf()` reports the last key or pointer press. `isFocusFromKeyboard()` says whether focus just arrived from the keyboard. `createChange` starts input tracking when it is made, so the first change already knows the key or pointer behind it.
+
+## Undo
+
+`createUndoStack` keeps snapshots of any value and groups a run of typing into one step. It doesn't change state itself: show what `undo()` and `redo()` return. See [Undo that groups typing](?path=/docs/behaviors-utilities-text--overview).
+
+## Used by
+
+Every primitive with a controlled key asks through `createChange`, like [Tabs](?path=/docs/behaviors-primitives-tabs--overview) and [Popover](?path=/docs/behaviors-primitives-popover--overview). [Slider](?path=/docs/behaviors-primitives-slider--overview) and [Number input](?path=/docs/behaviors-primitives-numberinput--overview) commit with `createCommit`. [Select](?path=/docs/behaviors-primitives-select--overview) dispatches `onSelect`. [Menu](?path=/docs/behaviors-primitives-menu--overview) passes details through with `changeDetails`.
+
+## Next
+
+- Build a primitive that reports its changes: [Build a component](?path=/docs/behaviors-core-build-a-component--overview).
+- Change a component from outside its tree: [Controllers](?path=/docs/behaviors-core-controllers--overview).
+- Change the keys and rules of a behavior: [Customize a behavior](?path=/docs/behaviors-core-customize-a-behavior--overview).
+- How an agent's changes reach the callbacks: [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview).
+
+## API reference
+
+<BehaviorApi names={['createChange', 'changeDetails', 'dispatch', 'source', 'modality']} />

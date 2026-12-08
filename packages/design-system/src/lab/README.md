@@ -10,7 +10,9 @@ additions).
 [`API_CONVENTIONS.md`](./API_CONVENTIONS.md) holds the public API rules every twin follows;
 [`MIGRATION.md`](./MIGRATION.md) is the swap-time migration ledger.
 
-The agent guide is the `wallarm-ui` skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../../behaviors/skills/wallarm-ui/SKILL.md).
+The docs live in the lab Storybook under Behaviors, starting at Get started › Introduction, in UI SDK's
+order (Get started, Guides, Core, Utilities, Behaviors, Tools, then Primitives); [`DOCS.md`](./DOCS.md)
+says how to write a page. The agent guide is the `wallarm-ui` skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../../behaviors/skills/wallarm-ui/SKILL.md).
 
 ## Run it
 
@@ -63,7 +65,12 @@ The «Direction» toolbar turns any lab story right to left.
 
 ```
 src/lab/
-  primitives/<Name>.stories.tsx   unstyled primitive examples (parts from @wallarm-org/behaviors/react)
+  primitives/<Name>.mdx           a primitive's Overview page (`Behaviors/Primitives/<Name>`), written to DOCS.md
+  primitives/<Name>.stories.tsx   its examples: primitive parts from @wallarm-org/behaviors/react, styled with DS recipes
+  guides/<Title>.mdx              Get started (Introduction, Installation) and the React guides (`Behaviors/Guides/…`),
+                                  examples in guides/examples/
+  docs/<section>/<slug>.mdx       Core, Utilities, Behaviors and Tools pages, examples in docs/<section>/examples/
+                                  (DOCS.md › The docs tree)
   <Name>/                         lab component: parts, index.ts (flat named exports), API.md (sketch +
                                   migration), <Name>.test.tsx (API types, behavior parity, look parity,
                                   checkPattern), <Name>.stories.tsx (side by side with the DS component)

@@ -1,0 +1,106 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example } from '../../../.storybook/docs/behaviors/blocks';
+import * as IntroductionStories from './examples/Introduction.stories';
+
+<Meta title='Behaviors/Get started/Introduction' />
+
+# Introduction
+
+Build the components the design system doesn't ship, with the keys, focus and ARIA already done.
+
+`@wallarm-org/behaviors` is the headless engine behind the Wallarm Design System (DS). It gives you primitives such as Tabs, Listbox, Dialog and Slider. Each primitive owns its state, keyboard, focus, dismissal and ARIA, and renders as unstyled React parts. You choose the markup, and you style the parts with the DS recipes, the class strings DS components use. The result looks like DS, and an AI agent can read and drive it.
+
+<Example of={IntroductionStories.Parts} />
+
+The package is not on npm yet: it lives in this repo, and the DS lab in this Storybook builds on it.
+
+## The layers
+
+Each layer builds on the one below it. You can stop at any of them.
+
+1. **Behaviors.** One job each, written once as a plain function: one tab stop with arrows (`createRovingFocus`), selection (`createSelection`), Escape and outside press (`pushLayer`), focus trapping (`trapFocus`), positioning (`autoPosition`). No React. Import them from `@wallarm-org/behaviors`.
+2. **Primitives.** A widget's state, keys and ARIA, made from behaviors with `definePrimitive`. A primitive is still framework-free: `tabs`, `listbox`, `dialog` and the rest are plain objects in `@wallarm-org/behaviors`.
+3. **Parts.** `@wallarm-org/behaviors/react` renders each primitive as a root and one part per piece: `TabsRoot`, `TabsList`, `TabsTrigger`, `TabsContent`. The parts render no styles. `createParts` makes the same parts for your own primitive.
+4. **Recipes.** `@wallarm-org/design-system/recipes` exports DS class strings by role: `tabsTriggerRecipe`, `menuItemRecipe`, `inputRecipe`, `focusRingClasses`, and `cn` to merge them. Put them on the parts, and the result matches the DS component.
+5. **Agent bridge.** `@wallarm-org/behaviors/agent` lists every live component built on behaviors, with its label, state and actions, and runs an agent's steps through each component's own api.
+
+A sixth entry, `@wallarm-org/behaviors/testing`, checks what you build against its WAI-ARIA pattern: keyboard, focus, ARIA, server rendering and right to left.
+
+The tabs above use layers 3 and 4. In code:
+
+```tsx
+import {
+  TabsContent,
+  TabsIndicator,
+  TabsList,
+  TabsRoot,
+  TabsTrigger,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  focusRingClasses,
+  tabsIndicatorRecipe,
+  tabsListRecipe,
+  tabsTriggerRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const list = tabsListRecipe({ size: 'medium' });
+const tab = tabsTriggerRecipe({ size: 'medium' });
+const line = cn('absolute', tabsIndicatorRecipe({ variant: 'default' }));
+const panel = cn(focusRingClasses, 'py-12');
+
+export const Sections = () => (
+  <TabsRoot defaultValue='overview' data-testid='sections'>
+    <TabsList aria-label='Sections' className={list}>
+      <TabsTrigger value='overview' className={tab}>Overview</TabsTrigger>
+      <TabsTrigger value='settings' className={tab}>Settings</TabsTrigger>
+      <TabsIndicator className={line} />
+    </TabsList>
+    <TabsContent value='overview' className={panel}>Overview panel</TabsContent>
+    <TabsContent value='settings' className={panel}>Settings panel</TabsContent>
+  </TabsRoot>
+);
+```
+
+## Agents see what you build
+
+The agent bridge needs nothing from the component. `createAgent()` sees every part built on behaviors. An agent finds the tabs by their name, here `Rule sections`, and selects a tab by its visible text. The change reaches `onValueChange` like a person's, with `details.source === 'agent'`, so the app can tell them apart or refuse it with `details.cancel()`.
+
+<Example of={IntroductionStories.AgentChange} />
+
+```ts
+import { createAgent } from '@wallarm-org/behaviors/agent';
+
+// Create it before the page renders, so it hears components as they are made.
+export const agent = createAgent();
+
+export const openSettings = () =>
+  agent.act({ steps: [{ ref: 'Rule sections', action: 'setValue', args: ['Settings'] }] });
+```
+
+DS components are built on Ark today, so the bridge doesn't see them until they move onto behaviors. On a page that mixes both, only the parts built on behaviors are in `agent.snapshot()`. The [Agent playground](?path=/docs/behaviors-primitives-agent-playground--overview) tries the bridge on the lab components.
+
+## DS component or behaviors?
+
+- **DS has the component.** Use it from `@wallarm-org/design-system`. A settings page, a form or a filter bar needs nothing from this package. Ask the DS MCP (`@wallarm-org/mcp`) for its props and examples.
+- **DS lacks it, and a primitive fits.** Render the primitive's parts and style them with the recipes. A row of filter chips is the `toggleGroup` parts with your own look; a menu of row actions is the `menu` parts.
+- **No primitive fits.** Write your own with `definePrimitive`, render it with `createParts`, and compose the behaviors it needs. Write one only when the value or the states don't fit: a rating isn't a radio group, since every star up to the checked one fills. [Build a component](?path=/docs/behaviors-core-build-a-component--overview) walks the whole path on a rating.
+
+Whichever path you take, ship compound parts like DS does: a root and one named, styled part per visible piece, never one component that renders everything from props. Name every control, so screen readers and agents both find it. Test it with the testing kit.
+
+## For agents
+
+The package ships its docs as Markdown for coding agents. `docs/llms.txt` is the index: every primitive, behavior and guide in one line each. The `wallarm-ui` skill (`skills/wallarm-ui/SKILL.md`) walks an agent through the same choice as above, then makes the result agent-ready and tests it. In this repo, run it as `/wallarm-ui`. These pages are for people and follow the same rules.
+
+## Where to go next
+
+- **Get started.** [Installation](?path=/docs/behaviors-get-started-installation--overview) sets up the packages, the stylesheet and tests.
+- **Guides.** Task pages for React apps: [Parts and composition](?path=/docs/behaviors-guides-parts-and-composition--overview), [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview), [Popups and layers](?path=/docs/behaviors-guides-popups-and-layers--overview), [Forms](?path=/docs/behaviors-guides-forms--overview), [Rendering and server](?path=/docs/behaviors-guides-rendering-and-server--overview) and the [React adapter](?path=/docs/behaviors-guides-react-adapter--overview).
+- **Core.** Build your own component, step by step: [Build a component](?path=/docs/behaviors-core-build-a-component--overview), then [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview), [Render a primitive](?path=/docs/behaviors-core-render-a-primitive--overview), [Style a component](?path=/docs/behaviors-core-style-a-component--overview), [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview), [Handle changes](?path=/docs/behaviors-core-handle-changes--overview), [Customize a behavior](?path=/docs/behaviors-core-customize-a-behavior--overview), [Controllers](?path=/docs/behaviors-core-controllers--overview), [Forms](?path=/docs/behaviors-core-forms--overview) and the [Reference](?path=/docs/behaviors-core-reference--overview).
+- **Utilities.** Helpers you can use with no primitive: [Text](?path=/docs/behaviors-utilities-text--overview), [Numbers](?path=/docs/behaviors-utilities-numbers--overview), [Date](?path=/docs/behaviors-utilities-date--overview), [Collections](?path=/docs/behaviors-utilities-collections--overview), [Files](?path=/docs/behaviors-utilities-files--overview), [Image](?path=/docs/behaviors-utilities-image--overview) and [Platform](?path=/docs/behaviors-utilities-platform--overview).
+- **Behaviors.** One page per behavior, by job: focus and keys, selection, drag and drop, moving and resizing, lists, trees, motion, popups and layers, and canvas. Start with [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview).
+- **Tools.** The [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview), [Observe](?path=/docs/behaviors-tools-observe--overview) and the [Testing](?path=/docs/behaviors-tools-testing--overview) kit.
+- **Primitives.** One page per primitive: its parts, recipes, keys, ARIA, agent actions and API, generated from the code. Start with [Tabs](?path=/docs/behaviors-primitives-tabs--overview), then [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview) or [Dialog](?path=/docs/behaviors-primitives-dialog--overview).
+- **Components.** The lab: each DS component rebuilt on behaviors, shown above today's DS component in the same state. [Tabs](?path=/docs/behaviors-components-tabs--overview) is one.
+- **Agent-built.** Components DS lacks, each built by an agent with no prior context from the shipped docs and the recipes, like [Rating](?path=/docs/behaviors-agent-built-rating--overview).
+- **Recipes.** Whole screens on behaviors and recipes, written to be copied into an app, like the [Rule table](?path=/docs/behaviors-recipes-ruletable--overview).

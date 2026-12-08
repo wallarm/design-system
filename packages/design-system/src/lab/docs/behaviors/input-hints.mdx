@@ -1,0 +1,174 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as InputHintsStories from './examples/input-hints.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/inputHints' />
+
+# inputHints
+
+Give a field the right phone keys, Return key and autofill for what it holds.
+
+`inputHints` tells the browser what a field holds. A phone then shows the right keys, the Return key says the right word, and autofill offers the right value. It's what opens a number pad for a sign-in code, offers a saved email address, and keeps an IP address free of capitals and corrections.
+
+<Example of={InputHintsStories.Fields} />
+
+## What it does
+
+There's no state to keep. `inputHints` takes a kind of field, such as `'email'`, and returns the attributes that suit it:
+
+- **Keys.** `inputMode` picks a phone's keys, like an `@` for an email address or a number pad for a code.
+- **Return key.** `enterKeyHint` picks what the Return key says, like next, search or send.
+- **Autofill.** `autoComplete` says what to fill in: a saved address, a password, or the code from a text message. Kinds autofill can't know set it to `off`.
+- **Corrections.** `autoCapitalize`, `autoCorrect` and `spellCheck` say whether to change what people type. An email address stays exactly as typed, and a message gets capitals and spelling marks.
+- **Secrets.** An `'api-token'` field also gets `data-agent-secret`, so an agent reads its value as `"[redacted]"`.
+- **One object.** The result is a plain object, a new one on every call, so it works on any field in any framework.
+
+## Use it
+
+`inputHints` and its types come from `@wallarm-org/behaviors`. It's a plain function, so call it right where you render a field.
+
+### Pick a kind
+
+Pass the kind of field. The result holds one attribute for each thing the browser should know:
+
+```ts
+import { inputHints } from '@wallarm-org/behaviors';
+
+const hints = inputHints('email', { enter: 'next' });
+// {
+//   inputMode: 'email',
+//   autoComplete: 'email',
+//   autoCapitalize: 'none',
+//   autoCorrect: 'off',
+//   spellCheck: 'false',
+//   enterKeyHint: 'next',
+// }
+```
+
+### Spread it on a field
+
+Spread the hints on an `<input>` or a `<textarea>`. In a [Field](?path=/docs/behaviors-primitives-field--overview), the label finds the input, and the hints ride along:
+
+```tsx
+import { inputHints } from '@wallarm-org/behaviors';
+import { FieldLabel, FieldRoot } from '@wallarm-org/behaviors/react';
+import { fieldLabelClasses, fieldRecipe, inputRecipe } from '@wallarm-org/design-system/recipes';
+
+export function EmailField() {
+  return (
+    <FieldRoot className={fieldRecipe({ orientation: 'vertical' })} data-testid='email-field'>
+      <FieldLabel className={fieldLabelClasses}>Email</FieldLabel>
+      <input
+        className={inputRecipe({ error: false, size: 'default' })}
+        {...inputHints('email', { enter: 'next' })}
+      />
+    </FieldRoot>
+  );
+}
+```
+
+That's all there is to connect. The field works as before, and a phone now knows which keyboard to open. No primitive calls `inputHints` for you: the [Input](?path=/docs/behaviors-components-input--overview) and [Textarea](?path=/docs/behaviors-components-textarea--overview) twins and plain fields all take it the same way, as a spread.
+
+## Choose a kind
+
+There are nineteen kinds. Each one sets the keys, the Return key, autofill and corrections together. The table is `inputHints(kind)` called for every kind:
+
+<Example of={InputHintsStories.Kinds} />
+
+- `'email'` and `'url'` open keys for an address and autofill it, with no capitals or corrections.
+- `'tel'` and `'one-time-code'` open a number pad and autofill the number, or the code from a text message.
+- `'numeric'` and `'decimal'` open digits, with a decimal point for `'decimal'`, and turn autofill off.
+- `'search'` labels the Return key Search, with no autofill, capitals or spelling marks.
+- `'name'`, `'username'` and `'postal-code'` autofill, capitalizing each word of a name and every letter of a postal code.
+- `'current-password'` and `'new-password'` offer the saved password, or a new one.
+- `'message'` labels the Return key Send and turns capitals, corrections and spelling marks on.
+
+## Wallarm's kinds
+
+Six kinds are for what a Wallarm form asks for: `'ip'`, `'cidr'`, `'domain'`, `'regex'`, `'header'` and `'api-token'`. All of them keep the value exactly as typed, with no autofill, capitals, corrections or spelling marks.
+
+- `'domain'` also opens the keys for an address.
+- `'ip'` and `'cidr'` keep the letter keys: a phone's number pad has no colon for IPv6.
+- `'api-token'` adds `data-agent-secret`. A field the agent bridge sees, like one joined with `useNativeField`, then reads `"[redacted]"` to an agent, never the token. [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview) has more on what an agent reads.
+
+<Example of={InputHintsStories.WallarmKinds} />
+
+```tsx
+import { inputHints } from '@wallarm-org/behaviors';
+import { useNativeField } from '@wallarm-org/behaviors/react';
+
+export function TokenInput() {
+  const join = useNativeField();
+  return <input aria-label='API token' name='token' {...inputHints('api-token')} ref={join} />;
+}
+```
+
+## Label the Return key
+
+`enter` sets what the Return key says. Use `'next'` while more fields follow and `'done'` on the last one:
+
+```tsx
+<input aria-label='Origin IP' {...inputHints('ip', { enter: 'next' })} />
+<input aria-label='API token' {...inputHints('api-token', { enter: 'done' })} />
+```
+
+The labels are `'enter'`, `'done'`, `'go'`, `'next'`, `'previous'`, `'search'` and `'send'` (the `EnterKeyHint` type). A `'search'` field and a `'message'` field come with a Return key of their own, and `enter` replaces it. Without `enter`, the other kinds leave `enterKeyHint` out.
+
+iPhone's number pads, for `'tel'`, `'numeric'`, `'decimal'` and `'one-time-code'`, have no Return key, so there `enter` only shows on other phones.
+
+The label is only what the key says. The key still does what Enter does in that field, like submitting the form.
+
+## Replace a hint
+
+Attributes after the spread replace the hints. A card number wants the number pad of `'numeric'`, and it also wants the browser to offer a saved card, so it sets its own `autoComplete`:
+
+```tsx
+<input aria-label='Card number' {...inputHints('numeric')} autoComplete='cc-number' />
+```
+
+This is how you cover a field that has no kind of its own: start from the closest kind, then set what differs after the spread.
+
+## Keep the field's own checks
+
+They're only hints. `type`, `required` and `pattern` stay yours to set, and so does the value, so a `type='email'` field still checks the address:
+
+```tsx
+<input aria-label='Email' {...inputHints('email')} type='email' required />
+```
+
+## Use it in any framework
+
+The attributes are spelled as React spells them, like `inputMode`. HTML reads attribute names in any case, so the same object works with `setAttribute`:
+
+```ts
+import { inputHints } from '@wallarm-org/behaviors';
+
+const input = document.querySelector('input');
+for (const [name, value] of Object.entries(inputHints('tel'))) {
+  input?.setAttribute(name, value);
+}
+```
+
+## Examples
+
+### Contact and shipping
+
+A delivery form that autofill can complete. The name, email, phone and postal code each use their own kind. A street and a city have no kind, so they start from `'name'`, which capitalizes each word and leaves the spelling alone, and set `autoComplete` after the spread. The notes are a `'message'` with `enter: 'enter'`, because Return adds a line there.
+
+<Example of={InputHintsStories.Contact} />
+
+```tsx
+<input aria-label='Street' {...inputHints('name', { enter: 'next' })} autoComplete='street-address' />
+<textarea aria-label='Notes' {...inputHints('message', { enter: 'enter' })} />
+```
+
+## Related
+
+- [Forms](?path=/docs/behaviors-guides-forms--overview) puts `inputHints` in a form with fields.
+- [Text](?path=/docs/behaviors-utilities-text--overview) has the other text helpers: search, fuzzy matching and input history.
+
+## API reference
+
+Every value is a string, including `spellCheck`. The types `InputHintKind`, `EnterKeyHint`, `InputHintOptions` and `InputHints` come from `@wallarm-org/behaviors` too. The table under Choose a kind lists the exact attributes for each kind.
+
+<BehaviorApi names={['inputHints']} />

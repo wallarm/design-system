@@ -1,0 +1,210 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as CollectionsStories from './examples/collections.stories';
+
+<Meta title='Behaviors/Utilities/Collections' />
+
+# Collections
+
+Plain data helpers for lists, checkbox groups and pages.
+
+A list of options can be written as data, by you or by a model. `ListData` and `MenuData` are the shapes that `ListItems` and `MenuItems` render, and `listDataProblems` and `menuDataProblems` name every entry that can't render. `groupChecked`, `toggleAll` and `nextChecked` hold the checked state of a flat group with a "select all" checkbox. `paginationRange` says which page numbers a pagination shows and where the gaps go. All of them are pure functions with no DOM, so they run on a server too.
+
+<Example of={CollectionsStories.SelectAll} />
+
+## What it does
+
+- `ListData` is a list as data: strings, `{ value, label, disabled, keywords }` items, `{ type: 'group', label, items }` and `{ type: 'separator' }`.
+- `MenuData` adds what a menu has: `{ type: 'checkbox' }` items, `{ type: 'radio-group', name, items }`, `{ type: 'submenu', label, items }`, and `closeOnSelect`, `shortcut` and `destructive` on an item.
+- `listDataProblems(data)` and `menuDataProblems(data)` return one message per problem, like `items[1].value duplicates items[0]`. The array is empty when the data is valid.
+- `groupChecked(all, value)` is the parent's state: `true` when every key of `all` is in `value`, `false` when none is, else `'indeterminate'`.
+- `toggleAll(all, value)` is the value after a click on the parent: it clears the group when all of it is checked, and adds what's missing otherwise.
+- `nextChecked(state)` is what a click makes of one checkbox: checked unchecks, unchecked and indeterminate check.
+- `paginationRange({ page, pageCount, siblings, boundaries })` returns the pages to show, with `'ellipsis-start'` and `'ellipsis-end'` for the gaps.
+
+## Use it
+
+1. Import the helpers from the root entry. `ListItems` and `MenuItems` come from the React entry ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#listitems)):
+
+```ts
+import {
+  groupChecked,
+  type ListData,
+  listDataProblems,
+  type MenuData,
+  menuDataProblems,
+  nextChecked,
+  paginationRange,
+  toggleAll,
+} from '@wallarm-org/behaviors';
+import { ListItems, MenuItems } from '@wallarm-org/behaviors/react';
+```
+
+2. For a "select all", keep the group's value as an array of keys. Derive the parent's `checked` from it with `groupChecked`, and set it with `toggleAll` when the parent changes:
+
+```tsx
+import { useState } from 'react';
+import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
+import {
+  CheckboxControl,
+  CheckboxGroupRoot,
+  CheckboxInput,
+  CheckboxLabel,
+  CheckboxRoot,
+} from '@wallarm-org/behaviors/react';
+
+const RULES = ['sqli', 'xss', 'ssrf'];
+
+export function Rules() {
+  const [value, setValue] = useState<string[]>([]);
+  const handleAllChange = () => setValue(toggleAll(RULES, value));
+  return (
+    <div data-testid='rules'>
+      <CheckboxRoot checked={groupChecked(RULES, value)} onCheckedChange={handleAllChange}>
+        <CheckboxControl />
+        <CheckboxLabel>All rules</CheckboxLabel>
+        <CheckboxInput className='sr-only' />
+      </CheckboxRoot>
+      <CheckboxGroupRoot aria-label='Rules' value={value} onValueChange={setValue}>
+        {RULES.map(rule => (
+          <CheckboxRoot key={rule} value={rule}>
+            <CheckboxControl />
+            <CheckboxLabel>{rule}</CheckboxLabel>
+            <CheckboxInput className='sr-only' />
+          </CheckboxRoot>
+        ))}
+      </CheckboxGroupRoot>
+    </div>
+  );
+}
+```
+
+The parent is controlled, so its `checked` is always what `groupChecked` says. When it is `'indeterminate'`, the parts get `data-state='indeterminate'` and the native input's `indeterminate` is set, so screen readers announce it as mixed. Style it with `checkboxClasses` from the DS recipes, as the example does.
+
+## Select all with disabled items
+
+Keys in `value` that aren't in `all` don't count toward the parent, and `toggleAll` leaves them where they are. So pass only the enabled keys as `all`: a disabled item keeps its state, and it never holds the parent back. In the example above, Remote code execution is disabled and checked. All rules checks when the three others are checked, and clears only them.
+
+```ts
+import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
+
+groupChecked(['a', 'b'], []); // false
+groupChecked(['a', 'b'], ['a']); // 'indeterminate'
+groupChecked(['a', 'b'], ['b', 'a', 'locked']); // true
+groupChecked([], ['a']); // false: an empty group is unchecked
+
+toggleAll(['a', 'b', 'c'], ['locked', 'b']); // ['locked', 'b', 'a', 'c']
+toggleAll(['a', 'b'], ['locked', 'b', 'a']); // ['locked']
+```
+
+`toggleAll` adds the missing keys after the ones already there, in the order of `all`.
+
+You rarely call `nextChecked` yourself: the [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview) primitive calls it on a click or Space. Call it in a checkbox of your own:
+
+```ts
+import { nextChecked } from '@wallarm-org/behaviors';
+
+nextChecked(false); // true
+nextChecked('indeterminate'); // true
+nextChecked(true); // false
+```
+
+For a tree, where checking a parent checks its children, use `treeCheckedStates` and `toggleTreeChecked` instead (the [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive).
+
+## Lists as data
+
+Write a list as `ListData`. A string is an option whose value is its label. Values must be unique across the whole list, groups included.
+
+```ts
+import type { ListData } from '@wallarm-org/behaviors';
+
+const REGIONS: ListData = [
+  { type: 'group', label: 'Europe', items: ['Amsterdam', 'Frankfurt'] },
+  { type: 'separator' },
+  { type: 'group', label: 'Asia', items: ['Singapore', { value: 'tyo', label: 'Tokyo', keywords: ['japan'] }] },
+];
+```
+
+[Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) take it as `items`, so the input can show a value's label before the list opens, and `keywords` count when typing filters. `ListItems` renders it with the parts you pass: `Item`, `Group`, `GroupLabel` and an optional `Separator`. See [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) for the full example.
+
+`MenuData` describes a [Menu](?path=/docs/behaviors-primitives-menu--overview). Values are unique within one menu, radio items included; a submenu starts its own. `MenuItems` renders it, and a checkbox item's change reaches `onCheckedChange(value, checked)`, a radio group's `onValueChange(name, value)`.
+
+```ts
+import type { MenuData } from '@wallarm-org/behaviors';
+
+const ACTIONS: MenuData = [
+  'Copy',
+  { value: 'delete', label: 'Delete', destructive: true, shortcut: 'Mod+D' },
+  { type: 'separator' },
+  { type: 'checkbox', value: 'wrap', label: 'Wrap lines' },
+  {
+    type: 'radio-group',
+    name: 'sort',
+    label: 'Sort',
+    defaultValue: 'name',
+    items: [
+      { value: 'name', label: 'Name' },
+      { value: 'date', label: 'Date' },
+    ],
+  },
+  { type: 'submenu', label: 'Share', items: ['Copy', 'Email'] },
+];
+```
+
+## Check data before you render it
+
+`ListItems` and `MenuItems` leave out an entry they can't render, and development builds warn `WDS-B006`. Call `listDataProblems` or `menuDataProblems` first when the data comes from outside, like a model's answer. Each message names the entry by its path, and a mistyped `type` gets a hint:
+
+```ts
+import { listDataProblems, menuDataProblems } from '@wallarm-org/behaviors';
+
+listDataProblems(['Amsterdam', { value: 'Amsterdam', label: 'A' }, { type: 'seperator' }]);
+// [
+//   'items[1].value duplicates items[0]',
+//   'items[2].type "seperator" is not separator, group; did you mean "separator"?',
+// ]
+
+menuDataProblems(['Copy', { type: 'checkbox', value: 'wrap' }]);
+// ['items[1].label is missing']
+
+listDataProblems([{ type: 'checkbox', value: 'c', label: 'C' }]);
+// ['items[0].type "checkbox" is not separator, group']: a list has no menu kinds
+```
+
+`LIST_DATA_SCHEMA` and `MENU_DATA_SCHEMA` are the JSON Schemas (draft 2020-12) of both shapes, for a model's structured output. A schema can't see duplicate values: only the check finds those.
+
+## Pagination range
+
+`paginationRange` gives the entries a pagination renders. `siblings` is how many pages show on each side of the current one, `boundaries` how many always show at each end. Both default to 1.
+
+<Example of={CollectionsStories.PaginationRanges} />
+
+- The list has the same length on every page of a given count, so the pages never shift under the pointer while paging.
+- A gap of one page shows that page, not an ellipsis.
+- `page` is clamped between 1 and `pageCount`. A `pageCount` of 0 gives an empty list.
+
+```ts
+import { paginationRange } from '@wallarm-org/behaviors';
+
+paginationRange({ page: 1, pageCount: 5 }); // [1, 2, 3, 4, 5]
+paginationRange({ page: 1, pageCount: 10 }); // [1, 2, 3, 4, 5, 'ellipsis-end', 10]
+paginationRange({ page: 5, pageCount: 10 }); // [1, 'ellipsis-start', 4, 5, 6, 'ellipsis-end', 10]
+paginationRange({ page: 10, pageCount: 20, siblings: 2 });
+// [1, 'ellipsis-start', 8, 9, 10, 11, 12, 'ellipsis-end', 20]
+paginationRange({ page: 10, pageCount: 20, boundaries: 2 });
+// [1, 2, 'ellipsis-start', 9, 10, 11, 'ellipsis-end', 19, 20]
+```
+
+The [Pagination](?path=/docs/behaviors-primitives-pagination--overview) primitive calls it for you: its `siblings` and `boundaries` options pass through, `api.items()` returns the range, and `PaginationList` takes children as a function of `{ items, page, pageCount }`. Key each entry by the item: the two gaps have different names, so keys stay unique.
+
+## Used by
+
+- [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview): `nextChecked`; its Select all example uses `groupChecked` and `toggleAll`.
+- [Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview): `ListData` as `items`.
+- [Menu](?path=/docs/behaviors-primitives-menu--overview): `MenuData` through `MenuItems`.
+- [Pagination](?path=/docs/behaviors-primitives-pagination--overview): `paginationRange`.
+- [createSelection](?path=/docs/behaviors-behaviors-selection-createselection--overview): how lists hold their selection.
+
+## API reference
+
+<BehaviorApi names={['listData', 'checked', 'paginationRange']} />

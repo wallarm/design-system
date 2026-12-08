@@ -1,0 +1,235 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example } from '../../../.storybook/docs/behaviors/blocks';
+import * as PartsStories from './examples/Partsandcomposition.stories';
+
+<Meta title='Behaviors/Guides/Parts and composition' />
+
+# Parts and composition
+
+Put a primitive's parts together, choose the element each one renders, and know which attributes land where.
+
+A primitive renders as a root and one part per piece: `TabsRoot`, `TabsList`, `TabsTrigger`, `TabsContent`. The root holds the state. The other parts find it through React context, so you can put your own layout elements between them. Every part writes its role, ARIA, `data-slot` and state attributes, and passes everything else you give it to its element.
+
+Focus a tab below. The line under the tabs reads the focused element: its role, `data-slot`, test id and analytics id all sit on the one `button`.
+
+<Example of={PartsStories.Attributes} />
+
+## Put parts together
+
+Import the parts and nest them as the primitive's Composition section shows. Style each part with a recipe.
+
+```tsx
+import {
+  TabsContent,
+  TabsList,
+  TabsRoot,
+  TabsTrigger,
+} from '@wallarm-org/behaviors/react';
+import { tabsListRecipe, tabsTriggerRecipe } from '@wallarm-org/design-system/recipes';
+
+const list = tabsListRecipe({ size: 'medium' });
+const tab = tabsTriggerRecipe({ size: 'medium' });
+
+export const RuleSections = () => (
+  <TabsRoot defaultValue='overview' data-testid='rule-sections'>
+    <TabsList aria-label='Rule sections' className={list}>
+      <TabsTrigger value='overview' className={tab}>Overview</TabsTrigger>
+      <TabsTrigger value='settings' className={tab}>Settings</TabsTrigger>
+    </TabsList>
+    <TabsContent value='overview'>Overview panel</TabsContent>
+    <TabsContent value='settings'>Settings panel</TabsContent>
+  </TabsRoot>
+);
+```
+
+The root takes the primitive's options as props: `defaultValue`, `value`, `onValueChange` and the rest. Its other props go to its element. Other parts take their slot's inputs, like `value` and `disabled`, and pass the rest on. A part outside its root throws.
+
+Some roots render no element: `MenuRoot`, `DialogRoot` and `PopoverRoot` only hold the state for their trigger and content. Each primitive's page shows its tree, like [Tabs](?path=/docs/behaviors-primitives-tabs--overview).
+
+## Who wins a prop
+
+A part merges its own props with yours:
+
+- **Handlers** compose. Yours runs first. Call `event.preventDefault()` to skip the part's built-in handler.
+- **`className`** joins, yours first. **`style`** merges, and yours wins a clash. **Refs** are all set.
+- **Your name and typing hints win**: `aria-label`, `aria-labelledby`, `aria-description`, `title`, `autocomplete`, `inputmode` and similar, plus `id` and `data-testid`.
+- **The part's own attributes win** everything else: `role`, `tabindex`, `aria-selected`, `aria-controls`, `data-selected`, `data-slot`. Its keys read them, so leave them alone.
+
+A part's `id` is referenced by the other parts (a trigger's `aria-controls`). To set it, pass `ids` to the root, not `id` to the part: in development, an `id` on such a part throws.
+
+## Choose the element
+
+Add `asChild` to render your own element instead of the part's. The part gives its child its props, handlers and ref, and keeps its role and keys. There is no `as` prop.
+
+<Example of={PartsStories.AsChild} />
+
+```tsx
+<TabsTrigger value='docs' asChild className={tab}>
+  <a href='#docs'>Docs</a>
+</TabsTrigger>
+```
+
+- The child must be one React element. A component child must spread the props it gets onto its element and forward its `ref`, as a router's `Link` does.
+- The child's own props merge after the part's: its handlers run first, and its `className` comes first.
+- `disabled` follows the element. A `button` gets native `disabled`. A link or a `span` gets `aria-disabled="true"` instead, since it has no `disabled` attribute.
+- A tab rendered as a link keeps `role="tab"`. An arrow that selects it follows the link, as a click would. [Tabs → Links and routes](?path=/docs/behaviors-primitives-tabs--overview#links-and-routes) shows it with a router.
+
+## Style by `data-slot`
+
+Every part writes `data-slot`: the primitive's name for the root (`tabs`), then the slot in kebab case for the others (`tabs-list`, `tabs-trigger`). It is a CSS hook for the parts you can't put a class on. You can't override it with a prop.
+
+Style states with the part's `data-*` attributes, not with props. A tab writes `data-selected`, `data-disabled`, `data-focus` and `data-orientation`, so its classes read `data-selected:` or `data-[orientation=vertical]:`. The primitive's page lists them under Styling.
+
+Tests never locate elements by `data-slot`. They use `data-testid` or the role.
+
+## Test ids cascade
+
+Give the root a `data-testid`. Each part inside then gets `{testId}--{slot}`. The tabs above render `parts-tabs` on the root, `parts-tabs--list` on the list and `parts-tabs--trigger` on each tab. With no test id on the root, the parts render none, so the DOM stays clean.
+
+A part's own `data-testid` wins over the derived one. Repeated parts all derive the same id, so give each its key with `useTestId`, which reads the root's base:
+
+```tsx
+import { TabsTrigger, useTestId } from '@wallarm-org/behaviors/react';
+import { tabsTriggerRecipe } from '@wallarm-org/design-system/recipes';
+
+const tab = tabsTriggerRecipe({ size: 'medium' });
+
+export function RuleTab({ value, children }: { value: string; children: string }) {
+  // `rule-sections--trigger-settings` under a root with `data-testid='rule-sections'`.
+  const testId = useTestId(`trigger-${value}`);
+  return (
+    <TabsTrigger value={value} data-testid={testId} className={tab}>
+      {children}
+    </TabsTrigger>
+  );
+}
+```
+
+`useTestId()` with no slot returns the base itself. Two rules for nesting:
+
+- **Another primitive inside yours.** Its root starts its own base, or none. Pass it `data-testid={useTestId()}` to keep yours.
+- **A part repeated inside a repeated part**, like a title in each column. The outer part wraps its children in `<TestIdProvider value={testId}>`, and the parts inside derive from it: `board--column-todo--title`.
+
+## Analytics land on the real element
+
+Put `data-analytics-id` and `data-analytics-props` on the part a person uses. The part spreads them onto its element as they are: no renaming, filtering or parsing. A primitive can't write a `data-testid` or any `data-analytics-*` of its own (that throws in development), so yours always land.
+
+In the first example, each `TabsTrigger` has a `data-analytics-id`. Focus one: the id sits on the `button` with `role="tab"`, the element a click reaches. With `asChild`, it lands on your child element.
+
+Put an id on the element a person acts on: a trigger, an item, a field. A root that holds several controls (`role="group"`) may carry one for the group. Your handlers compose with the part's and are never replaced.
+
+## Build your own parts
+
+`createParts(primitive, elements)` is how the shipped parts are made. Call it yourself to rename the parts or change their elements:
+
+```ts
+import { tabs } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Segments,
+  List: SegmentList,
+  Trigger: Segment,
+  Content: SegmentPanel,
+} = createParts(tabs, {
+  root: 'div',
+  list: 'div',
+  trigger: { as: 'button', slot: 'segment' },
+  indicator: 'span',
+  content: 'div',
+});
+```
+
+Each key is a slot of the primitive. A misspelt slot throws and suggests the closest name. Each value is a tag, `{ as, slot }` to change the part's `data-slot` too, or `null` for a root that renders no element. The parts keep their slot's keys, ARIA and states, and type their props from the primitive.
+
+<Example of={PartsStories.RenamedParts} />
+
+To ship a component, wrap each part in its own file with its recipe, merge the consumer's `className` after it with `cn`, and spread every other prop. [Build a component](?path=/docs/behaviors-core-build-a-component--overview) walks through it on a rating.
+
+`createParts` also returns `useRoot(select)`. It reads the nearest root's state and api from a part you style, like an icon that follows the state:
+
+```tsx
+import { tabs } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const TabsParts = createParts(tabs, {
+  root: 'div',
+  list: 'div',
+  trigger: 'button',
+  indicator: 'span',
+  content: 'div',
+});
+
+export function SelectedLabel() {
+  const value = TabsParts.useRoot(state => state.value);
+  return <span>Selected: {value}</span>;
+}
+```
+
+## Write a part by hand
+
+Write a part with `usePart` only when it needs logic the slot can't give it, like a list rendered from data or a root that owns more state. `usePart(target, slot, slotProps, props, tag)` renders one slot with its attributes and handlers merged into your props, as the generated part does.
+
+For a root, create the instance with `usePrimitive` and pass the handle. `useSlotState` reads its state while rendering. The shipped parts inside find this instance like they find `TabsRoot`:
+
+<Example of={PartsStories.HandWrittenRoot} />
+
+```tsx
+import { tabs } from '@wallarm-org/behaviors';
+import {
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  usePart,
+  usePrimitive,
+  useSlotState,
+} from '@wallarm-org/behaviors/react';
+
+const options = { defaultValue: 'overview' };
+
+export function AccountTabs() {
+  const handle = usePrimitive(tabs, options);
+  const value = useSlotState(handle, state => state.value, options);
+  const children = (
+    <>
+      <p>Selected: {value}</p>
+      <TabsList aria-label='Account sections'>
+        <TabsTrigger value='overview'>Overview</TabsTrigger>
+        <TabsTrigger value='settings'>Settings</TabsTrigger>
+      </TabsList>
+      <TabsContent value='overview'>Overview panel</TabsContent>
+      <TabsContent value='settings'>Settings panel</TabsContent>
+    </>
+  );
+  return usePart(handle, 'root', {}, { 'data-testid': 'account-tabs', children });
+}
+```
+
+For a child part, pass the primitive itself. `usePart` finds the nearest instance above, from a generated root or a hand-written one, and throws outside one:
+
+```tsx
+import type { ComponentProps } from 'react';
+import { tabs } from '@wallarm-org/behaviors';
+import { usePart } from '@wallarm-org/behaviors/react';
+
+type CountTabProps = Omit<ComponentProps<'button'>, 'value'> & { value: string; count: number };
+
+export function CountTab({ value, count, children, ...props }: CountTabProps) {
+  const label = (
+    <>
+      {children} ({count})
+    </>
+  );
+  return usePart(tabs, 'trigger', { value }, { ...props, children: label }, 'button');
+}
+```
+
+The third argument holds the slot's inputs (`value`, `disabled`); the fourth, the element's props. Call the api from handlers with `useNearest(tabs)?.api`, never while rendering. Pass the part's `role` as it is: a different one warns in development, since the keys would no longer match it.
+
+## Compose primitives
+
+A component of yours can render another primitive's parts, controlled from your own state: a picker owns `open` and renders the popover parts with `open` and `onOpenChange`. Mark the inner trigger `data-agent-hidden` so an agent sees one component, not two, and pass the inner root `data-testid={useTestId()}`. [Build a component](?path=/docs/behaviors-core-build-a-component--overview), [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) and [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) go further.
+
+## Check it
+
+The testing kit's `checkComponent` renders your component with a `data-testid` and a `data-analytics-id` and checks where they land. With `parts`, it renders each part as a consumer writes it and checks that it forwards `data-analytics-id`, `className` and `ref` to an element with a `data-slot` and a derived test id. [Testing](?path=/docs/behaviors-tools-testing--overview) has the rest.

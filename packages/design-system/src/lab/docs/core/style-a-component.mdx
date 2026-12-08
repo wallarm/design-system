@@ -1,0 +1,350 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as RecipeStories from './examples/style-a-component-recipes.stories';
+import * as StyleStories from './examples/style-a-component.stories';
+
+<Meta title='Behaviors/Core/Style a component' />
+
+# Style a component
+
+Parts render with no styles. Each one writes what it is and what state it is in as attributes on its own element, and you style it from those with the DS recipes from `@wallarm-org/design-system/recipes`. The recipes are the class strings DS components use, so a part with a recipe looks like the DS component. For a style that changes on every pointer move, `paintStyle` writes it on the element straight from the store, with no React render.
+
+<Example of={StyleStories.UnstyledAndStyled} />
+
+## What it does
+
+- Every part gets `data-slot`: the primitive's `name` on the root, `name-slot` on the others (`pin`, `spot-dot`). It is a CSS hook; tests find parts by `data-testid`.
+- A slot's `attrs` write its state, like `data-state="on"` or `aria-pressed`. Classes read them with Tailwind's data variants, so the look follows the state, whoever changed it: a press, the keyboard or an agent.
+- Recipes use tokens only, so dark theme needs no extra classes.
+- `paintStyle` paints a `;`-separated style string on an element, now and on each store change, without a render. It returns the cleanup, so a slot's `bind` can return it as is.
+
+## Use it
+
+1. Set up the stylesheet once (see [Set up the stylesheet](#set-up-the-stylesheet)). Then import the recipes by the role each part plays:
+
+```ts
+import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
+```
+
+2. Give each slot an attribute for each state you want to style. An empty string adds a `data-*` attribute, and `undefined` leaves it off. A slot's `attrs` may not set `data-slot`, `data-testid` or `data-analytics-*`: the kernel and the consumer own those.
+
+```ts
+import { type ChangeDetails, createChange, definePrimitive } from '@wallarm-org/behaviors';
+
+interface PinOptions {
+  pressed?: boolean;
+  defaultPressed?: boolean;
+  onPressedChange?: (pressed: boolean, details: ChangeDetails<'trigger-press'>) => void;
+}
+
+interface PinState {
+  pressed: boolean;
+}
+
+const pin = definePrimitive({
+  name: 'pin',
+  state: (options: PinOptions): PinState => ({ pressed: options.defaultPressed ?? false }),
+  // `pressed` is not a default controlled key (`open`, `value`, `checked`), so name it.
+  controlled: ['pressed'],
+  options: { pressed: 'boolean' },
+  api: ctx => {
+    const change = createChange(ctx);
+    return {
+      toggle: (event?: Event) =>
+        change('pressed', !ctx.store.get().pressed, { reason: 'trigger-press', event }),
+    };
+  },
+  slots: {
+    root: {
+      role: 'button',
+      focus: 'native',
+      attrs: state => ({
+        type: 'button',
+        'aria-pressed': state.pressed,
+        'data-state': state.pressed ? 'on' : 'off',
+      }),
+      press: (ctx, event) => ctx.api.toggle(event),
+    },
+  },
+});
+```
+
+3. Put the recipe on the part with `cn`, then your state classes after it. Pass every variant a recipe has, `false` included: most have no defaults.
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const { Root: Pin } = createParts(pin, { root: 'button' });
+
+const pinClasses = cn(
+  buttonBaseRecipe({ size: 'medium', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+  "data-[state=on]:bg-states-primary-pressed data-[state=on]:after:content-['✓']",
+);
+
+export const PinRule = () => (
+  <Pin data-testid='pin' className={pinClasses}>
+    Pin rule
+  </Pin>
+);
+```
+
+The check mark is there so the pressed state never relies on color alone. The class goes on `::after`, because the button recipe's hover fill uses `::before`.
+
+## Set up the stylesheet
+
+The recipes are Tailwind classes. The app's global stylesheet loads, in this order:
+
+```css title="src/styles.css"
+@import '@wallarm-org/behaviors/layer.css';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@wallarm-org/design-system/theme';
+```
+
+`layer.css` declares the `wds-behaviors` cascade layer first, so your classes always win over the few rules behaviors adds. The theme holds the tokens and scans the DS package, so every recipe class is generated. [Installation](?path=/docs/behaviors-get-started-installation--overview) covers libraries and Module Federation remotes.
+
+Tailwind only finds class names written in full. Never build one from parts, like `` `h-${size}` ``. Pick between whole strings instead.
+
+## Pick the recipe by role
+
+Use the recipe named for the role of your part, even when another one looks close. A menu row is `menuItemRecipe`, not a ghost button.
+
+- **Floating panels.** `surfaceClasses` for a popover or hover card. `tooltipRecipe` for a tooltip bubble.
+- **Menus and lists.** `menuPanelClasses` for the panel of a menu, select or combobox. `menuItemRecipe` for a row (`variant`: `default`, `brand`, `destructive`). `menuItemIndicatorClasses` for the check slot in a row, and `menuGroupLabelRecipe` for a group heading. `listPanelClasses` frames a list that is always in the page; add the padding and scroll after it.
+- **Pressable controls.** `buttonBaseRecipe` for size, padding, focus ring and disabled look, then `buttonRecipe` for the colors (`variant`, `color`). Always both.
+- **Text fields.** `inputRecipe` for an input box. `inputGroupRecipe` and `inputGroupAddonRecipe` for an input with icons, text or buttons around it. A textarea is `inputRecipe` plus `textareaPaddingRecipe` and `textareaHeightRecipe`.
+- **Field text.** `fieldRecipe` lays out a field. `fieldLabelClasses`, `fieldDescriptionClasses`, `fieldErrorClasses` and `fieldLegendClasses` style its text.
+- **Dialogs and drawers.** `drawerPanelRecipe` for the panel, `drawerPositionerRecipe` for the fixed layer that holds it, `backdropClasses` for the dimmed page. A centered dialog adds `dialogPanelClasses` after the panel recipe and `dialogPositionerClasses` after the positioner recipe.
+- **Tabs and segments.** `tabsListRecipe`, `tabsTriggerRecipe` and `tabsIndicatorRecipe`, as [Tabs](?path=/docs/behaviors-primitives-tabs--overview) uses them. `segmentedControlRecipe`, `segmentedControlItemClasses` and `segmentedControlIndicatorClasses`.
+- **Value controls.** `sliderTrackClasses`, `sliderRangeClasses` and `sliderThumbClasses`. `checkboxClasses` for a check box. `treeRowRecipe` for a tree row.
+- **Scrollbars.** `scrollbarRecipe` and `scrollbarThumbRecipe`.
+- **Small pieces.** `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe`.
+- **Helpers.** `focusRingClasses` for keyboard focus, `cn` to merge classes, and the `VariantProps` type for a recipe's variants.
+
+The DS guideline on custom components (`get_guideline` in the DS MCP, or `@wallarm-org/design-system/guidelines`) has the full table, with the recipes for accordions, steppers, toasts and the rest.
+
+A name ending in `Recipe` is a function: call it with its variants. A name ending in `Classes` is a string. Pass every variant a recipe has, `false` included. Most have no defaults: `inputRecipe({ size: 'medium' })` draws no border color without `error: false`.
+
+Add your own classes after the recipe with `cn`. It merges Tailwind classes, so the last one wins on a conflict, and it knows the DS radius and icon sizes. Never copy a recipe's class string: import it. No recipe for a piece? Use the token classes the DS component uses, like the [Accordion](?path=/docs/behaviors-primitives-accordion--overview) page does.
+
+## Style its state
+
+The recipes already read the attributes behaviors parts write: `data-state`, `data-selected`, `data-highlighted`, `data-disabled`, `data-orientation`, `data-side`. For an attribute of your own, write the variant yourself. A present-or-absent attribute takes the short form, one with a value the bracket form:
+
+```ts
+const dot = 'opacity-0 data-inside:opacity-100';
+const chevron = 'transition-transform data-[state=open]:rotate-180';
+```
+
+ARIA attributes work too, like `aria-pressed:` or `aria-disabled:`. Style state through attributes, never through props: a class that reads the attribute stays right when the state changes from the keyboard or an agent.
+
+The ones the shipped parts write most:
+
+- `data-state`: `open` or `closed` on overlays, panels and their triggers; `checked`, `unchecked` or `indeterminate` on check boxes and checkable rows.
+- `data-selected`, `data-highlighted`, `data-disabled`, `data-invalid`, `data-readonly`.
+- `data-orientation` on lists that go either way, like tabs and toolbars.
+- `data-side`, `data-align` and `data-placement` on a floating part: where it opened, after flipping.
+- `data-focus-visible` on a control whose focus sits on a hidden input, like a check box.
+- `data-dragging` on a slider while a thumb moves.
+
+Each primitive page lists every part's attributes in its Parts table, like [Menu](?path=/docs/behaviors-primitives-menu--overview). The recipes already read them. Here `menuItemRecipe` reads `data-highlighted` and `data-disabled`, and the menu writes no state classes at all:
+
+<Example of={RecipeStories.States} />
+
+`data-slot` is a CSS hook too, for a parent that styles its children (`has-[[data-slot=checkbox-description]]:grid`). Tests find parts by `data-testid`, never by `data-slot`.
+
+## Tokens only
+
+Every color comes from a token class: `bg-bg-*`, `text-text-*`, `border-border-*`, `bg-states-*`. The DS theme switches the tokens with `data-theme="dark"`, so the same classes work in both themes. Never write `dark:` classes, and never hard-code a color: they don't switch. Switch the theme in the toolbar and press the pin above: its fill and border change with no code. Portaled parts, like a menu panel, render at the end of `<body>`, so they switch too.
+
+## Right to left
+
+Use logical sides, so a part works under `dir="rtl"`: `ps-*` and `pe-*`, `ms-*` and `me-*`, `start-*` and `end-*`, `border-s` and `border-e`, `text-start`.
+
+```ts
+import { cn, menuItemRecipe } from '@wallarm-org/design-system/recipes';
+
+const row = cn(menuItemRecipe({ variant: 'default' }), 'ps-24 text-start');
+const submenuChevron = 'ms-auto rtl:-scale-x-100';
+```
+
+Put `dir="rtl"` on the page or a container. The parts read the direction from CSS, so the arrows follow it: in a right-to-left tab list, Left Arrow moves to the next tab.
+
+<Example of={RecipeStories.RightToLeft} />
+
+Mirror an icon that points, like the chevron to a submenu, with `rtl:-scale-x-100`. A value a part measures in pixels from the left edge stays physical, like `--left` on `TabsIndicator`: read it with `left-*`, not `start-*`. The dot below is one. The slider is left to right only, like the DS slider.
+
+## Show keyboard focus
+
+Every element that takes focus shows a ring on keyboard focus. The recipes for pressable parts already draw it: `buttonBaseRecipe`, `tabsTriggerRecipe`, `inputRecipe`. On anything else that takes focus, like a tab panel or a control built without a recipe, add `focusRingClasses`. It is `outline-none focus-visible:ring-3 focus-visible:ring-focus-primary`.
+
+```ts
+import { cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
+
+const panel = cn(focusRingClasses, 'rounded-8 py-12');
+```
+
+<Example of={RecipeStories.FocusRing} />
+
+A check box, radio or switch keeps focus on a hidden native input. Its control writes `data-focus-visible` instead, and `checkboxClasses` draws the ring from it. For your own control of that kind, use `data-focus-visible:ring-3 data-focus-visible:ring-focus-primary`.
+
+A list that moves a highlight with the arrows, like a menu or listbox, has no ring on its rows: the highlighted row is the focus indicator. Brand controls use `ring-focus-brand`, and destructive ones `ring-focus-destructive`. Inside `overflow-hidden`, add `focus-visible:ring-inset`, so the ring isn't clipped.
+
+## Read CSS variables from parts
+
+Some shipped parts measure themselves and write the result as CSS variables on their own element. Read them with Tailwind's `(--name)` shorthand.
+
+<Example of={RecipeStories.Variables} />
+
+```ts
+const range = cn(
+  sliderRangeClasses,
+  'absolute left-(--slider-range-start) right-[calc(100%-var(--slider-range-end))]',
+);
+const thumb = cn(
+  sliderThumbClasses,
+  'absolute left-(--slider-thumb-position) [transform:translateX(-50%)]',
+);
+```
+
+- **Positioners** of a popover, menu, select, tooltip and the other floating parts: `--available-width` and `--available-height`, the space left in the viewport; `--reference-width` and `--reference-height`, the size of the trigger; `--transform-origin`, the point the panel grows from. Cap a panel with `max-h-(--available-height)`, match a trigger's width with `w-(--reference-width)`. The children inherit them, so the content part reads them too.
+- **`TabsIndicator`**: `--left`, `--top`, `--width` and `--height`, the selected tab's box. `tabsIndicatorRecipe` reads them.
+- **`AccordionContent`**: `--height`, the open height, for the DS open and close keyframes.
+- **Slider parts**: `--slider-thumb-position`, `--slider-range-start`, `--slider-range-end` and `--slider-marker-position`, as percentages.
+
+A positioner also writes `--x`, `--y` and `--z-index` and places itself with them. Leave those alone. Each Parts table lists the variables a part writes. Variables are the one place where a part writes inline styles. Your own code never does: no `style` props, only classes.
+
+## Pass a value as a CSS variable
+
+For a value rather than an on and off state, like a percentage, set a CSS variable. A slot's `attrs` can return `style` as an object of CSS properties in camel case, as React's, custom properties included:
+
+```ts
+indicator: {
+  attrs: state => ({ style: { '--volume': `${state.value}%` } }),
+},
+```
+
+```ts
+const indicator = 'h-4 w-(--volume) rounded-full bg-bg-fill-brand';
+```
+
+That style renders with the part, so it is in the server's HTML too.
+
+## Parts that come and go
+
+A slot with `present` leaves the page as soon as it returns `false`. To animate a part in and out, keep it present until its exit ends. `bindPanel` does it for a panel that opens and closes, and `animateIn` and `animateOut` for any other part. They add `data-starting-style` for the first frame and `data-ending-style` while the part leaves:
+
+```ts
+const panel = 'transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0';
+```
+
+[bindPanel](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) and [animateIn](?path=/docs/behaviors-behaviors-motion-animatein--overview) show both.
+
+The shipped overlays work this way already. Their content writes `data-state="open"` when it opens. When it closes, it writes `data-state="closed"` and stays in the page until its exit animation ends, then unmounts, and `onOpenChangeComplete` runs. `menuPanelClasses`, `surfaceClasses` and `tooltipRecipe` animate with `tw-animate-css` keyframes. Add `origin-(--transform-origin)` so a panel grows out of its trigger. For your own animation, use keyframes:
+
+```ts
+const content = cn(
+  'origin-(--transform-origin)',
+  'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+);
+```
+
+That content waits for CSS animations before it leaves, not for transitions. A `transition` on `data-[state=closed]` is cut off when the content unmounts. Transitions work for anything that stays in the page, like the tab indicator sliding (`transition-[left,width]`) or a chevron turning.
+
+## Respect reduced motion
+
+People who ask their system for less motion get no animation. Add `motion-reduce:` classes next to every animation you write:
+
+```ts
+const panel = cn(menuPanelClasses, 'origin-(--transform-origin) motion-reduce:animate-none!');
+const indicator = cn(
+  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
+  tabsIndicatorRecipe({ variant: 'default' }),
+);
+```
+
+Mind the `!` on `animate-none`. A recipe runs its exit from a `data-[state=closed]:` class, and `menuPanelClasses` its enter from `data-[state=open]:`. Those selectors beat a plain `motion-reduce:animate-none`. With the `!`, the panel opens and closes at once, and the closed content leaves the page straight away.
+
+For an animation you start from script, ask `reducedMotion()` from `@wallarm-org/behaviors` first. It returns `true` when the person asked for less motion.
+
+## Paint a style without a render
+
+A style from `attrs` renders the part each time it changes. A value that changes on every pointer move, like a drag offset, would then render the part on every move. `paintStyle` writes it from the store instead.
+
+<Example of={StyleStories.PaintStyle} />
+
+Call it from the slot's `bind` and return its cleanup. Pass the element, a function that returns the style string, and the store's `subscribe`:
+
+```ts
+import { definePrimitive, paintStyle } from '@wallarm-org/behaviors';
+
+interface SpotState {
+  x: number;
+  y: number;
+  inside: boolean;
+}
+
+const spot = definePrimitive({
+  name: 'spot',
+  state: (): SpotState => ({ x: 0, y: 0, inside: false }),
+  api: () => ({}),
+  slots: {
+    root: {
+      attrs: state => ({ 'data-inside': state.inside ? '' : undefined }),
+      on: {
+        pointerenter: (_event, ctx) => ctx.store.set({ inside: true }),
+        pointerleave: (_event, ctx) => ctx.store.set({ inside: false }),
+        pointermove: (event, ctx) => {
+          const box = ctx.el.getBoundingClientRect();
+          ctx.store.set({ x: event.clientX - box.left, y: event.clientY - box.top });
+        },
+      },
+    },
+    dot: {
+      attrs: state => ({ 'aria-hidden': 'true', 'data-inside': state.inside ? '' : undefined }),
+      bind: (el, ctx) =>
+        paintStyle(
+          el,
+          () => `--spot-x:${ctx.store.get().x}px;--spot-y:${ctx.store.get().y}px`,
+          ctx.store.subscribe,
+        ),
+    },
+  },
+});
+```
+
+A part re-renders only when its attributes change. The dot's `attrs` don't read `x` or `y`, so a move renders nothing. The classes then read the painted variables:
+
+```ts
+const dot = cn(
+  'pointer-events-none absolute left-(--spot-x) top-(--spot-y) size-12 -translate-1/2 rounded-full',
+  'bg-bg-fill-brand opacity-0 data-inside:opacity-100',
+);
+```
+
+How it paints:
+
+- It trims the spaces around each name and value, and skips a declaration with no colon.
+- It repaints only when the string changed. A notification with the same string leaves the element alone, even when something else wrote over it.
+- It first removes what it painted last, so a property the new string drops is cleared. `undefined` or an empty string clears them all.
+- The cleanup unsubscribes and removes only what it painted. The element's own style stays.
+- Without `subscribe`, it paints once. `createResize` paints a handle's cursor and `touch-action` that way.
+
+Keep it for geometry a behavior measures, like a position or a size. Everything else is a class.
+
+## Used by
+
+- The [Canvas](?path=/docs/behaviors-primitives-canvas--overview) primitive paints its surface and its nodes with it.
+- `createMove`, `createResize`, `createLasso` and `createViewport` paint through it in their `bindStyle`, and `createConnect` paints `touch-action: none` on its ports.
+
+Related pages:
+
+- [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview): the `attrs`, `bind` and `api` this page styles.
+- [Render a primitive](?path=/docs/behaviors-core-render-a-primitive--overview): `createParts`, and renaming a part's `data-slot`.
+- [Build a component](?path=/docs/behaviors-core-build-a-component--overview): a whole component, from spec to styled parts.
+
+## API reference
+
+<BehaviorApi names={['paintStyle']} />

@@ -1,0 +1,295 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as DisclosureStories from './examples/create-disclosure.stories';
+
+<Meta title='Behaviors/Behaviors/Motion/createDisclosure' />
+
+# createDisclosure
+
+Keep track of which sections are open: one at a time, or any number.
+
+`createDisclosure` opens and closes things that show and hide: the sections of a settings page, the answers in a FAQ, the branches of a tree. It keeps the open keys in one `string[]` state field and writes every change through `createChange`, so a parent can control the field and cancel a change. It doesn't touch the DOM: pair it with [`bindPanel`](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) to animate each panel. It powers [Accordion](?path=/docs/behaviors-primitives-accordion--overview) and the expanded rows of [Tree](?path=/docs/behaviors-primitives-tree--overview).
+
+<Example of={DisclosureStories.Single} />
+
+## What it does
+
+You keep the open keys in one state field. `createDisclosure` changes it for you:
+
+- **One or many.** By default, opening a section closes the one that was open. With `multiple`, sections open on their own.
+- **Always one open.** In single mode the open section stays open until another opens. With `collapsible`, it can close and leave none open. In multiple mode, sections always close.
+- **Several at once.** `open` takes an array, and `set` replaces the whole list, each in one change.
+- **Changes you can stop.** Every write goes through `createChange`. The primitive's `onValueChange(value, details)` hears it first with a `DisclosureReason`, a parent can control the field, and `details.cancel()` keeps the old value.
+- **Your triggers.** You decide which click or key calls which method, so one behavior fits an accordion, a FAQ or a tree.
+
+## Use it
+
+Import `createDisclosure` from `@wallarm-org/behaviors`. It lives in a primitive's `api`. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The steps below build the sections above.
+
+### Keep the open keys in state
+
+Add a `string[]` field for the open keys. `value` is controlled by default, so a parent can own it with `value` and `onValueChange`:
+
+```ts
+import type { ChangeDetails, DisclosureReason } from '@wallarm-org/behaviors';
+
+interface SectionsOptions {
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[], details: ChangeDetails<DisclosureReason>) => void;
+  multiple?: boolean;
+  collapsible?: boolean;
+}
+
+interface SectionsState {
+  value: string[];
+  /** The open panels, and the closed ones still animating out. */
+  shown: string[];
+  /** Single and not collapsible: the open section's trigger can't close it. */
+  locked: boolean;
+}
+
+state: (options: SectionsOptions): SectionsState => {
+  const value = options.value ?? options.defaultValue ?? [];
+  return { value, shown: value, locked: true };
+},
+sync: options => ({ locked: !options.multiple && !options.collapsible }),
+options: { value: 'list', multiple: 'boolean', collapsible: 'boolean' },
+```
+
+`shown` and `locked` belong to the panels and the triggers, not to `createDisclosure`.
+
+### Add the behavior
+
+Call `createDisclosure` in `api`. `key` names the state field. `multiple` and `collapsible` are functions, so they read the options when they run:
+
+```ts
+import { createDisclosure, definePrimitive, slotProps } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const disclosure = createDisclosure(ctx, {
+    key: 'value',
+    multiple: () => ctx.options().multiple ?? false,
+    collapsible: () => ctx.options().collapsible ?? false,
+  });
+  // …the panel binding below
+  return { disclosure, toggle, bind, keys };
+},
+```
+
+### Connect the triggers
+
+Each trigger reads the state in `attrs` and calls `toggle` from its slot's `press`. A slot's `press` runs on a click, and on Enter or Space from the keyboard:
+
+```ts
+trigger: {
+  role: 'button',
+  focus: 'native',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => {
+    const key = String(view.key);
+    const open = state.value.includes(key);
+    return {
+      type: 'button',
+      id: view.id('trigger', key),
+      'aria-controls': view.id('panel', key),
+      'aria-expanded': open,
+      'aria-disabled': (state.locked && open) || undefined,
+    };
+  },
+  press: (ctx, event) => ctx.api.toggle(String(ctx.key), event),
+},
+```
+
+`toggle(key, event)` opens a closed key and closes an open one, with reason `'trigger-press'`. It returns whether the result is in effect: `false` when the change was canceled, or when the open section of a single, non-collapsible list was pressed. That trigger is `aria-disabled`, as the APG accordion asks.
+
+### Show the panels
+
+The panel reads the same field. `hiddenAttrs(shown, findable)` writes `hidden`: nothing while shown, `"until-found"` while closed and findable, else plain `hidden`. The panel slot calls the api's `bind` from its own `bind`:
+
+```ts
+panel: {
+  role: 'region',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => {
+    const key = String(view.key);
+    const open = state.value.includes(key);
+    return {
+      id: view.id('panel', key),
+      'aria-labelledby': view.id('trigger', key),
+      ...hiddenAttrs(open || state.shown.includes(key), true),
+      'data-open': open ? '' : undefined,
+      'data-closed': open ? undefined : '',
+    };
+  },
+  bind: (el, ctx) => ctx.api.bind(el, String(ctx.key)),
+},
+```
+
+The api's `bind` hands each panel to `bindPanel`. It animates the height through `--panel-height`, keeps a closing panel in the page until its exit ends, and opens a closed panel when find in page matches its text:
+
+```ts
+import { bindPanel, hiddenAttrs } from '@wallarm-org/behaviors';
+
+// A find in page match shows its panel at once; a press animates it.
+let opening: 'instant' | 'animate' = 'animate';
+ctx.onConnect(() =>
+  ctx.store.subscribe(() => {
+    const { value, shown } = ctx.store.get();
+    const added = value.filter(key => !shown.includes(key));
+    if (added.length) ctx.store.set({ shown: [...shown, ...added] });
+  }),
+);
+const toggle = (key: string, event?: Event) => {
+  opening = 'animate';
+  return disclosure.toggle(key, event);
+};
+const triggers = () => [...ctx.parts()].filter(part => part.slot === 'trigger');
+const keys = () => triggers().map(part => part.key);
+const bind = (el: HTMLElement, key: string) => {
+  let mounted = false;
+  const cleanup = bindPanel(el, {
+    size: (panel, height) => panel.style.setProperty('--panel-height', height),
+    isOpen: () => disclosure.isOpen(key),
+    isExiting: () => !disclosure.isOpen(key) && ctx.store.get().shown.includes(key),
+    isFindable: () => true,
+    opening: () => (mounted ? opening : 'mount'),
+    reveal: event => {
+      opening = 'instant';
+      disclosure.open(key, event, 'find-in-page');
+    },
+    trigger: () => triggers().find(part => part.key === key)?.el,
+    subscribe: ctx.store.subscribe,
+    settled: () => undefined,
+    exited: () => ctx.store.set({ shown: ctx.store.get().shown.filter(other => other !== key) }),
+  });
+  mounted = true;
+  return cleanup;
+};
+```
+
+- `shown` gains a key as soon as it opens and loses it when the exit animation ends, in `exited`.
+- `opening` is `'mount'` for a panel open from the start, so it doesn't animate in.
+- `trigger` is where focus goes when a panel closes with focus inside it.
+- `reveal` opens the panel with reason `'find-in-page'`. Try it in the example: search for X-Request-Id.
+
+Render it with `createParts` and style it like the DS Accordion: `accordionTriggerRecipe` for the trigger, and your own classes for a panel that animates `--panel-height`:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import { accordionTriggerRecipe, cn } from '@wallarm-org/design-system/recipes';
+import { ChevronDown } from '@wallarm-org/design-system/icons';
+
+const Sections = createParts(sections, { root: 'div', trigger: 'button', panel: 'div' });
+
+const trigger = cn(accordionTriggerRecipe({ variant: 'primary' }), 'justify-between gap-8 text-sm font-medium');
+const chevron = 'size-16 shrink-0 text-icon-secondary [[aria-expanded=true]>&]:rotate-180';
+
+const panel = cn(
+  'h-(--panel-height) overflow-hidden transition-[height] duration-200 ease-out',
+  'motion-reduce:transition-none data-starting-style:h-0 data-ending-style:h-0',
+);
+
+<Sections.Root className='flex w-440 flex-col' defaultValue={['detection']} data-testid='sections'>
+  <h3>
+    <Sections.Trigger value='detection' className={trigger}>
+      Detection
+      <ChevronDown className={chevron} />
+    </Sections.Trigger>
+  </h3>
+  <Sections.Panel value='detection' className={panel}>
+    <p className='px-12 pb-12 pt-4 text-sm text-text-secondary'>Attacks are blocked in blocking mode.</p>
+  </Sections.Panel>
+  {/* …the other sections */}
+</Sections.Root>
+```
+
+`bindPanel` sets `data-starting-style` while a panel enters and `data-ending-style` while it leaves, so the height runs from and to zero. Padding goes on the inner box: the panel's own height animates.
+
+## Let the open section close
+
+With `collapsible`, pressing the open section closes it and leaves none open. Opening another section still closes it first:
+
+<Example of={DisclosureStories.Collapsible} />
+
+```tsx
+<Sections.Root collapsible>…</Sections.Root>
+```
+
+## Open many
+
+With `multiple`, each section opens and closes on its own, and `collapsible` doesn't matter. `open(keys, event, reason)` opens several keys in one change, and `set(keys, event, reason)` opens exactly `keys`. These buttons are two more slots:
+
+<Example of={DisclosureStories.Multiple} />
+
+```ts
+expandAll: {
+  role: 'button',
+  focus: 'native',
+  attrs: () => ({ type: 'button' }),
+  press: ({ api }, event) => api.disclosure.open(api.keys(), event, 'trigger-press'),
+},
+collapseAll: {
+  role: 'button',
+  focus: 'native',
+  attrs: () => ({ type: 'button' }),
+  press: ({ api }, event) => api.disclosure.set([], event, 'trigger-press'),
+},
+```
+
+One change matters when the field is controlled: the parent hears the whole list once. Several `open` calls before it re-renders would each start from the old value, and only the last would stay. Tree's `*` key opens every sibling branch this way.
+
+In single mode, `set` keeps only the last key given, and `open` keeps the last one that isn't open yet.
+
+## Open and close from code
+
+`open(key, event, reason)` and `close(key, event, reason)` open or close one key:
+
+- `open` on an open key and `close` on a closed key return `true` and write nothing.
+- `close` returns `false` for the open section of a single, non-collapsible list.
+- `reason` defaults to `'imperative'`: a call with no user action behind it. Pass the action when there is one. Tree's Right Arrow calls `open(key, event, 'trigger-key')`, and Left Arrow calls `close` the same way.
+
+`isOpen(key)` checks one key. They are what an agent's actions call:
+
+```ts
+agent: {
+  actions: {
+    setValue: (api, value: string[]) => api.disclosure.set(value),
+    open: (api, value: string) => api.disclosure.open(value),
+    close: (api, value: string) => api.disclosure.close(value),
+  },
+},
+```
+
+## Cancel a change
+
+`createDisclosure` asks before it writes. `onValueChange` gets the new list and `details`, and `details.cancel()` keeps the old one. Here Rate limits has unsaved edits, so any change that closes it is canceled:
+
+<Example of={DisclosureStories.KeepOpen} />
+
+```tsx
+const handleKeepLimits = (next: string[], details: ChangeDetails<DisclosureReason>) => {
+  if (!next.includes('limits')) details.cancel();
+};
+
+<Sections.Root multiple defaultValue={['limits']} onValueChange={handleKeepLimits}>…</Sections.Root>
+```
+
+A canceled change returns `false`. When the field is controlled, the store keeps the parent's value: the method returns `true` because the parent was asked, and the parent decides.
+
+## Reasons
+
+Every change reaches `onValueChange` with one `DisclosureReason`:
+
+- `'trigger-press'`: `toggle`, a trigger pressed.
+- `'trigger-key'`: a key that opens or closes, like a tree's arrows. Pass it to `open` or `close`.
+- `'find-in-page'`: the browser's find in page matched text in a closed panel. Pass it from `bindPanel`'s `reveal`.
+- `'imperative'`: `open`, `close` or `set` with no reason, a call from code.
+
+## Used by
+
+[Accordion](?path=/docs/behaviors-primitives-accordion--overview) keeps its open sections in `value`, with `multiple` and `collapsible` options. [Tree](?path=/docs/behaviors-primitives-tree--overview) keeps its open branches in `expanded`, in multiple mode. [createTreeNavigation](?path=/docs/behaviors-behaviors-trees-createtreenavigation--overview) opens and closes branches through it.
+
+## API reference
+
+<BehaviorApi names={['disclosure']} />

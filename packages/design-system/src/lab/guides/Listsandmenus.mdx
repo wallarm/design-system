@@ -1,0 +1,386 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
+import * as ComboboxStories from '../primitives/Combobox.stories';
+import * as ListboxStories from '../primitives/Listbox.stories';
+import * as ListsStories from './examples/Listsandmenus.stories';
+
+<Meta title='Behaviors/Guides/Lists and menus' />
+
+# Lists and menus
+
+Pick the right list, give it items, and load them from a server.
+
+Every list here has the same core: items with string values, arrow keys over the enabled ones, and a highlight or focus that skips disabled items. They differ in where focus sits and what a choice does.
+
+## Pick a list
+
+<table>
+  <thead>
+    <tr>
+      <th>Primitive</th>
+      <th>Use it for</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <a href='?path=/docs/behaviors-primitives-listbox--overview'>Listbox</a>
+      </td>
+      <td>A list that is always on the page. Focus moves from option to option.</td>
+    </tr>
+    <tr>
+      <td>
+        <a href='?path=/docs/behaviors-primitives-select--overview'>Select</a>
+      </td>
+      <td>A button that opens a list of choices. Supports nested levels.</td>
+    </tr>
+    <tr>
+      <td>
+        <a href='?path=/docs/behaviors-primitives-combobox--overview'>Combobox</a>
+      </td>
+      <td>A text input that filters a list. The value is one of the items.</td>
+    </tr>
+    <tr>
+      <td>
+        <a href='?path=/docs/behaviors-primitives-autocomplete--overview'>Autocomplete</a>
+      </td>
+      <td>A text input with suggestions. The value is the text.</td>
+    </tr>
+    <tr>
+      <td>
+        <a href='?path=/docs/behaviors-primitives-command--overview'>Command</a>
+      </td>
+      <td>A search field over a list that is always open. Enter runs the item.</td>
+    </tr>
+    <tr>
+      <td>
+        <a href='?path=/docs/behaviors-primitives-menu--overview'>Menu</a>
+      </td>
+      <td>A button that opens actions, checkbox items, radio groups and submenus.</td>
+    </tr>
+    <tr>
+      <td>
+        <a href='?path=/docs/behaviors-primitives-triggermenu--overview'>Trigger menu</a>
+      </td>
+      <td>Suggestions for @ or / typed in a text field.</td>
+    </tr>
+    <tr>
+      <td>
+        <a href='?path=/docs/behaviors-primitives-tree--overview'>Tree</a>
+      </td>
+      <td>Nested items that open and close.</td>
+    </tr>
+  </tbody>
+</table>
+
+A value is chosen, a menu item is run. If the choice should stay visible after the list closes, use a select or a combobox, not a menu.
+
+## Render the items
+
+Render one item part per item, with its `value`. The text inside is its label:
+
+```tsx
+import { ListboxItem, ListboxRoot } from '@wallarm-org/behaviors/react';
+import { cn, listPanelClasses, menuItemRecipe } from '@wallarm-org/design-system/recipes';
+
+const item = cn(
+  menuItemRecipe({ variant: 'default', inset: false }),
+  'data-selected:bg-states-primary-active',
+);
+
+const FRUITS = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana', disabled: true },
+  { value: 'cherry', label: 'Cherry' },
+];
+
+export const Fruits = () => (
+  <ListboxRoot aria-label='Fruit' className={cn(listPanelClasses, 'p-8')} data-testid='fruits'>
+    {FRUITS.map(fruit => (
+      <ListboxItem key={fruit.value} value={fruit.value} disabled={fruit.disabled} className={item}>
+        {fruit.label}
+      </ListboxItem>
+    ))}
+  </ListboxRoot>
+);
+```
+
+Values are strings, unique in the list, groups included. Most lists have group and group label parts, like `ListboxGroup` and `ListboxGroupLabel`. The arrows run through groups as if they were one list.
+
+Style the states the parts write: `data-highlighted`, `data-selected`, `data-disabled`. The parts set the roles and ARIA.
+
+## Pass items as data
+
+Some lists also take the items as data, through `items`. It doesn't render anything: it tells the list what exists before, or without, every item being rendered.
+
+- **Combobox and Autocomplete** take a `ListData`: strings, `{ value, label, disabled, keywords }` objects, `{ type: 'group', label, items }` and `{ type: 'separator' }`. The input can show a value's label before the list opens, and `keywords` count when typing filters.
+- **Select** needs `items`: a function that returns the items as `PathNode`s. The closed trigger's keys and typeahead walk them, and children make nested levels.
+- **Listbox and Tree** take `items` for a virtualized list: the keys run over the data, not only the mounted rows. See [Long lists](#long-lists).
+
+You still render the item parts. To render a `ListData` array with your own parts, use `ListItems`. `itemProps` gives each item its props, like a recipe's class:
+
+```tsx
+import type { ListData } from '@wallarm-org/behaviors';
+import {
+  ComboboxGroup,
+  ComboboxGroupLabel,
+  ComboboxItem,
+  ComboboxSeparator,
+  ListItems,
+} from '@wallarm-org/behaviors/react';
+import { menuItemRecipe } from '@wallarm-org/design-system/recipes';
+
+const REGIONS: ListData = [
+  { type: 'group', label: 'Europe', items: ['Amsterdam', 'Frankfurt'] },
+  { type: 'separator' },
+  { type: 'group', label: 'Asia', items: ['Singapore', 'Tokyo'] },
+];
+const parts = {
+  Item: ComboboxItem,
+  Group: ComboboxGroup,
+  GroupLabel: ComboboxGroupLabel,
+  Separator: ComboboxSeparator,
+};
+const itemProps = () => ({ className: menuItemRecipe({ variant: 'default', inset: false }) });
+
+// Inside ComboboxList:
+<ListItems items={REGIONS} parts={parts} itemProps={itemProps} />;
+```
+
+`ListItems` styles items only. To style groups and separators, pass parts that already carry their classes, like the lab's own components. An entry it can't render, like a duplicate value, renders nothing, and development builds warn `WDS-B006`. `listDataProblems(items)` from `@wallarm-org/behaviors` lists those problems before you render.
+
+## Find an item by typing
+
+Listbox, Select, Menu and Tree have typeahead. Type the start of a label and focus, or the highlight, moves to the next item that starts with it. Letters typed quickly build one search. The same letter again steps to the next match. Disabled items are skipped.
+
+<Example of={ListboxStories.Typeahead} />
+
+Typeahead reads the item's text, case and accents folded. A menu item's `valueText` replaces it when the text isn't what people type. On a closed Select, typeahead changes the value without opening the list.
+
+## Search a list
+
+Combobox and Autocomplete filter their items as you type. `filter` picks how:
+
+- `"contains"`: the label contains the text. The default.
+- `"startsWith"`: the label starts with the text.
+- `"fuzzy"`: the letters appear in order, and better matches come first.
+- A function of the item and the text: your own match. A number it returns also sorts data items.
+- `false`: keeps every item. Use it when you filter, or the server does.
+
+Items that don't match get `hidden`. A class like `flex` overrides it, so add `[&[hidden]]:hidden` to the item. `ComboboxItemText` marks the matched letters with `<mark>`. `ComboboxEmpty` gets `data-empty` when nothing matches: hide it otherwise with `not-data-empty:hidden`.
+
+<Example of={ComboboxStories.Single} />
+
+Command doesn't filter. Keep the query in state, render only the items that match, and render `CommandEmpty` when none do.
+
+## Load options from a server
+
+`useAsyncOptions` loads items for the text someone types. It waits until typing pauses, aborts a request that a newer one replaces, and keeps the last items while the next ones load.
+
+<Example of={ListsStories.AsyncSearch} />
+
+```tsx
+import type { AsyncOptionsContext, TextChangeDetails } from '@wallarm-org/behaviors';
+import {
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxRoot,
+  ComboboxStatus,
+  useAsyncOptions,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  fieldLabelClasses,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+} from '@wallarm-org/design-system/recipes';
+
+const panel = cn(menuPanelClasses, 'w-240 max-h-240');
+const item = menuItemRecipe({ variant: 'default', inset: false });
+const note = 'px-8 py-6 text-sm text-text-secondary';
+
+const searchCities = async (query: string, { signal }: AsyncOptionsContext) => {
+  const response = await fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal });
+  if (!response.ok) throw new Error('Could not load cities');
+  return (await response.json()) as { value: string; label: string }[];
+};
+
+export const CitySearch = () => {
+  const cities = useAsyncOptions(searchCities, { minLength: 1 });
+  const handleQueryChange = (query: string, details: TextChangeDetails<string>) => {
+    if (details.reason === 'input-change') cities.setQuery(query);
+  };
+
+  return (
+    <ComboboxRoot
+      items={cities.items}
+      filter={false}
+      status={cities.status}
+      onQueryChange={handleQueryChange}
+      data-testid='city-search'
+    >
+      <ComboboxLabel className={fieldLabelClasses}>City</ComboboxLabel>
+      <ComboboxInput className={inputRecipe({ error: false, size: 'default' })} />
+      <ComboboxContent className={panel}>
+        <ComboboxList>
+          {cities.items.map(city => (
+            <ComboboxItem key={city.value} value={city.value} className={item}>
+              {city.label}
+            </ComboboxItem>
+          ))}
+        </ComboboxList>
+        <ComboboxStatus className={cn(note, 'not-data-loading:hidden')}>Loading…</ComboboxStatus>
+        <ComboboxEmpty className={cn(note, 'not-data-empty:hidden data-loading:hidden')}>
+          No cities
+        </ComboboxEmpty>
+      </ComboboxContent>
+    </ComboboxRoot>
+  );
+};
+```
+
+- **Pass `signal` to `fetch`.** A newer search aborts the older request, and so does unmounting.
+- **`filter={false}`** leaves matching and order to the server.
+- **`status`** is `loading` while a search waits or runs, `error` after a failure, and `idle` otherwise. The list gets `aria-busy` while it loads. `ComboboxStatus` and `ComboboxEmpty` get `data-loading`.
+- **Search only what the person typed.** Choosing an item also changes the input's text, to the item's label. Check `details.reason === 'input-change'` before you search.
+
+The hook's second argument sets when it loads:
+
+- `debounce`: how long typing must pause before a load, in milliseconds. Defaults to 200.
+- `query`: the text to load for at first. Defaults to an empty string.
+- `immediate`: loads the first text as soon as the component mounts. Its status reads `loading` until then.
+- `minLength`: how many characters the trimmed text needs. Shorter text clears the items and loads nothing.
+
+After a failure, `error` holds what was thrown and the last items stay. Call `reload()`, like from a Retry button, to load the current text again from the first page. Without React, `createAsyncOptions` from `@wallarm-org/behaviors` does the same.
+
+## Load more
+
+For paged results, the loader also gets `page`, from `0`. Return `{ items, hasMore }`, and pass `loadMore` as the list's `onLoadMore`. The list calls it when the highlight reaches the last item, or when its scroller nears the end. The hook appends the next page.
+
+<Example of={ListsStories.LoadMore} />
+
+```tsx
+const loadRules = async (query: string, { signal, page }: AsyncOptionsContext) => {
+  const response = await fetch(`/api/rules?q=${encodeURIComponent(query)}&page=${page}`, {
+    signal,
+  });
+  if (!response.ok) throw new Error('Could not load rules');
+  const data: { rules: { value: string; label: string }[]; next: number | null } =
+    await response.json();
+  return { items: data.rules, hasMore: data.next !== null };
+};
+
+export const RulePicker = () => {
+  const rules = useAsyncOptions(loadRules, { immediate: true });
+  // ...the same handleQueryChange as above.
+  return (
+    <ComboboxRoot
+      items={rules.items}
+      filter={false}
+      status={rules.status}
+      onQueryChange={handleQueryChange}
+      onLoadMore={rules.loadMore}
+    >
+      {/* The same parts as above. */}
+    </ComboboxRoot>
+  );
+};
+```
+
+The list asks once per page: not while a page loads, and not twice at the same length. After a failed page, reaching the end asks again. `hasMore` on the hook says whether another page exists.
+
+Listbox, Select, Tree and Autocomplete take `onLoadMore` and `status` too, and work the same way. A select pages through a scroller in its content marked `data-load-more`.
+
+## Long lists
+
+For thousands of items, render only the rows in view with [`useVirtualizer`](?path=/docs/behaviors-primitives-virtualizer--overview). The list still has to know every item:
+
+1. Pass every item through `items`, so the keys, typeahead and Home and End run over all of them.
+2. Give each rendered item its `index` in that list.
+3. Scroll to the row the keys reach in `onHighlight`, with `virtualizer.scrollToIndex(details.index)`.
+
+<Example of={ComboboxStories.Virtualized} />
+
+The combobox above filters the data itself and passes `filter={false}`, so the rendered rows and their `index` always match the data. Call `virtualizer.refresh()` in a layout effect when the rows change without a scroll.
+
+A Tree virtualizes in flat mode: pass the whole tree as `items`, and render the rows of `visibleTreeRows(items, expanded)` as sibling `TreeItem`s, with no `TreeGroup`.
+
+## Menus as data
+
+A `MenuData` array describes a whole menu: items, groups, separators, checkbox items, radio groups and submenus. A string is an item whose value and label are the string. `MenuItems` renders it with the parts you pass:
+
+```tsx
+import type { MenuData } from '@wallarm-org/behaviors';
+import {
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem,
+  MenuItemGroup,
+  MenuItemGroupLabel,
+  MenuItems,
+  MenuPositioner,
+  MenuRadioItem,
+  MenuRadioItemGroup,
+  MenuRoot,
+  MenuSeparator,
+  MenuTriggerItem,
+} from '@wallarm-org/behaviors/react';
+import { menuItemRecipe } from '@wallarm-org/design-system/recipes';
+
+const ACTIONS: MenuData = [
+  { value: 'open', label: 'Open', shortcut: 'mod+o' },
+  { type: 'separator' },
+  { type: 'submenu', label: 'Share', items: ['Email', 'Link'] },
+  { value: 'delete', label: 'Delete', destructive: true },
+];
+const parts = {
+  Item: MenuItem,
+  Group: MenuItemGroup,
+  GroupLabel: MenuItemGroupLabel,
+  Separator: MenuSeparator,
+  CheckboxItem: MenuCheckboxItem,
+  RadioGroup: MenuRadioItemGroup,
+  RadioItem: MenuRadioItem,
+  TriggerItem: MenuTriggerItem,
+  Root: MenuRoot,
+  Positioner: MenuPositioner,
+  Content: MenuContent,
+};
+const isDestructive = (entry: MenuData[number]) =>
+  typeof entry === 'object' && 'destructive' in entry && entry.destructive === true;
+const itemProps = (entry: MenuData[number]) => ({
+  className: menuItemRecipe({ variant: isDestructive(entry) ? 'destructive' : 'default' }),
+});
+
+// Inside MenuContent:
+<MenuItems items={ACTIONS} parts={parts} itemProps={itemProps} />;
+```
+
+The menu's `onSelect` hears which item ran. A checkbox item's change reaches `onCheckedChange(value, checked)`, a radio group's `onValueChange(name, value)`. `destructive` does nothing by itself: read it in `itemProps` and return the destructive recipe. A submenu's `Content` gets no class from `MenuItems`, so pass a content part that has one.
+
+`shortcut` on an item runs it with that key while the menu is open. `mod` means Command on Apple platforms and Control elsewhere. Showing the keys is yours: render them inside the item.
+
+## Keys every list shares
+
+<KeyTable
+  rows={[
+    ['Up Arrow, Down Arrow', 'Move to the previous or next enabled item. A horizontal listbox uses Left and Right.'],
+    ['Home, End', 'Move to the first or last enabled item.'],
+    ['Enter, Space', 'Choose the item, or run it in a menu or command list. In a combobox, Space types a space.'],
+    ['Letters', 'Typeahead, in Listbox, Select, Menu and Tree.'],
+    ['Escape', 'Closes an open select, combobox or menu.'],
+  ]}
+/>
+
+`loop` makes the arrows wrap from the last item to the first. It's on by default in Combobox and Command, and off in Listbox, Select and Menu. Each primitive page lists its full keys.
+
+## Next
+
+- Keep the value in state and read why it changed: [Handle changes](?path=/docs/behaviors-core-handle-changes--overview).
+- Style the items with the design system's recipes: [Parts and composition](?path=/docs/behaviors-guides-parts-and-composition--overview).
+- Build a list the primitives don't cover: [Build a component](?path=/docs/behaviors-core-build-a-component--overview).

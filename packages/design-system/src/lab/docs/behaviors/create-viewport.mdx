@@ -1,0 +1,260 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ViewportStories from './examples/create-viewport.stories';
+
+<Meta title='Behaviors/Behaviors/Canvas/createViewport' />
+
+# createViewport
+
+Pan and zoom a surface that's bigger than its frame.
+
+`createViewport` lets people move around something too big to show at once: a node editor, a service map, a whiteboard. They drag or scroll to pan, and use Ctrl or ⌘ with the wheel, a pinch or the keyboard to zoom. [Canvas](?path=/docs/behaviors-primitives-canvas--overview) is built on it.
+
+<Example of={ViewportStories.Basic} />
+
+## What it does
+
+A viewport is three numbers, `{ x, y, zoom }`. `x` and `y` place the surface's origin inside the frame in CSS pixels, and a `zoom` of 1 is its normal size. `createViewport` changes those numbers for you:
+
+- **Panning.** The wheel, a two finger scroll and a drag on empty space pan. With `bindPan`, so do the middle button and a drag while Space is held, anywhere in the frame.
+- **Zooming.** Ctrl or ⌘ with the wheel, and a trackpad pinch, zoom toward the pointer. Two fingers pinch on a touch screen. `+` and `-` zoom from the keyboard, and `0` goes back to 100%. Zoom stays between 10% and 400% by default.
+- **One transform.** Everything on the surface moves through a single `transform` on one world element, painted without a React render.
+- **Points.** It converts a point on screen to a point on the surface and back, so a click lands where you expect at any zoom.
+- **Finding things.** It fits an area in view, brings a focused item into view, and follows the browser's find in page.
+
+## Use it
+
+Import `createViewport` from `@wallarm-org/behaviors`. It lives in a primitive's `api`. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep a viewport in state
+
+Add a `Viewport` to state:
+
+```ts
+import type { Viewport } from '@wallarm-org/behaviors';
+
+interface BoardState {
+  viewport: Viewport;
+}
+
+state: (): BoardState => ({ viewport: { x: 0, y: 0, zoom: 1 } }),
+```
+
+### Add the behavior
+
+Call `createViewport` in `api` and name the key. `surface` returns the element that frames the content and takes the gestures. Our kernel has no element lookup, so hold the frame in a variable that its slot's `bind` sets:
+
+```ts
+api: ctx => {
+  let frame: HTMLElement | null = null;
+  return {
+    viewport: createViewport<BoardState>(ctx, { key: 'viewport', surface: () => frame }),
+    holdFrame(el: HTMLElement | null) {
+      frame = el;
+    },
+  };
+},
+```
+
+### Connect the frame and the world
+
+Two parts do the work. The **frame** is the window people look through. The **world** sits inside it and holds everything that pans and zooms:
+
+```ts
+frame: {
+  attrs: () => ({ tabIndex: 0, 'aria-roledescription': 'board' }),
+  on: {
+    pointerdown: (event, { el, api }) => {
+      if (event.target === el) api.viewport.pointerdown(event);
+    },
+    keydown: (event, { api }) => {
+      api.viewport.keydown(event);
+    },
+  },
+  bind: (el, { api }) => {
+    api.holdFrame(el);
+    el.addEventListener('wheel', api.viewport.wheel, { passive: false });
+    return () => {
+      api.holdFrame(null);
+      el.removeEventListener('wheel', api.viewport.wheel);
+    };
+  },
+},
+world: { bind: (el, { api }) => api.viewport.bindStyle(el) },
+```
+
+The wheel goes through `addEventListener`, not `on`: React's `onWheel` is passive, so it can't stop Ctrl with the wheel from zooming the page. The check on `event.target` starts a pan only from empty space and leaves presses on your items alone.
+
+`bindStyle` paints `viewport.style(state)` on the world now and on every store change, so a pan renders nothing. The style is `transform: translate(x, y) scale(zoom)` with `transform-origin: 0 0` and a `--canvas-zoom` variable for your styles.
+
+Style the frame with `position: relative`, `overflow: clip` and `touch-action: none`, and give it a size and an accessible name. Give the world `position: absolute` at the top left, and place items inside it in the surface's own units, as if it were never zoomed.
+
+## Limit the zoom
+
+`minZoom` and `maxZoom` set how far out and in people can go. The defaults are 0.1 and 4. The example above stops at 25% and 200%:
+
+```ts
+minZoom: () => 0.25,
+maxZoom: () => 2,
+```
+
+## Zoom and pan from code
+
+Buttons such as zoom in and zoom out call the viewport's methods:
+
+```ts
+api.viewport.zoomBy(1.25);
+api.viewport.zoomTo(1);
+api.viewport.panBy(80, 0);
+api.viewport.setViewport({ x: 0, y: 0, zoom: 1 });
+```
+
+`zoomBy` and `zoomTo` keep the center of the frame still. Pass a screen point as the second argument to zoom toward it, like the spot someone double-clicked. `panBy` takes screen pixels. `setViewport` moves straight to a position and zoom. Each keeps the zoom within bounds. It returns `false` when the viewport is already there or the change was canceled.
+
+Every method takes the details last, with the reason `imperative` by default. A button passes its own reason and its press event:
+
+```ts
+zoomIn: {
+  attrs: () => ({ type: 'button', 'aria-label': 'Zoom in' }),
+  press: ({ api }, event) => {
+    api.viewport.zoomBy(1.25, undefined, { reason: 'zoom-press', event });
+  },
+},
+```
+
+## Fit an area in view
+
+`fit` shows a `CanvasRect` whole and centered. Its coordinates are in the surface's units:
+
+```ts
+api.viewport.fit({ left: 0, top: 0, right: 800, bottom: 600 }, { padding: 16 });
+```
+
+`padding` is the space left around the box, 32 pixels by default. `fit` zooms out as far as it needs to, and stops zooming in at 100% so a small area stays crisp. Pass `maxZoom` to choose a different limit.
+
+`ViewportPadding` is one number for every side, or a number per side. When something covers part of the frame, like the toolbar in the example, leave room for it: Fit there passes `{ top: 16, right: 16, bottom: 48, left: 16 }`, and `fit` centers the nodes in the room that's left. A side you leave out gets no space.
+
+## Bring an item into view
+
+When an item takes focus off screen, `reveal` pans the least distance that shows it. `rectOf` reads an element's box in the surface's units:
+
+```ts
+node: {
+  attrs: () => ({ tabIndex: 0 }),
+  on: {
+    focus: (_event, { el, api }) => {
+      api.viewport.reveal(api.viewport.rectOf(el), { padding: 16 });
+    },
+  },
+},
+```
+
+`reveal` takes the same `padding`, 24 pixels by default, and reports the reason `focus-in`. A box larger than the room left is centered. Keep `overflow: clip` on the frame, so the browser's own scroll to a focused element leaves the viewport in charge. In the example, Tab to Billing to see it.
+
+## Pan from anywhere
+
+A drag pans when it starts on empty space. A crowded surface may have none, so bind the frame with `bindPan`. It returns the cleanup:
+
+```ts
+bind: (el, { api }) => api.viewport.bindPan(el),
+```
+
+While it's bound, a drag with the middle button pans from anywhere in the frame, on an item too. So does a drag while Space is held. Space counts when focus is in the frame and isn't on something Space presses or types into, like a button or a text field, so those keep working.
+
+The frame has `data-panning` while a drag pans it and while Space is held, which is where a grab cursor goes. A press that pans doesn't click what it ends on, so the frame's `click` hears only a press that stayed put. That is the place to clear a selection. See the [Pan anywhere](?path=/docs/behaviors-canvas-viewport--overview) example.
+
+## Convert points
+
+A pointer event gives you a point on screen. Convert it before you place something on the surface:
+
+```ts
+const point = api.viewport.toCanvas(event.clientX, event.clientY);
+```
+
+`toScreen(point)` goes the other way, which helps a label that sits outside the scaled world. `visible()` returns the `CanvasRect` in view right now, and `get()` returns the viewport. See the [Viewport points](?path=/docs/behaviors-canvas-viewportpoints--overview) example.
+
+## Follow find in page
+
+Find in page (⌘F or Ctrl+F) shows a match by scrolling to it. To have the viewport pan there instead, put the world in a pane that fills the frame, and bind the pane with `bindFindable`:
+
+```ts
+pane: { bind: (el, { api }) => api.viewport.bindFindable(el) },
+world: { bind: (el, { api }) => api.viewport.bindStyle(el) },
+```
+
+Style the pane `absolute inset-0 overflow-scroll [scrollbar-width:none] pointer-events-none touch-none`, and the world inside it `pointer-events-auto`. Find in page only scrolls what a person could scroll, so the pane rests scrolled far from its origin, and the world's style offsets to match. Every scroll the browser makes in the pane becomes a pan: find in page, `scrollIntoView` and a link to an element's id. A scroll right after focus moved into the pane reports `focus-in`, any other `find-in-page`.
+
+Keep the pane for the world alone, and put controls such as a reset button in the frame beside it. See the [Viewport find](?path=/docs/behaviors-canvas-viewportfind--overview) example.
+
+## Respond to a change
+
+The behavior writes its state key for you. To hear about changes, or to cancel them, pass `set` and connect it to a [change](?path=/docs/behaviors-core-handle-changes--overview):
+
+```ts
+const change = createChange(ctx);
+createViewport<BoardState>(ctx, {
+  key: 'viewport',
+  surface: () => frame,
+  set: (value, details) => change('viewport', value, details),
+});
+```
+
+`change` calls the root's `onViewportChange` with the new viewport and the details, then stores it unless the callback calls `details.cancel()`. `details.reason` is a `ViewportReason`:
+
+<KeyTable
+  rows={[
+    ['Reason', 'When'],
+    ['drag', 'A pointer dragged the frame.'],
+    ['wheel', 'The wheel or a trackpad scrolled or zoomed.'],
+    ['pinch', 'Two fingers pinched.'],
+    ['zoom-key', '+, - or 0 was pressed.'],
+    ['zoom-press', 'Your zoom button passed it, as in the example.'],
+    ['fit-press', 'Your fit button passed it, as in the example.'],
+    ['focus-in', 'reveal brought an item into view, or focus scrolled a findable pane.'],
+    ['find-in-page', 'The browser scrolled a findable pane to a match.'],
+    ['imperative', 'Your code called a method without details.'],
+  ]}
+/>
+
+`set` is also the place to adjust a move before it lands. Pass a changed value on, like a `y` that keeps the top edge from leaving the frame:
+
+```ts
+set: (value, details) => change('viewport', { ...value, y: Math.min(value.y, 0) }, details),
+```
+
+The behavior never sends `zoom-press` or `fit-press` itself: they are for your buttons, and Canvas uses them for its own. The example's "Last change" line shows the reason of each move.
+
+## What's read out
+
+After a zoom key, screen readers hear the new zoom through a polite live region, such as "Zoom 150%". `message` changes the wording:
+
+```ts
+message: zoom => `Map at ${Math.round(zoom * 100)} percent`,
+```
+
+A key that changes nothing, like `+` at the largest zoom, says nothing.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['+ or =', 'Zooms in by 1.25.'],
+    ['- or _', 'Zooms out by 0.8.'],
+    ['0', 'Goes back to 100%.'],
+    ['Space + drag', 'Pans from anywhere, once the frame is bound with bindPan.'],
+  ]}
+/>
+
+The keys work while focus is on the frame, or on anything inside it whose `keydown` reaches `viewport.keydown`. They zoom at the frame's center, or at the point you pass as the second argument. With Alt, Ctrl or ⌘ held they do nothing, so the browser's own zoom keeps working. `keydown` returns whether it handled the key.
+
+Give every pointer action a keyboard path too: buttons to zoom and fit, and items that take focus so `reveal` can follow them.
+
+## Used by
+
+[Canvas](?path=/docs/behaviors-primitives-canvas--overview) pans and zooms its nodes with `createViewport`, reveals a focused node, and moves them with [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview), passing the zoom as its `scale`. Its `createConnect` takes `toCanvas` as its `point`, so a loose edge follows the pointer at any zoom.
+
+## API reference
+
+`createViewport` returns `get`, `toCanvas`, `toScreen`, `rectOf`, `visible`, `setViewport`, `panBy`, `zoomTo`, `zoomBy`, `fit`, `reveal`, `wheel`, `pointerdown`, `keydown`, `bindPan`, `style`, `bindStyle` and `bindFindable`. Keep it on your `api` so slots can reach them.
+
+<BehaviorApi names={['viewport']} />

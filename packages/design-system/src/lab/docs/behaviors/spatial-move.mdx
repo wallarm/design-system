@@ -1,0 +1,256 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as SpatialStories from './examples/spatial-move.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/spatialMove' />
+
+# spatialMove
+
+Move focus to the nearest item on screen in the direction of an arrow key.
+
+`spatialMove` lets people walk through items the way they're laid out: cards on a dashboard whose rows wrap at different widths, nodes on a [Canvas](?path=/docs/behaviors-primitives-canvas--overview), a ring of actions. The next item in the document may not be the one below, so each arrow key goes to the nearest item that way on screen.
+
+<Example of={SpatialStories.Board} />
+
+## What it does
+
+You keep one thing in state: the key of the focused item. `spatialMove` decides where each arrow key takes it.
+
+- **The screen is the map.** It measures the items on each key press, so a layout that wraps, scrolls or gets rearranged needs no rows or columns from you.
+- **Straight ahead first.** An item within 45 degrees of the arrow's direction wins over a closer item off to the side. Distance to the side counts double.
+- **Left means left.** Directions follow the screen, even right to left, because the items sit where they're drawn.
+- **Home and End.** They go to the first and last item in the document.
+- **Room for shortcuts.** Arrows with Alt, Ctrl or ⌘ are left alone, for shortcuts of your own.
+- **Your own positions.** The `rect` option replaces measuring when you already know where the items are.
+
+`nearestInDirection` is the search underneath. It works on plain boxes and returns a key, for when you want the answer without moving focus.
+
+## Use it
+
+Import `spatialMove` from `@wallarm-org/behaviors`. It's a `move` for [`createRovingFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview), which gives the group one Tab stop and lives in a primitive's `api`. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep the focused item in state
+
+Roving focus needs one field: the key of the item with the Tab stop. Start it at `null`:
+
+```ts
+interface DashboardState {
+  focused: string | null;
+  pinned: string[];
+}
+
+state: (): DashboardState => ({ focused: null, pinned: [] }),
+```
+
+### Add the behavior
+
+Call `createRovingFocus` in `api`, name the state field, and pass `spatialMove()` as its `move`:
+
+```ts
+api: ctx => ({
+  roving: createRovingFocus(ctx, { key: 'focused', move: spatialMove() }),
+}),
+```
+
+`move` takes over every key press, so roving focus's `orientation`, `loop`, `page` and `typeahead` no longer apply.
+
+### Connect the item
+
+Each item takes its `tabIndex` from the behavior, hands it the key presses, and registers when it binds:
+
+```ts
+card: {
+  role: 'button',
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => ({
+    type: 'button',
+    'aria-pressed': state.pinned.includes(String(view.key)),
+    tabIndex: view.api.roving.tabIndex(state.focused, String(view.key)),
+  }),
+  on: {
+    keydown: (event, ctx) => {
+      ctx.api.roving.keydown(event);
+    },
+  },
+  bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+},
+```
+
+Render it with `createParts(dashboard, { root: 'div', card: 'button' })` and lay the cards out with CSS. The example at the top is a `flex-wrap` row with cards of three widths. Nothing in the code knows where a row ends.
+
+## Supply your own positions
+
+If your app already knows where the items are, pass a `rect` function. It gets the item's element and key, and returns a box. This suits a zoomed canvas, or a layout calculated from angles:
+
+```ts
+api: ctx => ({
+  roving: createRovingFocus(ctx, {
+    key: 'focused',
+    move: spatialMove({
+      rect: (_el, key) => {
+        const { x, y } = ctx.store.get().positions[key];
+        return { left: x, right: x, top: y, bottom: y };
+      },
+    }),
+  }),
+}),
+```
+
+Use the same units for every item, with larger `y` farther down. A box whose `left` equals its `right` is a point, which is all the search needs: it compares the centers of the boxes. Without `rect`, each box is the element's `getBoundingClientRect()`.
+
+## Add a rule of your own
+
+`spatialMove()` returns a function with the shape of roving focus's `move`: it takes the key press and a context with the focused item as `from`, the `items` that can take focus, and `rtl`. It returns a key. Call it from your own `move` to decide what it chooses from. Here Left and Right stay on the focused item's row:
+
+```ts
+const nearest = spatialMove();
+
+createRovingFocus(ctx, {
+  key: 'focused',
+  move: (event, context) => {
+    const sideways = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+    const row = context.from.el.dataset.row;
+    const items = sideways
+      ? context.items.filter(item => item.el.dataset.row === row)
+      : context.items;
+    return nearest(event, { ...context, items });
+  },
+});
+```
+
+Each item in `items` carries its `key` and its element as `el`, so a rule can read the element's data attributes or look the key up in state.
+
+## Stay put at an edge
+
+When nothing lies in an arrow's direction, `spatialMove` returns `undefined` and roving focus leaves the key press alone. The browser handles the arrow itself, which usually scrolls the page. To keep the page still, return the focused item's own key:
+
+```ts
+const nearest = spatialMove();
+
+createRovingFocus(ctx, {
+  key: 'focused',
+  move: (event, context) => {
+    const arrow = event.key.startsWith('Arrow') && !event.ctrlKey && !event.metaKey;
+    return nearest(event, context) ?? (arrow ? context.from.key : undefined);
+  },
+});
+```
+
+A `move` that returns a key has handled the press: roving focus prevents its default, even when focus is already on that key. Arrows with Ctrl or ⌘ still pass through to the browser.
+
+## Leave items out
+
+`spatialMove` chooses among the items roving focus can move to. Hidden items are never candidates. Disabled items are skipped too, unless you pass `skipDisabled: false` to `createRovingFocus`. Then the arrows reach them, so people can find them and hear that they're unavailable. Roving focus learns that an item is disabled from what it registers with. `register` takes a snapshot, so send the new flag with `update` when it changes:
+
+```ts
+bind: (el, ctx) =>
+  ctx.api.roving.register(String(ctx.key), el, {
+    disabled: ctx.store.get().taken.includes(String(ctx.key)),
+  }),
+update: (_el, ctx) =>
+  ctx.api.roving.update(String(ctx.key), {
+    disabled: ctx.store.get().taken.includes(String(ctx.key)),
+  }),
+```
+
+Pass the same flag to `tabIndex` as its third argument, so a disabled item isn't a Tab stop before the items register.
+
+[createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) covers both options.
+
+## Share the arrow keys
+
+Roving focus ignores every key pressed with Alt, so another behavior can use Alt and an arrow on the same item. A board can nudge a card with [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview) and walk between cards with the plain arrows. Let the item's `keydown` try the nudge first:
+
+```ts
+on: {
+  keydown: (event, ctx) => {
+    if (!ctx.api.move.keydown(event, String(ctx.key))) ctx.api.roving.keydown(event);
+  },
+},
+```
+
+Shift with a plain arrow moves focus like the arrow alone. Alt with Shift nudges ten steps at once. The [Move](?path=/docs/behaviors-canvas-move--overview) example on Canvas puts both on stickers.
+
+## Choose a target without moving focus
+
+`nearestInDirection` runs the same search on plain boxes. Import it from `@wallarm-org/behaviors` too. It returns a key, so you decide what to do with it:
+
+```ts
+const next = nearestInDirection(
+  { left: 0, right: 10, top: 0, bottom: 10 },
+  [{ key: 'next', rect: { left: 20, right: 30, top: 0, bottom: 10 } }],
+  [1, 0],
+);
+// next is 'next'.
+```
+
+The direction is `[x, y]`: `[1, 0]` means right and `[0, -1]` means up. If nothing lies that way, the result is `undefined`. The function only does math, so it also runs in a test or on a server. `createConnect` uses it to pick the next port while a connection is drawn from the keyboard, as in the [Connect](?path=/docs/behaviors-canvas-connect--overview) example.
+
+## Items of different sizes
+
+The search compares the centers of the boxes. That suits items of about one size. When a card is much wider than its neighbors, its center can be far from the card right next to it, so an arrow may skip that card, or slide to a card a little to the side at the end of a row. In the example at the top, Right from Hits by country reaches Incidents, the row above, because its center is a little to the right.
+
+For a layout like that, write a `move` of your own on `nearestInDirection`, and hand it the gaps between the boxes instead of their positions. A card right below the focused one then counts as straight ahead, however wide it is:
+
+```ts
+const gap = (start: number, end: number, from: number, to: number) =>
+  from >= end ? from - end : to <= start ? to - start : 0;
+
+const directions: Record<string, readonly [number, number]> = {
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+};
+
+const byGaps = (event: KeyboardEvent, { from, items }: RovingFocusMoveContext) => {
+  if (event.ctrlKey || event.metaKey) return undefined;
+  if (event.key === 'Home' || event.key === 'End') {
+    return items.at(event.key === 'Home' ? 0 : -1)?.key;
+  }
+  const direction = directions[event.key];
+  if (!direction) return undefined;
+  const box = from.el.getBoundingClientRect();
+  const cards = items
+    .filter(item => item.key !== from.key)
+    .map(({ key, el }) => {
+      const rect = el.getBoundingClientRect();
+      const x = gap(box.left, box.right, rect.left, rect.right);
+      const y = gap(box.top, box.bottom, rect.top, rect.bottom);
+      return { key, rect: { left: x, right: x, top: y, bottom: y } };
+    });
+  const here = { left: 0, right: 0, top: 0, bottom: 0 };
+  return nearestInDirection(here, cards, direction) ?? from.key;
+};
+
+createRovingFocus(ctx, { key: 'focused', move: byGaps });
+```
+
+`gap` is the distance from one box's edge to the other's along one axis, and 0 when they overlap on it. `RovingFocusMoveContext` is the type of a `move`'s second argument; import it from `@wallarm-org/behaviors`. A `move` of your own handles every key itself, so this one adds Home and End, leaves Ctrl and ⌘ alone, and returns `from.key` to keep the page still at an edge. Here are the same cards with it:
+
+<Example of={SpatialStories.Gaps} />
+
+Or give `spatialMove` a `rect` that places each item on a grid you choose.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Arrow keys', 'Move focus to the nearest item in that direction on screen.'],
+    ['Home', 'Moves focus to the first item in the document.'],
+    ['End', 'Moves focus to the last item in the document.'],
+    ['Alt, Ctrl or ⌘ + Arrow', 'Left alone, for a shortcut of your own or the browser’s.'],
+    ['Tab', 'Leaves the group. Coming back lands on the item that had focus last.'],
+  ]}
+/>
+
+Tab comes from [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview), which gives the whole group one Tab stop.
+
+## Used by
+
+[Canvas](?path=/docs/behaviors-primitives-canvas--overview) moves focus between its nodes with `spatialMove()`. `createConnect` picks ports with `nearestInDirection`.
+
+## API reference
+
+<BehaviorApi names={['spatial']} />

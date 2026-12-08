@@ -1,0 +1,274 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as DragStories from './examples/bind-drag.stories';
+
+<Meta title='Behaviors/Behaviors/Drag and drop/bindDrag' />
+
+# bindDrag
+
+Follow one pointer from press to release, to build a drag of your own.
+
+`bindDrag` follows the pointer that pressed an element until it lifts. Use it for a drag that no behavior covers yet: a handle, the divider between two panes, a label you scrub to change a number. It tells you where the pointer is. You decide what that means.
+
+<Example of={DragStories.Handle} />
+
+## What it does
+
+You keep what the drag changes in state, like a position or a value. `bindDrag` reports the pointer so you can update it.
+
+- **One pointer, start to finish.** It captures the pointer and listens on the document too, so the drag keeps going outside the element, outside the window, and while the element moves. Other pointers are ignored.
+- **One report a frame.** `onMove` runs at most once per frame, with the latest position and the movement since the last report.
+- **Clicks stay clicks.** With a `threshold`, a press that barely moves reports no moves and still clicks what it pressed. After a real drag, the click from the release is swallowed, so a drag never presses what it ends on.
+- **No native drag.** The browser's own drag of an image or a link under the press never starts.
+- **Canceling.** `onEnd` says whether the drag finished or was canceled: by Escape when you turn it on, or by the browser taking the pointer for a scroll.
+- **No limits.** With `lock`, a mouse can keep dragging past the edge of the screen.
+
+`bindDrag` only tracks the pointer. Keyboard controls are yours to add.
+
+To move items around a surface or resize boxes, start with [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview) or [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview). They follow the pointer the same way and bring the keyboard and the announcements with them.
+
+## Use it
+
+Import `bindDrag` and `dragThreshold` from `@wallarm-org/behaviors`. A drag starts in a primitive's `api`, from a `pointerdown` handler. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The steps below build the handle at the top of this page.
+
+### Keep the position in state
+
+Keep where the handle rests, and a second field for the drag in progress. Start it at `null`:
+
+```ts
+interface Offset {
+  x: number;
+  y: number;
+}
+
+interface DraggableState {
+  offset: Offset;
+  draft: Offset | null;
+}
+
+state: (_options: DraggableOptions): DraggableState => ({
+  offset: { x: 0, y: 0 },
+  draft: null,
+}),
+```
+
+`draft` holds the position while the handle is dragged, so a canceled drag has a position to go back to.
+
+### Follow the pointer
+
+Call `bindDrag` from an `api` method, with the element, the `pointerdown` event and your callbacks. Keep its cleanup, and call it when the instance disconnects:
+
+```ts
+import { bindDrag, createChange, definePrimitive, dragThreshold } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const change = createChange(ctx);
+  let stop: (() => void) | undefined;
+  ctx.onConnect(() => () => stop?.());
+  return {
+    pointerdown(event: PointerEvent, el: HTMLElement) {
+      if (event.button !== 0 || stop) return;
+      const from = ctx.store.get().offset;
+      stop = bindDrag(el, event, {
+        threshold: dragThreshold,
+        cancelOnEscape: true,
+        onMove: ({ x, y }) => {
+          const dx = x - event.clientX;
+          const dy = y - event.clientY;
+          ctx.store.set({ draft: { x: from.x + dx, y: from.y + dy } });
+        },
+        onEnd: (end, canceled) => {
+          stop = undefined;
+          const { draft } = ctx.store.get();
+          ctx.store.set({ draft: null });
+          if (draft !== null && !canceled) change('offset', draft, { reason: 'drag', event: end });
+        },
+      });
+    },
+  };
+},
+```
+
+- `bindDrag` follows a press of any button. Check `event.button`, or use [`createDragSession`](#one-drag-at-a-time).
+- While `stop` is set, a drag is running, so a second finger's press is ignored. `onEnd` clears it.
+- `x` and `y` are the pointer's position in the viewport (`clientX`, `clientY`). Subtract where the press started to get how far it moved.
+- `onEnd` runs when the pointer lifts, with the pointer event and whether the drag was canceled. A move still waiting for its frame runs first, so the last position is never lost.
+- The returned cleanup stops tracking without calling `onEnd`.
+- `change` saves the new position through `onOffsetChange`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) covers it. The reason `drag` takes a pointer event.
+
+### Connect the handle
+
+The handle's slot hands the press to the drag. Its `attrs` place it at the draft while there is one:
+
+```ts
+handle: {
+  role: 'button',
+  focus: 'native',
+  attrs: state => {
+    const at = state.draft ?? state.offset;
+    return {
+      type: 'button',
+      'data-dragging': state.draft !== null || undefined,
+      style: { transform: `translate(${at.x}px, ${at.y}px)`, touchAction: 'none' },
+    };
+  },
+  on: {
+    pointerdown: (event, { el, api }) => api.pointerdown(event, el),
+    keydown: (event, { api }) => api.keydown(event),
+  },
+},
+```
+
+`touch-action: none` lets a finger drag the handle instead of scrolling the page. Style the drag with `data-dragging`.
+
+The keys are yours to choose. This handle moves 8 pixels with each arrow, through the same change a drag ends with:
+
+```ts
+keydown(event: KeyboardEvent) {
+  const by = KEY_STEPS[event.key];
+  if (!by) return;
+  event.preventDefault();
+  const { offset } = ctx.store.get();
+  change('offset', { x: offset.x + by.x, y: offset.y + by.y }, { reason: 'keyboard', event });
+},
+```
+
+Render it with `createParts`. Give the handle a name where you render it:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const Draggable = createParts(draggable, { root: 'div', handle: 'button' });
+
+<Draggable.Root aria-label='Drag area' data-testid='drag-area'>
+  <Draggable.Handle>Drag me</Draggable.Handle>
+</Draggable.Root>
+```
+
+## Tell a click from a drag
+
+`threshold` is how far, in CSS pixels, the pointer travels along either axis before `onMove` starts. Pass `dragThreshold`, which is 3, to wait for the same few pixels the other behaviors wait for:
+
+```ts
+threshold: dragThreshold,
+```
+
+Until the pointer passes the threshold, the pointer isn't captured, so a press that lifts first still clicks what was pressed. `onEnd` runs for that press too, with no move before it. Don't assume every `onEnd` follows a move: the handle checks for a draft before it saves.
+
+`threshold` is 0 unless you set it, and moves are then reported from the first one. With or without it, a release after the pointer has traveled 3 pixels counts as a drag, and the click it sends is swallowed. In the example at the top, a click on **Drag me** counts, and a drag doesn't.
+
+`isDrag(dx, dy)` answers the same question for a movement of your own: whether it reaches `dragThreshold` on either axis.
+
+```ts
+import { isDrag } from '@wallarm-org/behaviors';
+
+isDrag(2, 1); // false
+isDrag(0, -3); // true
+```
+
+## Cancel a drag
+
+Set `cancelOnEscape` and Escape ends the drag as canceled. `onEnd` runs with `canceled` set to `true` and the last pointer event:
+
+```ts
+cancelOnEscape: true,
+onEnd: (end, canceled) => (canceled ? putBack() : commit(end)),
+```
+
+The key press stops there: its default is prevented and it goes no further than the document, so a popup around the element stays open. Escape is heard once the drag has started. With a `threshold` or an `onStart`, that is the first move past the threshold. Before that, the key goes wherever it normally would.
+
+`canceled` is also `true` on `pointercancel`, when the browser takes the pointer over, as it does to scroll the page under a finger. Escape ends with the last pointer event, and a lost pointer with the `pointercancel` event. Give a draggable surface `touch-action: none` when dragging should win over scrolling.
+
+## Decide whether a drag starts
+
+`onStart` runs once, on the first move past the threshold, before that move's `onMove`. Return `false` when the drag can't start, like on a locked control:
+
+```ts
+onStart: () => !ctx.options().locked,
+```
+
+Returning `false` stops tracking without calling `onEnd`.
+
+## Drag without limits
+
+For a scrub, pointer lock lets the user keep dragging past the edge of the screen. Set `lock`, and read the distance moved instead of the position:
+
+<Example of={DragStories.ScrubLabel} />
+
+```ts
+pointerdown(event: PointerEvent, el: HTMLElement) {
+  if (!drags.accepts(event)) return;
+  let exact = ctx.store.get().value;
+  drags.start(el, event, {
+    threshold: dragThreshold,
+    lock: true,
+    onStart: () => !ctx.options().locked,
+    onMove: ({ movementX, event: moved }) => {
+      exact = clamp(exact + movementX / 2);
+      change('value', Math.round(exact), { reason: 'drag', event: moved });
+    },
+    onEnd: () => undefined,
+  });
+},
+```
+
+The lock starts once a mouse has traveled 3 pixels, so a plain click never hides the cursor. A finger or a pen is followed without a lock. Where the browser refuses the lock, tracking goes on with pointer capture.
+
+Keep the exact value between moves and round only what you store: `movementX` is small, and rounding each step loses it.
+
+The sample passed to `onMove` is the same object every time. Read `x`, `y`, `movementX`, `movementY`, `locked` and `event` during the callback, and don't keep the object.
+
+## One drag at a time
+
+`createDragSession` runs one drag at a time for a component. Check `accepts` first, then `start` with `bindDrag`'s options:
+
+```ts
+import { createDragSession, dragThreshold } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
+  return {
+    pointerdown(event: PointerEvent, el: HTMLElement) {
+      if (!drags.accepts(event)) return;
+      // onMove and onEnd as with bindDrag.
+      drags.start(el, event, { threshold: dragThreshold, onMove, onEnd });
+    },
+  };
+},
+```
+
+- `accepts` takes only the main button. It refuses a second finger or pen, a press whose default a handler already prevented, and the press of the running drag bubbling up to a part around it.
+- A new press of the same pointer type means the running drag missed its release. `accepts` ends that drag as canceled first.
+- The function you pass gets a cleanup. Call it when the component goes away: a running drag ends as canceled, so its draft goes back. `cancel()` does the same at any time.
+
+`createDragSession` and `isDrag` are experimental.
+
+## Fit a native control
+
+Three options make a drag behave like a native control. All default to `true`:
+
+- `coalesce: false` reports each `pointermove` as it comes, like a slider whose every move changes its value.
+- `capture: false` follows the pointer on the document only, so `:hover`, the cursor and the release's click go to what is under the pointer.
+- `swallowClick: false` lets the click after a drag through, like a release on a slider's tick that clicks it.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Escape, while dragging', 'Ends the drag as canceled, when `cancelOnEscape` is `true`.'],
+  ]}
+/>
+
+Every other key is yours. The examples on this page give each handle a role, a place in the Tab order, and arrow keys that make the same change as a drag.
+
+## Used by
+
+[Slider](?path=/docs/behaviors-primitives-slider--overview) and [ScrollArea](?path=/docs/behaviors-primitives-scrollarea--overview) run their drags through `createDragSession`. [Drawer](?path=/docs/behaviors-primitives-drawer--overview) resizes and swipes to dismiss with `bindDrag`. [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview), [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview), [createConnect](?path=/docs/behaviors-behaviors-canvas-createconnect--overview) and [createLasso](?path=/docs/behaviors-behaviors-selection-createlasso--overview) follow the pointer the same way.
+
+## Build a bigger drag
+
+[createDragPreview](?path=/docs/behaviors-behaviors-drag-and-drop-createdragpreview--overview) shows a copy of the dragged item that follows the pointer, then flies it to where it lands, or back on a cancel. [createAutoScroll](?path=/docs/behaviors-behaviors-drag-and-drop-createautoscroll--overview) scrolls a container while the pointer is near its edge.
+
+## API reference
+
+<BehaviorApi names={['drag']} />

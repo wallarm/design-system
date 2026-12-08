@@ -1,0 +1,376 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as BuildStories from './examples/build-a-component.stories';
+
+<Meta title='Behaviors/Core/Build a component' />
+
+# Build a component
+
+Build a component the design system (DS) doesn't ship, the way the DS builds its own. You write its state, keys and ARIA once, in a primitive, with `definePrimitive`. `createParts` turns the primitive into React parts. The DS recipes give the parts the DS look. The testing kit checks the result against its WAI-ARIA pattern. This page builds a star rating through each step.
+
+<Example of={BuildStories.Finished} />
+
+## What it does
+
+- **One tab stop.** Tab lands on the checked star, or on the first star when none is checked.
+- **Selection follows focus.** The four arrows move to the next star and check it. Home and End go to the ends. The arrows loop.
+- **Every change asks first.** A click or a key calls `onValueChange(value, details)` with a reason, `item-press` or `list-navigation`. The parent can keep its `value` or call `details.cancel()`.
+- **Agents can use it.** `setValue` is an agent action, so an agent finds the rating by its `aria-label` and sets it.
+- **It looks like the DS.** Each star is a small ghost icon button from the DS button recipes. Checked stars fill.
+
+## Before you start
+
+A new component is the last resort.
+
+1. **Does the DS have it?** Use the DS component. Ask the DS MCP (`search_component`) if you aren't sure.
+2. **Does a primitive fit?** Render its parts and style them. The [Primitives](?path=/docs/behaviors-primitives-tabs--overview) pages list each one's parts and options. If one covers part of what you build, compose its parts or its behaviors.
+3. **Nothing fits.** Write a primitive. That's this page.
+
+A rating looks like a [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview), but it isn't one. Its value is a number, and every star up to the checked one fills. A radio item only knows whether it is checked itself.
+
+## Use it
+
+### 1. Write the spec
+
+Pick the WAI-ARIA pattern before any code, and decide the questions where components go wrong. The rating is an [APG radio group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/):
+
+- **Focus on Tab.** The group is one tab stop. Tab lands on the checked star.
+- **Selection and focus.** Selection follows focus, as in any radio group.
+- **Clearing.** A person can't uncheck it, as in any radio group. A parent can, with `value={0}`.
+- **A refused change.** Focus moves before the change is asked for. When the parent refuses, the arrow still focuses the next star, and the checked star stays checked. Tab then comes back to the checked star.
+- **What an agent may call.** `setValue`, the one action a person takes.
+
+### 2. Write the primitive
+
+`definePrimitive` holds the state, the api and one slot per part. Import it and the behaviors it uses from `@wallarm-org/behaviors`:
+
+```ts title="ratingPrimitive.ts"
+import {
+  type ChangeDetails,
+  createChange,
+  createRovingFocus,
+  definePrimitive,
+  slotProps,
+} from '@wallarm-org/behaviors';
+
+export type RatingReason = 'item-press' | 'list-navigation';
+
+export interface RatingOptions {
+  /** The rating, 1 to the number of stars; 0 for none. */
+  value?: number;
+  defaultValue?: number;
+  disabled?: boolean;
+  onValueChange?: (value: number, details: ChangeDetails<RatingReason>) => void;
+}
+
+export interface RatingState {
+  value: number;
+  /** The star holding the tab stop. */
+  stop: string | null;
+  disabled: boolean;
+}
+
+const starOf = (value: number) => (value > 0 ? String(value) : null);
+
+export const rating = definePrimitive({
+  name: 'rating',
+  state: (options: RatingOptions): RatingState => {
+    const value = options.value ?? options.defaultValue ?? 0;
+    return { value, stop: starOf(value), disabled: false };
+  },
+  sync: options => ({ disabled: options.disabled ?? false }),
+  options: { value: 'number', disabled: 'boolean' },
+  api: ctx => {
+    const change = createChange(ctx);
+    const roving = createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => 'both', // APG radio group: all four arrows
+      loop: () => true,
+      preferred: state => starOf(state.value),
+      remember: false, // Tab comes back to the checked star
+    });
+    return {
+      roving,
+      // An agent may send any number: only an enabled star's is a rating.
+      set: (value: number, reason: RatingReason = 'item-press', event?: Event) =>
+        roving.keys().includes(String(value)) && change('value', value, { reason, event }),
+    };
+  },
+  agent: { actions: { setValue: (api, value: number) => api.set(value) } },
+  slots: {
+    root: {
+      role: 'radiogroup',
+      attrs: state => ({
+        'aria-disabled': state.disabled || undefined,
+        'data-disabled': state.disabled ? '' : undefined,
+      }),
+    },
+    star: {
+      role: 'radio',
+      focus: 'roving',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, view) => ({
+        type: 'button',
+        disabled: state.disabled || undefined,
+        'aria-checked': state.value === Number(view.key),
+        tabIndex: view.api.roving.tabIndex(state.stop, String(view.key), state.disabled),
+        'data-state': state.value >= Number(view.key) ? 'on' : 'off',
+      }),
+      press: (ctx, event) => ctx.api.set(Number(ctx.key), 'item-press', event),
+      on: {
+        keydown: (event, ctx) => {
+          const to = ctx.api.roving.keydown(event);
+          if (to) ctx.api.set(Number(to), 'list-navigation', event);
+        },
+      },
+      bind: (el, ctx) =>
+        ctx.api.roving.register(String(ctx.key), el, { disabled: ctx.store.get().disabled }),
+      update: (_el, ctx) =>
+        ctx.api.roving.update(String(ctx.key), { disabled: ctx.store.get().disabled }),
+    },
+  },
+});
+```
+
+- **`value`, `defaultValue`, `onValueChange`.** The option names every primitive uses. A parent that passes `value` controls the rating.
+- **`state`** builds the first state from the options. `stop` is the star that holds the tab stop.
+- **`sync`** copies options that can change on every render, like `disabled`, into the state.
+- **`options`** gives the kind of each option and controlled state key. The parts keep these options off the DOM, and the kinds check an agent's argument.
+- **`createChange`** sends every change through `onValueChange` with a reason, so the parent can keep or refuse it.
+- **`createRovingFocus`** owns the one tab stop and the arrows. Its `key` is the state field it writes, `stop`. `remember: false` gives the tab stop back to the checked star when focus leaves.
+- **`set`** checks that a star with that value exists. An agent may send any number.
+- **`agent.actions`** lists what an agent may call, here `setValue`.
+- **`slots`** declare each part's role and ARIA. A star is a `radio` with `focus: 'roving'`. `slotProps` gives it a `value` prop, which is its key. `attrs` writes `aria-checked`, `tabIndex` and `data-state` from the state. `press` runs on a click, Enter or Space. `bind` and `update` register the element with the roving focus.
+
+Use the behaviors, don't rewrite them: `createRovingFocus` for one tab stop and arrows, `createSelection`, `createDisclosure`, `createTypeahead`, `pushLayer` and `whenExitEnds` for anything that opens.
+
+### 3. Render the parts
+
+`createParts(primitive, elements)` takes the primitive and an element per slot. It returns `Root` and one part per slot, typed from the primitive: `Root` takes the options as props, `Star` takes `value`.
+
+```ts title="parts.ts"
+import { createParts } from '@wallarm-org/behaviors/react';
+import { rating } from './ratingPrimitive';
+
+export const RatingParts = createParts(rating, { root: 'div', star: 'button' });
+```
+
+Render them with no styles first. The keys, focus and ARIA already work:
+
+<Example of={BuildStories.Unstyled} />
+
+### 4. Style it with recipes
+
+Style the parts with the DS recipes from `@wallarm-org/design-system/recipes`, the class strings DS components use. A star is a small ghost icon button. Style the checked stars with the `data-[state=on]:` variant, never with props. Use tokens only: no hard-coded colors, no `dark:` classes, no inline styles.
+
+```ts title="classes.ts"
+import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
+
+export const ratingClasses = 'inline-flex items-center gap-2';
+export const starClasses = cn(
+  buttonBaseRecipe({ size: 'small', iconOnly: true, fullWidth: false }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+  // Hollow or filled, so a star never relies on color alone.
+  "text-lg text-icon-secondary before:content-['☆']",
+  "data-[state=on]:text-text-warning data-[state=on]:before:content-['★']",
+);
+```
+
+The button recipes style a native `disabled`, which the star slot sets. The stars are text because the DS `Star` icon has no filled version.
+
+### 5. Ship it as compound parts
+
+Ship a root and one styled part per visible piece, like DS components: `Rating` and `RatingStar`, one file each. The consumer writes the stars. A `<Rating max={5} />` that renders them inside is not the API.
+
+Each part only renders: no key handlers, focus moves or ARIA in it. It merges the consumer's `className` after its recipe with `cn`, and spreads every other prop. That's how `ref`, `aria-*`, `data-analytics-id` and handlers reach the element.
+
+```tsx title="Rating.tsx"
+import type { ComponentProps } from 'react';
+import { cn } from '@wallarm-org/design-system/recipes';
+import { ratingClasses } from './classes';
+import { RatingParts } from './parts';
+
+export type RatingProps = ComponentProps<typeof RatingParts.Root>;
+
+export function Rating({ className, ...props }: RatingProps) {
+  return <RatingParts.Root {...props} className={cn(ratingClasses, className)} />;
+}
+```
+
+The root takes `data-testid`, and the parts inside derive `{testId}--{slot}`. All stars derive the same id, so `RatingStar` adds its value with `useTestId`, like `rating--star-3`. Without a root test id, none render.
+
+```tsx title="RatingStar.tsx"
+import type { ComponentProps } from 'react';
+import { useTestId } from '@wallarm-org/behaviors/react';
+import { cn } from '@wallarm-org/design-system/recipes';
+import { starClasses } from './classes';
+import { RatingParts } from './parts';
+
+export type RatingStarProps = ComponentProps<typeof RatingParts.Star>;
+
+export function RatingStar({ className, ...props }: RatingStarProps) {
+  const testId = useTestId(`star-${props.value}`);
+  return <RatingParts.Star data-testid={testId} {...props} className={cn(starClasses, className)} />;
+}
+```
+
+```ts title="index.ts"
+export { Rating, type RatingProps } from './Rating';
+export { RatingStar, type RatingStarProps } from './RatingStar';
+```
+
+Name the rating with `aria-label`, and each star too. Screen readers and agents find it by that name.
+
+```tsx title="Usage.tsx"
+import { Rating, RatingStar } from './index';
+
+const STARS = ['1', '2', '3', '4', '5'];
+
+export const Usage = () => (
+  <Rating aria-label='Detection accuracy' defaultValue={3} data-testid='rating'>
+    {STARS.map(star => (
+      <RatingStar key={star} value={star} aria-label={`${star} of 5`} />
+    ))}
+  </Rating>
+);
+```
+
+### 6. Check it
+
+`checkComponent` from `@wallarm-org/behaviors/testing` renders the component through your function with a `data-testid` and a `data-analytics-id`. It checks where they land, the names, the conventions and the WAI-ARIA pattern. With a `fixture` of the primitive, it also checks the server render and the right-to-left keys. `parts` renders each exported part as a consumer writes it and checks that it forwards `className`, `ref` and `data-analytics-id` and derives its test id. `mount` drives the primitive with real keys, for what the spec decided:
+
+```tsx title="Rating.test.tsx"
+import { expect, it } from '@rstest/core';
+import { act, render } from '@testing-library/react';
+import { checkComponent, fixture, formatReport, mount } from '@wallarm-org/behaviors/testing';
+import { Rating, RatingStar } from './index';
+import { rating } from './ratingPrimitive';
+
+const stars = '<star value="1">1</star><star value="2">2</star><star value="3">3</star>';
+const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+
+it('Rating passes check:component', async () => {
+  const report = await checkComponent(
+    // `extra` is { 'data-testid': 'rating', 'data-analytics-id': 'rating-check' }.
+    extra =>
+      root(
+        render(
+          <Rating aria-label='Rating' defaultValue={3} {...extra}>
+            {['1', '2', '3'].map(star => (
+              <RatingStar key={star} value={star} aria-label={`${star} of 3`} />
+            ))}
+          </Rating>,
+        ),
+      ),
+    {
+      name: 'Rating',
+      pattern: 'radio-group',
+      act,
+      parts: {
+        RatingStar: (extra, part) =>
+          root(
+            render(
+              <Rating aria-label='Rating' {...extra}>
+                <RatingStar value='1' aria-label='1 of 1' {...part} />
+              </Rating>,
+            ),
+          ),
+      },
+      primitive: fixture(rating, { defaultValue: 2 }, `<root aria-label="Rating">${stars}</root>`, [
+        'ArrowRight',
+        'ArrowLeft',
+        'Home',
+        'End',
+      ]),
+    },
+  );
+  expect(formatReport(report)).not.toMatch(/^(FAIL|SKIP parts)/m);
+  expect(report.ok).toBe(true);
+});
+
+it('Tab comes back to the checked star after a refused arrow', async () => {
+  const view = mount(rating, { value: 1 }, `<root aria-label="Rating">${stars}</root>`);
+  try {
+    await view.keys('Tab', 'ArrowRight');
+    expect(document.activeElement).toBe(view.part('star', '2'));
+    expect(view.part('star', '1')?.getAttribute('aria-checked')).toBe('true');
+    await view.keys('Tab');
+    expect(view.part('star', '1')?.tabIndex).toBe(0);
+  } finally {
+    view.unmount();
+  }
+});
+```
+
+Break each behavior once to see its test fail. In this repo, `pnpm check:component <path>` runs the tests that call `checkComponent`, then the compiler audit and Biome, then axe on the stories while Storybook runs.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`Tab`', 'Moves focus to the checked star, or to the first star when none is checked.'],
+    ['`ArrowRight` `ArrowDown`', 'Moves focus to the next star and checks it. Loops from the last to the first.'],
+    ['`ArrowLeft` `ArrowUp`', 'Moves focus to the previous star and checks it. Loops from the first to the last.'],
+    ['`Home` `End`', 'Moves focus to the first or last star and checks it.'],
+    ['`Enter` `Space`', 'Checks the focused star.'],
+  ]}
+/>
+
+In a right-to-left page, `ArrowRight` and `ArrowLeft` swap.
+
+## Refuse a change
+
+A parent that refuses a change calls `details.cancel()`, or keeps its `value`. Focus still moves, since it moved before the change was asked for. `remember: false` then gives the tab stop back to the checked star once focus leaves.
+
+<Example of={BuildStories.Refused} />
+
+```tsx
+const handleValueChange = (_next: number, details: ChangeDetails<RatingReason>) => {
+  details.cancel();
+};
+```
+
+## Let an agent use it
+
+The `agent.actions` from step 2 work with no more code. `createAgent()` from `@wallarm-org/behaviors/agent` finds the rating by its `aria-label`. Its `setValue` reaches `onValueChange` with `details.source === 'agent'` and the reason `set` defaults to, `item-press`.
+
+<Example of={BuildStories.AskAnAgent} />
+
+```tsx
+const handleAsk = async () => {
+  const outcome = await agent.act({
+    steps: [{ ref: 'Agent rating', action: 'setValue', args: [4] }],
+  });
+  if (!outcome.ok) console.warn(outcome.error?.message);
+};
+```
+
+## Disable it
+
+`disabled` on the root goes through `sync` into the state. The root gets `aria-disabled` and `data-disabled`, and every star a native `disabled`.
+
+<Example of={BuildStories.Disabled} />
+
+## Next
+
+Each page takes one step further:
+
+- [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview): state, `sync`, options, the api, slots and reasons.
+- [Render a primitive](?path=/docs/behaviors-core-render-a-primitive--overview): `createParts`, renamed parts, options as props and state in your content.
+- [Style a component](?path=/docs/behaviors-core-style-a-component--overview): recipes, tokens and the `data-*` states.
+- [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview): roving focus, selection, typeahead and layers together.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview): reasons, `details.cancel()` and controlled values.
+- [Controllers](?path=/docs/behaviors-core-controllers--overview): drive a component from outside its tree.
+- [Customize a behavior](?path=/docs/behaviors-core-customize-a-behavior--overview): wait for a handler, refuse a dismissal.
+- [Forms](?path=/docs/behaviors-core-forms--overview): reset, disabled fieldsets, a native input part and validity.
+- [Testing](?path=/docs/behaviors-tools-testing--overview): `checkComponent`, `mount`, `fixture` and the rest of the kit.
+- [Reference](?path=/docs/behaviors-core-reference--overview): which entry holds each export, the metadata and the development codes.
+
+Or start from what's built:
+
+- [Rating](?path=/docs/behaviors-agent-built-rating--overview) is a fuller rating an agent built from the same docs: hover preview, half stars, read-only.
+- [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview) and [Tabs](?path=/docs/behaviors-primitives-tabs--overview) use the same one-tab-stop keys.
+
+## API reference
+
+<BehaviorApi names={['definePrimitive', 'createChange', 'createParts', 'testId', 'checkComponent', 'fixture', 'mount']} />
