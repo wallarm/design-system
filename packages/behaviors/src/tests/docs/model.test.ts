@@ -27,7 +27,8 @@ describe('docs model', () => {
           typeof value === 'object' && value !== null && 'config' in value && 'create' in value,
       )
       .map(([name]) => name)
-      .sort();
+      // As the model sorts them: `timeList` after `timeline`.
+      .sort((a, b) => a.localeCompare(b));
     expect(meta.primitives.map(p => p.name)).toEqual(exported);
     for (const p of meta.primitives) {
       expect(p.summary, p.name).not.toBe('');

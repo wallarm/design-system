@@ -977,7 +977,15 @@ async function rightPress(target: Element, x: number, y: number) {
   await act(settle);
   return proceeds;
 }
-const touch = (x = 100, y = 200) => ({ pointerType: 'touch', clientX: x, clientY: y });
+// A real touch is primary, with a button and an id (bindHold reads them).
+const touch = (x = 100, y = 200) => ({
+  pointerType: 'touch',
+  pointerId: 1,
+  isPrimary: true,
+  button: 0,
+  clientX: x,
+  clientY: y,
+});
 
 describe('menu checkbox and radio items', () => {
   it('checkbox toggles on click, Enter and Space, and keeps the menu open (measured)', async () => {

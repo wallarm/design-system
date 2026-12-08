@@ -70,6 +70,10 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
   let pinned: { row: Element; top: number } | undefined;
 
   const threshold = () => settings().threshold ?? 24;
+  const selecting = (el: HTMLElement) => {
+    const selection = el.ownerDocument.getSelection();
+    return !!selection && !selection.isCollapsed && el.contains(selection.anchorNode);
+  };
   const distance = (el: HTMLElement) => el.scrollHeight - el.clientHeight - el.scrollTop;
 
   function set(next: Partial<StickToBottomState>) {
@@ -163,7 +167,8 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
       el.scrollTop = ours;
       anchor = null;
     } else if (state.following) {
-      toEnd(el);
+      // Ours (the DS Conversation's): a reader selecting text in the log keeps it still.
+      if (!selecting(el)) toEnd(el);
     } else {
       // The browser's own anchoring is off, and Safari has none.
       const moved = pinned && el.contains(pinned.row) ? offset(el, pinned.row) - pinned.top : 0;

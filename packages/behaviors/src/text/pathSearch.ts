@@ -20,6 +20,18 @@ interface PathNode {
    * whose value the content commits. Search never matches it: it has no value to pick.
    */
   content?: true;
+  /**
+   * A select's alias row: it stands for the item of this value (another row), as a "Selected"
+   * section repeats the picked items on top. It highlights as its own row, and reads and toggles
+   * that item's selection; its own value is never selected. Search never matches it.
+   */
+  alias?: string;
+  /**
+   * A select's sentinel row, like "All": picking it clears the value, and it reads checked while
+   * nothing is selected. Its own value is never selected, so a form never submits it. Search never
+   * matches it.
+   */
+  clears?: true;
 }
 
 /**
@@ -63,7 +75,7 @@ function pathSearch(
     const here = [...path, node.value];
     const hereLabels = [...labels, node.label];
     const isBranch = node.children !== undefined;
-    if ((!isBranch || branches) && !node.content) {
+    if ((!isBranch || branches) && !node.content && node.alias === undefined && !node.clears) {
       const ranges = matchRanges(node.label, query, mode);
       if (match ? match(node.label, node) : ranges.length > 0) {
         found.push({

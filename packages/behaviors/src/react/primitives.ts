@@ -196,6 +196,9 @@ export {
 export {
   Dropzone as FileInputDropzone,
   HiddenInput as FileInputHiddenInput,
+  Item as FileInputItem,
+  ItemRemove as FileInputItemRemove,
+  List as FileInputList,
   Root as FileInputRoot,
   Trigger as FileInputTrigger,
   useFileInputState,
@@ -342,6 +345,7 @@ export {
   type ScrollAreaElements,
   type ScrollAreaParts,
   Scrollbar as ScrollAreaScrollbar,
+  ScrollToEnd as ScrollAreaScrollToEnd,
   Thumb as ScrollAreaThumb,
   useScrollAreaState,
   Viewport as ScrollAreaViewport,
@@ -353,19 +357,25 @@ export {
   Content as SelectContent,
   ContentLevel as SelectContentLevel,
   type ContentProps as SelectContentProps,
+  Empty as SelectEmpty,
   HiddenSelect as SelectHiddenSelect,
   Item as SelectItem,
   ItemGroup as SelectItemGroup,
   ItemGroupLabel as SelectItemGroupLabel,
+  ItemIcon as SelectItemIcon,
   ItemIndicator as SelectItemIndicator,
   ItemText as SelectItemText,
   Level as SelectLevel,
   Positioner as SelectPositioner,
   RetryTrigger as SelectRetryTrigger,
   Root as SelectRoot,
+  SelectAll as SelectSelectAll,
+  Separator as SelectSeparator,
+  Status as SelectStatus,
   Trigger as SelectTrigger,
   useSelectLevels,
   useSelectState,
+  ValueIcon as SelectValueIcon,
   ValueText as SelectValueText,
 } from './parts/select/Select';
 export { Root as SeparatorRoot } from './parts/separator/Separator';
@@ -407,6 +417,13 @@ export {
   Root as TabsRoot,
   Trigger as TabsTrigger,
 } from './parts/tabs/Tabs';
+export {
+  Control as TimeListControl,
+  List as TimeListList,
+  Option as TimeListOption,
+  Root as TimeListRoot,
+  useTimeListState,
+} from './parts/timeList/TimeList';
 export {
   Connector as TimelineConnector,
   Description as TimelineDescription,

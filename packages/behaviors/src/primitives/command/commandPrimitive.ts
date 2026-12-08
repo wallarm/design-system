@@ -2,11 +2,20 @@
 // A search field over a list (UI SDK `components/command`): focus stays in the field, the arrows
 // move a highlight named by `aria-activedescendant`, and Enter clicks the highlighted item.
 // The highlight runs on the shared listbox engine (L1-18), as upstream's does.
-// ponytail: keyboard, ARIA, highlight and query only. UI SDK's filter/ranking, data `items`,
-// pages, pending commands and the controller are skipped (DS filters in the consumer); add each
-// when a consumer needs it.
+// Re-synced at c0159a7b: the controlled highlight (`value` / `onValueChange` with `index`), item
+// `index`, `status` / `onLoadMore` and the result announcements.
+// ponytail: keyboard, ARIA, highlight, query and paging only. UI SDK's filter/ranking (ours is
+// `filter: false`: DS filters in the consumer), data `items`, pages, pending commands and the
+// controller are skipped; add each when a consumer needs it.
+import {
+  createListPaging,
+  type ListPaging,
+  type ListPagingOptions,
+} from '../../behaviors/listPaging';
+import type { ListStatus } from '../../behaviors/loadMore';
 import { runsShortcut, shortcuts } from '../../behaviors/shortcuts';
 import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
+import { announceResults, type ListAnnouncement } from '../../collections/listboxSearch';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
@@ -21,8 +30,29 @@ export type CommandReason =
   | 'item-press'
   | 'imperative';
 
+/**
+ * Why the highlighted item changed: the arrows, the pointer, typing (the first match is
+ * highlighted again), the highlighted item leaving, or `highlight()`. UI SDK's, minus pages.
+ * @experimental
+ */
+export type CommandValueReason =
+  | 'list-navigation'
+  | 'item-hover'
+  | 'input-change'
+  | 'item-removed'
+  | 'imperative';
+
+/**
+ * What `onValueChange` receives besides the value: where the highlighted item is.
+ * @experimental
+ */
+export type CommandValueChangeDetails = ChangeDetails<CommandValueReason> & {
+  /** Its index among the mounted items, for a virtualized list to scroll to; -1 for none. */
+  index: number;
+};
+
 /** @stable */
-export interface CommandOptions {
+export interface CommandOptions extends ListPagingOptions {
   /** The search text. */
   query?: string;
   /** The search text at first, uncontrolled. */
@@ -33,6 +63,28 @@ export interface CommandOptions {
   autoHighlight?: boolean;
   /** Whether the arrows wrap at the ends. Defaults to `true`. */
   loop?: boolean;
+  /** The highlighted item's value; pass it to control the highlight. `null` highlights none. */
+  value?: string | null;
+  /** The item highlighted at first, uncontrolled. Without it, the first one is (`autoHighlight`). */
+  defaultValue?: string | null;
+  /**
+   * Called when the highlight moves: the arrows, the pointer, typing or `highlight()`.
+   * `details.index` says where the item is. The first item `autoHighlight` picks is a default,
+   * not a change. UI SDK's.
+   */
+  onValueChange?: (value: string | null, details: CommandValueChangeDetails) => void;
+  /**
+   * How many results there are in all, when only some render (a virtualized list): the
+   * `aria-setsize` of items given an `index` and the announced result count. Defaults to the
+   * mounted items. Ours.
+   */
+  count?: number;
+  /**
+   * What screen readers hear after typing pauses: the result count. Return `null` to say nothing.
+   * Defaults to "3 results", "No results" or "Loading". UI SDK's; ours says "No results" with an
+   * `Empty` too, which is no live region.
+   */
+  announcement?: (change: ListAnnouncement) => string | null | undefined;
 }
 
 /** @experimental */
@@ -40,6 +92,12 @@ export type CommandState = {
   query: string;
   /** The highlighted item's key, or `null`. */
   highlighted: string | null;
+  /** The `value`: the highlight as `onValueChange` reports it. */
+  value: string | null;
+  /** @internal The `status` option, so the list's `aria-busy` renders again. */
+  listStatus: ListStatus | undefined;
+  /** @internal The `count` option. */
+  total: number | undefined;
   /** @internal Groups whose GroupLabel is mounted, so the group may reference it. */
   labelled: string[];
   /**
@@ -68,6 +126,10 @@ export interface CommandApi {
   setDisabled(key: string, disabled: boolean): void;
   /** @internal */
   keydown(event: KeyboardEvent): void;
+  /** @internal The pointer moved onto an item. */
+  hover(key: string, event: Event): void;
+  /** @internal `aria-setsize` of an item given an `index`. */
+  size(): number;
 }
 
 /**
@@ -77,9 +139,19 @@ export interface CommandApi {
 export interface CommandInternals extends CommandApi {
   /** @internal */
   listbox: Listbox;
+  /** @internal */
+  paging: ListPaging;
 }
 
-type ItemProps = { value?: string; disabled?: boolean };
+type ItemProps = {
+  value?: string;
+  disabled?: boolean;
+  /**
+   * The item's place among all results, for a virtualized list that renders only some: sets
+   * `aria-posinset` and `aria-setsize` (the root's `count`).
+   */
+  index?: number;
+};
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 
@@ -102,22 +174,70 @@ function holdFocus(event: Event, el: HTMLElement) {
  */
 export const command = definePrimitive({
   name: 'command',
-  state: (options: CommandOptions): CommandState => ({
-    query: options.query ?? options.defaultQuery ?? '',
-    highlighted: null,
-    labelled: [],
-    listed: null,
+  state: (options: CommandOptions): CommandState => {
+    const value = options.value ?? options.defaultValue ?? null;
+    return {
+      query: options.query ?? options.defaultQuery ?? '',
+      highlighted: value,
+      value,
+      listStatus: options.status,
+      total: options.count,
+      labelled: [],
+      listed: null,
+    };
+  },
+  sync: options => ({
+    listStatus: options.status,
+    total: options.count,
+    // A controlled highlight follows its option.
+    ...(options.value === undefined ? {} : { highlighted: options.value }),
   }),
-  controlled: ['query'],
-  options: { autoHighlight: 'boolean', loop: 'boolean', query: 'string' },
+  controlled: ['query', 'value'],
+  options: {
+    autoHighlight: 'boolean',
+    loop: 'boolean',
+    query: 'string',
+    value: 'value',
+    count: 'value',
+    status: 'string',
+    onLoadMore: 'callback',
+    announcement: 'callback',
+  },
   api: (ctx): CommandInternals => {
     const { store } = ctx;
     const change = createChange(ctx);
     // Ours: each item's own disabled flag, read live by the engine; upstream reads its props.
     const off = new Map<string, boolean>();
+    // UI SDK `highlight(key, why)`: the engine's highlight goes through `onValueChange` with the
+    // cause set around the engine call; one with no cause is a default, written uncontrolled only.
+    type Why = { reason: CommandValueReason; event?: Event };
+    let why: Why | null = null;
+    const caused = (cause: Why | null, run: () => void) => {
+      why = cause;
+      try {
+        run();
+      } finally {
+        why = null;
+      }
+    };
+    const indexOf = (key: string | null) =>
+      key === null ? -1 : listbox.entries().findIndex(entry => entry.key === key);
+    const request = (key: string | null) => {
+      const cause = why;
+      why = null;
+      const uncontrolled = ctx.options().value === undefined;
+      if (!cause) {
+        if (uncontrolled) store.set({ value: key, highlighted: key });
+        return;
+      }
+      if (key === store.get().value && key === store.get().highlighted) return;
+      const accepted = change('value', key, { ...cause, index: indexOf(key) });
+      if (accepted && uncontrolled) store.set({ highlighted: key });
+      if (accepted && key !== null) paging.reach(key);
+    };
     const listbox = createListboxEngine(
       {
-        store,
+        store: { get: store.get, set: patch => request(patch.highlighted ?? null) },
         focus: 'virtual',
         items: () => undefined,
         toKey: String,
@@ -131,32 +251,66 @@ export const command = definePrimitive({
       },
       noFiltering,
     );
-    const highlight = (key: string | null) => {
-      if (store.get().highlighted !== key) listbox.highlight(key);
+    const highlight = (key: string | null, cause: Why | null) => {
+      if (store.get().highlighted !== key) caused(cause, () => listbox.highlight(key));
     };
+    const present = (key: string | null) =>
+      key !== null && listbox.entries().some(e => e.key === key && !e.disabled);
+    // R108-style paging over the mounted items: the highlight on the last enabled one asks.
+    const paging = createListPaging(ctx, {
+      count: () => listbox.entries().length,
+      last: () => [...listbox.entries()].reverse().find(entry => !entry.disabled)?.key,
+    });
+    // A `value` or `defaultValue` given at first keeps its item at the first settle.
+    let initial = store.get().value !== null;
     // After the list or the query changed: the first enabled item, or (without autoHighlight) the
     // current one while it is still there. One pass per tick, after the commit's binds.
     let settling = false;
-    const settle = () => {
+    let settleCause: Why | null = null;
+    const settle = (cause: Why | null = null) => {
+      settleCause = cause ?? settleCause;
       if (settling) return;
       settling = true;
       queueMicrotask(() => {
         settling = false;
+        const why = settleCause;
+        settleCause = null;
         const current = store.get().highlighted;
-        if (ctx.options().autoHighlight ?? true) highlight(listbox.firstEnabled() ?? null);
-        else if (current !== null && !listbox.entries().some(e => e.key === current && !e.disabled))
-          highlight(null);
+        const keep = initial && !why && present(current);
+        initial = false;
+        if (keep) return;
+        if (ctx.options().autoHighlight ?? true) highlight(listbox.firstEnabled() ?? null, why);
+        else if (current !== null && !present(current)) highlight(null, why);
       });
     };
     const setQuery = (query: string, reason: CommandReason = 'imperative', event?: Event) => {
       const accepted = change('query', query, { reason, event });
-      if (accepted) settle();
+      if (accepted)
+        settle(reason === 'input-change' ? { reason, event } : { reason: 'imperative' });
       return accepted;
     };
+    // UI SDK: result counts are said once typing pauses. Ours: `Empty` is no live region (as
+    // components/SearchModal's), so "No results" is said too.
+    ctx.onConnect(() =>
+      announceResults({
+        store,
+        query: () => store.get().query,
+        count: () => store.get().total ?? listbox.entries().length,
+        loading: () => store.get().listStatus === 'loading',
+        shown: () => store.get().listed !== false,
+        silent: () => false,
+        empty: () => false,
+        announcement: () => ctx.options().announcement,
+      }),
+    );
     return {
       listbox,
+      paging,
       setQuery,
-      highlight: key => highlight(key === null || listbox.element(key) ? key : null),
+      highlight: key =>
+        highlight(key === null || listbox.element(key) ? key : null, { reason: 'imperative' }),
+      hover: (key, event) => highlight(key, { reason: 'item-hover', event }),
+      size: () => store.get().total ?? listbox.entries().length,
       highlighted: () => store.get().highlighted,
       // After UI SDK cf6c86f4: a plain click, so the agent's own click marks its source.
       run(value) {
@@ -175,8 +329,9 @@ export const command = definePrimitive({
           if (listbox.element(key) !== el) return;
           leave();
           off.delete(key);
-          if (store.get().highlighted === key) highlight(null);
-          settle();
+          const removed: Why = { reason: 'item-removed' };
+          if (store.get().highlighted === key) highlight(null, removed);
+          settle(store.get().highlighted === null ? removed : null);
         };
       },
       setDisabled(key, disabled) {
@@ -189,7 +344,9 @@ export const command = definePrimitive({
           // Cmd/Ctrl/Alt+Arrow stay with the caret.
           if (event.metaKey || event.ctrlKey || event.altKey) return;
           event.preventDefault();
-          listbox.move(event.key === 'ArrowDown' ? 1 : -1, event);
+          caused({ reason: 'list-navigation', event }, () =>
+            listbox.move(event.key === 'ArrowDown' ? 1 : -1, event),
+          );
           const key = store.get().highlighted;
           if (key !== null) listbox.element(key)?.scrollIntoView?.({ block: 'nearest' });
         } else if (event.key === 'Enter' && !isComposing(event)) {
@@ -242,38 +399,48 @@ export const command = definePrimitive({
     },
     list: {
       role: 'listbox',
-      attrs: (_state, view) => ({
+      attrs: (state, view) => ({
         id: view.id('list'),
         'aria-labelledby': view.id('input'),
+        'aria-busy': state.listStatus === 'loading' ? 'true' : undefined,
       }),
-      bind: (_el, { store }) => {
+      bind: (el, { store, api }) => {
         store.set({ listed: true });
-        return () => store.set({ listed: false });
+        const unpaging = api.paging.bind(el);
+        return () => {
+          unpaging();
+          store.set({ listed: false });
+        };
       },
+      update: (_el, { api }) => api.paging.update(),
     },
     item: {
       role: 'option',
       focus: 'active-descendant',
-      props: slotProps<ItemProps>({ value: true, disabled: true }),
+      props: slotProps<ItemProps>({ value: true, disabled: true, index: true }),
       attrs: (state, view) => {
         const on = state.highlighted === view.key;
+        const { index } = view.props;
         return {
           id: view.id('item', view.key),
           tabIndex: -1,
+          'aria-posinset': index === undefined ? undefined : index + 1,
+          'aria-setsize': index === undefined ? undefined : view.api.size(),
           'aria-selected': on,
           'data-highlighted': present(on),
           'aria-disabled': view.props.disabled ? 'true' : undefined,
           'data-disabled': present(view.props.disabled),
         };
       },
-      reads: (state, view) => String(state.highlighted === view.key),
+      reads: (state, view) =>
+        `${state.highlighted === view.key},${view.props.index === undefined ? '' : view.api.size()}`,
       on: {
         pointerdown: (event, ctx) => holdFocus(event, ctx.el),
         mousedown: (event, ctx) => holdFocus(event, ctx.el),
         // Not pointerenter: a list mounting or scrolling under a resting pointer keeps the
         // highlight (SM-B2). A pointer highlight never scrolls (SM-B13).
-        pointermove: (_event, ctx) => {
-          if (!ctx.props.disabled && ctx.key !== undefined) ctx.api.highlight(ctx.key);
+        pointermove: (event, ctx) => {
+          if (!ctx.props.disabled && ctx.key !== undefined) ctx.api.hover(String(ctx.key), event);
         },
         // A disabled link does not navigate (SM-B8).
         click: (event, ctx) => {

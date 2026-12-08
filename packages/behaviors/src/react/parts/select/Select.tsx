@@ -25,6 +25,12 @@ const parts = createParts(select, {
   level: 'div',
   'content-level': 'div',
   'retry-trigger': 'button',
+  separator: 'div',
+  'item-icon': 'span',
+  'value-icon': 'span',
+  'select-all': 'div',
+  empty: 'div',
+  status: 'div',
 });
 const ItemPart = parts.Item;
 const ItemGroupPart = parts.ItemGroup;
@@ -36,6 +42,30 @@ const ItemGroupLabelPart = parts.ItemGroupLabel;
  * @stable
  */
 export const { Root, Trigger, Positioner, ClearTrigger } = parts;
+/**
+ * `Separator` (`role="none"`, hidden from screen readers: a listbox holds only options and
+ * groups); `ItemIcon` (an option's icon, hidden from screen readers, remembered for the trigger);
+ * `ValueIcon` (a copy of the selected option's icon, while one option is selected and has one);
+ * `Empty` (a polite live region, `data-empty` while the list has no enabled option) and `Status`
+ * (a polite live region for loading and the count; while one is rendered the count isn't
+ * announced).
+ * @experimental
+ */
+export const { Separator, ItemIcon, ValueIcon, Empty, Status } = parts;
+
+const SelectAllPart = parts.SelectAll;
+/**
+ * Multiple only: an option that selects every enabled option of its list (the Level it's in, or the
+ * top list), or unselects them once they all are; `aria-checked` and `data-checked` /
+ * `data-indeterminate` / `data-unchecked` read like a checkbox's.
+ * @experimental
+ */
+export function SelectAll(props: Omit<ComponentProps<typeof SelectAllPart>, 'level'>) {
+  const level = useContext(LevelContext);
+  return <SelectAllPart {...props} level={level} />;
+}
+SelectAll.displayName = 'SelectSelectAll';
+
 /**
  * Commits the draft and closes; rendering one turns apply mode on (picks edit a draft).
  * @stable

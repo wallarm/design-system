@@ -5,6 +5,7 @@
 // (`components/menu/menu.ts`, `foundation/popups/popup-behavior.ts`).
 
 import { type ActionDetails, announcePending, isPromise, runAction } from '../../behaviors/action';
+import { bindHold } from '../../behaviors/hold';
 import {
   escapeLayer,
   type Layer,
@@ -242,7 +243,6 @@ export interface MenuInternals extends MenuApi {
   contextMenu(event: MouseEvent): void;
   /** A key on the context trigger: Shift+F10 or the menu key opens it under `area`, first item highlighted. */
   contextKey(event: KeyboardEvent, area: HTMLElement): void;
-  longPress(event: PointerEvent): void;
   registerItem(key: string, el: HTMLElement, props: () => Registered): () => void;
   keep(key: string, value: boolean | string): void;
   /** This menu's key among its parent's items: its TriggerItem's value. */
@@ -333,7 +333,7 @@ const triggerFrom = (ctx: { key: string | undefined; props: TriggerProps }): Men
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 
-// Zag's `waitForLongPress`: a touch held this long opens a context menu.
+// Zag's `waitForLongPress`: a touch or pen held this long opens a context menu (`bindHold`).
 const LONG_PRESS = 700;
 // Zag's `waitForOpenDelay` and `waitForCloseDelay` for a submenu's trigger item (measured).
 const OPEN_DELAY = 200;
@@ -357,11 +357,6 @@ const isField = (el: EventTarget | null) =>
   el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
 
 type MenuSlot<P> = SlotDefinition<MenuState, MenuInternals, unknown, P>;
-
-// A touch press starts the long-press timer; a move, lift or cancel stops it, as in Zag.
-const touchOnly: NonNullable<MenuSlot<unknown>['on']>['pointerdown'] = (event, ctx) => {
-  if (event.pointerType !== 'mouse') ctx.api.longPress(event);
-};
 
 /** A plain item, or with `type` a checkbox or radio one: `aria-checked` and `data-state` from `checked`. */
 function itemSlot<P extends ItemProps>(
@@ -495,7 +490,6 @@ export const menu = definePrimitive({
     let inert: ReturnType<typeof inertOutside> | null = null;
     const isModal = () => !parentMenu() && options().modal === true;
     let contextTrigger: HTMLElement | null = null;
-    let pressTimer: ReturnType<typeof setTimeout> | undefined;
     // Submenus: this one's TriggerItem in its parent, its open and close timers and its safe area.
     let triggerItem: HTMLElement | null = null;
     let triggerProps: (() => TriggerItemProps) | undefined;
@@ -1095,18 +1089,30 @@ export const menu = definePrimitive({
       keep: (key, value) => store.set({ kept: { ...store.get().kept, [key]: value } }),
       bindContextTrigger: el => {
         contextTrigger = el;
-        // No text selection or iOS callout under a long press, as Ark's.
-        el.style.setProperty('-webkit-touch-callout', 'none');
+        // No text selection under a long press, as Ark's; `bindHold` turns off the iOS callout.
         el.style.userSelect = 'none';
+        // A touch or pen held opens at the pointer; a mouse has its right press. `tolerance: 0`
+        // keeps Zag's cancel on any move (UI SDK allows 10px); the click after a held lift is
+        // swallowed (UI SDK, new). `keys: []` leaves Space and Enter to the area.
+        const unhold = bindHold(el, {
+          delay: LONG_PRESS,
+          tolerance: 0,
+          keys: [],
+          onPress: ({ input }) => (input === 'mouse' ? false : undefined),
+          onHold: ({ event }) => {
+            const { clientX: x, clientY: y } = event as PointerEvent;
+            // Android may have opened it already at its own long-press `contextmenu`.
+            if (!store.get().open) openAt({ x, y }, event);
+            return false;
+          },
+        });
         return () => {
-          clearTimeout(pressTimer);
-          el.style.removeProperty('-webkit-touch-callout');
+          unhold();
           el.style.removeProperty('user-select');
           if (contextTrigger === el) contextTrigger = null;
         };
       },
       contextMenu: event => {
-        clearTimeout(pressTimer);
         event.preventDefault();
         // Measured: a second right press while open leaves the menu where it is.
         if (store.get().open) return;
@@ -1122,12 +1128,6 @@ export const menu = definePrimitive({
         const rtl = getComputedStyle(area).direction === 'rtl';
         openAt({ x: rtl ? box.right : box.left, y: box.bottom }, event);
         if (store.get().open) pending = 'first';
-      },
-      longPress: event => {
-        clearTimeout(pressTimer);
-        if (event.type !== 'pointerdown' || store.get().open) return;
-        const point = { x: event.clientX, y: event.clientY };
-        pressTimer = setTimeout(() => openAt(point, event), LONG_PRESS);
       },
       registerItem: (key, el, props) => {
         const entry = { el, props };
@@ -1283,10 +1283,6 @@ export const menu = definePrimitive({
       on: {
         contextmenu: (event, ctx) => ctx.api.contextMenu(event),
         keydown: (event, ctx) => ctx.api.contextKey(event, ctx.el),
-        pointerdown: touchOnly,
-        pointermove: touchOnly,
-        pointerup: touchOnly,
-        pointercancel: touchOnly,
       },
       bind: (el, ctx) => ctx.api.bindContextTrigger(el),
     },

@@ -6,6 +6,7 @@ import {
   Corner,
   Root,
   Scrollbar,
+  ScrollToEnd,
   Thumb,
   useScrollAreaState,
   Viewport,
@@ -185,7 +186,9 @@ describe('scrollArea markup', () => {
         </Viewport>
       </Root>,
     );
-    expect(html[0]).toBe(JSON.stringify({ overflowX: false, overflowY: false }));
+    expect(html[0]).toBe(
+      JSON.stringify({ overflowX: false, overflowY: false, atEnd: true, sticking: false }),
+    );
     expect(byId('area')).toHaveAttribute('data-overflow-y');
     expect(byId('area')).not.toHaveAttribute('data-overflow-x');
   });
@@ -573,5 +576,83 @@ describe('ScrollArea native scrollbar', () => {
     const viewport = screen.getByTestId('native-viewport');
     expect(viewport.style.scrollbarWidth).toBe('none');
     expect(viewport.style.maxHeight).toBe('120px');
+  });
+});
+
+// `stickToEnd` and the `scroll-to-end` part (UI SDK c0159a7b `scroll-area.ts`) on our
+// `createStickToBottom`, as the DS Conversation follows its log.
+describe('scrollArea stickToEnd', () => {
+  function Log({ stickToEnd, stickThreshold }: { stickToEnd?: boolean; stickThreshold?: number }) {
+    return (
+      <Root data-testid='area' stickToEnd={stickToEnd} stickThreshold={stickThreshold}>
+        <Viewport>
+          <Content>
+            <p>line</p>
+          </Content>
+        </Viewport>
+        <ScrollToEnd data-testid='end'>Jump to latest</ScrollToEnd>
+      </Root>
+    );
+  }
+  // jsdom has no scrollTo: a smooth scroll lands at once.
+  beforeEach(() => {
+    const proto = Element.prototype as { scrollTo?: unknown };
+    const original = proto.scrollTo;
+    proto.scrollTo = function (this: Element, options: ScrollToOptions) {
+      this.scrollTop = options.top ?? this.scrollTop;
+      this.dispatchEvent(new Event('scroll'));
+    };
+    restores.push(() => {
+      proto.scrollTo = original;
+    });
+  });
+  const scrollTo = (top: number) =>
+    act(() => {
+      viewport().scrollTop = top;
+      viewport().dispatchEvent(new Event('scroll'));
+    });
+
+  it('starts at the end and sticking, with the end button inert', () => {
+    render(<Log stickToEnd />);
+    expect(viewport().scrollTop).toBe(300);
+    expect(byId('area')).toHaveAttribute('data-sticking', '');
+    expect(byId('end')).toHaveAttribute('inert');
+    expect(byId('end')).not.toHaveAttribute('data-visible');
+    expect(byId('end')).toHaveAttribute('type', 'button');
+  });
+
+  it('a wheel up lets go and shows the button; its press sticks again', () => {
+    render(<Log stickToEnd />);
+    act(() => {
+      viewport().dispatchEvent(new WheelEvent('wheel', { deltaY: -40 }));
+    });
+    scrollTo(100);
+    expect(byId('area')).not.toHaveAttribute('data-sticking');
+    expect(byId('end')).toHaveAttribute('data-visible', '');
+    expect(byId('end')).not.toHaveAttribute('inert');
+    act(() => byId('end').click());
+    expect(viewport().scrollTop).toBe(300);
+    expect(byId('area')).toHaveAttribute('data-sticking', '');
+    expect(byId('end')).toHaveAttribute('inert');
+  });
+
+  it('scrolling back within stickThreshold of the end sticks again (the DS 70 px)', () => {
+    render(<Log stickToEnd stickThreshold={70} />);
+    act(() => {
+      viewport().dispatchEvent(new WheelEvent('wheel', { deltaY: -40 }));
+    });
+    scrollTo(100);
+    expect(byId('area')).not.toHaveAttribute('data-sticking');
+    scrollTo(240);
+    expect(byId('area')).toHaveAttribute('data-sticking', '');
+  });
+
+  it('without stickToEnd it starts where it is, and the button shows until the end', () => {
+    render(<Log />);
+    expect(viewport().scrollTop).toBe(0);
+    expect(byId('area')).not.toHaveAttribute('data-sticking');
+    expect(byId('end')).toHaveAttribute('data-visible', '');
+    scrollTo(300);
+    expect(byId('end')).toHaveAttribute('inert');
   });
 });

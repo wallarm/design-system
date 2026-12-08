@@ -127,6 +127,13 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
   timeline: [
     { check: 'pattern', why: 'a list or feed of events: checkPattern has no feed pattern' },
   ],
+  timeList: [
+    {
+      check: 'pattern',
+      why: 'its keys live on the input around it (the focused segment keeps focus): no standalone APG pattern',
+    },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
   separator: [
     { check: 'pattern', why: 'a static line: no APG pattern (a focusable one is a splitter)' },
     { check: 'direction', why: NOT_HORIZONTAL },

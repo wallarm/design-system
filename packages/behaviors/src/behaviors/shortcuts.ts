@@ -4,7 +4,7 @@
 // shortcuts and keeps its own. From `foundation/shortcuts/{create-shortcuts,shortcut-order,
 // shortcuts}.ts` and `bindPartShortcut` of `shortcut-slot.ts`. Seams: a layer's order is its
 // `index() + 1` (the page is 0), modal and Escape come from `layerFlags`, a duplicate warns
-// `WDS-B060`, and `owner` names who registered a shortcut.
+// `WDS-B060`, and `owner` names who registered a shortcut. Ours: key sequences (`"g then d"`).
 import { DEV, devWarn, exposeShortcuts } from '#dev';
 import { isComposing } from '../kernel/events';
 import type { Store } from '../kernel/types';
@@ -90,7 +90,9 @@ export type ShortcutInfo = {
 /**
  * Keys like `"mod+k"`, or a function read on every key press, for keys that change. Nothing turns
  * it off. Several shortcuts for one action go in one string with a space between, like
- * `"mod+shift+z mod+y"`; hints show the first.
+ * `"mod+shift+z mod+y"`; hints show the first. Keys pressed one after another are a sequence:
+ * `"g then d"` runs on G, then D within a second; each step's press is marked handled,
+ * and another key starts over (ours, not in UI SDK).
  * @experimental
  */
 export type ShortcutKeys = string | (() => string | null | undefined);
@@ -120,10 +122,45 @@ type Entry = {
   handler: ShortcutHandler;
   options: ShortcutOptions;
   id: number;
+  // How far each of its sequences got, and when its last step was pressed.
+  progress?: { step: number; at: number }[];
 };
 
-const keysOf = (entry: Entry) =>
+// How long a key sequence waits for its next key, in milliseconds (the DS NavRail's).
+const SEQUENCE_TIMEOUT = 1000;
+
+// "g then d mod+k" is the sequence [g, d] and the single shortcut "mod+k".
+function splitKeys(keys: string) {
+  const sequences: string[][] = [];
+  const singles: string[] = [];
+  const tokens = keys.trim().split(/\s+/);
+  let at = 0;
+  while (at < tokens.length) {
+    const steps = [tokens[at] as string];
+    at++;
+    while (tokens[at] === 'then' && at + 1 < tokens.length) {
+      steps.push(tokens[at + 1] as string);
+      at += 2;
+    }
+    if (steps.length > 1) sequences.push(steps);
+    else singles.push(steps[0] as string);
+  }
+  return { sequences, singles: singles.join(' ') };
+}
+const splits = new Map<string, ReturnType<typeof splitKeys>>();
+const split = (keys: string) => {
+  let found = splits.get(keys);
+  if (!found) splits.set(keys, (found = splitKeys(keys)));
+  return found;
+};
+
+const rawKeysOf = (entry: Entry) =>
   (typeof entry.keys === 'function' ? entry.keys() : entry.keys) || undefined;
+// The keys a single press matches, without the sequences.
+const keysOf = (entry: Entry) => {
+  const keys = rawKeysOf(entry);
+  return keys && (keys.includes(' then ') ? split(keys).singles || undefined : keys);
+};
 
 const orderOf = (layer: Layer) => layer.index() + 1;
 
@@ -253,7 +290,48 @@ export function createShortcuts(): Shortcuts {
     return best.entry;
   }
 
+  // Moves every runnable sequence on by this press, or back to its start; the first one it
+  // completes runs. True when the press was a step of one.
+  function sequenceFor(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.repeat || isComposing(event)) return {};
+    const apple = isApple();
+    const now = Date.now();
+    let context: { typing: boolean; blocking: number | undefined } | undefined;
+    let done: Entry | undefined;
+    let stepped = false;
+    for (const entry of entries) {
+      const keys = rawKeysOf(entry);
+      if (!keys?.includes(' then ')) continue;
+      const { sequences } = split(keys);
+      context ??= { typing: isTypingIn(event.composedPath()[0]), blocking: topBlocking() };
+      const allow = entry.options.allowInInput ?? 'modifier';
+      const live = runnable(entry, context.blocking) !== null;
+      entry.progress = sequences.map((steps, i) => {
+        const was = entry.progress?.[i];
+        const step = was && now - was.at <= SEQUENCE_TIMEOUT ? was.step : 0;
+        const matched = live && matchedShortcut(event, steps[step] ?? '', apple);
+        if (
+          !matched ||
+          (context?.typing && !(allow === 'modifier' ? hasCommandModifier(matched) : allow))
+        ) {
+          return { step: 0, at: now };
+        }
+        stepped = true;
+        if (step + 1 < steps.length) return { step: step + 1, at: now };
+        done ??= entry;
+        return { step: 0, at: now };
+      });
+    }
+    return { done, stepped };
+  }
+
   function onKeydown(event: KeyboardEvent) {
+    const { done, stepped } = sequenceFor(event);
+    if (stepped) event.preventDefault();
+    if (done) {
+      done.handler(event);
+      return;
+    }
     const entry = shortcutFor(event);
     if (entry) {
       event.preventDefault();
@@ -274,7 +352,7 @@ export function createShortcuts(): Shortcuts {
     register(keys, handler, options = {}) {
       // Development builds only, so production skips the scan.
       const taken =
-        DEV && typeof keys === 'string' && !options.when
+        DEV && typeof keys === 'string' && !keys.includes(' then ') && !options.when
           ? normalize(keys).find(key =>
               entries.some(
                 entry =>
@@ -308,14 +386,20 @@ export function createShortcuts(): Shortcuts {
       const blocking = typeof document === 'undefined' ? undefined : topBlocking();
       const apple = isApple();
       return entries.flatMap(entry => {
-        const keys = keysOf(entry);
+        const keys = rawKeysOf(entry);
         if (!keys || runnable(entry, blocking) === null) return [];
         const { description, scope, owner } = entry.options;
+        const { sequences, singles } = keys.includes(' then ')
+          ? split(keys)
+          : { sequences: [], singles: keys };
         return [
           {
             keys,
-            hint: formatShortcut(keys, apple),
-            ariaKeyshortcuts: ariaKeyshortcuts(keys, apple),
+            // A sequence's hint names each key, like `G then D`; aria-keyshortcuts has no sequences.
+            hint: singles
+              ? formatShortcut(singles, apple)
+              : (sequences[0] ?? []).map(step => formatShortcut(step, apple)).join(' then '),
+            ariaKeyshortcuts: singles ? ariaKeyshortcuts(singles, apple) : '',
             description,
             scope,
             owner,
