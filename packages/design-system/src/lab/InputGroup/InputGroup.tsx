@@ -11,7 +11,8 @@ export interface InputGroupProps extends HTMLAttributes<HTMLDivElement>, Testabl
   size?: InputGroupSize;
   /**
    * Lab: Escape in a filled field empties it when the group holds an `InputClear`, like a native
-   * search field; an open dialog or popup around it takes Escape first and closes. Defaults to `true`.
+   * search field, before an open dialog or popup around it, which the next Escape closes. Defaults
+   * to `true`.
    */
   clearOnEscape?: boolean;
   /** A composite's own `data-slot` (`search-input`), as the DS spreads it over the group's. */

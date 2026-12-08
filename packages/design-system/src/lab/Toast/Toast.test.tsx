@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { REMOVE_DELAY } from '@wallarm-org/behaviors';
+import { ToastAction } from '@wallarm-org/behaviors/react';
 import { Button } from '../../components/Button';
 import { Toaster as DsToaster, toaster as dsToaster } from '../../components/Toast';
 import * as DsStories from '../../components/Toast/Toast.stories';
@@ -84,7 +85,8 @@ describe('Toast.e2e.ts, by test id', () => {
     create({ id: 't', title: 'Loading', description: 'Loading ...', type: 'loading' });
     expect(byId('t')?.querySelector('.bg-states-primary-alt-default-alt')).toBeNull();
     act(() => {
-      toaster.update('t', { title: 'Success', type: 'success', duration: STATIC });
+      // A finite duration: the bar runs out with the timer (a toast that persists gets none).
+      toaster.update('t', { title: 'Success', type: 'success', duration: 4000 });
     });
     expect(byId('t')).toHaveAttribute('data-type', 'success');
     expect(byId('t--title')).toHaveTextContent('Success');
@@ -124,6 +126,35 @@ describe('Toast.e2e.ts, by test id', () => {
     });
     expect(byId('t--actions')).toHaveClass('flex', 'items-center', 'gap-4');
     for (const name of names) expect(screen.getByRole('button', { name })).toBeEnabled();
+  });
+
+  it('a DS Button in ToastActions opts into the behaviors ToastAction: pending, then dismissed', async () => {
+    let finish = () => undefined as void;
+    const handleUndo = () => new Promise<void>(resolve => (finish = resolve));
+    render(<Toaster />);
+    create({
+      id: 't',
+      title: 'Rule deleted',
+      duration: 4000,
+      actions: (
+        <ToastActions>
+          <ToastAction asChild onAction={handleUndo}>
+            <Button data-testid='undo'>Undo</Button>
+          </ToastAction>
+        </ToastActions>
+      ),
+    });
+    const undo = screen.getByTestId('undo');
+    expect(byId('t--actions')).toContainElement(undo);
+    fireEvent.click(undo);
+    expect(undo).toHaveAttribute('aria-busy', 'true');
+    expect(undo).toHaveAttribute('data-pending', '');
+    expect(byId('t')).toHaveAttribute('data-paused', '');
+    // The pending action holds the timer past the toast's duration.
+    advance(5000);
+    expect(byId('t')).toHaveAttribute('data-state', 'open');
+    await act(async () => finish());
+    expect(byId('t')).toHaveAttribute('data-state', 'closed');
   });
 
   it('Long text clamps: title 1 line simple, 2 extended; description 4', () => {
@@ -430,25 +461,39 @@ describe('durations and the store (R158)', () => {
   });
 
   it('the progress bar follows the kernel timer, freezes while paused and restarts with it (O8)', () => {
-    render(<Toaster />);
-    create({ id: 't', title: 'T', duration: 4000 });
-    // Written once a frame: within a frame (16 ms of 4000) of the timer.
-    const bar = () =>
-      Number.parseFloat(
-        byId('t')?.querySelector<HTMLElement>('.bg-states-primary-alt-default-alt')?.style.width ??
-          '',
-      );
-    advance(1000);
-    expect(bar()).toBeCloseTo(25, 0);
-    fireEvent.pointerEnter(screen.getByRole('region', { name: 'Notifications' }));
-    advance(1000);
-    expect(bar()).toBeCloseTo(25, 0);
-    fireEvent.pointerLeave(screen.getByRole('region', { name: 'Notifications' }));
-    act(() => {
-      toaster.update('t', { duration: 8000 });
-    });
-    advance(2000);
-    expect(bar()).toBeCloseTo(25, 0);
+    // A CSS animation over --toast-duration that the part seeks to the timer; jsdom has none, so
+    // one stub animation stands in, advanced with the clock while it isn't paused.
+    const animation = { animationName: 'enter', currentTime: 0 };
+    Element.prototype.getAnimations = function (this: Element) {
+      return this.classList.contains('bg-states-primary-alt-default-alt')
+        ? ([animation] as unknown as Animation[])
+        : [];
+    };
+    try {
+      render(<Toaster />);
+      create({ id: 't', title: 'T', duration: 4000 });
+      const bar = () =>
+        byId('t')?.querySelector<HTMLElement>('.bg-states-primary-alt-default-alt') ?? null;
+      const run = (ms: number) => {
+        if (!bar()?.hasAttribute('data-paused')) animation.currentTime += ms;
+        advance(ms);
+      };
+      expect(bar()).toHaveClass('animate-in', 'animation-duration-(--toast-duration)');
+      expect(bar()?.style.getPropertyValue('--toast-duration')).toBe('4000ms');
+      run(1000);
+      fireEvent.pointerEnter(screen.getByRole('region', { name: 'Notifications' }));
+      expect(bar()).toHaveAttribute('data-paused', '');
+      run(1000);
+      expect(animation.currentTime).toBe(1000);
+      fireEvent.pointerLeave(screen.getByRole('region', { name: 'Notifications' }));
+      act(() => {
+        toaster.update('t', { duration: 8000 });
+      });
+      expect(animation.currentTime).toBe(0);
+      expect(bar()?.style.getPropertyValue('--toast-duration')).toBe('8000ms');
+    } finally {
+      delete (Element.prototype as Partial<Element>).getAnimations;
+    }
   });
 
   it('the toast is aria-labelledby its title and aria-describedby its description (O1)', () => {

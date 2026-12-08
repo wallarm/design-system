@@ -100,6 +100,9 @@ export const DropdownMenu: FC<DropdownMenuProps> = ({
           onHighlightChange={onHighlightChange as KernelHighlightChange | undefined}
           data-testid={testId}
           positioning={positioning ?? (isNested ? SUB_POSITIONING : ROOT_POSITIONING)}
+          // DS (Ark): an outside press reaches what it hit, and Tab stays in the content.
+          modal={false}
+          tab='trap'
         >
           {children}
         </MenuRoot>

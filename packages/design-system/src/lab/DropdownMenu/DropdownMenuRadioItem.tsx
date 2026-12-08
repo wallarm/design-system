@@ -26,6 +26,7 @@ export interface DropdownMenuRadioItemProps
 /** A `menuitemradio`, checked while its group's value is its own; keeps the menu open by default. */
 export const DropdownMenuRadioItem: FC<DropdownMenuRadioItemProps> = ({
   children,
+  onSelect,
   variant = 'default',
   className,
   'data-testid': testIdProp,
@@ -36,6 +37,13 @@ export const DropdownMenuRadioItem: FC<DropdownMenuRadioItemProps> = ({
   return (
     <MenuRadioItem
       {...props}
+      // DS (Ark): a Promise from onSelect is not awaited, so the menu closes and no item goes pending.
+      onSelect={
+        onSelect &&
+        (details => {
+          onSelect(details);
+        })
+      }
       data-testid={testId}
       className={cn(
         dropdownMenuItemVariants({ variant }),

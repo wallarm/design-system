@@ -143,9 +143,10 @@ TimeDropdown (R170):
 - **OB-DI5** copied: after Escape, digits and ↑/↓ on a time segment are swallowed until the field is
   focused again (date segments are not); while open, ↑/↓/←/→ are swallowed on date segments too.
 - **OB-DI13** copied: a pick zeroes the seconds at `granularity='second'`.
-- **T18-R2** copied: inside a lab Drawer or Dialog, Escape with the list open closes the overlay
-  too. The layer takes Escape at document capture, before the field's key capture, as Zag's does
-  (DS oracle: DS DateInput in a DS Drawer, jsdom).
+- **T18-R2** changed (K8, MIGRATION.md → `escape-routing`): inside a lab Drawer or Dialog,
+  Escape with the list open closes the list only; the next Escape closes the overlay. DS (Zag)
+  closes both at once, its layer at document capture; the kernel layer hears Escape after the
+  field (UI SDK f29cbc41).
 - **OB-R8** not reproduced for DateInput / TimeInput (Task 0 baseline: DS keeps focus on a mouse
   pick), so no item; the lab keeps focus too.
 

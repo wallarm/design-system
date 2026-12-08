@@ -42,7 +42,13 @@ export const DropdownMenuItem: FC<DropdownMenuItemProps> = ({
       {...props}
       value={value ?? autoId}
       disabled={disabled}
-      onSelect={onSelect}
+      // DS (Ark): a Promise from onSelect is not awaited, so the menu closes and no item goes pending.
+      onSelect={
+        onSelect &&
+        (details => {
+          onSelect(details);
+        })
+      }
       data-testid={testId}
       className={cn(dropdownMenuItemVariants({ variant, inset }), className)}
     />

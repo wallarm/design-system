@@ -97,7 +97,8 @@ content are its logical children (`parent-close` when it closes); others are not
 - **M12**: the freeze (lock, then inert) lands one frame after open, as Zag's rAF.
 - First-frame press: an Escape or outside press in the first frame after open closes it (DS loses it).
 - Copied: the close tooltip ("Close" + `ESC` when `closeOnEscape`) opens on hover only (focus is
-  swallowed in capture); non-modal Escape closes the top layer whatever has focus;
+  swallowed in capture); non-modal Escape closes the top layer whatever has focus
+  (`escapeWithFocusOutside`; Ark's pointerdown outside press: `outsidePress='pointerdown'`);
   `--layer-index` counts tooltips in the kernel (monotonic, benign).
 - Copied: `DialogClose` stops its click from bubbling (Zag parity); see `ANALYTICS_GAPS.md`.
 - WithTabs: DS `Tabs asChild` renders no element; the lab story's Tabs root is
