@@ -1,7 +1,9 @@
-import { type FC, useState } from 'react';
+import { type FC, useEffect, useState } from 'react';
+import { hideOnLeave } from '@wallarm-org/behaviors';
 import { InputGroup } from '../../components/InputGroup/InputGroup';
 import { InputGroupAddon } from '../../components/InputGroup/InputGroupAddon';
 import { Eye, EyeOff } from '../../icons';
+import { mergeRefs } from '../../utils/mergeRefs';
 import { useField } from '../Field/FieldContext';
 import { Input, type InputProps } from '../Input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -19,6 +21,10 @@ export const PasswordInput: FC<PasswordInputProps> = ({
   ...props
 }) => {
   const [visible, setVisible] = useState(false);
+  const [input, setInput] = useState<HTMLInputElement | null>(null);
+  // Hidden again when its form submits or resets and when the page goes away, so the browser
+  // never saves or caches the password as plain text (new; DS keeps it shown).
+  useEffect(() => (input ? hideOnLeave(input, () => setVisible(false)) : undefined), [input]);
   // Input resolves Field state itself; the toggle needs the same disabled value (R56).
   const field = useField();
   const isDisabled = disabled ?? field?.disabled ?? false;
@@ -33,7 +39,7 @@ export const PasswordInput: FC<PasswordInputProps> = ({
         disabled={disabled}
         size={size}
         invalid={invalid}
-        ref={ref}
+        ref={mergeRefs(ref, setInput)}
       />
       <InputGroupAddon align='inline-end'>
         <Tooltip>

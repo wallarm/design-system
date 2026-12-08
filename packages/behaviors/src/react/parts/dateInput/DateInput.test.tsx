@@ -899,3 +899,96 @@ describe('UI SDK 64223f12 date input fixes', () => {
     expect(heard).toEqual([]);
   });
 });
+
+// UI SDK c0159a7b's 4c25b938: Enter in a segment submits the form, like Enter in a native date
+// input. Our segments are spans, never text fields, so the form's one text field beside them
+// submits natively, which upstream's `bindSegmentSubmit` adds for its input segments.
+describe('UI SDK c0159a7b date input fixes', () => {
+  /** A form that records what each submit sends, without navigating. */
+  function submits() {
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    const sent: string[][] = [];
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      sent.push([...new FormData(form).entries()].map(([key, value]) => `${key}=${value}`));
+    });
+    return sent;
+  }
+
+  it('Enter in a segment submits a form with no submit button, with what was typed', async () => {
+    const u = user();
+    render(
+      <form data-testid='form'>
+        <DateField name='start' defaultValue='2026-11-02' />
+      </form>,
+    );
+    const sent = submits();
+    await u.click(seg('day'));
+    await u.keyboard('1');
+    await u.keyboard('{Enter}');
+    await act(() => Promise.resolve());
+    expect(sent).toEqual([['start=2026-11-01']]);
+  });
+
+  it('Enter in a time segment submits too, beside one text field', async () => {
+    const u = user();
+    render(
+      <form data-testid='form'>
+        <TimeField name='at' defaultValue='09:30' />
+        <input aria-label='Note' name='note' defaultValue='Soon' />
+      </form>,
+    );
+    const sent = submits();
+    await u.click(seg('hour'));
+    await u.keyboard('{Enter}');
+    await act(() => Promise.resolve());
+    expect(sent).toEqual([['at=09:30', 'note=Soon']]);
+  });
+
+  it('Enter clicks the default button, and a disabled one submits nothing', async () => {
+    const u = user();
+    const onClick = rs.fn();
+    const { rerender } = render(
+      <form data-testid='form'>
+        <DateField name='start' defaultValue='2026-11-02' />
+        <button type='submit' onClick={onClick}>
+          Save
+        </button>
+      </form>,
+    );
+    const sent = submits();
+    await u.click(seg('month'));
+    await u.keyboard('{Enter}');
+    await act(() => Promise.resolve());
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(sent).toEqual([['start=2026-11-02']]);
+    rerender(
+      <form data-testid='form'>
+        <DateField name='start' defaultValue='2026-11-02' />
+        <button type='submit' onClick={onClick} disabled>
+          Save
+        </button>
+      </form>,
+    );
+    await u.click(seg('month'));
+    await u.keyboard('{Enter}');
+    await act(() => Promise.resolve());
+    expect(sent).toHaveLength(1);
+  });
+
+  it('Enter leaves a form with two other text fields alone, as the browser does', async () => {
+    const u = user();
+    render(
+      <form data-testid='form'>
+        <DateField name='start' defaultValue='2026-11-02' />
+        <input aria-label='First' />
+        <input aria-label='Second' />
+      </form>,
+    );
+    const sent = submits();
+    await u.click(seg('month'));
+    await u.keyboard('{Enter}');
+    await act(() => Promise.resolve());
+    expect(sent).toEqual([]);
+  });
+});

@@ -162,6 +162,23 @@ describe('toast region', () => {
     expect(region().style.getPropertyValue('--first-height')).toBe('70px');
   });
 
+  // UI SDK 7d936093: a height that couldn't be measured leaves its variable unset, not 0px.
+  it('a toast with no layout leaves its height variables unset until it is laid out', async () => {
+    render(<Region store={store} />);
+    add('a', { title: 'a', height: Number.NaN });
+    await act(settle);
+    fireEvent.pointerEnter(region());
+    expect(vars('a', '--initial-height')).toBe('');
+    expect(region().style.getPropertyValue('--first-height')).toBe('');
+    add('b', { title: 'b', height: 60 });
+    await act(settle);
+    expect(vars('b', '--initial-height')).toBe('60px');
+    expect(vars('b', '--offset')).toBe('0px');
+    expect(vars('a', '--initial-height')).toBe('');
+    expect(vars('a', '--offset')).toBe('72px');
+    expect(region().style.getPropertyValue('--first-height')).toBe('60px');
+  });
+
   it('data-mounted and the entered --y one frame after mount', async () => {
     render(<Region store={store} />);
     add('a');

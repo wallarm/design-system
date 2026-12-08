@@ -1,4 +1,4 @@
-import { type BindDragOptions, createDragSession } from '../../behaviors/drag';
+import { type BindDragOptions, createDragSession, swallowNextClick } from '../../behaviors/drag';
 import { watchFieldsets } from '../../behaviors/form';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -44,7 +44,8 @@ export interface SliderOptions {
   onValueChange?: (value: number[], details: ChangeDetails<SliderReason>) => void;
   /**
    * When a gesture ends: on release, and after every handled keydown, even one that changed
-   * nothing (as Ark). Gets the value the gesture asked for last.
+   * nothing (as Ark). Gets the value the gesture asked for last. Escape mid-drag commits nothing
+   * (`cancelDragOnEscape`).
    */
   onValueCommit?: (value: number[], details: SliderCommitDetails) => void;
   /** Defaults to 0. */
@@ -70,6 +71,12 @@ export interface SliderOptions {
   invalid?: boolean;
   /** The thumb's `aria-valuetext`. Defaults to the number. */
   getAriaValueText?: (value: number, index: number) => string;
+  /**
+   * Escape mid-drag puts the value from before the drag back, commits nothing and goes no further
+   * (UI SDK). `false` leaves Escape alone: the drag goes on and the key reaches the page (Ark).
+   * Defaults to true.
+   */
+  cancelDragOnEscape?: boolean;
 }
 
 /** @experimental */
@@ -182,8 +189,12 @@ export const slider = definePrimitive({
     const initial = store.get().value;
     const thumbs = new Map<number, HTMLElement>();
     let control: HTMLElement | null = null;
-    // Unmounting cancels the drag silently; any other cancel ends it like a release (below).
+    // Unmounting and Escape cancel the drag silently; any other cancel ends it like a release (below).
     let unmounting = false;
+    // The running pointer gesture: the value before it, for Escape to put back (UI SDK 59d2e3f0).
+    let gesture:
+      | { start: number[]; reason: SliderReason; event: Event; pointerId: number; doc: Document }
+      | undefined;
     const session = createDragSession(cleanup =>
       ctx.onConnect(() => () => {
         unmounting = true;
@@ -263,6 +274,13 @@ export const slider = definePrimitive({
       // thumb, which on a stack at max is not the one that moves. The moving thumb is the
       // focused index at once.
       if (target !== undefined) event.preventDefault();
+      gesture = {
+        start: store.get().value,
+        reason,
+        event,
+        pointerId: event.pointerId,
+        doc: el.ownerDocument,
+      };
       store.set({ dragging: true, focusedIndex: index });
       const thumb = thumbs.get(index);
       el.ownerDocument.defaultView?.requestAnimationFrame(() => thumb?.focus());
@@ -284,15 +302,18 @@ export const slider = definePrimitive({
         swallowClick: false,
         onMove: sample => {
           moved = true;
+          if (gesture) gesture.reason = 'drag';
           const next = moveThumb(store.get().value, index, valueAt(sample.event, offset), range());
           set(next, 'drag', sample.event);
         },
         onEnd: (up, canceled) => {
           doc.removeEventListener('contextmenu', onContextMenu);
+          const escaped = !gesture;
+          gesture = undefined;
           store.set({ dragging: false });
           // zag routes pointercancel and contextmenu to its pointerup: they end like a release.
           // Only an unmount ends silently.
-          if (canceled && unmounting) {
+          if (canceled && (unmounting || escaped)) {
             asked = null;
             return;
           }
@@ -351,6 +372,20 @@ export const slider = definePrimitive({
       keydown(event: KeyboardEvent, index: number) {
         const state = store.get();
         if (locked(state)) return;
+        // UI SDK 59d2e3f0: Escape mid-drag puts the value back, and commits and clicks nothing,
+        // and the key goes no further, so a dialog around stays open. A drag the browser cancels
+        // still commits, so this isn't the drag's `cancelOnEscape`.
+        if (event.key === 'Escape' && gesture && ctx.options().cancelDragOnEscape !== false) {
+          event.preventDefault();
+          event.stopPropagation();
+          const ended = gesture;
+          gesture = undefined;
+          session.cancel();
+          swallowNextClick(ended.doc, true, ended.pointerId);
+          change('value', ended.start, { reason: ended.reason, event: ended.event });
+          asked = null;
+          return;
+        }
         const current = state.value[index] ?? state.min;
         const bounds = thumbBounds(state.value, index, range());
         const last = state.value.length - 1;

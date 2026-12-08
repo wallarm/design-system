@@ -85,6 +85,41 @@ describe('PasswordInput', () => {
     expect(input.type).toBe('text');
     expect(input.value).toBe('secret');
   });
+
+  // New (security): DS leaves a shown password shown, so the browser may save or cache it as text.
+  it('a shown password hides again when its form submits or resets and on pagehide', async () => {
+    const user = userEvent.setup();
+    const onSubmit = rs.fn((event: SubmitEvent) => {
+      event.preventDefault();
+      return inputOf('pw').type;
+    });
+    render(
+      <form onSubmit={e => onSubmit(e.nativeEvent as SubmitEvent)}>
+        <PasswordInput data-testid='pw' />
+      </form>,
+    );
+    const show = () => user.click(screen.getByRole('button', { name: 'Show password' }));
+    const form = inputOf('pw').form as HTMLFormElement;
+
+    await show();
+    expect(inputOf('pw').type).toBe('text');
+    act(() => form.requestSubmit());
+    // Already a password field when the page's own submit handler runs.
+    expect(onSubmit.mock.results[0]?.value).toBe('password');
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument();
+
+    await show();
+    act(() => form.reset());
+    await act(() => new Promise(resolve => setTimeout(resolve)));
+    expect(inputOf('pw').type).toBe('password');
+
+    await show();
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(inputOf('pw').type).toBe('password');
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument();
+  });
 });
 
 describe('PasswordInput tooltip', () => {

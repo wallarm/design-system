@@ -2,8 +2,10 @@
 // and the input binding that keeps the browser from ever writing its text. Shared by `dateInput`
 // and `dateRangeInput`. Written from the DS oracle's behavior tables (recon date-input.md
 // §2.3–§2.5), not copied from it.
+import { submitImplicitly } from '../../collections/listboxParts';
 import { monthNames } from '../../date/format';
 import type { HourCycle } from '../../date/time';
+import { isComposing } from '../../kernel/events';
 import {
   type DateInputSegmentData,
   dayPeriodsOf,
@@ -35,7 +37,7 @@ export interface SegmentContext {
   disabled: boolean;
   invalid: boolean;
   required: boolean;
-  /** The id of the "Selected Date" description, while there is a value. */
+  /** The id of the "Selected Date" (or, for a range, "Selected Range") description, while there is a value. */
   describedBy: string | undefined;
   /** Whether it's the first editable segment. */
   first: boolean;
@@ -53,6 +55,10 @@ export interface SegmentKeyContext {
   step(type: EditableType, delta: number, event: Event, round?: boolean): void;
   toEnd(type: EditableType, end: 'min' | 'max', event: Event): void;
   pageStep(type: EditableType): number;
+  /** Closes what's being typed, before Enter submits the form. */
+  commit(event: Event): void;
+  /** The `form` option: the id of the form the value submits with, else the one around. */
+  form: string | undefined;
 }
 
 const pad = (value: number, length: number) => String(value).padStart(length, '0');
@@ -124,7 +130,9 @@ const rtl = (el: HTMLElement) =>
 /**
  * A segment's keys: ←/→ to the previous / next segment of `order` (no wrap, mirrored in RTL),
  * ↑/↓ a step, Page Up / Page Down a page step, Home / End the ends, Ctrl/Cmd+A kept from
- * selecting. Does nothing for a key something earlier prevented (a capture on the group).
+ * selecting, and Enter submits the form like Enter in a native date input (UI SDK 4c25b938): it
+ * clicks the default button, or submits a form without one when no other text field claims Enter.
+ * Does nothing for a key something earlier prevented (a capture on the group).
  */
 export function segmentKeydown(event: KeyboardEvent, ctx: SegmentKeyContext): void {
   // Behavior: react-aria useDateSegment onKeyDown, useSpinButton and useDatePickerGroup
@@ -160,6 +168,15 @@ export function segmentKeydown(event: KeyboardEvent, ctx: SegmentKeyContext): vo
       event.preventDefault();
       if (ctx.editable) ctx.toEnd(type, event.key === 'Home' ? 'min' : 'max', event);
       return;
+    case 'Enter': {
+      if (isComposing(event)) return;
+      ctx.commit(event);
+      const named = ctx.form ? el.ownerDocument.getElementById(ctx.form) : null;
+      const form = named instanceof HTMLFormElement ? named : el.closest('form');
+      // A microtask later, so a controlled value the commit changed is in the hidden input.
+      queueMicrotask(() => submitImplicitly(form));
+      return;
+    }
     default:
   }
 }

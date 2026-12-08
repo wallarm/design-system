@@ -211,9 +211,9 @@ describe('Checkbox primitive', () => {
     render(<Box readOnly onCheckedChange={onCheckedChange} />);
     for (const id of ['box', 'box--control', 'box--label'])
       expect(screen.getByTestId(id)).toHaveAttribute('data-readonly', '');
-    // Zag (W3): nothing on the input, which stays focusable.
+    // UI SDK: `aria-readonly` on the input, which stays focusable (no native `readonly`).
     expect(box()).not.toHaveAttribute('readonly');
-    expect(box()).not.toHaveAttribute('aria-readonly');
+    expect(box()).toHaveAttribute('aria-readonly', 'true');
     expect(box()).not.toBeDisabled();
     await userEvent.click(screen.getByText('Accept'));
     expect(box()).toHaveFocus();
@@ -479,7 +479,7 @@ describe('CheckboxGroup primitive', () => {
     expect(screen.getByTestId('group')).not.toHaveAttribute('data-readonly');
     for (const item of ITEMS) {
       expect(box(item).closest('label')).toHaveAttribute('data-readonly', '');
-      expect(box(item)).not.toHaveAttribute('aria-readonly');
+      expect(box(item)).toHaveAttribute('aria-readonly', 'true');
     }
     await userEvent.click(box('react'));
     expect(box('react')).toHaveFocus();

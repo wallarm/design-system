@@ -39,6 +39,8 @@ export interface RadioGroupOptions {
    * an item checks it and moves focus to its input, where arrows work (Ark SegmentGroup).
    */
   itemTabStops?: boolean;
+  /** Whether the arrow keys wrap from the last radio to the first (UI SDK). Defaults to true. */
+  loop?: boolean;
 }
 
 /** @experimental */
@@ -54,6 +56,7 @@ export interface RadioGroupState {
   readOnly: boolean;
   orientation: 'horizontal' | 'vertical';
   itemTabStops: boolean;
+  loop: boolean;
   /** The item under the pointer / pressed / whose input has keyboard focus: its control's look. */
   hover: string | null;
   active: string | null;
@@ -120,6 +123,7 @@ export const radioGroup = definePrimitive({
       readOnly: false,
       orientation: 'vertical',
       itemTabStops: false,
+      loop: true,
       hover: null,
       active: null,
       focusVisible: null,
@@ -136,6 +140,7 @@ export const radioGroup = definePrimitive({
     readOnly: options.readOnly ?? false,
     orientation: options.orientation ?? 'vertical',
     itemTabStops: options.itemTabStops ?? false,
+    loop: options.loop ?? true,
   }),
   options: { orientation: 'string', value: 'string' },
   api: ctx => {
@@ -146,7 +151,7 @@ export const radioGroup = definePrimitive({
       roving: createRovingFocus(ctx, {
         key: 'stop',
         orientation: () => 'both',
-        loop: () => true,
+        loop: () => ctx.store.get().loop,
         preferred: state => state.value,
         remember: false,
       }),
@@ -269,6 +274,9 @@ export const radioGroup = definePrimitive({
           // Native radios: Home and End do nothing.
           if (event.key === 'Home' || event.key === 'End') return;
           const moved = ctx.api.roving.keydown(event);
+          // An arrow at an end with `loop: false`: keep the native radio from wrapping.
+          if (moved === undefined && !ctx.store.get().loop && event.key.startsWith('Arrow'))
+            event.preventDefault();
           if (moved === undefined) return;
           // Focus moved by the keyboard is visible (jsdom can't tell for a radio still at tabindex -1).
           ctx.store.set({ focusVisible: moved });

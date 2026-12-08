@@ -82,8 +82,21 @@ export type DateRangeInputChangeDetails = ChangeDetails<DateRangeInputReason> & 
 export interface DateRangeInputOptions
   extends Omit<
     DateInputOptions,
-    'kind' | 'value' | 'defaultValue' | 'onValueChange' | 'name' | 'min' | 'max' | 'unavailable'
+    | 'kind'
+    | 'value'
+    | 'defaultValue'
+    | 'onValueChange'
+    | 'name'
+    | 'min'
+    | 'max'
+    | 'unavailable'
+    | 'invalid'
+    | 'granularity'
   > {
+  /** Invalid whatever the value; a reversed range is invalid too. */
+  invalid?: boolean;
+  /** The smallest unit shown in both ends. Default `'day'`. */
+  granularity?: DateInputOptions['granularity'];
   /** The range, or `null` for none. Pass it to control the input. */
   value?: DateRangeInputValue | null;
   /** The range it starts with when uncontrolled, and goes back to when its form resets. */
@@ -631,6 +644,8 @@ export const dateRangeInput = definePrimitive({
           toEnd: (at, edge, keyEvent) =>
             edit(end, stepToEnd(typed(end).fields, at, edge, shape()), null, 'step-key', keyEvent),
           pageStep: pageStepOf,
+          commit: keyEvent => finish(keyEvent, false),
+          form: store.get().form,
         });
       },
     };

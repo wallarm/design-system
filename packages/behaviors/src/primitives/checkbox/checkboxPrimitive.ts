@@ -26,7 +26,7 @@ export interface CheckboxOptions {
   required?: boolean;
   /** `aria-invalid` on the input, `data-invalid` on the parts. */
   invalid?: boolean;
-  /** Blocks a press and keeps focus; `data-readonly` on the parts, nothing on the input (Zag). */
+  /** Blocks a press and keeps focus; `data-readonly` on the parts, `aria-readonly` on the input (UI SDK). */
   readOnly?: boolean;
   /** The input's `name`: what a form submits it as. */
   name?: string;
@@ -182,6 +182,7 @@ export const checkbox = definePrimitive({
         checked: state.checked === true,
         disabled: state.disabled || undefined,
         required: state.required || undefined,
+        'aria-readonly': state.readOnly ? 'true' : undefined,
         name: state.name,
         value: state.formValue,
         'aria-labelledby': state.labelled ? view.id('label') : undefined,
