@@ -78,6 +78,20 @@ export const SelectedSection = () => {
 
 Outside a `Root` it returns `undefined`.
 
+### Keep a part mounted
+
+A part whose slot's `present` is false unmounts. Give it `keepMounted` to keep it in the page instead: `true` hides it with `hidden`, and `'inert'` keeps its box with `inert` and `aria-hidden`, so the layout doesn't move. Both add `data-hidden` to style. The clear button here keeps a field's width while the field is empty, as DS SearchInput's does:
+
+<Example of={RenderStories.KeptMounted} />
+
+```tsx
+<SearchClear keepMounted='inert' aria-label='Clear' className='data-hidden:invisible'>
+  <X size='md' />
+</SearchClear>
+```
+
+A slot with a `keepMounted` prop of its own, like Combobox's clear, keeps that meaning.
+
 ## Write the root yourself
 
 `createParts` is enough when each slot is one element. When the root needs logic of its own, create the instance with `usePrimitive(primitive, options)` and render the root slot with `usePart(handle, 'root', slotProps, props, tag)`. Generated parts inside find this instance.

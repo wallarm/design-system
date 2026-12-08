@@ -355,7 +355,11 @@ export {
   menuDataProblems,
 } from './collections/listData';
 export { pathItems } from './collections/pathItems';
-export { createKeySelection, type KeySelection } from './collections/selectionModel';
+export {
+  createKeySelection,
+  type ExtendOptions,
+  type KeySelection,
+} from './collections/selectionModel';
 export {
   type TreeCheckedState,
   type TreeCheckStrategy,

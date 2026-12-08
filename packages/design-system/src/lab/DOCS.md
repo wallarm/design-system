@@ -39,6 +39,9 @@ copy their shape.
 - Story rules: no wrapper components, named handlers before `return` (no inline arrows in JSX),
   overlays closed by default.
 - Drop `parameters.docs.description.component` from the meta: the `.mdx` holds the prose.
+- A primitive a story defines itself writes `data-pressed`, `data-checked` or `data-open` on a
+  toggle-like part, never `data-state` (a trigger around it with `asChild` writes its own), and an
+  opt-out a component needs is a primitive option, not a prop that fights the part's attribute.
 
 ## 2. Caption every story
 

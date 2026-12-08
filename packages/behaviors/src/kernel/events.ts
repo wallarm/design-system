@@ -32,4 +32,14 @@ function isEditing(target: EventTarget | null): boolean {
   return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 }
 
-export { type ComposingEvent, isComposing, isEditing };
+// Key events no slot handler acts on: one an input method owns while it composes text, like Enter
+// confirming a Japanese candidate, and one with no key, like the keydown Chrome's autofill sends,
+// which isn't a KeyboardEvent (upstream part.ts `ignoredKey`).
+function ignoredKey(event: Event): boolean {
+  return (
+    (event.type === 'keydown' || event.type === 'keyup') &&
+    (typeof (event as KeyboardEvent).key !== 'string' || isComposing(event as KeyboardEvent))
+  );
+}
+
+export { type ComposingEvent, ignoredKey, isComposing, isEditing };

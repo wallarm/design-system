@@ -89,6 +89,22 @@ describe('createSelection', () => {
     expect(value()).toEqual(['a', 'b', 'd', 'c']);
   });
 
+  it("toggleRange: a shift-press gives the range the item's new state (DS Table, Selection)", () => {
+    const { selection, value } = setup([], {}, { toggleRange: () => true });
+    selection.press('a');
+    selection.press('c', undefined, { shift: true });
+    expect(value()).toEqual(['a', 'b', 'c']);
+    // 'b' is selected, so from the anchor 'c' to 'b' clears; 'a' stays.
+    selection.press('b', undefined, { shift: true });
+    expect(value()).toEqual(['a']);
+  });
+
+  it('toggleRange: a shift-press before any anchor toggles just the item, ignoring `from` (DS)', () => {
+    const { selection, value } = setup([], {}, { toggleRange: () => true });
+    selection.press('c', undefined, { shift: true, from: 'a' });
+    expect(value()).toEqual(['c']);
+  });
+
   it('shift-press with no anchor yet starts the range at `from`', () => {
     const { selection, value } = setup([]);
     selection.press('c', undefined, { shift: true, from: 'b' });

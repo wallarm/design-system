@@ -24,12 +24,12 @@ Options follow one naming rule: a controlled key `value` comes with `defaultValu
 ## Slots
 
 - **`role` and `focus`.** A focusable role (`radio`, `option`, `tab`, `button`…) must say how it takes focus: `'roving'`, `'tab-stop'`, `'active-descendant'`, `'native'` or `{ none: 'why' }`, or a function of the state that returns one. TypeScript enforces it. Put the role on the slot, never in `attrs`.
-- **`attrs(state, view)`.** ARIA and `data-*`, read from state and `view.props` only: pure and server safe.
+- **`attrs(state, view)`.** ARIA and `data-*`, read from state and `view.props` only: pure and server safe. A toggle-like part, which may sit under another primitive's trigger with `asChild`, writes `data-pressed`, `data-checked` or `data-open`, never `data-state`: that trigger writes `data-state` of its own, and one of the two would be lost. A part's attribute wins over the same one passed to it (except `id`, `data-testid` and the names and descriptions the author owns), so a component that needs it gone, like `aria-pressed` on a toggle that only announces, gets an option for it in the primitive.
 - **`press(ctx, event)`.** Activation: a click, and Enter or Space on a button.
-- **`on`.** Other events, like `keydown`, as `(event, ctx) => …`.
+- **`on`.** Other events, like `keydown`, as `(event, ctx) => …`. A key an input method is composing (Enter choosing a candidate) or autofill's keydown with no key reaches no `on` handler and no `press`.
 - **`bind(el, ctx)` / `update(el, ctx)`.** DOM work: register with a behavior, observe, listen. Return a cleanup from `bind`.
 - **`props`.** A part's inputs that aren't attributes, declared with `slotProps<{ value: string }>({ value: true })`. `view.key` is the part's `value`.
-- **`present(state, view)`.** Whether the part renders at all.
+- **`present(state, view)`.** Whether the part renders at all. A part rendered with `keepMounted` stays in the page while it's false: `true` hides it with `hidden`, `'inert'` keeps its box with `inert` and `aria-hidden` (a field's clear button that mustn't change the field's width). Both add `data-hidden`.
 
 ## Agents
 

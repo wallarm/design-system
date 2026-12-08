@@ -11,6 +11,7 @@
 import { listen, type ObservedChange } from '../agent/registry';
 import { setAnnouncer } from '../behaviors/announce';
 import { type Primitive, readState } from '../kernel/definePrimitive';
+import { ignoredKey } from '../kernel/events';
 import { slotId } from '../kernel/ids';
 import { slotAttrs } from '../kernel/slotAttrs';
 import { withSource } from '../kernel/source';
@@ -382,8 +383,12 @@ function mount<O, S, A>(
     };
     for (const [type, handler] of Object.entries(def.on ?? {})) {
       const run = handler as (event: Event, ctx: SlotEventContext<S, A>) => void;
-      if (type !== 'change') add(type, event => run(event, context()));
-      else {
+      if (type !== 'change') {
+        // As the React parts: an IME's composing key or a keyless keydown reaches no handler.
+        add(type, event => {
+          if (!ignoredKey(event)) run(event, context());
+        });
+      } else {
         // A click changes a checkbox or radio only when it flips what was rendered, as React tracks it.
         const onChange = (event: Event) => {
           const flipped = !(el instanceof HTMLInputElement) || el.checked !== Boolean(last.checked);
@@ -400,7 +405,10 @@ function mount<O, S, A>(
     if (press) {
       let armed = false;
       const ownPress = (event: Event, name: string) =>
-        (event as KeyboardEvent).key === name && event.target === el && !activatesOn(el, name);
+        !ignoredKey(event) &&
+        (event as KeyboardEvent).key === name &&
+        event.target === el &&
+        !activatesOn(el, name);
       add('click', event => press(context(), event));
       // Enter presses on keydown, Space on keyup (its keydown is prevented so the page doesn't scroll).
       add('keydown', event => {

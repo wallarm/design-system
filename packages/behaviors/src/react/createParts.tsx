@@ -19,6 +19,7 @@ import { checkFocus, DEV, devError, devWarn } from '#dev';
 import { closest } from '../kernel/closest';
 import type { Primitive } from '../kernel/definePrimitive';
 import { readState } from '../kernel/definePrimitive';
+import { ignoredKey } from '../kernel/events';
 import { type Ids, slotId } from '../kernel/ids';
 import { checkName } from '../kernel/nameCheck';
 import { slotAttrs, slotName } from '../kernel/slotAttrs';
@@ -56,7 +57,17 @@ export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
   ComponentPropsWithRef<E>,
   keyof SlotProps
 > &
-  SlotProps & { asChild?: boolean | undefined; 'data-testid'?: string | undefined };
+  SlotProps & {
+    asChild?: boolean | undefined;
+    'data-testid'?: string | undefined;
+    /**
+     * Keeps the part in the DOM while its slot's `present` is false, instead of unmounting it:
+     * `true` hides it with `hidden`; `'inert'` keeps its box (so a field's width doesn't jump) with
+     * `inert` and `aria-hidden`, for the recipe to make it invisible. Both add `data-hidden`. A
+     * slot that declares a `keepMounted` prop of its own keeps that meaning.
+     */
+    keepMounted?: boolean | 'inert' | undefined;
+  };
 
 /** The props of a root with no element (`root: null`): only children and the test-id base. */
 type BareProps<O> = O & { children?: ReactNode; 'data-testid'?: string | undefined };
@@ -156,6 +167,11 @@ const DISABLEABLE = new Set([
 
 // What `getSnapshot` returns for a part that is not present.
 const HIDDEN = '';
+// What a kept part that isn't present adds to its attributes, by `keepMounted` mode.
+const KEPT_HIDDEN: Record<'true' | 'inert', Attrs> = {
+  true: { hidden: true, 'data-hidden': '' },
+  inert: { inert: true, 'aria-hidden': 'true', 'data-hidden': '' },
+};
 
 function shallowEqual(a: object, b: object) {
   const keys = Object.keys(a);
@@ -249,7 +265,7 @@ function useSlot<O, S, A>(
 ): ReactElement | null {
   const { primitive, instance, api } = handle;
   const { def, slot } = part;
-  const { asChild, children, ...attrProps } = domProps;
+  const { asChild, children, keepMounted, ...attrProps } = domProps;
   // Part inputs (`value`, `disabled`, …) stay in `view.props` but never reach the DOM.
   const rest = def.props
     ? Object.fromEntries(Object.entries(attrProps).filter(([prop]) => !def.props?.includes(prop)))
@@ -296,12 +312,18 @@ function useSlot<O, S, A>(
   const [keep] = useState(lastSnapshot);
   const getSnapshot = () => {
     const state = readState(primitive, store.get(), options);
-    const read = () =>
-      def.present?.(state, view) === false
-        ? HIDDEN
-        : JSON.stringify(slotAttrs(part.name, slot, def, state, view, rest, part.dataSlot));
+    const read = () => {
+      const absent = def.present?.(state, view) === false;
+      if (absent && !keepMounted) return HIDDEN;
+      const attrs = slotAttrs(part.name, slot, def, state, view, rest, part.dataSlot);
+      return JSON.stringify(
+        absent ? { ...attrs, ...KEPT_HIDDEN[keepMounted === 'inert' ? 'inert' : 'true'] } : attrs,
+      );
+    };
     const reads = def.reads?.(state, view);
-    return reads === undefined ? read() : keep([reads, key, props, rest, options], read);
+    return reads === undefined
+      ? read()
+      : keep([reads, key, props, rest, options, keepMounted], read);
   };
   const snapshot = useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
   // A watched value: a change re-renders the part, so `update` runs after its commit.
@@ -390,6 +412,8 @@ function useSlot<O, S, A>(
     if (!prop) continue;
     add(prop, event => {
       if (OWN_TARGET.has(type) && event.target !== event.currentTarget) return;
+      // An IME's composing key or autofill's keyless keydown reaches no slot handler (upstream).
+      if (ignoredKey(event.nativeEvent)) return;
       handler(event.nativeEvent, context(event.currentTarget));
       // A slot handler stops the native event; React's own bubbling has to stop with it.
       if (event.nativeEvent.cancelBubble) event.stopPropagation();
@@ -405,6 +429,7 @@ function useSlot<O, S, A>(
     // Keyboard press for elements that don't click on Enter/Space: Enter on keydown, Space on
     // keyup (its keydown is prevented so the page doesn't scroll, as for a native button).
     const own = (event: SyntheticEvent<HTMLElement>, key: string) =>
+      !ignoredKey(event.nativeEvent) &&
       (event.nativeEvent as KeyboardEvent).key === key &&
       event.target === event.currentTarget &&
       !activatesOn(event.currentTarget, key);
