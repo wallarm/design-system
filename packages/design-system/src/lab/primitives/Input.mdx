@@ -1,0 +1,132 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as InputStories from './Input.stories';
+
+<Meta of={InputStories} />
+
+# Input
+
+A native text field whose value reports why it changed.
+
+Use `InputRoot` for a single-line field and `TextareaRoot` for several lines; wrap either in an `InputGroup` to put icons, text or a Clear button beside it. The field stays a native `<input>` or `<textarea>` you can control with `value` or leave to `defaultValue`; the parts add the change reasons, a form reset that returns to the default, `data-filled`, and a value an agent can read and set. The DS recipes bring the look.
+
+<Example of={InputStories.Basic} />
+
+## Import
+
+```ts
+import { InputClear, InputGroup, InputRoot, TextareaRoot } from '@wallarm-org/behaviors/react';
+import { inputGroupAddonRecipe, inputGroupPartRecipe, inputRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+InputRoot                      a native <input>
+TextareaRoot                   a native <textarea>
+InputGroup
+├── your addons (icons, text, buttons)
+├── InputRoot or TextareaRoot
+└── InputClear   (optional)
+```
+
+Name every field: a label, `aria-label` or `aria-labelledby`. Inside a Field, pass the Field's control attributes as props.
+
+## Usage
+
+```tsx
+import { useState } from 'react';
+import { InputRoot } from '@wallarm-org/behaviors/react';
+import { inputRecipe } from '@wallarm-org/design-system/recipes';
+
+export const NameField = () => {
+  const [name, setName] = useState('');
+  return (
+    <InputRoot
+      aria-label='Name'
+      data-testid='name'
+      className={inputRecipe({ error: false, size: 'default' })}
+      value={name}
+      onValueChange={setName}
+    />
+  );
+};
+```
+
+`onValueChange(value, details)` runs before the change with the reason `input-change` (typing, pasting, an input method finishing), `clear-press` (an `InputClear`), `reset` (its form reset) or `imperative` (a controller or an agent). `details.cancel()` keeps the text as it was, with the caret where it was. The native `onChange` still runs too.
+
+## Styling
+
+The parts render no styles. Put `inputRecipe` on the field, `inputGroupPartRecipe` on the group and `inputGroupAddonRecipe` on each addon. The field writes `data-filled` while it holds text, and `data-disabled`, `data-readonly` and `data-required` with the native states; the group writes the same about the field inside it. `inputGroupPartRecipe` reads a present `data-readonly`, so a read-only field gets no focus ring. An `InputClear` kept with `keepMounted="inert"` writes `data-hidden` while there's nothing to clear: make it invisible with `data-hidden:invisible`. The [Parts](#input-parts) table lists every attribute.
+
+## Build your own
+
+`InputRoot` and `TextareaRoot` render with `usePart`, so the value stays React's. `dataSlot` gives them another `data-slot`, like a composite's `input`:
+
+```tsx
+import { input } from '@wallarm-org/behaviors';
+import { usePart, usePrimitive } from '@wallarm-org/behaviors/react';
+
+export const CodeField = ({ label }: { label: string }) => {
+  const handle = usePrimitive(input, {});
+  return usePart(handle, 'root', {}, { 'aria-label': label }, 'input', 'code-field');
+};
+```
+
+## Group and Clear
+
+A press on the group's own text, icons or padding focuses the field, as a label would; a press on a button or a link keeps its own behavior. `InputClear` shows while the field has text it can clear, empties it with the reason `clear-press` and puts focus back. Escape in a filled field with a Clear part empties it too, like a native search field. An open dialog or popup around it hears Escape first and closes. Where Escape must never clear, pass `clearOnEscape={false}` to the group.
+
+<Example of={InputStories.Group} />
+
+## Textarea
+
+`autoResize` grows the textarea with its text, by `field-sizing: content` where the browser has it and by measuring elsewhere; bound it with CSS `min-height` and `max-height`. `submitShortcut` is `enter` (Shift+Enter adds a line) or `mod+enter` (Ctrl, or Command on Apple, with Enter). The shortcut runs `onSubmit(value)`, or submits the form around it, and never fires while an input method composes.
+
+<Example of={InputStories.Textarea} />
+
+## Controller
+
+`createInputController()` reads and writes a field from outside: `getValue()`, `setValue(value)`, `clear()` and `focus()`. Writes report `imperative` and fire `input` as typing would. In the field that has focus, a write is one native edit, so Ctrl+Z (Command+Z) undoes it.
+
+<Example of={InputStories.Controller} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Escape', 'In a filled field in an `InputGroup` with an `InputClear`, empties it (unless `clearOnEscape={false}`).'],
+    ['Enter', 'In a `TextareaRoot` with `submitShortcut="enter"`, submits; Shift+Enter adds a line.'],
+    ['Ctrl+Enter / Command+Enter', 'In a `TextareaRoot` with `submitShortcut="mod+enter"`, submits.'],
+  ]}
+/>
+
+## Accessibility
+
+The fields are native `textbox`es. Name each one. `InputClear` is a `<button type="button">`: give it a label like `Clear`; keep it out of the Tab order with `tabIndex={-1}` when Escape clears too. The group writes no role: pass `role="group"` when its addons say what the field is.
+
+## Agent
+
+### Input
+
+<PrimitiveAgent name='input' />
+
+An agent types with `setValue(text)` and empties with `clear()`. It reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`. Text longer than `maxLength`, anything that isn't text, and a read-only field are refused.
+
+### Textarea
+
+<PrimitiveAgent name='textarea' />
+
+## API reference
+
+### Input
+
+<PrimitiveApi name='input' />
+
+### Textarea
+
+<PrimitiveApi name='textarea' />
+
+### InputGroup
+
+<PrimitiveApi name='inputGroup' />

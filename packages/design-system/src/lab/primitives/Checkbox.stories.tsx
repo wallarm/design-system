@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { type CheckedState, groupChecked, toggleAll } from '@wallarm-org/behaviors';
+import type { CheckedState } from '@wallarm-org/behaviors';
 import {
   CheckboxControl,
   CheckboxDescription,
@@ -177,35 +177,34 @@ export const Group: StoryFn<typeof meta> = () => {
   );
 };
 
-/** All frameworks starts with a dash, as only Vue is checked. Click it: all four check. Click it again: all clear. Check one framework and the dash comes back. */
+/** All frameworks starts with a dash, as only Vue is checked. Click it: every enabled framework checks, and Svelte (disabled, unchecked) keeps it a dash. Click it again: all clear. Its input names the four in `aria-controls`. */
 export const SelectAll: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState<string[]>(['vue']);
-  const handleAllChange = () => setValue(toggleAll(FRAMEWORKS, value));
   const handleValueChange = (next: string[]) => setValue(next);
   return (
     <div className={groupClass}>
-      <CheckboxRoot
-        checked={groupChecked(FRAMEWORKS, value)}
-        onCheckedChange={handleAllChange}
-        data-testid='checkbox-all'
-        className={root}
-      >
-        <CheckboxControl className={control}>
-          <Check className={checkIcon} />
-          <Minus className={minusIcon} />
-        </CheckboxControl>
-        <CheckboxLabel className={label}>All frameworks</CheckboxLabel>
-        <CheckboxInput className='sr-only' />
-      </CheckboxRoot>
       <CheckboxGroupRoot
         aria-label='Frameworks'
         value={value}
         onValueChange={handleValueChange}
         data-testid='checkbox-group'
-        className={cn(groupClass, 'ps-24')}
+        className={groupClass}
       >
+        <CheckboxRoot parent data-testid='checkbox-all' className={root}>
+          <CheckboxControl className={control}>
+            <Check className={checkIcon} />
+            <Minus className={minusIcon} />
+          </CheckboxControl>
+          <CheckboxLabel className={label}>All frameworks</CheckboxLabel>
+          <CheckboxInput className='sr-only' />
+        </CheckboxRoot>
         {FRAMEWORKS.map(framework => (
-          <CheckboxRoot key={framework} value={framework} className={root}>
+          <CheckboxRoot
+            key={framework}
+            value={framework}
+            disabled={framework === 'svelte'}
+            className={cn(root, 'ps-24')}
+          >
             <CheckboxControl className={control}>
               <Check className={checkIcon} />
               <Minus className={minusIcon} />
@@ -215,6 +214,56 @@ export const SelectAll: StoryFn<typeof meta> = () => {
           </CheckboxRoot>
         ))}
       </CheckboxGroupRoot>
+      <output data-testid='value' className={note}>
+        {JSON.stringify(value)}
+      </output>
+    </div>
+  );
+};
+
+/** `parentCounts='enabled'`, as the DS Selection's select all: Svelte is disabled, so React, Solid and Vue checked show All as checked. Disable every framework and All is disabled too. */
+export const SelectAllEnabled: StoryFn<typeof meta> = () => {
+  const [value, setValue] = useState<string[]>(['react', 'solid', 'vue']);
+  const [locked, setLocked] = useState(false);
+  const handleValueChange = (next: string[]) => setValue(next);
+  const handleLockClick = () => setLocked(!locked);
+  return (
+    <div className={groupClass}>
+      <CheckboxGroupRoot
+        aria-label='Frameworks'
+        value={value}
+        onValueChange={handleValueChange}
+        parentCounts='enabled'
+        data-testid='checkbox-group'
+        className={groupClass}
+      >
+        <CheckboxRoot parent data-testid='checkbox-all' className={root}>
+          <CheckboxControl className={control}>
+            <Check className={checkIcon} />
+            <Minus className={minusIcon} />
+          </CheckboxControl>
+          <CheckboxLabel className={label}>All frameworks</CheckboxLabel>
+          <CheckboxInput className='sr-only' />
+        </CheckboxRoot>
+        {FRAMEWORKS.map(framework => (
+          <CheckboxRoot
+            key={framework}
+            value={framework}
+            disabled={locked || framework === 'svelte'}
+            className={cn(root, 'ps-24')}
+          >
+            <CheckboxControl className={control}>
+              <Check className={checkIcon} />
+              <Minus className={minusIcon} />
+            </CheckboxControl>
+            <CheckboxLabel className={cn(label, 'capitalize')}>{framework}</CheckboxLabel>
+            <CheckboxInput className='sr-only' />
+          </CheckboxRoot>
+        ))}
+      </CheckboxGroupRoot>
+      <button type='button' className={resetButton} onClick={handleLockClick} data-testid='lock'>
+        {locked ? 'Enable' : 'Disable'} every framework
+      </button>
     </div>
   );
 };

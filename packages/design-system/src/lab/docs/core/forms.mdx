@@ -20,6 +20,8 @@ A native `<input>` knows its form by itself: a reset puts its default back, a di
 - `writeValue(input, value)` writes a text control's value from code and fires nothing. With `{ asUser: true }` it writes it the way typing would and fires `input`.
 - `dispatchChange(el)` fires `input` and `change` on the element a microtask later, so form listeners and fields hear a user's change.
 - `hideOnLeave(el, hide)` turns a shown password back into a password field when its form submits or resets, and when the page goes away.
+- `watchValue(el, listener)` calls `listener` whenever a text field's value may have changed: typing, a write to `value` from code (a controlled framework's or an app's), and a form reset.
+- `textFieldApi(ctx, change, slot)` is the value model of your own text field primitive: changes with reasons, a canceled keystroke put back, a reset back to `defaultValue`, and `data-filled`. `focusFromSurroundings` focuses the field when its group's own text or icons are pressed.
 
 ## Use it
 
@@ -152,7 +154,7 @@ A disabled fieldset also disables the native input, so the browser skips its che
 
 ## Show the browser's message
 
-Put the control in a `FieldRoot`. Once a submit finds a control in it invalid, the field's state holds a `FieldValidity`: `valid`, and the browser's `message` in the user's language. It follows the control from then on, and is `null` before that and after a form reset. The field only reads it: show the message yourself.
+Put the control in a `FieldRoot`. Once a submit finds a control in it invalid, the field's state holds a `FieldValidity`: `valid`, the browser's `message` in the user's language, and the `ValidityState` `flags` that are set, which a `FieldError` `match` reads to show a message per problem. It follows the control from then on, and is `null` before that and after a form reset. The field only reads it: show the message yourself.
 
 ```tsx
 import { FieldError, FieldLabel, FieldRoot, useFieldState } from '@wallarm-org/behaviors/react';
@@ -189,6 +191,18 @@ setComponentValidity(input, text && !parsed ? 'Enter a valid date.' : '');
 
 `dispatchChange(el, types?)` fires the events without writing. It sends `input` and then `change` a microtask later, after a controlled component has rendered the new value, and nothing once `el` is gone. A control with a continuous value can pass `['input']` while it changes and `['change']` when the interaction ends, like a native range input.
 
+## Follow a text field's value
+
+`watchValue(el, listener)` hears what no event reports: React writing a controlled `value`, an app clearing a chat box after sending, a form reset. `listener` gets the source, `input`, `write` or `reset`. Use it for what depends on the text, like `data-filled` on a wrapper or a textarea that fits its text. It returns the cleanup; the last one takes its hook off the element.
+
+```ts
+import { watchValue } from '@wallarm-org/behaviors';
+
+const stop = watchValue(textarea, () => wrapper.toggleAttribute('data-filled', textarea.value !== ''));
+```
+
+A text field primitive of your own gets the whole model from `textFieldApi`, as the [Input](?path=/docs/behaviors-primitives-input--overview) and [PasswordInput](?path=/docs/behaviors-primitives-passwordinput--overview) primitives do: its `internal.bind(el)` in the slot's `bind`, and `getValue`, `setValue`, `clear` and `focus` for the api and the agent. Its reasons are `InputValueChangeReason`: `input-change`, `clear-press`, `reset` and `imperative`.
+
 ## Hide a shown password
 
 A shown password is plain text, which browsers offer to autofill and keep in the page's history. `hideOnLeave(el, hide)` turns the `<input>` back into a password field before the page's submit handlers run, after a reset, and when the page goes away. Then it calls `hide`, so your state agrees. A submit or reset of another form leaves it alone.
@@ -209,7 +223,7 @@ const [leave] = useState(() => (el: HTMLInputElement | null) => {
 
 ## Used by
 
-[Select](?path=/docs/behaviors-primitives-select--overview), [Slider](?path=/docs/behaviors-primitives-slider--overview), [Number input](?path=/docs/behaviors-primitives-numberinput--overview), [Toggle group](?path=/docs/behaviors-primitives-togglegroup--overview), [Token input](?path=/docs/behaviors-primitives-tokeninput--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) follow fieldsets with `watchFieldsets`. Combobox, Autocomplete and Token input reset with `afterReset`. [Date input](?path=/docs/behaviors-primitives-dateinput--overview) and Combobox fire `dispatchChange` after a user's change. `useNativeField` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#usenativefield)) writes an agent's value with `writeValue(el, value, { asUser: true })` when it can't insert it as an edit. The [Field](?path=/docs/behaviors-primitives-field--overview) holds `FieldValidity`. The lab PasswordInput hides a shown password with `hideOnLeave`.
+[Select](?path=/docs/behaviors-primitives-select--overview), [Slider](?path=/docs/behaviors-primitives-slider--overview), [Number input](?path=/docs/behaviors-primitives-numberinput--overview), [Toggle group](?path=/docs/behaviors-primitives-togglegroup--overview), [Token input](?path=/docs/behaviors-primitives-tokeninput--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) follow fieldsets with `watchFieldsets`. Combobox, Autocomplete and Token input reset with `afterReset`. [Date input](?path=/docs/behaviors-primitives-dateinput--overview) and Combobox fire `dispatchChange` after a user's change. `useNativeField` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#usenativefield)) writes an agent's value with `writeValue(el, value, { asUser: true })` when it can't insert it as an edit. The [Field](?path=/docs/behaviors-primitives-field--overview) holds `FieldValidity`. The [PasswordInput](?path=/docs/behaviors-primitives-passwordinput--overview) primitive hides a shown password itself, with cancelable reasons; `hideOnLeave` is for a password field you build by hand. [Input](?path=/docs/behaviors-primitives-input--overview), Textarea and PasswordInput hold their value with `textFieldApi`.
 
 ## Next
 
@@ -219,4 +233,4 @@ const [leave] = useState(() => (el: HTMLInputElement | null) => {
 
 ## API reference
 
-<BehaviorApi names={['form', 'fieldValidity', 'writeValue']} />
+<BehaviorApi names={['form', 'fieldValidity', 'writeValue', 'value', 'textField']} />

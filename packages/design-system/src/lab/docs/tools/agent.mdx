@@ -76,7 +76,7 @@ The outcome says whether every step ran, the first that failed, what each step c
 - A component with no name, no state and no actions, like an unlabelled scroll area, is left out: there is nothing in it to read or do.
 - `actions` is what it takes now. A disabled component has none.
 
-The agent sees behaviors components only: React parts, `mount`ed ones and plain inputs joined with `useNativeField` (see [Forms](?path=/docs/behaviors-guides-forms--overview)). A plain `<button>` or link is not one. Put buttons in a [Toolbar](?path=/docs/behaviors-primitives-toolbar--overview), a [Menu](?path=/docs/behaviors-primitives-menu--overview) or a [Dialog](?path=/docs/behaviors-primitives-dialog--overview), and the agent presses them by their text. DS components built on Ark are invisible to it until they move to behaviors. Each primitive page lists what an agent can do with it in its Agent section.
+The agent sees behaviors components only: React parts (text fields as [Input](?path=/docs/behaviors-primitives-input--overview)'s `InputRoot` and `TextareaRoot`), `mount`ed ones and plain inputs joined with `useNativeField` (see [Forms](?path=/docs/behaviors-guides-forms--overview)). A plain `<button>` or link is not one. Put buttons in a [Toolbar](?path=/docs/behaviors-primitives-toolbar--overview), a [Menu](?path=/docs/behaviors-primitives-menu--overview) or a [Dialog](?path=/docs/behaviors-primitives-dialog--overview), and the agent presses them by their text. DS components built on Ark are invisible to it until they move to behaviors. Each primitive page lists what an agent can do with it in its Agent section.
 
 ## Tell an agent's change apart
 

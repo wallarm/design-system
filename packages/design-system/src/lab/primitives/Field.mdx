@@ -100,7 +100,7 @@ The DS classes match `data-disabled="true"` and `data-invalid="true"`. These par
 
 `FieldSetRoot` has no recipe: the DS `FieldSet` has its classes inline. The story uses the same ones, `flex flex-col gap-16 min-w-0 max-w-full`.
 
-The [Parts](#field-parts) table lists the state attributes. The root writes `data-disabled`, `data-invalid` and `data-readonly`; the label also writes `data-required`; the description writes `data-disabled`; the error writes none. A found control gets `data-invalid`, `data-required` and `data-readonly`. `FieldSetRoot` writes `data-disabled` and `data-invalid`; its legend, description and error write none. Colors come from tokens, so dark mode needs no extra classes.
+The [Parts](#field-parts) table lists the state attributes. The root writes `data-disabled`, `data-invalid` and `data-readonly`; the label also writes `data-required`, set too when the control itself is `required`; the description writes `data-disabled`. The root, label, description and error write `data-focused` while focus is inside the field, and `data-valid` once the browser's revealed validation passes. A found control gets `data-invalid`, `data-required` and `data-readonly`. `FieldSetRoot` writes `data-disabled` and `data-invalid`; its legend, description and error write none. Colors come from tokens, so dark mode needs no extra classes.
 
 ## Build your own
 
@@ -171,7 +171,15 @@ A label with its own `htmlFor` keeps it.
 
 ## The browser's validation
 
-Once a submit (or `reportValidity()`) finds a native control in the field invalid, the field's state holds `validity`: `{ valid, message }`, with the browser's message in the user's language. It follows the control from then on, and is `null` before that and after a form reset. It changes no attribute: `invalid` stays yours. Read it with `useFieldState(state => state.validity)` and show the message in a `FieldError`.
+Once a submit (or `reportValidity()`) finds a native control in the field invalid, the field's state holds `validity`: `{ valid, message, flags }`, with the browser's message in the user's language and the `ValidityState` flags that are set. It follows the control from then on, and is `null` before that and after a form reset. It changes no attribute: `invalid` stays yours. Read it with `useFieldState(state => state.validity)` and show the message in a `FieldError`.
+
+### An error per problem
+
+`match` on a `FieldError` says when it renders: a flag (`'valueMissing'`, `'typeMismatch'`, `'tooShort'`, …) only while the browser reports that problem, the field is enabled and you don't pass `invalid`, `true` always, `false` never. Without `match` an error is always rendered, as in the DS, and the control names it only while the field is `invalid`. Once a revealed validation passes, every part gets `data-valid`, unless you pass `invalid` (even `false`).
+
+<Example of={FieldStories.ErrorPerProblem} />
+
+The example also passes `name='email'`: a found control without a `name` of its own submits under the field's, and loses it when the field lets it go. Its `FieldDescription` has a `value`, so it takes an id of its own; descriptions without one share an id, as Ark's do, and the control names each, the shared one first.
 
 ## Keyboard
 
@@ -197,7 +205,7 @@ A field has no actions. An agent's snapshot lists it as `field`, with `invalid: 
 
 <PrimitiveAgent name='nativeField' />
 
-Join a plain `input` or `textarea` with `useNativeField()`, a stable ref callback, so an agent can read and fill it. The snapshot lists it as `native-field` with its `value`. The markup doesn't change. `setValue` writes the value as typing would, so `input` fires; in the field that has focus it is one edit that Cmd+Z (Ctrl+Z) undoes. The change reports the source `'agent'`.
+A text field of your own is [Input](?path=/docs/behaviors-primitives-input--overview)'s `InputRoot` or `TextareaRoot`. Join a plain `input` or `textarea` you can't replace with `useNativeField()`, a stable ref callback, so an agent can read and fill it. The snapshot lists it as `native-field` with its `value`. The markup doesn't change. `setValue` writes the value as typing would, so `input` fires; in the field that has focus it is one edit that Cmd+Z (Ctrl+Z) undoes. The change reports the source `'agent'`.
 
 ```tsx
 import { FieldLabel, FieldRoot, useNativeField } from '@wallarm-org/behaviors/react';

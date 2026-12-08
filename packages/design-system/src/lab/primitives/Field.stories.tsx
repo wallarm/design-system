@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   FieldDescription,
@@ -135,6 +135,38 @@ export const FoundControl: StoryFn<typeof meta> = () => {
         </button>
       </div>
     </div>
+  );
+};
+
+/** Press Send with the field empty: "Enter your email." shows. Type "ada": it turns into "That isn't an email address.". Finish the address: both go, and the label turns green from `data-valid`. Reset hides them again. */
+export const ErrorPerProblem: StoryFn<typeof meta> = () => {
+  const handleSubmit = (event: FormEvent) => event.preventDefault();
+  return (
+    <form onSubmit={handleSubmit} className='flex flex-col gap-16'>
+      <FieldRoot name='email' data-testid='field' className={root}>
+        <FieldLabel className={cn(label, 'data-valid:text-text-success')}>Email</FieldLabel>
+        <input type='email' required className={input(false)} data-testid='input' />
+        <FieldDescription value='format' className={fieldDescriptionClasses}>
+          Like name@company.com.
+        </FieldDescription>
+        <FieldError match='valueMissing' className={fieldErrorClasses} role='alert'>
+          <OctagonAlert size='md' className={errorIcon} />
+          <span className={errorText}>Enter your email.</span>
+        </FieldError>
+        <FieldError match='typeMismatch' className={fieldErrorClasses} role='alert'>
+          <OctagonAlert size='md' className={errorIcon} />
+          <span className={errorText}>That isn't an email address.</span>
+        </FieldError>
+      </FieldRoot>
+      <div className={toolbar}>
+        <button type='submit' className={button} data-testid='send'>
+          Send
+        </button>
+        <button type='reset' className={button} data-testid='reset'>
+          Reset
+        </button>
+      </div>
+    </form>
   );
 };
 
