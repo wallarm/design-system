@@ -43,7 +43,8 @@ describe('autoPosition', () => {
     await settle();
     expect(xy()).toEqual(['80px', '128px']);
     expect(floating.style.position).toBe('absolute');
-    expect(floating.style.transform).toBe('translate3d(var(--x), var(--y), 0)');
+    expect(floating.style.translate).toBe('var(--x) var(--y)');
+    expect(floating.style.transform).toBe('');
     expect(floating.style.minWidth).toBe('max-content');
     for (const el of [floating, content]) {
       expect(el.getAttribute('data-side')).toBe('bottom');

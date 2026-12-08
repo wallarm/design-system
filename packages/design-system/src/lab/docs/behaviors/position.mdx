@@ -93,7 +93,7 @@ api: ctx => {
 },
 ```
 
-`autoPosition` sets the positioner's inline `position`, `top`, `left`, `transform`, `z-index`, `isolation` and `min-width` (or `width` with `sameWidth`). The `z-index` is the one computed on its first child, so put the layer's z-index on the content. It moves the element with `transform: translate3d(var(--x), var(--y), 0)`, so don't put your own `transform` on the positioner: animate the content inside it.
+`autoPosition` sets the positioner's inline `position`, `top`, `left`, `translate`, `z-index`, `isolation` and `min-width` (or `width` with `sameWidth`). The `z-index` is the one computed on its first child, so put the layer's z-index on the content. It moves the element with the `translate` property (`translate: var(--x) var(--y)`), not `transform`, so an open animation on `transform` (the DS `animate-in zoom-in`) composes with it: a content that is its own floating element scales in place instead of flying in from the corner. Don't set your own `translate` on it.
 
 ### Connect the parts
 
