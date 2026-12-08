@@ -178,6 +178,8 @@ clear: {
 
 The item needs `aria-disabled` and a `press` that ignores it: a native `disabled` button can't take focus. In the toolbar at the top of this page, **Clear Formatting** turns itself off when you press it, and focus stays on it.
 
+To choose per item, keep `skipDisabled` on and pass `focusable: true` with `disabled` to `register` and `update`: that disabled item stays in the arrows' reach while the others are skipped. The tabs, accordion, toolbar and toggle group primitives do this for their `focusableWhenDisabled` option, which is on by default, as in UI SDK.
+
 ## Start on the selected item
 
 In a group with a selection, like tabs or radios, Tab should land on the selected item. `preferred` reads it from the state, and `remember: false` gives the stop back to it each time focus leaves the group. This is how RadioGroup calls it. Tabs does the same with its own `orientation`:

@@ -43,7 +43,7 @@ TabsRoot
 └── TabsContent
 ```
 
-Give each `TabsTrigger` and its `TabsContent` the same `value`. Give `TabsList` a name with `aria-label`. Put `TabsIndicator` inside the list, after the triggers; it is optional. Set `defaultValue` to choose the first tab; without one, no tab is selected and no panel shows.
+Give each `TabsTrigger` and its `TabsContent` the same `value`. Give `TabsList` a name with `aria-label`. Put `TabsIndicator` inside the list, after the triggers; it is optional. Set `defaultValue` to choose the first tab; without one, the first enabled tab is selected once the tabs mount, and `onValueChange` isn't called. A `defaultValue` whose tab renders later, as inside Suspense, is selected once it does; the first enabled tab stands in until then, unless the user picks another. If the selected tab later leaves the page, the first enabled tab is selected with the reason `item-removed`.
 
 ## Usage
 
@@ -91,7 +91,7 @@ export const Sections = () => (
 The parts render no styles. Put the DS recipes on them:
 
 - `tabsListRecipe({ size })` on `TabsList`: the row and its bottom border.
-- `tabsTriggerRecipe({ size })` on `TabsTrigger`: type, hover, focus ring, selected text and disabled look. It reads `data-selected` and the native `disabled` that the trigger writes.
+- `tabsTriggerRecipe({ size })` on `TabsTrigger`: type, hover, focus ring, selected text and disabled look. It reads `data-selected` and a native `disabled`. A disabled trigger stays focusable and writes `aria-disabled` instead, so add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50`.
 - `tabsIndicatorRecipe({ variant })` on `TabsIndicator`, plus `absolute`: the line under the selected tab. `variant='grayscale'` draws it in the primary border color.
 - `focusRingClasses` on `TabsContent`. A panel takes focus, so it needs a visible ring.
 
@@ -143,7 +143,7 @@ Set `activationMode='manual'` when showing a panel is slow, like a view that loa
 
 ## Disabled tab
 
-Add `disabled` to a `TabsTrigger`. It renders a native `disabled` button, so it can't take focus: the arrows skip it and a click does nothing. A selected tab stays the tab stop even when disabled.
+Add `disabled` to a `TabsTrigger`. It stays focusable, as the APG tabs pattern asks: the arrows reach it, but it is never selected, and a click or Enter does nothing. It writes `aria-disabled="true"` and `data-disabled`. A selected tab stays the tab stop even when disabled. Set `focusableWhenDisabled={false}` on the root for native `disabled` buttons the arrows skip, as Ark's tabs (and the DS `Tabs`) do.
 
 <Example of={TabsStories.DisabledTab} />
 
@@ -177,7 +177,7 @@ export const RuleSections = () => {
 };
 ```
 
-A link tab keeps the `tab` role and drops `type="button"`. When the arrows select it, it clicks itself, so the router navigates as on a mouse click; that click is the one selection, with the reason `item-press`. A Cmd-, Ctrl-, Shift- or Alt-click or a middle click is left to the browser and doesn't select the tab. A disabled link tab gets `aria-disabled="true"` instead of `disabled`, and the arrows skip it, but a link still follows a click: disable the link too (TanStack's `disabled`, or no `href`). Any router link that renders an `<a href>` works the same way. With `activationMode='manual'` the arrows only move focus, and Enter follows the link.
+A link tab keeps the `tab` role and drops `type="button"`. When the arrows select it, it clicks itself, so the router navigates as on a mouse click; that click is the one selection, with the reason `item-press`. A Cmd-, Ctrl-, Shift- or Alt-click or a middle click is left to the browser and doesn't select the tab. A disabled link tab writes `aria-disabled="true"`; the arrows reach it but never click it, and the tab prevents a click's navigation. A router link's own `onClick` runs first, though: disable the link too (TanStack's `disabled`, or no `href`). Any router link that renders an `<a href>` works the same way. With `activationMode='manual'` the arrows only move focus, and Enter follows the link.
 
 The router's link handles the click first and prevents the browser's navigation. That also skips the tab's own selection, so a link tab needs the controlled `value` from the path; `defaultValue` alone would not follow a click.
 
@@ -189,7 +189,9 @@ Pass `value` and `onValueChange(value, details)` to own the selected tab. `onVal
 
 ## Nothing selected
 
-`defaultValue={null}` or `value={null}` selects no tab. The first enabled tab then takes Tab, and the arrows select as usual.
+`value={null}` selects no tab. The first enabled tab then takes Tab, and the arrows select as usual. Uncontrolled tabs always select one: `defaultValue={null}` selects the first enabled tab.
+
+A panel is a tab stop only while nothing inside it can take focus, so Tab from a tab goes straight to a panel's first field. A `tabIndex` you set on the panel stays.
 
 <Example of={TabsStories.NothingSelected} />
 

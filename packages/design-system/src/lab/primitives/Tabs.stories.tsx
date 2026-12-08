@@ -39,6 +39,8 @@ const verticalTrigger = cn(trigger, 'justify-start');
 const verticalIndicator =
   'absolute -end-1 top-(--top) h-(--height) w-2 bg-border-strong-brand transition-[top,height] duration-150 motion-reduce:transition-none';
 const panel = cn(focusRingClasses, 'py-12');
+// The recipe styles a native `disabled`; a disabled tab keeps focus, so it is `aria-disabled`.
+const disabledTrigger = cn(trigger, 'aria-disabled:cursor-not-allowed aria-disabled:opacity-50');
 const note = 'text-sm text-text-secondary';
 
 /** Focus Overview, then press Right Arrow: Settings is selected and its panel shows. Home and End jump to the first and last tab, and the arrows wrap at the ends. */
@@ -115,14 +117,14 @@ export const ManualActivation: StoryFn<typeof meta> = () => (
   </TabsRoot>
 );
 
-/** Settings is disabled. Focus Overview and press Right Arrow: focus skips Settings and selects Logs. Clicking Settings does nothing. */
+/** Settings is disabled but stays focusable. Focus Overview and press Right Arrow: focus lands on Settings and Overview stays selected. Press Right Arrow again to select Logs. Clicking Settings or pressing Enter on it does nothing. */
 export const DisabledTab: StoryFn<typeof meta> = () => (
   <TabsRoot data-testid='tabs' defaultValue='a' className='w-600'>
     <TabsList aria-label='Sections' className={list}>
       <TabsTrigger value='a' className={trigger}>
         Overview
       </TabsTrigger>
-      <TabsTrigger value='b' disabled className={trigger}>
+      <TabsTrigger value='b' disabled className={disabledTrigger}>
         Settings (disabled)
       </TabsTrigger>
       <TabsTrigger value='c' className={trigger}>
@@ -131,7 +133,7 @@ export const DisabledTab: StoryFn<typeof meta> = () => (
       <TabsIndicator className={indicator} />
     </TabsList>
     <TabsContent value='a' className={panel}>
-      Arrow keys skip the disabled tab.
+      Arrow keys reach the disabled tab but never select it.
     </TabsContent>
     <TabsContent value='b' className={panel}>
       Settings panel
@@ -172,26 +174,32 @@ export const Controlled: StoryFn<typeof meta> = () => {
   );
 };
 
-/** `defaultValue={null}` selects no tab, so no panel shows. Press Tab: focus lands on Overview, the first enabled tab, still unselected. Press Right Arrow to select Settings. */
-export const NothingSelected: StoryFn<typeof meta> = () => (
-  <TabsRoot data-testid='tabs' defaultValue={null} className='w-600'>
-    <TabsList aria-label='Sections' className={list}>
-      <TabsTrigger value='a' className={trigger}>
-        Overview
-      </TabsTrigger>
-      <TabsTrigger value='b' className={trigger}>
-        Settings
-      </TabsTrigger>
-      <TabsIndicator className={indicator} />
-    </TabsList>
-    <TabsContent value='a' className={panel}>
-      Overview panel
-    </TabsContent>
-    <TabsContent value='b' className={panel}>
-      Settings panel
-    </TabsContent>
-  </TabsRoot>
-);
+/** The page starts the value at `null`, so no tab is selected and no panel shows: only controlled tabs stay unselected, since uncontrolled ones select the first enabled tab. Press Tab: focus lands on Overview, still unselected. Press Right Arrow to select Settings. */
+export const NothingSelected: StoryFn<typeof meta> = () => {
+  const [value, setValue] = useState<string | null>(null);
+
+  const handleValueChange = (next: string) => setValue(next);
+
+  return (
+    <TabsRoot data-testid='tabs' value={value} onValueChange={handleValueChange} className='w-600'>
+      <TabsList aria-label='Sections' className={list}>
+        <TabsTrigger value='a' className={trigger}>
+          Overview
+        </TabsTrigger>
+        <TabsTrigger value='b' className={trigger}>
+          Settings
+        </TabsTrigger>
+        <TabsIndicator className={indicator} />
+      </TabsList>
+      <TabsContent value='a' className={panel}>
+        Overview panel
+      </TabsContent>
+      <TabsContent value='b' className={panel}>
+        Settings panel
+      </TabsContent>
+    </TabsRoot>
+  );
+};
 
 /** While Unsaved changes is checked, `onValueChange` calls `details.cancel()`: click Settings and Overview stays selected. Uncheck it, and Settings opens. */
 export const VetoChange: StoryFn<typeof meta> = () => {

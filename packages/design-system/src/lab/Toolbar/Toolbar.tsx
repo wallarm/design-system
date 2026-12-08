@@ -37,6 +37,8 @@ export const Toolbar: FC<ToolbarProps> = ({
   <TestIdProvider value={testId}>
     <ToolbarRoot
       {...props}
+      // Ark's natively disabled items, skipped by the arrows (the primitive's default is UI SDK's).
+      focusableWhenDisabled={false}
       orientation={orientation}
       data-testid={testId}
       className={cn(toolbarVariants({ orientation }), className)}

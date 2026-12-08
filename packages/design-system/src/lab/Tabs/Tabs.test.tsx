@@ -820,6 +820,14 @@ const KeepMountedFixture = ({ keepMounted }: { keepMounted?: boolean }) => (
 );
 
 describe('TabsContent keepMounted (R207)', () => {
+  it('a panel that holds a field is still a tab stop of its own (as Ark)', () => {
+    render(<KeepMountedFixture />);
+    expect(screen.getByTestId('input-a').closest('[role="tabpanel"]')).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
+  });
+
   it('keeps the children mounted (hidden) after the first selection, so state survives', async () => {
     render(<KeepMountedFixture keepMounted />);
     expect(screen.queryByTestId('input-b')).toBeNull();

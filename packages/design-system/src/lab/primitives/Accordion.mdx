@@ -97,7 +97,7 @@ export const Faq = () => (
 
 The parts render no styles. The stories put the DS Accordion recipes on them: `accordionTriggerRecipe`, `accordionTriggerTitleRecipe`, `accordionIndicatorRecipe`, `accordionContentRecipe` and `accordionContentInnerRecipe`, each with its `variant` (`primary`, `secondary`, `section`):
 
-- `AccordionTrigger`: the row, hover and pressed fills, the focus ring and the disabled look. It is a native `button` and writes `disabled`, so `disabled:` classes work.
+- `AccordionTrigger`: the row, hover and pressed fills, the focus ring and the disabled look. The recipe reads a native `disabled`. A disabled trigger stays focusable and writes `aria-disabled` and `data-disabled` instead, so add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent`.
 - `AccordionIndicator`: the chevron. It writes `data-state="open"` or `"closed"`; rotate it on `data-[state=open]`.
 - `AccordionContent`: `overflow-hidden` and the DS `ds-accordion-down` and `ds-accordion-up` keyframes on `data-state`. Add `motion-reduce:animate-none!`: the keyframe classes outrank a plain `motion-reduce:` one. The panel writes its measured open height as `--height`, which the keyframes read. Put padding on a box inside the panel, since the panel's own height animates from 0.
 - `AccordionItem` and `AccordionHeading`: nothing in the primary look. The section look (the Multiple story) makes the item a grid with a bottom border and puts the heading in its first cell.
@@ -145,7 +145,7 @@ Set `multiple` to open and close sections on their own. Open sections can always
 
 ## Disabled item
 
-Pass `disabled` to every part of the item: `AccordionItem`, `AccordionTrigger`, `AccordionIndicator` and `AccordionContent`. The trigger becomes a native `disabled` button, so Tab and the arrows skip it and a click does nothing. `disabled` on `AccordionRoot` disables every item.
+Pass `disabled` to every part of the item: `AccordionItem`, `AccordionTrigger`, `AccordionIndicator` and `AccordionContent`. The trigger stays focusable, as the APG asks: Tab and the arrows reach it, it writes `aria-disabled="true"` and `data-disabled`, and a click, Enter or Space does nothing. `disabled` on `AccordionRoot` disables every item. Set `focusableWhenDisabled={false}` on the root for native `disabled` triggers that Tab and the arrows skip, as Ark (and the DS `Accordion`) do.
 
 <Example of={AccordionStories.DisabledItem} />
 
@@ -169,7 +169,7 @@ Set `findable` to keep closed panels searchable with the browser's find. A close
 
 <KeyTable
   rows={[
-    ['Tab', 'Moves to the next header. Every enabled header is in the tab order; a disabled one is skipped.'],
+    ['Tab', 'Moves to the next header. Every header is in the tab order, disabled ones included.'],
     ['Enter / Space', 'Opens or closes the focused section. The open section stays open unless the accordion is multiple or collapsible.'],
     ['Down Arrow / Up Arrow', 'Moves focus to the next or previous enabled header.'],
     ['Home / End', 'Moves focus to the first or the last enabled header.'],
