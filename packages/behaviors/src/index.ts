@@ -43,6 +43,8 @@ export {
   connectMessage,
   createConnect,
 } from './behaviors/connect';
+export { type Copy, type CopyOptions, copyText, createCopy } from './behaviors/copy';
+export { type Countdown, createCountdown } from './behaviors/countdown';
 export {
   createDisclosure,
   type Disclosure,
@@ -71,6 +73,12 @@ export {
   type FlyingDragPreview,
   reducedMotion,
 } from './behaviors/dragPreview';
+export {
+  type FieldCaret,
+  fieldKeeps,
+  fieldKeepsKey,
+  placeCaret,
+} from './behaviors/fieldKeeps';
 export {
   acceptsFile,
   dragStatus,
@@ -118,6 +126,13 @@ export {
   type HoldInput,
 } from './behaviors/hold';
 export { bindIndicator, type IndicatorOptions } from './behaviors/indicator';
+export {
+  createInlineEdit,
+  type InlineEdit,
+  type InlineEditOptions,
+  type InlineEditReason,
+  type InlineEditSubmitOn,
+} from './behaviors/inlineEdit';
 export { focusLost, keepFocus, keepFocusInside } from './behaviors/keepFocus';
 export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
 export {
@@ -177,6 +192,13 @@ export {
   moveMessage,
   type SnapGuide,
 } from './behaviors/move';
+export {
+  type BindOverflowFitOptions,
+  bindOverflowFit,
+  type ItemsThatFitInput,
+  itemsThatFit,
+  type OverflowFrom,
+} from './behaviors/overflowFit';
 export {
   createOverlays,
   type OverlayEntry,
@@ -248,6 +270,12 @@ export {
   type RovingFocusOptions,
   type RovingItem,
 } from './behaviors/rovingFocus';
+export {
+  createRovingScope,
+  disabledScope,
+  type RovingScope,
+  type RovingScopeOptions,
+} from './behaviors/rovingScope';
 export { createSafeArea, type SafeArea } from './behaviors/safeArea';
 export {
   createSelection,
@@ -274,6 +302,11 @@ export {
   type Shortcuts,
   shortcuts,
 } from './behaviors/shortcuts';
+export {
+  bindSizeHandle,
+  type SizeHandleOptions,
+  type SizeHandleReason,
+} from './behaviors/sizeHandle';
 export { nearestInDirection, type SpatialRect, spatialMove } from './behaviors/spatial';
 export {
   createStickToBottom,
@@ -853,6 +886,38 @@ export {
   radioGroup,
 } from './primitives/radioGroup/radioGroupPrimitive';
 export {
+  createRatingController,
+  isRatingDisabled,
+  type RatingApi,
+  type RatingChangeOptions,
+  type RatingController,
+  type RatingItemState,
+  type RatingOptions,
+  type RatingState,
+  type RatingValueChangeReason,
+  rating,
+  ratingItemState,
+  ratingItemValues,
+} from './primitives/rating/ratingPrimitive';
+export {
+  createResizableController,
+  type ResizableApi,
+  type ResizableChangeOptions,
+  type ResizableController,
+  type ResizableHandleProps,
+  type ResizableLayoutChangeDetails,
+  type ResizableLayoutChangeReason,
+  type ResizableLayoutCommitDetails,
+  type ResizableOptions,
+  type ResizablePanelProps,
+  type ResizableSize,
+  type ResizableState,
+  type ResizableStorage,
+  resizable,
+  resizableStorageKey,
+  type SizeUnits,
+} from './primitives/resizable/resizablePrimitive';
+export {
   type ScrollAreaApi,
   type ScrollAreaOptions,
   type ScrollAreaOrientation,
@@ -998,6 +1063,7 @@ export {
   tokenInput,
 } from './primitives/tokenInput/tokenInputPrimitive';
 export {
+  type ToolbarApi,
   type ToolbarOptions,
   type ToolbarState,
   toolbar,

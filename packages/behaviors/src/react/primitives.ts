@@ -338,6 +338,20 @@ export {
   useRadioGroupState,
 } from './parts/radioGroup/RadioGroup';
 export {
+  Input as RatingInput,
+  Item as RatingItem,
+  Radio as RatingRadio,
+  Root as RatingRoot,
+  useRatingStar,
+  useRatingState,
+} from './parts/rating/Rating';
+export {
+  Handle as ResizableHandle,
+  Panel as ResizablePanel,
+  Root as ResizableRoot,
+  useResizableState,
+} from './parts/resizable/Resizable';
+export {
   Content as ScrollAreaContent,
   Corner as ScrollAreaCorner,
   createScrollAreaParts,
@@ -470,9 +484,13 @@ export {
   useTokenInputState,
 } from './parts/tokenInput/TokenInput';
 export {
+  Group as ToolbarGroup,
+  Input as ToolbarInput,
   Item as ToolbarItem,
+  Link as ToolbarLink,
   Root as ToolbarRoot,
   Separator as ToolbarSeparator,
+  useToolbarScope,
   useToolbarState,
 } from './parts/toolbar/Toolbar';
 export {

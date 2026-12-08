@@ -7,7 +7,7 @@ import type { ChangeDetails, ChangeSource } from './types';
 
 /**
  * Reasons no person causes directly: they report `programmatic`, whatever the event (an agent's
- * cause still wins). UI SDK's (`timeout` and `resize` nothing of ours reports), and our
+ * cause still wins). UI SDK's (`timeout` nothing of ours reports), and our
  * `page-size-reset`.
  */
 export const PROGRAMMATIC_REASONS: ReadonlySet<string> = new Set([
@@ -19,6 +19,7 @@ export const PROGRAMMATIC_REASONS: ReadonlySet<string> = new Set([
   'restore',
   'page-size-reset',
   'page-hide',
+  'resize',
   'unmount',
 ]);
 

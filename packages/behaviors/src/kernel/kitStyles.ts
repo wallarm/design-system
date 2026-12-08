@@ -15,6 +15,9 @@ export const KIT_STYLES: readonly string[] = [
   'width',
   'height',
   'min-width',
+  // A resizable's panels and handles size themselves in the group's flex row.
+  'min-height',
+  'flex',
   'transform',
   'translate',
   'scale',
@@ -42,6 +45,8 @@ export const KIT_STYLES: readonly string[] = [
   'border',
   'margin',
   'padding',
+  // A rating's radios are bare hit areas over a star's icon (UI SDK's).
+  'background',
   'white-space',
   'word-wrap',
   'overflow-wrap',

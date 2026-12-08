@@ -36,6 +36,8 @@ import {
   popover,
   progress,
   radioGroup,
+  rating,
+  resizable,
   scrollArea,
   select,
   separator,
@@ -216,11 +218,24 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     { defaultOpen: true },
     '<trigger>Share</trigger><positioner><content aria-label="Share">Link<close>Close</close></content></positioner>',
   ),
+  resizable: fixture(
+    resizable,
+    {},
+    '<root><panel id="a"></panel><handle aria-label="Resize"></handle><panel id="b"></panel></root>',
+    HORIZONTAL,
+  ),
   radioGroup: fixture(
     radioGroup,
     { defaultValue: 'b' },
     '<root aria-label="Size"><item value="a"><item-input aria-label="A"></item-input></item><item value="b"><item-input aria-label="B"></item-input></item><item value="c"><item-input aria-label="C"></item-input></item></root>',
     HORIZONTAL,
+  ),
+  rating: fixture(
+    rating,
+    { defaultValue: 2 },
+    '<root aria-label="Quality"><radio value="1"></radio><radio value="2"></radio><radio value="3"></radio></root>',
+    // Native radios' keys: no Home or End.
+    ['ArrowRight', 'ArrowLeft'],
   ),
   scrollArea: fixture(
     scrollArea,
