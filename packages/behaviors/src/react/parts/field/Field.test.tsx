@@ -602,6 +602,13 @@ describe('Field around a Select', () => {
     );
   }
 
+  it('names the trigger in the same commit, before anything waits', () => {
+    render(<CountryField />);
+    const trigger = screen.getByTestId('country');
+    expect(screen.getByText('Country').getAttribute('for')).toBe(trigger.id);
+    expect(screen.getByRole('combobox', { name: 'Country' })).toBe(trigger);
+  });
+
   for (const input of [false, true]) {
     it(`a label press focuses the ${input ? 'non-button' : 'button'} trigger without opening the list`, async () => {
       render(<CountryField input={input} />);

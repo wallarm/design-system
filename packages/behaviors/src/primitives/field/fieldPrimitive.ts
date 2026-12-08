@@ -171,10 +171,21 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
     observed.disconnect();
     observed.observe(next, { attributeFilter: ['aria-describedby', 'id'] });
     store.set({ controlId: next.id });
+    // The label's `for` follows `controlId` on the next render; until then it names the default
+    // control id, not this control's own (a select trigger's). Point it now, unless the label
+    // was given its own target.
+    const label = root.ownerDocument.getElementById(api.id('label'));
+    if (label instanceof HTMLLabelElement && label.htmlFor === api.id('control')) {
+      label.htmlFor = next.id;
+    }
     sync();
   };
-  // A bind undone before its microtask (StrictMode, a quick unmount) finds nothing.
+  // Ours: the root binds after its children in the same commit, so the control is usually there
+  // already: find it now, so the label names it before anything reads the page (an agent's
+  // snapshot right after render). The microtask finds a control that binds later; a bind undone
+  // before it (StrictMode, a quick unmount) finds nothing.
   let active = true;
+  find();
   queueMicrotask(() => active && find());
   const unsubscribe = store.subscribe(() => {
     find();
@@ -263,8 +274,11 @@ export const field = definePrimitive({
         'data-readonly': present(state.readOnly),
       }),
       bind: (el, ctx) => {
+        // Registered first: finding the control now checks it is this field's own.
+        let resync: (() => void) | undefined;
+        const release = holdRoot(el, () => resync?.());
         const { refresh, unbind } = bindFoundControl(el, ctx.api, ctx.store);
-        const release = holdRoot(el, refresh);
+        resync = refresh;
         const { store } = ctx;
         const unvalidate = bindValidity(el, ownControl(el), !!store.get().validity, next => {
           const now = store.get().validity;
