@@ -146,3 +146,59 @@ describe('WallyPermissionsMenu — item attributes and trigger slot', () => {
     expect(screen.getByTestId(/--item-0$/)).toBeInTheDocument();
   });
 });
+
+describe('item attributes cannot override DS-owned props (final review)', () => {
+  const hostile = {
+    'data-testid': 'evil',
+    disabled: true,
+    'data-analytics-id': 'X',
+  } as unknown as ChatItemAttributes;
+
+  it('context chip remove keeps its DS test id and stays enabled', () => {
+    render(
+      <WallyContextChip
+        index={0}
+        item={{ id: 'c1', label: 'Rule 42', attributes: hostile }}
+        label='Remove Rule 42'
+        onRemove={() => undefined}
+      />,
+    );
+    const remove = screen.getByRole('button', { name: 'Remove Rule 42' });
+    expect(remove).toHaveAttribute('data-testid', 'w--context-0--close');
+    expect(remove).toBeEnabled();
+    expect(remove).toHaveAttribute('data-analytics-id', 'X');
+  });
+
+  it('permission row keeps its DS test id and stays enabled', async () => {
+    render(
+      <WallyPermissionsMenu
+        items={[{ id: 'deny', title: 'deny', allowed: false, attributes: hostile }]}
+        labels={DEFAULT_CHAT_LABELS}
+        onChange={() => undefined}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: DEFAULT_CHAT_LABELS.permissions }));
+    expect(screen.queryByTestId('evil')).toBeNull();
+    const row = screen.getByTestId(/--item-0$/);
+    expect(row).not.toHaveAttribute('data-disabled');
+  });
+
+  it('chip attributes survive a re-render of the chip list', () => {
+    const item: ChatContextItem = { id: 'c1', label: 'Rule 42', attributes: tagged('CHIP') };
+    const { rerender } = render(
+      <WallyContextChip index={0} item={item} label='Remove Rule 42' onRemove={() => undefined} />,
+    );
+    rerender(
+      <WallyContextChip
+        index={0}
+        item={{ ...item }}
+        label='Remove Rule 42'
+        onRemove={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Remove Rule 42' })).toHaveAttribute(
+      'data-analytics-id',
+      'CHIP',
+    );
+  });
+});

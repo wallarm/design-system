@@ -35,6 +35,9 @@ export const WallyContextChip: FC<WallyContextChipProps> = ({
         <TestIdProvider value={chipId}>
           <TagClose
             {...withItemAttributes(item.attributes, {
+              // DS-owned: TagClose derives its own `--close` test id; never consumer-disabled.
+              'data-testid': undefined,
+              disabled: undefined,
               'aria-label': label,
               className: 'rounded-4 focus-visible:ring-3 focus-visible:ring-focus-primary',
             })}

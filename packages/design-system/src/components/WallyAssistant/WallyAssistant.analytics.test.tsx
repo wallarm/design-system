@@ -158,6 +158,7 @@ describe('WallyAssistant — item attributes and the shared composer (WDS-211)',
     const first = CONVERSATION.suggestions?.[0];
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith(first?.prompt ?? first?.label);
+    expect(screen.getByTestId('ta')).toHaveValue('');
   });
 
   it('Send/Stop is taggable from a custom input', () => {

@@ -27,6 +27,7 @@ const PermissionItem: FC<{
   <ChatPermissionsItem
     {...withItemAttributes(item.attributes, {
       'data-testid': useTestId(`item-${index}`),
+      disabled: undefined,
       name: item.id,
       title: item.title,
       description: item.description,

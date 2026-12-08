@@ -32,6 +32,7 @@ import {
 import { Separator } from '../Separator';
 import {
   type ChatAssistantMessage,
+  type ChatContextItem,
   type ChatFeedback,
   ChatMessageView,
   ChatPartView,
@@ -44,6 +45,7 @@ import {
   useChatLabels,
   useWallyComposerContext,
   WallyAssistant,
+  WallyContextChip,
   WallyPermissionsMenu,
 } from '.';
 import { APPROVAL_PENDING, CONVERSATION, EMPTY, ERROR_TURN, useMockWally } from './mocks';
@@ -604,8 +606,33 @@ const AnalyticsInput = ({
 }) => {
   const { inputProps, submitProps, state } = useWallyComposerContext();
   const labels = useChatLabels();
+  // A custom `input` replaces the whole composition: WallyAssistant's `context`, `textareaRef` and
+  // `inputTools` no longer apply, so render what you need here (the chips below).
+  const [context, setContext] = useState<ChatContextItem[]>([
+    {
+      id: 'rule-42',
+      label: 'Rule 42',
+      attributes: { 'data-analytics-id': 'wally.context.remove' },
+    },
+  ]);
   return (
-    <ChatInput {...inputProps} disclaimer={labels.disclaimer}>
+    <ChatInput
+      {...inputProps}
+      disclaimer={labels.disclaimer}
+      context={
+        context.length
+          ? context.map((item, index) => (
+              <WallyContextChip
+                key={item.id}
+                index={index}
+                item={item}
+                label={labels.removeContext(item.label)}
+                onRemove={removed => setContext(list => list.filter(c => c.id !== removed.id))}
+              />
+            ))
+          : undefined
+      }
+    >
       <ChatInputTextarea
         aria-label={labels.input}
         placeholder={labels.placeholder}
