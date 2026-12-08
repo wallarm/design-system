@@ -18,10 +18,14 @@ The agent guide is the `wallarm-ui` skill: [`packages/behaviors/skills/wallarm-u
 pnpm --filter @wallarm-org/design-system storybook:lab   # STORYBOOK_LAB=1, port 6007
 ```
 
-Open the «Behaviors» section. `Primitives/<Name>` holds the unstyled examples.
+Open the «Behaviors» section. `Primitives/<Name>` holds the primitive's examples, styled with the
+DS recipes, and its Overview page (`primitives/<Name>.mdx`, see [`DOCS.md`](./DOCS.md)).
+The Overview's API tables read `@wallarm-org/behaviors/metadata/behaviors.json`: run
+`pnpm --filter @wallarm-org/behaviors build` once before `storybook:lab`, and again when a
+primitive's options, parts or tests change.
 `Components/<Name>` shows the lab component above its DS counterpart, in the same state.
 
-Lab stories load only when `STORYBOOK_LAB=1` is set (`.storybook/main.ts`). Plain `storybook`,
+Lab stories and lab `.mdx` pages load only when `STORYBOOK_LAB=1` is set (`.storybook/main.ts`). Plain `storybook`,
 `build-storybook`, the deployed site, the e2e build and the Claude Design export all leave them out.
 
 How the lab is wired:

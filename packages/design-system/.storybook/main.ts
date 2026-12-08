@@ -9,7 +9,9 @@ const config: StorybookConfig = {
   stories: [
     '../src/!(lab)/**/*.stories.@(js|jsx|mjs|ts|tsx)',
     '../src/!(lab)/**/*.mdx',
-    ...(process.env.STORYBOOK_LAB === '1' ? ['../src/lab/**/*.stories.@(js|jsx|mjs|ts|tsx)'] : []),
+    ...(process.env.STORYBOOK_LAB === '1'
+      ? ['../src/lab/**/*.stories.@(js|jsx|mjs|ts|tsx)', '../src/lab/**/*.mdx']
+      : []),
   ],
   addons: [getAbsolutePath('@storybook/addon-docs'), getAbsolutePath('@storybook/addon-themes')],
   docs: {
