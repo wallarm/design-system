@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rstest } from '@rstest/core';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { setAnnouncer } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, drag, fixture, formatReport, keys } from '@wallarm-org/behaviors/testing';
@@ -11,7 +11,7 @@ import {
   ReorderTreeToggle,
 } from './index';
 import { reorderTree } from './reorderTreePrimitive';
-import { moveNode } from './treeOps';
+import { allNodes, toRows, toTree } from './treeOps';
 
 const DATA: ReorderTreeNode[] = [
   {
@@ -27,7 +27,9 @@ const DATA: ReorderTreeNode[] = [
 ];
 
 const root = (element: { container: Element }) => element.container.firstElementChild as Element;
-const item = (id: string) => screen.getByTestId(`reorder-tree--item-${id}`);
+// Within the tree: a drag's copy in the page carries the row's test id too.
+const item = (id: string) =>
+  within(screen.getByTestId('reorder-tree')).getByTestId(`reorder-tree--item-${id}`);
 const ids = () =>
   screen
     .getAllByRole('treeitem')
@@ -153,48 +155,67 @@ it('ReorderTree passes checkComponent', async () => {
   expect(report.ok).toBe(true);
 });
 
+const tick = () => act(() => new Promise(resolve => setTimeout(resolve, 20)));
+
 describe('keyboard', () => {
-  it('Alt+ArrowDown moves the row below its next sibling, keeps focus and says where', async () => {
+  it('Space picks a row up, arrows move a draft, Space drops it as one change', async () => {
     const onValueChange = rstest.fn();
     renderTree({ onValueChange });
     act(() => item('sqli').focus());
-    await act(() => keys(document, ['Alt+ArrowDown']));
+    await act(() => keys(document, ['Space']));
+    expect(item('sqli').hasAttribute('data-moving')).toBe(true);
+    expect(announced.at(-1)).toBe('Picked up SQL injection, level 2 in Blocking, position 1 of 2.');
+
+    await act(() => keys(document, ['ArrowDown']));
     expect(ids()).toEqual(['block', 'xss', 'sqli', 'monitor', 'rate']);
-    expect(document.activeElement).toBe(item('sqli'));
-    expect(onValueChange.mock.calls.at(-1)?.[1]).toMatchObject({
-      reason: 'keyboard',
-      id: 'sqli',
-      target: 'xss',
-      position: 'after',
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(announced.at(-1)).toBe('SQL injection, level 2 in Blocking, position 2 of 2.');
+
+    await act(() => keys(document, ['Space']));
+    await tick();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({
+      reason: 'move-key',
+      key: 'sqli',
+      parent: 'block',
+      index: 1,
     });
-    expect(announced.at(-1)).toBe('SQL injection moved in Blocking, position 2 of 2');
+    expect(ids()).toEqual(['block', 'xss', 'sqli', 'monitor', 'rate']);
+    expect(item('sqli').hasAttribute('data-moving')).toBe(false);
+    expect(document.activeElement).toBe(item('sqli'));
+    expect(announced.at(-1)).toBe('Dropped SQL injection at level 2 in Blocking, position 2 of 2.');
   });
 
-  it('Alt+ArrowUp at the first sibling changes nothing and says so', async () => {
+  it('Escape puts a picked-up row back and changes nothing', async () => {
     const onValueChange = rstest.fn();
     renderTree({ onValueChange });
-    act(() => item('sqli').focus());
-    await act(() => keys(document, ['Alt+ArrowUp']));
+    act(() => item('rate').focus());
+    await act(() => keys(document, ['Enter', 'ArrowUp']));
+    expect(ids()).toEqual(['block', 'sqli', 'xss', 'rate', 'monitor']);
+    await act(() => keys(document, ['Escape']));
+    expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(announced.at(-1)).toBe("SQL injection can't move further");
+    expect(document.activeElement).toBe(item('rate'));
+    expect(announced.at(-1)).toBe('Moved Rate limit back to level 1, position 3 of 3.');
   });
 
-  it('Alt+ArrowRight moves into the folder above, opening it; Alt+ArrowLeft moves back out', async () => {
+  it('ArrowRight takes a picked-up row into the folder above, which opens on drop; ArrowLeft takes it out', async () => {
     renderTree();
     act(() => item('rate').focus());
-    await act(() => keys(document, ['Alt+ArrowRight']));
+    await act(() => keys(document, ['Space', 'ArrowRight', 'Space']));
+    await tick();
     expect(item('monitor').getAttribute('aria-expanded')).toBe('true');
     expect(item('rate').getAttribute('aria-level')).toBe('2');
     expect(document.activeElement).toBe(item('rate'));
-    expect(announced.at(-1)).toBe('Rate limit moved in Monitoring, position 1 of 1');
+    expect(announced.at(-1)).toBe('Dropped Rate limit at level 2 in Monitoring, position 1 of 1.');
 
-    await act(() => keys(document, ['Alt+ArrowLeft']));
+    await act(() => keys(document, ['Space', 'ArrowLeft', 'Space']));
+    await tick();
     expect(item('rate').getAttribute('aria-level')).toBe('1');
     expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);
-    expect(announced.at(-1)).toBe('Rate limit moved at the top level, position 3 of 3');
   });
 
-  it('right to left, Alt+ArrowLeft moves into the folder above', async () => {
+  it('right to left, ArrowLeft takes a picked-up row into the folder above', async () => {
     render(
       <div dir='rtl' style={{ direction: 'rtl' }}>
         <ReorderTree aria-label='Rules' data-testid='reorder-tree' defaultValue={DATA}>
@@ -209,11 +230,24 @@ describe('keyboard', () => {
       </div>,
     );
     act(() => item('rate').focus());
-    await act(() => keys(document, ['Alt+ArrowLeft']));
+    await act(() => keys(document, ['Space', 'ArrowLeft', 'Space']));
+    await tick();
     expect(item('rate').getAttribute('aria-level')).toBe('2');
   });
 
-  it('arrows without Alt move focus as an APG tree, and Left/Right close and open a folder', async () => {
+  it('a folder moves with its rows', async () => {
+    renderTree();
+    act(() => item('block').focus());
+    await act(() => keys(document, ['Space', 'ArrowDown']));
+    expect(ids()).toEqual(['monitor', 'block', 'sqli', 'xss', 'rate']);
+    expect(item('xss').hasAttribute('data-moving')).toBe(true);
+    await act(() => keys(document, ['Space']));
+    await tick();
+    expect(ids()).toEqual(['monitor', 'block', 'sqli', 'xss', 'rate']);
+    expect(item('sqli').getAttribute('aria-level')).toBe('2');
+  });
+
+  it('arrows without a picked-up row move focus as an APG tree, and Left/Right close and open a folder', async () => {
     renderTree();
     act(() => item('block').focus());
     await act(() => keys(document, ['ArrowDown']));
@@ -228,7 +262,8 @@ describe('keyboard', () => {
     const onValueChange = rstest.fn();
     renderTree({ value: DATA, defaultValue: undefined, onValueChange });
     act(() => item('sqli').focus());
-    await act(() => keys(document, ['Alt+ArrowDown']));
+    await act(() => keys(document, ['Space', 'ArrowDown', 'Space']));
+    await tick();
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);
   });
@@ -262,55 +297,65 @@ describe('drag', () => {
   });
   afterEach(() => restore());
 
-  it('drops a rule into a folder by the middle of its row, then announces it', async () => {
-    const onValueChange = rstest.fn();
-    renderTree({ onValueChange });
-    await act(() =>
-      drag(screen.getByTestId('reorder-tree--item-rate--handle'), { to: item('monitor') }),
-    );
-    expect(onValueChange.mock.calls.at(-1)?.[1]).toMatchObject({
-      reason: 'drag',
-      id: 'rate',
-      target: 'monitor',
-      position: 'inside',
+  const pointer = (type: string, x: number, y: number, target: EventTarget = document) =>
+    act(() => {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          button: 0,
+          buttons: 1,
+          pointerId: 1,
+          isPrimary: true,
+          pointerType: 'mouse',
+          clientX: x,
+          clientY: y,
+        }),
+      );
     });
-    expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);
-    expect(item('rate').getAttribute('aria-level')).toBe('2');
-    expect(announced.at(-1)).toBe('Rate limit moved in Monitoring, position 1 of 1');
-  });
 
-  it('shows a preview, the dragged slot and a drop line mid-drag; Escape drops nothing', async () => {
+  it('drags a rule sideways into the folder above, as one change, then announces it', async () => {
     const onValueChange = rstest.fn();
     renderTree({ onValueChange });
     const handle = screen.getByTestId('reorder-tree--item-rate--handle');
-    const pointer = (type: string, y: number, target: EventTarget = document) =>
-      act(() => {
-        target.dispatchEvent(
-          new PointerEvent(type, {
-            bubbles: true,
-            button: 0,
-            buttons: 1,
-            pointerId: 1,
-            isPrimary: true,
-            pointerType: 'mouse',
-            clientX: 10,
-            clientY: y,
-          }),
-        );
-      });
-    await pointer('pointerdown', 4 * ROW + 16, handle);
-    // Upper quarter of the first child row: a line before it.
-    for (const y of [4 * ROW + 6, 3 * ROW, ROW + 4, ROW + 4]) await pointer('pointermove', y);
-    await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+    await pointer('pointerdown', 10, 4 * ROW + 16, handle);
+    for (const x of [14, 22, 30]) await pointer('pointermove', x, 4 * ROW + 16);
+    await tick();
+    expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);
+    expect(item('rate').getAttribute('aria-level')).toBe('2');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await pointer('pointerup', 30, 4 * ROW + 16);
+    await tick();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange.mock.calls[0]?.[1]).toMatchObject({
+      reason: 'drag',
+      key: 'rate',
+      parent: 'monitor',
+      index: 0,
+    });
+    expect(item('monitor').getAttribute('aria-expanded')).toBe('true');
+    expect(announced.at(-1)).toBe('Dropped Rate limit at level 2 in Monitoring, position 1 of 1.');
+  });
+
+  it('shows a preview and the draft order mid-drag; Escape puts the row back', async () => {
+    const onValueChange = rstest.fn();
+    renderTree({ onValueChange });
+    const handle = screen.getByTestId('reorder-tree--item-rate--handle');
+    await pointer('pointerdown', 10, 4 * ROW + 16, handle);
+    // A frame per step: moves are read once a frame.
+    for (const y of [4 * ROW + 6, 3 * ROW, ROW + 4]) {
+      await pointer('pointermove', 10, y);
+      await tick();
+    }
     expect(item('rate').hasAttribute('data-dragging')).toBe(true);
-    expect(item('sqli').getAttribute('data-drop')).toBe('before');
+    expect(ids()).toEqual(['block', 'rate', 'sqli', 'xss', 'monitor']);
     expect(document.querySelector('[data-drag-preview]')).not.toBeNull();
 
     await act(() => keys(document, ['Escape']));
-    await pointer('pointerup', ROW + 4);
-    await act(() => new Promise(resolve => setTimeout(resolve, 400)));
+    await pointer('pointerup', 10, ROW + 4);
+    await tick();
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(item('sqli').hasAttribute('data-drop')).toBe(false);
+    expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);
+    expect(document.querySelector('[data-drag-preview]')).toBeNull();
   });
 });
 
@@ -327,21 +372,30 @@ it('an agent finds the tree by name and moves a rule', async () => {
   expect(onValueChange.mock.calls.at(-1)?.[1]).toMatchObject({
     source: 'agent',
     reason: 'imperative',
+    key: 'xss',
+    parent: null,
+    index: 0,
   });
   expect(ids()).toEqual(['xss', 'block', 'sqli', 'monitor', 'rate']);
+  await act(() =>
+    agent.act({ steps: [{ ref: 'Rules', action: 'move', args: ['rate', 'block', 'inside'] }] }),
+  );
+  expect(onValueChange.mock.calls.at(-1)?.[1]).toMatchObject({ parent: 'block', index: 1 });
+  expect(ids()).toEqual(['xss', 'block', 'sqli', 'rate', 'monitor']);
 });
 
-it('moveNode refuses a folder into its own child and a no-op move', () => {
-  expect(moveNode(DATA, 'block', 'sqli', 'inside')).toBeUndefined();
-  expect(moveNode(DATA, 'block', 'sqli', 'after')).toBeUndefined();
-  expect(moveNode(DATA, 'sqli', 'xss', 'before')).toBeUndefined();
-  expect(moveNode(DATA, 'rate', 'sqli', 'inside')).toBeUndefined();
-  const nested: ReorderTreeNode[] = [
-    {
-      value: 'outer',
-      label: 'Outer',
-      children: [{ value: 'inner', label: 'Inner', children: [] }],
-    },
-  ];
-  expect(moveNode(nested, 'outer', 'inner', 'inside')).toBeUndefined();
+it('toRows and toTree round-trip, and a rule that rows went under becomes a folder', () => {
+  const byId = Object.fromEntries(allNodes(DATA).map(node => [node.value, node]));
+  expect(toTree(toRows(DATA), byId)).toEqual(DATA);
+  expect(
+    toTree(
+      [
+        { key: 'rate', depth: 0 },
+        { key: 'sqli', depth: 1 },
+      ],
+      byId,
+    ),
+  ).toEqual([
+    { value: 'rate', label: 'Rate limit', children: [{ value: 'sqli', label: 'SQL injection' }] },
+  ]);
 });

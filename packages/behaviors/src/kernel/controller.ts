@@ -41,7 +41,8 @@ const methodName = (key: PropertyKey) =>
   !(key in {});
 
 // Reads like `isOpen()` render before mount on purpose, so only verbs warn.
-const isRead = (key: PropertyKey) => typeof key === 'string' && /^(is|get|has|can)[A-Z]/.test(key);
+const isRead = (key: PropertyKey) =>
+  typeof key === 'string' && /^(?:(?:is|get|has|can)[A-Z]|payload$)/.test(key);
 
 /**
  * What every controller has besides its api's methods.

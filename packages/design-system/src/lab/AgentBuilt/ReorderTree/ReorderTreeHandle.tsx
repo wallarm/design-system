@@ -7,7 +7,7 @@ import { ReorderTreeParts } from './parts';
 
 export type ReorderTreeHandleProps = ComponentProps<typeof ReorderTreeParts.Handle>;
 
-/** The grip a row is dragged by; Alt and the arrow keys are its keyboard twin. */
+/** The grip a row is dragged by; Space or Enter on the row is its keyboard twin. */
 export function ReorderTreeHandle({ className, children, ...props }: ReorderTreeHandleProps) {
   return (
     <ReorderTreeParts.Handle

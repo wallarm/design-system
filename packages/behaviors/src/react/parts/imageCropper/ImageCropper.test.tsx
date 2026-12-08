@@ -555,6 +555,15 @@ describe('imageCropper requestZoom', () => {
     expect(onZoomChange).not.toHaveBeenCalled();
   });
 
+  it('uncontrolled with no crop (an agent setZoom): the crop shrinks about its centre', () => {
+    const { instance, crop } = loaded({});
+    instance.api.requestZoom(2, null, 'imperative');
+    expect(instance.api.getZoom()).toBe(2);
+    const next = instance.api.getCrop();
+    expect(next?.width).toBeCloseTo(crop.width / 2);
+    expect((next?.x ?? 0) + (next?.width ?? 0) / 2).toBeCloseTo(crop.x + crop.width / 2);
+  });
+
   it('controlled: asks the owner and writes nothing itself', () => {
     const onCropChange = rs.fn();
     const onZoomChange = rs.fn();

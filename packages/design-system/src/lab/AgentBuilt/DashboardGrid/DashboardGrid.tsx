@@ -28,8 +28,8 @@ function Hint({ kind, children }: { kind: 'move' | 'resize'; children: string })
 export function DashboardGrid({
   className,
   children,
-  moveHint = 'Drag, or press the arrow keys, to move the widget a cell at a time.',
-  resizeHint = 'Drag, or press the arrow keys, to change the widget’s width and height a cell at a time.',
+  moveHint = 'Drag to move the widget. Or press Space to pick it up, the arrow keys to move it a cell at a time, Space to drop it and Escape to put it back.',
+  resizeHint = 'Drag to resize the widget. Or press Space to pick up its corner, the arrow keys to change its width and height a cell at a time, Space to drop it and Escape to put it back.',
   ...props
 }: DashboardGridProps) {
   return (

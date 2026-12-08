@@ -20,7 +20,7 @@ function Rows({ children }: { children: ReorderTreeProps['children'] }) {
 export function ReorderTree({
   className,
   children,
-  keyHint = 'Alt and arrow keys move the focused row: up and down among its siblings, right into the folder above, left out of its folder.',
+  keyHint = 'Space or Enter picks up the focused row with everything in it. Up and Down move it, Left and Right change its level, Space or Enter drops it and Escape puts it back.',
   ...props
 }: ReorderTreeProps) {
   return (

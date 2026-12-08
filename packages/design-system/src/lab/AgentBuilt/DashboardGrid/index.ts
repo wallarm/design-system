@@ -4,6 +4,7 @@ export { DashboardWidgetHandle, type DashboardWidgetHandleProps } from './Dashbo
 export { DashboardWidgetResize, type DashboardWidgetResizeProps } from './DashboardWidgetResize';
 export {
   type DashboardGridAction,
+  type DashboardGridActive,
   type DashboardGridChangeDetails,
   type DashboardGridReason,
   dashboardGrid,

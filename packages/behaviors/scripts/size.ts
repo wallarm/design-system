@@ -24,12 +24,15 @@ const fail = (message: string): never => {
 if (!existsSync(path.join(ROOT, 'dist/index.js'))) fail('dist/index.js missing — run build first');
 
 const { exports } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
-  exports: Record<string, { default: string }>;
+  exports: Record<string, string | { default?: string }>;
 };
+// A string target is a plain file (the metadata JSON), not a bundle.
+const jsOf = (target: string | { default?: string }) =>
+  typeof target === 'object' && target.default?.endsWith('.js') ? target.default : undefined;
 const entries: [name: string, files: string[]][] = [
   ...Object.entries(exports)
-    .filter(([, target]) => target.default.endsWith('.js'))
-    .map(([name, target]): [string, string[]] => [name, [target.default]]),
+    .filter(([, target]) => jsOf(target))
+    .map(([name, target]): [string, string[]] => [name, [jsOf(target) as string]]),
   ...readdirSync(path.join(ROOT, 'src', PARTS))
     .sort()
     .map((folder): [string, string[]] => [

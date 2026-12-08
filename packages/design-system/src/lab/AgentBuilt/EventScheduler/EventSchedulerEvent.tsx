@@ -9,7 +9,7 @@ export type EventSchedulerEventProps = ComponentProps<typeof EventSchedulerParts
   value: string;
 };
 
-/** An event: its title (the children) over its times, dragged to move, Alt and the arrows from the keyboard. */
+/** An event: its title (the children) over its times. Dragged to move; from the keyboard, Space or Enter picks it up and the arrows move it. */
 export function EventSchedulerEvent({ className, children, ...props }: EventSchedulerEventProps) {
   const testId = useTestId(`event-${props.value}`);
   const timeTestId = useTestId(`event-${props.value}--time`);

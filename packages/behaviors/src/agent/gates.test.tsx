@@ -686,11 +686,15 @@ describe('data-agent-human', () => {
         <div data-agent-human=''>
           <Terms text='Transfer ownership' />
         </div>
+        <div data-agent-human>
+          <Terms text='Close account' />
+        </div>
       </>,
     );
     expect(onPage(agent)).toEqual([
       expect.objectContaining({ label: 'Delete forever', confirm: 'Hold to delete' }),
       expect.objectContaining({ label: 'Transfer ownership', confirm: 'This needs a person.' }),
+      expect.objectContaining({ label: 'Close account', confirm: 'This needs a person.' }),
     ]);
   });
 });

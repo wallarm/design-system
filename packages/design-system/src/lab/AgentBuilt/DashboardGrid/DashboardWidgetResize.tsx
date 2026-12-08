@@ -7,7 +7,10 @@ import { DashboardGridParts } from './parts';
 
 export type DashboardWidgetResizeProps = ComponentProps<typeof DashboardGridParts.Resize>;
 
-/** The corner a widget resizes by, at its bottom inline end: drag it, or focus it and press the arrows. */
+/**
+ * The corner a widget resizes by, at its bottom inline end: drag it, or focus it, press Space, resize
+ * with the arrows and press Space again.
+ */
 export function DashboardWidgetResize({
   className,
   children,

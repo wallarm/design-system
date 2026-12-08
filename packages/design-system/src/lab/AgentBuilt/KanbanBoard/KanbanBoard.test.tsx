@@ -130,13 +130,14 @@ describe('KanbanBoard', () => {
 
   it('each column is a named listbox, and the board is one tab stop', async () => {
     render(<Board defaultValue={START} />);
-    const todo = screen.getByRole('listbox', { name: 'To do' });
-    await act(() => checkPattern(todo, 'listbox', { act, exempt: ['Space should select'] }));
     expect(screen.getAllByRole('option').filter(el => el.tabIndex === 0)).toHaveLength(1);
     expect(card('todo', 'a').tabIndex).toBe(0);
     expect(card('todo', 'a').getAttribute('aria-posinset')).toBe('1');
     expect(card('todo', 'a').getAttribute('aria-setsize')).toBe('3');
     expect(card('todo', 'a').hasAttribute('aria-disabled')).toBe(false);
+    // Space picks a card up here rather than selecting it, so the pattern's last Space leaves one up.
+    const todo = screen.getByRole('listbox', { name: 'To do' });
+    await act(() => checkPattern(todo, 'listbox', { act, exempt: ['Space should select'] }));
   });
 
   it('arrows move focus in a column and across columns, skipping empty ones', async () => {
@@ -157,42 +158,72 @@ describe('KanbanBoard', () => {
     expect(document.activeElement).toBe(card('todo', 'c'));
   });
 
-  it('Alt and arrows move the focused card, keep focus on it and announce it', async () => {
+  it('Space picks the focused card up, arrows carry it in a draft, Space drops it in one change', async () => {
     const heard: string[] = [];
     setAnnouncer(text => heard.push(text));
     const onValueChange = rstest.fn();
     try {
       render(<Board defaultValue={START} onValueChange={onValueChange} />);
-      await press('Tab', 'Alt+ArrowDown');
+      await press('Tab', 'Space');
+      expect(card('todo', 'a').getAttribute('aria-selected')).toBe('true');
+      expect(card('todo', 'a').hasAttribute('data-moving')).toBe(true);
+      expect(heard.at(-1)).toBe('Picked up Card A, To do, position 1 of 3.');
+
+      await press('ArrowDown');
       expect(order('todo')).toEqual(['b', 'a', 'c']);
       expect(document.activeElement).toBe(card('todo', 'a'));
-      expect(heard.at(-1)).toBe('Card A moved to To do, position 2 of 3');
-      expect(onValueChange.mock.lastCall?.[0]).toEqual({
-        todo: ['b', 'a', 'c'],
-        doing: ['d'],
-        done: [],
-      });
-      expect(onValueChange.mock.lastCall?.[1]).toMatchObject({
-        reason: 'keyboard',
-        source: 'keyboard',
-        card: 'a',
-        from: { column: 'todo', index: 0 },
-        to: { column: 'todo', index: 1 },
-      });
+      expect(heard.at(-1)).toBe('Card A, To do, position 2 of 3.');
 
-      await press('Alt+ArrowRight');
+      await press('ArrowRight');
       expect(order('todo')).toEqual(['b', 'c']);
       expect(order('doing')).toEqual(['d', 'a']);
       expect(document.activeElement).toBe(card('doing', 'a'));
-      expect(heard.at(-1)).toBe('Card A moved to Doing, position 2 of 2');
+      expect(screen.getByTestId('board--column-doing').hasAttribute('data-drop-target')).toBe(true);
+      expect(heard.at(-1)).toBe('Card A, Doing, position 2 of 2.');
 
-      await press('Alt+ArrowRight');
+      await press('ArrowRight');
       expect(order('done')).toEqual(['a']);
       expect(document.activeElement).toBe(card('done', 'a'));
+      expect(onValueChange).not.toHaveBeenCalled();
 
-      const calls = onValueChange.mock.calls.length;
-      await press('Alt+ArrowRight', 'Alt+ArrowUp', 'Alt+ArrowDown');
-      expect(onValueChange.mock.calls.length).toBe(calls);
+      await press('Space');
+      expect(onValueChange).toHaveBeenCalledTimes(1);
+      expect(onValueChange.mock.lastCall?.[0]).toEqual({
+        todo: ['b', 'c'],
+        doing: ['d'],
+        done: ['a'],
+      });
+      expect(onValueChange.mock.lastCall?.[1]).toMatchObject({
+        reason: 'move-key',
+        source: 'keyboard',
+        card: 'a',
+        from: { column: 'todo', index: 0 },
+        to: { column: 'done', index: 0 },
+      });
+      expect(heard.at(-1)).toBe('Dropped Card A in Done, position 1 of 1.');
+      expect(document.activeElement).toBe(card('done', 'a'));
+      expect(card('done', 'a').getAttribute('aria-selected')).toBe('false');
+    } finally {
+      setAnnouncer(undefined);
+    }
+  });
+
+  it('Escape puts a picked-up card back, and Enter picks up and drops too', async () => {
+    const heard: string[] = [];
+    setAnnouncer(text => heard.push(text));
+    const onValueChange = rstest.fn();
+    try {
+      render(<Board defaultValue={START} onValueChange={onValueChange} />);
+      await press('Tab', 'Enter', 'ArrowRight', 'Escape');
+      expect(order('todo')).toEqual(['a', 'b', 'c']);
+      expect(order('doing')).toEqual(['d']);
+      expect(document.activeElement).toBe(card('todo', 'a'));
+      expect(heard.at(-1)).toBe('Moved Card A back to To do, position 1 of 3.');
+      expect(onValueChange).not.toHaveBeenCalled();
+
+      await press('Enter', 'End', 'Enter');
+      expect(order('todo')).toEqual(['b', 'c', 'a']);
+      expect(onValueChange).toHaveBeenCalledTimes(1);
     } finally {
       setAnnouncer(undefined);
     }
@@ -203,7 +234,7 @@ describe('KanbanBoard', () => {
       details.cancel(),
     );
     render(<Board value={START} onValueChange={onValueChange} />);
-    await press('Tab', 'Alt+ArrowDown');
+    await press('Tab', 'Space', 'ArrowDown', 'Space');
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(order('todo')).toEqual(['a', 'b', 'c']);
 
@@ -214,7 +245,7 @@ describe('KanbanBoard', () => {
     render(<Controlled />);
     const second = screen.getAllByTestId('board--column-todo--card-a')[1] as HTMLElement;
     act(() => second.focus());
-    await press('Alt+ArrowRight');
+    await press('Space', 'ArrowRight', 'Space');
     const doing = screen.getAllByTestId('board--column-doing');
     expect(doing[1]?.textContent).toContain('Card A');
   });
@@ -231,9 +262,11 @@ describe('KanbanBoard', () => {
     ['a', 'b', 'c'].forEach((id, i) => box(card('todo', id), 8, 40 + i * 50, 264, 40));
     box(card('doing', 'd'), 308, 40, 264, 40);
 
-    await act(() => drag(card('todo', 'b'), { to: card('doing', 'd') }));
+    // Below the middle of D: it lands after it.
+    await act(() => drag(card('todo', 'b'), { by: { x: 300, y: 30 } }));
     expect(order('doing')).toEqual(['d', 'b']);
     expect(order('todo')).toEqual(['a', 'c']);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange.mock.lastCall?.[1]).toMatchObject({
       reason: 'drag',
       source: 'mouse',

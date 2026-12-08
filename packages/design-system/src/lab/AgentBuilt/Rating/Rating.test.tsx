@@ -9,11 +9,11 @@ const STARS = ['1', '2', '3', '4', '5'];
 const stars = STARS.map(star => `<star value="${star}">${star}</star>`).join('');
 const markup = `<root aria-label="Rating">${stars}</root>`;
 const root = (element: { container: Element }) => element.container.firstElementChild as Element;
-const states = (view: { part(slot: string, key?: string): HTMLElement | null }) =>
+const states = (view: { part(slot: string, key?: string): HTMLElement | undefined }) =>
   STARS.map(star => view.part('star', star)?.getAttribute('data-state'));
 
 // mount gives parts boxes; pin star boxes to 0..20 so a point picks a half.
-const box = (el: HTMLElement | null) => {
+const box = (el: HTMLElement | null | undefined) => {
   if (el) el.getBoundingClientRect = () => new DOMRect(0, 0, 20, 20);
   return el as HTMLElement;
 };

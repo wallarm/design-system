@@ -331,8 +331,21 @@ export const imageCropper = definePrimitive({
           if (!change('zoom', zoom, details, force)) pending = before;
           return;
         }
-        if (!change('zoom', zoom, details) || crop === null) return;
-        store.set({ crop });
+        // Uncontrolled with no crop (an agent's `setZoom`): resize the crop about its centre, so
+        // the crop and the zoom move together.
+        const ready = crop === null ? current() : null;
+        if (!change('zoom', zoom, details)) return;
+        const next = ready
+          ? zoomAbout(
+              ready.crop,
+              ready.natural,
+              store.get().aspectRatio,
+              zoomOf(store.get()),
+              centreOf(ready.crop),
+            )
+          : crop;
+        if (next === null) return;
+        store.set({ crop: next });
         notify(crop, reason, event);
       },
       bindFrame(el) {

@@ -17,7 +17,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "A dashboard of widgets on a column grid. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes, on a primitive of its own: drag a widget by its grip to another cell, or drag its corner to resize it, a cell at a time. A move floats a copy of the widget under the pointer and leaves the widget as a dashed slot where it would land; a resize turns the widget itself into that slot. Widgets in the way move down, and Escape puts everything back. Focus the grip or the corner and press the arrows to do the same from the keyboard (Left and Right swap in right to left); each change is announced. `value` is each widget's box in cells by its id; `columns` defaults to 12.",
+          "A dashboard of widgets on a column grid. An agent with no prior context built it from the shipped `@wallarm-org/behaviors` docs and the DS recipes, on a primitive of its own that moves widgets the way UI SDK's `createReorder` moves items. Drag a widget by its grip: it stays under the pointer while the grid draws a dashed slot where it would land and the widgets in the way move down. Drag its corner to resize it, a cell at a time. From the keyboard, focus the grip or the corner, press Space or Enter to pick the widget up, move or resize it with the arrows (Left and Right swap in right to left), and press Space or Enter to drop it; Escape or Tab puts it back. Only the drop changes the layout, as one change, and every step is announced. `value` is each widget's box in cells by its id; `columns` defaults to 12.",
       },
     },
   },
@@ -67,7 +67,8 @@ const LAYOUT: DashboardLayout = {
 
 /**
  * A security overview: the layout is controlled, and the last change shows below the grid. Drag a
- * grip to move a widget, drag the corner to resize it, or focus either and press the arrows.
+ * grip to move a widget or the corner to resize it, or focus either, press Space, use the arrows and
+ * press Space again. Escape mid-move puts the widget back.
  */
 export const Basic: StoryFn<typeof meta> = () => {
   const [layout, setLayout] = useState(LAYOUT);
@@ -140,6 +141,41 @@ export const SixColumns: StoryFn<typeof meta> = () => (
   </div>
 );
 
+const TALL: DashboardLayout = {
+  attacks: { x: 0, y: 0, w: 6, h: 2 },
+  incidents: { x: 6, y: 0, w: 6, h: 2 },
+  hosts: { x: 0, y: 2, w: 6, h: 2 },
+  rules: { x: 6, y: 2, w: 6, h: 2 },
+  nodes: { x: 0, y: 4, w: 12, h: 2 },
+};
+
+/**
+ * `preview`: a dashboard taller than its panel. A copy of the dragged widget floats above the page while
+ * the widget stays as the dashed slot it lands in, and a drag near the panel's top or bottom edge
+ * scrolls it. Without `preview` the widget itself rides the pointer, which a scroller would grow under.
+ */
+export const ScrollingPanel: StoryFn<typeof meta> = () => (
+  <div className='max-h-[320px] overflow-auto rounded-12 border border-border-primary-light p-12'>
+    <DashboardGrid
+      aria-label='Security overview'
+      preview
+      defaultValue={TALL}
+      data-testid='dashboard'
+    >
+      {Object.entries(WIDGETS).map(([id, widget]) => (
+        <DashboardWidget key={id} value={id} label={widget.title}>
+          <div className='flex items-center gap-4'>
+            <DashboardWidgetHandle />
+            <h3 className='text-sm font-medium text-text-primary'>{widget.title}</h3>
+          </div>
+          <p className='ps-8 text-sm text-text-secondary'>{widget.body[0]}</p>
+          <DashboardWidgetResize />
+        </DashboardWidget>
+      ))}
+    </DashboardGrid>
+  </div>
+);
+
 /** `disabled`: a read-only dashboard, e.g. for a viewer role; grips and corners leave the tab order. */
 export const Disabled: StoryFn<typeof meta> = () => (
   <DashboardGrid
@@ -161,7 +197,7 @@ export const Disabled: StoryFn<typeof meta> = () => (
   </DashboardGrid>
 );
 
-/** Right to left: columns run from the right, Left and Right swap, and the corner mirrors. */
+/** Right to left: columns run from the right, Left and Right swap while a widget is picked up, and the corner mirrors. */
 export const RightToLeft: StoryFn<typeof meta> = () => (
   <div dir='rtl'>
     <DashboardGrid aria-label='Security overview' defaultValue={LAYOUT} data-testid='dashboard'>

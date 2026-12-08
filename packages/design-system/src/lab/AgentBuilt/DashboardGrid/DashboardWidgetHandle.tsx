@@ -7,7 +7,7 @@ import { DashboardGridParts } from './parts';
 
 export type DashboardWidgetHandleProps = ComponentProps<typeof DashboardGridParts.Handle>;
 
-/** The grip a widget moves by: drag it, or focus it and press the arrows. */
+/** The grip a widget moves by: drag it, or focus it, press Space, move with the arrows and press Space again. */
 export function DashboardWidgetHandle({
   className,
   children,

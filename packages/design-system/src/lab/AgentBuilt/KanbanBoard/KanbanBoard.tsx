@@ -11,7 +11,7 @@ export type KanbanBoardProps = ComponentProps<typeof KanbanParts.Root> & {
 export function KanbanBoard({
   className,
   children,
-  instructions = 'Arrow keys move between cards. Alt and arrow keys move the focused card.',
+  instructions = 'Arrow keys move between cards. Space or Enter picks a card up, arrow keys carry it, Space or Enter drops it and Escape puts it back.',
   ...props
 }: KanbanBoardProps) {
   return (

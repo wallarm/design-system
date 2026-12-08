@@ -257,7 +257,7 @@ describe('ScheduleGrid', () => {
     try {
       const start = view.part('cell', 'mon-00')!;
       start.dispatchEvent(pointer('pointerdown', center(start)));
-      document.dispatchEvent(pointer('pointermove', center(view.part('cell', 'tue-02'))));
+      document.dispatchEvent(pointer('pointermove', center(view.part('cell', 'tue-02') ?? null)));
       await frame();
       await settle();
       const previewed = [...view.container.querySelectorAll('[data-preview="on"]')].map(el =>
@@ -268,7 +268,7 @@ describe('ScheduleGrid', () => {
         true,
       );
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      document.dispatchEvent(pointer('pointerup', center(view.part('cell', 'tue-02'))));
+      document.dispatchEvent(pointer('pointerup', center(view.part('cell', 'tue-02') ?? null)));
       await settle();
       expect(view.container.querySelector('[data-preview]')).toBeNull();
       expect(view.changes).toHaveLength(0);

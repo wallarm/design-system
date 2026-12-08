@@ -176,6 +176,8 @@ it('a method called before its controller attaches warns once in development, an
   const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
   const controller = createTabsController();
   controller.getValue();
+  // A dialog controller's `payload()` is a read too.
+  (controller as unknown as { payload(): unknown }).payload();
   controller.select('b');
   controller.select('c');
   expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
