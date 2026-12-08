@@ -4,7 +4,9 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Button } from '../Button';
+import { ChatInput, ChatInputSubmit, ChatInputTextarea } from '../ChatInput';
 import { APPROVAL_PENDING, CONVERSATION, EMPTY } from './mocks';
+import { useWallyComposerContext } from './model/useWallyComposer';
 import { WallyAssistant, type WallyAssistantProps } from './WallyAssistant';
 
 rs.mock('../../utils/copyText', () => ({ copyText: rs.fn(() => Promise.resolve()) }));
@@ -104,5 +106,65 @@ describe('WallyAssistant — analytics (docs/metrics/contract.md)', () => {
       expect.objectContaining({ approvalId: 'u1:reply:approval', kind: 'reject', approved: false }),
       expect.objectContaining({ id: 'u1:reply:approval' }),
     );
+  });
+});
+
+describe('WallyAssistant — item attributes and the shared composer (WDS-211)', () => {
+  const tag = (id: string) => ({ 'data-analytics-id': id, 'data-analytics-props': PROPS });
+
+  it('the prebuilt panel forwards item attributes to suggestions, context remove and permission rows', async () => {
+    panel({
+      ...CONVERSATION,
+      suggestions: CONVERSATION.suggestions?.map(s => ({ ...s, attributes: tag('SUGGEST') })),
+      permissions: CONVERSATION.permissions?.map(p => ({ ...p, attributes: tag('PERM') })),
+      onPermissionChange: noop,
+      context: [{ id: 'c1', label: 'Rule 42', attributes: tag('CHIP_REMOVE') }],
+      onContextRemove: noop,
+    });
+    const pill = screen.getByTestId('wally--suggestion-0');
+    expect(pill).toHaveAttribute('data-analytics-id', 'SUGGEST');
+    expect(pill.getAttribute('data-analytics-props')).toBe(PROPS);
+    expect(screen.getByRole('button', { name: 'Remove Rule 42' })).toHaveAttribute(
+      'data-analytics-id',
+      'CHIP_REMOVE',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Permission settings' }));
+    const rows = screen.getAllByTestId(/--item-\d+$/);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row).toHaveAttribute('data-analytics-id', 'PERM');
+  });
+
+  const CustomInput = () => {
+    const { inputProps, submitProps, state } = useWallyComposerContext();
+    return (
+      <ChatInput {...inputProps}>
+        <ChatInputTextarea aria-label='Message' data-testid='ta' data-analytics-id='INPUT' />
+        <ChatInputSubmit
+          {...submitProps}
+          sendLabel='Send'
+          stopLabel='Stop'
+          data-testid='send'
+          data-analytics-id={state.running ? 'STOP' : 'SEND'}
+        />
+      </ChatInput>
+    );
+  };
+
+  it('a custom input shares the composer with the footer suggestion pills', async () => {
+    const onSubmit = rs.fn();
+    panel({ ...CONVERSATION, onSubmit, input: <CustomInput /> });
+    await userEvent.type(screen.getByTestId('ta'), 'draft');
+    await userEvent.click(screen.getByTestId('wally--suggestion-0'));
+    const first = CONVERSATION.suggestions?.[0];
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(first?.prompt ?? first?.label);
+  });
+
+  it('Send/Stop is taggable from a custom input', () => {
+    const { unmount } = panel({ ...CONVERSATION, input: <CustomInput /> });
+    expect(screen.getByTestId('send')).toHaveAttribute('data-analytics-id', 'SEND');
+    unmount();
+    panel({ ...CONVERSATION, status: 'streaming', input: <CustomInput /> });
+    expect(screen.getByTestId('send')).toHaveAttribute('data-analytics-id', 'STOP');
   });
 });

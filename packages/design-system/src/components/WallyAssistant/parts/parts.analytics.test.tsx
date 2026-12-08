@@ -1,9 +1,9 @@
+import type { ReactElement } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render as rtlRender, screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
-import { TestIdProvider } from '../../../utils/testId';
 import { userEvent } from '@testing-library/user-event';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { TestIdProvider } from '../../../utils/testId';
 import { ChatPermissionsTrigger } from '../../ChatPermissions';
 import { DEFAULT_CHAT_LABELS } from '../model/labels';
 import type {
@@ -33,13 +33,26 @@ describe('WallySuggestions — item attributes', () => {
 
   it('lands on the pill button, verbatim, and survives disabled → enabled', () => {
     const { rerender } = render(
-      <WallySuggestions items={items} placement='footer' label='Suggestions' disabled onSelect={() => undefined} />,
+      <WallySuggestions
+        items={items}
+        placement='footer'
+        label='Suggestions'
+        disabled
+        onSelect={() => undefined}
+      />,
     );
     const pill = screen.getByTestId(/--suggestion-0$/);
     expect(pill.tagName).toBe('BUTTON');
     expect(pill).toHaveAttribute('data-analytics-id', 'SUGGEST');
     expect(pill.getAttribute('data-analytics-props')).toBe(PROPS);
-    rerender(<WallySuggestions items={items} placement='footer' label='Suggestions' onSelect={() => undefined} />);
+    rerender(
+      <WallySuggestions
+        items={items}
+        placement='footer'
+        label='Suggestions'
+        onSelect={() => undefined}
+      />,
+    );
     expect(screen.getByTestId(/--suggestion-0$/)).toHaveAttribute('data-analytics-id', 'SUGGEST');
     expect(screen.getByTestId(/--suggestion-0$/)).toBeEnabled();
   });
@@ -61,7 +74,9 @@ describe('WallySuggestions — item attributes', () => {
 
   it('a click selects the item', async () => {
     const onSelect = rs.fn();
-    render(<WallySuggestions items={items} placement='footer' label='Suggestions' onSelect={onSelect} />);
+    render(
+      <WallySuggestions items={items} placement='footer' label='Suggestions' onSelect={onSelect} />,
+    );
     await userEvent.click(screen.getByTestId(/--suggestion-0$/));
     expect(onSelect).toHaveBeenCalledWith(items[0]);
   });
@@ -71,7 +86,9 @@ describe('WallyContextChip — item attributes', () => {
   const item: ChatContextItem = { id: 'c1', label: 'Rule 42', attributes: tagged('CHIP_REMOVE') };
 
   it('lands on the remove button, not on the badge', () => {
-    render(<WallyContextChip index={0} item={item} label='Remove Rule 42' onRemove={() => undefined} />);
+    render(
+      <WallyContextChip index={0} item={item} label='Remove Rule 42' onRemove={() => undefined} />,
+    );
     const remove = screen.getByRole('button', { name: 'Remove Rule 42' });
     expect(remove).toHaveAttribute('data-analytics-id', 'CHIP_REMOVE');
     expect(remove.getAttribute('data-analytics-props')).toBe(PROPS);
@@ -114,7 +131,13 @@ describe('WallyPermissionsMenu — item attributes and trigger slot', () => {
         items={items}
         labels={DEFAULT_CHAT_LABELS}
         onChange={() => undefined}
-        trigger={<ChatPermissionsTrigger aria-label='Permissions' data-testid='trig' data-analytics-id='TRIG' />}
+        trigger={
+          <ChatPermissionsTrigger
+            aria-label='Permissions'
+            data-testid='trig'
+            data-analytics-id='TRIG'
+          />
+        }
       />,
     );
     const trigger = screen.getByTestId('trig');

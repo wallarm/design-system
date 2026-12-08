@@ -19,7 +19,13 @@ export interface WallyContextChipProps {
 }
 
 /** A context chip in the input bar; the item's `attributes` land on its remove button. */
-export const WallyContextChip: FC<WallyContextChipProps> = ({ index, item, icons, label, onRemove }) => {
+export const WallyContextChip: FC<WallyContextChipProps> = ({
+  index,
+  item,
+  icons,
+  label,
+  onRemove,
+}) => {
   const chipId = useTestId(`context-${index}`);
   return (
     <Badge type='secondary' color='blue' data-testid={chipId}>

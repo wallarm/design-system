@@ -1,7 +1,4 @@
-import { type FC, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
-import { Quote } from '../../icons';
-import { TestIdProvider, useTestId } from '../../utils/testId';
-import { Badge } from '../Badge';
+import type { FC, ReactNode, Ref } from 'react';
 import {
   Chat,
   ChatFooter,
@@ -9,34 +6,14 @@ import {
   ChatHeaderActions,
   ChatHeaderTitle,
   type ChatProps,
-  ChatSuggestion,
-  ChatSuggestions,
 } from '../Chat';
 import { ChatInput, ChatInputSubmit, ChatInputTextarea } from '../ChatInput';
-import {
-  ChatPermissions,
-  ChatPermissionsContent,
-  ChatPermissionsItem,
-  ChatPermissionsTrigger,
-} from '../ChatPermissions';
-import {
-  loadPrismAdapter,
-  type PrismLanguage,
-  plainAdapter,
-  type SyntaxAdapter,
-  useAdapter,
-} from '../CodeSnippet';
-import { AdapterContext, type AdapterContextValue } from '../CodeSnippet/CodeSnippetContext';
 import {
   Conversation,
   ConversationContent,
   ConversationEmptyState,
   ConversationScrollButton,
 } from '../Conversation';
-import { Separator } from '../Separator';
-import { TagClose } from '../Tag';
-import { deriveChatState } from './model/deriveChatState';
-import { type ChatLabels, DEFAULT_CHAT_LABELS } from './model/labels';
 import type {
   ChatContextItem,
   ChatMessage,
@@ -44,11 +21,17 @@ import type {
   ChatSuggestionItem,
   ChatToolPermission,
 } from './model/model';
+import { useApprovalDockFocus } from './model/useApprovalDockFocus';
+import { useChatLabels } from './model/useChatLabels';
+import { useWallyComposer, WallyComposerProvider } from './model/useWallyComposer';
+import { WallyCodeHighlighting } from './parts/WallyCodeHighlighting';
+import { WallyContextChip } from './parts/WallyContextChip';
+import { WallyPermissionsMenu } from './parts/WallyPermissionsMenu';
+import { WallySuggestions } from './parts/WallySuggestions';
 import { ChatMessageView } from './views/ChatMessageView';
 import { ChatPartView } from './views/ChatPartView';
 import type { ChatViewConfig } from './views/ChatViewContext';
 import { ChatViewProvider } from './views/ChatViewProvider';
-import { resolveIcon } from './views/stepIcons';
 
 /** DOM attribute names WallyAssistant keeps for its own props (now or later); they never reach the root. */
 export type WallyAssistantReservedProps =
@@ -65,8 +48,11 @@ export interface WallyAssistantOwnProps extends Omit<ChatViewConfig, 'status'> {
   messages: readonly ChatMessage[];
   /** Default 'ready'. */
   status?: ChatStatus;
+  /** Each item's `attributes` land on its pill. */
   suggestions?: readonly ChatSuggestionItem[];
+  /** Each item's `attributes` land on its switch row. */
   permissions?: readonly ChatToolPermission[];
+  /** Each item's `attributes` land on its remove button. */
   context?: readonly ChatContextItem[];
 
   // ── draft: controlled when `value` is set; otherwise internal and cleared after a send
@@ -102,7 +88,8 @@ export interface WallyAssistantOwnProps extends Omit<ChatViewConfig, 'status'> {
   footerStart?: ReactNode;
   /** Extra toolbar items in the input, between permissions and Send. */
   inputTools?: ReactNode;
-  /** Replaces the whole ChatInput composition (you wire value and submit yourself). */
+  /** Replaces the whole ChatInput composition. Read the panel's composer with
+   *  `useWallyComposerContext()` (draft, submit, `inputProps`, `submitProps`). */
   input?: ReactNode;
 }
 
@@ -110,105 +97,13 @@ export interface WallyAssistantProps
   extends Omit<ChatProps, WallyAssistantReservedProps>,
     WallyAssistantOwnProps {}
 
-const Pill: FC<{
-  index: number;
-  item: ChatSuggestionItem;
-  disabled?: boolean;
-  onSelect: () => void;
-}> = ({ index, item, disabled, onSelect }) => (
-  <ChatSuggestion
-    data-testid={useTestId(`suggestion-${index}`)}
-    disabled={disabled}
-    onClick={onSelect}
-  >
-    {item.label}
-  </ChatSuggestion>
-);
-
-const ContextChip: FC<{
-  index: number;
-  item: ChatContextItem;
-  icons: ChatViewConfig['icons'];
-  label: string;
-  onRemove?: (item: ChatContextItem) => void;
-}> = ({ index, item, icons, label, onRemove }) => {
-  const chipId = useTestId(`context-${index}`);
-  return (
-    <Badge type='secondary' color='blue' data-testid={chipId}>
-      {resolveIcon(item.icon, icons, <Quote />)}
-      {item.label}
-      {item.removable !== false && onRemove && (
-        <TestIdProvider value={chipId}>
-          <TagClose
-            aria-label={label}
-            className='rounded-4 focus-visible:ring-3 focus-visible:ring-focus-primary'
-            onClick={() => onRemove(item)}
-          />
-        </TestIdProvider>
-      )}
-    </Badge>
-  );
-};
-
-const PermissionItem: FC<{
-  index: number;
-  item: ChatToolPermission;
-  onChange: (permission: ChatToolPermission, allowed: boolean) => void;
-}> = ({ index, item, onChange }) => (
-  <ChatPermissionsItem
-    data-testid={useTestId(`item-${index}`)}
-    name={item.id}
-    title={item.title}
-    description={item.description}
-    checked={item.allowed}
-    onCheckedChange={({ checked }) => onChange(item, checked)}
-  />
-);
-
-const PermissionsMenu: FC<{
-  items: readonly ChatToolPermission[];
-  labels: ChatLabels;
-  onChange: (permission: ChatToolPermission, allowed: boolean) => void;
-}> = ({ items, labels, onChange }) => {
-  const row = (p: ChatToolPermission) => (
-    <PermissionItem key={p.id} index={items.indexOf(p)} item={p} onChange={onChange} />
-  );
-  const allowed = items.filter(p => p.allowed);
-  const others = items.filter(p => !p.allowed);
-  return (
-    <ChatPermissions>
-      <ChatPermissionsTrigger aria-label={labels.permissions} />
-      <ChatPermissionsContent label={labels.permissionsHeading}>
-        {allowed.map(row)}
-        {allowed.length > 0 && others.length > 0 && <Separator spacing={4} />}
-        {others.map(row)}
-      </ChatPermissionsContent>
-    </ChatPermissions>
-  );
-};
-
-let prism: SyntaxAdapter<PrismLanguage> | undefined;
-/** Prism behind a stable adapter: the lazy chunk loads on the first highlight of a closed fence (an open
- *  fence renders as 'text', which stays on the plain adapter). Unknown languages come back plain. */
-const LAZY_PRISM: AdapterContextValue = {
-  adapter: {
-    name: 'prism',
-    highlight: async (code, language) => {
-      if (language === 'text') return plainAdapter.highlight(code, language);
-      prism ??= await loadPrismAdapter();
-      return prism.highlight(code, language as PrismLanguage);
-    },
-    getSupportedLanguages: () => prism?.getSupportedLanguages() ?? [],
-  },
-};
-
 /**
- * The closed Wally panel (Figma 2:42): data and callbacks in, the whole chat out. Built only from
- * exported pieces — `ChatViewProvider`, `deriveChatState`, `Chat*`, `Conversation*`,
- * `ChatMessageView`, `ChatPartView`, `ChatInput*` — so a custom layout can reuse every rule.
- * Send stays blocked while the last message has a pending approval; a resolved card stays docked
- * until the next message. Code blocks highlight with a lazy Prism adapter unless an outer
- * `CodeSnippetAdapterProvider` supplies one (that one wins).
+ * The closed Wally panel (Figma 2:42): data and callbacks in, the whole chat out. A composition of
+ * exported hooks (`useWallyComposer`, `useChatLabels`, `useApprovalDockFocus`) and parts
+ * (`WallySuggestions`, `WallyContextChip`, `WallyPermissionsMenu`, `WallyCodeHighlighting`, `Chat*`,
+ * `Conversation*`, `ChatMessageView`, `ChatPartView`, `ChatInput*`), so a custom layout reuses every
+ * rule. Send stays blocked while the last message has a pending approval; a resolved card stays
+ * docked until the next message.
  */
 export const WallyAssistant: FC<WallyAssistantProps> = ({
   messages,
@@ -247,60 +142,31 @@ export const WallyAssistant: FC<WallyAssistantProps> = ({
   background,
   ...rest
 }) => {
-  const [innerDraft, setInnerDraft] = useState('');
-  const labels: ChatLabels = { ...DEFAULT_CHAT_LABELS, ...labelsProp };
-  const state = deriveChatState(messages, status, approvalPlacement);
-  const lastRow = state.rows[state.rows.length - 1];
-  const draft = value ?? innerDraft;
-  const footerRef = useRef<HTMLDivElement>(null);
-  // ponytail: an outer lazy provider reads as null until its adapter resolves, so Prism covers that window
-  // (and may load once); it is the same provider node either way, so nothing remounts.
-  const outerAdapter = useAdapter();
-  // Focus is inside a docked approval card. React ignores the blur a removed node fires, so this
-  // stays true when the focused card leaves the dock (another approval of the turn is still
-  // pending) and remounts inline — a new instance that can't run ApprovalCard's own handoff.
-  // Checked after every commit; a no-op unless focus fell to <body> from the dock.
-  const dockFocus = useRef(false);
-
-  useEffect(() => {
-    if (!dockFocus.current) return;
-    const active = document.activeElement;
-    if (active && active !== document.body) return;
-    dockFocus.current = false;
-    footerRef.current
-      ?.querySelector<HTMLElement>('[data-slot="approval-card"] button:not(:disabled)')
-      ?.focus({ preventScroll: true });
+  const labels = useChatLabels(labelsProp);
+  const composer = useWallyComposer({
+    messages,
+    status,
+    approvalPlacement,
+    value,
+    onValueChange,
+    disabled,
+    onSubmit,
+    onStop,
+    onSuggestionSelect,
   });
+  const { state } = composer;
+  const lastRow = state.rows[state.rows.length - 1];
+  const { ref: footerRef, onFocus: onFooterFocus, onBlur: onFooterBlur } = useApprovalDockFocus();
 
-  const setDraft = (next: string) => {
-    if (value === undefined) setInnerDraft(next);
-    onValueChange?.(next);
-  };
-
-  const submit = (text: string) => {
-    const trimmed = text.trim();
-    // Enter still requests a submit while an approval is pending: guard here too.
-    if (!trimmed || disabled || state.running || state.awaitingApproval) return;
-    onSubmit(trimmed);
-    if (value === undefined) setInnerDraft('');
-  };
-
-  const pills = (placement: 'greeting' | 'footer') =>
-    suggestions?.length ? (
-      <ChatSuggestions placement={placement} label={labels.suggestions}>
-        {suggestions.map((s, i) => (
-          <Pill
-            key={s.id}
-            index={i}
-            item={s}
-            disabled={disabled}
-            onSelect={() =>
-              onSuggestionSelect ? onSuggestionSelect(s) : submit(s.prompt ?? s.label)
-            }
-          />
-        ))}
-      </ChatSuggestions>
-    ) : null;
+  const pills = (placement: 'greeting' | 'footer') => (
+    <WallySuggestions
+      items={suggestions ?? []}
+      placement={placement}
+      label={labels.suggestions}
+      disabled={disabled}
+      onSelect={composer.selectSuggestion}
+    />
+  );
 
   return (
     <ChatViewProvider
@@ -318,109 +184,97 @@ export const WallyAssistant: FC<WallyAssistantProps> = ({
       onCopy={onCopy}
       onRetry={onRetry}
     >
-      <AdapterContext.Provider value={outerAdapter ?? LAZY_PRISM}>
-        <Chat
-          aria-label={labels.region}
-          {...rest}
-          background={background ?? (state.empty ? 'strong' : 'subtle')}
-        >
-          {header !== undefined ? (
-            header
-          ) : (
-            <ChatHeader>
-              <ChatHeaderTitle label={labels.title}>{headerTitle}</ChatHeaderTitle>
-              {headerActions != null && <ChatHeaderActions>{headerActions}</ChatHeaderActions>}
-            </ChatHeader>
-          )}
-          <Conversation autoScrollKey={state.lastUserMessageId}>
-            <ConversationContent aria-label={labels.log} aria-busy={state.busy}>
-              {state.empty ? (
-                emptyState !== undefined ? (
-                  emptyState
-                ) : (
-                  <ConversationEmptyState title={labels.greeting}>
-                    {pills('greeting')}
-                  </ConversationEmptyState>
-                )
-              ) : (
-                state.rows.map((m, i) => (
-                  <ChatMessageView
-                    key={m.id}
-                    message={m}
-                    index={i}
-                    isLast={i === state.rows.length - 1}
-                  />
-                ))
-              )}
-            </ConversationContent>
-            <ConversationScrollButton label={labels.scrollToBottom} />
-          </Conversation>
-          <ChatFooter
-            ref={footerRef}
-            onFocus={e => {
-              dockFocus.current =
-                e.target instanceof Element && !!e.target.closest('[data-slot="approval-card"]');
-            }}
-            onBlur={e => {
-              if (!e.currentTarget.contains(e.relatedTarget)) dockFocus.current = false;
-            }}
+      <WallyComposerProvider value={composer}>
+        <WallyCodeHighlighting>
+          <Chat
+            aria-label={labels.region}
+            {...rest}
+            background={background ?? (state.empty ? 'strong' : 'subtle')}
           >
-            {footerStart}
-            {!state.empty && !state.running && !state.awaitingApproval && pills('footer')}
-            {lastRow &&
-              state.dockedApprovals.map(a => (
-                <ChatPartView key={a.id} part={a} message={lastRow} isLast placement='docked' />
-              ))}
-            {input !== undefined ? (
-              input
+            {header !== undefined ? (
+              header
             ) : (
-              <ChatInput
-                value={draft}
-                onValueChange={setDraft}
-                onSubmit={submit}
-                onStop={onStop}
-                isRunning={state.running}
-                disabled={disabled}
-                disclaimer={labels.disclaimer}
-                context={
-                  context?.length
-                    ? context.map((item, i) => (
-                        <ContextChip
-                          key={item.id}
-                          index={i}
-                          item={item}
-                          icons={icons}
-                          label={labels.removeContext(item.label)}
-                          onRemove={onContextRemove}
-                        />
-                      ))
-                    : undefined
-                }
-              >
-                <ChatInputTextarea
-                  ref={textareaRef}
-                  placeholder={labels.placeholder}
-                  aria-label={labels.input}
-                />
-                {permissions?.length && onPermissionChange ? (
-                  <PermissionsMenu
-                    items={permissions}
-                    labels={labels}
-                    onChange={onPermissionChange}
-                  />
-                ) : null}
-                {inputTools}
-                <ChatInputSubmit
-                  sendLabel={labels.send}
-                  stopLabel={labels.stop}
-                  // Stop stays usable while the reply streams.
-                  disabled={state.awaitingApproval && !state.running}
-                />
-              </ChatInput>
+              <ChatHeader>
+                <ChatHeaderTitle label={labels.title}>{headerTitle}</ChatHeaderTitle>
+                {headerActions != null && <ChatHeaderActions>{headerActions}</ChatHeaderActions>}
+              </ChatHeader>
             )}
-          </ChatFooter>
-        </Chat>
-      </AdapterContext.Provider>
+            <Conversation autoScrollKey={state.lastUserMessageId}>
+              <ConversationContent aria-label={labels.log} aria-busy={state.busy}>
+                {state.empty ? (
+                  emptyState !== undefined ? (
+                    emptyState
+                  ) : (
+                    <ConversationEmptyState title={labels.greeting}>
+                      {pills('greeting')}
+                    </ConversationEmptyState>
+                  )
+                ) : (
+                  state.rows.map((m, i) => (
+                    <ChatMessageView
+                      key={m.id}
+                      message={m}
+                      index={i}
+                      isLast={i === state.rows.length - 1}
+                    />
+                  ))
+                )}
+              </ConversationContent>
+              <ConversationScrollButton label={labels.scrollToBottom} />
+            </Conversation>
+            <ChatFooter ref={footerRef} onFocus={onFooterFocus} onBlur={onFooterBlur}>
+              {footerStart}
+              {!state.empty && !state.running && !state.awaitingApproval && pills('footer')}
+              {lastRow &&
+                state.dockedApprovals.map(a => (
+                  <ChatPartView key={a.id} part={a} message={lastRow} isLast placement='docked' />
+                ))}
+              {input !== undefined ? (
+                input
+              ) : (
+                <ChatInput
+                  {...composer.inputProps}
+                  disclaimer={labels.disclaimer}
+                  context={
+                    context?.length
+                      ? context.map((item, i) => (
+                          <WallyContextChip
+                            key={item.id}
+                            index={i}
+                            item={item}
+                            icons={icons}
+                            label={labels.removeContext(item.label)}
+                            onRemove={onContextRemove}
+                          />
+                        ))
+                      : undefined
+                  }
+                >
+                  <ChatInputTextarea
+                    ref={textareaRef}
+                    placeholder={labels.placeholder}
+                    aria-label={labels.input}
+                  />
+                  {permissions?.length && onPermissionChange ? (
+                    <WallyPermissionsMenu
+                      items={permissions}
+                      labels={labels}
+                      onChange={onPermissionChange}
+                    />
+                  ) : null}
+                  {inputTools}
+                  <ChatInputSubmit
+                    sendLabel={labels.send}
+                    stopLabel={labels.stop}
+                    // Stop stays usable while the reply streams.
+                    {...composer.submitProps}
+                  />
+                </ChatInput>
+              )}
+            </ChatFooter>
+          </Chat>
+        </WallyCodeHighlighting>
+      </WallyComposerProvider>
     </ChatViewProvider>
   );
 };

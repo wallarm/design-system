@@ -75,7 +75,8 @@ export const useWallyComposer = ({
     draft,
     setDraft,
     submit,
-    selectSuggestion: s => (onSuggestionSelect ? onSuggestionSelect(s) : submit(s.prompt ?? s.label)),
+    selectSuggestion: s =>
+      onSuggestionSelect ? onSuggestionSelect(s) : submit(s.prompt ?? s.label),
     canSend: !!draft.trim() && !blocked,
     inputProps: {
       value: draft,

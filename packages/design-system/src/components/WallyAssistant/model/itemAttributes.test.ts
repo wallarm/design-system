@@ -14,7 +14,10 @@ describe('withItemAttributes', () => {
   });
 
   it('ds props win', () => {
-    const merged = withItemAttributes({ 'data-testid': 'evil', title: 't' }, { 'data-testid': 'ds' });
+    const merged = withItemAttributes(
+      { 'data-testid': 'evil', title: 't' },
+      { 'data-testid': 'ds' },
+    );
     expect(merged['data-testid']).toBe('ds');
     expect(merged.title).toBe('t');
   });
