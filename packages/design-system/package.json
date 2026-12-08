@@ -161,6 +161,7 @@
     "glob": "13.0.6",
     "jsdom": "catalog:",
     "postcss": "8.5.28",
+    "prettier": "3.9.6",
     "react": "catalog:",
     "react-dom": "catalog:",
     "storybook": "catalog:",

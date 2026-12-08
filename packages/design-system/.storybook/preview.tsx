@@ -4,6 +4,7 @@ import { withThemeByDataAttribute } from '@storybook/addon-themes';
 import type { Decorator, Preview } from 'storybook-react-rsbuild';
 import { DateFormatProvider, type DateOrder, ThemeProvider, Toaster } from '../src';
 import { DocsPage } from './docs/DocsPage';
+import { formatSource } from './docs/formatSource';
 import { TOC_OPTIONS } from './docs/toc';
 import './preview.css';
 
@@ -48,6 +49,7 @@ const preview: Preview = {
     layout: 'centered',
     docs: {
       page: DocsPage,
+      source: { transform: formatSource },
       // Sections and examples both belong in the table of contents.
       toc: TOC_OPTIONS,
     },
