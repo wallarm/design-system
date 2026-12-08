@@ -24,6 +24,7 @@ export function SearchButton({ onOpen }: { onOpen: () => void }) {
 
 - `useShortcut(keys, handler, options)` registers while mounted. The latest `handler` and `when` always run, so they needn't be stable. `null` keys register nothing.
 - `useShortcutHint(keys)` gives `⌘K` on Apple platforms and `Ctrl+K` elsewhere, with the matching `aria-keyshortcuts`. The server and the first client render agree, so hydration matches, and it updates after mount.
+- Keys pressed one after another are one shortcut: `useShortcut('g then d', go)` runs on G, then D within a second; each step's press is handled, and the hint reads `G then D`.
 - Options: `layer` (an element, or a ref, inside the layer it belongs to), `allowInInput` (`true`, or `'modifier'` for shortcuts with a modifier only), `repeat` (auto-repeat runs it again), `when` (a guard read on every press), `scope`, `description`, `owner`.
 
 Triggers take a shortcut themselves: a dialog, popover or menu trigger with `shortcut="mod+k"` opens it and writes `aria-keyshortcuts`; a menu item with `shortcut="mod+d"` runs only while its menu is open.
