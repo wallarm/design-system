@@ -106,6 +106,8 @@ The indicator is decorative: `aria-hidden` keeps it out of the accessibility tre
 
 ### Style it
 
+The tabs' `TabsIndicator` and the radio group's `RadioGroupIndicator` already do all of this, with Ark's contract: an inline `position: absolute`, the box as `--left`, `--top`, `--width` and `--height`, `hidden` while nothing is selected or the box is empty, `data-activation-direction` set before a move, and `data-moving` with an inline transition only while the selection moves. Reach for `bindIndicator` in a primitive of your own.
+
 Write the box to CSS variables and let the recipe place it. The DS recipes read `--left`, `--top`, `--width` and `--height`, as Ark's indicator wrote them:
 
 ```tsx

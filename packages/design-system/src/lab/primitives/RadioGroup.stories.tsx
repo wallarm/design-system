@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   RadioGroupDescription,
+  RadioGroupIndicator,
   RadioGroupItem,
   RadioGroupItemControl,
   RadioGroupItemInput,
@@ -9,7 +10,14 @@ import {
   RadioGroupRoot,
 } from '@wallarm-org/behaviors/react';
 import { Dot } from '../../icons';
-import { buttonBaseRecipe, buttonRecipe, cn } from '../../recipes';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  segmentedControlIndicatorClasses,
+  segmentedControlItemClasses,
+  segmentedControlRecipe,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/RadioGroup',
@@ -236,3 +244,31 @@ export const InAForm: StoryFn<typeof meta> = () => {
     </form>
   );
 };
+
+const VIEWS = ['Board', 'List', 'Timeline'];
+// The DS SegmentedControl look: the track is `relative`, so it positions the pill.
+const track = cn(segmentedControlRecipe({ fullWidth: false }), 'relative');
+const segment = cn(
+  segmentedControlItemClasses,
+  'has-focus-visible:ring-3 has-focus-visible:ring-focus-primary data-[state=checked]:text-text-primary',
+);
+
+/** Click Timeline: the pill slides from Board, and only on that move. Tab through the segments: each one is a tab stop (`itemTabStops`), and Space checks it. */
+export const SegmentedIndicator: StoryFn<typeof meta> = () => (
+  <RadioGroupRoot
+    aria-label='View'
+    orientation='horizontal'
+    defaultValue='Board'
+    itemTabStops
+    data-testid='segments'
+    className={track}
+  >
+    <RadioGroupIndicator className={segmentedControlIndicatorClasses} />
+    {VIEWS.map(view => (
+      <RadioGroupItem key={view} value={view} className={segment}>
+        {view}
+        <RadioGroupItemInput value={view} className='sr-only' />
+      </RadioGroupItem>
+    ))}
+  </RadioGroupRoot>
+);

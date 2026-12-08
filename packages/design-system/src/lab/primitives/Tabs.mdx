@@ -43,7 +43,9 @@ TabsRoot
 └── TabsContent
 ```
 
-Give each `TabsTrigger` and its `TabsContent` the same `value`. Give `TabsList` a name with `aria-label`. Put `TabsIndicator` inside the list, after the triggers; it is optional. Set `defaultValue` to choose the first tab; without one, the first enabled tab is selected once the tabs mount, and `onValueChange` isn't called. A `defaultValue` whose tab renders later, as inside Suspense, is selected once it does; the first enabled tab stands in until then, unless the user picks another. If the selected tab later leaves the page, the first enabled tab is selected with the reason `item-removed`.
+Give each `TabsTrigger` and its `TabsContent` the same `value`. Give `TabsList` a name with `aria-label`. Put `TabsIndicator` inside the list, after the triggers; it is optional. Set `defaultValue` to choose the first tab; without one, the first enabled tab is selected once the tabs mount, and `onValueChange` isn't called. A `defaultValue` whose tab renders later, as inside Suspense, is selected once it does; the first enabled tab stands in until then, unless the user picks another. If the selected tab later leaves the page, the first enabled tab is selected with the reason `item-removed`. Set `autoSelect={false}` to select nothing without a `defaultValue`, as Ark's tabs do.
+
+A `TabsContent` is in the page only while its tab is selected. Set `keepMounted` on it to keep it, hidden, from the start, or `keepMounted='visited'` to keep it from its first selection on, like a panel with a form whose input should survive a switch. A tab points at its panel with `aria-controls` only while the panel is in the page.
 
 ## Usage
 
@@ -65,10 +67,7 @@ import {
 
 const list = tabsListRecipe({ size: 'medium' });
 const tab = tabsTriggerRecipe({ size: 'medium' });
-const line = cn(
-  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
-  tabsIndicatorRecipe({ variant: 'default' }),
-);
+const line = tabsIndicatorRecipe({ variant: 'default' });
 const panel = cn(focusRingClasses, 'py-12');
 
 export const Sections = () => (
@@ -92,16 +91,18 @@ The parts render no styles. Put the DS recipes on them:
 
 - `tabsListRecipe({ size })` on `TabsList`: the row and its bottom border.
 - `tabsTriggerRecipe({ size })` on `TabsTrigger`: type, hover, focus ring, selected text and disabled look. It reads `data-selected` and a native `disabled`. A disabled trigger stays focusable and writes `aria-disabled` instead, so add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50`.
-- `tabsIndicatorRecipe({ variant })` on `TabsIndicator`, plus `absolute`: the line under the selected tab. `variant='grayscale'` draws it in the primary border color.
+- `tabsIndicatorRecipe({ variant })` on `TabsIndicator`: the line under the selected tab. `variant='grayscale'` draws it in the primary border color.
 - `focusRingClasses` on `TabsContent`. A panel takes focus, so it needs a visible ring.
 
 Pass the same `size` to the list and the triggers.
 
 ### TabsIndicator
 
-`TabsIndicator` measures the selected tab inside the list and writes its box as `--left`, `--top`, `--width` and `--height`, in pixels. The list positions it: `tabsListRecipe` is already `relative`. It measures again when the selection, a tab's size, the list's size or the page direction changes, and it is `hidden` while no tab is selected. It is `aria-hidden`, so screen readers skip it.
+`TabsIndicator` measures the selected tab inside the list and writes its box as `--left`, `--top`, `--width` and `--height`, in pixels, with an inline `position: absolute`, as Ark's indicator. The list positions it: `tabsListRecipe` is already `relative`. It measures again when the selection, a tab's size, the list's size or the page direction changes. It is `hidden` until it is measured, while no tab is selected and while the selected tab has no box. It is `aria-hidden`, so screen readers skip it.
 
-The recipe places a 2px line at the bottom from `--left` and `--width`. Add a transition on `left` and `width` to slide it; the first placement never animates, because the line is hidden until it is measured. For a vertical list, use `--top` and `--height`, as the Vertical example does. Set `followHover` to make it follow the tab under a mouse or pen and go back to the selected tab when the pointer leaves the list.
+The recipe places a 2px line at the bottom from `--left` and `--width`. When the selection moves from one tab to another, the indicator gets `data-moving` and an inline transition on its box (`--transition-duration`, 150ms by default) until its `transitionend`, so it slides on a move but never on a resize or a late font. A transition of your own in `className` runs on every change instead. For reduced motion, add `motion-reduce:[--transition-duration:0s]`: the move then ends at once. For a vertical list, use `--top` and `--height`, as the Vertical example does.
+
+The root, the list, the tabs, the panels and the indicator write `data-activation-direction`: `left`, `right`, `up` or `down` for the way the last move went, `none` before the first. The indicator has it before it moves, so a slide keyed on it starts the right way. A panel gets `data-starting-style` as it enters and `data-ending-style` while it leaves; a leaving panel stays in the page until its exit animation ends. Set `followHover` to make it follow the tab under a mouse or pen and go back to the selected tab when the pointer leaves the list.
 
 Every part writes `data-orientation`. Panels write `data-state="open"` or `"closed"`. The [Parts](#tabs-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `pe-*` and `-end-*`.
 
@@ -131,7 +132,7 @@ export const {
 
 ## Vertical
 
-Set `orientation='vertical'` to use Up and Down Arrow. Lay the list out as a column beside the panels, with the border on its end side. The indicator reads `--top` and `--height` there: `absolute -end-1 top-(--top) h-(--height) w-2`.
+Set `orientation='vertical'` to use Up and Down Arrow. Lay the list out as a column beside the panels, with the border on its end side. The indicator reads `--top` and `--height` there: `-end-1 top-(--top) h-(--height) w-2`.
 
 <Example of={TabsStories.Vertical} />
 

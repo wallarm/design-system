@@ -27,17 +27,14 @@ export default meta;
 
 // The DS Tabs look from its recipes. `TabsIndicator` is the measured line under the selected tab:
 // it sits in the list and reads the selected tab's box from `--left`, `--width`, `--top` and
-// `--height`, the names the DS indicator recipe uses.
+// `--height`, the names the DS indicator recipe uses. It positions itself (inline `absolute`) and
+// slides only while the selection moves (`data-moving`), as Ark's.
 const list = tabsListRecipe({ size: 'medium' });
 const trigger = tabsTriggerRecipe({ size: 'medium' });
-const indicator = cn(
-  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
-  tabsIndicatorRecipe({ variant: 'default' }),
-);
+const indicator = tabsIndicatorRecipe({ variant: 'default' });
 const verticalList = cn(list, 'flex-col items-stretch gap-0 border-b-0 border-e-1 px-0 pe-6');
 const verticalTrigger = cn(trigger, 'justify-start');
-const verticalIndicator =
-  'absolute -end-1 top-(--top) h-(--height) w-2 bg-border-strong-brand transition-[top,height] duration-150 motion-reduce:transition-none';
+const verticalIndicator = '-end-1 top-(--top) h-(--height) w-2 bg-border-strong-brand';
 const panel = cn(focusRingClasses, 'py-12');
 // The recipe styles a native `disabled`; a disabled tab keeps focus, so it is `aria-disabled`.
 const disabledTrigger = cn(trigger, 'aria-disabled:cursor-not-allowed aria-disabled:opacity-50');

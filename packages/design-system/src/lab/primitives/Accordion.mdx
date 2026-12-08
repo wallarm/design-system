@@ -102,7 +102,7 @@ The parts render no styles. The stories put the DS Accordion recipes on them: `a
 - `AccordionContent`: `overflow-hidden` and the DS `ds-accordion-down` and `ds-accordion-up` keyframes on `data-state`. Add `motion-reduce:animate-none!`: the keyframe classes outrank a plain `motion-reduce:` one. The panel writes its measured open height as `--height`, which the keyframes read. Put padding on a box inside the panel, since the panel's own height animates from 0.
 - `AccordionItem` and `AccordionHeading`: nothing in the primary look. The section look (the Multiple story) makes the item a grid with a bottom border and puts the heading in its first cell.
 
-A panel open at mount writes no `data-state` until it changes, so it doesn't animate in. A closing panel stays shown until its close animation ends, then hides. Items, indicators and panels of a disabled item write `data-disabled`. The [Parts](#accordion-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*`, `pe-*` and `text-start`.
+A panel open at mount writes no `data-state` until it changes, so it doesn't animate in. A closing panel stays shown until its close animation ends, then leaves the page (or hides, with `keepMounted`). Items, indicators and panels of a disabled item write `data-disabled`. The [Parts](#accordion-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*`, `pe-*` and `text-start`.
 
 ## Build your own
 
@@ -160,6 +160,16 @@ Each `AccordionHeading` is a `heading` with `aria-level` 3. Set `headingLevel` t
 Pass `value` and `onValueChange(value, details)` to own the open sections. `onValueChange` runs before the change. If you don't store the new value, nothing opens or closes. Call `details.cancel()` to keep the current value, also when the accordion is uncontrolled.
 
 <Example of={AccordionStories.VetoChange} />
+
+## Expand all
+
+`AccordionRoot` takes a `controller` from `createAccordionController()`. Besides `getValue`, `setValue`, `isOpen`, `open` and `close`, it has `toggle(value)`, `openAll()` (only with `multiple`; it opens every enabled item) and `closeAll()` (it leaves disabled items and the one a single, non-collapsible accordion keeps open). Each reports the reason `imperative`, and `details.cancel()` refuses it.
+
+An `AccordionItem` takes `onOpenChange(open, details)`, which runs before the root's `onValueChange` and can cancel the change, and `onOpenChangeComplete(open)`, which runs once its panel has finished opening or closing, after any animation. Load a section's data on its first open there.
+
+A closed panel leaves the page once its close animation ends, as in UI SDK. Set `keepMounted` on the root, or on one `AccordionContent`, to keep closed panels in the page, hidden, as Ark (and the DS `Accordion`) do. A trigger points at its panel with `aria-controls` only while the panel is in the page.
+
+<Example of={AccordionStories.ExpandAll} />
 
 ## Find in page
 

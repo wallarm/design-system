@@ -178,10 +178,8 @@ export const Variables: StoryFn<typeof meta> = () => {
 // offset, so it lands under the selected tab in either direction.
 const list = tabsListRecipe({ size: 'medium' });
 const tab = tabsTriggerRecipe({ size: 'medium' });
-const indicator = cn(
-  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
-  tabsIndicatorRecipe({ variant: 'default' }),
-);
+// `TabsIndicator` positions itself and slides only while the selection moves.
+const indicator = tabsIndicatorRecipe({ variant: 'default' });
 const tabPanel = cn(focusRingClasses, 'py-12 text-sm text-text-primary');
 
 /** The tabs start on the right. Focus Overview and press Left Arrow: Settings is selected, and the line slides left under it. Right Arrow goes back. */

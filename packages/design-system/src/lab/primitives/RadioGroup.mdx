@@ -17,6 +17,7 @@ Use a RadioGroup when every option should stay visible, like a size or a plan. E
 ```ts
 import {
   RadioGroupDescription,
+  RadioGroupIndicator,
   RadioGroupItem,
   RadioGroupItemControl,
   RadioGroupItemInput,
@@ -30,6 +31,7 @@ import { cn } from '@wallarm-org/design-system/recipes';
 
 ```text
 RadioGroupRoot
+├── RadioGroupIndicator (optional)
 └── RadioGroupItem
     ├── RadioGroupItemControl
     ├── RadioGroupItemText
@@ -166,6 +168,12 @@ Pass `value` and `onValueChange(value, details)` to own the checked radio, as th
 ## Item tab stops
 
 Set `itemTabStops` to make every enabled item its own tab stop, as a segmented control does. The inputs leave the Tab order. Space or Enter on an item checks it and moves focus to its input, where the arrows work as usual. Arrows on the item itself do nothing.
+
+## Indicator
+
+Put a `RadioGroupIndicator` inside the root for a pill that slides to the checked item, as in a segmented control. It measures the checked `RadioGroupItem` inside the root and writes its box as `--left`, `--top`, `--width` and `--height`, with an inline `position: absolute`, as Ark's indicator. Add `relative` to the root so it positions the pill. The pill is `hidden` until it is measured and while nothing is checked. When the value moves from one item to another, it gets `data-activation-direction` (read along `orientation`) and `data-moving`, with an inline transition on its box (`--transition-duration`, 150ms by default) until its `transitionend`; `motion-reduce:[--transition-duration:0s]` stops the slide under reduced motion. Set `followHover` to make it follow the item under a mouse or pen. It is `aria-hidden`.
+
+<Example of={RadioGroupStories.SegmentedIndicator} />
 
 ## Keyboard
 

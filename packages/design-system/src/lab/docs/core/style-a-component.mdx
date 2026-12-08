@@ -267,7 +267,7 @@ const content = cn(
 );
 ```
 
-That content waits for CSS animations before it leaves, not for transitions. A `transition` on `data-[state=closed]` is cut off when the content unmounts. Transitions work for anything that stays in the page, like the tab indicator sliding (`transition-[left,width]`) or a chevron turning.
+That content waits for CSS animations before it leaves, not for transitions. A `transition` on `data-[state=closed]` is cut off when the content unmounts. Transitions work for anything that stays in the page, like a chevron turning. `TabsIndicator` and `RadioGroupIndicator` write their own slide inline, only while the selection moves.
 
 ## Respect reduced motion
 
@@ -275,10 +275,8 @@ People who ask their system for less motion get no animation. Add `motion-reduce
 
 ```ts
 const panel = cn(menuPanelClasses, 'origin-(--transform-origin) motion-reduce:animate-none!');
-const indicator = cn(
-  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
-  tabsIndicatorRecipe({ variant: 'default' }),
-);
+// The indicator's inline slide reads `--transition-duration`: 0s stops it.
+const indicator = cn(tabsIndicatorRecipe({ variant: 'default' }), 'motion-reduce:[--transition-duration:0s]');
 ```
 
 Mind the `!` on `animate-none`. A recipe runs its exit from a `data-[state=closed]:` class, and `menuPanelClasses` its enter from `data-[state=open]:`. Those selectors beat a plain `motion-reduce:animate-none`. With the `!`, the panel opens and closes at once, and the closed content leaves the page straight away.

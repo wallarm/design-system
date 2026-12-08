@@ -171,11 +171,25 @@ normalizeSliderValues([20, 22], spaced); // [17, 25]
 
 The [Slider](?path=/docs/behaviors-primitives-slider--overview) primitive doesn't call it: its own `setValue` snaps and sorts. The lab [Slider](?path=/docs/behaviors-components-slider--overview) passes its `value` and `defaultValue` through it before they reach `SliderRoot`.
 
+## Gauge values
+
+`formatGaugeValue(value, settings)` is the text a [Progress](?path=/docs/behaviors-primitives-progress--overview) or [Meter](?path=/docs/behaviors-primitives-meter--overview) value part shows: a percent `format` reads where the value sits between `min` and `max` (clamped), any other style the value itself, a function whatever it returns, and an empty string for no value. Read it from the primitive's state with `useSlotState` when you render the text outside the root, as the lab Progress does.
+
+```ts
+import { formatGaugeValue } from '@wallarm-org/behaviors';
+
+const settings = { min: 0, max: 60, format: undefined, locale: 'en-US', getValueLabel: undefined, valueText: true };
+formatGaugeValue(30, settings); // '50%'
+formatGaugeValue(90, settings); // '100%'
+formatGaugeValue(null, settings); // ''
+```
+
 ## Used by
 
 - [Number input](?path=/docs/behaviors-primitives-numberinput--overview): `formatNumber`, `parseNumber` and `isPartialNumber`.
 - The lab [Slider](?path=/docs/behaviors-components-slider--overview): `normalizeSliderValues`.
+- Progress and Meter, and the lab [Progress](?path=/docs/behaviors-components-progress--overview): `formatGaugeValue`.
 
 ## API reference
 
-<BehaviorApi names={['number', 'sliderValues']} />
+<BehaviorApi names={['number', 'sliderValues', 'gauge']} />

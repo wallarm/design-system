@@ -1,0 +1,124 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as CollapsibleStories from './Collapsible.stories';
+
+<Meta of={CollapsibleStories} />
+
+# Collapsible
+
+A button that shows and hides a panel of content.
+
+Use a Collapsible for one section the reader opens when they want the detail: a step of an agent's reasoning, "Show details", advanced settings, a group of navigation links. For several sections in a row, where opening one may close another, use an Accordion. The parts bring `aria-expanded`, `aria-controls`, the hidden closed state, find in page and the motion hooks; the DS classes bring the look.
+
+<Example of={CollapsibleStories.Basic} />
+
+## Import
+
+```ts
+import { CollapsiblePanel, CollapsibleRoot, CollapsibleTrigger } from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+CollapsibleRoot
+├── CollapsibleTrigger
+└── CollapsiblePanel
+```
+
+`CollapsibleTrigger` is a `<button type="button">`; its text names the section. `CollapsiblePanel` leaves the page while closed, unless `keepMounted` keeps it there `hidden` or `hiddenUntilFound` keeps it findable. The trigger points at the panel with `aria-controls` whenever the panel is in the page.
+
+## Usage
+
+```tsx
+import { CollapsiblePanel, CollapsibleRoot, CollapsibleTrigger } from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
+
+// The DS disclosure motion: a grid-rows transition keyed on what the panel writes.
+const panel = cn(
+  'grid grid-rows-[1fr] transition-[grid-template-rows] duration-[220ms] motion-reduce:transition-none',
+  'data-closed:grid-rows-[0fr] data-starting-style:grid-rows-[0fr]',
+);
+
+export const Details = () => (
+  <CollapsibleRoot data-testid='details'>
+    <CollapsibleTrigger className={cn('text-xs text-text-secondary', focusRingClasses)}>
+      Show details
+    </CollapsibleTrigger>
+    <CollapsiblePanel className={panel}>
+      <div className='min-h-0 overflow-hidden'>Found 42 blocked requests.</div>
+    </CollapsiblePanel>
+  </CollapsibleRoot>
+);
+```
+
+`onOpenChange(open, details)` runs before the change, with the reason `trigger-press` (a click, Enter or Space), `find-in-page` or `imperative` (a controller, the `api` or an agent). `details.cancel()` keeps it as it is, and so does a trigger `onClick` that calls `event.preventDefault()`. Without `open`, it holds its own state from `defaultOpen`. `onOpenChangeComplete(open)` runs once the panel's transition has ended.
+
+## Styling
+
+The parts render no styles. Every part writes `data-open` or `data-closed`, and `data-disabled` when disabled; it writes no `data-state`, so a DS component that styles on `data-state` writes it from the state itself, as the lab ChainOfThought and Tree do. The panel adds `data-starting-style` on the first frame of an opening and `data-ending-style` while it closes, and waits for your transition before it goes `hidden`. Animate the grid rows, as the DS does, or the height from `--collapsible-panel-height` (the measured size while it moves, `auto` once open). Put padding on an inner box. The [Parts](#collapsible-parts) table lists every attribute.
+
+## Build your own
+
+The parts are `createParts(collapsible, { root: 'div', trigger: 'button', panel: 'div' })`. Call it yourself to give them your component's names, as the lab ChainOfThought does with its `li`:
+
+```ts
+import { collapsible } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const Step = createParts(collapsible, {
+  root: { as: 'li', slot: 'chain-of-thought-step' },
+  trigger: { as: 'button', slot: 'chain-of-thought-step-row' },
+  panel: { as: 'div', slot: 'chain-of-thought-step-content' },
+});
+```
+
+## Find in page
+
+`hiddenUntilFound` keeps the closed panel in the page as `hidden="until-found"`. When the browser's find in page matches text in it, the panel opens at once, without the transition, so the browser can scroll to the match, and `onOpenChange` gets the reason `find-in-page`. Browsers without it (Safari, Firefox) leave the panel closed.
+
+<Example of={CollapsibleStories.FindInPage} />
+
+## Navigation groups
+
+`keepMounted` keeps a closed panel in the page, `hidden`, so its links are out of the tab order and out of the accessibility tree until it opens. This is the DS NavPanel group: the label is the trigger and the links are a `role="group"` panel.
+
+<Example of={CollapsibleStories.NavGroup} />
+
+## Disabled
+
+`disabled` stops the trigger from opening or closing the panel. The trigger stays focusable with `aria-disabled`, so it can say why; `open` and the controller still work. A `<fieldset disabled>` around it disables it too.
+
+<Example of={CollapsibleStories.Disabled} />
+
+## Controller
+
+`createCollapsibleController()` opens and closes it from outside: `isOpen()`, `setOpen(open)`, `open()`, `close()`, `toggle()` and `focus()`. Pass it as `controller`. Changes report the reason `imperative`.
+
+<Example of={CollapsibleStories.Controller} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves focus to the trigger; a closed panel is skipped.'],
+    ['Enter / Space', 'Opens or closes the panel.'],
+  ]}
+/>
+
+When a panel closes with focus inside it, focus moves to its trigger.
+
+## Accessibility
+
+The parts follow the [disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/): the trigger is a button with `aria-expanded` and `aria-controls`. Keep its name the same open and closed (`Advanced settings`, not `Show` and `Hide`): the state is `aria-expanded`. Give a panel of links `role="group"` when it groups them, as a navigation group does.
+
+## Agent
+
+<PrimitiveAgent name='collapsible' />
+
+An agent opens it with `setOpen(true)`, naming it by the trigger's text. A Collapsible `reveals`: a step that targets something inside a closed panel can open it first. The change reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too.
+
+## API reference
+
+<PrimitiveApi name='collapsible' />

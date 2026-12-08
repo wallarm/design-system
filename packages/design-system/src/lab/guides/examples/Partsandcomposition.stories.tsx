@@ -30,10 +30,8 @@ export default meta;
 
 const list = tabsListRecipe({ size: 'medium' });
 const trigger = tabsTriggerRecipe({ size: 'medium' });
-const indicator = cn(
-  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
-  tabsIndicatorRecipe({ variant: 'default' }),
-);
+// `TabsIndicator` positions itself and slides only while the selection moves.
+const indicator = tabsIndicatorRecipe({ variant: 'default' });
 const panel = cn(focusRingClasses, 'py-12 text-sm text-text-primary');
 const frame = 'flex w-600 flex-col gap-12';
 const readout = 'font-mono text-xs text-text-secondary whitespace-pre-wrap';

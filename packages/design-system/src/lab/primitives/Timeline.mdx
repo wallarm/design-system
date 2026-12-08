@@ -1,0 +1,119 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as TimelineStories from './Timeline.stories';
+
+<Meta of={TimelineStories} />
+
+# Timeline
+
+List dated events in order: an order's history, a rule's lifecycle, an activity feed.
+
+Use Timeline when the order of events is the point. By default events are one tab stop with arrow keys between them; `interactive={false}` makes a static list, as the DS Timeline; `feed` makes an activity feed that loads more as people scroll.
+
+<Example of={TimelineStories.Basic} />
+
+## Import
+
+```ts
+import {
+  TimelineConnector,
+  TimelineDescription,
+  TimelineItem,
+  TimelineMarker,
+  TimelineRoot,
+  TimelineTime,
+  TimelineTitle,
+} from '@wallarm-org/behaviors/react';
+import { numericBadgeRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+TimelineRoot
+└── TimelineItem
+    ├── TimelineMarker
+    ├── TimelineConnector
+    ├── TimelineTitle
+    ├── TimelineTime
+    └── TimelineDescription
+```
+
+Every part goes inside a `TimelineItem`, which gives it the event's value and status. Pass `asChild` to the root and the items to render an `<ol>` of `<li>`s.
+
+## Usage
+
+```tsx
+import {
+  TimelineConnector,
+  TimelineItem,
+  TimelineMarker,
+  TimelineRoot,
+  TimelineTitle,
+} from '@wallarm-org/behaviors/react';
+
+export const History = () => (
+  <TimelineRoot interactive={false} aria-label='Order history' data-testid='history'>
+    <TimelineItem className='grid grid-cols-[auto_1fr] gap-x-8'>
+      <TimelineMarker className='mt-4 size-12 rounded-full border-2 border-border-strong-primary' />
+      <TimelineConnector className='col-start-1 min-h-16 w-1 bg-border-primary' />
+      <TimelineTitle className='col-start-2 text-sm font-medium'>Order placed</TimelineTitle>
+    </TimelineItem>
+  </TimelineRoot>
+);
+```
+
+## Styling
+
+There is no timeline recipe: use the DS Timeline's tokens, as the stories do (a two-column grid per event, the line `bg-border-primary`), and `numericBadgeRecipe({ type: 'outline' })` for a numbered marker. Items carry `data-first` and `data-last`, and `data-complete`, `data-current` or `data-upcoming` with a status, on every part inside; items get `--timeline-index` and the root `--timeline-count`. See [Parts](#timeline-parts).
+
+## Build your own
+
+The parts are `createParts(timeline, { root: 'div', item: 'div', marker: 'div', connector: 'div', time: 'time', title: 'div', description: 'div' })`; the published `TimelineItem` also generates a `value` when you leave it out.
+
+## Status
+
+`status` on an item (`complete`, `current`, `upcoming`) writes its `data-*` attribute; the current one gets `aria-current="step"` and takes the tab stop first. A `TimelineTitle` names its event; a `TimelineTime` and a `TimelineDescription` describe it.
+
+<Example of={TimelineStories.Status} />
+
+## Controller
+
+`createTimelineController()` focuses an event from outside, by its `value`, or the one holding the tab stop.
+
+<Example of={TimelineStories.Controller} />
+
+## Feed
+
+`feed` makes the root a `feed` of `article`s with `aria-posinset` and `aria-setsize`, and `busy` sets `aria-busy` while events load. Page Down and Page Up move between events from anywhere inside one.
+
+<Example of={TimelineStories.Feed} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`ArrowDown`', 'Moves focus to the next event (`ArrowRight` when horizontal).'],
+    ['`ArrowUp`', 'Moves focus to the previous event (`ArrowLeft` when horizontal).'],
+    ['`Home`', 'Moves focus to the first event.'],
+    ['`End`', 'Moves focus to the last event.'],
+    ['`PageDown`', 'In a feed, from anywhere in an event: moves focus to the next event.'],
+    ['`PageUp`', 'In a feed, from anywhere in an event: moves focus to the previous event.'],
+  ]}
+/>
+
+Arrows wrap unless `loop={false}`, and move only from the event itself, so a control inside keeps its own keys. Horizontal arrows follow right to left. With `interactive={false}` no event is focusable and there are no keys.
+
+## Accessibility
+
+The root is a `list` of `listitem`s, or with `feed` a `feed` of `article`s ([APG feed](https://www.w3.org/WAI/ARIA/apg/patterns/feed/)); name a feed with `aria-label`. The marker and connector are `aria-hidden`; pass `decorative={false}` to a marker that says something, like a step number. The current event has `aria-current="step"`.
+
+## Agent
+
+<PrimitiveAgent name='timeline' />
+
+Agents never list a timeline: its events are page content, with nothing to change.
+
+## API reference
+
+<PrimitiveApi name='timeline' />

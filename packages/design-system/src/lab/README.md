@@ -120,8 +120,12 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Pagination | `pagination` (`paginationRange` ported from UI SDK) | none (navigation landmark) | `components/Pagination` (Ark) |
 | Stepper | `stepper` | none | `components/Stepper` (Ark) |
 | Avatar | `avatar` (image status ported from UI SDK) | none | `components/Avatar` (Ark) |
-| Progress | none (R123: plain divs with Zag's value rules) | none (`progressbar`) | `components/Progress` (Ark) |
+| Progress | `progress` (ported from UI SDK, on `gauge`; `valueText` only when named, a `live` value, `en-US`; clamps) | none (`progressbar`) | `components/Progress` (Ark) |
+| SplashScreen | the lab Progress (DS's phase hooks and classes) | none | `components/SplashScreen` (no Ark; Ark Progress inside) |
+| Timeline (Timeline, TimelineItem, TimelineConnector, TimelineIndicator, TimelineSeparator, TimelineContent, TimelineTitle, TimelineDescription) | `timeline` (ported from UI SDK; `interactive={false}`, the indicator a `decorative={false}` marker) + the lab Separator | none (`list`) | `components/Timeline` (no Ark) |
 | Button, ButtonBase, Link | `button` (ported from UI SDK; `type="submit"` passed by Button, `loading` as `pending`) | none (native `button`; a link stays a link) | `components/Button`, `components/ButtonBase`, `components/Link` (no Ark) |
+| ChainOfThought | `collapsible` (ported from UI SDK; the panel `keepMounted`, `data-state` written by the twin) | `disclosure` | `components/ChainOfThought` (no Ark) |
+| Tree (the outline) | `collapsible` per collapsible item (the header's button the trigger) | `disclosure` | `components/Tree` (no Ark) |
 | Separator, FieldSeparator | `separator` (ported from UI SDK; `decorative` passed explicitly) | none (`separator`, or `none` when decorative) | `components/Separator`, `components/Field/FieldSeparator` (no Ark) |
 | HoverCard | `hoverCard` | none | `components/HoverCard` (Ark) |
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |
@@ -188,8 +192,10 @@ Per widget:
 - **Tabs**
   - The keyboard is the DS's: every enabled tab is a tab stop (the DS forces `tabIndex={0}` on
     every Ark trigger); arrows move and select, wrap and skip disabled tabs.
-  - Hidden panels stay in the DOM (`hidden`, empty), so `aria-controls` resolves. Their children
-    mount only while selected.
+  - A panel is in the page only while selected, as Ark's (`keepMounted` keeps it from its first
+    selection on); a tab's `aria-controls` is left out while its panel is out of the page.
+  - The indicator is the primitive's `TabsIndicator` (Ark's inline position, `--left` / `--width`,
+    a transition only while the selection moves).
   - `TabsList` takes a name, `ref` and props on the tablist.
   - New: `activationMode`, root `disabled`, `value: null`, `TabsContent keepMounted` (the DS
     `unmountOnExit={false}`, R207). Gone: `onChange` (now `onValueChange`), `lazyMount`,
@@ -498,7 +504,7 @@ Per widget:
     after bind, so a cached image paints no fallback frame. Named: the `asChild` merge order (D3:
     the Avatar's `data-slot` / `type` / `role` win over the child's), `loading='lazy'` under `hidden`
     (D6, copied), the `…-trigger` id inherited from the lab FileUpload.
-  - Progress: no primitive (R123); Zag's value rules copied (midpoint default, unclamped, "NaN%" at
+  - Progress (since rebuilt on the `progress` primitive, which clamps: OB-3, OB-4 and OB-7 fixed; see `Progress/API.md`): no primitive at first (R123); Zag's value rules copied (midpoint default, unclamped, "NaN%" at
     `min == max`, `complete` only at `max`, the sweep ignores reduced motion: OB-2 … OB-6). Not
     copied: the mount throw out of range (OB-1) and `data-value="NaN"` (OB-7). Width from
     `--progress-value`; rest props land on the `progressbar` track (new). The value text is `showValue` in the
@@ -779,8 +785,7 @@ Several widgets repeat the same code, which makes each one a candidate for a beh
 | Native form glue: syncing the `indeterminate` property, re-syncing after a cancelled click, `form.reset()` → `change(initial, 'reset')` | `checkbox`, `checkboxGroup`, `radioGroup`, `switch` | `formControl` |
 | Lists of mounted parts (`labelled` / `described` / group labels), so idrefs never dangle | `checkbox`, `radioGroup`, `listbox` | a "part is mounted" kernel helper |
 | Item scope: `Trigger`, `Content` and `Indicator` take the item's `value` / `disabled` again, and a checkbox inside a group is wired by hand through `useRoot` | `accordion`, `radioGroup`, `checkbox` | a kernel item scope, which is the parent spec's public `usePart` |
-| Measuring the indicator or pill (offsets of the selected tab, Mutation- and ResizeObserver, animating only on change) | lab `TabsIndicator`, used by Tabs, SegmentedTabs and SegmentedControl | `createIndicator` |
-| Tabs: a mirror of the uncontrolled value, so panels mount only while selected; root `disabled` in a lab context; scroll overflow copied from `components/Tabs` | lab Tabs, SegmentedTabs | a public state read, a root `disabled` option, a scroll-area behavior |
+| Tabs: root `disabled` in a lab context; scroll overflow copied from `components/Tabs` | lab Tabs, SegmentedTabs | a root `disabled` option, a scroll-area behavior |
 | Roving key from `useId` for keyless items; a toggle group that joins a toolbar through `rovingFocus: false` plus `ToolbarItem asChild` | `toolbar`, `toggleGroup` | slot `keys` (parent spec §12); a "join the enclosing roving" seam |
 | Normalizing `keysOf(value)` in render | `toggleGroup`, lab ToggleGroupItem | a pure `selectedKeys(value)` next to `createSelection` |
 | Multi-select keys (Ctrl/Cmd+A, Shift+arrow ranges, reading the modifiers for `selection.press`) | `listbox` | a multi-select keyboard layer over roving + selection |

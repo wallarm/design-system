@@ -14,7 +14,8 @@ the swap are under "At the swap" at the end.
 | `progress-api` #2 | `value` required (type only): `<Progress />` → `value={null}` or a number | report: the intent is unknown; `tsc` flags each site | 0 |
 | `progress-api` #3 | `ProgressColorEnum` no longer exported: `color={ProgressColorEnum.WOrange}` → `color='w-orange'` | yes: member access → its literal (static map from `constants.ts`), drop the import specifier; report dynamic uses (`Object.values(ProgressColorEnum)`) | 0 |
 | `progress-api` #4 | `data-slot` `progress-label` → `progress-value` | report: grep CSS, `querySelector` and test locators | 0 |
-| `progress-api` #5 | Ark markup gone (root auto `id`, `dir`, `data-max`, `data-scope` / `data-part`, `--percent`, the range's inline `width`): `[data-scope=progress][data-part=range]` → `[data-slot=progress-range]` | report | 0 |
+| `progress-api` #5 | Ark markup gone (root auto `id`, `dir`, `data-max`, `data-scope` / `data-part`, `--percent`): `[data-scope=progress][data-part=range]` → `[data-slot=progress-range]` | report | 0 |
+| `progress-api` #6 | Behavior: the `progress` primitive clamps (OB-3/4/7 fixed): a value above `max` reads `max` ("100%", `aria-valuenow=max`, `complete`), below `min` reads `min`, `NaN` reads `0`, `min == max` is 100%; `complete` starts at `value >= max` | report: grep `value` expressions that can leave `[min, max]` | 0 |
 
 ## avatar-api (Avatar)
 
@@ -499,8 +500,10 @@ the new shape (#3).
 Not breaking: the keyed type names `SegmentedTabsValueChangeDetails` /
 `SegmentedTabsValueChangeReason` (`'item-press' | 'list-navigation'`, the Tabs union) are new (DS
 exported no details type; the lab's unkeyed `SegmentedTabsChangeDetails` never shipped).
-`SegmentedTabsContent` `keepMounted` keeps the DS `unmountOnExit={false}` behavior (R207): children
-mount on the panel's first selection and then stay mounted while hidden.
+`SegmentedTabsContent` `keepMounted` keeps the DS `unmountOnExit={false}` behavior (R207): the
+panel mounts on its first selection and then stays mounted while hidden (the primitive's
+`keepMounted: 'visited'`). Without it a closed panel is out of the page, as Ark's; a tab then has
+no `aria-controls` (Ark kept one pointing at a missing id).
 
 ## tabs-api (Tabs)
 
@@ -515,7 +518,11 @@ Not breaking: the keyed type names `TabsValueChangeDetails` / `TabsValueChangeRe
 (`'item-press' | 'list-navigation'`) are new (DS exported no details type; the lab's unkeyed
 `TabsChangeDetails` never shipped). `TabsSize` / `TabsVariant` are now exported with the DS unions.
 `TabsContent` `keepMounted` keeps the DS `unmountOnExit={false}` behavior (R207), pinned by a
-DS-vs-lab jsdom test.
+DS-vs-lab jsdom test (the primitive's `keepMounted: 'visited'`); without it a closed panel is out of
+the page, as Ark's, and its tab has no `aria-controls`. The twin passes `autoSelect={false}` (Ark
+selects nothing without a default) and the primitive's indicator (Ark's inline position, move-only
+transition) replaces the lab-only `TabsIndicator`. The root, list, tabs, panels and indicator gain
+`data-activation-direction`, and the indicator `data-moving` while it slides; no DS class reads them.
 
 ## tooltip-api (Tooltip)
 
@@ -809,6 +816,28 @@ consumer `aria-disabled`, `disabled` or `type` no longer beats the primitive's.
 Not breaking: the same classes, `aria-disabled` and `tabindex="-1"` when disabled; the `<a>` gains
 `data-slot="button"` and `data-disabled`, which no DS class reads.
 
+## chain-of-thought-api (ChainOfThought, ChainOfThoughtStep)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `chain-of-thought-api` #1 | a closed step's content was a 0-height grid box with an `inert` child → the `collapsible` panel, kept mounted and `hidden` once its closing transition ends; focus inside a closing step moves to its row | report (fix): a test that reads the closed content's text or `inert` reads `hidden` | 0 |
+| `chain-of-thought-api` #2 | a consumer `id` on a collapsible step's row goes through the root's `ids` (the row keeps it); the content's id is the primitive's `<id>-panel` | none | 0 |
+
+Not breaking: the same props (`Equals` pinned), classes, `data-state` on the `li` and the content,
+`aria-expanded` / `aria-controls` on the row; the row, `li` and content gain the kernel's
+`data-open` / `data-closed`, which no DS class reads. New: an agent opens a step with `setOpen`.
+
+## tree-outline-api (Tree, TreeItem, TreeItemHeader, TreeItemContent)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `tree-outline-api` #1 | a collapsible header's `<button>` had no state → `aria-expanded` and `aria-controls` (APG disclosure), `data-slot="tree-item-trigger"` | report (fix) | 0 |
+| `tree-outline-api` #2 | a closed item's content stayed a 0-height box whose links were still in the tab order → `hidden` once its closing transition ends | report (fix): a test that reads the closed content's text | 0 |
+| `tree-outline-api` #3 | a consumer `id` on a collapsible item's `TreeItemContent` → still lands on the content, handed to the panel through the item's `ids`, so the button's `aria-controls` names it | none | 0 |
+
+Not breaking: the same props (`Equals` pinned), classes and `data-state` on the header and the
+content; `Tree` is the DS one. The item and content gain `data-open` / `data-closed`.
+
 ## Reason vocabulary (all twins)
 
 The kernel's change reasons now use UI SDK's words. Not breaking: DS exported no reason or details
@@ -1034,7 +1063,8 @@ new behaviors exports.
   details types, the part `…Props` types, `FilterCascade` → `Select` + `SelectLevels`).
 - `tree-api`: regenerate the MCP and claude-design metadata (`TreeView.Item` gone, the keyed
   details types and `TreeViewCheckbox` new, `TREE_VIEW_INDENT_STEP` gone). The lab folder is
-  `lab/TreeView` and replaces `components/TreeView`; `components/Tree` stays.
+  `lab/TreeView` and replaces `components/TreeView`; `components/Tree` (the outline) is replaced
+  by `lab/Tree` (`tree-outline-api`).
 - `file-upload-api`: the DS `lib/formatRejection.ts` and `lib/checkFile.ts` are replaced by the lab
   copies keyed by kernel reason; the DS `FileUploadError` tests move to reasons.
 - `field-api`: `components/Field` stories using `FieldAction type=` → `color=`.
