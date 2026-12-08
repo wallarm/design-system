@@ -410,6 +410,16 @@ function createRegion(
         typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
       resizes?.observe(el);
       for (const child of el.children) resizes?.observe(child);
+      // Ours: the start style (hidden, a full height down) goes on before anything reads the
+      // toast's layout. A read without it (measure below, or a child's bind) resolves the toast
+      // visible in place, and the variables would then transition it out and back in, with no
+      // enter. A transition such a read already started is dropped, so the enter starts hidden.
+      paint();
+      if (typeof CSSTransition !== 'undefined') {
+        for (const animation of el.getAnimations()) {
+          if (animation instanceof CSSTransition) animation.cancel();
+        }
+      }
       measure();
       paint();
       // Zag `setMounted`: one frame later, for the enter transition.
