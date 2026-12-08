@@ -204,6 +204,24 @@ A pick stores the path, root first: Amsterdam is `['eu', 'ams']`. A branch only 
 
 Wrap items in a `SelectItemGroup` with a `SelectItemGroupLabel`. The group is a `group` named by its label. Style the label with `menuGroupLabelRecipe`.
 
+## Select all
+
+With `multiple`, a `SelectSelectAll` row picks every enabled item of its list: the top list, or the `SelectLevel` it sits in (never a branch, a disabled item or a parent row). Once they are all picked, it unpicks them. It reads like a checkbox: `aria-checked` is `true`, `mixed` or `false`, with `data-checked`, `data-indeterminate` or `data-unchecked` to style, and `aria-disabled` while its list has nothing to pick. The arrows, Enter and a hover reach it as an item. Put a `SelectSeparator` after it: the separator is `role="none"` and hidden from screen readers, since a listbox holds only options and groups.
+
+<Example of={SelectStories.SelectAll} />
+
+## All and Selected rows
+
+Two kinds of node are rows, never values. A node with `clears: true`, like «All services», clears the value when picked and reads checked while nothing is picked. A node with `alias: 'api'` repeats the item `api`, like a "Selected" section on top of a filter: it highlights as its own row, and reads and toggles `api`. Neither reaches `onValueChange`, the agent or the form, and search never matches them.
+
+`SelectItemIcon` puts an icon in a row, hidden from screen readers. `SelectValueIcon` in the trigger copies the selected item's icon while one item is selected and has one.
+
+<Example of={SelectStories.FilterRows} />
+
+## Empty and status
+
+`SelectEmpty` is a polite live region that stays in the page and writes `data-empty` while the list has no enabled item and isn't loading; hide it without `data-empty`. Pass the search text as `query` when you filter `items` yourself: once typing pauses, the open list announces the count ("3 results"), unless a `SelectStatus` is rendered, which then holds your own words. `announcement` rewords it; return `null` to say nothing.
+
 ## Clear
 
 Put `SelectClearTrigger` next to the trigger, not inside it: a button can't hold a button. It is named "Clear value" and is `hidden` while there is no value. A press clears the value with the reason `clear-press` and moves focus to the trigger. A read-only select ignores it.

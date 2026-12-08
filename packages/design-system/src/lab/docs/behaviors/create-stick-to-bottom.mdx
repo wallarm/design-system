@@ -21,6 +21,7 @@ You keep three yes or no values in state: whether the log is following, whether 
 - **Holding still.** While it's not following, the rows in view stay where they are, even when rows above them are added or removed.
 - **Catching up.** `unseen` turns on when content arrives out of sight, so you can show a button that jumps back.
 - **Scroll anchoring.** It sets `overflow-anchor: none` on the scroller, so the browser's own anchoring never fights it.
+- **Selecting text.** While the reader selects text inside the log, new content doesn't move it (ours, the DS Conversation's).
 
 ## Use it
 
@@ -248,6 +249,10 @@ These keys work while the log has focus.
 />
 
 A key that a field inside the log uses (an input, a textarea, a select or editable text), or one a widget inside handles first with `preventDefault()`, leaves following alone.
+
+## On a ScrollArea
+
+A [ScrollArea](?path=/docs/behaviors-primitives-scrollarea--overview) runs this same engine with `stickToEnd`: its root takes `stickThreshold`, writes `data-sticking`, and its `ScrollAreaScrollToEnd` part is the jump button. Use that when the log wears the DS scrollbar, and `createStickToBottom` or `useStickToBottom` on a plain scroller.
 
 ## Related
 

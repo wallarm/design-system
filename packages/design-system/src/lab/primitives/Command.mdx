@@ -151,6 +151,20 @@ The arrows wrap at the ends. Set `loop={false}` to stop there.
 
 Pass `query` and `onQueryChange(query, details)` to own the search text, as the examples do to filter. `onQueryChange` runs before the change, with the reason `input-change` for typing. If you don't store the new query, the field keeps the old one. Call `details.cancel()` to refuse a change. Use `defaultQuery` for an uncontrolled start.
 
+## Controlled highlight
+
+The highlight is the `value`. Pass `value` and `onValueChange(value, details)` to own it, or `defaultValue` to start on an item. `details.reason` is `list-navigation` for the arrows, `item-hover` for the pointer, `input-change` when typing highlights the first item again, `item-removed` when the highlighted item leaves, and `imperative` for `highlight()`. `details.index` is the item's place among the mounted items, for a virtualized list to scroll to. The first item `autoHighlight` picks is a default, not a change.
+
+## Long and paged results
+
+Give each item its `index` among all the results, and the root `count`, when only some render: the items get `aria-posinset` and `aria-setsize`. `status="loading"` sets `aria-busy` on the list. `onLoadMore` runs once per page when the highlight reaches the last enabled item or the list scrolls near its end; again at the same count only after `status="error"`.
+
+<Example of={CommandStories.LoadMore} />
+
+## Result announcements
+
+Once typing pauses, screen readers hear the result count: "3 results", "No results" or "Loading". Pass `announcement(change)` to word it, or return `null` to say nothing, as the DS SearchModal does. Filtering stays yours: Command never filters, like UI SDK's `filter: false`.
+
 ## Keyboard
 
 <KeyTable
@@ -167,7 +181,7 @@ The arrows wrap at the ends unless `loop={false}`. With no items, they do nothin
 
 ## Accessibility
 
-Command follows the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), with a listbox that is always open. `CommandInput` is a `combobox` with `aria-expanded="true"`, `aria-autocomplete="list"`, `aria-controls` pointing at the list while it is in the page, and `aria-activedescendant` naming the highlighted item. `CommandList` is a `listbox` with `aria-labelledby` set to the field's id. Each `CommandItem` is an `option` with `aria-selected` on the highlighted one and `aria-disabled` when disabled. A `CommandGroup` is a `group` labelled by its `CommandGroupLabel`. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+Command follows the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), with a listbox that is always open. `CommandInput` is a `combobox` with `aria-expanded="true"`, `aria-autocomplete="list"`, `aria-controls` pointing at the list while it is in the page, and `aria-activedescendant` naming the highlighted item. `CommandList` is a `listbox` with `aria-labelledby` set to the field's id and `aria-busy` while `status` is `loading`. Each `CommandItem` is an `option` with `aria-selected` on the highlighted one and `aria-disabled` when disabled. A `CommandGroup` is a `group` labelled by its `CommandGroupLabel`. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
 
 Name the field. Escape is not handled here; it is left to a dialog around the command.
 

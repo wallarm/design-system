@@ -143,13 +143,27 @@ Put a `TreeCheckbox` in each row and pass `checked` and `onCheckedChange`, or `d
 
 ## Controlled branches
 
-Pass `expanded` and `onExpandedChange(value, details)` to own the open branches, or `defaultExpanded` to set them once. The reason is `trigger-press` for a toggle or a row press (a click, Enter or Space) and `list-navigation` for Right and Left Arrow. If you don't store the new value, the branches stay as they are. Call `details.cancel()` in any change callback to keep the current value.
+Pass `expanded` and `onExpandedChange(value, details)` to own the open branches, or `defaultExpanded` to set them once. The reason is `item-press` for a row press (a click, Enter or Space), `trigger-press` for a toggle, `list-navigation` for Right and Left Arrow and `*`, and `imperative` for an api or agent call and for `current` opening its ancestors. If you don't store the new value, the branches stay as they are. Call `details.cancel()` in any change callback to keep the current value.
 
 ## Flat mode
 
 Pass the whole tree as data in `items` for a long list that renders only some rows, like a virtualized window. Render the rows of `visibleTreeRows(items, expanded)` from `@wallarm-org/behaviors` as sibling `TreeItem`s, with no `TreeGroup`. When you don't own `expanded`, read it inside the root with `useTreeState(state => state.expanded)`. Level, place, branch and `disabled` come from the data, and the items get `aria-level`, `aria-posinset` and `aria-setsize`.
 
 Flat mode is the full APG tree: one tab stop, and Up, Down, Home, End, Right, Left, `*` and typeahead over every row that shows, mounted or not. `onHighlight(value, details)` reports each move, so you can scroll to `details.index`. The toggle is `aria-hidden`. With a `TreeCheckbox` in the rows, Space checks the row and the treeitem carries `aria-checked`. `onLoadMore` and `status` page the root rows, in flat mode only.
+
+## Actions, the current page and lazy children
+
+These three come from UI SDK's tree. The example below uses all of them, with the APG keys.
+
+- `onAction(value, details)` runs when a row is pressed (a click, Enter or Space), after its selection or branch change: open a file, go to a page. `details.source` says how, like `"mouse"`, `"keyboard"` or `"agent"`. With `onAction`, every enabled row presses, so in the nested mode every row is a tab stop. Return a Promise to mark the item pending until it settles: it gets `data-pending` and `aria-busy`, presses on it wait, and after a second "Loading" is said.
+- `current` names the item of the page shown now. It gets `aria-current="page"` and `data-current`, its ancestors open (at first, and whenever `current` changes), and with the APG keys it takes the tab stop. In the nested mode the ancestors open once its row mounts. Opening happens only then, so Left Arrow on it still closes its parent.
+- `loadChildren(value, { signal })` loads a branch's children the first time it opens with none: a `branch` item with no nested items, or `children: []` in `items`. The item shows `data-loading` and `aria-busy`, and the branch opens once the Promise resolves; render the children yourself before it does. A rejection marks the item `data-failed`, and the next open tries again. Opening it again while it loads cancels through `signal`. "Loading" and "Couldn’t load …" are said.
+
+<Example of={TreeStories.FileBrowser} />
+
+## APG keys in the nested mode
+
+Set `navigation="apg"` for a nested tree that keys as the APG tree, like flat mode: one tab stop, and Up, Down, Home, End, Right, Left, `*` and typeahead over the rows that show. The toggle is `aria-hidden`, and with a `TreeCheckbox` Space checks the row. The default, `"rows"`, keys like the DS TreeView, which keeps it. Set it once: it is read when the rows mount.
 
 ## Keyboard
 
@@ -165,7 +179,7 @@ The keys of the nested mode, as the DS TreeView:
   ]}
 />
 
-Up, Down, Home, End, `*` and letters do nothing between rows. A key a row doesn't take goes on to the rows around it: Left Arrow on a leaf closes its parent. Keys on a focused toggle are its row's. Right opens and Left closes in right-to-left pages too.
+Up, Down, Home, End, `*` and letters do nothing between rows, unless `navigation="apg"`. A key a row doesn't take goes on to the rows around it: Left Arrow on a leaf closes its parent. Keys on a focused toggle are its row's. Right opens and Left closes in right-to-left pages too.
 
 ## Accessibility
 

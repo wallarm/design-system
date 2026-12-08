@@ -1,5 +1,6 @@
 import { type MouseEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { CommandValueChangeDetails } from '@wallarm-org/behaviors';
 import {
   CommandEmpty,
   CommandGroup,
@@ -200,3 +201,60 @@ export const NoLoop: StoryFn<typeof meta> = () => (
     </CommandList>
   </CommandRoot>
 );
+
+const RULES = Array.from({ length: 60 }, (_, index) => ({
+  value: `rule-${index + 1}`,
+  label: `Rule ${index + 1}`,
+}));
+const PAGE = 20;
+const statusRow = 'p-8 text-sm text-text-secondary';
+
+/** Results paged like a server's: 20 load at first. Press Down Arrow to the last one, or scroll to the end: `onLoadMore` asks for 20 more, the list shows Loading (`status`, `aria-busy`) and they arrive. Each item has an `index`, so `aria-posinset` and `aria-setsize` (the root's `count`, 60) say where it is in all the results. The line above reads the highlight `onValueChange` reports, with its reason and index. */
+export const LoadMore: StoryFn<typeof meta> = () => {
+  const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(PAGE);
+  const [status, setStatus] = useState<'idle' | 'loading'>('idle');
+  const [moved, setMoved] = useState('none');
+  const results = RULES.filter(matches(query));
+  const handleLoadMore = () => {
+    setStatus('loading');
+    setTimeout(() => {
+      setShown(count => count + PAGE);
+      setStatus('idle');
+    }, 600);
+  };
+  const handleValueChange = (value: string | null, details: { reason: string; index: number }) =>
+    setMoved(`${value} (${details.reason}, index ${details.index})`);
+
+  return (
+    <div className='flex flex-col'>
+      <output data-testid='command-highlight' className={note}>
+        highlight: {moved}
+      </output>
+      <CommandRoot
+        data-testid='command'
+        query={query}
+        onQueryChange={setQuery}
+        onValueChange={handleValueChange}
+        status={status}
+        count={results.length}
+        onLoadMore={shown < results.length ? handleLoadMore : undefined}
+        className={panel}
+      >
+        <div className={inputRow}>
+          <Search className={searchIcon} />
+          <CommandInput aria-label='Search rules' placeholder='Search rules…' className={field} />
+        </div>
+        <CommandList className={list}>
+          {results.slice(0, shown).map((rule, index) => (
+            <CommandItem key={rule.value} value={rule.value} index={index} className={item}>
+              {rule.label}
+            </CommandItem>
+          ))}
+          {status === 'loading' ? <div className={statusRow}>Loading…</div> : null}
+          {results.length ? null : <CommandEmpty className={empty}>No results</CommandEmpty>}
+        </CommandList>
+      </CommandRoot>
+    </div>
+  );
+};

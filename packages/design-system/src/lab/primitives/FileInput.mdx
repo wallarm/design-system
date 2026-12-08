@@ -16,7 +16,7 @@ Use FileInput to attach files to a form. The value is the accepted `File[]`. A v
 
 ```ts
 import { formatFileSize, type FileRejection } from '@wallarm-org/behaviors';
-import { FileInputDropzone, FileInputHiddenInput, FileInputRoot, FileInputTrigger } from '@wallarm-org/behaviors/react';
+import { FileInputDropzone, FileInputHiddenInput, FileInputItem, FileInputItemRemove, FileInputList, FileInputRoot, FileInputTrigger } from '@wallarm-org/behaviors/react';
 import { buttonBaseRecipe, buttonRecipe, cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
 ```
 
@@ -26,7 +26,10 @@ import { buttonBaseRecipe, buttonRecipe, cn, focusRingClasses } from '@wallarm-o
 FileInputRoot
 ├── FileInputHiddenInput
 ├── FileInputDropzone
-└── FileInputTrigger
+├── FileInputTrigger
+└── FileInputList
+    └── FileInputItem
+        └── FileInputItemRemove
 ```
 
 Always render `FileInputHiddenInput`: the dropzone and the trigger open the picker through it, and it is what a form submits. Use a `FileInputDropzone`, a `FileInputTrigger`, or both. The file rows and the rejection messages are yours: render them from `value` and `onReject`, or read `value`, `rejected` and the api inside the root with `useFileInputState((state, api) => …)`.
@@ -102,13 +105,23 @@ export const {
 
 `accept` takes MIME types (`image/png`), wildcards (`image/*`) and extensions (`.pdf`), as a comma-separated string or a list. `maxSize` and `minSize` are in bytes. `validate(file, { accepted })` returns your own reasons, or `null`. Every file is checked against every rule, so one file can fail for several reasons.
 
-`onReject(rejections, details)` gets each rejected file with all its reasons: `file-type`, `file-too-large`, `file-too-small`, `file-exists` (the same name, size and type as a held file or an earlier one in the batch), `too-many-files`, or yours. It runs after `onValueChange`, with the reason `picker`, `drop` or `imperative` (the api's `addFiles`), and can't be canceled. Inside the root, `rejected` in the state holds the last pick's or drop's rejections until the next one or `clearRejected()`.
+`onReject(rejections, details)` gets each rejected file with all its reasons: `file-type`, `file-too-large`, `file-too-small`, `file-exists` (the same name, size and type as a held file or an earlier one in the batch), `too-many-files`, or yours. It runs after `onValueChange`, with the reason `picker`, `drop`, `paste` or `imperative` (the api's `addFiles`), and can't be canceled. Inside the root, `rejected` in the state holds the last pick's or drop's rejections until the next one or `clearRejected()`.
 
 ## Select file button
 
 `FileInputTrigger` opens the picker from a button. `maxFiles` is 1 by default: one file at a time, and a new pick replaces it. Above 1, picked files join the held ones, and a batch that would hold more than `maxFiles` is rejected whole as `too-many-files`. A pick with nothing accepted keeps the files held.
 
 <Example of={FileInputStories.Trigger} />
+
+## Paste and the attachment list
+
+A file pasted while focus is in the dropzone joins as a drop would, with the reason `paste`; `pasteTarget` on the dropzone takes pastes from somewhere else too, like a message box (`'document'`, an element, a selector, or a function). A text paste into a text field stays text, even when it carries a picture of itself, like spreadsheet cells. Pastes pass the drop's gates (`disabled`, `readOnly`, `allowDrop`), and `allowPaste={false}` turns them off; the DS FileUpload twin passes it.
+
+While files are dragged over it, the dropzone writes `data-drag-accept` or `data-drag-reject` beside `data-dragging`, from the files' types and count.
+
+`FileInputList` renders its children once per file. `FileInputItem` is one tab stop for the list: the arrows (stopping at the ends), Home and End move between items, and Backspace or Delete removes the focused one, focus moving to the next, else the previous, else the trigger. `FileInputItemRemove` is named `Remove <file name>` and stays out of the tab order. A row whose own buttons take focus, like the DS FileUpload's, renders plain rows instead.
+
+<Example of={FileInputStories.Attachments} />
 
 ## Disabled
 
@@ -122,7 +135,7 @@ export const {
 
 ## Controlled
 
-Pass `value` and `onValueChange(files, details)` to own the files. Call `details.cancel()` to keep the current files. The reason is `picker`, `drop`, `remove-press`, `reset` or `imperative`. When the value changes, the hidden input gets the new files.
+Pass `value` and `onValueChange(files, details)` to own the files. Call `details.cancel()` to keep the current files. The reason is `picker`, `drop`, `paste`, `remove-press`, `reset` or `imperative`. `details.added`, `details.removed` and `details.rejected` say what the change did: upload only `added`, and in single mode the replaced file is in `removed`. When the value changes, the hidden input gets the new files.
 
 ## Forms
 
@@ -134,6 +147,9 @@ Pass `value` and `onValueChange(files, details)` to own the files. Call `details
   rows={[
     ['Tab', 'Moves to the dropzone and the trigger, in page order. The hidden input is never a Tab stop.'],
     ['Enter / Space', 'On the dropzone or the trigger: opens the picker. On a control inside the dropzone, that control acts and the picker stays closed.'],
+    ['Down Arrow / Up Arrow, Home / End', 'On a list item: moves to the next, the previous, the first or the last item (Right and Left too); the ends stop, with no wrap.'],
+    ['Backspace / Delete', 'On a list item: removes its file; focus moves to the next item, else the previous, else the trigger.'],
+    ['Control+V / Command+V', 'In the dropzone or its `pasteTarget`: pasted files join, a text paste into a text field stays text.'],
   ]}
 />
 

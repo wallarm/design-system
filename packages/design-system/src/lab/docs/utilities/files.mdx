@@ -53,7 +53,7 @@ const [rejected, setRejected] = useState<FileRejection[]>([]);
 
 ## Judge a drag before the drop
 
-The primitive sets `data-dragging` on the dropzone while files are over it. It doesn't say whether they'll pass. For that, call `dragStatus` in the dropzone's `onDragOver`. Your handler runs first, then the primitive's, unless yours calls `preventDefault()`. Read the types of the file items, and pass the room left, since the held files count toward `maxFiles`. With `maxFiles` 1, pass 1 instead: the new file replaces the held one.
+The primitive sets `data-dragging` on the dropzone while files are over it, with `data-drag-accept` or `data-drag-reject` from `dragStatus`. To show the status elsewhere, call `dragStatus` yourself in the dropzone's `onDragOver`. Your handler runs first, then the primitive's, unless yours calls `preventDefault()`. Read the types of the file items, and pass the room left, since the held files count toward `maxFiles`. With `maxFiles` 1, pass 1 instead: the new file replaces the held one.
 
 ```tsx
 const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
@@ -75,6 +75,21 @@ const handleDrop = () => setDrag(undefined);
 ```
 
 Style `data-[drag=reject]` in the danger colors, as the example above does. Names and sizes aren't readable during a drag. So an extension matches through the MIME types it usually arrives with (`.pdf` through `application/pdf`), and a type nobody could judge counts as `'accept'`. `validateFiles` has the last word after the drop.
+
+## Read a paste
+
+`pastedFiles(event)` returns the files a `paste` event carries, like a screenshot, and `pastesText(event)` whether a paste into a text field is the text's (spreadsheet cells carry a picture of themselves beside their text and HTML). The file input's dropzone uses both; a composer of your own can too:
+
+```ts
+import { pastedFiles, pastesText } from '@wallarm-org/behaviors';
+
+textarea.addEventListener('paste', event => {
+  const files = pastedFiles(event);
+  if (!files.length || pastesText(event)) return;
+  event.preventDefault();
+  attach(files);
+});
+```
 
 ## Check files yourself
 
