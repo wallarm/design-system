@@ -42,7 +42,12 @@ import type {
 } from './resizablePrimitive';
 import { loadLayout, saveLayout } from './resizableStorage';
 
-/** @internal */
+/**
+ * The primitive's full state: the public `ResizableState` plus the key steps, each panel's
+ * constraints and the panel each handle follows. Exported so a `createParts(resizable, …)` type can
+ * be named.
+ * @experimental
+ */
 export type State = {
   orientation: 'horizontal' | 'vertical';
   disabled: boolean;

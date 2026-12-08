@@ -905,6 +905,7 @@ export {
   type ResizableChangeOptions,
   type ResizableController,
   type ResizableHandleProps,
+  type ResizableInternalState,
   type ResizableLayoutChangeDetails,
   type ResizableLayoutChangeReason,
   type ResizableLayoutCommitDetails,
