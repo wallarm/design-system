@@ -118,6 +118,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Stepper | `stepper` | none | `components/Stepper` (Ark) |
 | Avatar | `avatar` (image status ported from UI SDK) | none | `components/Avatar` (Ark) |
 | Progress | none (R123: plain divs with Zag's value rules) | none (`progressbar`) | `components/Progress` (Ark) |
+| Separator, FieldSeparator | `separator` (ported from UI SDK; `decorative` passed explicitly) | none (`separator`, or `none` when decorative) | `components/Separator`, `components/Field/FieldSeparator` (no Ark) |
 | HoverCard | `hoverCard` | none | `components/HoverCard` (Ark) |
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |
 | ScrollArea | `scrollArea` (Zag's model, R156) | none (a native scroller) | `components/ScrollArea` (Ark) |

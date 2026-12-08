@@ -1,12 +1,12 @@
 import type { FC } from 'react';
 import { CalendarNext, CalendarPrevious, useCalendarState } from '@wallarm-org/behaviors/react';
 import { Button } from '../../../components/Button/Button';
-import { Separator } from '../../../components/Separator/Separator';
 import { ArrowLeft } from '../../../icons/ArrowLeft';
 import { ArrowRight } from '../../../icons/ArrowRight';
 import { CornerUpLeft } from '../../../icons/CornerUpLeft';
 import { CornerUpRight } from '../../../icons/CornerUpRight';
 import { TestIdProvider, useTestId } from '../../../utils/testId';
+import { Separator } from '../../Separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../Tooltip';
 import { useCalendarContext } from '../CalendarContext';
 import { headerClass, headingClass } from './classes';

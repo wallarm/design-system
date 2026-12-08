@@ -214,6 +214,7 @@ const KEPT: Record<string, string[]> = {
     'onLoadMore',
     'status',
   ],
+  separator: ['orientation', 'decorative'],
   slider: ['onValueCommit', 'largeStep'],
   stepper: [],
   switchPrimitive: ['value'],

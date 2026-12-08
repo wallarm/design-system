@@ -265,6 +265,7 @@ export {
   SelectRoot,
   SelectTrigger,
   SelectValueText,
+  SeparatorRoot,
   SliderControl,
   SliderHiddenInput,
   SliderMarker,

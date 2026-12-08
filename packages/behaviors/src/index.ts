@@ -754,6 +754,13 @@ export {
   select,
 } from './primitives/select/selectPrimitive';
 export {
+  type SeparatorOptions,
+  type SeparatorOrientation,
+  type SeparatorState,
+  separator,
+  separatorAttrs,
+} from './primitives/separator/separatorPrimitive';
+export {
   type SliderCommitDetails,
   type SliderOptions,
   type SliderReason,
