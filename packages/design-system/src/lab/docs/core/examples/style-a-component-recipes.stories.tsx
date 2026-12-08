@@ -6,6 +6,8 @@ import {
   CheckboxInput,
   CheckboxLabel,
   CheckboxRoot,
+  FieldLabel,
+  FieldRoot,
   MenuContent,
   MenuItem,
   MenuPositioner,
@@ -22,14 +24,22 @@ import {
   TabsList,
   TabsRoot,
   TabsTrigger,
+  ToolbarItem,
+  ToolbarRoot,
 } from '@wallarm-org/behaviors/react';
 import { Check } from '../../../../icons';
 import {
+  buttonBasePartRecipe,
   buttonBaseRecipe,
+  buttonPartRecipe,
   buttonRecipe,
   checkboxClasses,
   cn,
+  fieldLabelClasses,
+  fieldRecipe,
   focusRingClasses,
+  inputGroupPartRecipe,
+  inputRecipe,
   menuItemRecipe,
   menuPanelClasses,
   sliderRangeClasses,
@@ -37,6 +47,7 @@ import {
   sliderTrackClasses,
   tabsIndicatorRecipe,
   tabsListRecipe,
+  tabsTriggerPartRecipe,
   tabsTriggerRecipe,
 } from '../../../../recipes';
 
@@ -199,5 +210,74 @@ export const RightToLeft: StoryFn<typeof meta> = () => (
         Logs panel
       </TabsContent>
     </TabsRoot>
+  </div>
+);
+
+// Disabled and read-only: the `…PartRecipe`s read the attributes the parts write. A disabled
+// toolbar item and tab stay focusable with `aria-disabled`; a read-only field writes a present
+// `data-readonly` on its input. Each looks as the DS component with a native `disabled`.
+const partButton = (variant: 'primary' | 'outline' | 'ghost' | 'secondary') =>
+  cn(
+    buttonBasePartRecipe({ size: 'medium', fullWidth: false }),
+    buttonPartRecipe({ variant, color: variant === 'outline' ? 'neutral' : 'brand' }),
+  );
+const nativeButton = (variant: 'primary' | 'outline' | 'ghost' | 'secondary') =>
+  cn(
+    buttonBaseRecipe({ size: 'medium', fullWidth: false }),
+    buttonRecipe({ variant, color: variant === 'outline' ? 'neutral' : 'brand' }),
+  );
+const BUTTON_VARIANTS = ['primary', 'outline', 'ghost', 'secondary'] as const;
+const partTab = tabsTriggerPartRecipe({ size: 'medium' });
+const readOnlyGroup = cn(inputGroupPartRecipe({ size: 'default' }), 'px-0');
+
+/** Tab to the toolbar: the disabled items keep focus and look as the native disabled buttons under them. Tab into the read-only field: no focus ring. */
+export const DisabledAndReadOnly: StoryFn<typeof meta> = () => (
+  <div data-testid='styling-disabled' className='flex flex-col items-start gap-16'>
+    <ToolbarRoot aria-label='Rule actions' disabled className='flex gap-8'>
+      {BUTTON_VARIANTS.map(variant => (
+        <ToolbarItem
+          key={variant}
+          type='button'
+          data-testid={`part-${variant}`}
+          className={partButton(variant)}
+        >
+          {variant}
+        </ToolbarItem>
+      ))}
+    </ToolbarRoot>
+    <div className='flex gap-8'>
+      {BUTTON_VARIANTS.map(variant => (
+        <button
+          key={variant}
+          type='button'
+          disabled
+          data-testid={`native-${variant}`}
+          className={nativeButton(variant)}
+        >
+          {variant}
+        </button>
+      ))}
+    </div>
+    <TabsRoot defaultValue='rules'>
+      <TabsList aria-label='Sections' className={list}>
+        <TabsTrigger value='rules' className={partTab}>
+          Rules
+        </TabsTrigger>
+        <TabsTrigger value='archive' disabled data-testid='part-tab' className={partTab}>
+          Archive
+        </TabsTrigger>
+      </TabsList>
+    </TabsRoot>
+    <FieldRoot readOnly className={cn(fieldRecipe({ orientation: 'vertical' }), 'w-320')}>
+      <FieldLabel className={fieldLabelClasses}>Rule ID</FieldLabel>
+      <div data-testid='part-input-group' className={readOnlyGroup}>
+        <input
+          data-slot='input'
+          data-testid='part-input'
+          defaultValue='rule-4521'
+          className={inputRecipe({ error: false, size: 'default' })}
+        />
+      </div>
+    </FieldRoot>
   </div>
 );

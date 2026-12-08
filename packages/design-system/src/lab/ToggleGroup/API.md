@@ -4,7 +4,8 @@ A new widget (no DS counterpart) on the behaviors `toggleGroup` primitive: a nam
 `role="group"` of native `<button aria-pressed>`s, as Ark and Radix build it, so it nests inside a
 Toolbar. One tab stop through `createRovingFocus`, the pressed items through `createSelection`
 (single with `deselect`, or multiple). Each item looks 1:1 like `components/ToggleButton` (its
-`ButtonBase` recipe and its file-private `toggleButtonVariants`, copied). No Ark/Zag type or
+`ButtonBase` recipe and `toggleButtonRecipe` from `recipes`, the oracle-tested copy of its
+file-private `toggleButtonVariants`). No Ark/Zag type or
 import; flat named exports only.
 
 ## Parts
@@ -109,7 +110,7 @@ like this:
 
 ## Not covered (kept for later)
 
-- `data-[focus=true]:` in `toggleButtonVariants` (a ring driven from outside) is copied as is; the
+- `data-[focus=true]:` in `toggleButtonRecipe` (a ring driven from outside) is kept as is; the
   item never sets `data-focus`, as ToggleButton doesn't.
 - `variant` / `color` / `size` per item: the group sets them for all; add an item override if a
   mixed group shows up.
