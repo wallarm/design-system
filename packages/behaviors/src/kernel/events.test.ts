@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { describe, expect, test } from '@rstest/core';
 import { isComposing } from '../index';
-import { isEditing } from './events';
+import { ignoredKey, isEditing } from './events';
 
 const enter = (init: KeyboardEventInit = {}) =>
   new KeyboardEvent('keydown', { key: 'Enter', ...init });
@@ -46,5 +46,15 @@ describe('isEditing', () => {
     expect(isEditing(document.createElement('button'))).toBe(false);
     expect(isEditing(null)).toBe(false);
     expect(isEditing(window)).toBe(false);
+  });
+});
+
+describe('ignoredKey', () => {
+  test("a composing key and autofill's keyless keydown are ignored; other events are not", () => {
+    expect(ignoredKey(enter({ isComposing: true }))).toBe(true);
+    expect(ignoredKey(new KeyboardEvent('keyup', { key: 'Enter', keyCode: 229 }))).toBe(true);
+    expect(ignoredKey(new Event('keydown'))).toBe(true);
+    expect(ignoredKey(enter())).toBe(false);
+    expect(ignoredKey(new InputEvent('input', { isComposing: true }))).toBe(false);
   });
 });

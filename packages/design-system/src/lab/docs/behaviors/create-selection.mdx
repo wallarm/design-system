@@ -183,6 +183,14 @@ on: {
 
 A plain press that is refused (a canceled change, or a disabled key) leaves the anchor where it was. A Shift press sets the anchor only when there is none yet, and keeps it even if its change is canceled.
 
+### Toggle a range
+
+Pass `toggleRange: () => true` for checkbox rows, as DS Table and Selection select them. A Shift press then gives the whole range the pressed item's new state and keeps the rest: Shift on an unchecked row checks every row from the anchor to it, and Shift on a checked row unchecks them. The pressed item becomes the anchor, so the next range starts there. Before any press sets an anchor, a Shift press toggles just the item, as in DS. `disabled` keys stay as they are.
+
+```ts
+createSelection(ctx, { key: 'value', mode: () => 'multiple', order, toggleRange: () => true });
+```
+
 ## Select all
 
 `selectAll(keys, event)` adds every enabled key of `keys` to the selection, with reason `'list-navigation'`, as UI SDK's. It returns `false` in single mode, or when no key is enabled. Call it from Ctrl+A or ⌘+A after preventing the browser's default:
@@ -271,7 +279,7 @@ model.resetAnchor();
 ```
 
 - `toggle` adds or removes one key and moves the anchor to it. `replace` selects only the key.
-- `extend(to, { from, additive })` selects the range from the anchor, as Shift does above.
+- `extend(to, { from, additive })` selects the range from the anchor, as Shift does above. With `toggle: true` it gives the range the new state of `to` instead, as `toggleRange` does, and moves the anchor to `to`.
 - `toggleAll` selects every selectable key in `order`, or clears them once they all are.
 - `set` returns whether the change went through. When it returns `false`, the anchor doesn't move.
 - A change that leaves the same keys in the same order doesn't call `set`.

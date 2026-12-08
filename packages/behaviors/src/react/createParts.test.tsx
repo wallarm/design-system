@@ -812,3 +812,92 @@ describe('createParts reads this render’s options', () => {
     expect(itemRenders).toBeGreaterThan(before);
   });
 });
+
+// A field with a clear button that is present only while the field has text (K5).
+const clearable = definePrimitive({
+  name: 'clearable',
+  state: (options: { defaultValue?: string }) => ({ value: options.defaultValue ?? '' }),
+  api: ctx => ({ clear: () => ctx.store.set({ value: '' }) }),
+  slots: {
+    root: {},
+    clear: {
+      role: 'button',
+      focus: 'native',
+      present: state => state.value !== '',
+      press: ctx => ctx.api.clear(),
+    },
+  },
+});
+const Clearable = createParts(clearable, { root: 'div', clear: 'button' });
+
+describe('createParts keepMounted', () => {
+  it('unmounts a part that is not present unless it is kept', async () => {
+    render(
+      <Clearable.Root defaultValue='text'>
+        <Clearable.Clear data-testid='gone' aria-label='Clear' />
+        <Clearable.Clear data-testid='hidden' aria-label='Clear' keepMounted />
+        <Clearable.Clear data-testid='inert' aria-label='Clear' keepMounted='inert' />
+      </Clearable.Root>,
+    );
+    for (const id of ['gone', 'hidden', 'inert']) {
+      expect(screen.getByTestId(id)).not.toHaveAttribute('data-hidden');
+      expect(screen.getByTestId(id)).not.toHaveAttribute('keepmounted');
+    }
+    await userEvent.click(screen.getByTestId('gone'));
+    expect(screen.queryByTestId('gone')).toBeNull();
+    const hidden = screen.getByTestId('hidden');
+    expect(hidden).toHaveAttribute('hidden');
+    expect(hidden).toHaveAttribute('data-hidden', '');
+    expect(hidden).toHaveAttribute('data-slot', 'clearable-clear');
+    const inert = screen.getByTestId('inert');
+    expect(inert).not.toHaveAttribute('hidden');
+    expect(inert).toHaveAttribute('inert');
+    expect(inert).toHaveAttribute('aria-hidden', 'true');
+    expect(inert).toHaveAttribute('data-hidden', '');
+  });
+
+  it('a slot with a keepMounted prop of its own keeps that meaning', () => {
+    const own = definePrimitive({
+      name: 'own',
+      state: (_options: Record<never, never>) => ({}),
+      api: () => null,
+      slots: {
+        root: {},
+        // Present while kept, as combobox's clear: never hidden by the adapter.
+        clear: {
+          props: ['keepMounted'],
+          present: (_state, view) => Boolean(view.props.keepMounted),
+        },
+      },
+    });
+    const Own = createParts(own, { root: 'div', clear: 'span' });
+    render(
+      <Own.Root>
+        <Own.Clear data-testid='kept' keepMounted />
+      </Own.Root>,
+    );
+    expect(screen.getByTestId('kept')).not.toHaveAttribute('data-hidden');
+  });
+});
+
+describe('createParts ignores composing and keyless keys (K6)', () => {
+  it('runs no slot key handler and no keyboard press for an IME key or a keyless keydown', () => {
+    render(
+      <Root data-testid='t' asChild tabIndex={0}>
+        <span>t</span>
+      </Root>,
+    );
+    const el = screen.getByTestId('t');
+    // `p` toggles through the slot's `on.keydown`; Enter presses a non-native element.
+    fireEvent.keyDown(el, { key: 'p', isComposing: true });
+    fireEvent.keyDown(el, { key: 'p', keyCode: 229 });
+    fireEvent.keyDown(el, { key: 'Enter', keyCode: 229 });
+    expect(el).toHaveAttribute('aria-pressed', 'false');
+    expect(() => el.dispatchEvent(new Event('keydown', { bubbles: true }))).not.toThrow();
+    expect(el).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.keyDown(el, { key: 'p' });
+    expect(el).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(el, { key: 'Enter' });
+    expect(el).toHaveAttribute('aria-pressed', 'false');
+  });
+});

@@ -20,6 +20,13 @@ export interface SelectionOptions<S> {
   deselect?: () => boolean;
   /** Selection follows roving focus (RadioGroup, automatic Tabs). Defaults to `false`. */
   followFocus?: () => boolean;
+  /**
+   * Multiple: a Shift press gives the range from the anchor the pressed item's new state and keeps
+   * the rest, as DS Table and Selection checkboxes do, instead of selecting just the range. Until
+   * a press sets the anchor, a Shift press toggles just the item (`from` is ignored).
+   * Defaults to `false`.
+   */
+  toggleRange?: () => boolean;
   /** The item keys in list order, for Shift ranges. Defaults to none (a range is the pressed key). */
   order?: () => readonly string[];
   /** Keys that can't be selected: presses, ranges and select-all skip them. */
@@ -31,7 +38,8 @@ export interface Selection {
   isSelected(key: string): boolean;
   /**
    * An item pressed. Single selects it (or clears it with `deselect`); multiple toggles it, Shift
-   * selects the range from the anchor (adding to the earlier selection with `meta` too); with no
+   * selects the range from the anchor (adding to the earlier selection with `meta` too, or giving
+   * the range the item's new state with `toggleRange`); with no
    * anchor yet the range starts at `from` (the item focus left), else at the key. Returns whether
    * the result is in effect: false for a disabled key or a canceled change.
    */
@@ -103,11 +111,10 @@ export function createSelection<O, S>(
             if (options.deselect?.()) model.toggle(item, why);
           } else model.replace(item, why);
         } else if (modifiers.shift) {
-          model.extend(
-            item,
-            { from: modifiers.from ?? null, additive: Boolean(modifiers.meta) },
-            why,
-          );
+          const toggle = Boolean(options.toggleRange?.());
+          // DS toggles just the pressed row until a press sets the anchor; focus doesn't start it.
+          const from = toggle ? null : (modifiers.from ?? null);
+          model.extend(item, { from, additive: Boolean(modifiers.meta), toggle }, why);
         } else model.toggle(item, why);
       });
     },
