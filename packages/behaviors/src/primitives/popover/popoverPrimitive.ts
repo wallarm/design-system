@@ -1,6 +1,6 @@
 import { DEV, devWarn } from '#dev';
 import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
-import { type Layer, type LayerDismissReason, pushLayer } from '../../behaviors/layers';
+import { type Layer, type LayerDismissReason, layerOf, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { initialApple } from '../../behaviors/shortcut';
@@ -8,16 +8,23 @@ import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behavior
 import { focusInto, initialFocus, isFocusable, tabbables } from '../../behaviors/tabbable';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { mounted } from '../../kernel/mounted';
 import type { ChangeDetails } from '../../kernel/types';
 import type { MenuReason } from '../menu/menuPrimitive';
 import {
   type CloseOptions,
+  closeOnDialogForm,
   contentUpdate,
+  disabledTriggerAttrs,
+  type FinalFocus,
+  focusTarget,
+  type InitialFocus,
   keepsFocus,
   type OpenOptions,
   type OpenResult,
   type OverlayState,
   openedBy,
+  openFocus,
   overlayOpen,
   stopExit,
   trackPresence,
@@ -58,14 +65,27 @@ export interface PopoverOptions extends DismissOptions {
   closeOnEscape?: boolean;
   /** Default true. Covers focus moving outside too, as Ark's `closeOnInteractOutside` does. */
   closeOnOutsidePress?: boolean;
-  /** Focus on a close that gives it back; default: the trigger, else what had focus before. */
-  finalFocus?: () => HTMLElement | null;
+  /**
+   * Focus on open. Default `'auto'`: `[autofocus]`, else the first tabbable, else the content.
+   * `'none'` leaves focus where it is, for a passive panel beside a field; `'content'`, a selector
+   * inside the content, an element or a function pick one; see `InitialFocus`.
+   */
+  initialFocus?: InitialFocus;
+  /**
+   * Focus on a close that gives it back. Default `'trigger'`: the trigger, else what had focus
+   * before. `'none'`, a selector, an element or a function; see `FinalFocus`.
+   */
+  finalFocus?: FinalFocus;
 }
 
 /** @stable */
 export type PopoverState = OverlayState & {
   /** Whether a trigger's `aria-keyshortcuts` names Apple keys: the client's, once one binds. */
   apple: boolean;
+  /** A Title part is in the page: it names the content. */
+  labelled: boolean;
+  /** A Description part is in the page: it describes the content. */
+  described: boolean;
 };
 
 // Moved to `behaviors/tabbable.ts`; re-exported for the menu and select.
@@ -161,6 +181,13 @@ type ContentProps = { parentLayer?: () => Layer | null };
 type TriggerProps = {
   /** Keys that press it, like `"mod+k"`, while it's in the page; also its `aria-keyshortcuts`. */
   shortcut?: string;
+  /** Stops it from opening the popover: natively disabled, unless `focusableWhenDisabled`. */
+  disabled?: boolean;
+  /**
+   * Keeps a disabled trigger in the tab order with `aria-disabled` instead of the native attribute,
+   * so it can host a tooltip that says why. Presses still do nothing. Default false.
+   */
+  focusableWhenDisabled?: boolean;
 };
 
 /**
@@ -171,7 +198,7 @@ export const popover = definePrimitive({
   name: 'popover',
   state: (options: PopoverOptions): PopoverState => {
     const open = options.open ?? options.defaultOpen ?? false;
-    return { open, mounted: open, apple: initialApple() };
+    return { open, mounted: open, apple: initialApple(), labelled: false, described: false };
   },
   options: {
     onOpenChangeComplete: 'callback',
@@ -181,7 +208,8 @@ export const popover = definePrimitive({
     closeOnOutsidePress: 'boolean',
     dismissible: 'boolean',
     onDismissAttempt: 'callback',
-    finalFocus: 'action',
+    finalFocus: 'value',
+    initialFocus: 'value',
     open: 'boolean',
   },
   api: (ctx): PopoverApi => {
@@ -197,7 +225,7 @@ export const popover = definePrimitive({
     const returns = createReturnFocus({
       trigger: () => trigger,
       content: () => content,
-      finalFocus: () => ctx.options().finalFocus?.(),
+      finalFocus: () => focusTarget(ctx.options().finalFocus, document),
     });
     const setOpen = (
       open: boolean,
@@ -233,9 +261,10 @@ export const popover = definePrimitive({
         requestAnimationFrame(() => {
           if (store.get().open !== open) return;
           if (open && content && opener() !== 'agent') {
-            focusInto(content, initialFocus(content));
+            const to = openFocus(ctx.options().initialFocus, content);
+            if (to !== false) focusInto(content, to ?? initialFocus(content));
           }
-          if (!open && back) returns.restore();
+          if (!open && back && ctx.options().finalFocus !== 'none') returns.restore();
         });
       });
     });
@@ -281,7 +310,13 @@ export const popover = definePrimitive({
           own.sync();
           const unreturn = returns.bind(own);
           const unproxy = proxyTab(el, () => trigger);
+          const unform = closeOnDialogForm(
+            el,
+            form => layerOf(form) === own,
+            (event, returnValue) => setOpen(false, 'close-press', event, { returnValue }),
+          );
           return () => {
+            unform();
             own.remove();
             unreturn();
             if (layer === own) layer = null;
@@ -302,10 +337,15 @@ export const popover = definePrimitive({
   slots: {
     root: {},
     trigger: {
-      props: slotProps<TriggerProps>({ shortcut: 'string' }),
+      props: slotProps<TriggerProps>({
+        shortcut: 'string',
+        disabled: 'boolean',
+        focusableWhenDisabled: 'boolean',
+      }),
       attrs: (state, view) => ({
         type: 'button',
         id: view.id('trigger'),
+        ...disabledTriggerAttrs(view.props),
         'aria-haspopup': 'dialog',
         'aria-expanded': state.open,
         // Only while the content is in the page, as Ark's trigger.
@@ -314,14 +354,14 @@ export const popover = definePrimitive({
         'aria-keyshortcuts': shortcutAttr(view.props.shortcut, state.apple),
       }),
       press: (ctx, event) => {
-        ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event);
+        if (!ctx.props.disabled) ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event);
       },
       bind: (el, ctx) => {
         const unbind = ctx.api.bindTrigger(el);
         // Its keys press it, so they toggle it too.
-        const offShortcut = bindSlotShortcut(el, ctx, event =>
-          ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event),
-        );
+        const offShortcut = bindSlotShortcut(el, ctx, event => {
+          if (!ctx.props.disabled) ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event);
+        });
         return () => {
           offShortcut();
           unbind();
@@ -342,6 +382,9 @@ export const popover = definePrimitive({
         tabIndex: -1,
         'data-state': state.open ? 'open' : 'closed',
         'data-floating-content': '',
+        // Only while the title / description part is bound, from its first render (O7).
+        'aria-labelledby': state.labelled ? view.id('title') : undefined,
+        'aria-describedby': state.described ? view.id('description') : undefined,
       }),
       bind: (el, ctx) => {
         // After UI SDK 349836bd: only a form inside nests. Other fields in a popover belong to the
@@ -354,6 +397,14 @@ export const popover = definePrimitive({
         return ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null);
       },
       update: contentUpdate,
+    },
+    title: {
+      attrs: (_state, view) => ({ id: view.id('title') }),
+      bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
+    },
+    description: {
+      attrs: (_state, view) => ({ id: view.id('description') }),
+      bind: (_el, ctx) => mounted(ctx.store, 'described'),
     },
     close: {
       attrs: () => ({ type: 'button' }),

@@ -22,6 +22,8 @@ const elements = {
   trigger: { as: 'button', slot: 'calendar-trigger' },
   positioner: { as: 'div', slot: 'calendar-positioner' },
   content: { as: 'div', slot: 'calendar-content' },
+  title: 'h2',
+  description: 'p',
   close: 'button',
 } as const;
 // Annotated: the inferred type names the kernel's unexported `OverlayState`.

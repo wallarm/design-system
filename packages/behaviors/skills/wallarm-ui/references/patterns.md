@@ -53,6 +53,15 @@ A button whose handler returns a Promise uses [`useAction(handler)`](../../../do
 
 `dismissible={false}` on a dialog or popover refuses Escape, an outside press and an agent's close. Ask "Discard changes?" in `onDismissAttempt` ([Refuse a Dismissal](../../../docs/guides/customize-a-behavior.md#refuse-a-dismissal)).
 
+## A confirm, a panel beside a field, a named popover
+
+- A "Delete X?" question is `DialogRoot role='alertdialog'`: it is always modal, an outside press never answers it, and focus starts on its first `DialogClose`, so put Cancel first.
+- `initialFocus` and `finalFocus` on a dialog or popover take `'none'`, `'content'`, a selector, an element or a function. A hint panel that opens beside a field the person keeps typing in is a popover with `initialFocus='none'`.
+- `modal='trap-focus'` keeps Tab in a dialog but leaves the page usable, like an expanded code view. `persistentElements` keeps a chat launcher usable over a modal.
+- A `<form method="dialog">` in a dialog or popover closes it with the submit button's `value` as `returnValue`.
+- Name a popover with `PopoverTitle` (and `PopoverDescription`), not a hand-written `aria-labelledby`.
+- A disabled trigger that needs a tooltip saying why takes `focusableWhenDisabled`.
+
 ## An option tried before it's chosen
 
 A theme, a layout or a generated variant a person looks at first uses [`createPreview`](../../../docs/behaviors/preview.md): the page renders `preview ?? value`, Enter or a click keeps it, and Escape puts the page back.

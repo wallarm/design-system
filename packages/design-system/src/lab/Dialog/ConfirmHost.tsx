@@ -22,7 +22,8 @@ const PANEL: PanelContextValue = {
   width: DIALOG_SIZES.small,
 };
 
-// One `confirm()` question as the lab Dialog draws it: an alertdialog an outside press leaves open.
+// One `confirm()` question as the lab Dialog draws it: an alertdialog, which the primitive keeps modal,
+// open on an outside press, and focused on its first Close part (the header's close, then Cancel).
 function LabConfirm({ entry }: { entry: ConfirmEntry }): ReactElement {
   const testId = useTestId();
   const confirmId = useTestId('confirm');
@@ -37,7 +38,6 @@ function LabConfirm({ entry }: { entry: ConfirmEntry }): ReactElement {
         data-testid={testId}
         controller={entry.controller}
         role='alertdialog'
-        closeOnOutsidePress={false}
         onOpenChangeComplete={handleOpenChangeComplete}
       >
         <DialogContent>

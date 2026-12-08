@@ -109,7 +109,6 @@ function ConfirmDialog({ entry }: { entry: ConfirmEntry }) {
     <DialogRoot
       controller={entry.controller}
       role='alertdialog'
-      closeOnOutsidePress={false}
       onOpenChangeComplete={handleOpenChangeComplete}
     >
       <Portal>

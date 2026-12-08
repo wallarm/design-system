@@ -121,7 +121,7 @@ const release = trapFocus(() => [el], {
 });
 ```
 
-When it returns `null`, the default above applies. When focus is already inside a container at the start, it stays where it is. Dialog passes its own `initialFocus` option through here.
+When it returns `null`, the default above applies. When it returns `false`, focus stays where it is at the start, and focus that later lands outside goes back to the default. When focus is already inside a container at the start, it stays where it is. Dialog resolves its own `initialFocus` option (`'none'` is `false`) and passes it through here.
 
 ## Several containers
 

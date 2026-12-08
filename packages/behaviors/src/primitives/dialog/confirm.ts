@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // `confirm()` on our dialog (`components/dialog/alert-dialog.ts`): an alert dialog is our dialog
-// with `role: 'alertdialog'` and `closeOnOutsidePress: false`, so only the controller and
-// `confirm()` are ported (R305).
+// with `role: 'alertdialog'`, which keeps it modal and open on an outside press (the primitive's
+// alert defaults), so only the controller and `confirm()` are ported (R305).
 import { type Overlays, overlays as sharedOverlays } from '../../behaviors/overlays';
 import {
   type ControllerSubscription,

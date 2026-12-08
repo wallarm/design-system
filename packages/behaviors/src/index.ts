@@ -708,7 +708,13 @@ export {
   type OtpInputState,
   otpInput,
 } from './primitives/otpInput/otpInputPrimitive';
-export type { CloseOptions, OpenOptions, OpenResult } from './primitives/overlay';
+export type {
+  CloseOptions,
+  FinalFocus,
+  InitialFocus,
+  OpenOptions,
+  OpenResult,
+} from './primitives/overlay';
 export {
   type PaginationApi,
   type PaginationChangeDetails,

@@ -8,6 +8,8 @@ const parts = createParts(popover, {
   trigger: 'button',
   positioner: 'div',
   content: 'div',
+  title: 'h2',
+  description: 'p',
   close: 'button',
 });
 
@@ -17,6 +19,16 @@ const parts = createParts(popover, {
  * @stable
  */
 export const { Root, Trigger, Positioner, Close } = parts;
+/**
+ * The content's heading: names the content (`aria-labelledby`) while it renders.
+ * @experimental
+ */
+export const Title = parts.Title;
+/**
+ * Text that describes the content (`aria-describedby`) while it renders.
+ * @experimental
+ */
+export const Description = parts.Description;
 /**
  * `select(state, api)` of the enclosing popover Root (e.g. its `open`).
  * @experimental

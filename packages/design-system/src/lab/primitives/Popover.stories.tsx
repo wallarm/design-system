@@ -1,15 +1,24 @@
-import { useState } from 'react';
+import { type ChangeEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { ChangeDetails, PopoverReason } from '@wallarm-org/behaviors';
 import {
   PopoverClose,
   PopoverContent,
+  PopoverDescription,
   PopoverPositioner,
   PopoverRoot,
+  PopoverTitle,
   PopoverTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '../../recipes';
+import {
+  buttonBasePartRecipe,
+  buttonBaseRecipe,
+  buttonPartRecipe,
+  buttonRecipe,
+  cn,
+  surfaceClasses,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Popover',
@@ -35,8 +44,16 @@ const content = cn(
   'flex min-w-256 max-w-[min(var(--available-width),560px)] max-h-[min(var(--available-height),560px)] flex-col gap-12 overflow-auto',
 );
 const text = 'font-sans-display text-sm text-text-primary';
+// DS NotificationCenter's header title and FieldMenuPopover's description.
+const heading = 'font-sans-display text-md font-medium text-text-primary';
+const description = 'text-xs leading-xs text-text-secondary';
 const actions = 'flex gap-8';
 const note = 'flex items-center gap-8 text-sm text-text-secondary';
+// A trigger kept focusable is `aria-disabled`: the part recipes give it the native disabled look.
+const disabledTrigger = cn(
+  buttonBasePartRecipe({ size: 'large', fullWidth: false }),
+  buttonPartRecipe({ variant: 'outline', color: 'neutral' }),
+);
 
 // The DS Popover's placement: below the trigger, 12px away.
 const positioning = { offset: { mainAxis: 12 } } as const;
@@ -132,6 +149,73 @@ export const VetoChange: StoryFn<typeof meta> = () => {
                   Inside
                 </button>
               </div>
+            </PopoverContent>
+          </PopoverPositioner>
+        </Portal>
+      </PopoverRoot>
+    </div>
+  );
+};
+
+/** Click Notifications: the panel is named "Notifications" by its title and described by the line under it, from its first render. Tab to Export: it is disabled but stays focusable, so a tooltip could say why; pressing it does nothing. */
+export const TitledPanel: StoryFn<typeof meta> = () => (
+  <div className={actions}>
+    <PopoverRoot data-testid='titled' positioning={positioning}>
+      <PopoverTrigger className={trigger}>Notifications</PopoverTrigger>
+      <Portal>
+        <PopoverPositioner>
+          <PopoverContent className={content}>
+            <PopoverTitle className={heading}>Notifications</PopoverTitle>
+            <PopoverDescription className={description}>Unread first.</PopoverDescription>
+            <PopoverClose className={action}>Mark all read</PopoverClose>
+          </PopoverContent>
+        </PopoverPositioner>
+      </Portal>
+    </PopoverRoot>
+    <PopoverRoot data-testid='export' positioning={positioning}>
+      <PopoverTrigger className={disabledTrigger} disabled focusableWhenDisabled>
+        Export
+      </PopoverTrigger>
+    </PopoverRoot>
+  </div>
+);
+
+/** Focus the field and type: the panel beside it opens, and focus and typing stay in the field, because `initialFocus='none'` (DS FilterInput's field hint). Clear the field and it closes. */
+export const PassivePanel: StoryFn<typeof meta> = () => {
+  const [query, setQuery] = useState('');
+  const [field, setField] = useState<HTMLInputElement | null>(null);
+
+  const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value);
+
+  return (
+    <div className='flex flex-col items-start gap-8'>
+      <input
+        ref={setField}
+        aria-label='Filter'
+        className={cn(trigger, 'w-256 justify-start')}
+        placeholder='Type a field'
+        value={query}
+        onChange={handleQueryChange}
+        data-testid='passive-field'
+      />
+      <PopoverRoot
+        data-testid='passive'
+        open={query !== ''}
+        anchor={field}
+        initialFocus='none'
+        closeOnEscape={false}
+        closeOnOutsidePress={false}
+        positioning={positioning}
+      >
+        <Portal>
+          <PopoverPositioner>
+            <PopoverContent className={content}>
+              <PopoverTitle className='font-mono text-sm leading-sm text-text-primary'>
+                {query}
+              </PopoverTitle>
+              <PopoverDescription className={description}>
+                A field of the request. Keep typing to narrow it.
+              </PopoverDescription>
             </PopoverContent>
           </PopoverPositioner>
         </Portal>
