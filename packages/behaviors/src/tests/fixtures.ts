@@ -5,6 +5,7 @@ import {
   accordion,
   autocomplete,
   avatar,
+  button,
   calendar,
   canvas,
   checkbox,
@@ -38,6 +39,7 @@ import {
   tabs,
   timeInput,
   toastRegion,
+  toggle,
   toggleGroup,
   tokenInput,
   toolbar,
@@ -67,6 +69,7 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     {},
     '<root><image src="a.png" alt="Ada"></image><fallback>AL</fallback></root>',
   ),
+  button: fixture(button, {}, '<root>Save</root>'),
   calendar: fixture(
     calendar,
     { defaultValue: '2026-01-15', today: '2026-01-15' },
@@ -236,6 +239,7 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     '<root><editor aria-label="Prompt"></editor><form-input></form-input></root>',
     HORIZONTAL,
   ),
+  toggle: fixture(toggle, {}, '<root aria-label="Bold"></root>'),
   toggleGroup: fixture(
     toggleGroup,
     { multiple: true, defaultValue: ['b'] },

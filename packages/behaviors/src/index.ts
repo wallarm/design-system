@@ -517,6 +517,12 @@ export {
   avatar,
 } from './primitives/avatar/avatarPrimitive';
 export {
+  type ButtonActionDetails,
+  type ButtonOptions,
+  type ButtonState,
+  button,
+} from './primitives/button/buttonPrimitive';
+export {
   type CalendarCell,
   type CalendarRangeValue,
   type DateMatchers,
@@ -810,6 +816,20 @@ export {
   toastPersists,
 } from './primitives/toast/toastTimers';
 export {
+  createToggleController,
+  isToggleDisabled,
+  type ToggleChangeOptions,
+  type ToggleController,
+  type ToggleControllerApi,
+  type ToggleOptions,
+  type TogglePressedChangeReason,
+  type ToggleState,
+  toggle,
+} from './primitives/toggle/togglePrimitive';
+export {
+  createToggleGroupController,
+  type ToggleGroupApi,
+  type ToggleGroupController,
   type ToggleGroupOptions,
   type ToggleGroupReason,
   type ToggleGroupState,

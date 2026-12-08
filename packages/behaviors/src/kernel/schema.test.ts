@@ -36,6 +36,15 @@ const KEPT: Record<string, string[]> = {
     'form',
   ],
   avatar: [],
+  button: [
+    'disabled',
+    'focusableWhenDisabled',
+    'type',
+    'pending',
+    'pendingAnnouncement',
+    'onActionError',
+    'action',
+  ],
   calendar: [
     'mode',
     'min',
@@ -237,6 +246,7 @@ const KEPT: Record<string, string[]> = {
     'autoFocus',
   ],
   toastRegion: ['store', 'label', 'gap', 'max'],
+  toggle: ['disabled', 'focusableWhenDisabled'],
   toggleGroup: ['multiple', 'deselectable', 'loop', 'focusableWhenDisabled'],
   tokenInput: [
     'onSubmit',
