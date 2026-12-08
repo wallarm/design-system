@@ -247,7 +247,7 @@ A parent's close always closes the overlays inside it, even one with `dismissibl
 
 ## Wait for a handler
 
-Outside a dialog, `useAction` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#useaction)) gives any button the same wait. While the handler's Promise runs, the button is pending and further presses do nothing. `error` is why the last press failed, until the next one.
+Outside a dialog, [Button](?path=/docs/behaviors-primitives-button--overview) (`ButtonRoot`) is a button part that waits on its `onClick`'s Promise, and `useAction` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#useaction)) gives any button the same wait. While the handler's Promise runs, the button is pending and further presses do nothing. `error` is why the last press failed, until the next one.
 
 <Example of={CustomizeStories.WaitForHandler} />
 

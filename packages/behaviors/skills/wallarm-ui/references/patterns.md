@@ -47,7 +47,7 @@ An underline or a pill that moves to the selected tab is one element placed by [
 
 ## A button that waits
 
-A button whose handler returns a Promise uses [`useAction(handler)`](../../../docs/behaviors/useAction.md) from `@wallarm-org/behaviors/react`: spread its `props` on the button. It's pending until the Promise settles, further presses wait, and `error` is why it failed. In a dialog, `DialogClose` takes `action`: the dialog closes once it resolves and stays open when it fails.
+A button of your own is [`ButtonRoot`](../../../docs/primitives/button.md) with `buttonBasePartRecipe` and `buttonPartRecipe`: when its `onClick` returns a Promise it's pending (`aria-busy`, focus kept) until it settles, further presses do nothing, and `onActionError` gets why it failed; `pending` shows a wait the app runs itself. It is `type="button"` unless you pass `type="submit"`, and `disabled` with `focusableWhenDisabled` keeps it focusable for a tooltip that says why. For a `<button>` you must render yourself, [`useAction(handler)`](../../../docs/behaviors/useAction.md) gives the same wait: spread its `props` on it. In a dialog, `DialogClose` takes `action`: the dialog closes once it resolves and stays open when it fails.
 
 ## An overlay with unsaved work
 
