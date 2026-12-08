@@ -1,21 +1,52 @@
-// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { afterReset, onValidityChange } from '../../behaviors/form';
 
 /**
+ * The browser's validity flags, as `ValidityState` names them.
+ * @stable
+ */
+export type ValidityKey =
+  | 'valueMissing'
+  | 'typeMismatch'
+  | 'patternMismatch'
+  | 'tooLong'
+  | 'tooShort'
+  | 'rangeUnderflow'
+  | 'rangeOverflow'
+  | 'stepMismatch'
+  | 'badInput'
+  | 'customError';
+
+const validityKeys: ValidityKey[] = [
+  'valueMissing',
+  'typeMismatch',
+  'patternMismatch',
+  'tooLong',
+  'tooShort',
+  'rangeUnderflow',
+  'rangeOverflow',
+  'stepMismatch',
+  'badInput',
+  'customError',
+];
+
+/**
  * The browser's own validation of a field's controls: the first problem's message, in the user's
- * language.
+ * language, and its flags.
  * @experimental
  */
 export interface FieldValidity {
   valid: boolean;
   /** Empty while valid. */
   message: string;
+  /** The first invalid control's `ValidityState` flags that are set (UI SDK `field-control`); empty while valid. */
+  flags: Partial<Record<ValidityKey, boolean>>;
 }
 
 type Validated = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-// Ours: the listeners that follow the validity start with the reveal, not with the field; no flags
-// (no error part matches one); the browser keeps its own message and focuses the invalid control,
+// Ours: the listeners that follow the validity start with the reveal, not with the field; the
+// browser keeps its own message and focuses the invalid control,
 // as in a DS Field; no form-associated custom elements.
 /**
  * Reports the browser's validation of the controls `owns` accepts inside `root` once a submit finds
@@ -37,7 +68,9 @@ export function bindValidity(
     );
   const read = () => {
     const invalid = controlsIn().find(el => el.willValidate && !el.validity.valid);
-    listener({ valid: !invalid, message: invalid?.validationMessage ?? '' });
+    const flags: FieldValidity['flags'] = {};
+    for (const key of validityKeys) if (invalid?.validity[key]) flags[key] = true;
+    listener({ valid: !invalid, message: invalid?.validationMessage ?? '', flags });
   };
   const watch = () => {
     let active = true;

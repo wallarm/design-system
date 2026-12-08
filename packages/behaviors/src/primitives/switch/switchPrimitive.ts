@@ -1,3 +1,4 @@
+import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { definePrimitive, type PrimitiveConfig } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 import {
@@ -12,7 +13,10 @@ export type SwitchReason = CheckboxReason;
 
 /** @experimental */
 export interface SwitchOptions
-  extends Omit<CheckboxOptions, 'checked' | 'defaultChecked' | 'onCheckedChange'> {
+  extends Omit<
+    CheckboxOptions,
+    'checked' | 'defaultChecked' | 'onCheckedChange' | 'parent' | 'controls'
+  > {
   /** On or off; pass it with `onCheckedChange` to control it. */
   checked?: boolean;
   /** On or off at first, uncontrolled. */
@@ -53,6 +57,8 @@ const look = (state: SwitchState) => ({
 export const switchPrimitive = definePrimitive({
   ...base,
   name: 'switch',
+  // No `parent`: a switch is never a group's "select all".
+  options: { value: 'string', checked: 'boolean' },
   // The checkbox's `setChecked`.
   agent: base.agent,
   slots: {
@@ -61,3 +67,23 @@ export const switchPrimitive = definePrimitive({
     input: { ...base.slots.input, role: 'switch', focus: 'native' },
   },
 });
+
+/**
+ * The switch's api, which a controller drives: the checkbox's `getChecked`, `setChecked`, `toggle`
+ * and `focus`, on or off only.
+ * @stable
+ */
+export type SwitchApi = ReturnType<(typeof switchPrimitive)['config']['api']>;
+
+/**
+ * A controller from `createSwitchController()`. Pass it as the Root's `controller`.
+ * @stable
+ */
+export type SwitchController = SwitchApi & ControllerSubscription;
+
+/**
+ * Turns a switch on or off from outside it, like a keyboard shortcut or a test. Pass it as the
+ * Root's `controller`.
+ * @stable
+ */
+export const createSwitchController = (): SwitchController => createController<SwitchApi>();

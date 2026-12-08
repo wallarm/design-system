@@ -1,6 +1,6 @@
 # Forms
 
-A form control needs a label that names it, a description and an error that describe it, and its `disabled`, `required`, `readOnly` and `invalid` states said in both HTML and ARIA. The `field` primitive ties these together, `fieldSet` groups fields, and `nativeField` joins a plain input to the kernel so the agent bridge and `observe` see it.
+A form control needs a label that names it, a description and an error that describe it, and its `disabled`, `required`, `readOnly` and `invalid` states said in both HTML and ARIA. The `field` primitive ties these together, `fieldSet` groups fields, `input`, `textarea` and `passwordInput` are text fields on the kernel, and `nativeField` joins a plain input to it so the agent bridge and `observe` see it.
 
 ## A Field Around a Native Control
 
@@ -29,7 +29,9 @@ export function EmailField({ error }: { error?: string }) {
 ```
 
 - `invalid` sets `aria-invalid` on the control and `data-invalid` on every part; the error part then describes the control. Keep validation in your form library: the field shows its result.
-- Every part gets `data-disabled`, `data-invalid`, `data-required` and `data-readonly`, so a recipe styles the label, the description and the control from the same state.
+- Every part gets `data-disabled`, `data-invalid`, `data-required` and `data-readonly`, so a recipe styles the label, the description and the control from the same state. The label says `data-required` also when the control itself is `required`. `data-focused` marks every part while focus is inside the field, for a focus ring around all of it.
+- `name` on the root names a found control that has none of its own, like a custom control that submits under the field's name; the field takes it back when the control leaves.
+- Several `FieldDescription`s share one id. Give one a `value` (`<FieldDescription value='format'>`) and it takes its own; the control names each, the shared one first.
 - `useNativeField()` returns a stable ref callback that joins the input to the kernel (the `nativeField` primitive) without changing its markup or behavior: an agent can now read and fill it, and `observe` reports its changes with their source. Text written into the field a person is in is one edit, which Cmd+Z (Ctrl+Z) undoes.
 
 ## The Browser's Own Validation
@@ -67,36 +69,69 @@ export function WebsiteField() {
 }
 ```
 
-A control with a check of its own, like text that isn't a date, calls `setComponentValidity(input, message)`. It blocks the submit and reaches the field like any native problem, and an empty message gives the input back the one your app had set.
+To show a message per problem instead, give each `FieldError` a `match`: a validity flag (`'valueMissing'`, `'typeMismatch'`, `'tooShort'`, …) renders it only while the browser reports that problem and you don't pass `invalid`, `true` always, `false` never. Without `match` an error is always rendered, and the control names it only while the field is `invalid`. The flags are in `validity.flags`, and `data-valid` marks the parts once a revealed validation passes, unless you pass `invalid` (even `false`).
 
-## A Password the Person Can Show
+```tsx title="EmailErrors.tsx"
+import { FieldError, FieldLabel, FieldRoot } from '@wallarm-org/behaviors/react';
 
-A shown password is plain text, which browsers offer to autofill and keep in the page's history. `hideOnLeave(el, hide)` hides it when its form submits or resets and when the page goes away:
-
-```tsx title="PasswordField.tsx"
-import { useState } from 'react';
-import { hideOnLeave } from '@wallarm-org/behaviors';
-
-export function PasswordField() {
-  const [visible, setVisible] = useState(false);
-  const [leave] = useState(() => (el: HTMLInputElement | null) => {
-    if (el) return hideOnLeave(el, () => setVisible(false));
-  });
+export function EmailErrors() {
   return (
-    <>
-      <input
-        type={visible ? 'text' : 'password'}
-        aria-label='Password'
-        autoComplete='current-password'
-        ref={leave}
-      />
-      <button type='button' aria-pressed={visible} onClick={() => setVisible(!visible)}>
-        Show password
-      </button>
-    </>
+    <FieldRoot>
+      <FieldLabel>Email</FieldLabel>
+      <input type='email' name='email' required />
+      <FieldError match='valueMissing'>Enter your email.</FieldError>
+      <FieldError match='typeMismatch'>That isn't an email address.</FieldError>
+    </FieldRoot>
   );
 }
 ```
+
+A control with a check of its own, like text that isn't a date, calls `setComponentValidity(input, message)`. It blocks the submit and reaches the field like any native problem, and an empty message gives the input back the one your app had set.
+
+## A Text Field That Says Why It Changed
+
+`InputRoot` and `TextareaRoot` are a native `<input>` and `<textarea>` that keep their value native (`value`, `defaultValue`, `onChange`) and add `onValueChange(value, details)` with the reason: `input-change`, `clear-press`, `reset` or `imperative`. `details.cancel()` puts the text back. A form reset returns them to `defaultValue`, `data-filled` marks them while they hold text, and an agent reads and fills them. `InputGroup` holds one with icons, text and an `InputClear`: a press on the group's own text focuses the field, and the Clear button (or Escape) empties it with `clear-press`.
+
+```tsx title="SiteSearch.tsx"
+import { InputClear, InputGroup, InputRoot } from '@wallarm-org/behaviors/react';
+
+export function SiteSearch({ onSearch }: { onSearch: (query: string) => void }) {
+  return (
+    <InputGroup role='group'>
+      <span aria-hidden='true'>⌕</span>
+      <InputRoot aria-label='Search' onValueChange={value => onSearch(value)} />
+      <InputClear aria-label='Clear' keepMounted='inert' tabIndex={-1}>
+        ×
+      </InputClear>
+    </InputGroup>
+  );
+}
+```
+
+`TextareaRoot` grows with its text with `autoResize` (bound it with CSS `max-height`) and submits on `submitShortcut` (`'enter'` or `'mod+enter'`), never while an input method composes.
+
+## A Password the Person Can Show
+
+`PasswordInputRoot` holds a `PasswordInputControl` and a `PasswordInputToggle`. The password hides again before its form submits or resets and when the page goes away, the control asks for `current-password` with no spellcheck or autocorrect, a pointer press on the toggle keeps focus in the field, and an agent never reads the value. Form attributes go on the root:
+
+```tsx title="PasswordField.tsx"
+import {
+  PasswordInputControl,
+  PasswordInputRoot,
+  PasswordInputToggle,
+} from '@wallarm-org/behaviors/react';
+
+export function PasswordField() {
+  return (
+    <PasswordInputRoot name='password' required>
+      <PasswordInputControl aria-label='Password' />
+      <PasswordInputToggle aria-label='Show password'>👁</PasswordInputToggle>
+    </PasswordInputRoot>
+  );
+}
+```
+
+The toggle's label stays the same; `aria-pressed` says whether the password shows. A design whose label changes instead passes `pressedState={false}`. For a password field you build by hand, `hideOnLeave(el, hide)` does the hiding.
 
 ## Say What a Field Holds
 

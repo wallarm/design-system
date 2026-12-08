@@ -2,12 +2,26 @@ import { type ComponentProps, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { createAgent } from '../../../agent';
 import { groupChecked, toggleAll } from '../../../behaviors/checked';
+import {
+  createCheckboxController,
+  createCheckboxGroupController,
+} from '../../../primitives/checkbox/checkboxPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
-import { Control, Description, GroupRoot, Input, Label, Root, useCheckboxState } from './Checkbox';
+import {
+  Control,
+  Description,
+  GroupInput,
+  GroupRoot,
+  Input,
+  Label,
+  Root,
+  useCheckboxState,
+} from './Checkbox';
 
 type RootProps = ComponentProps<typeof Root>;
 
@@ -665,5 +679,265 @@ describe('UI SDK 64223f12 checkbox fixes', () => {
       .snapshot()
       .find(entry => entry.label === 'Toppings');
     expect(group?.value).toEqual(['olives']);
+  });
+});
+
+// Ported from UI SDK c0159a7b: packages/core/test/checkbox.test.ts (the group cases, on React parts
+// and the page instead of stand-in elements) and the controller and restore halves of
+// packages/core/test/switch.test.ts and toggle-control.ts.
+describe('UI SDK c0159a7b checkbox parent, controller and restore', () => {
+  function Parent({
+    off = [],
+    items = ITEMS,
+    children,
+    ...props
+  }: ComponentProps<typeof GroupRoot> & {
+    off?: string[];
+    items?: string[];
+  }) {
+    return (
+      <GroupRoot aria-label='Frameworks' {...props}>
+        <Root parent data-testid='all'>
+          <Label>All</Label>
+          <Input />
+        </Root>
+        {items.map(item => (
+          <Root key={item} value={item} disabled={off.includes(item)}>
+            <Label>{item}</Label>
+            <Input />
+          </Root>
+        ))}
+        {children}
+      </GroupRoot>
+    );
+  }
+  const items = () => checkedItems().filter(value => value !== 'on');
+
+  it('a parent shows the group, names its checkboxes in aria-controls and submits nothing', async () => {
+    render(
+      <form data-testid='form'>
+        <Parent name='fw' defaultValue={['vue']} />
+      </form>,
+    );
+    await act(async () => undefined);
+    const all = box('All');
+    expect(all.indeterminate).toBe(true);
+    expect(all).not.toHaveAttribute('name');
+    const controlled = (all.getAttribute('aria-controls') ?? '').split(' ');
+    expect(controlled.map(id => document.getElementById(id))).toEqual(ITEMS.map(item => box(item)));
+    expect(formValues(screen.getByTestId('form') as HTMLFormElement, 'fw')).toEqual(['vue']);
+  });
+
+  it('a parent checks every enabled checkbox, then unchecks them, keeping disabled ones', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Parent defaultValue={['solid']} off={['solid', 'vue']} onValueChange={onValueChange} />,
+    );
+    await act(async () => undefined);
+    await userEvent.click(box('All'));
+    expect(items()).toEqual(['react', 'solid']);
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      ['solid', 'react'],
+      expect.objectContaining({ reason: 'item-press' }),
+    );
+    // `vue` is disabled and unchecked: every enabled one is checked, so the next press unchecks.
+    expect(box('All').indeterminate).toBe(true);
+    await userEvent.click(box('All'));
+    expect(items()).toEqual(['solid']);
+  });
+
+  it("a parent's own controller toggles like its press: a mixed parent with only disabled ones left unchecks", async () => {
+    const parent = createCheckboxController();
+    render(
+      <GroupRoot aria-label='Frameworks' defaultValue={['react']}>
+        <Root parent controller={parent}>
+          <Label>All</Label>
+          <Input />
+        </Root>
+        {['react', 'vue'].map(item => (
+          <Root key={item} value={item} disabled={item === 'vue'}>
+            <Label>{item}</Label>
+            <Input />
+          </Root>
+        ))}
+      </GroupRoot>,
+    );
+    await act(async () => undefined);
+    expect(parent.getChecked()).toBe('indeterminate');
+    act(() => {
+      parent.toggle();
+    });
+    expect(items()).toEqual([]);
+    act(() => {
+      parent.setChecked(true);
+    });
+    expect(items()).toEqual(['react']);
+  });
+
+  it("a parent's check-all drops values outside allValues, as uncheck-all does, but keeps disabled ones", async () => {
+    const controller = createCheckboxGroupController();
+    render(
+      <Parent
+        items={['b', 'c', 'locked']}
+        off={['locked']}
+        allValues={['b', 'c']}
+        defaultValue={['a', 'locked']}
+        controller={controller}
+      />,
+    );
+    await act(async () => undefined);
+    await userEvent.click(box('All'));
+    expect(controller.getValue()).toEqual(['locked', 'b', 'c']);
+    expect(box('All')).toBeChecked();
+    await userEvent.click(box('All'));
+    expect(controller.getValue()).toEqual(['locked']);
+    expect(box('All')).not.toBeChecked();
+  });
+
+  it("parentCounts 'enabled' counts only enabled checkboxes, and disables the parent without one (DS Selection)", async () => {
+    const { rerender } = render(
+      <Parent parentCounts='enabled' defaultValue={['react', 'solid']} off={['vue']} />,
+    );
+    await act(async () => undefined);
+    expect(box('All')).toBeChecked();
+    rerender(<Parent parentCounts='enabled' defaultValue={['react', 'solid']} off={ITEMS} />);
+    await act(async () => undefined);
+    expect(box('All')).toBeDisabled();
+  });
+
+  it('allValues renders the parent right on the server', () => {
+    const html = renderToString(<Parent allValues={ITEMS} defaultValue={ITEMS} />);
+    const host = document.createElement('div');
+    host.innerHTML = html;
+    expect(host.querySelector<HTMLInputElement>('input')?.hasAttribute('checked')).toBe(true);
+  });
+
+  it('a required group blocks a submit until an enabled checkbox is checked; disabled ones do not count', async () => {
+    const { rerender } = render(
+      <form data-testid='form'>
+        <Parent required defaultValue={['vue']} off={['vue']}>
+          <GroupInput data-testid='required' />
+        </Parent>
+      </form>,
+    );
+    await act(async () => undefined);
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    const input = screen.getByTestId('required') as HTMLInputElement;
+    expect(input).not.toHaveAttribute('name');
+    expect(form.checkValidity()).toBe(false);
+    rerender(
+      <form data-testid='form'>
+        <Parent required defaultValue={['vue']}>
+          <GroupInput data-testid='required' />
+        </Parent>
+      </form>,
+    );
+    await act(async () => undefined);
+    expect(form.checkValidity()).toBe(true);
+    await userEvent.click(box('vue'));
+    expect(form.checkValidity()).toBe(false);
+    act(() => input.focus());
+    expect(document.activeElement).toBe(box('react'));
+  });
+
+  it("form puts the group's checkboxes in a form outside it", () => {
+    render(
+      <>
+        <form id='outer' data-testid='form' />
+        <Group form='outer' name='fw' defaultValue={['vue']} />
+      </>,
+    );
+    expect(formValues(screen.getByTestId('form') as HTMLFormElement, 'fw')).toEqual(['vue']);
+  });
+
+  it("a parent's restore leaves the group's value alone; an item's restore goes through the group", async () => {
+    const html = renderToString(<Parent defaultValue={['vue']} />);
+    const host = document.body.appendChild(document.createElement('div'));
+    host.innerHTML = html;
+    const [all, react] = host.querySelectorAll('input');
+    // The browser restores what the page had before a reload, before hydration.
+    (all as HTMLInputElement).checked = true;
+    (react as HTMLInputElement).checked = true;
+    const onValueChange = rs.fn();
+    const root = await act(async () =>
+      hydrateRoot(host, <Parent defaultValue={['vue']} onValueChange={onValueChange} />),
+    );
+    expect(onValueChange).toHaveBeenCalledOnce();
+    expect(onValueChange).toHaveBeenCalledWith(
+      ['vue', 'react'],
+      expect.objectContaining({ reason: 'restore' }),
+    );
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it('an uncontrolled checkbox takes the state the browser restored, with reason "restore"', async () => {
+    const html = renderToString(<Box />);
+    const host = document.body.appendChild(document.createElement('div'));
+    host.innerHTML = html;
+    (host.querySelector('input') as HTMLInputElement).checked = true;
+    const onCheckedChange = rs.fn();
+    const root = await act(async () =>
+      hydrateRoot(host, <Box onCheckedChange={onCheckedChange} />),
+    );
+    expect(onCheckedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'restore' }),
+    );
+    expect((host.querySelector('input') as HTMLInputElement).checked).toBe(true);
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it('a controller reads and sets it; read-only and disabled checkboxes ignore it (switch.test.ts)', async () => {
+    const reasons: string[] = [];
+    const controller = createCheckboxController();
+    const onCheckedChange = (_checked: unknown, details: { reason: string; cancel(): void }) => {
+      reasons.push(details.reason);
+      if (details.reason !== 'imperative') details.cancel();
+    };
+    const { rerender } = render(<Box controller={controller} onCheckedChange={onCheckedChange} />);
+    await userEvent.click(box());
+    expect(controller.getChecked()).toBe(false);
+    act(() => expect(controller.setChecked(true)).toBe(true));
+    expect(controller.getChecked()).toBe(true);
+    expect(box()).toBeChecked();
+    expect(reasons).toEqual(['press', 'imperative']);
+    act(() => controller.focus());
+    expect(document.activeElement).toBe(box());
+
+    rerender(<Box controller={controller} readOnly />);
+    act(() => expect(controller.toggle()).toBe(false));
+    rerender(<Box controller={controller} disabled />);
+    act(() => expect(controller.setChecked(false)).toBe(false));
+    expect(controller.getChecked()).toBe(true);
+  });
+
+  it("an item's controller writes through the group, with reason imperative", async () => {
+    const controller = createCheckboxController();
+    const onValueChange = rs.fn();
+    render(
+      <GroupRoot aria-label='Toppings' onValueChange={onValueChange}>
+        <Root value='cheese' controller={controller}>
+          <Label>Cheese</Label>
+          <Input />
+        </Root>
+      </GroupRoot>,
+    );
+    act(() => controller.toggle());
+    expect(box('Cheese')).toBeChecked();
+    expect(onValueChange).toHaveBeenCalledWith(
+      ['cheese'],
+      expect.objectContaining({ reason: 'imperative' }),
+    );
+  });
+
+  it('a group controller focuses the first enabled checkbox in the page', async () => {
+    const controller = createCheckboxGroupController();
+    render(<Group off={['react']} controller={controller} />);
+    act(() => controller.focus());
+    expect(document.activeElement).toBe(box('solid'));
+    act(() => expect(controller.setAll(true)).toBe(true));
+    expect(checkedItems()).toEqual(['solid', 'vue']);
   });
 });

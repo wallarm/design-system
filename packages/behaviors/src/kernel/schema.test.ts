@@ -66,8 +66,8 @@ const KEPT: Record<string, string[]> = {
     'picked',
   ],
   canvas: ['nodes', 'nodeSize'],
-  checkbox: ['value'],
-  checkboxGroup: [],
+  checkbox: ['value', 'parent'],
+  checkboxGroup: ['allValues'],
   combobox: [
     'onOpenChangeComplete',
     'multiple',
@@ -168,6 +168,8 @@ const KEPT: Record<string, string[]> = {
     'parent',
   ],
   // New (Task 9): no options of its own, and it renders nothing.
+  input: [],
+  inputGroup: ['clearOnEscape'],
   nativeField: [],
   numberInput: [
     'onValueCommit',
@@ -190,6 +192,16 @@ const KEPT: Record<string, string[]> = {
     'blurOnComplete',
     'autoSubmit',
     'autoFocus',
+  ],
+  passwordInput: [
+    'autoComplete',
+    'name',
+    'form',
+    'required',
+    'disabled',
+    'readOnly',
+    'pressedState',
+    'controlId',
   ],
   pagination: ['pageCount', 'total', 'siblings', 'boundaries', 'getHref', 'disabled'],
   popover: [
@@ -233,6 +245,7 @@ const KEPT: Record<string, string[]> = {
   stepper: [],
   switchPrimitive: ['value'],
   tabs: ['orientation', 'activationMode', 'loop', 'findable', 'focusableWhenDisabled'],
+  textarea: ['autoResize', 'onSubmit', 'submitShortcut'],
   timeInput: [
     'kind',
     'granularity',

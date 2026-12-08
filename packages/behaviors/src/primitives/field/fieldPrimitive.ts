@@ -1,16 +1,24 @@
-// Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { fieldRoots, holdRoot } from '../../behaviors/fieldRoot';
 import { findControl } from '../../behaviors/formControl';
-import { definePrimitive } from '../../kernel/definePrimitive';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { type Ids, slotId } from '../../kernel/ids';
 import { mounted } from '../../kernel/mounted';
 import type { Attrs, Store } from '../../kernel/types';
-import { bindValidity, type FieldValidity } from './fieldValidity';
+import { bindValidity, type FieldValidity, type ValidityKey } from './fieldValidity';
 
 // A field ties a control to its label, description and error, with Ark's DOM (ids, attributes,
 // mounted-only references). The browser's validation is in the state only (`validity`): it writes
 // no attribute and takes no focus, and UI SDK's announcements are not ported, since the oracle (DS
 // Field on Ark) has none of them.
+//
+// From UI SDK c0159a7b, additive (DS Field ignores them): the Error part's `match` (opt in: without
+// it an error is always rendered, the DS contract; UI SDK shows one only while invalid), the
+// validity `flags` it reads, `focused` / `data-focused`, `valid` / `data-valid`, a `name` for a found
+// control without one, a Description with a `value` taking its own id (unkeyed ones share one, as
+// Ark's, R288), and `controlRequired` read from the controls. Ours: `readOnly` and `required` stay
+// options (Ark), and the root carries no `data-required`; UI SDK reads `required` from the control
+// only and has no `readOnly`.
 
 /** @experimental */
 export interface FieldOptions {
@@ -22,6 +30,11 @@ export interface FieldOptions {
   readOnly?: boolean;
   /** `required` on the control; `data-required` on the parts. */
   required?: boolean;
+  /**
+   * The name a found control submits under when it has none of its own (UI SDK). Removed again when
+   * the field lets the control go.
+   */
+  name?: string;
   /** Ids to use for the parts instead of generated ones. */
   ids?: Ids<'root' | 'label' | 'description' | 'error' | 'control'>;
 }
@@ -30,12 +43,21 @@ export interface FieldOptions {
 export interface FieldState {
   disabled: boolean;
   invalid: boolean;
+  /** The app passes `invalid`, even as `false` (UI SDK `external`): the browser's validation then decides no look. */
+  external: boolean;
   readOnly: boolean;
   required: boolean;
+  name: string | undefined;
+  /** Focus is inside the field (`data-focused` on the parts). */
+  focused: boolean;
+  /** A control inside says it's required (`required` or `aria-required="true"`), whoever set it. */
+  controlRequired: boolean;
   /** Mounted parts (bind), so references never dangle. */
   labelled: boolean;
   described: boolean;
   errored: boolean;
+  /** The keys (`value`) of the mounted descriptions that take their own id, in mount order. */
+  descriptions: string[];
   /** The control's own id (R57), which the label names; else null: the control id is `id('control')`. */
   controlId: string | null;
   /**
@@ -49,7 +71,7 @@ export interface FieldState {
 /** @experimental */
 export interface FieldApi {
   /** The id of a part, through the committed `ids`; render reads `useFieldState`'s `id` instead. */
-  id(slot: string): string;
+  id(slot: string, key?: string): string;
   /** Registers a control part (a ref callback): the root then writes nothing to the DOM. */
   adopt(el: HTMLElement): () => void;
   /** Whether a control part is registered. */
@@ -58,13 +80,33 @@ export interface FieldApi {
 
 const present = (flag: boolean) => (flag ? '' : undefined);
 /**
+ * Whether the browser's validation passed once a submit revealed it, and the app doesn't pass
+ * `invalid`, even as `false` (UI SDK `valid`).
+ * @stable
+ */
+export const fieldValid = (state: FieldState): boolean =>
+  !!state.validity?.valid && !state.external;
+// UI SDK `dataAttrs`, without `data-invalid` / `data-disabled` (each part keeps Ark's set).
+const looks = (state: FieldState) => ({
+  'data-focused': present(state.focused),
+  'data-valid': present(fieldValid(state)),
+});
+/** The ids a control's `aria-describedby` names: the shared description, then the keyed ones. */
+const descriptionIds = (state: FieldState, id: (slot: string, key?: string) => string) => [
+  ...(state.described ? [id('description')] : []),
+  ...state.descriptions.map(key => id('description', key)),
+];
+/**
  * Ark `getControlProps`: what a control part renders (R55), its own props over it.
  * @stable
  */
-export function fieldControlAttrs(state: FieldState, id: (slot: string) => string): Attrs {
+export function fieldControlAttrs(
+  state: FieldState,
+  id: (slot: string, key?: string) => string,
+): Attrs {
   return {
     id: id('control'),
-    'aria-describedby': state.described ? id('description') : undefined,
+    'aria-describedby': descriptionIds(state, id).join(' ') || undefined,
     'aria-errormessage': state.errored && state.invalid ? id('error') : undefined,
     'aria-invalid': state.invalid ? 'true' : undefined,
     'data-invalid': present(state.invalid),
@@ -90,7 +132,11 @@ const POPUP_TRIGGER = '[role="combobox"],[aria-haspopup]:not([aria-haspopup="fal
 const tokens = (value: string | null) => (value ?? '').split(/\s+/).filter(Boolean);
 
 /** `fieldControlAttrs` as DOM attributes for a found control, without `id` and describedby. */
-function foundAttrs(state: FieldState, id: (slot: string) => string, el: HTMLElement) {
+function foundAttrs(
+  state: FieldState,
+  id: (slot: string, key?: string) => string,
+  el: HTMLElement,
+) {
   const { id: _id, 'aria-describedby': _described, ...attrs } = fieldControlAttrs(state, id);
   const dom = new Map<string, string>();
   for (const [name, value] of Object.entries(attrs)) {
@@ -114,6 +160,18 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
   let added: string[] = [];
   // The id the field gave the control (it had none), so an ids change can move it.
   let given: string | undefined;
+  // The name the field gave the control (UI SDK `gave`): it follows the field's own, and goes when
+  // the field lets the control go. A name the control chose itself stays.
+  let gaveName: string | undefined;
+  const writeName = (el: HTMLElement) => {
+    if (!el.matches('input,select,textarea')) return;
+    const own = el.getAttribute('name');
+    if (own !== null && own !== gaveName) return;
+    const { name } = store.get();
+    if (name && own !== name) el.setAttribute('name', name);
+    else if (!name && own !== null) el.removeAttribute('name');
+    gaveName = name || undefined;
+  };
 
   const write = (next: Map<string, string>, refs: string[]) => {
     const el = current;
@@ -141,10 +199,14 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
   const sync = () => {
     if (!current || !root.contains(current) || api.hasPart()) return;
     const state = store.get();
-    write(foundAttrs(state, api.id, current), state.described ? [api.id('description')] : []);
+    write(foundAttrs(state, api.id, current), descriptionIds(state, api.id));
+    writeName(current);
   };
   const release = () => {
     write(new Map(), []);
+    if (current && gaveName !== undefined && current.getAttribute('name') === gaveName)
+      current.removeAttribute('name');
+    gaveName = undefined;
     if (current && given !== undefined && current.id === given) current.removeAttribute('id');
     given = undefined;
     current = undefined;
@@ -169,7 +231,8 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
       given = next.id;
     }
     observed.disconnect();
-    observed.observe(next, { attributeFilter: ['aria-describedby', 'id'] });
+    // `name` too: React writes a rendered input's own (none) again after each change event.
+    observed.observe(next, { attributeFilter: ['aria-describedby', 'id', 'name'] });
     store.set({ controlId: next.id });
     // The label's `for` follows `controlId` on the next render; until then it names the default
     // control id, not this control's own (a select trigger's). Point it now, unless the label
@@ -220,6 +283,65 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
 }
 
 /**
+ * The props the field's Error part takes.
+ * @stable
+ */
+export interface FieldErrorProps {
+  /**
+   * When this error renders (UI SDK). `true` always, `false` never; a validity flag, like
+   * `"valueMissing"`, only while the browser's validation, revealed by a submit, reports that
+   * problem, the field is enabled and the app doesn't pass `invalid`. Without it, always (the DS
+   * contract).
+   */
+  match?: boolean | ValidityKey;
+}
+
+const errorShown = (state: FieldState, match: FieldErrorProps['match']) =>
+  typeof match === 'string'
+    ? !state.disabled && !state.external && !!state.validity?.flags[match]
+    : match !== false;
+
+// UI SDK `field.ts`: focus inside the field, now (a control focused before the bind, like
+// `autoFocus`) and as it moves.
+function bindFocused(root: HTMLElement, store: Store<FieldState>) {
+  const set = (focused: boolean) => store.get().focused !== focused && store.set({ focused });
+  const onIn = () => set(true);
+  const onOut = (event: FocusEvent) => {
+    if (!(event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) set(false);
+  };
+  root.addEventListener('focusin', onIn);
+  root.addEventListener('focusout', onOut);
+  set(root.contains(root.ownerDocument.activeElement));
+  return () => {
+    root.removeEventListener('focusin', onIn);
+    root.removeEventListener('focusout', onOut);
+  };
+}
+
+// UI SDK `isRequired` over the field's controls: whether one says it's required, read again as
+// controls come, go or change it.
+function bindRequired(
+  root: HTMLElement,
+  owns: (el: HTMLElement) => boolean,
+  store: Store<FieldState>,
+) {
+  const read = () => {
+    const controlRequired = [
+      ...root.querySelectorAll<HTMLElement>('[required],[aria-required="true"]'),
+    ].some(el => (el as HTMLInputElement).type !== 'hidden' && owns(el));
+    if (store.get().controlRequired !== controlRequired) store.set({ controlRequired });
+  };
+  read();
+  const observer = new MutationObserver(read);
+  observer.observe(root, {
+    subtree: true,
+    childList: true,
+    attributeFilter: ['required', 'aria-required'],
+  });
+  return () => observer.disconnect();
+}
+
+/**
  * Field (Ark `Field`): a `role=group` root tying a control to its label, description and error.
  * @experimental
  */
@@ -228,24 +350,31 @@ export const field = definePrimitive({
   state: (_options: FieldOptions): FieldState => ({
     disabled: false,
     invalid: false,
+    external: false,
     readOnly: false,
     required: false,
+    name: undefined,
+    focused: false,
+    controlRequired: false,
     labelled: false,
     described: false,
     errored: false,
+    descriptions: [],
     controlId: null,
     validity: null,
   }),
   sync: options => ({
     disabled: options.disabled ?? false,
     invalid: options.invalid ?? false,
+    external: options.invalid !== undefined,
     readOnly: options.readOnly ?? false,
     required: options.required ?? false,
+    name: options.name,
   }),
   api: (ctx): FieldApi => {
     let parts = 0;
     const api: FieldApi = {
-      id: slot => slotId(ctx.id, ctx.options(), slot),
+      id: (slot, key) => slotId(ctx.id, ctx.options(), slot, key),
       adopt(el) {
         parts += 1;
         const follow = () => ctx.store.set({ controlId: el.id || null });
@@ -272,6 +401,7 @@ export const field = definePrimitive({
         'data-disabled': present(state.disabled),
         'data-invalid': present(state.invalid),
         'data-readonly': present(state.readOnly),
+        ...looks(state),
       }),
       bind: (el, ctx) => {
         // Registered first: finding the control now checks it is this field's own.
@@ -282,11 +412,21 @@ export const field = definePrimitive({
         const { store } = ctx;
         const unvalidate = bindValidity(el, ownControl(el), !!store.get().validity, next => {
           const now = store.get().validity;
-          if (now?.valid !== next?.valid || now?.message !== next?.message) {
+          const flags = (validity: FieldValidity | null) =>
+            Object.keys(validity?.flags ?? {}).join();
+          if (
+            now?.valid !== next?.valid ||
+            now?.message !== next?.message ||
+            flags(now) !== flags(next)
+          ) {
             store.set({ validity: next });
           }
         });
+        const unfocus = bindFocused(el, store);
+        const unrequire = bindRequired(el, ownControl(el), store);
         return () => {
+          unrequire();
+          unfocus();
           unvalidate();
           release();
           unbind();
@@ -304,7 +444,8 @@ export const field = definePrimitive({
         'data-disabled': present(state.disabled),
         'data-invalid': present(state.invalid),
         'data-readonly': present(state.readOnly),
-        'data-required': present(state.required),
+        'data-required': present(state.required || state.controlRequired),
+        ...looks(state),
       }),
       on: {
         // Ours: a label focuses a control that opens a popup on click (a select's or a combobox's
@@ -322,16 +463,33 @@ export const field = definePrimitive({
       },
       bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
     },
+    // Several descriptions share one id, as Ark's (R288); one with a `value` takes its own id
+    // (UI SDK 81943edd), and the control names each, the shared one first.
     description: {
+      props: slotProps<{ value?: string }>({ value: true }),
       attrs: (state, view) => ({
-        id: view.id('description'),
+        id: view.id('description', view.key),
         'data-disabled': present(state.disabled),
+        ...looks(state),
       }),
-      bind: (_el, ctx) => mounted(ctx.store, 'described'),
+      bind: (_el, ctx) => {
+        const { key, store } = ctx;
+        if (key === undefined) return mounted(store, 'described');
+        store.set({ descriptions: [...store.get().descriptions, key] });
+        return () => {
+          const list = store.get().descriptions;
+          const at = list.indexOf(key);
+          if (at !== -1) store.set({ descriptions: list.filter((_, index) => index !== at) });
+        };
+      },
     },
     // No aria-live: the DS error part drops Ark's and renders `role=alert`.
     error: {
-      attrs: (_state, view) => ({ id: view.id('error') }),
+      props: slotProps<FieldErrorProps>({ match: true }),
+      // UI SDK `errorShown`, opt in: without `match` the error is always rendered (the DS
+      // contract), referenced only while the field is invalid.
+      present: (state, view) => errorShown(state, view.props.match),
+      attrs: (state, view) => ({ id: view.id('error'), ...looks(state) }),
       bind: (_el, ctx) => mounted(ctx.store, 'errored'),
     },
   },

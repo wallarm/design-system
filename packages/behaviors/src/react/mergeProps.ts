@@ -82,8 +82,8 @@ export function useMergedRef<T>(a: Ref<T> | undefined, b: Ref<T> | undefined): R
  * The props of a part: built-in (kernel) props merged with the consumer's. Handlers run consumer
  * first, and the built-in is skipped once the event is `defaultPrevented`. `className` concatenates
  * (consumer first), `style` merges with the consumer winning, refs are all set. Other keys keep the
- * built-in value unless it is undefined, except author-owned attributes, `id` and `data-testid`,
- * where the consumer wins.
+ * built-in value unless it is undefined, except author-owned attributes (in any case, like React's
+ * `autoComplete`), `id` and `data-testid`, where the consumer wins.
  * @experimental
  */
 export function mergeProps(
@@ -104,7 +104,8 @@ export function mergeProps(
     } else if (key === 'className') merged[key] = `${theirs} ${own}`.trim();
     else if (key === 'style') merged[key] = { ...(own as object), ...(theirs as object) };
     else if (key === 'ref') merged[key] = mergeRefs(own as Ref<unknown>, theirs as Ref<unknown>);
-    else if (!USER_WINS.has(key)) merged[key] = own;
+    // React spells some author-owned attributes in camel case (`autoComplete`, `spellCheck`).
+    else if (!USER_WINS.has(key.toLowerCase())) merged[key] = own;
   }
   return merged;
 }

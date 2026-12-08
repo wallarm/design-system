@@ -61,6 +61,14 @@ describe('mergeProps', () => {
     });
   });
 
+  it('lets the consumer win for author-owned attributes in React camel case', () => {
+    const merged = mergeProps(
+      { autoComplete: 'current-password', spellCheck: 'false', inputMode: 'text' },
+      { autoComplete: 'new-password', spellCheck: true },
+    );
+    expect(merged).toEqual({ autoComplete: 'new-password', spellCheck: true, inputMode: 'text' });
+  });
+
   it('calls both refs and honors cleanup returns', () => {
     const calls: string[] = [];
     const object: { current: unknown } = { current: null };

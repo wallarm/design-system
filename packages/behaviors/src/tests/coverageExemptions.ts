@@ -64,6 +64,22 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
     },
     { check: 'direction', why: NOT_HORIZONTAL },
   ],
+  input: [
+    { check: 'pattern', why: 'a native input: the browser’s own pattern' },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
+  inputGroup: [
+    { check: 'pattern', why: 'a group around a native input: no APG pattern' },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
+  passwordInput: [
+    { check: 'pattern', why: 'a native input and a toggle button: no APG pattern' },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
+  textarea: [
+    { check: 'pattern', why: 'a native textarea: the browser’s own pattern' },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
   nativeField: [
     { check: 'pattern', why: 'a native input: the browser’s own pattern' },
     { check: 'direction', why: NOT_HORIZONTAL },

@@ -66,6 +66,7 @@ export {
 export {
   Control as CheckboxControl,
   Description as CheckboxDescription,
+  GroupInput as CheckboxGroupInput,
   GroupRoot as CheckboxGroupRoot,
   Input as CheckboxInput,
   Label as CheckboxLabel,
@@ -211,6 +212,16 @@ export {
   useImageCropperState,
 } from './parts/imageCropper/ImageCropper';
 export {
+  InputClear,
+  InputGroup,
+  type InputGroupProps,
+  InputRoot,
+  type InputRootProps,
+  TextareaRoot,
+  type TextareaRootProps,
+  useInputGroupState,
+} from './parts/input/Input';
+export {
   Group as ListboxGroup,
   GroupLabel as ListboxGroupLabel,
   Item as ListboxItem,
@@ -272,6 +283,14 @@ export {
   type StepProps as PaginationStepProps,
   usePaginationState,
 } from './parts/pagination/Pagination';
+export {
+  PasswordInputControl,
+  type PasswordInputControlProps,
+  PasswordInputRoot,
+  type PasswordInputRootProps,
+  PasswordInputToggle,
+  usePasswordInputState,
+} from './parts/passwordInput/PasswordInput';
 export {
   Close as PopoverClose,
   Content as PopoverContent,
