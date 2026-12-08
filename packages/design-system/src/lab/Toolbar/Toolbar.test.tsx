@@ -517,7 +517,7 @@ describe('Behavior', () => {
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight} ');
     expect(button('Italic')).toHaveAttribute('aria-pressed', 'true');
-    expect(button('Italic')).toHaveAttribute('data-state', 'on');
+    expect(button('Italic')).toHaveAttribute('data-pressed', '');
     expect(onValueChange).toHaveBeenLastCalledWith(
       ['italic'],
       expect.objectContaining({ reason: 'item-press' }),

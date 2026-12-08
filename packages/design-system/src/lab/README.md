@@ -97,6 +97,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | RadioGroup | `radioGroup` | `radio-group` | `components/RadioGroup` (Ark) |
 | Switch | `switchPrimitive` (the checkbox config) | `switch` | `components/Switch` (Ark) |
 | SegmentedControl | `radioGroup` (no own primitive) | `radio-group` | `components/SegmentedControl` (Ark) |
+| ToggleButton | `toggle` | none (APG button, toggle: one native button) | `components/ToggleButton` (ButtonBase, not Ark) |
 | ToggleGroup | `toggleGroup` | `toggle-group` (lab pattern) | none; look from `ToggleButton` |
 | Toolbar | `toolbar` | `toolbar` | none; look from `Button` / `ToggleButton` |
 | Listbox | `listbox` | `listbox` | none; look from the `SelectOption` recipes |
@@ -118,6 +119,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Stepper | `stepper` | none | `components/Stepper` (Ark) |
 | Avatar | `avatar` (image status ported from UI SDK) | none | `components/Avatar` (Ark) |
 | Progress | none (R123: plain divs with Zag's value rules) | none (`progressbar`) | `components/Progress` (Ark) |
+| Button, ButtonBase, Link | `button` (ported from UI SDK; `type="submit"` passed by Button, `loading` as `pending`) | none (native `button`; a link stays a link) | `components/Button`, `components/ButtonBase`, `components/Link` (no Ark) |
 | Separator, FieldSeparator | `separator` (ported from UI SDK; `decorative` passed explicitly) | none (`separator`, or `none` when decorative) | `components/Separator`, `components/Field/FieldSeparator` (no Ark) |
 | HoverCard | `hoverCard` | none | `components/HoverCard` (Ark) |
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |

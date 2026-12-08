@@ -6,7 +6,7 @@
 // ToggleButton story's state is rebuilt twice from one table, as lab ToggleGroups and as real
 // ToggleButtons, and compared. ToggleButton renders no data-slot and no state attributes, so the
 // reference side tags each button with the item's data-slot and copies the attributes the lab adds
-// (aria-pressed, data-state, data-orientation, data-disabled) by hand. Only the classes are compared
+// (aria-pressed, data-orientation, data-disabled) by hand. Only the classes are compared
 // against ToggleButton; those attributes are restated, so their match proves nothing — the behavior
 // tests below assert them against the pressed state. No ToggleButton class selects on them.
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
@@ -325,7 +325,6 @@ const toggleButtonTree = (groups: LookGroup[]) => (
             active={pressed}
             data-slot='toggle-group-item'
             aria-pressed={pressed}
-            data-state={pressed ? 'on' : 'off'}
             data-orientation='horizontal'
             data-disabled={item.disabled || item.loading ? '' : undefined}
           >
@@ -404,7 +403,8 @@ describe('Behavior', () => {
     expect(item).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(item);
     expect(item).toHaveAttribute('aria-pressed', 'true');
-    expect(item).toHaveAttribute('data-state', 'on');
+    expect(item).toHaveAttribute('data-pressed', '');
+    expect(item).not.toHaveAttribute('data-state');
     expect(item.className).toContain('overlay-states-brand-active');
     await userEvent.click(item);
     expect(item).toHaveAttribute('aria-pressed', 'false');
