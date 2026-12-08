@@ -1,15 +1,19 @@
 # WallyAssistant — Analytics Gaps
 
-Per [`docs/metrics/contract.md`](../../../../../docs/metrics/contract.md) (Closed-Target Gaps). Covers `WallyAssistant` and the L2 data views in this folder (`ChatViewProvider`, `ChatMessageView`, `ChatPartView`, `ChainOfThoughtView`, `ApprovalCardView`).
+Per [`docs/metrics/contract.md`](../../../../../docs/metrics/contract.md) (Closed-Target Gaps). Covers `WallyAssistant`, its parts (`WallySuggestions`, `WallyContextChip`, `WallyPermissionsMenu`) and the L2 data views in this folder (`ChatViewProvider`, `ChatMessageView`, `ChatPartView`, `ChainOfThoughtView`, `ApprovalCardView`).
 
-Audited: 2026-10-22 · Owner: Design System team
+Audited: 2026-12-08 (WDS-211) · Owner: Design System team
 
 ## Already covered (not gaps)
 
 | Target | Seam | Node |
 |---|---|---|
 | Panel root `data-*` / `aria-*` / `id` / `ref` / `className` | `WallyAssistant` `{...rest}` → `Chat` | `<section>` |
-| Header, title, header actions, banners, input tools, input, empty state | Slot instances (`header`, `headerTitle`, `headerActions`, `footerStart`, `inputTools`, `input`, `emptyState`) | consumer nodes |
+| Suggestion pills | `ChatSuggestionItem.attributes` (or `WallySuggestions` in your own layout) | pill `<button>` |
+| Permission rows | `ChatToolPermission.attributes` | each row's switch root |
+| Context chip remove | `ChatContextItem.attributes` | the chip's remove `<button>` |
+| Textarea, Send / Stop, permissions trigger | `input` slot composed from `useWallyComposerContext()` + `ChatInputTextarea`, `ChatInputSubmit`, `WallyPermissionsMenu trigger` (story "Analytics") | consumer nodes |
+| Header, title, header actions, banners, input tools, empty state | Slot instances (`header`, `headerTitle`, `headerActions`, `footerStart`, `inputTools`, `emptyState`) | consumer nodes |
 | Custom parts, step bodies, actions rows | Whatever `renderPart`, `renderStepContent`, `renderMessageActions` return | consumer nodes |
 | View roots | `ApprovalCardView`, `ChainOfThoughtView` `{...rest}` | `div` / `ol` |
 
@@ -17,11 +21,7 @@ Audited: 2026-10-22 · Owner: Design System team
 
 | Target | Callback workaround | Composition seam |
 |---|---|---|
-| Suggestion pills | `onSuggestionSelect(item)` | Pass no `suggestions`; render `ChatSuggestions` in `emptyState` / `footerStart` |
-| Textarea, Send, Stop | `onSubmit(text)`, `onStop()` | `input` |
-| Permissions trigger and rows | `onPermissionChange(permission, allowed)` | `inputTools` with your own `ChatPermissions` (pass no `permissions`) |
-| Context chip remove | `onContextRemove(item)` | `input` |
-| Copy, thumbs | `onCopy(message, text)`, `onFeedback(message, value)` | `renderMessageActions` with `MessageAction` (spec v2 §6.3 recipe) |
+| Copy, thumbs | `onCopy(message, text)`, `onFeedback(message, value)` | `renderMessageActions` with `MessageAction`, or a tagged wrapper around the prebuilt nodes |
 | Approval options | `onApprovalRespond(response, approval)` | `ApprovalCardView` children via `renderPart` |
 | Retry | `onRetry(message, part)` | `renderPart` (error) with `AssistantMessageError action={<Button …/>}` |
 | Scroll-to-latest button (always the default `ConversationScrollButton`) | — (pure UI scroll, no product event) | Custom layout with `Conversation` + `ConversationScrollButton` |
@@ -31,4 +31,5 @@ Audited: 2026-10-22 · Owner: Design System team
 ## Rules
 
 - No analytics-named props; `meta` is never written to the DOM; `data-analytics-props` is never parsed.
-- Next decision point: when product asks for per-target analytics inside the closed panel.
+- `attributes` is plain data (no handlers); DS-owned props (`disabled`, `checked`, `data-testid`, …) win over it.
+- Next decision point: when product asks for per-option analytics on the prebuilt approval card or message actions.
