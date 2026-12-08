@@ -202,6 +202,7 @@ Warnings.
 
 - `WDS-B030`: a controller method was called before its component attached. It does nothing. Warns once per method.
 - `WDS-B031`: an action passed to `runAction` failed. Its error is in the part's state, and the warning prints it.
+- `WDS-B032`: a controller method needs an option the component doesn't have, like an accordion's `openAll()` without `multiple`. It does nothing and returns `false`.
 - `WDS-B040`: an overlay opened, like a `confirm()` dialog, and a second later no host renders it. Render an `OverlayHost`.
 - `WDS-B041`: a Dialog's or Popover's content renders inside a `<form>`, so its fields join that form. Render it in a `Portal`.
 - `WDS-B060`: a keyboard shortcut is registered twice in the same scope. The newest one wins.

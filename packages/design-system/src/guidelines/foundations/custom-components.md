@@ -35,6 +35,7 @@ Recipes by role, from `@wallarm-org/design-system/recipes`. Tokens come from the
 | Tooltip bubble | `tooltipRecipe` | `surfaceClasses` |
 | Dialog or drawer | `drawerPanelRecipe`, `dialogPanelClasses`, `backdropClasses`, and on the positioner `drawerPositionerRecipe` with `dialogPositionerClasses` | a fixed `div` with your own shadow or z-index |
 | Slider or seek bar | `sliderTrackClasses`, `sliderRangeClasses`, `sliderThumbClasses` on the `role="slider"` thumb, plus positioning; `data-disabled:opacity-50` on the root | a `bg-bg-primary` rail |
+| Progress, meter | `progressTrackRecipe`, `progressIndicatorPartRecipe` | — |
 | Check box | `checkboxClasses` (by `data-state`) around `Check` or `Minus` | your own fill |
 | Scrollbar | `scrollbarRecipe`, `scrollbarThumbRecipe` | browser styling |
 | Tabs, segments, tree rows | `tabsListRecipe`, `tabsTriggerRecipe`, `tabsIndicatorRecipe`, `segmentedControlRecipe`, `segmentedControlItemClasses`, `segmentedControlIndicatorClasses`, `treeRowRecipe` | menu rows |

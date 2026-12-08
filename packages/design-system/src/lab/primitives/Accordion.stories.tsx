@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { ChangeDetails } from '@wallarm-org/behaviors';
+import { type ChangeDetails, createAccordionController } from '@wallarm-org/behaviors';
 import {
   AccordionContent,
   AccordionHeading,
@@ -16,6 +16,8 @@ import {
   accordionIndicatorRecipe,
   accordionTriggerRecipe,
   accordionTriggerTitleRecipe,
+  buttonBaseRecipe,
+  buttonRecipe,
   cn,
 } from '../../recipes';
 
@@ -238,5 +240,73 @@ export const VetoChange: StoryFn<typeof meta> = () => {
         </AccordionItem>
       ))}
     </AccordionRoot>
+  );
+};
+
+const outlineButton = cn(
+  buttonBaseRecipe({ size: 'small', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+// Created outside the component, so it lives as long as the page and the buttons reach it.
+const expandAll = createAccordionController();
+const handleExpandAll = () => expandAll.openAll();
+const handleCollapseAll = () => expandAll.closeAll();
+
+/** Click Expand all: every enabled section opens (Returns is disabled and stays closed). Collapse all closes them. Each section logs when its own animation has finished opening or closing. Closed panels leave the page; `keepMounted` on the root would keep them, hidden. */
+export const ExpandAll: StoryFn<typeof meta> = () => {
+  const [log, setLog] = useState<string[]>([]);
+  const handleComplete = (title: string) => (open: boolean) =>
+    setLog(lines => [...lines, `${title} ${open ? 'opened' : 'closed'}`]);
+
+  return (
+    <div className='flex w-440 flex-col gap-8'>
+      <div className='flex gap-8'>
+        <button
+          type='button'
+          className={outlineButton}
+          onClick={handleExpandAll}
+          data-testid='expand-all'
+        >
+          Expand all
+        </button>
+        <button
+          type='button'
+          className={outlineButton}
+          onClick={handleCollapseAll}
+          data-testid='collapse-all'
+        >
+          Collapse all
+        </button>
+      </div>
+      <AccordionRoot data-testid='accordion' multiple controller={expandAll} className={root}>
+        {SECTIONS.map(section => (
+          <AccordionItem
+            key={section.value}
+            value={section.value}
+            disabled={section.value === 'b'}
+            onOpenChangeComplete={handleComplete(section.title)}
+          >
+            <AccordionHeading>
+              <AccordionTrigger
+                value={section.value}
+                disabled={section.value === 'b'}
+                className={disabledTrigger}
+              >
+                <AccordionIndicator value={section.value} className={indicator}>
+                  <ChevronRight />
+                </AccordionIndicator>
+                <span className={title}>{section.title}</span>
+              </AccordionTrigger>
+            </AccordionHeading>
+            <AccordionContent value={section.value} className={content}>
+              <div className={body}>{section.title} details.</div>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </AccordionRoot>
+      <p className={note} data-testid='accordion-log'>
+        {log.join(' · ') || 'Nothing finished yet'}
+      </p>
+    </div>
   );
 };
