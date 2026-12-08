@@ -15,7 +15,8 @@ named exports only. Same props as the DS Field; what changes is that every lab c
 | `FieldLegend` | `legend` (kernel `FieldSetLegend` in fieldset mode) | — | `field-legend` | `{id}--legend` |
 | `FieldIndicator` | DS `Text`: `*` in a required Field, else `(Optional)` | — | — | `{id}--indicator` |
 | `FieldAction` | `button type="button"` (or the `asChild` child) | — | — | `{id}--action` |
-| `FieldContent`, `FieldGroup`, `FieldSeparator`, `FieldSet`, `FieldTitle` | the DS parts themselves, re-exported (no Ark in them) | — | as the DS | as the DS |
+| `FieldContent`, `FieldGroup`, `FieldSet`, `FieldTitle` | the DS parts themselves, re-exported (no Ark in them) | — | as the DS | as the DS |
+| `FieldSeparator` | the lab `Separator` (`separator` primitive, decorative as the DS) | — | as the DS | `{id}--separator` |
 
 Redrawn here because the DS part reaches Ark: `Field`, `FieldLabel`, `FieldDescription`,
 `FieldError`, `FieldIndicator`; `FieldLegend` (it needs the legend slot) and `FieldAction` (for

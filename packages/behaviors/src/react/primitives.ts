@@ -323,6 +323,7 @@ export {
   useSelectState,
   ValueText as SelectValueText,
 } from './parts/select/Select';
+export { Root as SeparatorRoot } from './parts/separator/Separator';
 export {
   Control as SliderControl,
   HiddenInput as SliderHiddenInput,

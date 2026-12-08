@@ -31,6 +31,7 @@ import {
   radioGroup,
   scrollArea,
   select,
+  separator,
   slider,
   stepper,
   switchPrimitive,
@@ -199,6 +200,7 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     },
     '<root><trigger aria-label="Fruit"><value-text placeholder="Pick"></value-text></trigger><positioner><content><item value="apple">Apple</item><item value="pear">Pear</item></content></positioner></root>',
   ),
+  separator: fixture(separator, {}, '<root></root>'),
   slider: fixture(
     slider,
     { defaultValue: [40] },

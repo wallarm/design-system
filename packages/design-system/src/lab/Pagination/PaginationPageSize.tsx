@@ -1,7 +1,6 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
 import { usePaginationState } from '@wallarm-org/behaviors/react';
 import { PAGINATION_PAGE_SIZE_LABEL } from '../../components/Pagination/constants';
-import { Separator } from '../../components/Separator';
 import { Text } from '../../components/Text';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
@@ -17,6 +16,7 @@ import {
   type SelectValue,
   type SelectValueChangeDetails,
 } from '../Select';
+import { Separator } from '../Separator';
 
 export interface PaginationPageSizeProps
   extends Omit<

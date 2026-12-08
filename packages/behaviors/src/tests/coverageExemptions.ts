@@ -88,6 +88,10 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
     },
     { check: 'direction', why: NOT_HORIZONTAL },
   ],
+  separator: [
+    { check: 'pattern', why: 'a static line: no APG pattern (a focusable one is a splitter)' },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
   slider: [
     {
       check: 'direction',

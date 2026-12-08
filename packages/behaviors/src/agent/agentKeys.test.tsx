@@ -77,6 +77,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
     options: { items: () => [{ value: 'a', label: 'A' }] },
     args: { setValue: ['a'], setOpen: [true] },
   },
+  separator: { args: {} },
   slider: { args: { setValue: [5] } },
   stepper: { args: { setStep: [1], next: [], previous: [] } },
   switchPrimitive: { args: { setChecked: [true] } },
@@ -100,8 +101,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, and the drawer.
-    expect(blocks).toHaveLength(40);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer and the separator.
+    expect(blocks).toHaveLength(41);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });
