@@ -115,7 +115,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |
 | ScrollArea | `scrollArea` (Zag's model, R156) | none (a native scroller) | `components/ScrollArea` (Ark) |
 | Dialog | `dialog` (modal), with the shared panel core in `Drawer/internal/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
-| Drawer | `dialog` on the shared panel core, plus the lab-only `drawer-width` primitive (`Drawer/internal/drawerWidth.primitive.ts`) | `dialog` | `components/Drawer` (Ark) |
+| Drawer | `drawer` (side `right`, no swipe; its `size` triad is the width) on the shared panel core | `dialog` | `components/Drawer` (Ark) |
 | SearchModal | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/SearchModal` (Ark dialog, hand-written list) |
 | Toast | `toast` store (`sharedToastStore`, realm-wide, R158) + `toastRegion` | none (a live region) | `components/Toast` (Ark) |
 | Tour | `tour` (a page-level `dialog` layer, trap over the content and the target, R159) | `alertdialog` | `components/Tour` (Ark) |

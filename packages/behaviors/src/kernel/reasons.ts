@@ -29,10 +29,14 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'escape-key': ['KeyboardEvent'],
   filter: [],
   'find-in-page': ['Event'],
+  'first-press': ['MouseEvent', 'KeyboardEvent'],
   focus: ['FocusEvent'],
   'focus-out': ['FocusEvent', 'KeyboardEvent'],
   'focus-outside': ['FocusEvent', 'KeyboardEvent'],
   // A value `createInputHistory` brought back.
+  // A drawer handle's press, and its arrows, Home and End.
+  'handle-key': ['KeyboardEvent'],
+  'handle-press': ['MouseEvent', 'KeyboardEvent'],
   'history-key': ['KeyboardEvent'],
   hover: ['PointerEvent'],
   'image-error': ['Event'],
@@ -44,6 +48,7 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'item-hover': ['PointerEvent'],
   'item-press': ['MouseEvent', 'KeyboardEvent'],
   keyboard: ['KeyboardEvent'],
+  'last-press': ['MouseEvent', 'KeyboardEvent'],
   lasso: ['PointerEvent', 'MouseEvent'],
   'list-navigation': ['KeyboardEvent'],
   'next-press': ['MouseEvent', 'KeyboardEvent'],
@@ -70,6 +75,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   'select-all': ['KeyboardEvent'],
   shortcut: ['KeyboardEvent'],
   'step-key': ['KeyboardEvent'],
+  // A drawer dragged toward its edge or to another snap point.
+  swipe: ['PointerEvent'],
   'submenu-switch': ['PointerEvent', 'KeyboardEvent'],
   tab: ['KeyboardEvent'],
   'target-missing': [],

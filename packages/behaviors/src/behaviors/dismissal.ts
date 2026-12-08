@@ -1,16 +1,16 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // `dismissible` and `onDismissAttempt`, shared by every layer a person can
 // dismiss: whether Escape, an outside press, focus leaving and an agent's close
-// may close it, and what the app hears when one is refused. Ours: no sheet
-// (`sheet`, `refused`), and an agent's close counts as a dismissal (R356).
+// may close it, and what the app hears when one is refused. Ours: a drawer swipe is
+// one more reason, no `sheet` or `refused`, and an agent's close counts as a dismissal (R356).
 import { changeSource } from '../kernel/source';
 import type { ChangeSource } from '../kernel/types';
 
 /**
- * A dismissal made on purpose. `imperative` is `api.dismiss()`, which an agent's close calls.
+ * A dismissal made on purpose. `imperative` is `api.dismiss()`, which an agent's close calls; `swipe` a drawer dragged closed.
  * @experimental
  */
-export type DismissAttemptReason = 'escape' | 'outside-press' | 'imperative';
+export type DismissAttemptReason = 'escape' | 'outside-press' | 'imperative' | 'swipe';
 
 /**
  * What `onDismissAttempt` receives: the dismissal that was refused.
@@ -54,7 +54,7 @@ export interface DismissRules {
 
 // Ours: `imperative` comes only from `dismiss()`, since `setOpen` never asks `allows`.
 const isDismissal = (reason: string) =>
-  /^(escape|outside-press|focus-outside|imperative)$/.test(reason);
+  /^(escape|outside-press|focus-outside|imperative|swipe)$/.test(reason);
 
 /**
  * The dismissal policy of a layer, from its options and any rules of its own:

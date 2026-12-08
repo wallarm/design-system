@@ -1,11 +1,13 @@
 # Lab Drawer — API
 
-DS `Drawer` on the kernel `dialog` primitive and the shared lab panel core in `./internal/`
-(R152), the same machinery as the lab Dialog. The Drawer adds its root defaults, the right-aligned
-positioner, the slide from the right, the x-axis push-back, the resize handle, the non-modal focus
-return (kernel bind) and a width triad held in a lab-only primitive
-(`internal/drawerWidth.primitive.ts`, `definePrimitive` name `drawer-width`, controlled
-`['width']`). No Ark/Zag type or import.
+DS `Drawer` on the kernel `drawer` primitive (`side='right'`) and the shared lab panel core in
+`./internal/` (R152), the same machinery as the lab Dialog (the drawer extends the `dialog`
+primitive: focus, layers, dismissal, scroll lock and nesting come from there). The Drawer adds its
+root defaults, the right-aligned positioner, the slide from the right edge (the kernel sheet), the
+x-axis push-back, the resize handle and the non-modal focus return (kernel bind). The width triad
+is the kernel drawer's `size` triad (`size` / `defaultSize` / `onSizeChange`, `minSize` /
+`maxSize`). The content carries `data-drawer-no-drag`, so it never swipes (DS has no swipe). No
+Ark/Zag type or import.
 
 ## Sketch
 
@@ -107,8 +109,9 @@ Mouse only: touch and pen do not resize (DS has no mousedown for them). No keybo
 | close | `drawer-close` | `--close` (default and `asChild`) |
 
 Positioner: `fixed` full-viewport, `justify-end p-8`, z-index from `--layer-index` (kernel
-`styleTargets`); non-modal adds `pointer-events-none [&>*]:pointer-events-auto`. Content: `h-full`,
-slide in/out 25 % from the right, `origin-left`, pushed back (scale and `−translate-x`) while a
+`styleTargets`); the kernel drawer makes it `pointer-events: none` (the content `auto`), so a press
+beside the panel reaches the backdrop. Content: `h-full`, slid in and out from the right edge by the
+kernel drawer (`translate`, 400 ms; a fade under reduced motion) with the DS fade held to the end, `origin-left`, pushed back (scale and `−translate-x`) while a
 nested Drawer is open (a nested Dialog does not count), inline `width` and
 `--nested-same-kind-count` (runtime geometry, R160).
 
@@ -137,6 +140,8 @@ content (or a Dialog closing while a sibling Drawer mounts) stays open (O8).
   replaces `useDrawerContext` and the handle's `onResizeEnd`; `kind` and the internal exports go.
 - **R154**: the content test id wins; `DrawerClose asChild` cascades `--close`; no dangling aria
   refs (O7 of the Dialog); the close tooltip opens on hover only (copied).
+- Motion: the kernel drawer slides the content from the right edge (DS: a 25 % slide class);
+  the DS fade stays (`drawer-api` #13).
 - Drag end: DS drops a throttled trailing move at release; the lab applies the pending move, so
   `onWidthCommit` gets the width at the release point.
 - The rest as the lab Dialog: OB-M2 (scroll lock keeps padding, `scrollbar-gutter`), OB-M3 (`inert`
@@ -161,3 +166,4 @@ content (or a Dialog closing while a sibling Drawer mounts) stays open (O8).
 | 10 | `DrawerTrigger value` is native only |
 | 11 | the handle named "Resize"; the R154 fixes |
 | 12 | test ids under `DrawerBody` lose `--body` |
+| 13 | the slide comes from the kernel drawer; new content attributes, no swipe |

@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react';
 import type { ChangeSource } from '@wallarm-org/behaviors';
-import type { DrawerWidthApi } from './drawerWidth.primitive';
 
 export type DrawerWidthCommitReason = 'drag';
 /** A notification: no `cancel()` (API conventions §2). */
@@ -16,7 +15,8 @@ export interface ResizeContextValue {
   setResizing: (resizing: boolean) => void;
   minWidth: number;
   maxWidth: number;
-  setWidth: DrawerWidthApi['setWidth'] | undefined;
+  /** The drawer api's `setSize` (the kernel `size` triad); false when the owner canceled it. */
+  setWidth: ((width: number, reason: 'drag', event?: Event) => boolean) | undefined;
   onWidthCommit: ((width: number, details: DrawerWidthCommitDetails) => void) | undefined;
 }
 

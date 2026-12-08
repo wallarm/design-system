@@ -53,7 +53,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Drawer (behaviors `dialog` primitive, the shared lab panel core and a lab `drawer-width` primitive) above, today’s Ark `Drawer` story below, each closed until its trigger is pressed.',
+  'The lab Drawer (behaviors `drawer` primitive and the shared lab panel core) above, today’s Ark `Drawer` story below, each closed until its trigger is pressed.',
   'Look and behavior are meant to be the same: focus moves to the header close (the resize handle when there is one), Tab stays inside a modal drawer, Escape, the backdrop and the close buttons close it, a nested drawer pushes its parent back, and the handle resizes it with the mouse.',
   'What differs: `onOpenChange(open, details)` with `details.cancel()`, `defaultOpen`, `closeOnInteractOutside` (was `closeOnOutsideClick`), `defaultWidth` (today’s read-once `width`) with a controlled `width`, `onWidthChange` and `onWidthCommit`, the handle named “Resize”, the page made `inert`, and only overlays opened inside it close with it.',
   'Its stories hold lab overlays only: an Ark popup inside a lab modal is inert and cannot be clicked.',

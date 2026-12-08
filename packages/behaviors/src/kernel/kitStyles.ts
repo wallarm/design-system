@@ -34,7 +34,11 @@ export const KIT_STYLES: readonly string[] = [
   'display',
   'flex-direction',
   'align-items',
+  // A drawer's positioner puts the sheet against its edge.
+  'justify-content',
   'aspect-ratio',
+  // A scroll area's viewport hides the native scrollbar the drawn one replaces.
+  'scrollbar-width',
   'border',
   'margin',
   'padding',

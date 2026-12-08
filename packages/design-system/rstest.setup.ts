@@ -14,8 +14,9 @@ expect.extend(matchers);
 const KNOWN_UNNAMED: Record<string, string> = {
   'command.input':
     'SearchModal input has only a placeholder, as DS SearchModal (SearchModal.test.tsx > details.cancel() keeps the value > on escape)',
-  'dialog.content':
-    'Drawer/Dialog fixtures with no title, as in DS (Drawer.test.tsx, Dialog.test.tsx; TimeDropdown.test.tsx > Inside a lab Drawer)',
+  'dialog.content': 'Dialog fixtures with no title, as in DS (Dialog.test.tsx)',
+  'drawer.content':
+    'Drawer fixtures with no title, as in DS (Drawer.test.tsx; TimeDropdown.test.tsx > Inside a lab Drawer)',
   'number-input.input':
     'NumberInput rendered with no label, as DS (NumberInput.test.tsx > Attribute pass-through (wrapper-level))',
   'popover.content':

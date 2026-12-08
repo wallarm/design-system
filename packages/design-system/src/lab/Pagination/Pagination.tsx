@@ -28,9 +28,9 @@ export type PaginationPage = { type: 'page'; value: number } | { type: 'ellipsis
 export interface PaginationProps
   extends Omit<ComponentProps<'nav'>, 'aria-label' | 'children' | 'className' | 'ref'>,
     TestableProps {
-  /** Number of items (not pages). 0 gives no pages (O4). @default 1 */
+  /** Number of items (not pages); at least one page (O4). @default 1 */
   total?: number;
-  /** Controlled current page (1-based). Shown as given, never clamped (Zag). */
+  /** Controlled current page (1-based). A page past the end reads as the last (O5). */
   page?: number;
   /** Uncontrolled initial page. @default 1 */
   defaultPage?: number;

@@ -51,7 +51,7 @@ export const PaginationPageSize: FC<PaginationPageSizeProps> = ({
   const handleValueChange = (
     value: SelectValue<false, 'leaf'>,
     details: SelectValueChangeDetails,
-  ) => api?.setPageSize(Number(value), 'item-press', details.event);
+  ) => api?.setPageSize(Number(value), { reason: 'item-press', event: details.event });
 
   return (
     <div className={cn('flex items-center gap-6', className)} data-slot='pagination-page-size'>

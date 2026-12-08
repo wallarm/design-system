@@ -30,8 +30,8 @@ const count = (value: number | undefined, fallback: number) =>
 const span = (start: number, end: number) =>
   Array.from({ length: end - start + 1 }, (_, index) => start + index);
 
-/** A page number brought within 1 and `pageCount`. Anything that isn't a number is page 1. */
-const clampPage = (page: number, pageCount: number) =>
+/** A page number brought within 1 and `pageCount`. Anything that isn't a number is page 1. @internal */
+export const clampPage = (page: number, pageCount: number) =>
   Number.isFinite(page) ? Math.min(Math.max(Math.round(page), 1), Math.max(1, pageCount)) : 1;
 
 /**

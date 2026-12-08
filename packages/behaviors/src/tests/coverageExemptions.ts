@@ -27,6 +27,12 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
   checkboxGroup: [{ check: 'direction', why: NOT_HORIZONTAL }],
   command: [{ check: 'direction', why: NOT_HORIZONTAL }],
   dialog: [{ check: 'direction', why: NOT_HORIZONTAL }],
+  drawer: [
+    {
+      check: 'direction',
+      why: 'arrows follow the physical side the sheet resolved, which right to left already mirrors',
+    },
+  ],
   field: [
     { check: 'pattern', why: 'a label and messages around a control: no APG pattern' },
     { check: 'direction', why: NOT_HORIZONTAL },

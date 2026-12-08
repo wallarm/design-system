@@ -1,0 +1,209 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as DialogStories from './Dialog.stories';
+
+<Meta of={DialogStories} />
+
+# Dialog
+
+A window over the page that holds a task until the person closes it.
+
+Use Dialog for a short task the page waits on, like renaming a rule or confirming a delete. A modal dialog makes the page behind it inert, keeps focus inside and locks the scroll. A non-modal one leaves the page usable. The parts bring the focus, dismissal and ARIA; the DS recipes bring the look.
+
+<Example of={DialogStories.Modal} />
+
+## Import
+
+```ts
+import {
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogPositioner,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import {
+  backdropClasses,
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  dialogPanelClasses,
+  dialogPositionerClasses,
+  drawerPanelRecipe,
+  drawerPositionerRecipe,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+DialogRoot
+├── DialogTrigger
+└── Portal
+    ├── DialogBackdrop
+    └── DialogPositioner
+        └── DialogContent
+            ├── DialogTitle
+            ├── DialogDescription
+            └── DialogClose
+```
+
+`DialogRoot` renders no element. Put `DialogBackdrop` and `DialogPositioner` in a `Portal`, so the dialog isn't inside a form or a clipped box of the page. Give every dialog a `DialogTitle`: the content is labelled by it. Without a title, give `DialogContent` an `aria-label`. `DialogDescription` is optional; when it is there, the content is described by it. You can have several `DialogClose` parts, like Cancel and Save.
+
+## Usage
+
+```tsx
+import {
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogPositioner,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import {
+  backdropClasses,
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  dialogPanelClasses,
+  dialogPositionerClasses,
+  drawerPanelRecipe,
+  drawerPositionerRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const button = cn(
+  buttonBaseRecipe({ size: 'medium', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const positioner = cn(drawerPositionerRecipe({ isResizing: false }), dialogPositionerClasses);
+const panel = cn(drawerPanelRecipe({ isResizing: false }), dialogPanelClasses, 'w-400 gap-16 p-24');
+
+export const RenameRule = () => (
+  <DialogRoot data-testid='rename'>
+    <DialogTrigger className={button}>Rename</DialogTrigger>
+    <Portal>
+      <DialogBackdrop className={backdropClasses} />
+      <DialogPositioner className={positioner}>
+        <DialogContent className={panel}>
+          <DialogTitle className='text-lg font-medium text-text-primary'>Rename rule</DialogTitle>
+          <DialogClose className={button}>Done</DialogClose>
+        </DialogContent>
+      </DialogPositioner>
+    </Portal>
+  </DialogRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `rename--trigger`, `rename--content`, `rename--close`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `backdropClasses` on `DialogBackdrop`: the overlay color and blur, its fade and its z-index.
+- `drawerPositionerRecipe({ isResizing: false })` with `dialogPositionerClasses` on `DialogPositioner`: a fixed layer that centers the panel and lifts it above the backdrop.
+- `drawerPanelRecipe({ isResizing: false })` with `dialogPanelClasses` on `DialogContent`: the surface, border, radius, shadow and the open and close animation. Set the width yourself; the DS `small` size is `w-400`.
+- `buttonBaseRecipe` with `buttonRecipe` on `DialogTrigger` and each `DialogClose`.
+
+The DS header, body and footer have no recipe yet. The examples copy their token classes: `px-24 pt-20 pb-16` for the header, `text-lg leading-28 font-medium` for the title, `text-sm text-text-secondary` for the description, `px-24 py-16` and `justify-end gap-8` for the footer.
+
+`DialogTrigger`, `DialogBackdrop` and `DialogContent` write `data-state="open"` or `"closed"`, which the recipes animate on. While a Close part's `action` runs, every Close part has `aria-disabled`, and the running one `data-pending` and `aria-busy`. Style them with `aria-disabled:opacity-50`. The [Parts](#dialog-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createDialogParts({ … })`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { createDialogParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Sheet,
+  Trigger: SheetTrigger,
+  Backdrop: SheetBackdrop,
+  Positioner: SheetPositioner,
+  Content: SheetContent,
+  Title: SheetTitle,
+  Description: SheetDescription,
+  Close: SheetClose,
+} = createDialogParts({
+  root: null,
+  trigger: 'button',
+  backdrop: 'div',
+  positioner: 'div',
+  content: { as: 'section', slot: 'sheet' },
+  title: 'h2',
+  description: 'p',
+  close: 'button',
+});
+```
+
+`root: null` keeps the root without an element. `{ as, slot }` also changes the part's `data-slot`, here to `sheet`. Use `createDialogParts`, not `createParts(dialog, …)`: its `Content` makes an overlay opened inside the dialog its child, so closing the dialog closes it too. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`.
+
+## Wait for a save
+
+Give a `DialogClose` an `action`. A press runs it, and the dialog closes once its Promise resolves. Meanwhile every Close part and the trigger do nothing, and Escape and an outside press are ignored. If it rejects, the dialog stays open and `onActionError` gets the error.
+
+<Example of={DialogStories.AsyncAction} />
+
+## Non-modal
+
+Set `modal={false}` for a panel that works beside the page. There is no focus trap, no scroll lock and no inert page; leave out `DialogBackdrop`. Focus moving out of the panel closes it, like a press outside; `closeOnOutsidePress={false}` turns both off. If focus was still in the panel when it closed, focus goes back to the page element that had it last, else the trigger. After a press on the page, focus stays where the press put it.
+
+<Example of={DialogStories.NonModal} />
+
+For a panel that slides in from a side of the screen, use [Drawer](?path=/docs/behaviors-primitives-drawer--overview): it is a dialog with a side, a resize handle, snap points and swipe to dismiss.
+
+## Unsaved changes
+
+Set `dismissible={false}` while the dialog holds unsaved work. Escape, an outside press, focus leaving and an agent's close are refused. `onDismissAttempt(details)` hears the attempt with its `reason` (`escape`, `outside-press` or `imperative`), so you can ask. The trigger, a Close part and your own `open` state still close it.
+
+<Example of={DialogStories.UnsavedChanges} />
+
+## Alert dialog
+
+Set `role='alertdialog'` for a question that needs an answer, like a delete. Set `closeOnOutsidePress={false}` so a stray click doesn't answer it. Put the safe action first: focus goes to the first tabbable element. Give the Close part that agrees a `value`. Pass `controller={createController<DialogApi>()}` to `DialogRoot`: the controller's `open()` resolves with that value as `returnValue`.
+
+<Example of={DialogStories.AlertDialog} />
+
+## Controlled
+
+Pass `open` and `onOpenChange(open, details)` to own the state. `onOpenChange` runs before the change, and `details.cancel()` keeps the dialog as it is. `details.reason` says why: `trigger-press`, `close-press`, `escape`, `outside-press`, `focus-outside`, `parent-close` or `imperative`. `onOpenChangeComplete` runs once the enter or exit animation ends.
+
+## Focus
+
+One frame after open, focus moves to the element with `autofocus`, else the first tabbable element, else the content. Pass `initialFocus` to choose. After a modal dialog closes, focus goes back to the trigger; pass `finalFocus` to choose. A focus ring shows there only after a keyboard close.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Enter / Space', 'On the trigger: opens the dialog. On a Close part: closes it.'],
+    ['Tab / Shift+Tab', 'A modal dialog: the next or previous tabbable element, wrapping at the ends. A non-modal one: focus can leave, which closes it.'],
+    ['Escape', 'Closes the dialog. With `closeOnEscape={false}` it stays open, and the key still stops there, so no layer below closes.'],
+  ]}
+/>
+
+A trigger with `shortcut='mod+k'` is pressed by those keys from anywhere on the page, and writes `aria-keyshortcuts`. While a modal dialog is open, the page's shortcuts pause.
+
+## Accessibility
+
+Dialog follows the [WAI-ARIA dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/). `DialogContent` has `role="dialog"` (or `alertdialog`), `aria-modal`, and `aria-labelledby` and `aria-describedby` while a title and a description are there. `DialogTrigger` has `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` while the content is in the page. A modal dialog makes the rest of the page `inert`.
+
+Give every dialog a title. A Close part with only an icon needs an `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='dialog' />
+
+An agent opens and closes a dialog with `setOpen`. The change reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it, and the agent is told the change did not take. An agent's close counts as a dismissal: `dismissible={false}` refuses it, and `onDismissAttempt` gets `{ reason: 'imperative', source: 'agent' }`. A non-modal dialog an agent opens doesn't take the person's focus. A modal one does, as the page behind it is inert.
+
+## API reference
+
+<PrimitiveApi name='dialog' />

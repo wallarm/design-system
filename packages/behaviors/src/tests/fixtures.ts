@@ -15,6 +15,7 @@ import {
   dateInput,
   dateRangeInput,
   dialog,
+  drawer,
   field,
   fieldSet,
   fileInput,
@@ -113,6 +114,11 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     { defaultOpen: true },
     '<trigger>Edit</trigger><positioner><content><title>Edit profile</title><description>Make changes.</description><close>Done</close></content></positioner>',
   ),
+  drawer: fixture(
+    drawer,
+    { defaultOpen: true },
+    '<trigger>Filters</trigger><positioner><content><handle aria-label="Expand"></handle><title>Filters</title><close>Done</close></content></positioner>',
+  ),
   field: fixture(
     field,
     {},
@@ -164,7 +170,7 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
   pagination: fixture(
     pagination,
     { total: 30, pageSize: 10 },
-    '<root><list><previous>Prev</previous><item value="1">1</item><item value="2">2</item><item value="3">3</item><next>Next</next></list></root>',
+    '<root><list><item><previous>Prev</previous></item><item><link page="1">1</link></item><item><link page="2">2</link></item><item><link page="3">3</link></item><item><next>Next</next></item></list></root>',
   ),
   popover: fixture(
     popover,

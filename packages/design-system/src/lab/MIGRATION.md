@@ -59,6 +59,7 @@ Not breaking: the open-change reason union widened by `parent-close`; a nested o
 | `pagination-api` #7 | `usePaginationSizeContext` export → removed | report the import | 0 |
 | `pagination-api` #8 | `useClientPagination()` returns `count` and `(details) =>` handlers → `total` and `(value, details)` handlers | a spread needs no change; rename a destructured `count` to `total`; report direct calls of the returned handlers | 0 (DS: `Table.stories.tsx:357`, `attack-events.stories.tsx`, both spread) |
 | `pagination-api` #9 | root `id` was the Zag scope (`pagination:${id}`) → lands on the `nav` as given | report (behavior fix) | 0 |
+| `pagination-api` #10 | `count={0}` showed no pages, and a page past the end marked none current → `total={0}` shows page 1, and a page past the end reads as the last (the kernel's UI SDK semantics) | report (behavior change) | 0 |
 
 Not breaking: the root takes all `nav` props, a part's own `data-testid` wins (O6), and
 `PaginationList` / `PaginationPageSize` forward rest props and `ref`.
@@ -151,6 +152,7 @@ focus to what followed it; DS drops focus to the page (R357).
 | `drawer-api` #10 | `DrawerTrigger value` is a native attribute only (no multi-trigger) | report | 0 |
 | `drawer-api` #11 | behavior fixes: the resize handle is named "Resize" (O1); the Dialog/Drawer fixes of R154 (content test id wins, `DrawerClose asChild` cascades `--close`, content `data-slot`, no dangling aria refs, only logical children close with a parent) | report text | — |
 | `drawer-api` #12 | test ids under `DrawerBody` lose the `--body` segment (`scroll-area-api` #4) | report | per test-id locator |
+| `drawer-api` #13 | the content slides in and out from the right edge (the behaviors `drawer` primitive writes its `translate`; DS: a 25 % slide class), keeping the fade; it carries `data-side="right"`, `data-snap-point`, `data-expanded` and `data-drawer-no-drag` (no swipe), and the positioner lets presses beside the panel through to the backdrop | report: CSS that sets `translate` on `[data-slot=drawer-content]` | 0 |
 
 Not breaking: `onResizeStart()` gets a `{ event }` details argument (an extra arg); `(open, details)`,
 `defaultOpen`, `id` on the root, `onWidthChange`, exported details types (`DrawerOpenChange…`,

@@ -1,0 +1,227 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as DrawerStories from './Drawer.stories';
+
+<Meta of={DrawerStories} />
+
+# Drawer
+
+A panel that slides in from an edge of the screen and can be dragged, resized or swiped away.
+
+Use Drawer for details or a task beside the page, like a request's details, filters, or a form to edit a rule. It is a [Dialog](?path=/docs/behaviors-primitives-dialog--overview) presented as a sheet: focus, dismissal, nesting and Close parts work the same. On top of that it comes from a side, follows a drag, rests on snap points, closes when swiped toward its edge, and can be resized. The parts bring the behavior; the DS recipes bring the look.
+
+<Example of={DrawerStories.Basic} />
+
+## Import
+
+```ts
+import {
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHandle,
+  DrawerPositioner,
+  DrawerResizeHandle,
+  DrawerRoot,
+  DrawerTitle,
+  DrawerTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import {
+  backdropClasses,
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  drawerPanelRecipe,
+  drawerPositionerRecipe,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+DrawerRoot
+├── DrawerTrigger
+└── Portal
+    ├── DrawerBackdrop
+    └── DrawerPositioner
+        └── DrawerContent
+            ├── DrawerHandle
+            ├── DrawerResizeHandle
+            ├── DrawerTitle
+            ├── DrawerDescription
+            └── DrawerClose
+```
+
+`DrawerRoot` renders no element. Put `DrawerBackdrop` and `DrawerPositioner` in a `Portal`. `DrawerPositioner` is the full-screen box that holds the sheet against its edge; `DrawerContent` is the sheet. Give every drawer a `DrawerTitle`, or an `aria-label` on `DrawerContent`. `DrawerHandle` and `DrawerResizeHandle` are optional; name both, as they have no text.
+
+## Usage
+
+```tsx
+import {
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerPositioner,
+  DrawerRoot,
+  DrawerTitle,
+  DrawerTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import {
+  backdropClasses,
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  drawerPanelRecipe,
+  drawerPositionerRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const button = cn(
+  buttonBaseRecipe({ size: 'medium', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const positioner = cn(drawerPositionerRecipe({ isResizing: false }), 'p-8');
+const panel = cn(
+  drawerPanelRecipe({ isResizing: false }),
+  'data-[state=closed]:fill-mode-forwards h-full w-[var(--drawer-size,400px)] gap-16 p-24',
+);
+
+export const RequestDetails = () => (
+  <DrawerRoot data-testid='details' side='end'>
+    <DrawerTrigger className={button}>Details</DrawerTrigger>
+    <Portal>
+      <DrawerBackdrop className={backdropClasses} />
+      <DrawerPositioner className={positioner}>
+        <DrawerContent className={panel}>
+          <DrawerTitle className='text-lg font-medium text-text-primary'>Request</DrawerTitle>
+          <DrawerClose className={button}>Done</DrawerClose>
+        </DrawerContent>
+      </DrawerPositioner>
+    </Portal>
+  </DrawerRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `details--trigger`, `details--content`, `details--close`.
+
+## Styling
+
+The drawer writes the layout and the motion; the recipes write the look:
+
+- `DrawerPositioner` gets an inline `position: fixed`, `inset: 0` and a flex direction that puts the sheet against its side, and lets presses beside the sheet through. Add `drawerPositionerRecipe({ isResizing: false })` for its z-index, and padding if the sheet should float off the edge (`p-8`, as the DS Drawer).
+- `DrawerContent` takes `drawerPanelRecipe({ isResizing: false })`: the surface, border, radius, shadow and a fade. The drawer slides it with an inline `translate` and settles it with one 400 ms curve (a fade under reduced motion), so don't set `translate` on it. Add `data-[state=closed]:fill-mode-forwards` so the fade holds while the slide finishes.
+- Size the sheet yourself. A side drawer reads `--drawer-size`, which `size` or a resize handle writes: `h-full w-[var(--drawer-size,400px)]`. A top or bottom drawer is `w-full` and as tall as its content or a set height.
+- `backdropClasses` on `DrawerBackdrop`. The drawer sets its `opacity` as the sheet moves.
+- `buttonBaseRecipe` with `buttonRecipe` on `DrawerTrigger` and each `DrawerClose`.
+
+There is no recipe for the handle or the resize handle. The examples draw a 40×4 bar on `DrawerHandle`, and the DS resize strip (a 12 px hit area with the `bg-bg-fill-brand` bar shown on hover, focus and `data-resizing`) on `DrawerResizeHandle`, with `focusRingClasses` on both.
+
+`DrawerContent` writes `data-side`, `data-snap-point`, `data-expanded` (at the largest snap point), `data-dragging` and `data-resizing`; turn transitions off with `data-resizing:transition-none`. The [Parts](#drawer-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createDrawerParts({ … })`. Call it to give them your own names, elements or `data-slot`s:
+
+```ts
+import { createDrawerParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Sheet,
+  Trigger: SheetTrigger,
+  Backdrop: SheetBackdrop,
+  Positioner: SheetPositioner,
+  Content: SheetContent,
+  Title: SheetTitle,
+  Description: SheetDescription,
+  Close: SheetClose,
+  Handle: SheetHandle,
+  ResizeHandle: SheetResizeHandle,
+} = createDrawerParts({
+  root: null,
+  trigger: 'button',
+  backdrop: 'div',
+  positioner: 'div',
+  content: { as: 'section', slot: 'sheet' },
+  title: 'h2',
+  description: 'p',
+  close: 'button',
+  handle: 'button',
+  'resize-handle': 'div',
+});
+```
+
+Use `createDrawerParts`, not `createParts(drawer, …)`: its `Content` makes an overlay opened inside the sheet its child, so closing the drawer closes it too. The lab Drawer is built this way.
+
+## Sides
+
+`side` is `top`, `bottom` (the default), `left`, `right`, `start` or `end`. `start` and `end` follow the content's writing direction, read when the sheet mounts.
+
+<Example of={DrawerStories.Sides} />
+
+## Non-modal
+
+Set `modal={false}` for a panel that works beside the page, and leave out `DrawerBackdrop`. There is no focus trap, scroll lock or inert page, and focus moving out closes it, as a non-modal Dialog.
+
+<Example of={DrawerStories.NonModal} />
+
+## Resize
+
+Put a `DrawerResizeHandle` on the sheet's inner edge. Dragging it away from the edge grows the sheet, toward the edge shrinks it, between `minSize` (default 0) and `maxSize` (default the screen). The arrow keys along the axis step 10 px, 50 px with Shift; Home and End go to the bounds. Each step asks `onSizeChange(size, details)` first, with the reason `drag` or `step-key`, and `onSizeCommit` hears the size once a drag ends or a key lands. Pass `size` to control it, or `defaultSize`.
+
+<Example of={DrawerStories.Resizable} />
+
+## Swipe to dismiss
+
+A drag toward the sheet's edge moves it; let go past half way, or fling it, and it closes with the reason `swipe`. A short drag springs back. With a mouse or a pen the whole sheet drags, except controls; on touch, only `DrawerHandle` does, so the content keeps native scrolling. Put `data-drawer-no-drag` on an element to keep drags there from moving the sheet. A scroll area inside the sheet hands over only when it is scrolled to its start.
+
+<Example of={DrawerStories.SwipeToDismiss} />
+
+## Snap points
+
+`snapPoints` lists where the sheet can rest, from its edge: a fraction of the screen up to 1, pixels above 1, `'…px'`, `'…rem'`, `'…%'`, or `'content'` for the sheet's own size (the default, `['content']`). None goes past the sheet's own size, so make the sheet as tall as the largest. A release goes to the nearest one, or further with a fling. Pressing `DrawerHandle` goes to the next larger one and wraps. Pass `snapPoint` with `onSnapPointChange` to control it; the reasons are `swipe`, `handle-press`, `handle-key` and `imperative`.
+
+<Example of={DrawerStories.SnapPoints} />
+
+## Nested drawers
+
+A drawer rendered inside another's `DrawerContent` is its child: it opens above, Escape closes only the top one, and closing the parent closes it too.
+
+<Example of={DrawerStories.Nested} />
+
+## Unsaved changes
+
+Set `dismissible={false}` while the drawer holds unsaved work. Escape, an outside press, a swipe and an agent's close are refused, and `onDismissAttempt(details)` hears each with its `reason` (`escape`, `outside-press`, `swipe` or `imperative`). A refused swipe springs back. The trigger, a Close part and your own `open` state still close it.
+
+<Example of={DrawerStories.UnsavedChanges} />
+
+## Controlled
+
+Pass `open` and `onOpenChange(open, details)` to own the state; `details.cancel()` keeps it as it is. The reasons are the Dialog's plus `swipe`.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Enter / Space', 'On the trigger: opens the drawer. On a Close part: closes it. On DrawerHandle: the next larger snap point, wrapping.'],
+    ['Tab / Shift+Tab', 'A modal drawer: the next or previous tabbable element, wrapping. A non-modal one: focus can leave, which closes it.'],
+    ['Escape', 'Closes the top drawer, unless `closeOnEscape={false}` or `dismissible={false}`.'],
+    ['Arrow keys', 'On DrawerHandle: the next larger or smaller snap point, without wrapping. On DrawerResizeHandle: 10 px larger or smaller, 50 px with Shift. Only the arrows along the axis count, pointing away from the edge to grow (Up on a bottom drawer, Left on a right one).'],
+    ['Home / End', 'On DrawerHandle: the smallest or the largest snap point. On DrawerResizeHandle: `minSize` or `maxSize`.'],
+  ]}
+/>
+
+## Accessibility
+
+Drawer follows the [WAI-ARIA dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), as Dialog. `DrawerContent` has `role="dialog"`, `aria-modal`, and `aria-labelledby` and `aria-describedby` while a title and a description are there. `DrawerHandle` is a button with `aria-controls`. `DrawerResizeHandle` is a focusable `role="separator"` with `aria-orientation`, `aria-controls` and `aria-valuenow` (the size, while it is a number). Name both handles.
+
+## Agent
+
+<PrimitiveAgent name='drawer' />
+
+An agent opens and closes a drawer with `setOpen`, moves it with `setSnapPoint` and resizes it with `setSize`. Each change reaches its callback (`onOpenChange`, `onSnapPointChange`, `onSizeChange`) with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it. An agent's close counts as a dismissal: `dismissible={false}` refuses it, and `onDismissAttempt` hears it.
+
+## API reference
+
+<PrimitiveApi name='drawer' />
