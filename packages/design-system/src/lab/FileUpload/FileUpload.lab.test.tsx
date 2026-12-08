@@ -128,7 +128,7 @@ describe('file-upload-api', () => {
       >,
       true satisfies Equals<
         Lab.FileUploadValueChangeReason,
-        Exclude<FileInputReason, 'imperative'>
+        Exclude<FileInputReason, 'imperative' | 'paste'>
       >,
       true satisfies Equals<
         Lab.FileUploadValueChangeDetails,

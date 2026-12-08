@@ -11,6 +11,7 @@ describe('parseCompositions', () => {
   it('reads each composition of the lab with its description', () => {
     expect(compositions.map(c => c.name)).toEqual([
       'AttackLog',
+      'DataTable',
       'FilterBuilder',
       'IncidentTimeline',
       'RuleTable',
