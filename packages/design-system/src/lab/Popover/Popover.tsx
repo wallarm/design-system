@@ -25,6 +25,8 @@ export interface PopoverProps extends TestableProps, DismissOptions {
   onOpenChange?: (open: boolean, details: PopoverOpenChangeDetails) => void;
   /** Where the content sits. When given, it replaces the default (8px gutter, 12px offset). */
   positioning?: PositionOptions;
+  /** The element the content sits against instead of the trigger (the lab OverflowList's `cover`). */
+  anchor?: Element | null;
 }
 
 // components/Popover's default.
@@ -42,6 +44,7 @@ export const Popover: FC<PopoverProps> = ({
   defaultOpen,
   onOpenChange,
   positioning,
+  anchor,
   dismissible,
   onDismissAttempt,
   'data-testid': testIdProp,
@@ -59,6 +62,7 @@ export const Popover: FC<PopoverProps> = ({
         dismissible={dismissible}
         onDismissAttempt={onDismissAttempt}
         positioning={positioning ?? POPOVER_POSITIONING_DEFAULT}
+        anchor={anchor}
       >
         {children}
       </PopoverRoot>

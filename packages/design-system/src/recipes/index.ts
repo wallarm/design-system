@@ -92,6 +92,7 @@ import {
 } from '../components/Pagination/classes';
 import { popoverSurfaceClassNames } from '../components/Popover/classes';
 import { progressRangeVariants, progressTrackVariants } from '../components/Progress/classes';
+import { resizableHandleVariants } from '../components/Resizable/classes';
 import {
   scrollAreaScrollbarThumbVariants,
   scrollAreaScrollbarVariants,
@@ -408,6 +409,18 @@ export const scrollbarRecipe = scrollAreaScrollbarVariants;
 export const scrollbarThumbRecipe = scrollAreaScrollbarThumbVariants;
 /** Horizontal or vertical divider line. @experimental */
 export const separatorRecipe = separatorVariants;
+/**
+ * Draggable line between resizable panels. The DS handle's classes, plus its brand bar on the
+ * `data-dragging` and `data-hovering` a behaviors `ResizableHandle` writes (inert on DS markup).
+ * Pass the group's `orientation`. @experimental
+ */
+export const resizableHandleRecipe = (
+  props?: Parameters<typeof resizableHandleVariants>[0],
+): string =>
+  clsx(
+    resizableHandleVariants(props),
+    'data-dragging:before:opacity-100 data-hovering:before:opacity-100',
+  );
 /** Keyboard key chip for shortcut hints. @experimental */
 export const kbdRecipe = kbdVariants;
 /** Loading placeholder block. @experimental */

@@ -9,15 +9,12 @@ export interface ToggleGroupContextValue {
   variant: ToggleGroupVariant;
   color: ToggleGroupColor;
   size: ToggleGroupSize;
-  /** The group sits in a lab Toolbar (in the DOM, not only in React): items rove with it. */
-  inToolbar: boolean;
 }
 
 export const ToggleGroupContext = createContext<ToggleGroupContextValue>({
   variant: 'outline',
   color: 'brand',
   size: 'large',
-  inToolbar: false,
 });
 
 export const useToggleGroupContext = () => useContext(ToggleGroupContext);

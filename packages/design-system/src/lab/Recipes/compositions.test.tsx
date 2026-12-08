@@ -4,6 +4,7 @@
 import type { FC } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {
   type FilterField,
   filterCodec,
@@ -29,6 +30,7 @@ import {
   AttackLogViewport,
 } from './AttackLog';
 import { AttackLog as AttackLogStory } from './AttackLog/AttackLog.stories';
+import { DataTable as DataTableStory } from './DataTable/DataTable.stories';
 import {
   FilterBuilderEditor,
   FilterBuilderLabel,
@@ -72,7 +74,14 @@ const AttackLog = AttackLogStory as unknown as FC;
 const FilterBuilder = FilterBuilderStory as unknown as FC;
 const IncidentTimeline = IncidentTimelineStory as unknown as FC;
 const RuleTable = RuleTableStory as unknown as FC;
-const stories: Record<string, FC> = { AttackLog, FilterBuilder, IncidentTimeline, RuleTable };
+const DataTable = DataTableStory as unknown as FC;
+const stories: Record<string, FC> = {
+  AttackLog,
+  DataTable,
+  FilterBuilder,
+  IncidentTimeline,
+  RuleTable,
+};
 
 Element.prototype.getAnimations ??= () => [];
 
@@ -473,12 +482,47 @@ describe('FilterBuilder', () => {
   });
 });
 
+describe('DataTable', () => {
+  const box = (id: string) => screen.getByRole('checkbox', { name: `Select row ${id}` });
+
+  it('a Shift-click on a selected row clears the range from the last pressed one', () => {
+    render(<DataTable />);
+    fireEvent.click(box('1000'));
+    fireEvent.click(box('1003'), { shiftKey: true });
+    expect(
+      ['1000', '1001', '1002', '1003'].map(id => (box(id) as HTMLInputElement).checked),
+    ).toEqual([true, true, true, true]);
+    fireEvent.click(box('1001'), { shiftKey: true });
+    expect(
+      ['1000', '1001', '1002', '1003'].map(id => (box(id) as HTMLInputElement).checked),
+    ).toEqual([true, false, false, false]);
+    expect(screen.getByRole('toolbar', { name: 'Bulk actions' })).toHaveTextContent('1 selected');
+  });
+
+  it('Escape clears the selection through the action bar’s layer', async () => {
+    render(<DataTable />);
+    fireEvent.click(box('1000'));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  it('a column edge is a separator the arrow keys resize', async () => {
+    render(<DataTable />);
+    const edge = screen.getByRole('separator', { name: 'Resize Source IP' });
+    expect(edge).toHaveAttribute('aria-valuenow', '180');
+    edge.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(edge).toHaveAttribute('aria-valuenow', '190');
+    expect(edge.closest('th')).toHaveStyle({ width: '190px' });
+  });
+});
+
 describe('every composition', () => {
   const names = readdirSync(__dirname, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name);
   const ALLOWED =
-    /^(?:@wallarm-org\/behaviors(?:\/.+)?|\.\.\/\.\.\/\.\.\/(?:recipes|icons)|react|\.\/[^/]+)$/;
+    /^(?:@wallarm-org\/behaviors(?:\/.+)?|@tanstack\/react-table|\.\.\/\.\.\/\.\.\/(?:recipes|icons)|react|\.\/[^/]+)$/;
   const foreign = (source: string) =>
     [...source.matchAll(/^(import type )?[^'"\n]*?(?:from |^import )'([^']+)'/gm)]
       .filter(

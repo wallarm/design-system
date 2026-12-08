@@ -4,8 +4,9 @@ import { Button } from '../../components/Button';
 import { Separator } from '../../components/Separator';
 import { HStack, VStack } from '../../components/Stack';
 import { ChevronLeft, ChevronRight } from '../../icons';
+import { ToggleButton } from '../ToggleButton';
 import { ToggleGroup, ToggleGroupItem } from '../ToggleGroup';
-import { Toolbar, ToolbarItem, ToolbarSeparator } from './index';
+import { Toolbar, ToolbarGroup, ToolbarInput, ToolbarItem, ToolbarSeparator } from './index';
 
 const DESCRIPTION = [
   'The lab Toolbar (behaviors `toolbar` primitive, APG toolbar): items drawn exactly like `Button`, separators like `Separator`, one tab stop for the whole row — arrows move focus, Home/End jump, Tab back returns to the control focused last.',
@@ -15,7 +16,7 @@ const DESCRIPTION = [
 const meta = {
   title: 'Behaviors/Components/Toolbar',
   component: Toolbar,
-  subcomponents: { ToolbarItem, ToolbarSeparator },
+  subcomponents: { ToolbarItem, ToolbarSeparator, ToolbarInput, ToolbarGroup },
   parameters: {
     layout: 'centered',
     docs: { description: { component: DESCRIPTION } },
@@ -151,6 +152,36 @@ export const WithToggleGroup: Story = () => {
     </VStack>
   );
 };
+
+/**
+ * A search field, a toggle button and a disabled group in one toolbar. In the field, Left/Right
+ * move the caret and leave it only from its ends; Home/End stay with it. Wrap joins the tab stop
+ * without a wrapper; the disabled group's items are skipped.
+ */
+export const WithFields: Story = () => (
+  <Toolbar data-testid='toolbar' aria-label='Find'>
+    <ToolbarItem size='medium' variant='ghost' color='neutral'>
+      Previous
+    </ToolbarItem>
+    <ToolbarInput aria-label='Search' placeholder='Search' defaultValue='needle' />
+    <ToolbarItem size='medium' variant='ghost' color='neutral'>
+      Next
+    </ToolbarItem>
+    <ToolbarSeparator />
+    <ToggleButton size='medium' variant='ghost' color='neutral'>
+      Wrap
+    </ToggleButton>
+    <ToolbarSeparator />
+    <ToolbarGroup aria-label='Replace' disabled>
+      <ToolbarItem size='medium' variant='ghost' color='neutral'>
+        Replace
+      </ToolbarItem>
+      <ToolbarItem size='medium' variant='ghost' color='neutral'>
+        Replace all
+      </ToolbarItem>
+    </ToolbarGroup>
+  </Toolbar>
+);
 
 /** The lab toolbar above, today's row of `Button`s and a `Separator` below, in the same states. */
 export const NextToButton: Story = () => (

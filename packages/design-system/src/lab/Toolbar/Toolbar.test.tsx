@@ -21,11 +21,14 @@ import { NumericBadge } from '../../components/NumericBadge';
 import { Separator } from '../../components/Separator';
 import { ChevronLeft, ChevronRight } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { ToggleButton } from '../ToggleButton';
 import { ToggleGroup, ToggleGroupItem } from '../ToggleGroup';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
 import {
   Toolbar,
+  ToolbarGroup,
+  ToolbarInput,
   ToolbarItem,
   type ToolbarItemProps,
   type ToolbarProps,
@@ -650,5 +653,79 @@ describe('Test ids, refs and props', () => {
   it('renders no data-part or data-scope', () => {
     const { container } = render(<Editor />);
     expect(container.querySelectorAll('[data-scope], [data-part]')).toHaveLength(0);
+  });
+});
+
+describe('Members, fields and groups (roving scope)', () => {
+  it('a ToggleButton in the toolbar shares its one tab stop and arrows, and still toggles', async () => {
+    const onToggle = rs.fn();
+    render(
+      <>
+        <Toolbar aria-label='Format'>
+          <ToolbarItem>Cut</ToolbarItem>
+          <ToggleButton aria-label='Wrap' onToggle={onToggle}>
+            Wrap
+          </ToggleButton>
+        </Toolbar>
+        <button type='button'>After</button>
+      </>,
+    );
+    expect(stops()).toEqual([button('Cut')]);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(button('Wrap')).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(onToggle).toHaveBeenLastCalledWith(true, expect.anything());
+    await userEvent.tab();
+    expect(button('After')).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(button('Wrap')).toHaveFocus();
+  });
+
+  it('a ToggleButton outside a toolbar keeps its own tab stop (no tabindex)', () => {
+    render(<ToggleButton>Wrap</ToggleButton>);
+    expect(button('Wrap')).not.toHaveAttribute('tabindex');
+  });
+
+  it('a ToolbarInput keeps the arrows that move its caret, drawn like Input', async () => {
+    render(
+      <Toolbar aria-label='Find' data-testid='bar'>
+        <ToolbarItem>Prev</ToolbarItem>
+        <ToolbarInput aria-label='Search' defaultValue='abc' />
+        <ToolbarItem>Next</ToolbarItem>
+      </Toolbar>,
+    );
+    const field = screen.getByRole('textbox', { name: 'Search' }) as HTMLInputElement;
+    expect(field).toHaveAttribute('data-testid', 'bar--input');
+    expect(field.className).toContain('bg-component-input-bg');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(field).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(field).toHaveFocus();
+    expect(field.selectionStart).toBe(2);
+    await userEvent.keyboard('{End}{ArrowRight}');
+    expect(button('Next')).toHaveFocus();
+  });
+
+  it('a disabled ToolbarGroup disables its items and a ToggleGroup in it; the arrows skip them', async () => {
+    render(
+      <Toolbar aria-label='Editor' data-testid='bar'>
+        <ToolbarItem>Cut</ToolbarItem>
+        <ToolbarGroup aria-label='Style' disabled>
+          <ToolbarItem>Clear</ToolbarItem>
+          <ToggleGroup aria-label='Marks'>
+            <ToggleGroupItem value='bold'>Bold</ToggleGroupItem>
+          </ToggleGroup>
+        </ToolbarGroup>
+        <ToolbarItem>Help</ToolbarItem>
+      </Toolbar>,
+    );
+    expect(screen.getByTestId('bar--group')).toHaveAttribute('data-disabled', '');
+    expect(button('Clear')).toBeDisabled();
+    expect(button('Bold')).toBeDisabled();
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(button('Help')).toHaveFocus();
   });
 });
