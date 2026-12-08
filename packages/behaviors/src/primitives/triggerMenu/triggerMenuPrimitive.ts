@@ -20,7 +20,7 @@ import {
   type AsyncOptionsStatus,
   createAsyncOptions,
 } from '../../behaviors/asyncOptions';
-import { type LayerDismissReason, pushLayer } from '../../behaviors/layers';
+import { type Layer, type LayerDismissReason, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type Placement } from '../../behaviors/position';
 import { matchesShortcut } from '../../behaviors/shortcut';
 import { itemIconPart, optionIcon } from '../../collections/itemIcon';
@@ -331,6 +331,8 @@ type ContentProps = {
   alignOffset?: number;
   collisionPadding?: number;
   keepMounted?: boolean;
+  /** The layer of the overlay it renders in (`useLayerParent`). */
+  parentLayer?: () => Layer | null;
 };
 
 const initialTriggerMenuState = (options: TriggerMenuOptions): TriggerMenuState => ({
@@ -1112,6 +1114,8 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
             preset: 'popover',
             owner: 'trigger-menu',
             element: el,
+            // The overlay it renders in, like a dialog around the editor (`useLayerParent`).
+            parent: () => props().parentLayer?.() ?? null,
             // The editor isn't outside: a press in it moves the caret, which decides.
             inside: () => {
               const field = editor()?.element;
@@ -1305,6 +1309,7 @@ export const triggerMenu = definePrimitive({
         alignOffset: 'number',
         collisionPadding: 'number',
         keepMounted: 'boolean',
+        parentLayer: true,
       }),
       present: (state, view) => state.mounted || !!view.props.keepMounted,
       state: contentState,

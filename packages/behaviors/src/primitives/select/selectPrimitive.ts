@@ -7,7 +7,12 @@ import { DEV, devWarn } from '#dev';
 import { announce } from '../../behaviors/announce';
 import { watchFieldsets } from '../../behaviors/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
-import { type Layer, type LayerDismissReason, pushLayer } from '../../behaviors/layers';
+import {
+  escapeLayer,
+  type Layer,
+  type LayerDismissReason,
+  pushLayer,
+} from '../../behaviors/layers';
 import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
 import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/loadMore';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
@@ -1672,7 +1677,13 @@ export const select = definePrimitive({
           'data-state': state.open ? 'open' : 'closed',
         };
       },
-      on: { keydown: (event, ctx) => ctx.api.keydown(event, ctx.el) },
+      on: {
+        keydown: (event, ctx) => {
+          ctx.api.keydown(event, ctx.el);
+          // Escape closes it before its ancestors hear the key (UI SDK f29cbc41).
+          escapeLayer(ctx.el, event);
+        },
+      },
       bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
       update: contentUpdate,
     },

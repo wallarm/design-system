@@ -1,6 +1,12 @@
 import { DEV, devWarn } from '#dev';
 import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
-import { type Layer, type LayerDismissReason, layerOf, pushLayer } from '../../behaviors/layers';
+import {
+  escapeLayer,
+  type Layer,
+  type LayerDismissReason,
+  layerOf,
+  pushLayer,
+} from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { initialApple } from '../../behaviors/shortcut';
@@ -104,7 +110,7 @@ function afterTrigger(content: HTMLElement, trigger: HTMLElement) {
  * trigger, as Ark's `proxyTabFocus` does: Tab on the trigger goes in, Tab past the last element
  * goes on to what follows the trigger, and Shift+Tab before the first one back to the trigger.
  */
-function proxyTab(content: HTMLElement, trigger: () => HTMLElement | null) {
+export function proxyTab(content: HTMLElement, trigger: () => HTMLElement | null) {
   const doc = content.ownerDocument;
   const onKeyDown = (event: KeyboardEvent) => {
     const from = trigger();
@@ -386,6 +392,8 @@ export const popover = definePrimitive({
         'aria-labelledby': state.labelled ? view.id('title') : undefined,
         'aria-describedby': state.described ? view.id('description') : undefined,
       }),
+      // Escape closes it before its ancestors hear the key (UI SDK f29cbc41).
+      on: { keydown: (event, ctx) => escapeLayer(ctx.el, event) },
       bind: (el, ctx) => {
         // After UI SDK 349836bd: only a form inside nests. Other fields in a popover belong to the
         // form around it, like any field in place.

@@ -24,7 +24,15 @@ import { announce } from '../../behaviors/announce';
 import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
 import { afterReset, watchFieldsets } from '../../behaviors/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
-import { type LayerDismissReason, pushLayer } from '../../behaviors/layers';
+import {
+  escapeLayer,
+  type Layer,
+  type LayerDismissReason,
+  pushLayer,
+} from '../../behaviors/layers';
+
+type ContentProps = { parentLayer?: () => Layer | null };
+
 import { autoPosition } from '../../behaviors/position';
 import type { SearchFilter } from '../../collections/autocompleteCore';
 import { composingInput, endComposition } from '../../collections/composition';
@@ -1149,7 +1157,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
           store.set({ formDisabled: false });
         };
       },
-      bindContent(el: HTMLElement) {
+      bindContent(el: HTMLElement, parent: () => Layer | null = () => null) {
         presence.see(el);
         content = el;
         const untouch = bindTouchPress(el, touchPress);
@@ -1162,6 +1170,8 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
             preset: 'popover',
             owner: 'combobox',
             element: el,
+            // The overlay it renders in, like a popover around the field (`useLayerParent`).
+            parent,
             inside: () =>
               [...bound.entries()].flatMap(([slot, set]) =>
                 controlSlots.includes(slot) ? [...set] : [],
@@ -1361,7 +1371,12 @@ export const combobox = definePrimitive({
         // Browsers differ on whether an `input` follows the end of a composition.
         compositionend: (event, { api, el }) =>
           api.internal.onCompositionEnd(el as HTMLInputElement, event),
-        keydown: (event, { api }) => api.internal.onInputKeyDown(event),
+        keydown: (event, { api }) => {
+          api.internal.onInputKeyDown(event);
+          // Escape closes the list before the field's ancestors hear the key (UI SDK f29cbc41).
+          const list = api.internal.contentElement();
+          if (list) escapeLayer(list, event);
+        },
         focusout: leaveField,
       },
       press: ({ api, el, store }, event) => {
@@ -1510,9 +1525,13 @@ export const combobox = definePrimitive({
       on: {
         pointerdown: keepFocus,
         mousedown: keepFocus,
-        keydown: (event, { api }) => api.internal.onListKeyDown(event as KeyboardEvent),
+        keydown: (event, { api, el }) => {
+          api.internal.onListKeyDown(event as KeyboardEvent);
+          escapeLayer(el, event as KeyboardEvent);
+        },
       },
-      bind: (el, { api }) => api.internal.bindContent(el),
+      props: slotProps<ContentProps>({ parentLayer: true }),
+      bind: (el, ctx) => ctx.api.internal.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
       update: contentUpdate,
     },
     list: {

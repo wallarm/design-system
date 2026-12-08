@@ -324,9 +324,10 @@ export interface InputGroupState {
  */
 export interface InputGroupOptions {
   /**
-   * Escape empties a filled field that has a Clear part, like a native search field. An open
-   * layer around it (a dialog, a popup) takes Escape first and closes, since layers hear it while
-   * the document captures. Turn it off where Escape must never clear, like a select's search.
+   * Escape empties a filled field that has a Clear part, like a native search field. It goes
+   * before an open layer around it (a dialog, a popup), which hears the key after its content
+   * (UI SDK f29cbc41): the next Escape closes that. Turn it off where Escape must close at once,
+   * like a select's search.
    * Defaults to `true`.
    */
   clearOnEscape?: boolean;

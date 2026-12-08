@@ -7,6 +7,7 @@ import {
   combobox,
 } from '../../../primitives/combobox/comboboxPrimitive';
 import { createParts, type PartSpec, type Parts, type PartsRoot } from '../../createParts';
+import { useLayerParent } from '../../LayerParentContext';
 
 type ComboboxSlots = (typeof combobox)['config']['slots'];
 
@@ -62,7 +63,14 @@ export function createComboboxParts<E extends ComboboxElements>(elements: E): Co
     );
   }
   ItemText.displayName = parts.ItemText.displayName;
-  return Object.assign({}, parts, { Group, ItemText }) as unknown as ComboboxParts<E>;
+  const ContentPart = parts.Content as unknown as Inner;
+  // Nests its layer in the overlay it renders in, like a popover around the field.
+  function Content(props: Record<string, unknown>) {
+    const parentLayer = useLayerParent();
+    return <ContentPart {...props} parentLayer={parentLayer} />;
+  }
+  Content.displayName = parts.Content.displayName;
+  return Object.assign({}, parts, { Group, ItemText, Content }) as unknown as ComboboxParts<E>;
 }
 
 const parts = createComboboxParts({

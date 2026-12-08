@@ -3,6 +3,7 @@
 // pause reasons per region, each cleared on its own. Paused time is kept, never reset. Only a
 // `timerKey` (type or duration) change restarts a countdown at the full duration (Zag). A loading
 // toast, or a time left that is non-finite or above the setTimeout limit, never arms a timeout (R1).
+// `hold` is UI SDK c0159a7b's `setHeld`: a toast whose Action is pending stops on its own.
 
 /** @experimental */
 export type ToastPauseReason = 'item-hover' | 'focus-in' | 'page-hide';
@@ -51,6 +52,7 @@ export function createToastTimers(
 ) {
   const countdowns = new Map<string, Countdown>();
   const reasons = new Set<ToastPauseReason>();
+  const held = new Set<string>();
   let queue: readonly TimedToast[] = [];
 
   function stop(countdown: Countdown) {
@@ -94,7 +96,7 @@ export function createToastTimers(
         countdowns.set(toast.id, countdown);
       }
       // Toasts past the first `max` wait with the time they have left.
-      if (reasons.size || index >= max) stop(countdown);
+      if (reasons.size || index >= max || held.has(toast.id)) stop(countdown);
       else start(toast.id, countdown);
     });
   }
@@ -108,6 +110,7 @@ export function createToastTimers(
         if (listed.has(id)) continue;
         stop(countdown);
         countdowns.delete(id);
+        held.delete(id);
       }
       apply();
     },
@@ -120,6 +123,13 @@ export function createToastTimers(
     /** Clears one reason. Countdowns resume once no reason is left. */
     resume(reason: ToastPauseReason) {
       if (!reasons.delete(reason)) return;
+      apply();
+    },
+    /** Stops one toast's countdown while `on` (a pending Action), keeping the time it has left. */
+    hold(id: string, on: boolean) {
+      if (held.has(id) === on) return;
+      if (on) held.add(id);
+      else held.delete(id);
       apply();
     },
     /** The time a toast has left, in ms (0 when it has no countdown), for the progress bar. */

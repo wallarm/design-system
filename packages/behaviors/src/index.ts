@@ -114,6 +114,7 @@ export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './b
 export {
   activeLayers,
   bindPersistentLayer,
+  escapeLayer,
   holdExiting,
   insideExiting,
   type Layer,
@@ -707,6 +708,7 @@ export {
   type HoverCardOptions,
   type HoverCardReason,
   type HoverCardState,
+  type HoverCardTriggerFrom,
   hoverCard,
 } from './primitives/hoverCard/hoverCardPrimitive';
 export {
@@ -745,6 +747,7 @@ export {
   type MenuPoint,
   type MenuReason,
   type MenuState,
+  type MenuTriggerFrom,
   menu,
 } from './primitives/menu/menuPrimitive';
 export {
@@ -784,8 +787,10 @@ export type {
   CloseOptions,
   FinalFocus,
   InitialFocus,
+  OnPayloadChange,
   OpenOptions,
   OpenResult,
+  PayloadChangeReason,
 } from './primitives/overlay';
 export {
   type PaginationApi,
@@ -909,6 +914,7 @@ export {
   type ToastStore,
 } from './primitives/toast/toaster';
 export {
+  type ToastActionProps,
   type ToastRegionApi,
   type ToastRegionOptions,
   type ToastRegionState,
@@ -978,6 +984,7 @@ export {
   type TooltipOptions,
   type TooltipReason,
   type TooltipState,
+  type TooltipTriggerFrom,
   tooltip,
 } from './primitives/tooltip/tooltipPrimitive';
 export {

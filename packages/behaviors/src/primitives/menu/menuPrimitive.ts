@@ -1,7 +1,17 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // Order, enabled steps and typeahead come from the shared listbox engine (L1-18, R334); the
-// menu's own `highlight` stays the only writer.
-import { type Layer, type LayerDismissReason, pushLayer } from '../../behaviors/layers';
+// menu's own `highlight` stays the only writer. `modal`, `tab`, `onAction` with its pending item,
+// the trigger payload and the `window-blur` / `anchor-hidden` closes are from UI SDK c0159a7b
+// (`components/menu/menu.ts`, `foundation/popups/popup-behavior.ts`).
+
+import { type ActionDetails, announcePending, isPromise, runAction } from '../../behaviors/action';
+import {
+  escapeLayer,
+  type Layer,
+  type LayerDismissReason,
+  pushLayer,
+} from '../../behaviors/layers';
+import { inertOutside, lockScroll } from '../../behaviors/modal';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { createSafeArea } from '../../behaviors/safeArea';
@@ -26,16 +36,21 @@ import { reportChange } from '../../kernel/watchers';
 import { isTypeaheadKey } from '../../text/typeahead';
 import {
   type CloseOptions,
+  closeOnWindowBlur,
   contentUpdate,
+  isActiveTrigger,
   keepsFocus,
+  type OnPayloadChange,
   type OpenOptions,
   type OpenResult,
   type OverlayState,
   openedBy,
   overlayOpen,
+  overlayTriggers,
   stopExit,
   trackPresence,
   whileOpen,
+  whileOpenFor,
 } from '../overlay';
 import {
   initialFocus,
@@ -58,6 +73,10 @@ export type MenuReason =
   | 'trigger-hover'
   | 'submenu-switch'
   | 'parent-close'
+  /** The window lost focus, like a click into an iframe; a root menu closes. */
+  | 'window-blur'
+  /** Its trigger stopped rendering while it was open. */
+  | 'anchor-hidden'
   | 'imperative';
 
 /**
@@ -104,8 +123,40 @@ export interface MenuOptions {
   finalFocus?: () => HTMLElement | null;
   /** Whether arrows wrap past either end. Default false, as in Ark. */
   loop?: boolean;
-  /** An item was selected; `details.cancel()` keeps the menu open. */
-  onSelect?: (value: string, details: ChangeDetails<'item-press'>) => void;
+  /**
+   * An item was selected; `details.cancel()` keeps the menu open. Returning a Promise (as an
+   * item's own `onSelect` may) keeps it open with the item pending until it settles, as `onAction`.
+   */
+  onSelect?: (value: string, details: ChangeDetails<'item-press'>) => unknown;
+  /**
+   * Runs for every plain item, in submenus too, with its value (UI SDK's). Return a Promise to mark
+   * the item pending until it settles: `data-pending`, `aria-busy` and `aria-disabled`, the menu
+   * stays open and choosing it again waits. It closes once the Promise resolves; a rejection keeps
+   * it open with the reason in the state's `errors[value]` until the next try.
+   */
+  onAction?: (value: string, details: { event?: Event } & ActionDetails) => unknown;
+  /**
+   * What screen readers hear once an item has been pending for a second. Set it in the page's
+   * language; `''` says nothing. Default `'Loading'`.
+   */
+  pendingAnnouncement?: string;
+  /**
+   * How it holds the page (UI SDK's). Default `'pointer'`: an outside press only closes it, and
+   * never reaches what it hit. `true`: also makes the rest of the page inert, locks scroll and keeps
+   * Tab inside. `false`: an outside press closes it and reaches what it hit, as Ark's.
+   */
+  modal?: boolean | 'pointer';
+  /**
+   * What Tab does (UI SDK's). Default `'close'`: it closes the menu and focus moves on from the
+   * trigger, as a native menu. `'trap'`: Tab stays in the content, as Ark's; a `modal: true` menu traps.
+   */
+  tab?: 'close' | 'trap';
+  /**
+   * Called when the payload the content shows changes: a trigger with its `payload` opens it, or
+   * takes the open menu over (no `onOpenChange` then), or `open({ payload })` replaces it.
+   * `details.cancel()` keeps the previous one. A submenu has none of its own.
+   */
+  onPayloadChange?: OnPayloadChange;
   /**
    * The menu this one is a submenu of. A Root inside a menu's Content gets it from
    * `MenuParentContext`; its layer then nests in the parent's, and its TriggerItem is the parent's item.
@@ -131,6 +182,12 @@ export interface MenuState extends OverlayState {
   labelled: string[];
   /** Whether `aria-keyshortcuts` names Apple keys: the client's, once a part with keys binds. */
   apple: boolean;
+  /** The key (`value`) of the trigger it is open for; null for a keyless one. */
+  trigger: string | null;
+  /** The items whose `onSelect` or `onAction` Promise is running. */
+  pending: string[];
+  /** Why each item's last action failed, until it runs again. */
+  errors: Record<string, unknown>;
 }
 
 /** @experimental */
@@ -168,10 +225,16 @@ export interface MenuInternals extends MenuApi {
    * that is no option on the page; false when disabled or canceled.
    */
   setChecked(value: string, checked: boolean): boolean;
-  /** Opens from the keyboard with the first or last item highlighted. */
-  openOn(at: 'first' | 'last', event?: Event): void;
+  /** Opens from the keyboard with the first or last item highlighted; `from` is a trigger's. */
+  openOn(at: 'first' | 'last', event?: Event, from?: MenuTriggerFrom): void;
+  /** A press on a trigger: opens for it, closes when open for it, or takes the open menu over. */
+  pressTrigger(event?: Event, from?: MenuTriggerFrom): void;
+  /** The options of the root menu: a submenu's items run its `onAction`. */
+  rootOptions(): MenuOptions;
+  /** Focuses the root menu's trigger, or its context trigger; a Tab that closes moves on from it. */
+  focusTrigger(): void;
   keydown(event: KeyboardEvent, content: HTMLElement): void;
-  bindTrigger(el: HTMLElement): () => void;
+  bindTrigger(el: HTMLElement, key?: string): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
   bindContextTrigger(el: HTMLElement): () => void;
@@ -249,7 +312,24 @@ type ContentProps = { parentLayer?: () => Layer | null };
 type TriggerProps = {
   /** Keys that open it on its first item, like `"mod+m"`, or close it; also its `aria-keyshortcuts`. */
   shortcut?: string;
+  /** Its key among the menu's triggers, like a table row's id. */
+  value?: string;
+  /** What the content shows while this trigger has it open (`api.payload()`). */
+  payload?: unknown;
 };
+
+/**
+ * A trigger part's key and payload, which the menu's trigger handlers take.
+ * @experimental
+ */
+export interface MenuTriggerFrom {
+  key?: string;
+  payload?: unknown;
+}
+const triggerFrom = (ctx: { key: string | undefined; props: TriggerProps }): MenuTriggerFrom => ({
+  key: ctx.key,
+  payload: ctx.props.payload,
+});
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 
@@ -297,9 +377,12 @@ function itemSlot<P extends ItemProps>(
     props,
     attrs: (state, view) => {
       const { value, disabled, checked } = own(view);
+      const pending = state.pending.includes(value);
       return {
         id: view.id('item', value),
-        'aria-disabled': disabled ? 'true' : undefined,
+        'aria-disabled': disabled || pending ? 'true' : undefined,
+        'aria-busy': pending ? 'true' : undefined,
+        'data-pending': present(pending),
         'aria-checked': type ? Boolean(checked) : undefined,
         'data-state': type ? (checked ? 'checked' : 'unchecked') : undefined,
         'data-disabled': present(disabled),
@@ -308,7 +391,8 @@ function itemSlot<P extends ItemProps>(
         'aria-keyshortcuts': shortcutAttr(own(view).shortcut, state.apple),
       };
     },
-    reads: (state, view) => `${state.highlighted === own(view).value},${state.apple}`,
+    reads: (state, view) =>
+      `${state.highlighted === own(view).value},${state.apple},${state.pending.includes(own(view).value)}`,
     on: {
       pointermove: (event, ctx) => {
         const { value, disabled } = own(ctx);
@@ -358,6 +442,9 @@ export const menu = definePrimitive({
       kept: {},
       labelled: [],
       apple: initialApple(),
+      trigger: null,
+      pending: [],
+      errors: {},
     };
   },
   sync: options =>
@@ -375,6 +462,11 @@ export const menu = definePrimitive({
     finalFocus: 'action',
     loop: 'boolean',
     onSelect: 'callback',
+    onAction: 'action',
+    pendingAnnouncement: 'string',
+    modal: 'value',
+    tab: 'string',
+    onPayloadChange: 'callback',
     parent: 'value',
     open: 'boolean',
   },
@@ -382,7 +474,8 @@ export const menu = definePrimitive({
     const presence = trackPresence(ctx);
     const change = createChange(ctx);
     const { store, options } = ctx;
-    let trigger: HTMLElement | null = null;
+    const triggers = overlayTriggers(store);
+    const trigger = triggers.active;
     let content: HTMLElement | null = null;
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => Registered }>();
@@ -390,7 +483,7 @@ export const menu = definePrimitive({
     let restore = true;
     const opener = openedBy(ctx);
     const returns = createReturnFocus({
-      trigger: () => trigger,
+      trigger,
       content: () => content,
       finalFocus: () => options().finalFocus?.(),
     });
@@ -398,6 +491,9 @@ export const menu = definePrimitive({
     let pending: 'first' | 'last' | null = null;
     // While a context trigger opens it, so the open keeps the point it set.
     let contextOpening = false;
+    // A `modal: true` root menu's inert page, while open.
+    let inert: ReturnType<typeof inertOutside> | null = null;
+    const isModal = () => !parentMenu() && options().modal === true;
     let contextTrigger: HTMLElement | null = null;
     let pressTimer: ReturnType<typeof setTimeout> | undefined;
     // Submenus: this one's TriggerItem in its parent, its open and close timers and its safe area.
@@ -414,8 +510,8 @@ export const menu = definePrimitive({
     const direction = (positioner: HTMLElement): 'ltr' | 'rtl' => {
       const from =
         triggerItem ??
-        (store.get().contextPoint ? contextTrigger : trigger) ??
-        trigger ??
+        (store.get().contextPoint ? contextTrigger : trigger()) ??
+        trigger() ??
         contextTrigger ??
         positioner.parentElement ??
         document.documentElement;
@@ -517,9 +613,12 @@ export const menu = definePrimitive({
       }
       // A trigger click that closes focuses the trigger, as Zag `focusTrigger`: Safari and macOS
       // Firefox focus no button on press, so focus would fall to the body.
+      // UI SDK: a close by the window's blur or a hidden trigger moves no focus.
       restore =
         open ||
         ((reason === 'trigger-press' || restoresFocus(reason, event)) &&
+          reason !== 'window-blur' &&
+          reason !== 'anchor-hidden' &&
           !keepsFocus(content, reason, event, opener()));
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
@@ -550,21 +649,55 @@ export const menu = definePrimitive({
       return !checkedDetails.canceled;
     };
 
+    // Each open, so an action that settles after a close and a reopen leaves the new one open.
+    let opens = 0;
+    const setPending = (value: string, on: boolean) => {
+      const pending = store.get().pending.filter(key => key !== value);
+      store.set({ pending: on ? [...pending, value] : pending });
+    };
+    const silences = new Map<string, () => void>();
     const select = (value: string, event?: Event) => {
       const item = items.get(value)?.props();
-      if (!item || item.disabled) return;
+      // Choosing a pending item again waits for the first run.
+      if (!item || item.disabled || store.get().pending.includes(value)) return;
       const details = changeDetails('item-press' as const, event);
-      // Item props, not root options, so not `dispatch`: one source for all three callbacks, and
-      // the item's and the root's `onSelect` share one details object, so either can cancel.
-      withSource(details.source, () => {
-        if (item.type) check(item, value, item.type === 'radio' || !item.checked, details);
-        item.onSelect?.(details);
-        options().onSelect?.(value, details);
-      });
       const close = item.closeOnSelect ?? (item.type ? false : (options().closeOnSelect ?? true));
-      if (!details.canceled && close) {
-        closeChain('item-press', event);
+      const session = opens;
+      if (value in store.get().errors) {
+        const { [value]: _, ...errors } = store.get().errors;
+        store.set({ errors });
       }
+      // Item props, not root options, so not `dispatch`: one source for all three callbacks, and
+      // the item's and the root's `onSelect` share one details object, so either can cancel. A
+      // Promise from either, or from the root's `onAction` (plain items only), keeps it pending.
+      runAction(
+        ({ source }) =>
+          withSource(source, () => {
+            if (item.type) check(item, value, item.type === 'radio' || !item.checked, details);
+            const waits = [
+              item.onSelect?.(details),
+              options().onSelect?.(value, details),
+              item.type ? undefined : self.rootOptions().onAction?.(value, { event, source }),
+            ].filter(isPromise);
+            return waits.length ? Promise.all(waits) : undefined;
+          }),
+        details.source,
+        {
+          pending: on => {
+            setPending(value, on);
+            silences.get(value)?.();
+            silences.delete(value);
+            const text = self.rootOptions().pendingAnnouncement;
+            if (on && text !== '') silences.set(value, announcePending(text));
+          },
+          done: () => {
+            if (!details.canceled && close && session === opens && store.get().open) {
+              closeChain('item-press', event);
+            }
+          },
+          failed: error => store.set({ errors: { ...store.get().errors, [value]: error } }),
+        },
+      );
     };
 
     // Enter or Space: a trigger item opens its submenu on the first item; any other item is clicked
@@ -585,6 +718,14 @@ export const menu = definePrimitive({
       // Keys from a submenu bubble through its parent's content. Only the owner handles them.
       if (target !== el && target.closest('[role="menu"]') !== el) return;
       if (event.key === 'Tab') {
+        // UI SDK `tab: 'close'`: the whole menu closes and focus moves on from the root's trigger,
+        // whose Tab the browser then takes. A modal one always traps.
+        const root = self.rootOptions();
+        if ((root.tab ?? 'close') === 'close' && root.modal !== true) {
+          closeChain('focus-out', event);
+          self.focusTrigger();
+          return;
+        }
         // Zag's `isValidTabEvent`: Tab moves between tabbables, but never out of the content.
         const stops = tabbables(el);
         const active = el.ownerDocument.activeElement;
@@ -656,10 +797,15 @@ export const menu = definePrimitive({
 
     ctx.onConnect(() => {
       let { open } = store.get();
-      return store.subscribe(() => {
+      // UI SDK: the window losing focus closes a root menu; its submenus close with it.
+      const unblur = parentMenu()
+        ? () => undefined
+        : closeOnWindowBlur(store, event => setOpen(false, 'window-blur', event));
+      const unsubscribe = store.subscribe(() => {
         const state = store.get();
         if (state.open === open) return;
         open = state.open;
+        if (open) opens++;
         if (open) returns.opened();
         if (open && !state.mounted) store.set({ mounted: true });
         clearTimeout(openTimer);
@@ -708,6 +854,10 @@ export const menu = definePrimitive({
           if (first) highlight(first, 'list-navigation');
         });
       });
+      return () => {
+        unblur();
+        unsubscribe();
+      };
     });
 
     ctx.onConnect(() => {
@@ -751,6 +901,7 @@ export const menu = definePrimitive({
       }, OPEN_DELAY);
     };
 
+    const { take, ...opensApi } = overlayOpen<MenuReason>(ctx, setOpen);
     const self: MenuInternals = {
       listbox,
       key: ctx.id,
@@ -807,7 +958,7 @@ export const menu = definePrimitive({
         safeArea.stop();
       },
       setOpen,
-      ...overlayOpen<MenuReason>(ctx, setOpen),
+      ...opensApi,
       highlight,
       settled: presence.settled,
       layer: () => layer,
@@ -825,20 +976,33 @@ export const menu = definePrimitive({
         return withSource(details.source, () => check(item, value, checked, details));
       },
       keydown,
-      openOn: (at, event) => {
+      openOn: (at, event, from) => {
         // Set after: the open subscriber reads it a frame later, and `setOpen` clears it.
-        if (setOpen(true, 'trigger-press', event)) pending = at;
+        const show = () => setOpen(true, 'trigger-press', event);
+        if (take(from?.key ?? null, from?.payload, 'trigger-press', event, show)) pending = at;
       },
-      bindTrigger: el => {
-        trigger = el;
-        return () => {
-          if (trigger === el) trigger = null;
-        };
+      pressTrigger: (event, from) => {
+        const state = store.get();
+        if (state.open && isActiveTrigger(state, from?.key)) {
+          setOpen(false, 'trigger-press', event);
+          return;
+        }
+        // Closed, it opens for this trigger; open for another, this one takes it over.
+        take(from?.key ?? null, from?.payload, 'trigger-press', event, () =>
+          setOpen(true, 'trigger-press', event),
+        );
       },
+      rootOptions: () => parentMenu()?.rootOptions() ?? options(),
+      focusTrigger: () => {
+        const parent = parentMenu();
+        if (parent) return parent.focusTrigger();
+        (trigger() ?? contextTrigger)?.focus({ preventScroll: true });
+      },
+      bindTrigger: (el, key) => triggers.bind(el, key),
       bindPositioner: el => {
         // Read once: the dir set below must not count as given on the next open.
         const given = el.getAttribute('dir');
-        return whileOpen(store, () => {
+        return whileOpenFor(store, () => {
           const point = options().anchorPoint ?? store.get().contextPoint;
           const reference = point
             ? {
@@ -846,9 +1010,9 @@ export const menu = definePrimitive({
                   ...{ x: point.x, y: point.y, left: point.x, top: point.y },
                   ...{ right: point.x, bottom: point.y, width: 0, height: 0 },
                 }),
-                contextElement: contextTrigger ?? trigger ?? undefined,
+                contextElement: contextTrigger ?? trigger() ?? undefined,
               }
-            : (trigger ?? triggerItem);
+            : (trigger() ?? triggerItem);
           // A `dir` given on the positioner wins; else it is read again on every open (the
           // positioner outlives a close while it animates out).
           el.dir = given ?? direction(el);
@@ -860,7 +1024,10 @@ export const menu = definePrimitive({
           const place = parentMenu()
             ? { ...options().positioning, placement, gutter: 0 }
             : { placement: 'bottom-start' as const, ...options().positioning };
-          return reference ? autoPosition(reference, el, place) : () => undefined;
+          const hidden = () => setOpen(false, 'anchor-hidden');
+          return reference
+            ? autoPosition(reference, el, { ...place, onAnchorHidden: hidden })
+            : () => undefined;
         });
       },
       bindContent: (el, parent) => {
@@ -873,7 +1040,10 @@ export const menu = definePrimitive({
             owner: 'menu',
             element: el,
             parent: () => parentMenu()?.layer() ?? parent(),
-            inside: () => [trigger, triggerItem].filter(el => el !== null),
+            inside: () => [...triggers.all(), triggerItem].filter(el => el !== null),
+            // `modal: true` is a wall; the layers above it (its submenus) stay live.
+            modal: () => isModal(),
+            keep: node => inert?.keep(node) ?? (() => undefined),
             dismissOnOutsidePress: () => options().closeOnInteractOutside ?? true,
             dismissOnFocusOutside: () => options().closeOnInteractOutside ?? true,
             onDismiss: (reason: LayerDismissReason, event) => {
@@ -892,7 +1062,25 @@ export const menu = definePrimitive({
           // Children that bound first in this commit find their parent only now.
           own.sync();
           const unreturn = returns.bind(own);
+          const root = !parentMenu();
+          const modal = root ? (options().modal ?? 'pointer') : false;
+          const unconsume =
+            modal === 'pointer'
+              ? consumeOutsidePress(el.ownerDocument, node =>
+                  Boolean(own.contains(node) || contextTrigger?.contains(node)),
+                )
+              : () => undefined;
+          let unlock = () => undefined as void;
+          if (modal === true) {
+            const kept = [el.parentElement ?? el, trigger()].filter(node => node !== null);
+            inert = inertOutside(kept);
+            unlock = lockScroll(el.ownerDocument, el);
+          }
           return () => {
+            unconsume();
+            inert?.();
+            inert = null;
+            unlock();
             own.remove();
             unreturn();
             if (layer === own) layer = null;
@@ -966,20 +1154,22 @@ export const menu = definePrimitive({
   slots: {
     root: {},
     trigger: {
-      props: slotProps<TriggerProps>({ shortcut: 'string' }),
-      attrs: (state, view) => ({
-        type: 'button',
-        id: view.id('trigger'),
-        'aria-haspopup': 'menu',
-        'aria-expanded': state.open,
-        // Only while the content is in the page, as Ark's trigger.
-        'aria-controls': state.open || state.mounted ? view.id('content') : undefined,
-        'data-state': state.open ? 'open' : 'closed',
-        'aria-keyshortcuts': shortcutAttr(view.props.shortcut, state.apple),
-      }),
-      press: (ctx, event) => {
-        ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event);
+      props: slotProps<TriggerProps>({ shortcut: 'string', value: true, payload: true }),
+      attrs: (state, view) => {
+        // With several triggers, only the one it is open for shows it open.
+        const mine = isActiveTrigger(state, view.key);
+        return {
+          type: 'button',
+          id: view.id('trigger', view.key),
+          'aria-haspopup': 'menu',
+          'aria-expanded': state.open && mine,
+          // Only while the content is in the page, as Ark's trigger.
+          'aria-controls': (state.open || state.mounted) && mine ? view.id('content') : undefined,
+          'data-state': state.open && mine ? 'open' : 'closed',
+          'aria-keyshortcuts': shortcutAttr(view.props.shortcut, state.apple),
+        };
       },
+      press: (ctx, event) => ctx.api.pressTrigger(event, triggerFrom(ctx)),
       on: {
         // Enter, Space and ArrowDown open on the first item, ArrowUp on the last, as in Ark.
         keydown: (event, ctx) => {
@@ -987,15 +1177,15 @@ export const menu = definePrimitive({
           if (isComposing(event) || !['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key))
             return;
           event.preventDefault();
-          ctx.api.openOn(at, event);
+          ctx.api.openOn(at, event, triggerFrom(ctx));
         },
       },
       bind: (el, ctx) => {
-        const unbind = ctx.api.bindTrigger(el);
+        const unbind = ctx.api.bindTrigger(el, ctx.key);
         // Opens on the first item, as a key on the trigger does, or closes it (upstream's).
         const offShortcut = bindSlotShortcut(el, ctx, event => {
           if (ctx.store.get().open) ctx.api.setOpen(false, 'trigger-press', event);
-          else ctx.api.openOn('first', event);
+          else ctx.api.openOn('first', event, triggerFrom(ctx));
         });
         return () => {
           offShortcut();
@@ -1017,14 +1207,18 @@ export const menu = definePrimitive({
         tabIndex: -1,
         'aria-labelledby': state.contextPoint
           ? view.id('context-trigger')
-          : (view.api.triggerItemId() ?? view.id('trigger')),
+          : (view.api.triggerItemId() ?? view.id('trigger', state.trigger ?? undefined)),
         'aria-activedescendant':
           state.highlighted === null ? undefined : view.id('item', state.highlighted),
         'data-state': state.open ? 'open' : 'closed',
         'data-floating-content': '',
       }),
       on: {
-        keydown: (event, ctx) => ctx.api.keydown(event, ctx.el),
+        keydown: (event, ctx) => {
+          ctx.api.keydown(event, ctx.el);
+          // Escape closes it before its ancestors hear the key (UI SDK f29cbc41).
+          escapeLayer(ctx.el, event);
+        },
         // Reaching a submenu ends its parent's close timer and safe area.
         pointerenter: (_event, ctx) => ctx.api.enterContent(),
       },
@@ -1118,6 +1312,29 @@ export const menu = definePrimitive({
     },
   },
 });
+
+/**
+ * UI SDK's `modal: 'pointer'`: a press outside `inside` only closes the menu. Its `pointerdown` is
+ * prevented and its click swallowed, so what it hit never hears it; the swallow is forgotten at the
+ * next press, for a press that never clicks. Returns a cleanup.
+ */
+function consumeOutsidePress(doc: Document, inside: (node: Node) => boolean) {
+  const onDown = (event: PointerEvent) => {
+    const target = event.target;
+    if (!(target instanceof Node) || inside(target)) return;
+    event.preventDefault();
+    const swallow = (click: Event) => {
+      click.preventDefault();
+      click.stopPropagation();
+    };
+    doc.addEventListener('click', swallow, { capture: true, once: true });
+    // Added while this press dispatches, so only the next one runs it.
+    const forget = () => doc.removeEventListener('click', swallow, true);
+    doc.addEventListener('pointerdown', forget, { capture: true, once: true });
+  };
+  doc.addEventListener('pointerdown', onDown, true);
+  return () => doc.removeEventListener('pointerdown', onDown, true);
+}
 
 const rendered = (el: HTMLElement) =>
   !el.closest('[inert]') &&

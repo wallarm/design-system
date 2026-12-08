@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import {
   bindPersistentLayer,
+  escapeLayer,
   holdExiting,
   insideExiting,
   type Layer,
@@ -758,5 +759,155 @@ describe('layers: the realm', () => {
     } finally {
       store[key] = current;
     }
+  });
+});
+
+// Shadow roots and iframes (UI SDK 2fe3fbe2 and `listenIn`): the press or focus is read where it
+// happened, and a layer in an iframe's document hears that document.
+describe('layers: shadow roots, iframes and the window blur', () => {
+  it('focus moving between buttons of a content inside a shadow root keeps it open', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    const element = shadow.appendChild(document.createElement('div'));
+    const one = element.appendChild(document.createElement('button'));
+    const two = element.appendChild(document.createElement('button'));
+    const { onDismiss } = layer({ element });
+    one.focus();
+    two.focus();
+    await frame();
+    expect(onDismiss).not.toHaveBeenCalled();
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.focus();
+    await frame();
+    expect(onDismiss).toHaveBeenCalledWith('focus-out', expect.any(FocusEvent));
+  });
+
+  it('a press on a button in a shadow root inside the content keeps it open', async () => {
+    const { element, onDismiss } = layer();
+    const custom = element.appendChild(document.createElement('span'));
+    const button = custom
+      .attachShadow({ mode: 'open' })
+      .appendChild(document.createElement('button'));
+    pointer('pointerdown', button);
+    await frame();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("a layer in an iframe hears that document's Escape and presses", async () => {
+    const iframe = document.body.appendChild(document.createElement('iframe'));
+    const doc = iframe.contentDocument as Document;
+    const element = doc.body.appendChild(doc.createElement('div'));
+    const { onDismiss } = layer({ element });
+    const key = new (doc.defaultView as Window & typeof globalThis).KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    doc.body.dispatchEvent(key);
+    expect(onDismiss).toHaveBeenCalledWith('escape-key', key);
+    // Escape in the page doesn't reach a layer in another document.
+    onDismiss.mockClear();
+    expect(pressEscape().defaultPrevented).toBe(false);
+    pointer('pointerdown', doc.body.appendChild(doc.createElement('p')));
+    await frame();
+    expect(onDismiss).toHaveBeenCalledWith('outside-press', expect.anything());
+  });
+
+  it('focus going into an iframe outside it closes it as an outside press (Ark same-origin frames)', async () => {
+    const iframe = document.body.appendChild(document.createElement('iframe'));
+    const tooltip = layer({ preset: 'tooltip' });
+    const { onDismiss } = layer();
+    iframe.focus();
+    window.dispatchEvent(new FocusEvent('blur'));
+    await new Promise(resolve => setTimeout(resolve));
+    expect(onDismiss).toHaveBeenCalledWith('outside-press', expect.any(FocusEvent));
+    expect(tooltip.onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('an iframe inside the content is inside: focus going into it keeps it open', async () => {
+    const { element, onDismiss } = layer();
+    const iframe = element.appendChild(document.createElement('iframe'));
+    iframe.focus();
+    window.dispatchEvent(new FocusEvent('blur'));
+    await new Promise(resolve => setTimeout(resolve));
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  // UI SDK reads the focus of the layer's own document: focus going into the iframe a layer is
+  // open in is a press there, which that document's own listeners judge.
+  it('focus going into the iframe a layer is open in keeps that layer open', async () => {
+    const iframe = document.body.appendChild(document.createElement('iframe'));
+    const doc = iframe.contentDocument as Document;
+    const element = doc.body.appendChild(doc.createElement('div'));
+    const { onDismiss } = layer({ element });
+    iframe.focus();
+    window.dispatchEvent(new FocusEvent('blur'));
+    await new Promise(resolve => setTimeout(resolve));
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+});
+
+// K8 (UI SDK f29cbc41, 139307b4): the content hears Escape before its ancestors; a layer may decline.
+describe('layers: Escape routing', () => {
+  it('takesEscape false passes the key to the layer below', () => {
+    const below = layer();
+    const above = layer({ takesEscape: () => false });
+    pressEscape();
+    expect(above.onDismiss).not.toHaveBeenCalled();
+    expect(below.onDismiss).toHaveBeenCalledWith('escape-key', expect.any(KeyboardEvent));
+  });
+
+  it('an inner handler that prevents Escape wins over the layer', () => {
+    const { element, onDismiss } = layer();
+    const field = element.appendChild(document.createElement('input'));
+    field.addEventListener('keydown', event => event.preventDefault());
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('escapeLayer takes the key on the content, before an ancestor hears it', () => {
+    const ancestor = document.body.appendChild(document.createElement('div'));
+    const { element, onDismiss } = layer({
+      element: ancestor.appendChild(document.createElement('div')),
+    });
+    element.addEventListener('keydown', event => escapeLayer(element, event));
+    const heard = rs.fn();
+    ancestor.addEventListener('keydown', event => heard(event.defaultPrevented));
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledWith(true);
+  });
+
+  it('escapeLayer on a layer that is not the top one leaves the key to the document', () => {
+    const below = layer();
+    const above = layer();
+    below.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    escapeLayer(below.element, new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(below.onDismiss).not.toHaveBeenCalled();
+    expect(above.onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("layers: outsidePress 'click'", () => {
+  it('dismisses once the press is released outside, not at pointerdown', async () => {
+    const { onDismiss } = layer({ outsidePress: 'click' });
+    const outside = document.body.appendChild(document.createElement('p'));
+    pointer('pointerdown', outside);
+    await frame();
+    expect(onDismiss).not.toHaveBeenCalled();
+    pointer('pointerup', outside);
+    expect(onDismiss).toHaveBeenCalledWith('outside-press', expect.any(PointerEvent));
+  });
+
+  it('a press dragged out of the content and released inside it keeps it open', async () => {
+    const { element, onDismiss } = layer({ outsidePress: 'click' });
+    pointer('pointerdown', document.body.appendChild(document.createElement('p')));
+    pointer('pointerup', element);
+    await frame();
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 });

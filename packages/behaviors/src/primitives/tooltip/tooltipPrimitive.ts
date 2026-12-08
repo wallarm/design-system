@@ -1,3 +1,7 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
+// Ours, after Ark's (Zag's) tooltip; only `type`, `toggleable`, `closeOnPress`, the trigger payload
+// and the `window-blur` / `anchor-hidden` closes are UI SDK's (`components/tooltip/tooltip.ts`).
+import { announce } from '../../behaviors/announce';
 import { type Layer, layerShared, pushLayer } from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
@@ -5,14 +9,19 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import {
   type CloseOptions,
+  closeOnWindowBlur,
   contentUpdate,
+  isActiveTrigger,
+  type OnPayloadChange,
   type OpenOptions,
   type OpenResult,
   type OverlayState,
   overlayOpen,
+  overlayTriggers,
   stopExit,
   trackPresence,
   whileOpen,
+  whileOpenFor,
 } from '../overlay';
 
 /**
@@ -25,6 +34,10 @@ export type TooltipReason =
   | 'focus-out'
   | 'escape-key'
   | 'trigger-press'
+  /** The window lost focus, like a click into an iframe. */
+  | 'window-blur'
+  /** Its trigger stopped rendering while it was open. */
+  | 'anchor-hidden'
   | 'scroll'
   | 'parent-close'
   /** Another tooltip opened (one open at a time). */
@@ -49,6 +62,30 @@ export interface TooltipOptions {
   closeDelay?: number;
   /** Default true. A click on the trigger closes it either way, as Ark's `closeOnClick`. */
   closeOnPointerDown?: boolean;
+  /**
+   * UI SDK's name for `closeOnPointerDown`, which it wins over. `false` also keeps it open on the
+   * click, like a copy button whose tooltip turns into "Copied". Default true.
+   */
+  closeOnPress?: boolean;
+  /**
+   * Default false. True: pressing the trigger opens and closes it, so touch screens show it too,
+   * and a press that opens it announces its text. A press keeps one the pointer opened, and one a
+   * press opened stays when the pointer leaves. For info buttons whose only job is the tip.
+   */
+  toggleable?: boolean;
+  /**
+   * Whether it names its trigger (`'label'`, `aria-labelledby`) or describes it (`'description'`,
+   * `aria-describedby`), while closed too: the content stays in the page, `hidden` while closed.
+   * Default: none, as Ark's, the trigger is described only while it is open and the content leaves
+   * the page on close. UI SDK's default (name a trigger that has none) is not ours.
+   */
+  type?: 'label' | 'description';
+  /**
+   * Called when the payload the content shows changes: a trigger with its `payload` opens it, or
+   * takes the open tooltip over (no `onOpenChange` then), or `open({ payload })` replaces it.
+   * `details.cancel()` keeps the previous one.
+   */
+  onPayloadChange?: OnPayloadChange;
   /** Default true. */
   closeOnEscape?: boolean;
   /** Default true: a scroll anywhere in the page closes it. */
@@ -65,6 +102,10 @@ export interface TooltipOptions {
 export interface TooltipState extends OverlayState {
   disabled: boolean;
   interactive: boolean;
+  /** `TooltipOptions.type`. */
+  type: 'label' | 'description' | undefined;
+  /** The key (`value`) of the trigger it is open for; null for a keyless one. */
+  trigger: string | null;
 }
 
 /** @experimental */
@@ -85,17 +126,20 @@ export interface TooltipApi {
   /** The payload of the `open()` that opened it, until the close. @experimental */
   payload(): unknown;
   /** For the parts: each binds its element, and the returned cleanup unbinds it. */
-  bindTrigger(el: HTMLElement): () => void;
+  bindTrigger(el: HTMLElement, key?: string): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
-  /** For the parts: what the trigger and the content do on each event. */
+  /**
+   * For the parts: what the trigger and the content do on each event. `from` is the trigger's key
+   * and payload, when several triggers share the tooltip.
+   */
   on: {
-    triggerMove(event: PointerEvent): void;
-    triggerLeave(event: PointerEvent): void;
-    triggerFocus(event: FocusEvent): void;
-    triggerBlur(event: FocusEvent): void;
-    triggerPointerDown(event: PointerEvent): void;
-    triggerClick(event: MouseEvent): void;
+    triggerMove(event: PointerEvent, from?: TooltipTriggerFrom): void;
+    triggerLeave(event: PointerEvent, from?: TooltipTriggerFrom): void;
+    triggerFocus(event: FocusEvent, from?: TooltipTriggerFrom): void;
+    triggerBlur(event: FocusEvent, from?: TooltipTriggerFrom): void;
+    triggerPointerDown(event: PointerEvent, from?: TooltipTriggerFrom): void;
+    triggerClick(event: MouseEvent, from?: TooltipTriggerFrom): void;
     contentEnter(): void;
     contentLeave(event: PointerEvent): void;
   };
@@ -162,11 +206,37 @@ function trackModality(doc: Document) {
   });
 }
 
+/**
+ * A trigger part's key and payload, which the tooltip's handlers take.
+ * @experimental
+ */
+export interface TooltipTriggerFrom {
+  key?: string;
+  payload?: unknown;
+}
+
 type ContentProps = { parentLayer?: () => Layer | null };
+type TriggerProps = {
+  /** Its key among the tooltip's triggers. */
+  value?: string;
+  /** What the content shows while this trigger has it open (`api.payload()`). */
+  payload?: unknown;
+};
 
 const sync = (options: TooltipOptions) => ({
   disabled: options.disabled ?? false,
   interactive: options.interactive ?? false,
+  type: options.type,
+});
+
+// With a `type`, the content stays in the page while closed, `hidden`, so it names or describes.
+const shows = (state: TooltipState) => state.open || state.mounted;
+const present = (state: TooltipState) => shows(state) || state.type !== undefined;
+
+// A trigger part's key and payload, for the api's handlers.
+const from = (ctx: { key: string | undefined; props: TriggerProps }): TooltipTriggerFrom => ({
+  key: ctx.key,
+  payload: ctx.props.payload,
 });
 
 // Ark's content takes the pointer only when interactive; otherwise it lets presses through.
@@ -183,11 +253,15 @@ export const tooltip = definePrimitive({
   name: 'tooltip',
   state: (options: TooltipOptions): TooltipState => {
     const open = options.open ?? options.defaultOpen ?? false;
-    return { open, mounted: open, ...sync(options) };
+    return { open, mounted: open, trigger: null, ...sync(options) };
   },
   sync,
   options: {
     onOpenChangeComplete: 'callback',
+    onPayloadChange: 'callback',
+    closeOnPress: 'boolean',
+    toggleable: 'boolean',
+    type: 'string',
     openDelay: 'number',
     closeDelay: 'number',
     closeOnPointerDown: 'boolean',
@@ -204,12 +278,16 @@ export const tooltip = definePrimitive({
     const { store } = ctx;
     const options = ctx.options;
     const shared = layerShared();
-    let trigger: HTMLElement | null = null;
+    const triggers = overlayTriggers(store);
+    let content: HTMLElement | null = null;
     // The pending delay, if any: before it opens, or before it closes while still open.
     let phase: 'opening' | 'closing' | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Opened by the pointer: moving on the trigger won't reopen it until the pointer leaves, as in Ark.
     let pointerOpened = false;
+    // A toggleable one a press opened or took from the pointer: leaving the trigger keeps it (UI SDK
+    // `closesOnLeave`).
+    let pressed = false;
     const clear = () => {
       clearTimeout(timer);
       phase = null;
@@ -242,6 +320,21 @@ export const tooltip = definePrimitive({
     };
     const visible = () => shared.openTooltip === self;
     const disabled = () => store.get().disabled;
+    const { take, ...opens } = overlayOpen<TooltipReason>(ctx, (open, reason) => {
+      clear();
+      return setOpen(open, reason);
+    });
+    // A trigger's open, or its handover of the open tooltip; `show` opens a closed one.
+    const openFrom = (
+      from: TooltipTriggerFrom | undefined,
+      reason: 'trigger-hover' | 'trigger-focus' | 'trigger-press',
+      event: Event,
+      show = () => setOpen(true, reason, event),
+    ) => take(from?.key ?? null, from?.payload, reason, event, show);
+    // A trigger that isn't the one the tooltip is open for: its events hand the tooltip over.
+    const other = (from?: TooltipTriggerFrom) =>
+      store.get().open && !isActiveTrigger(store.get(), from?.key);
+    const closesOnPress = () => options().closeOnPress ?? options().closeOnPointerDown ?? true;
     const closeLater = (event: Event) =>
       after('closing', options().closeDelay ?? 150, () => setOpen(false, 'trigger-hover', event));
 
@@ -265,6 +358,7 @@ export const tooltip = definePrimitive({
           if (other && other !== self) other.close();
         } else {
           clear();
+          pressed = false;
           if (visible()) shared.openTooltip = null;
         }
       };
@@ -277,7 +371,10 @@ export const tooltip = definePrimitive({
         if (phase === 'opening' || store.get().open) setOpen(false, 'scroll', event);
       };
       window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+      // UI SDK: leaving the window closes it, like a click into an iframe.
+      const unblur = closeOnWindowBlur(store, event => setOpen(false, 'window-blur', event));
       return () => {
+        unblur();
         unsubscribe();
         window.removeEventListener('scroll', onScroll, true);
         clear();
@@ -289,29 +386,29 @@ export const tooltip = definePrimitive({
       settled: presence.settled,
       setOpen,
       // `open()` keeps an open one the pointer already left.
-      ...overlayOpen<TooltipReason>(ctx, (open, reason) => {
-        clear();
-        return setOpen(open, reason);
-      }),
-      bindTrigger: el => {
-        trigger = el;
-        return () => {
-          if (trigger === el) trigger = null;
-        };
-      },
+      ...opens,
+      bindTrigger: (el, key) => triggers.bind(el, key),
       bindPositioner: el =>
-        whileOpen(store, () =>
-          trigger ? autoPosition(trigger, el, options().positioning) : () => undefined,
-        ),
+        whileOpenFor(store, () => {
+          const trigger = triggers.active();
+          return trigger
+            ? autoPosition(trigger, el, {
+                ...options().positioning,
+                onAnchorHidden: () => setOpen(false, 'anchor-hidden'),
+              })
+            : () => undefined;
+        }),
       bindContent: (el, parent) => {
-        presence.see(el);
+        content = el;
+        // Kept in the page while closed (a `type`), it has no presence to wait for.
+        if (shows(store.get())) presence.see(el);
         const stop = whileOpen(store, () => {
           const own = pushLayer({
             preset: 'tooltip',
             owner: 'tooltip',
             element: el,
             parent,
-            inside: () => (trigger ? [trigger] : []),
+            inside: triggers.all,
             // Waiting to close, it lets Escape through to the layer below, as Ark does.
             dismissOnEscape: () => (options().closeOnEscape ?? true) && phase !== 'closing',
             // A tooltip layer hears only Escape and its parent closing.
@@ -323,22 +420,24 @@ export const tooltip = definePrimitive({
         return () => {
           stop();
           stopExit(el);
+          if (content === el) content = null;
         };
       },
       on: {
-        triggerMove: event => {
+        triggerMove: (event, from) => {
           if (disabled() || event.pointerType === 'touch') return;
           if (store.get().open) {
             if (phase === 'closing') {
               clear();
               pointerOpened = true;
             }
+            if (other(from)) openFrom(from, 'trigger-hover', event);
             return;
           }
           if (pointerOpened || phase === 'opening') return;
           const open = () => {
             pointerOpened = true;
-            setOpen(true, 'trigger-hover', event);
+            openFrom(from, 'trigger-hover', event);
           };
           // While another one is open or waiting to close, it opens at once.
           if (shared.openTooltip && !visible()) open();
@@ -346,29 +445,53 @@ export const tooltip = definePrimitive({
         },
         // Ark skips this while disabled and keeps `pointerOpened`, so the tooltip never opens on
         // hover again once enabled: a bug, not copied.
-        triggerLeave: event => {
+        triggerLeave: (event, from) => {
           pointerOpened = false;
-          if (disabled()) return;
+          if (disabled() || other(from) || pressed) return;
           if (phase === 'opening') clear();
           else if (store.get().open && phase === null) {
             if (visible()) closeLater(event);
             else setOpen(false, 'trigger-hover', event);
           }
         },
-        triggerFocus: event => {
-          if (!disabled() && !store.get().open && keyboard) setOpen(true, 'trigger-focus', event);
+        triggerFocus: (event, from) => {
+          if (disabled() || !keyboard) return;
+          if (!store.get().open || other(from)) openFrom(from, 'trigger-focus', event);
         },
-        triggerBlur: event => {
-          if (!disabled() && store.get().open) setOpen(false, 'focus-out', event);
+        triggerBlur: (event, from) => {
+          if (!disabled() && store.get().open && !other(from)) setOpen(false, 'focus-out', event);
         },
-        triggerPointerDown: event => {
-          if (disabled() || event.button !== 0 || !store.get().open) return;
-          if (options().closeOnPointerDown ?? true) setOpen(false, 'trigger-press', event);
+        triggerPointerDown: (event, from) => {
+          if (disabled() || event.button !== 0 || !store.get().open || other(from)) return;
+          // A toggleable one decides on the click.
+          if (options().toggleable) return;
+          if (closesOnPress()) setOpen(false, 'trigger-press', event);
         },
         // Ark's `closeOnClick`, which DS leaves on: a click, Enter on a button included, closes it.
-        triggerClick: event => {
-          if (!disabled() && (phase === 'opening' || store.get().open))
-            setOpen(false, 'trigger-press', event);
+        triggerClick: (event, from) => {
+          if (disabled()) return;
+          if (options().toggleable) {
+            const was = store.get().open;
+            // UI SDK: a press closes it, unless the pointer opened it; then the press keeps it.
+            if (was && !other(from) && !pointerOpened) {
+              setOpen(false, 'trigger-press', event);
+              return;
+            }
+            clear();
+            if (!openFrom(from, 'trigger-press', event)) return;
+            pressed = true;
+            pointerOpened = false;
+            // UI SDK: a press that opens it says its text, as a touch shows no hover.
+            if (!was) {
+              requestAnimationFrame(() => {
+                const text = content?.textContent?.trim();
+                if (text && store.get().open) announce(text);
+              });
+            }
+            return;
+          }
+          if (options().closeOnPress === false || other(from)) return;
+          if (phase === 'opening' || store.get().open) setOpen(false, 'trigger-press', event);
         },
         contentEnter: () => {
           if (store.get().interactive && phase === 'closing') clear();
@@ -384,37 +507,53 @@ export const tooltip = definePrimitive({
   slots: {
     root: {},
     trigger: {
+      props: slotProps<TriggerProps>({ value: true, payload: true }),
       // No id: nothing points at it, and a popover trigger it shares a button with (nested
       // `asChild`, either way round) keeps its own.
-      attrs: (state, view) => ({
-        type: 'button',
-        'aria-describedby': state.open ? view.id('content') : undefined,
-        'data-expanded': state.open ? '' : undefined,
-        'data-state': state.open ? 'open' : 'closed',
-      }),
+      attrs: (state, view) => {
+        // Open for this trigger; with several, only the one that has it.
+        const mine = isActiveTrigger(state, view.key);
+        const open = state.open && mine;
+        // With a `type`, the content names or describes the trigger while closed too; with
+        // several triggers, only the one it is open for, or every one before any opened it.
+        const refers = state.type !== undefined && (mine || state.trigger === null);
+        const id = view.id('content');
+        return {
+          type: 'button',
+          'aria-describedby':
+            (state.type === undefined && open) || (refers && state.type === 'description')
+              ? id
+              : undefined,
+          'aria-labelledby': refers && state.type === 'label' ? id : undefined,
+          'data-expanded': open ? '' : undefined,
+          'data-state': open ? 'open' : 'closed',
+        };
+      },
       // Ark sets no `type` on an `asChild` `<a>` (R127).
       typeOnButtonHost: true,
       on: {
-        pointermove: (event, ctx) => ctx.api.on.triggerMove(event),
-        pointerover: (event, ctx) => ctx.api.on.triggerMove(event),
-        pointerleave: (event, ctx) => ctx.api.on.triggerLeave(event),
-        pointercancel: (event, ctx) => ctx.api.on.triggerLeave(event),
-        focus: (event, ctx) => ctx.api.on.triggerFocus(event),
-        blur: (event, ctx) => ctx.api.on.triggerBlur(event),
-        pointerdown: (event, ctx) => ctx.api.on.triggerPointerDown(event),
-        click: (event, ctx) => ctx.api.on.triggerClick(event),
+        pointermove: (event, ctx) => ctx.api.on.triggerMove(event, from(ctx)),
+        pointerover: (event, ctx) => ctx.api.on.triggerMove(event, from(ctx)),
+        pointerleave: (event, ctx) => ctx.api.on.triggerLeave(event, from(ctx)),
+        pointercancel: (event, ctx) => ctx.api.on.triggerLeave(event, from(ctx)),
+        focus: (event, ctx) => ctx.api.on.triggerFocus(event, from(ctx)),
+        blur: (event, ctx) => ctx.api.on.triggerBlur(event, from(ctx)),
+        pointerdown: (event, ctx) => ctx.api.on.triggerPointerDown(event, from(ctx)),
+        click: (event, ctx) => ctx.api.on.triggerClick(event, from(ctx)),
       },
-      bind: (el, ctx) => ctx.api.bindTrigger(el),
+      bind: (el, ctx) => ctx.api.bindTrigger(el, ctx.key),
     },
     positioner: {
-      present: state => state.open || state.mounted,
+      present,
+      attrs: state => ({ hidden: shows(state) ? undefined : true }),
       bind: (el, ctx) => ctx.api.bindPositioner(el),
     },
     content: {
       role: 'tooltip',
       props: slotProps<ContentProps>({ parentLayer: true }),
-      present: state => state.open || state.mounted,
+      present,
       attrs: (state, view) => ({
+        hidden: shows(state) ? undefined : true,
         id: view.id('content'),
         'data-state': state.open ? 'open' : 'closed',
         'data-floating-content': '',
@@ -429,7 +568,8 @@ export const tooltip = definePrimitive({
       },
       update: (el, ctx) => {
         pointerEvents(el, ctx);
-        contentUpdate(el, ctx);
+        // Hidden in the page while closed (a `type`), it has no exit to wait for.
+        if (shows(ctx.store.get())) contentUpdate(el, ctx);
       },
     },
   },
