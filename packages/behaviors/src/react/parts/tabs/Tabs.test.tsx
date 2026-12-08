@@ -13,7 +13,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { checkPattern, patternProblems } from '../../../testing';
-import { Content, List, Root, Trigger } from './Tabs';
+import { Content, Indicator, List, Root, Trigger } from './Tabs';
 
 type FixtureProps = ComponentProps<typeof Root> & {
   'aria-label'?: string;
@@ -593,5 +593,115 @@ describe('Tabs primitive', () => {
     await userEvent.tab({ shift: true });
     expect(tab('a')).toHaveFocus();
     expect(stops()).toEqual([tab('a')]);
+  });
+});
+
+describe('Tabs indicator', () => {
+  function WithIndicator(props: ComponentProps<typeof Root>) {
+    return (
+      <Root data-testid='tabs' {...props}>
+        <List aria-label='Sections'>
+          <Trigger value='a'>Tab a</Trigger>
+          <Trigger value='b'>Tab b</Trigger>
+          <Indicator />
+        </List>
+      </Root>
+    );
+  }
+
+  it('is hidden from assistive tech, cascades its test id and covers the selected tab', async () => {
+    render(<WithIndicator defaultValue='a' />);
+    const indicator = screen.getByTestId('tabs--indicator');
+    expect(indicator.getAttribute('aria-hidden')).toBe('true');
+    expect(indicator.getAttribute('data-slot')).toBe('tabs-indicator');
+    expect(indicator.getAttribute('data-orientation')).toBe('horizontal');
+    await act(() => Promise.resolve());
+    expect(indicator.hidden).toBe(false);
+    expect(indicator.style.getPropertyValue('--width')).toMatch(/px$/);
+  });
+
+  it('hides while a controlled value stays null', async () => {
+    const user = userEvent.setup();
+    render(<WithIndicator value={null} />);
+    const indicator = screen.getByTestId('tabs--indicator');
+    await act(() => Promise.resolve());
+    expect(indicator.hidden).toBe(true);
+    expect(indicator.style.getPropertyValue('--left')).toBe('');
+    // Controlled at null, a press doesn't select, so it stays hidden.
+    await user.click(screen.getByRole('tab', { name: 'Tab a' }));
+    expect(indicator.hidden).toBe(true);
+  });
+
+  it('follows the selection', async () => {
+    const user = userEvent.setup();
+    render(<WithIndicator defaultValue={null} />);
+    const indicator = screen.getByTestId('tabs--indicator');
+    await act(() => Promise.resolve());
+    expect(indicator.hidden).toBe(true);
+    await user.click(screen.getByRole('tab', { name: 'Tab b' }));
+    await act(() => Promise.resolve());
+    expect(indicator.hidden).toBe(false);
+  });
+});
+
+describe('Tabs with link triggers', () => {
+  function Links(
+    props: ComponentProps<typeof Root> & { onLinkClick?: (event: MouseEvent) => void },
+  ) {
+    const { onLinkClick, ...rest } = props;
+    return (
+      <Root data-testid='tabs' {...rest}>
+        <List aria-label='Sections'>
+          {['a', 'b', 'c'].map(key => (
+            <Trigger key={key} value={key} asChild>
+              <a href={`#${key}`} onClick={onLinkClick}>
+                Tab {key}
+              </a>
+            </Trigger>
+          ))}
+        </List>
+      </Root>
+    );
+  }
+
+  it('keeps the tab role on the link and follows the link when an arrow selects it', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    const onLinkClick = rs.fn();
+    render(<Links defaultValue='a' onValueChange={onValueChange} onLinkClick={onLinkClick} />);
+    const first = screen.getByRole('tab', { name: 'Tab a' });
+    expect(first.tagName).toBe('A');
+    expect(first.hasAttribute('type')).toBe(false);
+    await user.click(first);
+    onLinkClick.mockClear();
+    onValueChange.mockClear();
+    await user.keyboard('{ArrowRight}');
+    expect(onLinkClick).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange.mock.calls[0]?.[0]).toBe('b');
+    expect(onValueChange.mock.calls[0]?.[1].reason).toBe('item-press');
+  });
+
+  it('leaves a modified click to the browser without selecting', async () => {
+    const user = userEvent.setup();
+    const onValueChange = rs.fn();
+    const onLinkClick = rs.fn();
+    render(<Links defaultValue='a' onValueChange={onValueChange} onLinkClick={onLinkClick} />);
+    await user.keyboard('{Meta>}');
+    await user.click(screen.getByRole('tab', { name: 'Tab b' }));
+    await user.keyboard('{/Meta}');
+    expect(onLinkClick).toHaveBeenCalledTimes(1);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('manual activation moves focus without following the link', async () => {
+    const user = userEvent.setup();
+    const onLinkClick = rs.fn((event: MouseEvent) => event.preventDefault());
+    render(<Links defaultValue='a' activationMode='manual' onLinkClick={onLinkClick} />);
+    await user.click(screen.getByRole('tab', { name: 'Tab a' }));
+    onLinkClick.mockClear();
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Tab b' }));
+    expect(onLinkClick).not.toHaveBeenCalled();
   });
 });

@@ -15,8 +15,20 @@ Use Tabs when a few views share the same space, like the sections of a settings 
 ## Import
 
 ```ts
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses, tabsListRecipe, tabsTriggerRecipe } from '@wallarm-org/design-system/recipes';
+import {
+  TabsContent,
+  TabsIndicator,
+  TabsList,
+  TabsRoot,
+  TabsTrigger,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  focusRingClasses,
+  tabsIndicatorRecipe,
+  tabsListRecipe,
+  tabsTriggerRecipe,
+} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -25,23 +37,37 @@ import { cn, focusRingClasses, tabsListRecipe, tabsTriggerRecipe } from '@wallar
 TabsRoot
 ├── TabsList
 │   ├── TabsTrigger
-│   └── TabsTrigger
+│   ├── TabsTrigger
+│   └── TabsIndicator
 ├── TabsContent
 └── TabsContent
 ```
 
-Give each `TabsTrigger` and its `TabsContent` the same `value`. Give `TabsList` a name with `aria-label`. Set `defaultValue` to choose the first tab; without one, no tab is selected and no panel shows.
+Give each `TabsTrigger` and its `TabsContent` the same `value`. Give `TabsList` a name with `aria-label`. Put `TabsIndicator` inside the list, after the triggers; it is optional. Set `defaultValue` to choose the first tab; without one, no tab is selected and no panel shows.
 
 ## Usage
 
 ```tsx
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses, tabsListRecipe, tabsTriggerRecipe } from '@wallarm-org/design-system/recipes';
+import {
+  TabsContent,
+  TabsIndicator,
+  TabsList,
+  TabsRoot,
+  TabsTrigger,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  focusRingClasses,
+  tabsIndicatorRecipe,
+  tabsListRecipe,
+  tabsTriggerRecipe,
+} from '@wallarm-org/design-system/recipes';
 
 const list = tabsListRecipe({ size: 'medium' });
-const tab = cn(
-  tabsTriggerRecipe({ size: 'medium' }),
-  'after:absolute after:inset-x-0 after:-bottom-8 after:h-2 data-selected:after:bg-border-strong-brand',
+const tab = tabsTriggerRecipe({ size: 'medium' });
+const line = cn(
+  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
+  tabsIndicatorRecipe({ variant: 'default' }),
 );
 const panel = cn(focusRingClasses, 'py-12');
 
@@ -50,6 +76,7 @@ export const Sections = () => (
     <TabsList aria-label='Sections' className={list}>
       <TabsTrigger value='overview' className={tab}>Overview</TabsTrigger>
       <TabsTrigger value='settings' className={tab}>Settings</TabsTrigger>
+      <TabsIndicator className={line} />
     </TabsList>
     <TabsContent value='overview' className={panel}>Overview panel</TabsContent>
     <TabsContent value='settings' className={panel}>Settings panel</TabsContent>
@@ -57,7 +84,7 @@ export const Sections = () => (
 );
 ```
 
-`data-testid` on the root cascades to the parts: `sections--list`, `sections--trigger`, `sections--content`.
+`data-testid` on the root cascades to the parts: `sections--list`, `sections--trigger`, `sections--indicator`, `sections--content`.
 
 ## Styling
 
@@ -65,9 +92,16 @@ The parts render no styles. Put the DS recipes on them:
 
 - `tabsListRecipe({ size })` on `TabsList`: the row and its bottom border.
 - `tabsTriggerRecipe({ size })` on `TabsTrigger`: type, hover, focus ring, selected text and disabled look. It reads `data-selected` and the native `disabled` that the trigger writes.
+- `tabsIndicatorRecipe({ variant })` on `TabsIndicator`, plus `absolute`: the line under the selected tab. `variant='grayscale'` draws it in the primary border color.
 - `focusRingClasses` on `TabsContent`. A panel takes focus, so it needs a visible ring.
 
-The DS underline is a measured indicator, and this primitive has no indicator part. Draw the selected tab's line as its `::after` instead, with `data-selected:after:bg-border-strong-brand`, as the examples do. Pass the same `size` to the list and the triggers.
+Pass the same `size` to the list and the triggers.
+
+### TabsIndicator
+
+`TabsIndicator` measures the selected tab inside the list and writes its box as `--left`, `--top`, `--width` and `--height`, in pixels. The list positions it: `tabsListRecipe` is already `relative`. It measures again when the selection, a tab's size, the list's size or the page direction changes, and it is `hidden` while no tab is selected. It is `aria-hidden`, so screen readers skip it.
+
+The recipe places a 2px line at the bottom from `--left` and `--width`. Add a transition on `left` and `width` to slide it; the first placement never animates, because the line is hidden until it is measured. For a vertical list, use `--top` and `--height`, as the Vertical example does. Set `followHover` to make it follow the tab under a mouse or pen and go back to the selected tab when the pointer leaves the list.
 
 Every part writes `data-orientation`. Panels write `data-state="open"` or `"closed"`. The [Parts](#tabs-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `pe-*` and `-end-*`.
 
@@ -96,7 +130,7 @@ export const {
 
 ## Vertical
 
-Set `orientation='vertical'` to use Up and Down Arrow. Lay the list out as a column beside the panels, with the border and the line on its end side.
+Set `orientation='vertical'` to use Up and Down Arrow. Lay the list out as a column beside the panels, with the border on its end side. The indicator reads `--top` and `--height` there: `absolute -end-1 top-(--top) h-(--height) w-2`.
 
 <Example of={TabsStories.Vertical} />
 
@@ -111,6 +145,40 @@ Set `activationMode='manual'` when showing a panel is slow, like a view that loa
 Add `disabled` to a `TabsTrigger`. It renders a native `disabled` button, so it can't take focus: the arrows skip it and a click does nothing. A selected tab stays the tab stop even when disabled.
 
 <Example of={TabsStories.DisabledTab} />
+
+## Links and routes
+
+When each tab is a route, render the router's link through `asChild` and pass the current path as the controlled `value`. Navigation changes the path, and the path selects the tab, so no `onValueChange` is needed.
+
+<Example of={TabsStories.RouterLinks} />
+
+```tsx
+import { Link, useRouterState } from '@tanstack/react-router';
+
+export const RuleSections = () => {
+  const pathname = useRouterState({ select: state => state.location.pathname });
+
+  return (
+    <TabsRoot value={pathname}>
+      <TabsList aria-label='Rule sections' className={list}>
+        <TabsTrigger value='/rules/overview' asChild className={tab}>
+          <Link to='/rules/overview'>Overview</Link>
+        </TabsTrigger>
+        <TabsTrigger value='/rules/history' asChild className={tab}>
+          <Link to='/rules/history'>History</Link>
+        </TabsTrigger>
+        <TabsIndicator className={line} />
+      </TabsList>
+      <TabsContent value='/rules/overview' className={panel}><RuleOverview /></TabsContent>
+      <TabsContent value='/rules/history' className={panel}><RuleHistory /></TabsContent>
+    </TabsRoot>
+  );
+};
+```
+
+A link tab keeps the `tab` role and drops `type="button"`. When the arrows select it, it clicks itself, so the router navigates as on a mouse click; that click is the one selection, with the reason `item-press`. A Cmd-, Ctrl-, Shift- or Alt-click or a middle click is left to the browser and doesn't select the tab. A disabled link tab gets `aria-disabled="true"` instead of `disabled`, and the arrows skip it, but a link still follows a click: disable the link too (TanStack's `disabled`, or no `href`). Any router link that renders an `<a href>` works the same way. With `activationMode='manual'` the arrows only move focus, and Enter follows the link.
+
+The router's link handles the click first and prevents the browser's navigation. That also skips the tab's own selection, so a link tab needs the controlled `value` from the path; `defaultValue` alone would not follow a click.
 
 ## Controlled
 

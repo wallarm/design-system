@@ -1,3 +1,5 @@
+import { bindIndicator } from '../../behaviors/indicator';
+import type { layoutBox } from '../../behaviors/layout';
 import { bindFindable, hiddenAttrs } from '../../behaviors/panel';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
@@ -50,6 +52,29 @@ export interface TabsState {
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 
+// A modified or middle click on a link tab opens the page elsewhere: the browser's, not a selection.
+const opensElsewhere = (el: HTMLElement, event: Event | undefined) =>
+  el.matches('a[href]') &&
+  event instanceof MouseEvent &&
+  (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
+
+// The names Ark's Tabs.Indicator writes, so the DS indicator recipe (`left-(--left) w-(--width)`)
+// works unchanged. Hidden without a selected tab to cover.
+const INDICATOR_VARS = [
+  ['--left', 'left'],
+  ['--top', 'top'],
+  ['--width', 'width'],
+  ['--height', 'height'],
+] as const;
+
+function writeIndicator(el: HTMLElement, box: ReturnType<typeof layoutBox> | undefined) {
+  for (const [name, side] of INDICATOR_VARS) {
+    if (box) el.style.setProperty(name, `${box[side]}px`);
+    else el.style.removeProperty(name);
+  }
+  el.hidden = !box;
+}
+
 /**
  * Tabs (APG): a tablist of tabs with one tab stop, each showing its tabpanel when selected.
  * @experimental
@@ -73,7 +98,10 @@ export const tabs = definePrimitive({
   },
   api: ctx => {
     const change = createChange(ctx);
+    const automatic = () => (ctx.options().activationMode ?? 'automatic') === 'automatic';
     return {
+      /** Whether focus moving to a tab selects it. */
+      automatic,
       roving: createRovingFocus(ctx, {
         key: 'stop',
         orientation: () => ctx.store.get().orientation,
@@ -85,7 +113,7 @@ export const tabs = definePrimitive({
       selection: createSelection(ctx, {
         key: 'value',
         mode: () => 'single',
-        followFocus: () => (ctx.options().activationMode ?? 'automatic') === 'automatic',
+        followFocus: automatic,
       }),
       /** Find in page matched text in a closed panel: selects its tab, unless it's disabled. */
       found: (key: string, event: Event) => {
@@ -115,6 +143,8 @@ export const tabs = definePrimitive({
     trigger: {
       role: 'tab',
       focus: 'roving',
+      // A link tab (`asChild` with a router's link) gets no `type="button"`.
+      typeOnButtonHost: true,
       // `tabbable` makes the trigger a tab stop of its own, beside the selected one.
       props: slotProps<{ value: string; disabled?: boolean; tabbable?: boolean }>({
         value: true,
@@ -147,12 +177,19 @@ export const tabs = definePrimitive({
         };
       },
       press: (ctx, event) => {
-        if (!ctx.props.disabled) ctx.api.selection.press(String(ctx.key), event);
+        if (ctx.props.disabled || opensElsewhere(ctx.el, event)) return;
+        ctx.api.selection.press(String(ctx.key), event);
       },
       on: {
         keydown: (event, ctx) => {
           const moved = ctx.api.roving.keydown(event);
-          if (moved !== undefined) ctx.api.selection.focusMoved(moved, event);
+          if (moved === undefined) return;
+          // A link tab the arrows select follows itself, so the router navigates; its click is
+          // the one selection (`item-press`), as a mouse press would be.
+          const root = ctx.el.getRootNode() as Document | ShadowRoot;
+          const link = root.getElementById?.(ctx.id('trigger', moved));
+          if (ctx.api.automatic() && link?.matches('a[href]')) link.click();
+          else ctx.api.selection.focusMoved(moved, event);
         },
         focus: (_event, ctx) => ctx.store.set({ focused: String(ctx.key) }),
         blur: (_event, ctx) => ctx.store.set({ focused: null }),
@@ -161,6 +198,24 @@ export const tabs = definePrimitive({
         ctx.api.roving.register(String(ctx.key), el, { disabled: Boolean(ctx.props.disabled) }),
       update: (_el, ctx) =>
         ctx.api.roving.update(String(ctx.key), { disabled: Boolean(ctx.props.disabled) }),
+    },
+    // The line or pill under the selected tab: put it inside the list, which positions it.
+    indicator: {
+      props: slotProps<{ followHover?: boolean }>({ followHover: true }),
+      attrs: state => ({ 'aria-hidden': 'true', 'data-orientation': state.orientation }),
+      bind: (el, ctx) =>
+        bindIndicator({
+          list: () => el.parentElement,
+          active: () => {
+            const { value } = ctx.store.get();
+            const root = el.getRootNode() as Document | ShadowRoot;
+            return value === null ? undefined : root.getElementById?.(ctx.id('trigger', value));
+          },
+          itemSelector: '[role="tab"]',
+          subscribe: listener => ctx.store.subscribe(listener),
+          followHover: () => Boolean(ctx.props.followHover),
+          write: box => writeIndicator(el, box),
+        }),
     },
     content: {
       role: 'tabpanel',

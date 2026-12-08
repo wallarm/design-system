@@ -1,8 +1,22 @@
 import { useState } from 'react';
+import { Link as RouterLink } from '@tanstack/react-router';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses, tabsListRecipe, tabsTriggerRecipe } from '../../recipes';
+import {
+  TabsContent,
+  TabsIndicator,
+  TabsList,
+  TabsRoot,
+  TabsTrigger,
+} from '@wallarm-org/behaviors/react';
+import { StoryRouter, useStoryPathname } from '../../components/AppShell/story-content';
+import {
+  cn,
+  focusRingClasses,
+  tabsIndicatorRecipe,
+  tabsListRecipe,
+  tabsTriggerRecipe,
+} from '../../recipes';
 
 const meta = {
   title: 'Behaviors/Primitives/Tabs',
@@ -11,18 +25,19 @@ const meta = {
 
 export default meta;
 
-// The DS Tabs look from its recipes. The DS underline is a measured indicator part, which the
-// primitive doesn't have, so the selected tab draws the same 2px brand line as its `::after`.
+// The DS Tabs look from its recipes. `TabsIndicator` is the measured line under the selected tab:
+// it sits in the list and reads the selected tab's box from `--left`, `--width`, `--top` and
+// `--height`, the names the DS indicator recipe uses.
 const list = tabsListRecipe({ size: 'medium' });
-const trigger = cn(
-  tabsTriggerRecipe({ size: 'medium' }),
-  'after:absolute after:inset-x-0 after:-bottom-8 after:h-2 data-selected:after:bg-border-strong-brand',
+const trigger = tabsTriggerRecipe({ size: 'medium' });
+const indicator = cn(
+  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
+  tabsIndicatorRecipe({ variant: 'default' }),
 );
 const verticalList = cn(list, 'flex-col items-stretch gap-0 border-b-0 border-e-1 px-0 pe-6');
-const verticalTrigger = cn(
-  tabsTriggerRecipe({ size: 'medium' }),
-  'justify-start after:absolute after:inset-y-0 after:-end-7 after:w-2 data-selected:after:bg-border-strong-brand',
-);
+const verticalTrigger = cn(trigger, 'justify-start');
+const verticalIndicator =
+  'absolute -end-1 top-(--top) h-(--height) w-2 bg-border-strong-brand transition-[top,height] duration-150 motion-reduce:transition-none';
 const panel = cn(focusRingClasses, 'py-12');
 const note = 'text-sm text-text-secondary';
 
@@ -39,6 +54,7 @@ export const Basic: StoryFn<typeof meta> = () => (
       <TabsTrigger value='c' className={trigger}>
         Logs
       </TabsTrigger>
+      <TabsIndicator className={indicator} />
     </TabsList>
     <TabsContent value='a' className={panel}>
       Overview panel
@@ -67,6 +83,7 @@ export const Vertical: StoryFn<typeof meta> = () => (
       <TabsTrigger value='b' className={verticalTrigger}>
         Settings
       </TabsTrigger>
+      <TabsIndicator className={verticalIndicator} />
     </TabsList>
     <TabsContent value='a' className={panel}>
       Overview panel
@@ -87,6 +104,7 @@ export const ManualActivation: StoryFn<typeof meta> = () => (
       <TabsTrigger value='b' className={trigger}>
         Settings
       </TabsTrigger>
+      <TabsIndicator className={indicator} />
     </TabsList>
     <TabsContent value='a' className={panel}>
       Arrows move focus only; Enter or Space selects.
@@ -110,6 +128,7 @@ export const DisabledTab: StoryFn<typeof meta> = () => (
       <TabsTrigger value='c' className={trigger}>
         Logs
       </TabsTrigger>
+      <TabsIndicator className={indicator} />
     </TabsList>
     <TabsContent value='a' className={panel}>
       Arrow keys skip the disabled tab.
@@ -141,6 +160,7 @@ export const Controlled: StoryFn<typeof meta> = () => {
         <TabsTrigger value='b' className={trigger}>
           Settings
         </TabsTrigger>
+        <TabsIndicator className={indicator} />
       </TabsList>
       <TabsContent value='a' className={panel}>
         Overview panel
@@ -162,6 +182,7 @@ export const NothingSelected: StoryFn<typeof meta> = () => (
       <TabsTrigger value='b' className={trigger}>
         Settings
       </TabsTrigger>
+      <TabsIndicator className={indicator} />
     </TabsList>
     <TabsContent value='a' className={panel}>
       Overview panel
@@ -204,6 +225,7 @@ export const VetoChange: StoryFn<typeof meta> = () => {
         <TabsTrigger value='b' className={trigger}>
           Settings
         </TabsTrigger>
+        <TabsIndicator className={indicator} />
       </TabsList>
       <TabsContent value='a' className={panel}>
         Overview panel
@@ -214,3 +236,43 @@ export const VetoChange: StoryFn<typeof meta> = () => {
     </TabsRoot>
   );
 };
+
+const ROUTE_TABS = [
+  { to: '/rules/overview', label: 'Overview', text: 'Rule overview: 12 active rules.' },
+  { to: '/rules/history', label: 'History', text: 'Rule history: 3 changes this week.' },
+  { to: '/rules/settings', label: 'Settings', text: 'Rule settings: blocking mode.' },
+] as const;
+
+// A route's page, as in an app: the selected tab is the current path, so there is no change
+// handler. Each tab is the router's link through `asChild`.
+const RuleSections = () => {
+  const pathname = useStoryPathname();
+
+  return (
+    <TabsRoot data-testid='route-tabs' value={pathname} className='w-600'>
+      <p data-testid='route-tabs-path' className={note}>
+        URL: {pathname}
+      </p>
+      <TabsList aria-label='Rule sections' className={list}>
+        {ROUTE_TABS.map(tab => (
+          <TabsTrigger key={tab.to} value={tab.to} asChild className={trigger}>
+            <RouterLink to={tab.to}>{tab.label}</RouterLink>
+          </TabsTrigger>
+        ))}
+        <TabsIndicator className={indicator} />
+      </TabsList>
+      {ROUTE_TABS.map(tab => (
+        <TabsContent key={tab.to} value={tab.to} className={panel}>
+          {tab.text}
+        </TabsContent>
+      ))}
+    </TabsRoot>
+  );
+};
+
+/** Each tab is a TanStack Router `Link`. Click History: the router navigates, the URL line changes, and the tab follows the path. Focus a tab and press Right Arrow: the link is followed, as a click would. Cmd- or Ctrl-click leaves the tab as it is and opens the link the browser's way. */
+export const RouterLinks: StoryFn<typeof meta> = () => (
+  <StoryRouter initialPath='/rules/overview'>
+    <RuleSections />
+  </StoryRouter>
+);
