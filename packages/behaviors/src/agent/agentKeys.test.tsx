@@ -49,6 +49,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   canvas: { args: { setViewport: [{ x: 0, y: 0, zoom: 1 }], select: [['a']] } },
   checkbox: { args: { setChecked: [true] } },
   checkboxGroup: { args: { setValue: [['a']], setAll: [true] } },
+  collapsible: { args: { setOpen: [true] } },
   combobox: {
     options: { items: ['a'] },
     args: { setValue: ['a'], setOpen: [true], setQuery: ['a'], clear: [] },
@@ -73,10 +74,12 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   pagination: {
     args: { setPage: [2], setPageSize: [20], next: [], previous: [], first: [], last: [] },
   },
+  meter: { options: { value: 40 }, args: {} },
   passwordInput: {
     args: { setValue: ['a'], clear: [], setVisible: [true], toggleVisible: [] },
   },
   popover: { args: { setOpen: [true] } },
+  progress: { args: {} },
   radioGroup: { args: { setValue: ['a'] } },
   scrollArea: { args: {} },
   select: {
@@ -91,6 +94,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   textarea: { args: { setValue: ['a'], clear: [] } },
   timeInput: { args: { setValue: ['10:30'] } },
   tokenInput: { args: { setValue: [['a']], insert: ['b'], removeToken: ['t1'], clear: [] } },
+  timeline: { args: {} },
   toastRegion: { options: { store: behaviors.createToastStore() }, args: {} },
   toggle: { args: { setPressed: [true] } },
   toggleGroup: { args: { setValue: ['a'], toggle: ['a'] } },
@@ -109,8 +113,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer, the separator, the toggle, the button, the input, the textarea, the input group and the password input.
-    expect(blocks).toHaveLength(47);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer, the separator, the toggle, the button, the input, the textarea, the input group, the password input, the collapsible, the progress, the meter and the timeline.
+    expect(blocks).toHaveLength(51);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });

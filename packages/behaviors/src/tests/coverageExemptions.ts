@@ -29,6 +29,7 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
   ],
   checkbox: [{ check: 'direction', why: NOT_HORIZONTAL }],
   checkboxGroup: [{ check: 'direction', why: NOT_HORIZONTAL }],
+  collapsible: [{ check: 'direction', why: NOT_HORIZONTAL }],
   command: [{ check: 'direction', why: NOT_HORIZONTAL }],
   dialog: [{ check: 'direction', why: NOT_HORIZONTAL }],
   drawer: [
@@ -114,6 +115,17 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
       why: 'one native toggle button: APG button has no keys of its own to check',
     },
     { check: 'direction', why: NOT_HORIZONTAL },
+  ],
+  meter: [
+    { check: 'pattern', why: 'a reading: APG meter has no keys to check' },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
+  progress: [
+    { check: 'pattern', why: 'a reading: no APG pattern with keys' },
+    { check: 'direction', why: NOT_HORIZONTAL },
+  ],
+  timeline: [
+    { check: 'pattern', why: 'a list or feed of events: checkPattern has no feed pattern' },
   ],
   separator: [
     { check: 'pattern', why: 'a static line: no APG pattern (a focusable one is a splitter)' },

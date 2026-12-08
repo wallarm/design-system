@@ -10,6 +10,7 @@ import { trustedEvent } from '../../../testing/input';
 import { TestIdProvider } from '../../testId';
 import {
   Description,
+  Indicator,
   Item,
   ItemControl,
   ItemInput,
@@ -748,5 +749,63 @@ describe('key source', () => {
       'b',
       expect.objectContaining({ reason: 'item-press', source: 'keyboard' }),
     );
+  });
+});
+
+describe('RadioGroup indicator (ours)', () => {
+  function Pill(props: ComponentProps<typeof Root>) {
+    return (
+      <Root data-testid='group' aria-label='View' {...props}>
+        <Indicator />
+        {KEYS.map(key => (
+          <Item key={key} value={key}>
+            {key}
+            <ItemInput value={key} />
+          </Item>
+        ))}
+      </Root>
+    );
+  }
+  const layOut = () =>
+    screen.getAllByText(/^[abc]$/).forEach((label, at) => {
+      Object.defineProperty(label, 'offsetLeft', { value: at * 60, configurable: true });
+      Object.defineProperty(label, 'offsetWidth', { value: 50, configurable: true });
+      label.getBoundingClientRect = () => DOMRect.fromRect({ x: at * 60, width: 50 });
+    });
+
+  it("covers the checked label with Ark's inline style, hidden with nothing checked", async () => {
+    const user = userEvent.setup();
+    render(<Pill />);
+    layOut();
+    const pill = screen.getByTestId('group--indicator');
+    await act(() => Promise.resolve());
+    expect(pill).toHaveAttribute('aria-hidden', 'true');
+    expect(pill.hidden).toBe(true);
+    expect(pill.style.position).toBe('absolute');
+    await user.click(screen.getByText('b'));
+    await act(() => Promise.resolve());
+    expect(pill.hidden).toBe(false);
+    expect(pill.style.getPropertyValue('--left')).toBe('60px');
+    expect(pill.style.getPropertyValue('--width')).toBe('50px');
+    // The first placement doesn't animate; a move does, until its transition ends.
+    expect(pill).not.toHaveAttribute('data-moving');
+    await user.click(screen.getByText('c'));
+    expect(pill).toHaveAttribute('data-moving', '');
+    expect(pill.style.getPropertyValue('--left')).toBe('120px');
+    act(() => {
+      pill.dispatchEvent(new Event('transitionend'));
+    });
+    expect(pill).not.toHaveAttribute('data-moving');
+  });
+
+  it('reads the direction along the orientation', async () => {
+    const user = userEvent.setup();
+    render(<Pill defaultValue='b' orientation='horizontal' />);
+    layOut();
+    const pill = screen.getByTestId('group--indicator');
+    await act(() => Promise.resolve());
+    expect(pill).toHaveAttribute('data-activation-direction', 'none');
+    await user.click(screen.getByText('a'));
+    expect(pill).toHaveAttribute('data-activation-direction', 'left');
   });
 });

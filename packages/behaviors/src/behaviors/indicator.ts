@@ -64,7 +64,12 @@ interface IndicatorOptions {
   /** The item the indicator covers, like the selected tab. */
   active: () => HTMLElement | null | undefined;
   /** Matches the items in the list. */
-  itemSelector: string;
+  itemSelector?: string;
+  /**
+   * Ours: the items themselves, for a list whose items no selector names (a radio group's labels).
+   * Used instead of `itemSelector`.
+   */
+  items?: () => Iterable<HTMLElement>;
   /** Calls `listener` whenever the active item or the items change. Returns a cleanup. */
   subscribe: (listener: () => void) => () => void;
   /** Places the indicator on the active item's box inside the list, or hides it without one. */
@@ -114,8 +119,16 @@ function bindIndicator(options: IndicatorOptions) {
   const hover = trackHover({
     list: options.list,
     itemOf: target => {
-      const item = target.closest<HTMLElement>(options.itemSelector);
-      return item && options.list()?.contains(item) ? item : undefined;
+      const list = options.list();
+      if (options.items) {
+        const items = new Set(options.items());
+        for (let node: Element | null = target; node && node !== list; node = node.parentElement) {
+          if (items.has(node as HTMLElement)) return node as HTMLElement;
+        }
+        return undefined;
+      }
+      const item = options.itemSelector ? target.closest<HTMLElement>(options.itemSelector) : null;
+      return item && list?.contains(item) ? item : undefined;
     },
     enabled: options.followHover,
     onChange: update,
@@ -128,7 +141,12 @@ function bindIndicator(options: IndicatorOptions) {
   const remeasure = () => {
     if (stopped) return;
     const list = options.list();
-    const targets = new Set(list ? [list, ...list.querySelectorAll(options.itemSelector)] : []);
+    const items = options.items
+      ? options.items()
+      : options.itemSelector && list
+        ? list.querySelectorAll<HTMLElement>(options.itemSelector)
+        : [];
+    const targets = new Set<Element>(list ? [list, ...items] : []);
     for (const target of observed) {
       if (!targets.has(target)) {
         observed.delete(target);
@@ -166,4 +184,27 @@ function bindIndicator(options: IndicatorOptions) {
   };
 }
 
-export { bindIndicator, type IndicatorOptions };
+/**
+ * Which way the selection moved on screen, from the box it left to the one it reached: along the
+ * orientation's axis, `none` without both boxes or when they line up.
+ * @experimental
+ */
+function directionBetween(
+  from: { left: number; top: number } | undefined,
+  to: { left: number; top: number } | undefined,
+  orientation: 'horizontal' | 'vertical',
+): 'none' | 'left' | 'right' | 'up' | 'down' {
+  if (!from || !to) {
+    return 'none';
+  }
+  const [a, b] = orientation === 'vertical' ? [from.top, to.top] : [from.left, to.left];
+  if (b === a) {
+    return 'none';
+  }
+  if (orientation === 'vertical') {
+    return b > a ? 'down' : 'up';
+  }
+  return b > a ? 'right' : 'left';
+}
+
+export { bindIndicator, directionBetween, type IndicatorOptions };

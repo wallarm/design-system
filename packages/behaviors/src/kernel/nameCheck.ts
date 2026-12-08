@@ -24,6 +24,9 @@ const NAMED_ROLES = new Set([
   'treeitem',
   'dialog',
   'alertdialog',
+  // UI SDK's progress and meter: their content never names them.
+  'progressbar',
+  'meter',
 ]);
 
 // The timers as the module loaded, so a test's fake timers never hold a check back.

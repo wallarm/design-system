@@ -1,6 +1,7 @@
 import { labelInput } from '../../behaviors/checked';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { createSelection } from '../../behaviors/selection';
+import { bindSelectionIndicator } from '../../behaviors/selectionIndicator';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { clickForKey } from '../../kernel/source';
@@ -117,6 +118,10 @@ const pointer = (field: 'hover' | 'active', on: boolean) => (event: Event, ctx: 
 
 /**
  * Radio group: native `input type="radio"`s inside labels, one tab stop, select follows focus; keys as native radios.
+ * Its `indicator`, put inside the root, is the pill under the checked item (a segmented control):
+ * Ark's inline style and `--left` / `--top` / `--width` / `--height`, `hidden` with nothing
+ * checked, `data-activation-direction` and `data-moving` while it moves, as the tabs' indicator.
+ * Position the root (`relative`).
  * @experimental
  */
 export const radioGroup = definePrimitive({
@@ -174,6 +179,12 @@ export const radioGroup = definePrimitive({
         followFocus: () => true,
       }),
       reset: () => change('value', initial, { reason: 'reset' }),
+      /** The bound items (labels) by value, for the indicator. */
+      items: () => {
+        const items = new Map<string, HTMLElement>();
+        for (const part of ctx.parts()) if (part.slot === 'item') items.set(part.key, part.el);
+        return items;
+      },
     };
   },
   agent: {
@@ -227,6 +238,27 @@ export const radioGroup = definePrimitive({
       },
       bind: (el, ctx) => labelInput(el, ctx.id('item-input', ctx.key)),
       update: (el, ctx) => labelInput(el, ctx.id('item-input', ctx.key)),
+    },
+    indicator: {
+      props: slotProps<{ followHover?: boolean }>({ followHover: true }),
+      // Hidden until measured, as Ark's (the server render too); the indicator shows itself after.
+      attrs: state => ({
+        'aria-hidden': 'true',
+        hidden: true,
+        'data-orientation': state.orientation,
+      }),
+      bind: (el, ctx) =>
+        bindSelectionIndicator(el, {
+          list: () => el.parentElement,
+          active: () => {
+            const { value } = ctx.store.get();
+            return value === null ? undefined : ctx.api.items().get(value);
+          },
+          items: () => ctx.api.items().values(),
+          subscribe: listener => ctx.store.subscribe(listener),
+          followHover: () => Boolean(ctx.props.followHover),
+          orientation: () => ctx.store.get().orientation,
+        }),
     },
     'item-control': {
       props: itemProps,

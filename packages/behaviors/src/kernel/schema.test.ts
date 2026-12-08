@@ -13,7 +13,14 @@ import { definePrimitive, type Primitive } from './definePrimitive';
 // `controller`: the schema must not let a prop start or stop reaching the DOM (R249).
 // The overlays' `onOpenChangeComplete` (L1-07) is new and stays off the DOM too.
 const KEPT: Record<string, string[]> = {
-  accordion: ['multiple', 'collapsible', 'findable', 'focusableWhenDisabled', 'headingLevel'],
+  accordion: [
+    'multiple',
+    'collapsible',
+    'findable',
+    'focusableWhenDisabled',
+    'headingLevel',
+    'keepMounted',
+  ],
   autocomplete: [
     'onOpenChangeComplete',
     'onSubmit',
@@ -68,6 +75,7 @@ const KEPT: Record<string, string[]> = {
   canvas: ['nodes', 'nodeSize'],
   checkbox: ['value', 'parent'],
   checkboxGroup: ['allValues'],
+  collapsible: ['disabled', 'onOpenChangeComplete'],
   combobox: [
     'onOpenChangeComplete',
     'multiple',
@@ -193,6 +201,7 @@ const KEPT: Record<string, string[]> = {
     'autoSubmit',
     'autoFocus',
   ],
+  meter: ['min', 'max', 'format', 'locale', 'getValueLabel', 'valueText', 'value'],
   passwordInput: [
     'autoComplete',
     'name',
@@ -240,11 +249,19 @@ const KEPT: Record<string, string[]> = {
     'onLoadMore',
     'status',
   ],
+  progress: ['min', 'max', 'format', 'locale', 'getValueLabel', 'valueText', 'value'],
   separator: ['orientation', 'decorative'],
   slider: ['onValueCommit', 'largeStep'],
   stepper: [],
   switchPrimitive: ['value'],
-  tabs: ['orientation', 'activationMode', 'loop', 'findable', 'focusableWhenDisabled'],
+  tabs: [
+    'orientation',
+    'activationMode',
+    'loop',
+    'findable',
+    'focusableWhenDisabled',
+    'autoSelect',
+  ],
   textarea: ['autoResize', 'onSubmit', 'submitShortcut'],
   timeInput: [
     'kind',
@@ -258,6 +275,7 @@ const KEPT: Record<string, string[]> = {
     'unavailable',
     'autoFocus',
   ],
+  timeline: ['orientation', 'loop', 'feed', 'busy', 'interactive'],
   toastRegion: ['store', 'label', 'gap', 'max'],
   toggle: ['disabled', 'focusableWhenDisabled'],
   toggleGroup: ['multiple', 'deselectable', 'loop', 'focusableWhenDisabled'],

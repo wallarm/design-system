@@ -66,7 +66,9 @@ export type PartProps<E extends Tag, SlotProps = Record<never, never>> = Omit<
      * `inert` and `aria-hidden`, for the recipe to make it invisible. Both add `data-hidden`. A
      * slot that declares a `keepMounted` prop of its own keeps that meaning.
      */
-    keepMounted?: boolean | 'inert' | undefined;
+    keepMounted?: 'keepMounted' extends keyof SlotProps
+      ? SlotProps['keepMounted' & keyof SlotProps]
+      : boolean | 'inert' | undefined;
   };
 
 /** The props of a root with no element (`root: null`): only children and the test-id base. */
@@ -265,7 +267,9 @@ function useSlot<O, S, A>(
 ): ReactElement | null {
   const { primitive, instance, api } = handle;
   const { def, slot } = part;
-  const { asChild, children, keepMounted, ...attrProps } = domProps;
+  const { asChild, children, keepMounted: given, ...attrProps } = domProps;
+  // A slot that declares a `keepMounted` prop of its own decides presence with it in `present`.
+  const keepMounted = def.props?.includes('keepMounted') ? undefined : given;
   // Part inputs (`value`, `disabled`, …) stay in `view.props` but never reach the DOM.
   const rest = def.props
     ? Object.fromEntries(Object.entries(attrProps).filter(([prop]) => !def.props?.includes(prop)))

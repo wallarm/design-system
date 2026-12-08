@@ -8,6 +8,7 @@ const parts = createParts(radioGroup, {
   'item-text': 'span',
   description: 'p',
   'item-input': 'input',
+  indicator: 'div',
 });
 
 /**
@@ -16,7 +17,7 @@ const parts = createParts(radioGroup, {
  * (and `disabled`).
  * @stable
  */
-export const { Root, Item, ItemControl, ItemText, Description, ItemInput } = parts;
+export const { Root, Item, ItemControl, ItemText, Description, ItemInput, Indicator } = parts;
 /**
  * `select(state, api)` of the enclosing RadioGroup Root (e.g. its `value`, for an indicator).
  * @stable

@@ -95,6 +95,13 @@ export {
   watchFieldsets,
 } from './behaviors/form';
 export {
+  formatGaugeValue,
+  type GaugeLabelDetails,
+  type GaugeOptions,
+  type GaugeSettings,
+  type NumberFormat,
+} from './behaviors/gauge';
+export {
   createGridFocus,
   type GridCell,
   type GridFocus,
@@ -504,10 +511,13 @@ export { createUndoStack, type UndoStackOptions } from './kernel/undoStack';
 export type { Part } from './kernel/watchers';
 export { dispatchChange, type TextControl, writeValue } from './kernel/writeValue';
 export {
+  type AccordionApi,
+  type AccordionController,
   type AccordionHeadingLevel,
   type AccordionOptions,
   type AccordionState,
   accordion,
+  createAccordionController,
 } from './primitives/accordion/accordionPrimitive';
 export {
   type AutocompleteApi,
@@ -588,6 +598,18 @@ export {
   createCheckboxController,
   createCheckboxGroupController,
 } from './primitives/checkbox/checkboxPrimitive';
+export {
+  type CollapsibleApi,
+  type CollapsibleChangeOptions,
+  type CollapsibleController,
+  type CollapsibleOpenChangeReason,
+  type CollapsibleOptions,
+  type CollapsiblePanelProps,
+  type CollapsibleState,
+  collapsible,
+  createCollapsibleController,
+  isCollapsibleDisabled,
+} from './primitives/collapsible/collapsiblePrimitive';
 export {
   type ComboboxApi,
   type ComboboxOpenChangeReason,
@@ -726,6 +748,14 @@ export {
   menu,
 } from './primitives/menu/menuPrimitive';
 export {
+  type MeterLabelDetails,
+  type MeterOptions,
+  type MeterState,
+  type MeterStoreState,
+  type MeterValueState,
+  meter,
+} from './primitives/meter/meterPrimitive';
+export {
   type NativeFieldApi,
   type NativeFieldOptions,
   type NativeFieldState,
@@ -790,6 +820,14 @@ export {
   popover,
 } from './primitives/popover/popoverPrimitive';
 export {
+  type ProgressOptions,
+  type ProgressState,
+  type ProgressStatus,
+  type ProgressStoreState,
+  type ProgressValueState,
+  progress,
+} from './primitives/progress/progressPrimitive';
+export {
   type RadioGroupOptions,
   type RadioGroupReason,
   type RadioGroupState,
@@ -843,7 +881,25 @@ export {
   type SwitchState,
   switchPrimitive,
 } from './primitives/switch/switchPrimitive';
-export { type TabsOptions, type TabsState, tabs } from './primitives/tabs/tabsPrimitive';
+export {
+  type TabsDirection,
+  type TabsOptions,
+  type TabsState,
+  tabs,
+} from './primitives/tabs/tabsPrimitive';
+export {
+  createTimelineController,
+  type TimelineApi,
+  type TimelineController,
+  type TimelineItemProps,
+  type TimelineItemState,
+  type TimelineOptions,
+  type TimelineOrientation,
+  type TimelineState,
+  type TimelineStatus,
+  type TimelineStoreState,
+  timeline,
+} from './primitives/timeline/timelinePrimitive';
 export {
   createToastStore,
   defaultToastDuration,
