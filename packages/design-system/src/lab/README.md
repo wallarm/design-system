@@ -177,6 +177,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | AgentGlyph | none of its own: the DS component re-exported (a static `aria-hidden` svg) | none | `components/AgentGlyph` (no Ark) |
 | EmptyState (EmptyState, EmptyStateIllustration, EmptyStateMessage, EmptyStateTitle, EmptyStateDescription, EmptyStateActions, EmptyStateLink) | none of its own: the DS parts re-exported, EmptyStateLink on the lab Link (`empty-state-api` #1) | none (`status`) | `components/EmptyState` (no Ark) |
 | PasswordComplexity | none of its own: the DS file re-exported; the Interactive story types into the lab Input | none (`list`) | `components/PasswordComplexity` (no Ark) |
+| Page (Page, PageHeader, PageHeaderGroup, PageTitle, PageDescription, PageActions, PageToolbar, PageContent, PageHostProvider) | none of its own: the DS parts re-exported; the stories put the lab Button, SearchInput and SegmentedTabs in the actions and toolbar | none (layout frame) | `components/Page` (no Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
