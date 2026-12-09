@@ -1,11 +1,13 @@
 // Gate (X-02 part 2): every lab twin has a look-parity test, a story, an analytics test and a
 // data-testid locator — or a TWIN_EXEMPTIONS entry saying why not — and every scenario of its DS
 // e2e specs (L3-06), or a SCENARIO_EXEMPTIONS entry. Exemptions are shrink-only: one the twin no
-// longer needs fails the gate until it is removed.
+// longer needs fails the gate until it is removed. Every DS component with a Storybook page, but
+// Charts and Table, has a twin whose story shows the lab above the DS — or a PENDING_TWINS entry.
 
 import { describe, expect, it } from '@rstest/core';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { RENAMED } from '../../scripts/dsFolder';
 import { dsScenarios } from '../../scripts/e2eScenarios';
 import { BROWSER_SCENARIOS } from '../../scripts/lab-a11y/scenarios';
 import { type CoverageCheck, SCENARIO_EXEMPTIONS, TWIN_EXEMPTIONS } from './coverageExemptions';
@@ -64,6 +66,92 @@ const missingScenarios = (twin: string): string[] => {
 
 const exemptScenarios = (twin: string) => SCENARIO_EXEMPTIONS[twin] ?? [];
 
+const COMPONENTS = join(LAB, '../components');
+const storySources = (root: string): string[] =>
+  (readdirSync(root, { recursive: true }) as string[])
+    .filter(path => path.endsWith('.stories.tsx'))
+    .map(path => readFileSync(join(root, path), 'utf8'));
+
+/** DS components with a Storybook page that get no twin (Charts leave by their story title). */
+const NO_TWIN = new Set(['Table']);
+/** DS pages whose twin is not built yet. Shrink-only: remove a name once its twin lands. */
+const PENDING_TWINS = new Set<string>([
+  'AgentAvatar',
+  'AgentGlyph',
+  'AgentLookBuilder',
+  'Alert',
+  'AnimatedBackground',
+  'ApprovalCard',
+  'AppShell',
+  'AssistantMessage',
+  'Badge',
+  'Banner',
+  'Breadcrumbs',
+  'Card',
+  'Chat',
+  'ChatInput',
+  'ChatPermissions',
+  'Code',
+  'CodeEditor',
+  'Conversation',
+  'Country',
+  'EmptyState',
+  'FilterDropdown',
+  'Flex',
+  'FormatDuration',
+  'FormatNumber',
+  'Heading',
+  'HttpMethod',
+  'Indicator',
+  'Kbd',
+  'List',
+  'Loader',
+  'Logo',
+  'MessageActions',
+  'NotificationCenter',
+  'NumericBadge',
+  'Overlay',
+  'Page',
+  'PasswordComplexity',
+  'RemoteShell',
+  'ResponseCode',
+  'Selection',
+  'Skeleton',
+  'SplitButton',
+  'Stack',
+  'TableOfContents',
+  'Tag',
+  'Text',
+  'UserMessage',
+  'UtilityPage',
+  'WallyAssistant',
+  'WallyIcon',
+  'WallySkeleton',
+]);
+/** Twins that compare with the DS, but not lab above DS on one page. */
+const COMPARISON_EXEMPTIONS: Record<string, string> = {
+  FeedbackPulse: 'the lab and DS pulses pin to the same corner, so the story opens them in turn',
+};
+
+const dsPages = readdirSync(COMPONENTS).filter(folder => {
+  if (NO_TWIN.has(folder) || !existsSync(join(COMPONENTS, folder, 'index.ts'))) return false;
+  const stories = storySources(join(COMPONENTS, folder));
+  return stories.length > 0 && !stories.some(source => /title: 'Charts\//.test(source));
+});
+const twinFor = (folder: string): string =>
+  Object.entries(RENAMED).find(([, ds]) => ds === folder)?.[0] ?? folder;
+/** Whether the twin of `folder` has a story showing the lab above the DS. */
+const compares = (folder: string): boolean => {
+  const twin = twinFor(folder);
+  if (!twins.includes(twin)) return false;
+  if (twin in COMPARISON_EXEMPTIONS) return true;
+  return storySources(join(LAB, twin)).some(
+    source =>
+      source.includes(`components/${folder}`) &&
+      />DS<|data-testid='(ds|ark)'|withDs\(/.test(source),
+  );
+};
+
 describe('lab coverage matrix', () => {
   it('finds the twins', () => {
     expect(twins).toContain('Dialog');
@@ -101,6 +189,16 @@ describe('lab coverage matrix', () => {
         .map(({ title }) => `${twin}: ${title}`);
     });
     expect(stale).toEqual([]);
+  });
+
+  it.each(dsPages)('%s has a twin with a lab-above-DS story', folder => {
+    if (!PENDING_TWINS.has(twinFor(folder))) expect(compares(folder)).toBe(true);
+  });
+
+  it('every pending twin is still pending (shrink-only)', () => {
+    const done = dsPages.filter(folder => PENDING_TWINS.has(twinFor(folder)) && compares(folder));
+    const unknown = [...PENDING_TWINS].filter(name => !dsPages.map(twinFor).includes(name));
+    expect([...done, ...unknown]).toEqual([]);
   });
 
   it('lab:a11y runs the scenarios exempt as browser, and no others', () => {
