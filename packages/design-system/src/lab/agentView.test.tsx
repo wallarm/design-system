@@ -6,6 +6,29 @@ import { type Agent, createAgent } from '@wallarm-org/behaviors/agent';
 import { AGENT_VIEW_EXEMPTIONS } from './agentViewExemptions';
 import { renderStory } from './testing/labStory';
 
+// jsdom has no 2D canvas (getContext returns null), matchMedia or document.fonts; the
+// AnimatedBackground pixel engine (and UtilityPage on it) needs all three. Calls that do nothing,
+// and reduced motion, so the engine draws one static frame.
+HTMLCanvasElement.prototype.getContext = (() =>
+  new Proxy({}, { get: () => () => undefined })) as unknown as HTMLCanvasElement['getContext'];
+window.matchMedia ??= (query: string) =>
+  ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  }) as MediaQueryList;
+if (!('fonts' in document)) {
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { load: () => Promise.resolve([]) },
+  });
+}
+
 interface Stories {
   default: { args?: object };
   [name: string]: { args?: object };

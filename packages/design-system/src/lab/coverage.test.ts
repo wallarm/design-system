@@ -80,7 +80,6 @@ const PENDING_TWINS = new Set<string>([
   'AgentGlyph',
   'AgentLookBuilder',
   'Alert',
-  'AnimatedBackground',
   'ApprovalCard',
   'AppShell',
   'AssistantMessage',
