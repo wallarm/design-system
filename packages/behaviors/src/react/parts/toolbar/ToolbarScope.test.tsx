@@ -114,6 +114,32 @@ describe('a toggle group in a toolbar (scope)', () => {
     expect(button('select')).toHaveAttribute('aria-disabled', 'true');
     expect(button('Undo')).not.toHaveAttribute('aria-disabled');
   });
+
+  // UI SDK 2d80edd8, as for the radio group: a ToolbarGroup enabled again hands a new scope.
+  it('a ToolbarGroup enabled again enables the toggle group and the toggle inside it', async () => {
+    const values: (string | null)[] = [];
+    const tools = (off: boolean) => (
+      <Bar>
+        <Group aria-label='Tools' disabled={off}>
+          <GroupRoot aria-label='Tool' onValueChange={value => values.push(value)}>
+            <GroupItem value='select'>select</GroupItem>
+          </GroupRoot>
+          <ToggleRoot aria-label='Bold' />
+        </Group>
+      </Bar>
+    );
+    const { rerender } = render(tools(true));
+    expect(button('select')).toHaveAttribute('aria-disabled', 'true');
+    expect(button('Bold')).toHaveAttribute('aria-disabled', 'true');
+    rerender(tools(false));
+    expect(button('select')).not.toHaveAttribute('aria-disabled');
+    expect(button('Bold')).not.toHaveAttribute('aria-disabled');
+    expect(stops()).toHaveLength(1);
+    await userEvent.click(button('select'));
+    expect(values).toEqual(['select']);
+    await userEvent.click(button('Bold'));
+    expect(button('Bold')).toHaveAttribute('aria-pressed', 'true');
+  });
 });
 
 function ScopedToggle({ label }: { label: string }) {
