@@ -78,7 +78,6 @@ const NO_TWIN = new Set(['Table']);
 const PENDING_TWINS = new Set<string>([
   'AgentLookBuilder',
   'Alert',
-  'ApprovalCard',
   'AppShell',
   'AssistantMessage',
   'Banner',
