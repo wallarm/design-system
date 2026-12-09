@@ -35,6 +35,16 @@ export {
   toggleAll,
 } from './behaviors/checked';
 export {
+  type ColorScheme,
+  type ColorSchemeOptions,
+  type ColorSchemeState,
+  type ColorSchemeStore,
+  type ColorSchemeValue,
+  colorSchemeOf,
+  createColorScheme,
+  type SystemColorScheme,
+} from './behaviors/colorScheme';
+export {
   type Connect,
   type ConnectDraft,
   type ConnectMessage,
@@ -218,6 +228,16 @@ export {
 export { paintStyle } from './behaviors/paintStyle';
 export { bindFindable, bindPanel, hiddenAttrs, type PanelBinding } from './behaviors/panel';
 export {
+  createPointerKind,
+  type PointerHover,
+  type PointerKind,
+  type PointerKindOptions,
+  type PointerKindState,
+  type PointerKindStore,
+  type PointerPrecision,
+  pointerKindOf,
+} from './behaviors/pointerKind';
+export {
   autoPosition,
   type InlineSide,
   type Placement,
@@ -227,6 +247,14 @@ export {
   type Side,
   type VirtualReference,
 } from './behaviors/position';
+export {
+  createPreference,
+  type Preference,
+  type PreferenceLike,
+  type PreferenceOptions,
+  type PreferenceStore,
+  preferencesScript,
+} from './behaviors/preference';
 export {
   animateIn,
   animateOut,
@@ -324,6 +352,14 @@ export {
   type StickToBottomOptions,
   type StickToBottomState,
 } from './behaviors/stickToBottom';
+export {
+  type CookieStorageOptions,
+  createCookieStorage,
+  createLocalStorage,
+  createSessionStorage,
+  type StorageScriptOptions,
+  type ValueStorage,
+} from './behaviors/storage';
 export {
   bindTabStop,
   focusables,
