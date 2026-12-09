@@ -165,6 +165,86 @@ describe('matching', () => {
 });
 
 describe('choosing', () => {
+  // From a804a0a6.
+  test("choosing an argument's suggestion takes that one, not the highlighted one", () => {
+    const onSelect = rstest.fn();
+    const { editor, api } = setup(
+      [
+        {
+          char: '/',
+          items: [
+            {
+              value: 'invite',
+              label: 'invite',
+              arguments: [{ name: 'person', required: true, items: people }],
+            },
+          ],
+        },
+      ],
+      { onSelect },
+    );
+    editor.type('/');
+    api.internal.choose('invite');
+    api.listbox.highlight('alice');
+    api.internal.choose('alan');
+    expect(editor.text).toBe('/invite alan ');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(
+      'invite',
+      expect.objectContaining({ arguments: { person: 'alan' } }),
+    );
+  });
+
+  // From a804a0a6.
+  test('choosing a disabled argument suggestion takes nothing', () => {
+    const onSelect = rstest.fn();
+    const { editor, api } = setup(
+      [
+        {
+          char: '/',
+          items: [
+            {
+              value: 'invite',
+              label: 'invite',
+              arguments: [
+                {
+                  name: 'person',
+                  required: true,
+                  items: [
+                    { value: 'alice', label: 'Alice' },
+                    { value: 'alan', label: 'Alan', disabled: true },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      { onSelect },
+    );
+    editor.type('/');
+    api.internal.choose('invite');
+    api.listbox.highlight('alice');
+    api.internal.choose('alan');
+    expect(editor.text).toBe('/invite ');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  // From a804a0a6 (packages/core/test/agent-trigger-menu.test.ts).
+  test('choose while the menu is kept closed over a match chooses nothing', () => {
+    const onSelect = rstest.fn();
+    const { editor, api, state } = setup(
+      [{ char: '/', boundary: 'start', items: [{ value: 'translate', label: 'translate' }] }],
+      { onSelect, open: false },
+    );
+    api.open();
+    expect(api.getMatch()).not.toBeNull();
+    expect(state().open).toBe(false);
+    expect(api.choose('translate')).toBe(false);
+    expect(editor.text).toBe('/');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   test('choosing replaces the trigger and the query, and reports the value', () => {
     const onSelect = rstest.fn();
     const { editor, api } = setup([{ char: '@', items: people }], { onSelect });
@@ -525,5 +605,111 @@ describe('levels', () => {
     api.close();
     actions.setOpen?.(api, true);
     expect(state().open).toBe(true);
+  });
+});
+
+// From packages/core/test/trigger-menu-highlight.test.ts (e8f7407d), titles upstream's. Ours:
+// `mount` is the parts bound with `bindPart`, and an item's attributes are read from its slot.
+describe('highlight', () => {
+  const items = Array.from({ length: 100 }, (_, index) => ({
+    value: `item-${index + 1}`,
+    label: `Item ${index + 1}`,
+  }));
+  const key = (name: string) => new KeyboardEvent('keydown', { key: name, cancelable: true });
+
+  function setupHighlight() {
+    const heard: [unknown, number, Event | undefined][] = [];
+    const { editor, api } = setup([{ char: '@', items }], {
+      onHighlight: (value, { index, event }) => heard.push([value, index, event]),
+    });
+    const press = (name: string) => {
+      const event = key(name);
+      api.internal.onKeyDown(event);
+      return event;
+    };
+    return { editor, heard, press };
+  }
+
+  test('onHighlight reports the first match once the menu opens, with its index', () => {
+    const { editor, heard } = setupHighlight();
+    editor.type('@');
+    expect(heard.at(-1)).toEqual(['item-1', 0, undefined]);
+  });
+
+  test("onHighlight reports each arrow key with the item's index among the visible items and the key's event", () => {
+    const { editor, heard, press } = setupHighlight();
+    editor.type('@10');
+    expect(heard.at(-1)?.slice(0, 2)).toEqual(['item-10', 0]);
+    const down = press('ArrowDown');
+    expect(heard.at(-1)).toEqual(['item-100', 1, down]);
+    const up = press('ArrowUp');
+    expect(heard.at(-1)).toEqual(['item-10', 0, up]);
+  });
+
+  test('ArrowUp from the first item wraps to the last, and onHighlight reports its index in the whole list', () => {
+    const { editor, heard, press } = setupHighlight();
+    editor.type('@');
+    press('ArrowUp');
+    expect(heard.at(-1)?.slice(0, 2)).toEqual(['item-100', 99]);
+  });
+
+  const cleanups: (() => void)[] = [];
+  afterEach(() => {
+    for (const cleanup of cleanups.splice(0)) cleanup();
+  });
+
+  function itemAttrs(instance: Instance, props: Record<string, unknown>) {
+    const def = (
+      triggerMenu.config.slots as unknown as Record<
+        string,
+        SlotDefinition<TriggerMenuState, unknown>
+      >
+    ).item;
+    return def?.attrs?.(instance.store.get(), {
+      id: (target: string, key?: string) => `menu-${target}${key ? `-${key}` : ''}`,
+      key: props.value,
+      props,
+      api: instance.api,
+      store: instance.store,
+    } as never) as Record<string, string | undefined>;
+  }
+
+  function mountItem(triggers: TriggerDefinition[], props: Record<string, unknown>) {
+    const editor = fakeEditor();
+    const instance = kept({ triggers, editor });
+    const content = document.body.appendChild(document.createElement('div'));
+    const list = content.appendChild(document.createElement('div'));
+    const row = list.appendChild(document.createElement('div'));
+    cleanups.push(
+      bindPart(instance, 'content', content),
+      bindPart(instance, 'list', list),
+      bindPart(instance, 'item', row, props),
+      () => instance.disconnect(),
+      () => content.remove(),
+    );
+    return { editor, attrs: () => itemAttrs(instance, props) };
+  }
+
+  test("an item placed by index says its place in the whole list, and the list's size follows the query", async () => {
+    const { editor, attrs } = mountItem([{ char: '@', items }], {
+      value: 'item-50',
+      label: 'Item 50',
+      index: 49,
+    });
+    editor.type('@');
+    await flush();
+    expect(attrs()['aria-posinset']).toBe('50');
+    expect(attrs()['aria-setsize']).toBe('100');
+    editor.type('50');
+    await flush();
+    expect(attrs()['aria-setsize']).toBe('1');
+  });
+
+  test('an item without an index leaves its position to the list', async () => {
+    const { editor, attrs } = mountItem([{ char: '@' }], { value: 'ada', label: 'Ada' });
+    editor.type('@');
+    await flush();
+    expect(attrs()['aria-posinset']).toBeUndefined();
+    expect(attrs()['aria-setsize']).toBeUndefined();
   });
 });

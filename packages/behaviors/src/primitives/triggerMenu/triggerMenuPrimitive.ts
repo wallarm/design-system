@@ -20,14 +20,24 @@ import {
   type AsyncOptionsStatus,
   createAsyncOptions,
 } from '../../behaviors/asyncOptions';
-import { type Layer, type LayerDismissReason, pushLayer } from '../../behaviors/layers';
+import {
+  escapeLayer,
+  type Layer,
+  type LayerDismissReason,
+  pushLayer,
+} from '../../behaviors/layers';
 import { autoPosition, type Placement } from '../../behaviors/position';
 import { matchesShortcut } from '../../behaviors/shortcut';
 import { itemIconPart, optionIcon } from '../../collections/itemIcon';
 import type { Listbox, ListFilter } from '../../collections/listboxEngine';
 import { createFilteredListbox } from '../../collections/listboxFilter';
 import { keepListing, type Listing, noListing } from '../../collections/listboxListing';
-import { flagWhileBound, groupLabelPart, optionGroupPart } from '../../collections/listboxParts';
+import {
+  flagWhileBound,
+  groupLabelPart,
+  optionGroupPart,
+  positionAttrs,
+} from '../../collections/listboxParts';
 import type { ListData, ListItemData } from '../../collections/listData';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -37,6 +47,7 @@ import { changeSource, createDetails } from '../../kernel/source';
 import type {
   ChangeDetails,
   ChangeSource,
+  ListHighlightDetails,
   PrimitiveContext,
   SlotDefinition,
   Store,
@@ -201,6 +212,8 @@ export type TriggerMenuItemProps = {
   keywords?: string[];
   /** Keeps the item from being chosen. It can still be highlighted, as the listbox pattern asks. */
   disabled?: boolean;
+  /** The item's position among all items, for virtualized lists that render only some. Sets `aria-posinset` and `aria-setsize`. */
+  index?: number;
   /** Runs before the menu's `onSelect`. `details.preventDefault()` skips the default insertion. */
   onSelect?: (
     value: string,
@@ -246,6 +259,8 @@ export interface TriggerMenuOptions {
   status?: AsyncOptionsStatus;
   /** Whether the first match is highlighted so Enter and Tab choose it. Visual only until an arrow key moves it. Defaults to true. */
   autoHighlight?: boolean;
+  /** Runs when the highlight moves, with the item's index among the visible items, so a virtualized list can scroll to it. */
+  onHighlight?: (value: string | null, details: ListHighlightDetails) => void;
   /** Whether arrow keys wrap from the last item to the first. Defaults to true. */
   loop?: boolean;
   /** Reopens a match dismissed with Escape, with the caret in it. Defaults to `"ctrl+space"`. */
@@ -312,8 +327,17 @@ export interface TriggerMenuApi {
   getQuery(): string;
   /** The current match, or null. */
   getMatch(): TriggerMatch | null;
-  /** Replaces the current match with text or a token, or inserts at the caret without one. */
-  insert(content: string | TokenInsert): void;
+  /**
+   * Replaces the current match with text or a token, or inserts at the caret without one. An
+   * editor with no caret gets focus first. Returns false when it still has none.
+   */
+  insert(content: string | TokenInsert): boolean;
+  /**
+   * Chooses an item of the open menu by its value, as Enter on it does: the item's `onSelect`,
+   * the menu's, then the insertion. Returns false when the menu is closed or the item is missing
+   * or disabled.
+   */
+  choose(value: string): boolean;
   /** Moves focus to the editor. */
   focus(): void;
 }
@@ -475,6 +499,11 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     query: () => store.get().query,
     loop: () => options().loop ?? true,
     active: () => store.get().open,
+    onHighlight: (key, index, event) =>
+      options().onHighlight?.(key === null ? null : String(listbox.valueOf(key) ?? key), {
+        index,
+        event,
+      }),
     container: () => listEl ?? contentEl,
     scrollRoot: () => contentEl,
     onRegister() {
@@ -753,6 +782,10 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     choose: select.choose,
     accept: select.accept,
     dismiss: event => levels.end('escape-key', event, { dismiss: true }),
+    // Upstream `popup.keydown`: the layer takes Escape before the editor hears it.
+    escape: event => {
+      if (contentEl) escapeLayer(contentEl, event);
+    },
     caretMove: event => levels.end('caret-move', event),
   });
 
@@ -963,15 +996,27 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
         : null;
     },
     insert(content: string | TokenInsert) {
+      if (levels.caret() === null) {
+        editor()?.element?.focus();
+      }
       const at = levels.caret();
       if (at === null) {
-        return;
+        return false;
       }
       const level = levels.current();
       select.write({ start: level ? level.match.start : at, end: at }, content);
       if (level) {
         levels.end('item-press');
       }
+      return true;
+    },
+    choose(value: string) {
+      const entry = store.get().open && levels.current() ? listbox.find(value) : undefined;
+      if (!entry || listbox.disabled(entry)) {
+        return false;
+      }
+      select.choose(value);
+      return true;
     },
     focus: () => editor()?.element?.focus(),
     /** @internal Used by slots, adapters and the agent. */
@@ -1176,6 +1221,7 @@ const itemSlot: SlotDefinition<State, Api, unknown, ItemMeta> = {
     label: true,
     keywords: 'list',
     disabled: true,
+    index: 'number',
     onSelect: 'action',
     // Passed by renderers, from the group it's inside.
     group: { kind: 'string', from: 'group.id' },
@@ -1193,6 +1239,7 @@ const itemSlot: SlotDefinition<State, Api, unknown, ItemMeta> = {
       id: view.id('item', key),
       'aria-disabled': view.props.disabled ? 'true' : undefined,
       'aria-selected': on ? 'true' : 'false',
+      ...positionAttrs(view.props.index, view.api.listbox),
       'data-highlighted': on ? '' : undefined,
       hidden: view.api.listbox.matches(key, view.props) ? undefined : true,
       'data-disabled': view.props.disabled ? '' : undefined,
@@ -1222,6 +1269,7 @@ const itemSlot: SlotDefinition<State, Api, unknown, ItemMeta> = {
         keywords: latest.keywords,
         disabled: latest.disabled,
         group: latest.group,
+        index: latest.index,
       };
     });
     return () => {
@@ -1254,6 +1302,7 @@ export const triggerMenu = definePrimitive({
     pendingAnnouncement: 'string',
     status: 'string',
     autoHighlight: 'boolean',
+    onHighlight: 'callback',
     loop: 'boolean',
     shortcut: 'string',
   },
@@ -1263,6 +1312,7 @@ export const triggerMenu = definePrimitive({
     actions: {
       setOpen: (api, open: boolean) => api.setOpen(open),
       insert: (api, content: string | TokenInsert) => api.insert(content),
+      choose: (api, value: string) => api.choose(value),
     },
   },
   slots: {

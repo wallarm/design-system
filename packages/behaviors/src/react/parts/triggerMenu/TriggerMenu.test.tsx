@@ -6,13 +6,19 @@
 // `<label>` (our Field has no control part); the editor is located by test id, not data-slot.
 // Ours besides: Review Focus 4, the pattern check, analytics attributes and test ids.
 import { type ReactNode, useState } from 'react';
-import { afterEach, describe, expect, it } from '@rstest/core';
+import { afterEach, describe, expect, it, rstest } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
+import type { TriggerDefinition } from '../../../primitives/triggerMenu/triggerMenuPrimitive';
 import { checkPattern, keys, trustedEvent, typeText } from '../../../testing';
 import { textFieldAdapter } from '../../../text/caret';
 import type { TextEditorAdapter } from '../../../text/textEditor';
+import {
+  Content as DialogContent,
+  Root as DialogRoot,
+  Title as DialogTitle,
+} from '../dialog/Dialog';
 import { Editor as TokenInputEditor, Root as TokenInputRoot } from '../tokenInput/TokenInput';
 import {
   Content,
@@ -437,5 +443,295 @@ describe('TriggerMenu triggers', () => {
     await act(() => typeText(document, 'hi @ka'));
     await act(() => keys(document, ['Enter']));
     expect(field().value).toBe('hi @Kai ');
+  });
+});
+
+// From packages/react/test/{token-input-submit-menu-open,trigger-menu-editor-escape,
+// trigger-menu-escape-handled}.test.tsx (c58c9d09, e0a85bea) and packages/core/test/
+// agent-trigger-menu.test.ts (a804a0a6), titles upstream's. Ours: React parts on RTL's render,
+// the content's state read from its `data-state`, located by test id; our agent has no `open`
+// that types the trigger, so it inserts it and calls `setOpen`.
+describe('TriggerMenu fixes from c0159a7b', () => {
+  const isOpen = (testId: string) =>
+    screen.queryByTestId(testId)?.getAttribute('data-state') === 'open';
+
+  // Upstream's own typing into a contenteditable: `beforeinput`, then the text at the caret.
+  function typeInto(editor: HTMLElement, text: string) {
+    for (const char of text) {
+      act(() => {
+        const init = { inputType: 'insertText', data: char, bubbles: true };
+        if (!editor.dispatchEvent(new InputEvent('beforeinput', { ...init, cancelable: true }))) {
+          return;
+        }
+        const selection = document.getSelection() as Selection;
+        const range = selection.getRangeAt(0);
+        const node =
+          range.startContainer.nodeType === Node.TEXT_NODE
+            ? (range.startContainer as Text)
+            : editor.appendChild(document.createTextNode(''));
+        const offset = node === range.startContainer ? range.startOffset : node.length;
+        node.insertData(offset, char);
+        selection.collapse(node, offset + 1);
+        editor.dispatchEvent(new InputEvent('input', init));
+      });
+    }
+  }
+
+  it('with mod+enter, Control+Enter waits while a trigger menu is open', async () => {
+    const submitted: unknown[] = [];
+    const onSubmit = (value: unknown) => submitted.push(value);
+    render(
+      <TokenInputRoot data-testid='tokens' submitShortcut='mod+enter' onSubmit={onSubmit}>
+        <TokenInputEditor aria-label='Message' />
+        <Root triggers={[{ char: '@', type: 'mention', items: ['Ada', 'Alan'] }]}>
+          <Content data-testid='menu--content'>
+            <List />
+          </Content>
+        </Root>
+      </TokenInputRoot>,
+    );
+    const editor = screen.getByTestId('tokens--editor');
+    editor.focus();
+    document.getSelection()?.collapse(editor, editor.childNodes.length);
+    typeInto(editor, 'Hi @a');
+    expect(isOpen('menu--content')).toBe(true);
+    await act(() => keys(document, ['Control+Enter']));
+    expect(submitted).toEqual([]);
+    await act(() => keys(document, ['Escape', 'Control+Enter']));
+    expect(submitted).toHaveLength(1);
+  });
+
+  function Composer({ preventsEscape }: { preventsEscape: boolean }) {
+    const [editor, setEditor] = useState<TextEditorAdapter>();
+    const connect = (el: HTMLTextAreaElement | null) => {
+      if (!el || editor?.element === el) return;
+      if (preventsEscape) {
+        el.addEventListener('keydown', event => {
+          if (event.key === 'Escape') event.preventDefault();
+        });
+      }
+      setEditor(textFieldAdapter(el));
+    };
+    return (
+      <DialogRoot defaultOpen>
+        <DialogContent data-testid='dialog--content'>
+          <DialogTitle>Compose</DialogTitle>
+          <Root editor={editor} triggers={[{ char: '/', items: ['Heading', 'Quote'] }]}>
+            <textarea aria-label='Message' data-testid='message' ref={connect} />
+            <Content data-testid='menu--content'>
+              <List />
+            </Content>
+          </Root>
+        </DialogContent>
+      </DialogRoot>
+    );
+  }
+
+  async function openInDialog(preventsEscape: boolean) {
+    render(<Composer preventsEscape={preventsEscape} />);
+    await act(async () => undefined);
+    screen.getByTestId('message').focus();
+    await act(() => typeText(document, '/'));
+    expect(isOpen('menu--content')).toBe(true);
+    expect(isOpen('dialog--content')).toBe(true);
+  }
+
+  it('Escape closes a trigger menu whose editor prevents the key, and not the dialog around it', async () => {
+    await openInDialog(true);
+    await act(() => keys(document, ['Escape']));
+    expect(isOpen('menu--content')).toBe(false);
+    expect(isOpen('dialog--content')).toBe(true);
+  });
+
+  it('Escape closes a trigger menu in a dialog, and a second press closes the dialog', async () => {
+    await openInDialog(false);
+    await act(() => keys(document, ['Escape']));
+    expect(isOpen('menu--content')).toBe(false);
+    expect(isOpen('dialog--content')).toBe(true);
+    await act(() => keys(document, ['Escape']));
+    expect(isOpen('dialog--content')).toBe(false);
+  });
+
+  const people = ['Hollis Grant', 'Inès Moreau'];
+  const listeners: ((event: KeyboardEvent) => void)[] = [];
+  afterEach(() => {
+    for (const listener of listeners.splice(0)) document.removeEventListener('keydown', listener);
+  });
+
+  function listenForEscape() {
+    const handled: boolean[] = [];
+    const listener = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') handled.push(event.defaultPrevented);
+    };
+    document.addEventListener('keydown', listener);
+    listeners.push(listener);
+    return handled;
+  }
+
+  function WithEditor() {
+    const [editor, setEditor] = useState<TextEditorAdapter>();
+    const connect = (el: HTMLTextAreaElement | null) => {
+      if (el && editor?.element !== el) setEditor(textFieldAdapter(el));
+    };
+    return (
+      <Root editor={editor} triggers={[{ char: '@', items: people }]}>
+        <textarea aria-label='Message' data-testid='message' ref={connect} />
+        <Content data-testid='menu--content'>
+          <List />
+        </Content>
+      </Root>
+    );
+  }
+
+  async function escapeFromOpenMenu(ui: ReactNode) {
+    const handled = listenForEscape();
+    render(ui);
+    await act(async () => undefined);
+    screen.getByTestId('message').focus();
+    await act(() => typeText(document, '@'));
+    expect(isOpen('menu--content')).toBe(true);
+    await act(() => keys(document, ['Escape']));
+    expect(isOpen('menu--content')).toBe(false);
+    return handled;
+  }
+
+  it('an Escape that closes the menu reaches an earlier page listener as handled', async () => {
+    const handled = await escapeFromOpenMenu(
+      <Root triggers={[{ char: '@', items: people }]}>
+        <Input aria-label='Message' data-testid='message' />
+        <Content data-testid='menu--content'>
+          <List />
+        </Content>
+      </Root>,
+    );
+    expect(handled).toEqual([true]);
+  });
+
+  it('an Escape that closes the menu of an editor reaches an earlier page listener as handled', async () => {
+    const handled = await escapeFromOpenMenu(<WithEditor />);
+    expect(handled).toEqual([true]);
+  });
+
+  it('an Escape with no menu open reaches the page unhandled', async () => {
+    await escapeFromOpenMenu(<WithEditor />);
+    const handled = listenForEscape();
+    await act(() => keys(document, ['Escape']));
+    expect(handled).toEqual([false]);
+  });
+
+  // Ours: the item's marks come through List's `itemProps`.
+  const marks = (item: unknown) => {
+    const value = typeof item === 'string' ? item : (item as { value: string }).value;
+    return {
+      'data-testid': `item-${value}`,
+      ...(value === 'wipe' ? { 'data-agent-confirm': 'Erases the workspace.' } : {}),
+    };
+  };
+
+  function Commands({
+    onSelect,
+    items,
+  }: {
+    onSelect: (...args: unknown[]) => void;
+    items: TriggerDefinition['items'];
+  }) {
+    return (
+      <Root triggers={[{ char: '/', boundary: 'start', items }]} onSelect={onSelect}>
+        <Input aria-label='Message' data-testid='message' />
+        <Content>
+          <List itemProps={marks} />
+        </Content>
+      </Root>
+    );
+  }
+
+  const translate = [{ value: 'translate', label: 'translate' }];
+
+  async function act$(steps: { ref: string; action: string; args?: unknown[] }[]) {
+    let outcome: Awaited<ReturnType<ReturnType<typeof createAgent>['act']>> | undefined;
+    await act(async () => {
+      outcome = await createAgent().act({ steps });
+    });
+    return outcome!;
+  }
+
+  it('an agent opens the menu and chooses an item as a person would', async () => {
+    const onSelect = rstest.fn();
+    render(<Commands onSelect={onSelect} items={translate} />);
+    await act(async () => undefined);
+    const outcome = await act$([
+      { ref: 'Message', action: 'insert', args: ['/'] },
+      { ref: 'Message', action: 'setOpen', args: [true] },
+      { ref: 'Message', action: 'choose', args: ['translate'] },
+    ]);
+    expect(outcome.ok).toBe(true);
+    expect((screen.getByTestId('message') as HTMLTextAreaElement).value).toBe('/translate ');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('choose with no menu open fails the step', async () => {
+    render(<Commands onSelect={rstest.fn()} items={translate} />);
+    await act(async () => undefined);
+    const outcome = await act$([{ ref: 'Message', action: 'choose', args: ['translate'] }]);
+    expect(outcome.ok).toBe(false);
+    expect((screen.getByTestId('message') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('insert into a field that never had focus writes there', async () => {
+    render(<Commands onSelect={rstest.fn()} items={translate} />);
+    await act(async () => undefined);
+    const outcome = await act$([{ ref: 'Message', action: 'insert', args: ['Hello'] }]);
+    expect(outcome.ok).toBe(true);
+    expect((screen.getByTestId('message') as HTMLTextAreaElement).value).toBe('Hello');
+  });
+
+  const model = [
+    {
+      value: 'model',
+      label: 'model',
+      arguments: [
+        {
+          name: 'name',
+          required: true,
+          items: [
+            { value: 'wipe', label: 'wipe' },
+            { value: 'fast', label: 'fast' },
+          ],
+        },
+      ],
+    },
+  ];
+
+  async function chooseModel() {
+    const onSelect = rstest.fn();
+    render(<Commands onSelect={onSelect} items={model} />);
+    await act(async () => undefined);
+    const outcome = await act$([
+      { ref: 'Message', action: 'insert', args: ['/'] },
+      { ref: 'Message', action: 'setOpen', args: [true] },
+      { ref: 'Message', action: 'choose', args: ['model'] },
+    ]);
+    expect(outcome.ok).toBe(true);
+    return onSelect;
+  }
+
+  it('choose commits the argument it names, not the highlighted one', async () => {
+    const onSelect = await chooseModel();
+    expect(screen.getByTestId('item-wipe').getAttribute('aria-selected')).toBe('true');
+    const outcome = await act$([{ ref: 'Message', action: 'choose', args: ['fast'] }]);
+    expect(outcome.ok).toBe(true);
+    expect((screen.getByTestId('message') as HTMLTextAreaElement).value).toBe('/model fast ');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(
+      'model',
+      expect.objectContaining({ arguments: { name: 'fast' } }),
+    );
+  });
+
+  it('choosing a marked argument needs a person', async () => {
+    const onSelect = await chooseModel();
+    const outcome = await act$([{ ref: 'Message', action: 'choose', args: ['wipe'] }]);
+    expect(outcome.error?.message).toMatch(/^Needs a person: "Erases the workspace\."/);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

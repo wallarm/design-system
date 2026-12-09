@@ -199,7 +199,7 @@ The field stays a `textbox` with `aria-autocomplete="list"`, `aria-haspopup="lis
 
 <PrimitiveAgent name='triggerMenu' />
 
-An agent opens or closes the menu with `setOpen`. Opening needs a match at the caret. The change reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it. `insert` replaces the current match with text or a token, or writes at the caret without one. It skips `onSelect`.
+An agent opens or closes the menu with `setOpen`. Opening needs a match at the caret. The change reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it. `insert` replaces the current match with text or a token, or writes at the caret without one, focusing an editor that has no caret first. It skips `onSelect`. `choose` picks an item of the open menu by its value, as Enter on it does, so `onSelect` runs; the step fails when the menu is closed or the item is missing or disabled.
 
 ## API reference
 

@@ -366,6 +366,7 @@ const KEPT: Record<string, string[]> = {
     'pendingAnnouncement',
     'status',
     'autoHighlight',
+    'onHighlight',
     'loop',
     'shortcut',
   ],
