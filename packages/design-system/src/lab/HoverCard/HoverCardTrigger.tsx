@@ -4,8 +4,9 @@ import { type TestableProps, useTestId } from '../../utils/testId';
 import { OwnSlot, type SlotChild } from '../Tooltip/TooltipTrigger';
 
 /**
- * Always asChild. The child is the item's real interactive element: a DS Link, a router link,
- * <a href> or <button>. Analytics attributes, aria-*, id, ref and handlers go on the child; the
+ * Always asChild. The child is the element the card opens from. A name is plain text in a
+ * focusable <span tabIndex={0}>, so the card also opens on keyboard focus; a DS Link, a router
+ * link, <a href> or <button> work too. Analytics attributes, aria-*, id, ref and handlers go on the child; the
  * kernel composes its focus, blur and pointer handlers with the child's own. The child keeps its
  * own `data-slot` (possibly none), as with Ark. data-testid: useTestId('trigger', override). Pass
  * it explicitly when the trigger sits inside Avatar or AgentItem, because they re-provide the
