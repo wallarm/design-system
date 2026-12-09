@@ -167,6 +167,8 @@ function createScrollView(
       overflowX && overflowY
         ? { width: bars.get('y')?.offsetWidth ?? 0, height: bars.get('x')?.offsetHeight ?? 0 }
         : { width: 0, height: 0 };
+    // Every read before the first write: a read after one lays the page out again.
+    const sides = scrollSides(el, rtl);
 
     for (const axis of axes) {
       const bar = bars.get(axis);
@@ -186,7 +188,6 @@ function createScrollView(
       corner.style.setProperty('--corner-width', px(cornerSize.width));
       corner.style.setProperty('--corner-height', px(cornerSize.height));
     }
-    const sides = scrollSides(el, rtl);
     flag(el, 'data-at-top', sides.top);
     flag(el, 'data-at-bottom', sides.bottom);
     flag(el, 'data-at-left', sides.left);
@@ -222,8 +223,9 @@ function createScrollView(
   function onScroll() {
     const el = viewport;
     if (!el) return;
-    measure();
+    // Read before `measure` writes, so the read lays nothing out again.
     const now = { x: el.scrollLeft, y: el.scrollTop };
+    measure();
     for (const axis of axes) {
       if (now[axis] !== last[axis]) setScrolling(axis);
     }

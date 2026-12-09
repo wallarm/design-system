@@ -506,6 +506,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Real-browser count gates (layout reads, style writes, forced layouts per drag move) in the
+      # container's Chromium; behaviors sources only, so before the artifact.
+      - name: Behaviors browser gates
+        run: pnpm --filter=@wallarm-org/behaviors test:browser
+
       - name: Download built packages artifact
         uses: actions/download-artifact@v8
         with:
