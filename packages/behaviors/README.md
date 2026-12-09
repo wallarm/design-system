@@ -70,6 +70,6 @@ The package is `"private": true` and publishes nothing yet. Before the first rel
 - [ ] Set `@wallarm-org/mcp`'s `license` to `MIT AND Apache-2.0`: dropping `"private"` makes its build bundle the behaviors snapshot, skill and notices (`packages/mcp/rslib.config.ts`).
 - [ ] Make `require-migration` skip behaviors-only breaks, which get a behaviors CHANGELOG entry instead. Tie `@stable` removals to that entry.
 - [ ] Set up npm Trusted Publishing (OIDC) for `@wallarm-org/behaviors`.
-- [ ] Wire `pnpm --filter @wallarm-org/behaviors check:packed` into CI before release.
+- [x] Wire `pnpm --filter @wallarm-org/behaviors check:packed` into CI before release (`quality` → `test:harness` in `main.yml`).
 - [x] Audit import side effects, then decide on `"sideEffects"`: `["*.css"]`, kept honest by `src/tests/sideEffects.test.ts`.
 - [ ] Release order: behaviors is on npm before any DS release that imports it. Then move behaviors from DS `devDependencies` to `dependencies`.
