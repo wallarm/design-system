@@ -886,9 +886,12 @@ Not breaking: the same props (`Equals` pinned), classes, `data-state`, roles and
 | `inline-edit-api` #1 | after Enter or Escape (or the Save / Cancel buttons) focus was left on the body → it goes back to the value (`createInlineEdit`'s `returnFocus`, an a11y fix), except under `activationMode='focus'`, where focusing the value would start editing again; a blur still leaves focus where it went | report: a test that expects `document.body` focused after an edit | 0 |
 | `inline-edit-api` #2 | the "Edit" tooltip opened under the pointer → under the value | none | 0 |
 | `inline-edit-api` #3 | `useInlineEdit().error` (the failed commit's message) → `errorMessage` (§10: `error` names no field state) | yes: rename the member read off `useInlineEdit()` | 0 |
+| `inline-edit-api` #4 | `InlineEditDate` / `InlineEditDateTime` / `InlineEditTime` drafts and committed values `DateValue` / `TimeValue` → ISO strings or `null` (`'YYYY-MM-DD'`, `'YYYY-MM-DDTHH:mm'`, `'HH:mm'`); `toCalendarDateValue`, `toReactAriaDateValue`, `withMinuteGranularity` removed (one value type); a trigger `DateInput`'s `onChange` → `onValueChange` | literals as `date-values` V1, `date-input-api` 1, `time-input-api` 1; the attribute as `date-input-api` 2; report the helper calls (unwrap the argument) | 0 |
+| `inline-edit-api` #5 | `InlineEditSelect collection` from Ark's `createListCollection` → the lab's | as `select-api` #3 | 0 |
 
 Not breaking: the same props, the other context fields (two added: `keydown`, `focusOut`), classes and test
-ids; the DS tests run unchanged on the twin. Copyable, OverflowList and ParameterPath twins have no
+ids; the DS tests run unchanged on the twin (the editors' with the value literals and Ark DOM checks of
+the rows above). `InlineEditSelect`'s draft stays `string[]` for a single select. Copyable, OverflowList and ParameterPath twins have no
 break (their `API.md`).
 
 ## resizable-api (ResizablePanelGroup, ResizablePanel, ResizableHandle)
@@ -1109,9 +1112,9 @@ new behaviors exports.
   (`lab/FilterInput/FilterInputMenu/FilterInputDateValueMenu/`; `constants.ts` stays as is) with the
   FilterInput twin, which maps its Ark `positioning` to the kernel shape and drops `keepOpenOnMenuHandoff`
   for the menu's `onOpenChange` veto; `__tests__/dateValueMenuUtils.test.ts` moves to the lab test.
-- `format-date-time-api`: `NotificationCenterItemTime`, the SimpleCharts formatters and InlineEdit's
-  date modes wait for their own twins (the formatter and the Calendar / DateInput / TimeInput APIs they
-  need exist; `inline-edit-date-api` rows above).
+- `format-date-time-api`: `NotificationCenterItemTime` and the SimpleCharts formatters wait for their
+  own twins (the formatter and the Calendar / DateInput / TimeInput APIs they need exist); InlineEdit's
+  date modes have theirs (`lab/InlineEdit`, `inline-edit-date-api` rows above).
 - `image-cropper-api`: `components/ImageCropper/*` is replaced by the lab files; `ImageCropperGrid.tsx`
   moves into the lab folder.
 - `image-cropper-api`: `useCropperMachine.ts`, `ImageCropperProvider.tsx`, `ImageCropperContext.tsx`,

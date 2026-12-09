@@ -518,7 +518,7 @@ The rows themselves live in `MIGRATION.md`; this section is the index.
 | `field-api` | Field | 13 |
 
 The `inline-edit-date-api` changes (value casts removed, 0 consumers) are DS-internal and sit under
-"At the swap". Listbox, ToggleGroup, Toolbar and Canvas have no DS twin: their renames need no
+"At the swap"; their consumer row is `inline-edit-api` #4. Listbox, ToggleGroup, Toolbar and Canvas have no DS twin: their renames need no
 migration.
 
 | Transform | Rewrites | Run by |

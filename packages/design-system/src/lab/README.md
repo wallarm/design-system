@@ -120,7 +120,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Copyable | `createCopy` (`useCopy`) + the lab Tooltip | none (the child is the button) | `components/Copyable` (Ark Tooltip) |
 | OverflowList | `bindOverflowFit` + the lab Popover | none (`dialog` for the "+N" popover) | `components/OverflowList` (Ark Popover) |
 | ParameterPath | `bindOverflowFit` (`from: 'middle'`) + the lab Tooltip | none (`button` when folded and `expandable`) | `components/ParameterPath` (Ark Tooltip) |
-| InlineEdit | `createInlineEdit` (`useInlineEdit`) + the lab Input, Textarea, NumberInput, Tooltip; no select, date or time editor yet | none (`button` preview, native `textbox`) | `components/InlineEdit` (Ark editors) |
+| InlineEdit | `createInlineEdit` (`useInlineEdit`) + the lab Input, Textarea, NumberInput, Tooltip, Select, Calendar, TimeInput | none (`button` preview, native `textbox`) | `components/InlineEdit` (Ark editors) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 | Pagination | `pagination` (`paginationRange` ported from UI SDK) | none (navigation landmark) | `components/Pagination` (Ark) |
 | Stepper | `stepper` | none | `components/Stepper` (Ark) |
@@ -713,8 +713,9 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step11-dates-design.md`; 
   change for a typed year).
 - The lab formatter (`lib/formatDateTime.ts`) equals the DS date-fns formatters over a
   300k-row-per-zone sweep, except OB-D4 and OB-D5 (`formatDateTime.parity.test.ts`).
-- The FilterInput date menu is the first FilterInput piece on the engine; the rest of FilterInput,
-  InlineEdit dates, NotificationCenter time and SimpleCharts wait for their twins.
+- The FilterInput date menu is the first FilterInput piece on the engine; InlineEdit dates are on the
+  lab Calendar and TimeInput; the rest of FilterInput, NotificationCenter time and SimpleCharts wait
+  for their twins.
 
 ## Image cropper (step 12)
 

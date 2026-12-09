@@ -4,10 +4,18 @@ import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../components/InlineEdit/InlineEdit.stories';
+import { CalendarBody, CalendarContent, CalendarGrids, CalendarTrigger } from '../Calendar';
 import { labStory, renderStory } from '../testing/labStory';
 import { lookParity } from '../testing/lookParity';
 import * as LabStories from './InlineEdit.stories';
-import { InlineEdit, InlineEditControl, InlineEditInput, InlineEditPreview } from './index';
+import { LAB_SELECT_TRIGGER_CLASSES } from './InlineEditControl';
+import {
+  InlineEdit,
+  InlineEditControl,
+  InlineEditDate,
+  InlineEditInput,
+  InlineEditPreview,
+} from './index';
 
 const flush = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
 
@@ -58,6 +66,60 @@ describe('InlineEdit (lab)', () => {
     );
   });
 
+  it('popup editors: focus goes into the popup, back to the value on close', async () => {
+    renderStory(LabStories.SelectEditor);
+    await userEvent.click(screen.getByTestId('select--preview'));
+    expect(screen.getByRole('listbox')).toHaveFocus();
+    await userEvent.click(screen.getByRole('option', { name: 'Admin' }));
+    await flush();
+    expect(screen.getByTestId('select--preview')).toHaveFocus();
+  });
+
+  it('Escape on the trigger of an open calendar closes it first, which commits (DS: zag took the key)', async () => {
+    const commits: unknown[] = [];
+    const reverts: unknown[] = [];
+    const handleCommit = (value: unknown) => {
+      commits.push(value);
+    };
+    const handleRevert = (value: unknown) => {
+      reverts.push(value);
+    };
+    render(
+      <InlineEdit
+        defaultValue='2026-06-15'
+        onValueCommit={handleCommit}
+        onValueRevert={handleRevert}
+        data-testid='d'
+      >
+        <InlineEditPreview>15 Jun</InlineEditPreview>
+        <InlineEditControl>
+          <InlineEditDate>
+            <CalendarTrigger>
+              <button type='button' data-testid='date-button'>
+                Date
+              </button>
+            </CalendarTrigger>
+            <CalendarContent>
+              <CalendarBody>
+                <CalendarGrids />
+              </CalendarBody>
+            </CalendarContent>
+          </InlineEditDate>
+        </InlineEditControl>
+      </InlineEdit>,
+    );
+    await userEvent.click(screen.getByTestId('d--preview'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    // The popup's layer is set up a tick after it opens.
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+    act(() => screen.getByTestId('date-button').focus());
+    await userEvent.keyboard('{Escape}');
+    await flush();
+    expect(screen.queryByRole('dialog')).toBe(null);
+    expect(commits).toEqual(['2026-06-15']);
+    expect(reverts).toEqual([]);
+  });
+
   it('a commit under a pending guard ignores the blur', async () => {
     let resolve: (ok: boolean) => void = () => undefined;
     const guard = () => new Promise<boolean>(done => (resolve = done));
@@ -83,15 +145,36 @@ describe('InlineEdit (lab)', () => {
 });
 
 describe('Look parity with components/InlineEdit', () => {
-  it.each(['TextEditor', 'NumberEditor', 'TextareaEditor', 'NonEditable'] as const)(
-    '%s at rest looks the same',
-    async name => {
-      const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
-      expect(
-        await lookParity(labStory(LabStories[name]), <Ds />, { ignoreSlots: ['tooltip-trigger'] }),
-      ).toBe('');
-    },
-  );
+  it.each([
+    'TextEditor',
+    'NumberEditor',
+    'TextareaEditor',
+    'NonEditable',
+    'SelectEditor',
+    'MultiSelectEditor',
+    'TagsEditor',
+    'DateEditor',
+    'TimeEditor',
+    'DateTimeEditor',
+  ] as const)('%s at rest looks the same', async name => {
+    const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+    expect(
+      await lookParity(labStory(LabStories[name]), <Ds />, { ignoreSlots: ['tooltip-trigger'] }),
+    ).toBe('');
+  });
+
+  it('SelectEditor editing: the control looks the same (its Select trigger selectors)', async () => {
+    const prepare = async () => {
+      await userEvent.click(screen.getByTestId('select--preview'));
+    };
+    // Only the control: the open list is the Select twin's to compare.
+    const diff = await lookParity(labStory(LabStories.SelectEditor), <DsSelect />, {
+      prepare,
+      ignoreSlots: ['tooltip-trigger'],
+      labOnlyClasses: { 'inline-edit-control': LAB_SELECT_TRIGGER_CLASSES },
+    });
+    expect(diff.split('\n').filter(line => line.startsWith('inline-edit-control'))).toEqual([]);
+  });
 
   it('TextEditor editing looks the same', async () => {
     const prepare = async () => {
@@ -101,9 +184,11 @@ describe('Look parity with components/InlineEdit', () => {
       await lookParity(labStory(LabStories.TextEditor), <DsText />, {
         prepare,
         ignoreSlots: ['tooltip-trigger'],
+        labOnlyClasses: { 'inline-edit-control': LAB_SELECT_TRIGGER_CLASSES },
       }),
     ).toBe('');
   });
 });
 
 const DsText = DsStories.TextEditor as unknown as FC;
+const DsSelect = DsStories.SelectEditor as unknown as FC;
