@@ -586,6 +586,33 @@ describe('select primitive, flat', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it('a close gives focus to the body, not a neighbour, when a tabStop: false trigger cannot take it', async () => {
+    render(
+      <>
+        <Root items={items}>
+          <Trigger asChild tabStop={false} aria-label='Framework'>
+            <div>Choose</div>
+          </Trigger>
+          <Portal>
+            <Positioner>
+              <Content>
+                <Item value='react'>
+                  <ItemText>React</ItemText>
+                </Item>
+              </Content>
+            </Positioner>
+          </Portal>
+        </Root>
+        <button type='button'>after</button>
+      </>,
+    );
+    await click(trigger());
+    expect(listbox()).toHaveFocus();
+    await click(option('React'));
+    expect(listbox()).toBe(null);
+    expect(document.body).toHaveFocus();
+  });
+
   it('open scrolls the highlight into view; only keyboard moves scroll', async () => {
     // A 100 px high list of 30 px rows, scrolled by its own scrollTop.
     const proto = HTMLElement.prototype;

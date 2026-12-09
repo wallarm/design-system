@@ -11,8 +11,8 @@
 // - `draft` reads the edited value of an editor that isn't a text input (a select, a date):
 //   `Value` needn't be a string, and `bindInput` is optional.
 // - `inputKeydown` leaves an Escape a popup inside already took (`defaultPrevented`), stops it
-//   only with `stopEscape` (default, upstream's), and takes `submitKey`, `submitOn` and
-//   `tab: 'native'`. `submitOn` also decides what a focus-out does.
+//   only with `stopEscape` (default, upstream's), prevents it unless `preventEscape: false`, and
+//   takes `submitKey`, `submitOn` and `tab: 'native'`. `submitOn` also decides what a focus-out does.
 // - `onCancel` hears a cancel, with its reason; `returnFocus` names where focus goes back to when
 //   the element that started editing was replaced while it ran, or `false` to leave it.
 import { isComposing } from '../kernel/events';
@@ -78,6 +78,12 @@ export interface InlineEditOptions<State extends object, Value = string> {
   tab?: 'save' | 'native';
   /** Whether Escape stops at the input, so a popup around it stays open. Defaults to `true`. */
   stopEscape?: boolean;
+  /**
+   * Whether Escape's default is prevented, which marks the key taken: a dialog around (the
+   * layers) skips a prevented Escape. `false`, with `stopEscape: false`, lets a dialog around
+   * close on the same press, as Ark's does. Defaults to `true`.
+   */
+  preventEscape?: boolean;
   /** Whether the input's text is selected as editing starts (else the caret goes to the end). Defaults to `true`. */
   selectOnStart?: () => boolean;
   /** Hears a cancel: Escape, a focus-out under `submitOn: 'enter'`, or an api call. */
@@ -239,7 +245,7 @@ export function createInlineEdit<State extends object, Value = string>(
       }
       // A popup inside the editor that closed on this Escape already took it.
       if (event.key === 'Escape' && !event.defaultPrevented) {
-        event.preventDefault();
+        if (read().preventEscape ?? true) event.preventDefault();
         // A popup around the grid would close on the same press.
         if (read().stopEscape ?? true) event.stopPropagation();
         api.cancel('escape-key', event);
