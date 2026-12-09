@@ -108,7 +108,7 @@ describe('Command', () => {
   it("checkPattern(input, 'combobox') gives 0 problems", async () => {
     await mount();
     // Escape is left to the dialog around the list (spec §3.1): the list is always open, so the
-    // checker's "Escape closes the popup" step is exempt here and pinned on SearchModal.
+    // checker's "Escape closes the popup" step is exempt here and pinned on the lab Command twin.
     await checkPattern(input(), 'combobox', { exempt: ['Escape should close its popup'], act });
   });
 
@@ -386,7 +386,7 @@ describe('key source', () => {
 // has no controlled highlight (`value`), so bc93b25d has nothing to probe.
 describe('UI SDK 64223f12 command fixes', () => {
   // 349836bd's command half, from packages/core/test/popup-in-form.test.ts. Skipped (R288): the
-  // DS SearchModal (`SearchModalContent` handleKeyDown) prevents Enter only while an item is
+  // DS Command (`CommandContent` handleKeyDown) prevents Enter only while an item is
   // active, so Enter with none submits a form around it there too.
   it.skip("keep a popover's command and form from submitting the form around it", async () => {
     // The consumer filters: no row matches 'zzz', so nothing is highlighted.

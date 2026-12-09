@@ -29,7 +29,7 @@ const meta = {
 
 export default meta;
 
-// The DS SearchModal look from its recipes, laid in the page instead of a dialog. The DS item
+// The DS Command look from its recipes, laid in the page instead of a dialog. The DS item
 // reads an `active` prop; here the primitive's `data-highlighted` and `data-disabled` drive the
 // same tokens.
 const panel = cn(commandPanelRecipe(), 'max-w-full');

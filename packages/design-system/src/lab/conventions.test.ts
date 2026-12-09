@@ -34,7 +34,7 @@ const BEHAVIORS = resolve(__dirname, '../../../behaviors/src');
 // Step, Month, Zoom, Crop, Query, Positions, Edges, Selection, Viewport), plus Width (Drawer),
 // Focus (NumberInput) and Highlight (DropdownMenu, Select).
 // Verb-less: Highlight (the ListHighlightDetails aliases of Listbox, TreeView, Select), ResizeStart
-// (Drawer), ItemSelect (DropdownMenu, SearchModal), FileReject (FileUpload), LoadChildren (Select).
+// (Drawer), ItemSelect (DropdownMenu, Command), FileReject (FileUpload), LoadChildren (Select).
 const DETAILS_NAME =
   /^[A-Z][A-Za-z]*?(?:(?:Value|Open|Checked|Expanded|Status|Page|PageSize|Step|Month|Zoom|Crop|Query|Positions|Edges|Selection|Viewport|Width|Focus|Highlight)(?:Change|Commit|Invalid)|Highlight|ResizeStart|ItemSelect|FileReject|LoadChildren)Details$/;
 
@@ -119,7 +119,7 @@ const declaration = (source: string, start: number): string => {
 const SOURCELESS_DETAILS = new Set([
   'SelectLoadChildrenDetails',
   'DrawerResizeStartDetails',
-  'SearchModalItemSelectDetails',
+  'CommandItemSelectDetails',
 ]);
 
 /** Exported lab `…Details` types that neither build on the kernel's details nor carry `source`. */
@@ -178,7 +178,7 @@ describe('conventions scan', () => {
       'NumberInputValueInvalidDetails',
       'NumberInputFocusChangeDetails',
       'ListboxHighlightDetails',
-      'SearchModalItemSelectDetails',
+      'CommandItemSelectDetails',
       'FileUploadFileRejectDetails',
       'SelectLoadChildrenDetails',
       'PaginationPageSizeChangeDetails',

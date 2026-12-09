@@ -54,9 +54,9 @@ export type DialogReason =
   | 'outside-press'
   | 'focus-out'
   | 'parent-close'
-  /** SearchModal's hotkey. */
+  /** The DS Command's hotkey. */
   | 'shortcut'
-  /** SearchModal's row press. */
+  /** The DS Command's row press. */
   | 'item-press'
   | 'imperative';
 

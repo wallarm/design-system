@@ -1,14 +1,14 @@
 import { type ComponentPropsWithRef, type MouseEvent, type ReactElement, useRef } from 'react';
 import { useMergedRef } from '@wallarm-org/behaviors/react';
+import { commandInputVariants } from '../../components/Command/classes';
 import { Kbd } from '../../components/Kbd';
 import { Loader } from '../../components/Loader';
-import { searchModalInputVariants } from '../../components/SearchModal/classes';
 import { Search, X } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { commandParts, dialogParts } from './parts';
 
-export interface SearchModalInputProps
+export interface CommandInputProps
   extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'defaultValue'>,
     TestableProps {
   /** Show a loading spinner replacing the search icon. */
@@ -20,12 +20,12 @@ export interface SearchModalInputProps
  * Clear and Close (ESC) buttons. `ref`, `className`, a consumer `data-testid`, `onChange` and the
  * other props land on the `<input>`.
  */
-export function SearchModalInput({
+export function CommandInput({
   ref,
   loading = false,
   className,
   ...props
-}: SearchModalInputProps): ReactElement {
+}: CommandInputProps): ReactElement {
   const testId = useTestId('input');
   const query = commandParts.useRoot(state => state.query) ?? '';
   const command = commandParts.useRoot((_state, api) => api);
@@ -42,7 +42,7 @@ export function SearchModalInput({
   };
 
   return (
-    <div data-slot='search-modal-input' data-testid={testId} className={searchModalInputVariants()}>
+    <div data-slot='command-input' data-testid={testId} className={commandInputVariants()}>
       {loading ? (
         <span className='shrink-0'>
           <Loader size='sm' />
@@ -84,4 +84,4 @@ export function SearchModalInput({
   );
 }
 
-SearchModalInput.displayName = 'SearchModalInput';
+CommandInput.displayName = 'CommandInput';

@@ -290,7 +290,7 @@ export const command = definePrimitive({
       return accepted;
     };
     // UI SDK: result counts are said once typing pauses. Ours: `Empty` is no live region (as
-    // components/SearchModal's), so "No results" is said too.
+    // components/Command's), so "No results" is said too.
     ctx.onConnect(() =>
       announceResults({
         store,

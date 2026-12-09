@@ -8,7 +8,7 @@ import * as CommandStories from './Command.stories';
 
 A search field over a list that is always open. Focus stays in the field.
 
-Use Command for a command palette or a quick jump list, like the DS SearchModal. The arrows move a highlight over the items, and Enter clicks the highlighted one. Filtering is yours: keep the query in state and render the items that match. The parts bring the keys, focus and ARIA; you bring the look.
+Use Command for a command palette or a quick jump list, like the DS Command. The arrows move a highlight over the items, and Enter clicks the highlighted one. Filtering is yours: keep the query in state and render the items that match. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={CommandStories.Basic} />
 
@@ -90,7 +90,7 @@ export const JumpTo = () => {
 
 ## Styling
 
-The parts render no styles. The stories use the DS SearchModal recipes:
+The parts render no styles. The stories use the DS Command recipes:
 
 - The root is the panel: `commandPanelRecipe()`.
 - The field sits in `commandInputRowRecipe()` with a `Search` icon; the list is `commandListRecipe()`.
@@ -163,7 +163,7 @@ Give each item its `index` among all the results, and the root `count`, when onl
 
 ## Result announcements
 
-Once typing pauses, screen readers hear the result count: "3 results", "No results" or "Loading". Pass `announcement(change)` to word it, or return `null` to say nothing, as the DS SearchModal does. Filtering stays yours: Command never filters, like UI SDK's `filter: false`.
+Once typing pauses, screen readers hear the result count: "3 results", "No results" or "Loading". Pass `announcement(change)` to word it, or return `null` to say nothing, as the DS Command does. Filtering stays yours: Command never filters, like UI SDK's `filter: false`.
 
 ## Keyboard
 

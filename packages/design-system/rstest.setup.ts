@@ -13,7 +13,7 @@ expect.extend(matchers);
 // Shrink-only: delete a key once no lab test triggers it.
 const KNOWN_UNNAMED: Record<string, string> = {
   'command.input':
-    'SearchModal input has only a placeholder, as DS SearchModal (SearchModal.test.tsx > details.cancel() keeps the value > on escape)',
+    'Command input has only a placeholder, as DS Command (Command.test.tsx > details.cancel() keeps the value > on escape)',
   'dialog.content': 'Dialog fixtures with no title, as in DS (Dialog.test.tsx)',
   'drawer.content':
     'Drawer fixtures with no title, as in DS (Drawer.test.tsx; TimeDropdown.test.tsx > Inside a lab Drawer)',
