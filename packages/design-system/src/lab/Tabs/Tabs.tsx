@@ -53,7 +53,8 @@ export const Tabs: FC<TabsProps> = ({
       <TabsContext value={{ scrollRef, size, variant, disabled }}>
         <TabsRoot
           {...props}
-          defaultValue={defaultValue}
+          // A controlled root takes no default (the behavior warns on both).
+          defaultValue={props.value === undefined ? defaultValue : undefined}
           // Ark's natively disabled tabs, out of the arrows' reach (the primitive's default is UI SDK's).
           focusableWhenDisabled={false}
           // Ark selects nothing without a default (the primitive's default picks the first tab).
