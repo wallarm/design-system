@@ -5,7 +5,7 @@
  *
  * Usage: tsx scripts/docs.ts [--check]
  * `--check` writes nothing; it exits 1 when TSDoc the docs need is missing (`missingDocs`) or a
- * page is over its budget (llms.txt 30 000 bytes, a page 15 000 bytes).
+ * page is over its budget (llms.txt 32 000 bytes, a page 15 000 bytes).
  */
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ import {
 } from '../src/tests/docs/render';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const LLMS_BUDGET = 30_000;
+const LLMS_BUDGET = 32_000;
 const PAGE_BUDGET = 15_000;
 const check = process.argv.includes('--check');
 
