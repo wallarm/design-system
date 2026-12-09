@@ -114,7 +114,6 @@ const PENDING_TWINS = new Set<string>([
   'ResponseCode',
   'Skeleton',
   'SplitButton',
-  'Stack',
   'TableOfContents',
   'Tag',
   'UserMessage',
