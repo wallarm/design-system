@@ -1,3 +1,9 @@
+## [5.1.1](https://github.com/wallarm/design-system/compare/v5.1.0...v5.1.1) (2026-12-09)
+
+### Bug Fixes
+
+* **toggle-button:** expose the pressed state as aria-pressed ([#560](https://github.com/wallarm/design-system/issues/560)) ([3cc4d6d](https://github.com/wallarm/design-system/commit/3cc4d6dfe9fc188c5f2c724ac4a1cbb17f8ef90b))
+
 ## [5.1.0](https://github.com/wallarm/design-system/compare/v5.0.0...v5.1.0) (2026-12-08)
 
 ### Features
