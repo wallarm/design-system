@@ -14,7 +14,7 @@ import { labelOf } from '../text/typeahead';
 import { announce } from './announce';
 import { type AutoScrollOptions, createAutoScroll } from './autoScroll';
 import { bindDragPreview, type DragPreview } from './bindDragPreview';
-import { createDraftMove } from './draftMove';
+import { createDraftMove, keepingFocus } from './draftMove';
 import { createDragSession, dragThreshold } from './drag';
 
 const isRTL = (el: Element) => getComputedStyle(el).direction === 'rtl';
@@ -26,7 +26,7 @@ const isRTL = (el: Element) => getComputedStyle(el).direction === 'rtl';
 type ReorderDraft = {
   /** The key of the item picked up. */
   key: string;
-  /** Every key moving together, in list order, the picked-up item included. */
+  /** Every key moving together, in list order, the picked-up item included. Empty once dropped, while the draft waits for the owner's value. */
   keys: string[];
   /** Every key in the order the list shows now, the moving items included. */
   order: string[];
@@ -229,29 +229,32 @@ function createReorder<State extends object, Props = unknown>(
   const items = createOrder<{ key: string; el: HTMLElement; props: Props }>();
   const orientation = () => options.orientation?.() ?? 'vertical';
   const element = (key: string) => items.list().find(item => item.key === key)?.el;
-  const { draft, value, setDraft, focusLater, drop, cancel } = createDraftMove({
-    store,
-    draft: options.draft,
-    value: options.key,
-    shown: (current: ReorderDraft) => current.order,
-    same: isSameKeys,
-    rebase(current, now, moved) {
-      if (!now.includes(current.key)) {
-        return null;
-      }
-      const keys = now.filter(key => current.keys.includes(key));
-      const order = gathered(now, current.key, keys);
-      if (!moved) {
-        return { ...current, keys, order };
-      }
-      const at = current.order.indexOf(current.keys[0] ?? current.key);
-      const index = current.order.slice(0, at).filter(key => now.includes(key)).length;
-      return { ...current, keys, order: movedTo(order, keys, index) };
-    },
-    commit: (current, details) => options.set(current.order, details),
-    say: (type, current, order) => say(type, current.key, order, current.keys.length),
-    element,
-  });
+  const { draft, latest, setDraft, focusLater, cancelWhenFocusLeaves, drop, cancel } =
+    createDraftMove({
+      store,
+      draft: options.draft,
+      value: options.key,
+      shown: (current: ReorderDraft) => current.order,
+      same: isSameKeys,
+      putDown: current => ({ ...current, keys: [] }),
+      rebase(current, now, moved) {
+        if (!now.includes(current.key)) {
+          return null;
+        }
+        const keys = now.filter(key => current.keys.includes(key));
+        const order = gathered(now, current.key, keys);
+        if (!moved) {
+          return { ...current, keys, order };
+        }
+        const at = current.order.indexOf(current.keys[0] ?? current.key);
+        const index = current.order.slice(0, at).filter(key => now.includes(key)).length;
+        return { ...current, keys, order: movedTo(order, keys, index) };
+      },
+      commit: (current, details) => options.set(current.order, details),
+      say: (type, current, order) => say(type, current.key, order, current.keys.length),
+      element,
+      onConnect: context.onConnect,
+    });
 
   function say(type: ReorderMessage['type'], key: string, order: readonly string[], count = 1) {
     const el = element(key);
@@ -276,7 +279,7 @@ function createReorder<State extends object, Props = unknown>(
 
   // Picks up an item and its group, gathered into one block where the item is.
   function grab(key: string, pointer: boolean) {
-    const current = value();
+    const current = latest();
     if (draft() || !current.includes(key) || isDisabled(key)) {
       return false;
     }
@@ -468,7 +471,14 @@ function createReorder<State extends object, Props = unknown>(
   const reorder = {
     /** Joins a bound part to the list. Call it from the item slot's `bind` and return its cleanup. */
     bind(el: HTMLElement, part: { key: string | undefined; props: Props }) {
-      return items.add({ key: String(part.key), el, props: part.props });
+      // A getter, so `disabled` reads the item's newest props.
+      return items.add({
+        key: String(part.key),
+        el,
+        get props() {
+          return part.props;
+        },
+      });
     },
     /** The order to render: the draft's while an item moves, else the value. Pure, so `state` and `attrs` can call it. */
     order(state: State) {
@@ -489,8 +499,9 @@ function createReorder<State extends object, Props = unknown>(
      * Handles a key pressed on an item and returns whether it did. Space or
      * Enter picks the item up; while it's up, arrows, Home and End move it,
      * Space or Enter drops it, Escape puts it back and Tab puts it back and
-     * moves on. Every other key is swallowed while an item is up, so pass
-     * keys on only when this returns `false`.
+     * moves on, as does focus moving anywhere else. Every other key is
+     * swallowed while an item is up, so pass keys on only when this returns
+     * `false`.
      */
     keydown(event: KeyboardEvent, key: string) {
       const current = draft();
@@ -503,6 +514,7 @@ function createReorder<State extends object, Props = unknown>(
           return false;
         }
         event.preventDefault();
+        cancelWhenFocusLeaves(key);
         return true;
       }
       if (event.key === 'Tab') {
@@ -547,7 +559,7 @@ function createReorder<State extends object, Props = unknown>(
     cancel: () => cancel(),
     /** Moves an item to `index` at once, like a "Move to top" menu item. Returns whether it went through. */
     move(key: string, index: number) {
-      const order = value();
+      const order = latest();
       if (!order.includes(key)) {
         return false;
       }
@@ -555,11 +567,16 @@ function createReorder<State extends object, Props = unknown>(
       if (next === order) {
         return false;
       }
-      if (!options.set(next, { reason: 'imperative' })) {
-        return false;
-      }
-      say('drop', key, next);
-      return true;
+      return keepingFocus(
+        () => element(key),
+        () => {
+          if (!options.set(next, { reason: 'imperative' })) {
+            return false;
+          }
+          say('drop', key, next);
+          return true;
+        },
+      );
     },
   };
   return reorder;

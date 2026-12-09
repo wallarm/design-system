@@ -263,7 +263,8 @@ describe('keyboard', () => {
     renderTree({ value: DATA, defaultValue: undefined, onValueChange });
     act(() => item('sqli').focus());
     await act(() => keys(document, ['Space', 'ArrowDown', 'Space']));
-    await tick();
+    // The old value shows again once the late-value wait (1 s) passes.
+    await act(() => new Promise(resolve => setTimeout(resolve, 1000)));
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(ids()).toEqual(['block', 'sqli', 'xss', 'monitor', 'rate']);
   });

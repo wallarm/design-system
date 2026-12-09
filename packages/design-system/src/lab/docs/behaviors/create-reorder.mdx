@@ -270,7 +270,7 @@ A drop that leaves the item where it started changes nothing. Return `false` fro
 
 ## Keep the draft until the value arrives
 
-When a parent controls the order, its new value can arrive after the drop. `createReorder` keeps the dropped order on screen until it does, so the list never flashes its old order in between. A parent that keeps the old value shows it again a moment later.
+When a parent controls the order, its new value can arrive after the drop. `createReorder` keeps the dropped order on screen until it does, so the list never flashes its old order in between. A parent that passes the value back after a save keeps the dropped order until it does; one that keeps the old value shows it again a second later.
 
 The owner can also change the order while an item is up. The draft picks up the new order and keeps the moving item where the person put it. If the picked-up item is gone, the move ends.
 
@@ -292,7 +292,7 @@ if (moving && change('value', moving.order, { reason: 'drag', event })) {
 }
 ```
 
-When the value has already changed, as in a store you own, the cleanup runs at once. Otherwise it runs when the new value arrives, or a task later if it never does, and only once. Check that the draft is still the one you dropped, since another move can start before the value arrives. To keep focus on an element your own move put somewhere new, use `keepFocus`, from the same package ([createReturnFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview) documents it).
+When the value has already changed, as in a store you own, the cleanup runs at once. Otherwise it runs when the new value arrives, or a second later if it never does, and only once. It returns a function that stops the wait without clearing, for when your component goes away. Check that the draft is still the one you dropped, since another move can start before the value arrives. To keep focus on an element your own move put somewhere new, use `keepFocus`, from the same package ([createReturnFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview) documents it).
 
 ## What's read out
 

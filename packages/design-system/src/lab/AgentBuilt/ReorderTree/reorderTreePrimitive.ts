@@ -70,7 +70,13 @@ const shown = (
   expanded: string[],
   moving: TreeReorderDraft | null,
 ) => {
-  const rows = shownRows(moving?.rows ?? flat, nodes, expanded, moving?.key);
+  // A dropped draft (no keys) waits for the owner's rows; its row no longer moves.
+  const rows = shownRows(
+    moving?.rows ?? flat,
+    nodes,
+    expanded,
+    moving?.keys.length ? moving.key : undefined,
+  );
   return { rows, byId: Object.fromEntries(rows.map(row => [row.item.value, row])) };
 };
 
@@ -197,7 +203,7 @@ export const reorderTree = definePrimitive({
       role: 'tree',
       attrs: (state, view) => ({
         'aria-describedby': view.id('hint'),
-        'data-moving': state.moving ? '' : undefined,
+        'data-moving': state.moving?.keys.length ? '' : undefined,
       }),
     },
     hint: {

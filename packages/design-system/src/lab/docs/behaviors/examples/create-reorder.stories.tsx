@@ -586,7 +586,7 @@ const recipe = definePrimitive({
         const { focused, moving } = store.get();
         if (action === 'grab' && focused) {
           reorder.grab(focused);
-        } else if (moving && (action === 'up' || action === 'down')) {
+        } else if (moving?.keys.length && (action === 'up' || action === 'down')) {
           const at = moving.order.indexOf(moving.key);
           reorder.moveTo(at + (action === 'up' ? -1 : 1));
         } else if (action === 'drop') {
@@ -651,7 +651,7 @@ const recipe = definePrimitive({
       props: slotProps<{ value: RecipeAction }>({ value: true }),
       attrs: (state, view) => ({
         type: 'button',
-        disabled: (view.props.value === 'grab') === !!state.moving,
+        disabled: (view.props.value === 'grab') === !!state.moving?.keys.length,
       }),
       on: { pointerdown: event => event.preventDefault() },
       press: ctx => ctx.api.act(ctx.props.value),

@@ -10,7 +10,7 @@ import { labelOf } from '../text/typeahead';
 import { announce } from './announce';
 import { type AutoScrollOptions, createAutoScroll } from './autoScroll';
 import { bindDragPreview, type DragPreview } from './bindDragPreview';
-import { createDraftMove } from './draftMove';
+import { createDraftMove, keepingFocus } from './draftMove';
 import { createDragSession, dragThreshold } from './drag';
 import { dropIndex } from './reorder';
 
@@ -35,6 +35,8 @@ type TransferDraft = {
   lists: TransferLists;
   /** Whether a pointer is dragging it, rather than the keyboard moving it. */
   pointer: boolean;
+  /** True once dropped, while the draft waits for the owner's lists. */
+  dropped?: boolean;
 };
 
 /**
@@ -181,49 +183,56 @@ function createTransfer<State extends object>(
   const { store } = context;
   const items = new Map<string, HTMLElement>();
   const lists = new Map<string, HTMLElement>();
-  const { draft, value, setDraft, focusLater, drop, cancel } = createDraftMove({
-    store,
-    draft: options.draft,
-    value: options.key,
-    shown: (current: TransferDraft) => current.lists,
-    same: sameLists,
-    rebase(current, now, moved) {
-      const from = listWith(now, current.key);
-      if (from === undefined) {
-        return null;
-      }
-      if (!moved) {
-        return { ...current, from, lists: now };
-      }
-      const list = listWith(current.lists, current.key)!;
-      if (!now[list] || (list !== from && options.accepts && !options.accepts(current.key, list))) {
-        return null;
-      }
-      const keys = current.lists[list] ?? [];
-      const index = keys
-        .slice(0, keys.indexOf(current.key))
-        .filter(key => now[list]?.includes(key)).length;
-      return {
-        ...current,
-        from,
-        lists: transferred(now, current.key, list, index),
-      };
-    },
-    commit(current, details) {
-      const to = listWith(current.lists, current.key) ?? current.from;
-      const index = current.lists[to]?.indexOf(current.key) ?? 0;
-      return options.set(current.lists, {
-        ...details,
-        key: current.key,
-        from: current.from,
-        to,
-        index,
-      });
-    },
-    say: (type, current, lists) => say(type, current.key, lists),
-    element: key => items.get(key),
-  });
-  const order = () => options.order?.() ?? Object.keys(value());
+  const { draft, latest, setDraft, focusLater, cancelWhenFocusLeaves, drop, cancel } =
+    createDraftMove({
+      store,
+      draft: options.draft,
+      value: options.key,
+      shown: (current: TransferDraft) => current.lists,
+      same: sameLists,
+      // Ours: no `keys` to empty (no group moves), so a flag marks it.
+      putDown: current => ({ ...current, dropped: true }),
+      rebase(current, now, moved) {
+        const from = listWith(now, current.key);
+        if (from === undefined) {
+          return null;
+        }
+        if (!moved) {
+          return { ...current, from, lists: now };
+        }
+        const list = listWith(current.lists, current.key)!;
+        if (
+          !now[list] ||
+          (list !== from && options.accepts && !options.accepts(current.key, list))
+        ) {
+          return null;
+        }
+        const keys = current.lists[list] ?? [];
+        const index = keys
+          .slice(0, keys.indexOf(current.key))
+          .filter(key => now[list]?.includes(key)).length;
+        return {
+          ...current,
+          from,
+          lists: transferred(now, current.key, list, index),
+        };
+      },
+      commit(current, details) {
+        const to = listWith(current.lists, current.key) ?? current.from;
+        const index = current.lists[to]?.indexOf(current.key) ?? 0;
+        return options.set(current.lists, {
+          ...details,
+          key: current.key,
+          from: current.from,
+          to,
+          index,
+        });
+      },
+      say: (type, current, lists) => say(type, current.key, lists),
+      element: key => items.get(key),
+      onConnect: context.onConnect,
+    });
+  const order = () => options.order?.() ?? Object.keys(latest());
 
   function say(type: TransferMessage['type'], key: string, current: TransferLists) {
     const el = items.get(key);
@@ -242,12 +251,13 @@ function createTransfer<State extends object>(
   }
 
   function grab(key: string, pointer: boolean) {
-    const from = listWith(value(), key);
+    const current = latest();
+    const from = listWith(current, key);
     if (draft() || from === undefined || options.disabled?.(key)) {
       return false;
     }
-    setDraft({ key, from, lists: value(), pointer });
-    say('grab', key, value());
+    setDraft({ key, from, lists: current, pointer });
+    say('grab', key, current);
     return true;
   }
 
@@ -397,19 +407,21 @@ function createTransfer<State extends object>(
     },
     /** Whether an item is being moved. */
     moving(state: State, key: string) {
-      return (state[options.draft] as TransferDraft | null)?.key === key;
+      const current = state[options.draft] as TransferDraft | null;
+      return current?.key === key && !current.dropped;
     },
     /** Whether a pointer is dragging the item. */
     dragging(state: State, key: string) {
       const current = state[options.draft] as TransferDraft | null;
-      return current?.key === key && current.pointer;
+      return current?.key === key && current.pointer && !current.dropped;
     },
     /**
      * Handles a key pressed on an item and returns whether it did. Space or
      * Enter picks the item up; while it's up, Up and Down move it in its
      * list, Home and End to its ends, Left and Right to the next list that
      * takes it, Space or Enter drops it, Escape puts it back and Tab puts it
-     * back and moves on. Every other key is swallowed while it's up.
+     * back and moves on, as does focus moving anywhere else. Every other key
+     * is swallowed while it's up.
      */
     keydown(event: KeyboardEvent, key: string) {
       const current = draft();
@@ -422,6 +434,7 @@ function createTransfer<State extends object>(
           return false;
         }
         event.preventDefault();
+        cancelWhenFocusLeaves(key);
         return true;
       }
       if (event.key === 'Tab') {
@@ -478,19 +491,32 @@ function createTransfer<State extends object>(
     cancel: () => cancel(),
     /** Moves an item to `index` in `list` at once, like a "Move to Done" menu item. Returns whether it went through. */
     move(key: string, list: string, index: number) {
-      const from = listWith(value(), key);
+      const lists = latest();
+      const from = listWith(lists, key);
       if (from === undefined || (from !== list && options.accepts && !options.accepts(key, list))) {
         return false;
       }
-      const next = transferred(value(), key, list, index);
-      if (sameLists(next, value())) {
+      const next = transferred(lists, key, list, index);
+      if (sameLists(next, lists)) {
         return false;
       }
-      if (!options.set(next, { reason: 'imperative', key, from, to: list, index })) {
-        return false;
-      }
-      say('drop', key, next);
-      return true;
+      const details = {
+        reason: 'imperative' as const,
+        key,
+        from,
+        to: list,
+        index,
+      };
+      return keepingFocus(
+        () => items.get(key),
+        () => {
+          if (!options.set(next, details)) {
+            return false;
+          }
+          say('drop', key, next);
+          return true;
+        },
+      );
     },
   };
   return transfer;

@@ -528,7 +528,7 @@ const fileTree = definePrimitive({
       },
       keydown(event: KeyboardEvent, key: string) {
         const { rows, expanded, moving } = store.get();
-        if (!moving && event.key === 'Enter') {
+        if (!moving?.keys.length && event.key === 'Enter') {
           event.preventDefault();
           open(key);
           return;
@@ -626,7 +626,11 @@ const folderRow = cn(row, 'aria-[current]:bg-states-primary-default-alt');
 function FileTreeFolders() {
   const rows =
     FileTree.useRoot((state, api) =>
-      openRows(api.tree.rows(state), state.expanded, state.moving?.key),
+      openRows(
+        api.tree.rows(state),
+        state.expanded,
+        state.moving?.keys.length ? state.moving.key : undefined,
+      ),
     ) ?? [];
   const all = FileTree.useRoot((state, api) => api.tree.rows(state)) ?? [];
   return (

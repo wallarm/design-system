@@ -267,7 +267,8 @@ describe('TransferList', () => {
     await act(() => click(screen.getByTestId('tl--move-available')));
     act(() => option('available', 'b').focus());
     await press('Space', 'ArrowRight', 'Space');
-    await tick();
+    // The old value shows again once the late-value wait (1 s) passes.
+    await act(() => new Promise(resolve => setTimeout(resolve, 1000)));
     expect(names('Chosen')).toEqual(['Charlie']);
     expect(names('Available')).toEqual(['Alpha', 'Bravo']);
   });

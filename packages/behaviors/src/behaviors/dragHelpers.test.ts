@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// The pieces every drag shares: Escape in `bindDrag`, `settleDraft` and `keepFocus`
+// The pieces every drag shares: Escape and the window's blur in `bindDrag`, `settleDraft` and `keepFocus`
 // (UI SDK's packages/core/test/drag-helpers.test.ts; imports and the jsdom pointer adapted).
 import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
 import { settleDraft } from '../kernel/draft';
@@ -125,15 +125,46 @@ describe('settleDraft', () => {
     expect(store.get().draft).toBeNull();
   });
 
-  test('clears a task later when the parent keeps the old value, and only once', async () => {
+  test("keeps the draft while a parent's value arrives after a save", async () => {
     const { store, value, before } = setup();
     const clear = vi.fn(() => store.set({ draft: null }));
     settleDraft(store, value, before, clear);
+    await new Promise(resolve => setTimeout(resolve, 50));
     expect(clear).not.toHaveBeenCalled();
-    await tick();
+    store.set({ value: ['b', 'a'] });
     expect(clear).toHaveBeenCalledTimes(1);
-    store.set({ value: ['c'] });
-    expect(clear).toHaveBeenCalledTimes(1);
+  });
+
+  test('returns a stop that ends the wait without clearing', () => {
+    vi.useFakeTimers();
+    try {
+      const { store, value, before } = setup();
+      const clear = vi.fn();
+      const stop = settleDraft(store, value, before, clear);
+      stop();
+      vi.advanceTimersByTime(1000);
+      store.set({ value: ['b', 'a'] });
+      expect(clear).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('clears a second later when the parent keeps the old value, and only once', () => {
+    vi.useFakeTimers();
+    try {
+      const { store, value, before } = setup();
+      const clear = vi.fn(() => store.set({ draft: null }));
+      settleDraft(store, value, before, clear);
+      vi.advanceTimersByTime(999);
+      expect(clear).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(clear).toHaveBeenCalledTimes(1);
+      store.set({ value: ['c'] });
+      expect(clear).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

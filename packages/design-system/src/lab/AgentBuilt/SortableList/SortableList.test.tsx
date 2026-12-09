@@ -217,7 +217,8 @@ it('React: a parent that keeps its value keeps the order', async () => {
   await act(async () => {
     screen.getByTestId('rules--item-a').focus();
     await keys(document, ['Space', 'ArrowDown', 'Space']);
-    await settle();
+    // The old value shows again once the late-value wait (1 s) passes.
+    await new Promise(resolve => setTimeout(resolve, 1000));
   });
   expect(texts()).toEqual(['Rule A', 'Rule B', 'Rule C']);
 });

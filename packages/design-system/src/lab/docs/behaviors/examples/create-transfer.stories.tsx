@@ -699,7 +699,7 @@ const plan = definePrimitive({
       carry(event: KeyboardEvent, key: string) {
         const { moving } = store.get();
         const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
-        if (!step || moving?.key !== key || moving.pointer) return false;
+        if (!step || moving?.key !== key || moving.dropped || moving.pointer) return false;
         const from = week.findIndex(day => moving.lists[day]?.includes(key));
         if (moving.lists[week[from]!]?.at(step < 0 ? 0 : -1) !== key) return false;
         event.preventDefault();
@@ -718,7 +718,10 @@ const plan = definePrimitive({
       props: slotProps<{ value: string }>({ value: true }),
       attrs: (state, view) => ({
         'data-full':
-          (state.moving && !fits(state.lists, state.moving.key, String(view.key))) || undefined,
+          (state.moving &&
+            !state.moving.dropped &&
+            !fits(state.lists, state.moving.key, String(view.key))) ||
+          undefined,
       }),
       bind: (el, ctx) => ctx.api.transfer.bindList(el, String(ctx.key)),
     },
