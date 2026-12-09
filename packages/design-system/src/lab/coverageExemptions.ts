@@ -44,6 +44,15 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
  * `BROWSER_SCENARIOS`.
  */
 export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser' | string }[]> = {
+  AgentAvatar: [
+    { title: 'Should request no animation frames when static via the Team story', why: 'browser' },
+    { title: 'Should stop requesting frames when reduced motion is switched on', why: 'browser' },
+    { title: 'Should measure the cold bake of 16 cards via the Team story', why: 'browser' },
+    {
+      title: 'Should measure the frame rate of 15 live agents via the Many On Screen story',
+      why: 'browser',
+    },
+  ],
   AgentGlyph: [
     {
       title: 'Should center each body on its row within 0.13 px via optical alignment',
