@@ -1,5 +1,5 @@
 // The InlineCodeSnippet scenario of components/CodeSnippet/CodeSnippet.e2e.ts on the lab stories,
-// under the same title. The block CodeSnippet's scenarios are exempt (no block twin).
+// under the same title. The block CodeSnippet's are in CodeSnippet.scenarios.test.tsx.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
