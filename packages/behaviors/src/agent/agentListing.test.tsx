@@ -164,6 +164,50 @@ it("an agent can't change a component with display: contents whose children are 
     expect(onValueChange).not.toHaveBeenCalled();
   }));
 
+// Ours: an inert value inside a trigger in reach, like an Attribute's with
+// `disableNestedInteractive`, is the trigger's text, not a control.
+it("inert content inside a component in reach isn't listed, and its name means that component", async () => {
+  const onOpenChange = rs.fn();
+  render(
+    <>
+      <Popover.Root>
+        <Popover.Trigger asChild>
+          <div role='button' tabIndex={0}>
+            Region{' '}
+            <span inert>
+              <Popover.Root onOpenChange={onOpenChange}>
+                <Popover.Trigger>+4 more</Popover.Trigger>
+              </Popover.Root>
+            </span>
+          </div>
+        </Popover.Trigger>
+      </Popover.Root>
+      {/* A modal opened in place leaves its container in reach and what it covers inert. */}
+      <ScrollArea.Root aria-label='Page'>
+        <main inert>
+          <Popover.Root>
+            <Popover.Trigger>Behind a modal</Popover.Trigger>
+          </Popover.Root>
+        </main>
+      </ScrollArea.Root>
+    </>,
+  );
+  await settle();
+  const agent = createAgent();
+  const labels = agent.snapshot().map(({ label }) => label);
+  expect(labels).toContain('Region +4 more');
+  expect(labels).not.toContain('+4 more');
+  // What a modal covers is still listed, as out of reach.
+  expect(agent.snapshot().find(({ label }) => label === 'Behind a modal')).toMatchObject({
+    disabled: true,
+    actions: [],
+  });
+  // Its name means the trigger in reach.
+  const outcome = await agent.act({ steps: [{ ref: '+4 more', action: 'setOpen', args: [true] }] });
+  expect(outcome.steps[0]?.ref).toBe(agent.snapshot().find(c => c.label === 'Region +4 more')?.ref);
+  expect(onOpenChange).not.toHaveBeenCalled();
+});
+
 it('an empty component, with no name, state or actions, is left out of snapshot and query', async () => {
   const agent = createAgent();
   render(
