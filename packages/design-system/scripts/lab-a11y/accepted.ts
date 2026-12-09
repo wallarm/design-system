@@ -182,6 +182,10 @@ export const ACCEPTED: Record<string, string> = {
     'Tabs/With Separator/open',
     'Tabs/With Separator/rest',
   ]),
+  ...each('the lab story names its icon-only tooltip trigger (the DS one has no accessible name)', [
+    'Kbd/With Tooltip/open',
+    'Kbd/With Tooltip/rest',
+  ]),
   ...each('the lab story names the group and adds a checkbox that cancels the change', [
     'SegmentedControl/Controlled/rest',
     'SegmentedTabs/Controlled/rest',
