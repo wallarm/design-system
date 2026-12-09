@@ -3,7 +3,7 @@
 // OB-D5 (`0 months ago` → `1 month ago`) and OB-D4 (date-only strings, asserted separately).
 import { afterAll, describe, expect, it } from '@rstest/core';
 import { differenceInDays, differenceInMonths, differenceInYears } from 'date-fns';
-import * as ds from '../../components/SimpleCharts/lib/timeFormatters';
+import * as ds from '../../components/Chart/lib/timeFormatters';
 import * as dsUtil from '../../utils/formatDateTime';
 import * as lab from './formatDateTime';
 

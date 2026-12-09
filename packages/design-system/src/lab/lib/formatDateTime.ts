@@ -1,5 +1,5 @@
 // Date-fns-free twin of DS `utils/formatDateTime.ts` and the pure formatters of
-// `components/SimpleCharts/lib/timeFormatters.tsx` (R178). Same names, signatures and output, so
+// `components/Chart/lib/timeFormatters.tsx` (R178). Same names, signatures and output, so
 // the swap is an import path. Behavior source: date-fns 4.4.0 `format` and `differenceIn*`
 // (recon date-core.md §3.4); a parity test runs the DS functions as the oracle.
 // No `Intl`: English months come from a fixed array (`en-GB` writes `Sept`), so no formatter is

@@ -1109,8 +1109,8 @@ new behaviors exports.
   re-exports the kernel `date/` helpers and types instead (spec §4 V1).
 - `date-values`: `@internationalized/date` leaves `peerDependencies` in `packages/design-system/package.json`.
 - `format-date-time-api`: `utils/formatDateTime.ts`, `FormatDateTime`, `NotificationCenterItemTime`,
-  `SimpleCharts/lib/timeFormatters.tsx` and `WallyAssistant/views/ChatMessageView.tsx` move to the lab
-  formatter (`lab/lib/formatDateTime.ts`; `withTimezoneChip` stays with SimpleCharts on it).
+  `Chart/lib/timeFormatters.tsx` and `WallyAssistant/views/ChatMessageView.tsx` move to the lab
+  formatter (`lab/lib/formatDateTime.ts`; `withTimezoneChip` stays with Chart on it).
 - `format-date-time-api`: `date-fns` leaves `packages/design-system/package.json`.
 - `date-input-api`: `components/TemporalCore/*` and `components/DateInput/*` (`DateInput.tsx`,
   `internal/DateInputInternal.tsx`) are replaced by the lab DateInput and its `internal/` body.
