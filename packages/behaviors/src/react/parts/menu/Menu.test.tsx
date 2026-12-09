@@ -173,6 +173,35 @@ describe('menu primitive', () => {
     );
   });
 
+  it('dataSlot names the content and leaves the rest as the generated part', async () => {
+    render(
+      <Root data-testid='menu'>
+        <Trigger>Actions</Trigger>
+        <Portal>
+          <Positioner>
+            <Content dataSlot='field-menu' className='own'>
+              <Item value='settings'>Settings</Item>
+              <Item value='github'>GitHub</Item>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey('ArrowDown');
+    const content = menu()!;
+    expect(content).toHaveAttribute('data-slot', 'field-menu');
+    expect(content).toHaveAttribute('data-testid', 'menu--content');
+    expect(content).toHaveClass('own');
+    expect(content).toHaveAttribute('aria-labelledby', trigger().id);
+    expect(document.activeElement).toBe(content);
+    expect(highlighted()).toBe('Settings');
+    await keys(document, ['ArrowDown']);
+    expect(highlighted()).toBe('GitHub');
+    await keys(document, ['Escape']);
+    expect(menu()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+  });
+
   it('trigger click toggles, with no highlight', async () => {
     render(<Fixture />);
     expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');

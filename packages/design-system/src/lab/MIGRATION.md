@@ -948,9 +948,8 @@ twin.
 | `filter-input-api` #2 | `FilterInputChip` `error?: ChipErrorSegment` → `invalidSegment` (the same union) | rename the attribute | to count |
 | `filter-input-api` #3 | `FilterInput` `onChange(expr)` → `onValueChange(expr)` (§5; no `details` argument yet) | rename the attribute | to count |
 | `filter-input-api` #4 | Ark markup gone on the menus, the description popover, tooltips and the scroll area (`data-scope` / `data-part`, Ark ids) → the lab twins' | report: `[data-scope=menu]` / `[data-part=…]` selectors near a filter input | 0 known |
-| `filter-input-api` #5 | the field menu content's `data-slot='filter-input-field-menu'` → the kernel's `menu-content` (a consumer `data-slot` never replaces the kernel's; lab README → Popover). `data-testid` and `data-filter-input-menu` stay | report: `[data-slot=filter-input-field-menu]` selectors | 0 known |
 
-Not breaking: the same `data-slot`s (but #5), test ids, classes and keyboard model; the menus keep DS's
+Not breaking: the same `data-slot`s, test ids, classes and keyboard model; the menus keep DS's
 `positioning?: Record<string, unknown>` (`getAnchorRect` mapped to the kernel `anchor`).
 
 ## ip-api (Ip, IpAddress, IpCountry, IpList, IpPort, IpProvider)

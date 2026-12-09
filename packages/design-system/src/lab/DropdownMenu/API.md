@@ -11,7 +11,7 @@ styled 1:1 like `components/DropdownMenu`. No Ark/Zag type or import; flat named
 | `DropdownMenu` | none (as Ark's root) | — | — | `{id}` (base only) |
 | `DropdownMenuTrigger` | `button` (or the `asChild` child) | `aria-haspopup="menu"` | `menu-trigger` | `{id}--trigger` |
 | `DropdownMenuContextTrigger` | `button` (or the `asChild` child) | — | `menu-context-trigger` | `{id}--context-trigger` |
-| `DropdownMenuContent` | `div`, in a portaled positioner `div` | `menu` | `menu-content` (positioner `menu-positioner`) | `{id}--content` (positioner `{id}--positioner`, new) |
+| `DropdownMenuContent` | `div`, in a portaled positioner `div` | `menu` | `menu-content`, or a consumer `data-slot` as on Ark (positioner `menu-positioner`) | `{id}--content` (positioner `{id}--positioner`, new) |
 | `DropdownMenuItem` | `div` | `menuitem` | `menu-item` | `{id}--item` |
 | `DropdownMenuCheckboxItem` | `div` | `menuitemcheckbox` | `menu-checkbox-item` | `{id}--checkbox-item` |
 | `DropdownMenuRadioGroup` | `div` | `group` | `menu-item-group` | `{id}--radio-group` |

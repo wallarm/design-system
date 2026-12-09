@@ -1,8 +1,8 @@
-import { type ComponentProps, createContext, useContext, useId } from 'react';
+import { type ComponentProps, createContext, type ReactElement, useContext, useId } from 'react';
 import { changeDetails } from '../../../kernel/changeDetails';
 import type { ChangeDetails } from '../../../kernel/types';
 import { type MenuInternals, menu } from '../../../primitives/menu/menuPrimitive';
-import { createParts } from '../../createParts';
+import { createParts, type PartProps, usePart } from '../../createParts';
 import { type LayerParent, LayerParentContext, useLayerParent } from '../../LayerParentContext';
 
 const parts = createParts(menu, {
@@ -41,8 +41,20 @@ export const TriggerItem = parts.TriggerItem;
  */
 export const useMenuState = parts.useRoot;
 
-/** @experimental */
-export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'>;
+/**
+ * `dataSlot` replaces its `data-slot` (`menu-content`), for a menu a component names its own.
+ * @experimental
+ */
+export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLayer'> & {
+  dataSlot?: string | undefined;
+};
+
+type SlottedProps = Omit<ContentProps, 'dataSlot'> & { dataSlot: string; parentLayer: LayerParent };
+
+// The content part under another data-slot: `usePart` takes one, a generated part does not.
+function SlottedContent({ dataSlot, parentLayer, ...props }: SlottedProps): ReactElement | null {
+  return usePart(menu, 'content', { parentLayer }, props as PartProps<'div'>, 'div', dataSlot);
+}
 
 const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
 const ownApi = (_state: unknown, api: MenuInternals) => api;
@@ -67,14 +79,18 @@ Root.displayName = 'MenuRoot';
  * The menu. A popup opened from inside it, like a tooltip, nests in its layer.
  * @stable
  */
-export function Content(props: ContentProps) {
+export function Content({ dataSlot, ...props }: ContentProps) {
   const parent = useLayerParent();
   const layer = parts.useRoot(ownLayer);
   const menu = parts.useRoot(ownApi) ?? null;
   return (
     <LayerParentContext value={layer ?? parent}>
       <MenuParentContext value={menu}>
-        <parts.Content {...props} parentLayer={parent} />
+        {dataSlot === undefined ? (
+          <parts.Content {...props} parentLayer={parent} />
+        ) : (
+          <SlottedContent {...props} dataSlot={dataSlot} parentLayer={parent} />
+        )}
       </MenuParentContext>
     </LayerParentContext>
   );
