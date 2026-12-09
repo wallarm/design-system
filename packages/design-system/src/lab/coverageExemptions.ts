@@ -32,6 +32,8 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
   ],
 };
 
+const BLOCK_SNIPPET = 'the block CodeSnippet has no lab twin (only InlineCodeSnippet)';
+
 /**
  * The DS e2e scenarios with no test of the same title in the twin's `*.scenarios.test.tsx`, by
  * title (`*` matches any text). `browser`: it needs layout, so `lab:a11y` runs it from
@@ -41,6 +43,13 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
   Avatar: [
     { title: 'Should show the picked photo when a file is chosen', why: 'browser' },
     { title: 'Should return to the fallback when remove button is clicked', why: 'browser' },
+  ],
+  CodeSnippet: [
+    { title: 'Copy button - copies code and shows tooltip', why: BLOCK_SNIPPET },
+    { title: 'Wrap button - toggles line wrapping', why: BLOCK_SNIPPET },
+    { title: 'Fullscreen button - enters and exits fullscreen', why: BLOCK_SNIPPET },
+    { title: 'Show more/less - expands and collapses', why: BLOCK_SNIPPET },
+    { title: 'Tab switching - changes displayed code', why: BLOCK_SNIPPET },
   ],
   Dialog: [
     { title: 'Should not push the dialog back when a drawer opens inside it', why: 'browser' },

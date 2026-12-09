@@ -907,6 +907,18 @@ break (their `API.md`).
 Not breaking: the same props, classes, `data-slot`s and test ids; the DS tests run unchanged on the
 twin.
 
+## ip-api (Ip, IpAddress, IpCountry, IpList, IpPort, IpProvider)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `ip-api` #1 | The vertical `IpList`'s "+N addresses" was the DS `Link`, an `<a>` without `href` (no tab stop) → a `<button type="button">` with the same `linkVariants` classes: a tab stop, Enter / Space open the popover (an a11y fix) | report: grep `a` selectors / `getByRole('link')` on "+N addresses", and tests that count Tab stops | 0 known |
+| `ip-api` #2 | `IpAddress` dropped its `className` (`cn('truncate')`) → merged onto the `code` | report: grep `<IpAddress className=` | 0 known |
+| `ip-api` #3 | Ark markup gone on the "+N" triggers and popovers (`data-scope` / `data-part`, Ark ids) → `data-slot='popover-trigger'` / the lab Popover's | report: grep `[data-scope=popover]` near `ip-list` | 0 |
+
+Not breaking: the same props, classes, `data-slot`s on the Ip parts and test ids
+(`{id}-overflow-trigger` / `-content`). `InlineCodeSnippet` (folder `CodeSnippet`) has no row: the
+same API, its copy is the lab Copyable's.
+
 ## resizable-api (ResizablePanelGroup, ResizablePanel, ResizableHandle)
 
 | id | Before → after | Codemod | Consumer uses |

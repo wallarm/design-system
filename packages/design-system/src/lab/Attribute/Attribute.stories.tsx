@@ -12,6 +12,7 @@ import { Calendar as CalendarIcon, ChevronDown, Clock, Copy, Filter } from '../.
 import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';
 import { Button } from '../Button';
 import { CalendarBody, CalendarContent, CalendarGrids, CalendarTrigger } from '../Calendar';
+import { InlineCodeSnippet } from '../CodeSnippet';
 import { DateInput } from '../DateInput';
 import { FormatDateTime } from '../FormatDateTime';
 import {
@@ -27,6 +28,7 @@ import {
   InlineEditSelect,
   InlineEditTime,
 } from '../InlineEdit';
+import { Ip, IpAddress, IpCountry, IpList, IpProvider } from '../Ip';
 import { Link } from '../Link';
 import { OverflowList } from '../OverflowList';
 import {
@@ -55,7 +57,7 @@ import {
 const DESCRIPTION = [
   'The lab Attribute (actions on the lab DropdownMenu, the label info on the lab Tooltip, the rest the DS parts) above, today’s `Attribute` below, in the same state.',
   'Look and behavior are meant to be the same: the value hosts an InlineEdit (text, select, date, time) or an actions menu with the same 7px pull and row height.',
-  'In the lab halves `Ip`/`IpList` read as tags in an `OverflowList` and `InlineCodeSnippet` as `Code`: both are still on Ark.',
+  'The values are the lab twins too: `Ip` / `IpList` (lab Ip) and `InlineCodeSnippet` (lab CodeSnippet).',
 ].join(' ');
 
 const meta = {
@@ -92,12 +94,39 @@ const USERS = [
   'security@acme.com',
   'admin@acme.com',
 ];
-const IPS = ['142.198.167.52', '34.74.73.20', '34.74.73.20', '10.0.0.1', '192.168.1.1'];
 const TAGS = ['production', 'us-east-1', 'critical', 'tier-1', 'public', 'monitored'];
 const PAYLOAD = '{ "action": "login", "user_id": 42 }';
 
 const renderTag = (item: string) => <Tag key={item}>{item}</Tag>;
-const renderIp = (item: string, index: number) => <Tag key={`${item}-${index}`}>{item}</Tag>;
+// The DS stories' IPs: the first `count` of them, as one list.
+const renderIps = (type: 'vertical' | 'horizontal', count = 5) => {
+  const ips = [
+    <Ip key='1'>
+      <IpCountry code='US' />
+      <IpAddress>142.198.167.52</IpAddress>
+      <IpProvider>Azure</IpProvider>
+    </Ip>,
+    <Ip key='2'>
+      <IpCountry code='US' />
+      <IpAddress>34.74.73.20</IpAddress>
+      <IpProvider>AWS</IpProvider>
+    </Ip>,
+    <Ip key='3'>
+      <IpCountry code='DE' />
+      <IpAddress>34.74.73.20</IpAddress>
+      <IpProvider>GCP</IpProvider>
+    </Ip>,
+    <Ip key='4'>
+      <IpCountry code='NL' />
+      <IpAddress>10.0.0.1</IpAddress>
+    </Ip>,
+    <Ip key='5'>
+      <IpCountry code='JP' />
+      <IpAddress>192.168.1.1</IpAddress>
+    </Ip>,
+  ].slice(0, count);
+  return type === 'horizontal' ? <IpList type='horizontal'>{ips}</IpList> : <IpList>{ips}</IpList>;
+};
 const renderTestTag = (item: string) => (
   <Tag key={item} data-testid='attr-tag'>
     {item}
@@ -129,7 +158,7 @@ const withActions = (value: ReactNode, testId?: string, disableNestedInteractive
   </AttributeActions>
 );
 
-// The DS Composition values, Ip and InlineCodeSnippet stood in for (see DESCRIPTION).
+// The DS Composition values.
 const COMPOSITION: [string, ReactNode][] = [
   [
     'Status',
@@ -149,12 +178,14 @@ const COMPOSITION: [string, ReactNode][] = [
     </Text>,
   ],
   ['Users', <OverflowList key='o' className='gap-4' items={USERS} itemRenderer={renderTag} />],
-  ['IPs', <OverflowList key='o' className='gap-4' items={IPS} itemRenderer={renderIp} />],
+  ['IPs', renderIps('vertical')],
   [
     'Source IP',
-    <Text key='t' size='sm'>
-      142.198.167.52
-    </Text>,
+    <Ip key='i'>
+      <IpCountry code='US' />
+      <IpAddress>142.198.167.52</IpAddress>
+      <IpProvider>Azure</IpProvider>
+    </Ip>,
   ],
   ['Created at', <FormatDateTime key='f' value='2026-04-02T14:03:00Z' format='datetime' />],
   [
@@ -163,18 +194,20 @@ const COMPOSITION: [string, ReactNode][] = [
       View full report
     </Link>,
   ],
-  [
-    'Payload (inline)',
-    <Code key='c' size='s'>
-      {PAYLOAD}
-    </Code>,
-  ],
+  ['Payload (inline)', <InlineCodeSnippet key='c' code={PAYLOAD} size='sm' />],
   [
     'Payload (code)',
     <Code key='c' size='s'>
       {PAYLOAD}
     </Code>,
   ],
+];
+
+// The DS HorizontalComposition values before its IPs row.
+const HORIZONTAL_COMPOSITION: [string, ReactNode][] = [
+  ...COMPOSITION.slice(0, 3),
+  ['Last seen', <FormatDateTime key='f' value='2025-04-02T14:03:00Z' format='date' />],
+  ...COMPOSITION.slice(3, 5),
 ];
 
 const renderComposition = (actions: boolean) => (
@@ -280,23 +313,14 @@ const renderActionsAttributes = (disableNestedInteractive: boolean) => (
     <Attribute orientation='horizontal'>
       <AttributeLabel>IPs</AttributeLabel>
       <AttributeValue>
-        {withActions(
-          <OverflowList
-            className='gap-4'
-            data-testid='attr-ip-overflow--list'
-            items={IPS}
-            itemRenderer={renderIp}
-          />,
-          'attr-ip-overflow',
-          disableNestedInteractive,
-        )}
+        {withActions(renderIps('horizontal'), 'attr-ip-overflow', disableNestedInteractive)}
       </AttributeValue>
     </Attribute>
     <Attribute orientation='horizontal'>
       <AttributeLabel>Payload</AttributeLabel>
       <AttributeValue>
         {withActions(
-          <Code size='s'>{PAYLOAD}</Code>,
+          <InlineCodeSnippet code={PAYLOAD} size='sm' />,
           'attr-code-snippet',
           disableNestedInteractive,
         )}
@@ -420,7 +444,6 @@ export const Empty: Story = () => side(renderEmpty('vertical'), <Ds.Empty />);
 
 export const Loading: Story = () => side(renderLoading('vertical'), <Ds.Loading />);
 
-/** Ip/IpList read as tags and InlineCodeSnippet as Code in the lab half (both on Ark). */
 export const Composition: Story = () => side(renderComposition(false), <Ds.Composition />);
 
 /** Click a value: the lab DropdownMenu opens with its actions. */
@@ -473,7 +496,7 @@ export const HorizontalTruncation: Story = () =>
 export const HorizontalComposition: Story = () =>
   side(
     <div className='grid grid-cols-2 gap-x-8 gap-y-6 w-[874px]'>
-      {COMPOSITION.slice(0, 5).map(([name, value]) => (
+      {HORIZONTAL_COMPOSITION.map(([name, value]) => (
         <Attribute key={name} orientation='horizontal'>
           <AttributeLabel>{name}</AttributeLabel>
           <AttributeValue>{value}</AttributeValue>
@@ -482,9 +505,7 @@ export const HorizontalComposition: Story = () =>
       <div className='col-span-2'>
         <Attribute orientation='horizontal'>
           <AttributeLabel>IPs</AttributeLabel>
-          <AttributeValue>
-            <OverflowList className='gap-4' items={IPS.slice(0, 3)} itemRenderer={renderIp} />
-          </AttributeValue>
+          <AttributeValue>{renderIps('horizontal', 3)}</AttributeValue>
         </Attribute>
       </div>
     </div>,

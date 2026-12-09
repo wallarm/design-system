@@ -1,19 +1,13 @@
 // The scenarios of components/Attribute/Attribute.e2e.ts on the lab stories, under the same titles.
-// The DS IP list is an OverflowList of tags here (Attribute.stories DESCRIPTION); its widths come
-// from a stand-in ResizeObserver (`fakeResize`).
-import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
-import { screen, within } from '@testing-library/react';
+// jsdom lays nothing out: the lab IpList reads its widths from a stubbed `offsetWidth`.
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { fakeResize } from '../testing/fakeResize';
 import { renderStory } from '../testing/labStory';
 import * as Stories from './Attribute.stories';
 
-let resize: ReturnType<typeof fakeResize>;
-beforeEach(() => {
-  resize = fakeResize();
-});
 afterEach(() => {
-  resize.restore();
+  rs.restoreAllMocks();
 });
 
 describe('Interactions', () => {
@@ -42,18 +36,17 @@ describe('Interactions', () => {
   });
 
   it('Should open IP overflow popover and not the dropdown in default mode', async () => {
+    // The IP row 300px, each address 150px: some fold into the "+N" badge.
+    rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.getAttribute('data-slot') === 'ip-list' ? 300 : 150;
+    });
     renderStory(Stories.HorizontalWithActions);
-    // Tags 60px wide, the "+N more" chip 70px, the row 150px: some IPs fold.
-    await resize.layout(el =>
-      el.getAttribute('data-slot') === 'overflow-list'
-        ? 150
-        : el.textContent?.startsWith('+')
-          ? 70
-          : 60,
-    );
-    const target = screen.getByTestId('attr-ip-overflow--target');
-    await userEvent.click(within(target).getByTestId('attr-ip-overflow--list--more--trigger'));
-    expect(screen.getByTestId('attr-ip-overflow--list--more--content')).toBeVisible();
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+    const overflowTrigger = screen.getByTestId('attr-ip-overflow--list-overflow-trigger');
+    await userEvent.click(overflowTrigger);
+    expect(screen.getByTestId('attr-ip-overflow--list-overflow-content')).toBeVisible();
     expect(screen.queryByRole('menu')).toBe(null);
   });
 });
