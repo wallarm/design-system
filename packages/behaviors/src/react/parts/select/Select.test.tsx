@@ -502,6 +502,18 @@ describe('select primitive, flat', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  it('a content that leaves at once hands the focus to the trigger first, never the page (Zag)', async () => {
+    render(<Fixture />);
+    await click(trigger());
+    const content = listbox()!;
+    expect(document.activeElement).toBe(content);
+    const to: (EventTarget | null)[] = [];
+    content.addEventListener('focusout', event => to.push(event.relatedTarget));
+    await press(['Escape']);
+    expect(to).toEqual([trigger()]);
+    expect(document.activeElement).toBe(trigger());
+  });
+
   it('outside press closes, focus stays on the pressed focusable', async () => {
     const onOpenChange = rs.fn();
     render(<Fixture onOpenChange={onOpenChange} />);
@@ -872,6 +884,10 @@ describe('select primitive, carried fixes', () => {
   });
 
   it('a pick gives focus back to the trigger a frame later, as Zag (a double-click keeps it)', async () => {
+    // While the content animates out; one that leaves at once hands the focus over first.
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.dataset.test = '';
+    sheet.textContent = '[role=listbox][data-state="closed"] { animation-name: fade-out; }';
     render(<Fixture />);
     await click(trigger());
     fireEvent.click(option('Vue'));

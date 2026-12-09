@@ -2,7 +2,7 @@
 // open, a level open, the search list), analytics on the real targets, and the DS bugs kept fixed.
 import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as DsStories from '../../components/FilterCascade/FilterCascade.stories';
 import { labStory } from '../testing/labStory';
@@ -159,6 +159,40 @@ describe('Look parity (DS stories, open)', () => {
     expect(await lookParity(lab('ScopeFilter'), ds('ScopeFilter'), { ...PARITY, prepare })).toBe(
       '',
     );
+  });
+});
+
+describe('The focus on close (as DS)', () => {
+  // The content takes the focus a frame after it opens.
+  const focused = (testId: string) =>
+    waitFor(() => expect(screen.getByTestId(`${testId}--content`)).toHaveFocus());
+
+  // The content hands the focus to the trigger before it leaves: never to the page between.
+  const focusLeavesFor = (content: HTMLElement) => {
+    const to: (Element | null)[] = [];
+    content.addEventListener('focusout', event => to.push(event.relatedTarget as Element | null));
+    return to;
+  };
+
+  it('Escape and the first pick move the focus from the content straight to the trigger', async () => {
+    render(lab('Default'));
+    const trigger = () => screen.getByTestId('filter-cascade--trigger');
+    await userEvent.click(trigger());
+    await focused('filter-cascade');
+    let to = focusLeavesFor(screen.getByTestId('filter-cascade--content'));
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(to).toEqual([trigger()]);
+
+    await userEvent.click(trigger());
+    await focused('filter-cascade');
+    to = focusLeavesFor(screen.getByTestId('filter-cascade--content'));
+    await userEvent.click(screen.getByRole('treeitem', { name: 'Europe' }));
+    await userEvent.click(await screen.findByRole('treeitem', { name: 'Amsterdam' }));
+    await settle();
+    expect(to).toEqual([trigger()]);
+    expect(trigger()).toHaveFocus();
+    expect(trigger()).toHaveAccessibleName('Region, Europe › Amsterdam');
   });
 });
 

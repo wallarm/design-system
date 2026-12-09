@@ -24,6 +24,7 @@ import {
 import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
 import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/loadMore';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { animates } from '../../behaviors/presence';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { scrollToItem } from '../../behaviors/scrollToItem';
 import { focusInto } from '../../behaviors/tabbable';
@@ -363,6 +364,12 @@ export interface SelectInternals extends SelectApi {
   bindTrigger(el: HTMLElement, tabStop?: () => boolean): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
+  /**
+   * The content's update: once closed, a content that leaves the page at once (no exit animation)
+   * with the focus in it gives the trigger the focus the close owes now, not a frame later from
+   * the page (Zag's order).
+   */
+  leaving(content: HTMLElement): void;
   /** A Level part is mounted: the open list is a cascade until every one unregisters. */
   registerLevel(): () => void;
   /** The open levels: the top one, then one per highlighted branch, with its load's status. */
@@ -644,6 +651,8 @@ export const select = definePrimitive({
     const typeahead = createTypeahead(350);
     // Whether the close under way gives focus back to the trigger.
     let restore = true;
+    // That give-back while its frame is pending: `leaving` runs it early.
+    let owed: (() => void) | null = null;
     const opener = openedBy(ctx);
     const returns = createReturnFocus({
       trigger: () => trigger,
@@ -1514,7 +1523,8 @@ export const select = definePrimitive({
           // A frame later, as Zag `focusTriggerEl` (`raf`): a double-click's second press, on the
           // closing content, then cannot take the focus back into it.
           if (back) {
-            requestAnimationFrame(() => {
+            const give = () => {
+              owed = null;
               if (store.get().open) return;
               if (!trigger || triggerTabStop?.() !== false) {
                 returns.restore();
@@ -1525,7 +1535,9 @@ export const select = definePrimitive({
               trigger.focus({ preventScroll: true });
               const active = document.activeElement;
               if (active instanceof HTMLElement && content?.contains(active)) active.blur();
-            });
+            };
+            owed = give;
+            requestAnimationFrame(() => owed === give && give());
           }
           return;
         }
@@ -1744,6 +1756,10 @@ export const select = definePrimitive({
           return trigger ? autoPosition(trigger, el, options().positioning) : () => undefined;
         });
       },
+      leaving: el => {
+        // Only between a close and its frame: no reads on the renders of an open list.
+        if (owed && el.contains(document.activeElement) && !animates(el)) owed();
+      },
       bindContent: (el, parent) => {
         presence.see(el);
         content = el;
@@ -1909,7 +1925,10 @@ export const select = definePrimitive({
         },
       },
       bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
-      update: contentUpdate,
+      update: (el, ctx) => {
+        ctx.api.leaving(el);
+        contentUpdate(el, ctx);
+      },
     },
     // An option; in a Level, a treeitem, and a branch says which level it opens (Zag cascade).
     item: {
