@@ -1,16 +1,6 @@
 import { type FC, type MouseEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-// The DS AssistantMessage files: a plain article and a prose div (no Ark) until the twin lands.
-import { AssistantMessage } from '../../components/AssistantMessage/AssistantMessage';
-import { AssistantMessageContent } from '../../components/AssistantMessage/AssistantMessageContent';
 import * as DsStories from '../../components/Chat/Chat.stories';
-import {
-  ChatPermissions,
-  ChatPermissionsContent,
-  ChatPermissionsItem,
-  type ChatPermissionsItemCheckedChangeDetails,
-  ChatPermissionsTrigger,
-} from '../../components/ChatPermissions';
 import {
   Brain,
   Database,
@@ -29,9 +19,17 @@ import {
   ApprovalCardContent,
   type ApprovalCardStatus,
 } from '../ApprovalCard';
+import { AssistantMessage, AssistantMessageContent } from '../AssistantMessage';
 import { Button } from '../Button';
 import { ChainOfThought, ChainOfThoughtStep } from '../ChainOfThought';
 import { ChatInput, ChatInputSubmit, ChatInputTextarea } from '../ChatInput';
+import {
+  ChatPermissions,
+  ChatPermissionsContent,
+  ChatPermissionsItem,
+  type ChatPermissionsItemCheckedChangeDetails,
+  ChatPermissionsTrigger,
+} from '../ChatPermissions';
 import { InlineCodeSnippet } from '../CodeSnippet';
 import { Copyable, CopyableIcon } from '../Copyable';
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '../Drawer';
@@ -73,8 +71,7 @@ const DESCRIPTION = [
   'The lab Chat above, the DS `AI/Chat` story below.',
   'Every part but `ChatTrigger` is the DS file re-exported (no Ark), so markup, classes and props are the same by construction.',
   '`ChatTrigger` is the lab Button in a lab Tooltip: the tooltip anchors to the button node, so a `DrawerTrigger asChild` needs no Ark `ids`.',
-  'The lab half composes the lab Button, DropdownMenu, Separator, Select, Drawer, ChatInput, MessageActions, Copyable, ChainOfThought, InlineCodeSnippet, ApprovalCard and UserMessage;',
-  '`AssistantMessage` and `ChatPermissions` stay the DS ones until their twins land.',
+  'The lab half composes the lab Button, DropdownMenu, Separator, Select, Drawer, ChatInput, MessageActions, Copyable, ChainOfThought, InlineCodeSnippet, ApprovalCard, UserMessage, AssistantMessage and ChatPermissions.',
   'What differs: the trigger carries the kernel `data-slot="button"`, not `chat-trigger`.',
 ].join(' ');
 
@@ -764,7 +761,7 @@ const TOOLS = [
   { name: 'propose_add_to_denylist', description: 'Propose adding IPs to the denylist' },
 ];
 
-/** The per-conversation tool permissions inside the composer (the DS `ChatPermissions` until its twin). */
+/** The per-conversation tool permissions inside the composer. */
 export const Permissions: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState('');
   const [allowed, setAllowed] = useState<Record<string, boolean>>({
@@ -773,8 +770,10 @@ export const Permissions: StoryFn<typeof meta> = () => {
     propose_add_to_denylist: false,
   });
   const handleSubmit = () => setValue('');
-  const handlePermissionChange = ({ checked, name }: ChatPermissionsItemCheckedChangeDetails) =>
-    setAllowed(prev => ({ ...prev, [name]: checked }));
+  const handlePermissionChange = (
+    checked: boolean,
+    { name }: ChatPermissionsItemCheckedChangeDetails,
+  ) => setAllowed(prev => ({ ...prev, [name]: checked }));
 
   return (
     <VStack gap={32}>
