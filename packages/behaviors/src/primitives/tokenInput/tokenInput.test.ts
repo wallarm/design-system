@@ -163,8 +163,32 @@ describe('setValue', () => {
 
 describe('static markup', () => {
   test('text that reads like the sentinel attribute stays text', () => {
-    const html = renderStaticHtml(['data-ui-sentinel'], () => '');
+    const html = renderStaticHtml(['data-ui-sentinel']);
     expect(html).toBe('data-ui-sentinel');
+  });
+
+  // From 1b874abe's tests/specs/csp.spec.ts, as a unit case: no hidden label, so no `style`.
+  test('hosts leave out the hidden label, whose style a strict style-src refuses', () => {
+    const html = renderStaticHtml(['Hi ', file]);
+    expect(html).not.toContain('style=');
+    expect(html).not.toContain('token-input-token-label');
+  });
+});
+
+// From packages/core/test/token-input-insert-announce.test.ts (c01fbeab).
+describe('insert announcements', () => {
+  const ada = { type: 'mention', value: 'ada', label: '@ada' };
+
+  test.each([
+    ['a token', ada],
+    ['a value holding a token', [ada, ' ']],
+  ] as const)('inserting %s announces the token', (_, content) => {
+    const view = create({
+      defaultValue: ['Hi '],
+      getTokenDescription: () => 'mention of Ada',
+    });
+    view.api.insert(content as Token | (string | Token)[], undefined, undefined, { at: 'end' });
+    expect(view.announced.at(-1)).toBe('Inserted mention of Ada @ada');
   });
 });
 

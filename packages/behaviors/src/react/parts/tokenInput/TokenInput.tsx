@@ -127,9 +127,7 @@ export function createTokenInputParts<E extends TokenInputElements>(
     // The first value as markup. React never touches it again, and leaves anything typed into it
     // before hydration to the core.
     const [html] = useState(() => ({
-      __html: handle
-        ? renderStaticHtml(handle.instance.store.get().value, handle.api.internal.describe)
-        : '',
+      __html: handle ? renderStaticHtml(handle.instance.store.get().value) : '',
     }));
     // biome-ignore lint/security/noDangerouslySetInnerHtml: renderStaticHtml escapes every label and type
     return <EditorPart {...props} dangerouslySetInnerHTML={html} suppressHydrationWarning />;

@@ -299,7 +299,10 @@ function createTokenView(
         const data = (child as Text).data;
         const length = realLength(data);
         if (remaining <= length) {
-          let index = data.startsWith(ANCHOR) && data.length > 1 ? 1 : 0;
+          // A lone anchor right after a host too: a composition started
+          // before it lands in the host's hidden label in Chromium.
+          let index =
+            data.startsWith(ANCHOR) && (data.length > 1 || isHost(child.previousSibling)) ? 1 : 0;
           for (let counted = 0; counted < remaining; index++) {
             if (data[index] !== ANCHOR) {
               counted++;
@@ -391,7 +394,7 @@ function createTokenView(
   // under React's StrictMode, left its own hosts.
   function typedBeforeBind(value: TokenInputValue) {
     const server = doc.createElement('template');
-    server.innerHTML = renderStaticHtml(value, describe);
+    server.innerHTML = renderStaticHtml(value);
     if (!el.firstChild || el.querySelector(`[${HOST}]`) || el.innerHTML === server.innerHTML) {
       return;
     }
@@ -424,9 +427,10 @@ type TokenView = ReturnType<typeof createTokenView>;
 
 /**
  * The same DOM as a string, for a server render that hydrates without the
- * editor jumping. Hosts get their label; the core re-renders on mount.
+ * editor jumping. Hosts leave out their hidden label, whose `style` a strict
+ * `style-src` refuses; the core re-renders them with it on mount.
  */
-function renderStaticHtml(value: TokenInputValue, describe: (token: Token) => string) {
+function renderStaticHtml(value: TokenInputValue) {
   // Ours: `escapeText` (upstream `escape`, biome noShadowRestrictedNames).
   const escapeText = (text: string) => text.replace(/[&<>"]/g, char => `&#${char.charCodeAt(0)};`);
   let tokens = 0;
@@ -439,7 +443,7 @@ function renderStaticHtml(value: TokenInputValue, describe: (token: Token) => st
         return escapeText(item);
       }
       // No token ids: the client gives its own, and replaces these hosts once it binds.
-      return `<span contenteditable="false" spellcheck="false" data-slot="token-input-host" ${SERVER_INDEX}="${tokens++}" data-token-type="${escapeText(item.type)}"><span>${escapeText(item.label)}</span><span data-slot="token-input-token-label" style="${visuallyHidden}"> ${escapeText(describe(item))}</span></span>`;
+      return `<span contenteditable="false" spellcheck="false" data-slot="token-input-host" ${SERVER_INDEX}="${tokens++}" data-token-type="${escapeText(item.type)}"><span>${escapeText(item.label)}</span></span>`;
     })
     .join('');
 }

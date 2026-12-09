@@ -286,3 +286,23 @@ describe('ours', () => {
     expect(editor().textContent).toContain('Hello');
   });
 });
+
+// From packages/react/test/token-input-caret-after-token.test.tsx (ce1138f1).
+test('a caret right after a final token sits after the anchor that follows it', () => {
+  const controller = createController<TokenInputApi>();
+  mount(
+    <Root
+      data-testid='tokens'
+      defaultValue={fromText('Hi [@a.ts](file:a.ts)')}
+      controller={controller}
+      renderToken={renderToken}
+    >
+      <Editor aria-label='Prompt' />
+    </Root>,
+  );
+  act(() => controller.focus({ at: 'end' }));
+  const selection = document.getSelection();
+  const host = document.querySelector('[data-token-id]');
+  expect(selection?.anchorNode).toBe(host?.nextSibling);
+  expect(selection?.anchorOffset).toBe(1);
+});
