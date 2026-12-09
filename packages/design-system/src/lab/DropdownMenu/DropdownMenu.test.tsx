@@ -94,6 +94,20 @@ describe('Attribute pass-through', () => {
     expect(trigger).toHaveAttribute('data-analytics-id', 'OPEN_MENU');
   });
 
+  it('a consumer data-slot replaces menu-content, as on the Ark content', () => {
+    render(
+      <DropdownMenu defaultOpen data-testid='menu'>
+        <DropdownMenuTrigger asChild>
+          <Button>Open</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent data-slot='own-menu'>
+          <DropdownMenuItem>Item</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(screen.getByTestId('menu--content')).toHaveAttribute('data-slot', 'own-menu');
+  });
+
   it('forwards data-analytics-id and verbatim payload to DropdownMenuItem', async () => {
     const payload = JSON.stringify({ feature: 'host', action: 'edit' });
 

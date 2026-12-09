@@ -22,6 +22,8 @@ import { DropdownMenuInput } from './DropdownMenuInput';
 export interface DropdownMenuContentProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'> {
   children: ReactNode;
   ref?: Ref<HTMLDivElement>;
+  /** Replaces `menu-content`, as a consumer `data-slot` on the Ark content did (FilterInput's). */
+  'data-slot'?: string;
 }
 
 // The scroll area takes `overscroll-none` on its viewport itself (no `[data-part]` selectors).
@@ -50,6 +52,7 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
   className,
   children,
   ref,
+  'data-slot': dataSlot,
   ...props
 }) => {
   const testId = useTestId('content');
@@ -62,6 +65,7 @@ export const DropdownMenuContent: FC<DropdownMenuContentProps> = ({
       <MenuPositioner>
         <MenuContent
           ref={ref}
+          dataSlot={dataSlot}
           data-testid={testId}
           className={cn(
             contentClassNames,

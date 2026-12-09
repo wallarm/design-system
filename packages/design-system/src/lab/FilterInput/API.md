@@ -1,7 +1,7 @@
 # Lab FilterInput — API
 
-DS `components/FilterInput` on `@wallarm-org/behaviors`: the same props, parts, `data-slot`s (but
-FI-6), test ids, classes and keyboard model (`useKeyboardNav` window capture, `useFocusManagement`), with every
+DS `components/FilterInput` on `@wallarm-org/behaviors`: the same props, parts, `data-slot`s, test
+ids, classes and keyboard model (`useKeyboardNav` window capture, `useFocusManagement`), with every
 Ark-backed piece swapped for a lab twin. No Ark, Zag or date library is reachable
 (`lab/noArk.test.ts`). Not on tokenInput / triggerMenu (plan D2: that rewrite cannot keep DS
 behavior 1:1; it stays a backlog row behind the same tests).
@@ -58,7 +58,6 @@ memory in state (only unseen options are added). 0 bailouts.
 | FI-3 | `onChange` → `onValueChange` (§5); no `details`, no `defaultValue` yet | `filter-input-api` #3 |
 | FI-4 | Zag captured `getAnchorRect` once, so DS returned a new `positioning` object per dependency; the kernel reads the anchor on every compute, so a dependency change pokes a recompute (`useFloatingRecomputeOn`) | not breaking |
 | FI-5 | Tab with a menu open, focus on open (lab `menu` focuses its content, DS Ark too, then FilterInput's guard sends it back), highlight vs a resting pointer | scenarios; browser checks pending (plan R1–R3) |
-| FI-6 | the field menu content shows the kernel's `data-slot='menu-content'`, not DS's `filter-input-field-menu` (no CSS reads it; look parity aliases the two) | `filter-input-api` #5 |
 
 #### Stories
 

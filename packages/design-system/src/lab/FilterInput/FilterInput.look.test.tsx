@@ -115,10 +115,6 @@ const resolveSlotClasses = () => {
     }
 };
 
-// The DS field menu content carries `data-slot='filter-input-field-menu'` (a consumer data-slot Ark
-// keeps); the kernel's `menu-content` wins on the lab one (lab README → Popover). No CSS selects it.
-const FIELD_MENU_PARITY = { aliases: { 'filter-input-field-menu': 'menu-content' } };
-
 // The stories rest closed; these open each menu of the Default story the way a user walks it.
 describe('Look parity with components/FilterInput: Default, menus open', () => {
   const dsStories = compose(DsFilterInput as StoriesModule);
@@ -168,7 +164,6 @@ describe('Look parity with components/FilterInput: Default, menus open', () => {
     };
     const diff = await lookParity(<Lab />, <Ds />, {
       ...PARITY,
-      ...(name === 'field menu' ? FIELD_MENU_PARITY : {}),
       ...(name === 'date menu' ? CALENDAR_PARITY : {}),
       prepare,
     });
