@@ -159,6 +159,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Text | none (static typography: the DS file re-exported) | none (native `p`, or the `asChild` child) | `components/Text` (no Ark) |
 | Stack (Stack, HStack, VStack) | none of its own: the DS files re-exported (layout) | none | `components/Stack` (no Ark) |
 | Flex | none of its own: the DS file re-exported (layout) | none | `components/Flex` (no Ark) |
+| Indicator | none of its own: the DS component re-exported (a styled span, no behavior) | none | `components/Indicator` (no Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
