@@ -1,6 +1,6 @@
 // The scenarios of components/Drawer/Drawer.e2e.ts on the lab stories, under the same titles (R364).
-import { describe, expect, it } from '@rstest/core';
-import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderStory } from '../testing/labStory';
 import * as Stories from './Drawer.stories';
@@ -52,6 +52,57 @@ describe('Interactions', () => {
 
     await user.click(screen.getByRole('button', { name: '2nd level drawer' }));
     expect(screen.getByText('[Level 2] Detail View')).toBeVisible();
+  });
+
+  describe('Exit complete', () => {
+    afterEach(() => {
+      rs.restoreAllMocks();
+    });
+
+    const exitCount = () => screen.getByTestId('exit-count');
+    const overlay = () => screen.getByTestId('drawer--overlay');
+
+    // jsdom has no CSS animations: only the backdrop "animates", so it finishes last, as in a
+    // browser (its fade is 200ms, the panel's 150ms).
+    const animateBackdrop = () => {
+      const real = window.getComputedStyle.bind(window);
+      rs.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+        if (element.getAttribute('data-testid') !== 'drawer--overlay') return real(element, pseudo);
+        return {
+          get animationName() {
+            return element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
+          },
+          animationDuration: '0.2s',
+          display: 'block',
+        } as unknown as CSSStyleDeclaration;
+      });
+    };
+
+    it('Should report one finished exit per close when the drawer closes', async () => {
+      animateBackdrop();
+      const user = await open(Stories.ExitComplete);
+      await user.keyboard('{Escape}');
+      await closed();
+      // The panel's shorter exit has ended; the backdrop still fades, so nothing is reported yet.
+      expect(exitCount()).toHaveTextContent('Exits finished: 0');
+      fireEvent.animationEnd(overlay());
+      await waitFor(() => expect(exitCount()).toHaveTextContent('Exits finished: 1'));
+
+      await user.click(trigger());
+      expect(content()).toBeVisible();
+      await user.keyboard('{Escape}');
+      await closed();
+      fireEvent.animationEnd(overlay());
+      await waitFor(() => expect(exitCount()).toHaveTextContent('Exits finished: 2'));
+    });
+
+    // jsdom runs no animation, as under reduced motion: both exits end at once.
+    it('Should report the finished exit when reduced motion is preferred', async () => {
+      const user = await open(Stories.ExitComplete);
+      await user.keyboard('{Escape}');
+      await closed();
+      await waitFor(() => expect(exitCount()).toHaveTextContent('Exits finished: 1'));
+    });
   });
 });
 

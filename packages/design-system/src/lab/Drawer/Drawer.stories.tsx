@@ -689,6 +689,45 @@ export const Controlled: Story = () => {
   );
 };
 
+/**
+ * `onExitComplete`, for work that must wait until the panel is fully gone: it fires once the
+ * panel and its backdrop have finished animating out.
+ */
+export const ExitComplete: Story = () => {
+  const [exits, setExits] = useState(0);
+  const handleExitComplete = () => setExits(count => count + 1);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <VStack gap={12} align='start'>
+          <Drawer data-testid='drawer' onExitComplete={handleExitComplete}>
+            <DrawerTrigger asChild>
+              <Button variant='outline' color='neutral'>
+                Open Drawer
+              </Button>
+            </DrawerTrigger>
+            <DrawerContent>
+              <DrawerHeader>
+                <DrawerTitle>Drawer Title</DrawerTitle>
+              </DrawerHeader>
+              <DrawerBody>
+                <div className={fill} />
+              </DrawerBody>
+            </DrawerContent>
+          </Drawer>
+          <Text data-testid='exit-count'>Exits finished: {exits}</Text>
+        </VStack>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.ExitComplete />
+      </div>
+    </VStack>
+  );
+};
+
 export const NoClosableOnEsc: Story = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
