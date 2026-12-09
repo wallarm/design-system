@@ -10,8 +10,8 @@ import * as DsStories from '../../../components/FilterInput/stories/FilterInputF
 import type { Condition, FieldMetadata } from '../../../components/FilterInput/types';
 import { ChevronDown } from '../../../icons';
 import { Button } from '../../Button';
+import { withDs } from '../../lib/withDs';
 import { FilterInputFieldMenu, type FilterInputFieldMenuProps } from '../FilterInputMenu';
-import { withDs } from './withDs';
 
 const DESCRIPTION = [
   'The field-picking menu `FilterInput` opens on focus, shown here on its own.',

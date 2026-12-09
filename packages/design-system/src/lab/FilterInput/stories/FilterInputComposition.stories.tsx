@@ -15,8 +15,8 @@ import {
 import * as DsStories from '../../../components/FilterInput/stories/FilterInputComposition.stories';
 import type { ExprNode, FieldMetadata } from '../../../components/FilterInput/types';
 import { Skeleton } from '../../../components/Skeleton';
+import { withDs } from '../../lib/withDs';
 import { FilterInput } from '../FilterInput';
-import { withDs } from './withDs';
 
 const onFilterChange = fn().mockName('onFilterChange');
 

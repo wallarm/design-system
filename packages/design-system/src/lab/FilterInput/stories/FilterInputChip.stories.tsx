@@ -2,13 +2,13 @@ import * as React from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import * as DsStories from '../../../components/FilterInput/stories/FilterInputChip.stories';
+import { withDs } from '../../lib/withDs';
 import {
   FilterInputChip,
   type FilterInputChipProps,
   FilterInputConnectorChip,
 } from '../FilterInputField';
 import { MockFilterInputProvider } from './mockFilterInputContext';
-import { withDs } from './withDs';
 
 const onRemove = fn().mockName('onRemove');
 const onRemoveShouldNotFire = fn().mockName('onRemoveShouldNotFire');

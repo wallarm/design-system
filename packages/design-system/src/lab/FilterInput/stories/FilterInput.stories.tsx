@@ -14,8 +14,8 @@ import {
 } from '../../../components/FilterInput/stories/backendFieldsFixture';
 import * as DsStories from '../../../components/FilterInput/stories/FilterInput.stories';
 import type { ExprNode, FieldMetadata } from '../../../components/FilterInput/types';
+import { withDs } from '../../lib/withDs';
 import { FilterInput, type FilterInputProps } from '../FilterInput';
-import { withDs } from './withDs';
 
 const DESCRIPTION = [
   'A config-driven query builder — `fields` metadata in, an `ExprNode` tree out of `onValueChange` — for filtering a data-dense resource.',

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import { Button } from '../../components/Button';
+import * as DsStories from '../../components/FilterDropdown/FilterDropdown.stories';
 import { SearchInput } from '../../components/SearchInput';
 import {
   SegmentedTabs,
@@ -9,6 +10,7 @@ import {
   SegmentedTabsTrigger,
 } from '../../components/SegmentedTabs';
 import { CAST } from '../../lib/agent-characters/data.gen';
+import { withDs } from '../lib/withDs';
 import { createListCollection } from '../Select/collection';
 import {
   FilterDropdown,
@@ -119,6 +121,7 @@ const meta = {
     FilterDropdownEmpty,
     FilterDropdownFooter,
   },
+  decorators: [withDs(DsStories)],
   parameters: {
     layout: 'centered',
     docs: { description: { component: DESCRIPTION } },

@@ -4,8 +4,8 @@ import * as DsStories from '../../../components/FilterInput/stories/FilterInputO
 import type { FieldType, FilterOperator } from '../../../components/FilterInput/types';
 import { ChevronDown } from '../../../icons';
 import { Button } from '../../Button';
+import { withDs } from '../../lib/withDs';
 import { FilterInputOperatorMenu } from '../FilterInputMenu';
-import { withDs } from './withDs';
 
 const DESCRIPTION = [
   'The operator menu, shown on its own — `FilterInput` opens it once a field is chosen, and that field’s `type` decides the list.',
