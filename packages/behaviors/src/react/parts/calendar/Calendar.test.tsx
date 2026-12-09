@@ -725,10 +725,14 @@ describe('calendar today (OB-C6 fix)', () => {
 // calendar (no controller, no `multiple` mode, no month or year selects: the header's label is the
 // grid's `yearLabel`).
 describe('UI SDK 64223f12 calendar fixes', () => {
-  // Chromium and Firefox focus a cell with a tabindex on mousedown, unless it's prevented.
+  // Chromium and Firefox focus a cell with a tabindex on mousedown, unless it's prevented; one
+  // without a tabindex blurs the focused day.
   const chromiumPress = (el: HTMLElement) => {
     fireEvent.pointerDown(el);
-    if (fireEvent.mouseDown(el) && el.hasAttribute('tabindex')) act(() => el.focus());
+    if (fireEvent.mouseDown(el))
+      act(() =>
+        el.hasAttribute('tabindex') ? el.focus() : (document.activeElement as HTMLElement).blur(),
+      );
     fireEvent.pointerUp(el);
     fireEvent.click(el, { detail: 1 });
   };
@@ -738,9 +742,8 @@ describe('UI SDK 64223f12 calendar fixes', () => {
     fireEvent.click(el, { detail: 1 });
   };
 
-  // 0410825d. Zag 1.43.3 `getDayTableCellTriggerProps` gives a day past min or max
-  // `tabIndex: -1` and prevents no mousedown, so Chromium focuses a DS day there too (R288).
-  it.skip('keep focus off days past min and max on press', async () => {
+  // 0410825d (taken at c0159a7b; Zag 1.43.3 still focuses a DS day there).
+  it('keep focus off days past min and max on press', async () => {
     for (const press of [chromiumPress, safariPress]) {
       const { unmount } = render(<Cal defaultMonth='2026-07' min='2026-07-10' max='2026-07-25' />);
       expect(trigger('2026-07-05')).not.toHaveAttribute('tabindex');
@@ -753,6 +756,16 @@ describe('UI SDK 64223f12 calendar fixes', () => {
       expect(trigger('2026-07-16')).toHaveAttribute('tabindex', '0');
       unmount();
     }
+  });
+
+  // 0410825d's roving half (ours: a `min` that moves past the focused day).
+  it('a day past min or max never holds the tab stop', async () => {
+    const { rerender } = render(<Cal defaultMonth='2026-07' />);
+    await focusDay('2026-07-05');
+    act(() => (document.activeElement as HTMLElement).blur());
+    rerender(<Cal defaultMonth='2026-07' min='2026-07-10' />);
+    expect(trigger('2026-07-05')).not.toHaveAttribute('tabindex');
+    expect(stops()).toHaveLength(1);
   });
 
   // 0410825d's other case, which holds today.

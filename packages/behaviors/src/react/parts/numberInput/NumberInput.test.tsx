@@ -963,3 +963,35 @@ describe('UI SDK 64223f12 number input fixes', () => {
     expect(onValueChange.mock.calls.map(([value]) => value)).toEqual([7, 5, 7]);
   });
 });
+
+describe('UI SDK c0159a7b number input fixes', () => {
+  // cd5be03b. Not ported (R288): a stepper press commits nothing here, as Zag 1.43.3's
+  // (`onValueCommit` comes from Enter and blur only), so there is no press commit to report the
+  // controlled value a press asked for.
+  it.skip('commit a controlled step button press from a key or tap', () => {
+    const onValueCommit = rs.fn();
+    render(<Controlled initial={4} max={5} onValueCommit={onValueCommit} />);
+    fireEvent.click(increment(), { detail: 0 });
+    fireEvent.click(decrement(), { detail: 0 });
+    expect(onValueCommit.mock.calls.map(([value, details]) => [value, details.reason])).toEqual([
+      [5, 'increment-press'],
+      [4, 'decrement-press'],
+    ]);
+  });
+
+  it('a press whose step is refused, at a bound or canceled, commits nothing', () => {
+    const onValueCommit = rs.fn();
+    render(
+      <Field
+        value={5}
+        max={5}
+        onValueChange={(_value, details) => details.cancel()}
+        onValueCommit={onValueCommit}
+      />,
+    );
+    fireEvent.click(increment(), { detail: 0 });
+    fireEvent.click(decrement(), { detail: 0 });
+    expect(onValueCommit).not.toHaveBeenCalled();
+    expect(input().value).toBe('5');
+  });
+});

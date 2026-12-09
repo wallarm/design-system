@@ -12,8 +12,8 @@
 // (DS oracle) behaviors are written fresh and cite their sources. A pointer moves the stop with the
 // range preview (Zag), so the preview ends when the pointer leaves the days instead of going back
 // to the focused day (UI SDK ca6308f4), which would be the last day pointed at.
-// Re-synced at c0159a7b: `weekdayFormat` (29dd15f0) and today's month clamped to `min` and `max`
-// when nothing sets the month (7a875ae3).
+// Re-synced at c0159a7b: `weekdayFormat` (29dd15f0), today's month clamped to `min` and `max`
+// when nothing sets the month (7a875ae3), and days past `min` and `max` take no focus (0410825d).
 import { announce } from '../../behaviors/announce';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
 import { dateFormatter, formatDate, monthNames, todayDate, weekdayNames } from '../../date/format';
@@ -370,7 +370,8 @@ function stopOf(state: CalendarState, visible: ISOMonth | null, start: ISODate |
   const [first, last] = visibleRange(visible, state.months);
   const shows = (date: ISODate | null): date is ISODate =>
     date !== null && date >= first && date <= last;
-  if (shows(state.focused)) return state.focused;
+  // A day past min or max can't take focus, so it never holds the stop (UI SDK 0410825d).
+  if (shows(state.focused) && !outOfBounds(state, state.focused)) return state.focused;
   const pickable = (date: ISODate | null): date is ISODate =>
     shows(date) && !unavailableDate(state, date);
   if (pickable(start)) return start;
@@ -573,7 +574,7 @@ export const calendar = definePrimitive({
 
     const roving = createRovingFocus(ctx, {
       key: 'stop',
-      // Unavailable and out-of-range days stay focusable (Zag clamps moves to min / max only).
+      // Unavailable days stay focusable; moves stop at min and max (Zag), past which no day takes focus.
       skipDisabled: false,
       move: (event, { from, rtl }) => {
         if (event.ctrlKey || event.metaKey) return undefined;
@@ -950,7 +951,8 @@ export const calendar = definePrimitive({
         const date = view.props.value;
         const day = dayState(state, date);
         return {
-          tabIndex: !state.disabled && day.focused ? 0 : -1,
+          // A day past min or max takes no focus at all (UI SDK 0410825d).
+          tabIndex: day.invalid ? undefined : !state.disabled && day.focused ? 0 : -1,
           'aria-label': dayLabel(state, date, day),
           'aria-disabled': day.selectable ? undefined : 'true',
           'aria-invalid': day.invalid ? 'true' : undefined,
@@ -974,6 +976,11 @@ export const calendar = definePrimitive({
         };
       },
       on: {
+        // A press on a day past min or max changes nothing, so the focused day keeps focus
+        // (UI SDK 0410825d).
+        mousedown: (event, ctx) => {
+          if (ctx.api.dayState(ctx.props.value).invalid) event.preventDefault();
+        },
         click: (event, ctx) => ctx.api.press(ctx.props.value, event),
         pointermove: (event, ctx) => ctx.api.hover(ctx.props.value, event),
         focus: (_event, ctx) => ctx.api.focusIn(ctx.props.value),
