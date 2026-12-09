@@ -8,3 +8,4 @@
 @source not '../../../design-system/src/**/*.e2e.{ts,tsx}';
 @source not '../../../design-system/src/**/__tests__/**';
 @source not '../../../design-system/src/**/__fixtures__/**';
+@source not '../../../design-system/src/lab/**';
