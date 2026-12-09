@@ -1115,6 +1115,16 @@ Not breaking: Conversation, ConversationContent and ConversationEmptyState are t
 
 Not breaking: `AssistantMessage`, `AssistantMessageContent`, `AssistantMessageLoader`, `AssistantMessageError` and `AssistantMessageMarkdownTable` are the DS files re-exported; the markdown renderer, its props, `components` overrides and test ids (`--code-block`, `--code-block--copy-button`, `--inline-code`, `--link`, `--table`) are the same. Code block and inline code differences are the lab CodeSnippet's (`code-snippet-api`).
 
+## wally-assistant-api (WallyAssistant)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `wally-assistant-api` #1 | `ChatToolPermission.attributes` and `WallyPermissionsMenu` row props land on the switch `<input>`, not the row `<label>`; the row's `data-testid` stays on the label (new `--item-N--input`); a click still resolves to its `data-analytics-id` (chat-permissions-api #3) | report | 0 |
+| `wally-assistant-api` #2 | inherited, no code change: kernel `data-slot`s on the trigger, submit, scroll, message-action, permissions parts and the lab Button (`button`) (chat-api #1, chat-permissions-api #4); a closed chain-of-thought step's content is `hidden` instead of an `inert` 0-height box (chain-of-thought-api #1) | report text only | 0 |
+| `wally-assistant-api` #3 | default timestamps use the date-fns-free lab `formatRelativeTime`; same output except 28–30 days inside one month read `1 month ago` (OB-D5, `format-date-time-api` F2) | report-only | 0 |
+
+Not breaking: test ids, classes, props, callbacks and the Drawer story (`defaultWidth` is the lab Drawer's name for the DS `width`).
+
 RemoteShell has no section of its own: its API is unchanged, and its differences are `tooltip-api` #3 (`type="button"` on the header actions), `button-api`, `breadcrumbs-api` #1 and #2 and `link-api`.
 
 ## escape-routing (every overlay twin, report-only)
