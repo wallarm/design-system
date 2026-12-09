@@ -4,7 +4,7 @@
 // handle does. No DOM here, so every rule is unit tested
 // (resizableLayout.test.ts). Ours: `em`, `vh` and `vw` sizes besides UI SDK's
 // `%`, `px` and `rem` (the DS Resizable takes them), resolved through `SizeUnits`.
-import { clamp } from '../slider/sliderValues';
+import { clamp } from '../../text/numberSteps';
 
 /**
  * A panel size: a percentage of the group as a number, like `30`, or a string

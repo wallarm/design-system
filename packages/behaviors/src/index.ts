@@ -112,6 +112,16 @@ export {
   type NumberFormat,
 } from './behaviors/gauge';
 export {
+  createVelocityTracker,
+  projectDistance,
+  rubberBand,
+  type SpringSolver,
+  sectorOf,
+  solveSpring,
+  type VelocityTracker,
+  type VelocityTrackerOptions,
+} from './behaviors/gesture';
+export {
   createGridFocus,
   type GridCell,
   type GridFocus,
@@ -1150,7 +1160,34 @@ export {
   matchSegments,
   setMatchLocale,
 } from './text/match';
-export { formatNumber, isPartialNumber, numberFormatter, parseNumber } from './text/number';
+export {
+  formatNumber,
+  formatNumberRange,
+  formatNumberToParts,
+  isPartialNumber,
+  numberFormatter,
+  parseNumber,
+} from './text/number';
+export {
+  clamp,
+  decimalsOf,
+  fractionOf,
+  maxOnGrid,
+  type NumberKeyOptions,
+  type NumberMove,
+  type NumberRange,
+  type NumberScale,
+  type NumberScrub,
+  type NumberSnap,
+  roundTo,
+  type StepRange,
+  scrubTo,
+  stepBy,
+  stepFromKey,
+  stepValue,
+  valueAt,
+  wrap,
+} from './text/numberSteps';
 export {
   PATH_SEPARATOR,
   type PathMatch,

@@ -29,6 +29,46 @@ export function formatNumber(value: number, locale: string, options?: Intl.Numbe
   return Number.isFinite(value) ? numberFormatter(locale, options).format(value) : '';
 }
 
+/**
+ * A range as people read it in a locale, like "$5 – $10" or "5–10%", with what both ends share
+ * written once. A format function joins its two texts with a dash. Empty when an end isn't finite.
+ * @experimental
+ */
+export function formatNumberRange(
+  start: number,
+  end: number,
+  locale: string,
+  format?: Intl.NumberFormatOptions | ((value: number) => string),
+): string {
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return '';
+  if (typeof format === 'function') return `${format(start)} – ${format(end)}`;
+  // `formatRange` is newer than the ES2022 types, and older engines lack it.
+  const formatter = numberFormatter(locale, format) as Intl.NumberFormat & {
+    formatRange?: (start: number, end: number) => string;
+  };
+  // Both ends negative share one minus sign in `formatRange`, so -5% to -2% would read "-5–2%".
+  if (start < 0 && end < 0) return `${formatter.format(start)} – ${formatter.format(end)}`;
+  return formatter.formatRange
+    ? formatter.formatRange(start, end)
+    : `${formatter.format(start)}–${formatter.format(end)}`;
+}
+
+/**
+ * The parts `Intl` formats a value into, like each digit group, the decimal separator and the
+ * currency sign, for styling them apart. A format function's text is one literal part; no value or
+ * a non-finite one has none.
+ * @experimental
+ */
+export function formatNumberToParts(
+  value: number | null,
+  locale: string,
+  format?: Intl.NumberFormatOptions | ((value: number) => string),
+): Intl.NumberFormatPart[] {
+  if (value === null || !Number.isFinite(value)) return [];
+  if (typeof format === 'function') return [{ type: 'literal', value: format(value) }];
+  return numberFormatter(locale, format).formatToParts(value);
+}
+
 const minusSigns = /[−‒–﹣－]/g;
 const plusSigns = /[﹢＋]/g;
 // Bidirectional marks and other invisible format characters some locales add.

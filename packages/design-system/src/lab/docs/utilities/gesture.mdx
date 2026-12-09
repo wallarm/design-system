@@ -1,0 +1,75 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as GestureStories from './examples/gesture.stories';
+
+<Meta title='Behaviors/Utilities/Gestures' />
+
+# Gestures
+
+Make something thrown or dragged move like it does on a phone.
+
+`@wallarm-org/behaviors` ships the physics under the [Drawer](?path=/docs/behaviors-primitives-drawer--overview) primitive's sheet as plain functions: release velocity, a rubber band past an edge, where a fling coasts to, and a spring to settle on. Use them for a gesture of your own, like a carousel, a card you swipe away or a knob you flick. They run without a DOM. Positions are in px, times in ms and velocities in px/ms.
+
+<Example of={GestureStories.Basic} />
+
+## What it does
+
+- `createVelocityTracker(options)` measures release velocity along one axis. Call `add(time, position)` on each move and `velocity(now)` on release. It fits the last 70 ms of samples by least squares, so one coarse or dropped frame doesn't flip a fling. A pointer that rested more than 40 ms before letting go reads 0. It reads at most 8 px/ms either way. `reset()` forgets the samples.
+- `rubberBand(overshoot, dimension, coefficient)` is how far something dragged `overshoot` px past an edge shows. It resists more the further it goes and never reaches `dimension`. The coefficient is UIScrollView's 0.55 by default. The drawer's sheet uses 24 px and 1.9.
+- `projectDistance(velocity, rate)` is how far a release at `velocity` coasts, slowing by `rate` each ms: 0.998 is a scroll view's normal deceleration, 0.99 a fast one.
+- `solveSpring(response, dampingRatio, displacement, velocity)` returns a spring's `position(t)` and `velocity(t)`, so a frame loop samples it without allocating. `response` is the period in seconds; a `dampingRatio` of 1 never overshoots, below 1 it bounces.
+- `sectorOf(dx, dy, count, options)` is the wedge a stroke points into, clockwise from the top, or -1 inside a dead zone of 18 px. Use it for a radial menu or a swipe that means one thing left and another right.
+
+## Use it
+
+Track the pointer while it drags, then hand the release to the projection and the spring:
+
+```ts
+import { createVelocityTracker, projectDistance, solveSpring } from '@wallarm-org/behaviors';
+
+const stops = [0, 140, 280];
+const tracker = createVelocityTracker();
+
+export function onMove(event: PointerEvent, x: number) {
+  tracker.add(event.timeStamp, x);
+}
+
+/** Where a release at `x` settles, and the spring that takes it there. */
+export function onRelease(event: PointerEvent, x: number) {
+  const velocity = tracker.velocity(event.timeStamp);
+  const coast = x + projectDistance(velocity, 0.998);
+  const target = stops.reduce((best, at) => (Math.abs(at - coast) < Math.abs(best - coast) ? at : best));
+  return { target, spring: solveSpring(0.4, 1, x - target, velocity) };
+}
+```
+
+Each frame, show `target + spring.position(elapsed)`. Stop once the position is within half a pixel and the velocity under 0.02 px/ms.
+
+## Past an edge
+
+Pass the distance past the edge through `rubberBand` and add what it returns to the edge:
+
+```ts
+import { rubberBand } from '@wallarm-org/behaviors';
+
+export const shown = (raw: number, end: number) => (raw > end ? end + rubberBand(raw - end, 40) : raw);
+```
+
+## Which way
+
+```ts
+import { sectorOf } from '@wallarm-org/behaviors';
+
+sectorOf(30, -2, 4); // 1, right
+sectorOf(0, 30, 4); // 2, down
+sectorOf(3, 4, 8); // -1, too short to point anywhere
+```
+
+## Related
+
+- [Numbers](?path=/docs/behaviors-utilities-numbers--overview): `clamp`, `wrap` and the step grid for the value a gesture lands on.
+- [bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview): the drag these functions measure.
+
+## API reference
+
+<BehaviorApi names={['gesture']} />

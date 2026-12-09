@@ -10,6 +10,7 @@
  * `coverSize` is DS `getCropperGeometry` (our own code).
  */
 import type { ImageCrop } from '../../image/cropImage';
+import { clamp } from '../../text/numberSteps';
 
 export type Size = { width: number; height: number };
 export type Point = { x: number; y: number };
@@ -18,8 +19,6 @@ export type Point = { x: number; y: number };
 export const ZOOM_STEP = 0.1;
 /** Behavior: Zag `MIN_PINCH_DISTANCE` (machine.mjs handlePinchMove). */
 export const MIN_PINCH_DISTANCE = 1;
-
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 /** The viewport that covers `frame` at the source aspect: DS `getCropperGeometry().viewport`. */
 export function coverSize(natural: Size, frame: Size): Size {

@@ -184,6 +184,41 @@ formatGaugeValue(90, settings); // '100%'
 formatGaugeValue(null, settings); // ''
 ```
 
+## Ranges and parts
+
+`formatNumberRange(start, end, locale, format)` writes a range the way the locale does, with what both ends share written once. `formatNumberToParts(value, locale, format)` splits a value into its digits and symbols, for styling them apart. Both take a function of the value in place of the options.
+
+```ts
+import { formatNumberRange, formatNumberToParts } from '@wallarm-org/behaviors';
+
+formatNumberRange(5, 10, 'en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }); // "$5 – $10"
+formatNumberRange(-0.05, -0.02, 'en-US', { style: 'percent' }); // "-5% – -2%"
+formatNumberToParts(1234.5, 'en-US').map(part => part.type); // ['integer', 'group', 'integer', 'decimal', 'fraction']
+```
+
+## Steps and bounds
+
+The step math under the Slider and Number input primitives, for a numeric control of your own. The step grid starts at `min` (at 0 when `min` is `-Infinity`) and drops floating point noise, so three steps of 0.1 are 0.3.
+
+- `clamp(value, min, max)`, `roundTo(value, decimals)`, `decimalsOf(value)` and `wrap(value, min, max)`: `wrap(370, 0, 360)` is 10.
+- `stepValue(value, steps, range)` moves whole steps; a value off the grid moves onto it first. `maxOnGrid(range)` is the highest value on the grid.
+- `stepFromKey(event, { orientation, dir, arrows })` reads the APG slider and spinbutton keys into a move: arrows step, Shift and Page Up or Down take the large step, Alt the small one, Home and End go to the bounds. Right to left flips Left and Right on a horizontal control. It returns `null` for other keys and while an input method composes.
+- `stepBy(value, move, range)` applies a move. With `range.snap`, a step stops at the first snap point it reaches.
+- `scrubTo(value, range)` puts a dragged value on the nearest snap point within its threshold, or else on the grid. `{ ease: true }` pulls toward the point instead of jumping.
+- `fractionOf(value, range, scale)` and `valueAt(fraction, range, scale)` map between a value and a position from 0 to 1, evenly, on a `'log'` scale, or through your own `to` and `from`.
+
+```ts
+import { stepBy, stepFromKey } from '@wallarm-org/behaviors';
+
+const range = { min: 0, max: 100, step: 5, largeStep: 20 };
+
+/** The value a key leaves, or null when the control leaves the key alone. */
+export function onKey(event: KeyboardEvent, value: number) {
+  const move = stepFromKey(event, { dir: 'rtl' });
+  return move && stepBy(value, move, range);
+}
+```
+
 ## Used by
 
 - [Number input](?path=/docs/behaviors-primitives-numberinput--overview): `formatNumber`, `parseNumber` and `isPartialNumber`.
@@ -192,4 +227,4 @@ formatGaugeValue(null, settings); // ''
 
 ## API reference
 
-<BehaviorApi names={['number', 'sliderValues', 'gauge']} />
+<BehaviorApi names={['number', 'numberSteps', 'sliderValues', 'gauge']} />

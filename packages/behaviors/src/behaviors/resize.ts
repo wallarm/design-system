@@ -4,12 +4,11 @@
 // that the box paints straight from the store as custom properties, so a drag renders nothing; the
 // drop commits once. Arrows on a focused handle move its edges, and screen readers hear the new size.
 import type { PrimitiveContext } from '../kernel/types';
+import { clamp } from '../text/numberSteps';
 import { announce } from './announce';
 import { createDragSession, dragThreshold } from './drag';
 import type { SnapGuide } from './move';
 import { paintStyle } from './paintStyle';
-
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 /**
  * Where a box sits and how big it is, in the units your boxes use, usually CSS pixels.
