@@ -51,6 +51,8 @@ export type DialogReason =
   | 'trigger-press'
   | 'close-press'
   | 'escape-key'
+  /** Android's back gesture. */
+  | 'back'
   | 'outside-press'
   | 'focus-out'
   | 'parent-close'

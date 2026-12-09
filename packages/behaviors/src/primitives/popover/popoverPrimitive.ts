@@ -48,6 +48,8 @@ export type PopoverReason =
   | 'item-press'
   | 'action'
   | 'escape-key'
+  /** Android's back gesture. */
+  | 'back'
   | 'outside-press'
   | 'focus-out'
   | 'parent-close'

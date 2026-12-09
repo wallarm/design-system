@@ -53,12 +53,13 @@ function setStyle(el: HTMLElement, name: string, value: string) {
   };
 }
 
-// What a document's `<meta property="csp-nonce">` says, read once: its nonce,
-// "" when the tag has none, or null without the tag.
-const nonces = new WeakMap<Document, string | null>();
+// The page's `<meta property="csp-nonce">`: its nonce, "" without one, or null
+// with no tag yet, which a provider mounted late can still write, so null isn't kept (71786c7d).
+const nonces = new WeakMap<Document, string>();
 
 function pageNonce(doc: Document) {
-  if (nonces.has(doc)) return nonces.get(doc) ?? null;
+  const known = nonces.get(doc);
+  if (known !== undefined) return known;
   let meta: HTMLMetaElement | null | undefined;
   for (
     let at: Document | undefined = doc;
@@ -67,7 +68,8 @@ function pageNonce(doc: Document) {
   ) {
     meta = at.head?.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]');
   }
-  const nonce = meta ? meta.nonce || meta.getAttribute('nonce') || '' : null;
+  if (!meta) return null;
+  const nonce = meta.nonce || meta.getAttribute('nonce') || '';
   nonces.set(doc, nonce);
   return nonce;
 }
@@ -85,7 +87,10 @@ const adopted = () =>
 export function writeStyle(doc: Document, id: string, css: string): void {
   if (!doc.head) return;
   const view = doc.defaultView;
-  if (pageNonce(doc) === '' && view && 'adoptedStyleSheets' in doc) {
+  const nonce = pageNonce(doc);
+  if (nonce === '' && view && 'adoptedStyleSheets' in doc) {
+    // A `<style>` written before the tag appeared gives way to the sheet.
+    doc.getElementById(id)?.remove();
     let sheets = adopted().get(doc);
     if (!sheets) adopted().set(doc, (sheets = new Map()));
     let sheet = sheets.get(id);
@@ -98,12 +103,17 @@ export function writeStyle(doc: Document, id: string, css: string): void {
       doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     return;
   }
-  if (doc.getElementById(id)) return;
+  const existing = doc.getElementById(id) as HTMLStyleElement | null;
+  // A style written before the tag gave its nonce stays blocked, so one with the nonce replaces it.
+  if (existing && (!nonce || existing.nonce === nonce)) return;
   const style = doc.createElement('style');
   style.id = id;
-  const nonce = pageNonce(doc);
   if (nonce) style.nonce = nonce;
   style.textContent = css;
+  if (existing) {
+    existing.replaceWith(style);
+    return;
+  }
   // First in the head, so its cascade layer is declared before the page's and loses to them.
   doc.head.prepend(style);
 }
@@ -250,7 +260,8 @@ function insideScroller(el: Element, view: Window) {
   for (
     let node: Element | null = el;
     node && node !== body && node !== documentElement;
-    node = node.parentElement
+    node =
+      node.parentElement ?? (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null)
   ) {
     if (canScroll(node, view)) return true;
   }
@@ -308,7 +319,9 @@ function guardTouch(modal: HTMLElement) {
     doc,
     'touchstart',
     event => {
-      const target = event.target instanceof Element ? event.target : null;
+      // Through shadow roots: a scroller inside one is the touch's, not its host's (f06c87f2).
+      const [first] = event.composedPath();
+      const target = first instanceof Element ? first : null;
       const touch = event.touches[0];
       start = { x: touch?.clientX ?? 0, y: touch?.clientY ?? 0 };
       stopped = false;
@@ -345,7 +358,7 @@ function guardTouch(modal: HTMLElement) {
     doc,
     'touchend',
     event => {
-      const target = event.target;
+      const [target] = event.composedPath();
       if (
         event.defaultPrevented ||
         !stopped ||

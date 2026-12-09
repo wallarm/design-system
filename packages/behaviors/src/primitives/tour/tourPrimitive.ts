@@ -1,6 +1,11 @@
 import { DEV } from '#dev';
 import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
-import { escapeLayer, type Layer, pushLayer } from '../../behaviors/layers';
+import {
+  escapeLayer,
+  type Layer,
+  type LayerDismissReason,
+  pushLayer,
+} from '../../behaviors/layers';
 import {
   autoPosition,
   type Placement,
@@ -612,7 +617,8 @@ export const tour = definePrimitive({
         dismissOnEscape: () => ctx.options().closeOnEscape ?? true,
         dismissOnOutsidePress: () => ctx.options().closeOnInteractOutside ?? true,
         dismissOnFocusOutside: () => ctx.options().closeOnInteractOutside ?? true,
-        onDismiss: (reason, event) => {
+        // No close watcher (`back`): not one of UI SDK's popups.
+        onDismiss: (reason: Exclude<LayerDismissReason, 'back'>, event?: Event) => {
           if (reason !== 'parent-close') dismiss(reason, event);
         },
       });

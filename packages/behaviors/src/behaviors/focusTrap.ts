@@ -2,7 +2,8 @@
 // Keeps Tab inside one or more containers, wrapping from the last tabbable to the first, and
 // pulls focus back when it leaves. Traps stack: the newest one is in charge.
 // Porting note: the Tab wrap is UI SDK's `trap` Tab mode (`popup.ts` keydown). The one-frame
-// activation, the `focusin` pull-back and the trap stack follow Zag's focus trap.
+// activation, the `focusin` pull-back and the trap stack follow Zag's focus trap. `guardFrames` is
+// UI SDK's `popups/frame-guards.ts` (1db765ac, ff207805) at c0159a7b, over the trap's containers.
 import {
   initialFocus as firstFocus,
   focusInto,
@@ -51,6 +52,74 @@ function inPersistentLayer(node: Node) {
 // A container can be a stop itself, like a Tour target that is a button.
 const stopsIn = (box: HTMLElement) => (isTabbable(box) ? [box, ...tabbables(box)] : tabbables(box));
 
+const guardStyle = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;outline:none';
+
+// Tab inside an iframe moves focus in the iframe's document, where a focus
+// trap can't hear it, and out of its ends to the page or the browser. While
+// an iframe in a container has focus, a stop on each side takes that Tab back.
+function guardFrames(
+  doc: Document,
+  boxes: () => HTMLElement[],
+  trapping: () => boolean,
+  focus: (to: HTMLElement | undefined) => void,
+) {
+  let frame: HTMLIFrameElement | undefined;
+  let guards: HTMLElement[] = [];
+  const remove = () => {
+    for (const guard of guards) guard.remove();
+    guards = [];
+    frame = undefined;
+  };
+  const guard = () => {
+    const el = doc.createElement('span');
+    el.tabIndex = 0;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = guardStyle;
+    return el;
+  };
+  const watch = () => {
+    const active = doc.activeElement;
+    if (
+      guards.length ||
+      !trapping() ||
+      active?.localName !== 'iframe' ||
+      !boxes().some(box => box.contains(active))
+    ) {
+      return;
+    }
+    frame = active as HTMLIFrameElement;
+    guards = [guard(), guard()];
+    frame.before(guards[0] as HTMLElement);
+    frame.after(guards[1] as HTMLElement);
+  };
+  // Focus moving into an iframe blurs the window and moves no focus in it.
+  // Some browsers point activeElement at the iframe only after the blur, and
+  // some fire no blur on a window without system focus.
+  const later = () => {
+    watch();
+    setTimeout(watch);
+  };
+  const view = doc.defaultView ?? window;
+  const onFocus = (event: FocusEvent) => {
+    const side = guards.indexOf(event.target as HTMLElement);
+    const from = frame;
+    remove();
+    if (side < 0 || !from) return;
+    const stops = boxes().flatMap(stopsIn);
+    const step = side === 0 ? -1 : 1;
+    focus(stops.at((stops.indexOf(from) + step) % stops.length) ?? boxes()[0]);
+  };
+  view.addEventListener('blur', later);
+  doc.addEventListener('focusout', later);
+  doc.addEventListener('focusin', onFocus, true);
+  return () => {
+    view.removeEventListener('blur', later);
+    doc.removeEventListener('focusout', later);
+    doc.removeEventListener('focusin', onFocus, true);
+    remove();
+  };
+}
+
 const within = (entry: TrapEntry, node: Node | null) =>
   !!node && entry.containers().some(el => el?.contains(node));
 
@@ -84,6 +153,7 @@ export function trapFocus(
   let doc = document;
   let last: HTMLElement | null = null;
   let released = false;
+  let unguard: (() => void) | undefined;
   const top = () => realm.traps.at(-1) === entry;
   // Like Tab, focus that lands on a text field selects its text (UI SDK af0d8464). Ours: every
   // input, and an expanded combobox too, as Zag's `tryFocus`.
@@ -196,6 +266,7 @@ export function trapFocus(
     realm.traps.splice(child < 0 ? realm.traps.length : child, 0, entry);
     doc.addEventListener('keydown', keydown, true);
     doc.addEventListener('focusin', focusin, true);
+    unguard = guardFrames(doc, list, top, to => focus(to));
     if (top() && !within(entry, doc.activeElement)) {
       const to = start(true);
       if (to) {
@@ -214,5 +285,6 @@ export function trapFocus(
     if (at !== -1) realm.traps.splice(at, 1);
     doc.removeEventListener('keydown', keydown, true);
     doc.removeEventListener('focusin', focusin, true);
+    unguard?.();
   };
 }

@@ -2,7 +2,8 @@
 // Only `bindPersistentLayer`, `persistentLayers` and `keep` are UI SDK's (`platform/layers.ts`),
 // and from c0159a7b: Escape on a layer's content before its ancestors (`escapeLayer`, f29cbc41),
 // `takesEscape` (139307b4, 26349672), each document listening for its own layers (`listenIn`),
-// targets read through shadow roots (2fe3fbe2) and the window blur (`onBlur`, the `iframe` case);
+// targets read through shadow roots (2fe3fbe2), the window blur (`onBlur`, the `iframe` case) and
+// Android's back gesture (`watchClose`, ae79760a, from `popups/{popup,popup-behavior}.ts`);
 // the rest is the kernel's own, after Zag's dismissable layers.
 // Every open overlay is a layer on one stack, shared by every copy of this
 // package on the page. Layers nest through a logical parent, not the DOM, so a
@@ -15,11 +16,16 @@ import { activeElement, composedContains } from './keepFocus';
 /** @experimental */
 export type LayerPreset = 'popover' | 'tooltip' | 'dialog';
 /**
- * Why a layer was dismissed, in UI SDK's words (its `LayerDismissReason`); ours adds `focus-out` and
- * `parent-close`, its logical parent closing.
+ * Why a layer was dismissed, in UI SDK's words (its `LayerDismissReason`, and `back` for Android's
+ * back gesture); ours adds `focus-out` and `parent-close`, its logical parent closing.
  * @experimental
  */
-export type LayerDismissReason = 'escape-key' | 'outside-press' | 'focus-out' | 'parent-close';
+export type LayerDismissReason =
+  | 'escape-key'
+  | 'outside-press'
+  | 'focus-out'
+  | 'parent-close'
+  | 'back';
 
 /** @experimental */
 export interface LayerOptions {
@@ -57,6 +63,11 @@ export interface LayerOptions {
   modal?: () => boolean;
   /** Elements that mirror `--layer-index` (Zag `layerStyleTargets`), like a backdrop and a positioner. Nulls are skipped. */
   styleTargets?: () => readonly (Element | null)[];
+  /**
+   * Whether Android's back gesture dismisses it (`back`), through a CloseWatcher. Default: true for
+   * the owners UI SDK gives one (a dialog, popover, menu, select, combobox and autocomplete).
+   */
+  closeWatcher?: boolean;
   /** Exempts an element from this layer's inert-outside; set by a modal owner. Returns a release. */
   keep?: (el: HTMLElement) => () => void;
   /** `event` is absent for `parent-close`. */
@@ -123,6 +134,8 @@ const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1'
   listeners?: Set<() => void>;
   /** The documents other than the page's (an iframe's) that listen while they hold a layer. */
   frames?: Map<Document, { layers: number; stop: () => void }>;
+  /** When a layer last took Escape (`performance.now()`), so a close watcher ignores that key. */
+  escapeAt?: number;
 };
 
 const persistent = () => (realm.persistent ??= new Set());
@@ -317,7 +330,64 @@ function escapeTop(doc: Document, event: KeyboardEvent, from?: Entry) {
   const target = escapeTarget(doc);
   if (!target || (from && target !== from)) return;
   event.preventDefault();
+  realm.escapeAt = performance.now();
   if (target.options.dismissOnEscape?.() ?? true) target.options.onDismiss('escape-key', event);
+}
+
+// UI SDK `popupPresets`: the owners whose layer closes on Android's back.
+const BACK_OWNERS = /^(dialog|popover|menu|select|combobox|autocomplete)$/;
+
+let answering: (() => void)[] | undefined;
+
+// Android's back gesture, through a CloseWatcher. Only on Android: on desktop
+// a close watcher also takes Escape, which the layers already handle. A close
+// request for an Escape the layers just handled is ignored, so one key press
+// never closes two popups. `close` returns whether the layer stays open.
+// Returns a cleanup, or nothing where unsupported.
+function watchClose(close: (event: Event) => boolean) {
+  const Watcher = (globalThis as { CloseWatcher?: new () => EventTarget & { destroy: () => void } })
+    .CloseWatcher;
+  if (!Watcher || typeof navigator === 'undefined' || !/Android/.test(navigator.userAgent)) return;
+  let watcher: (EventTarget & { destroy: () => void }) | undefined;
+  let stopped = false;
+  const watch = () => {
+    if (stopped) return;
+    try {
+      watcher = new Watcher();
+    } catch {
+      return;
+    }
+    let answered = false;
+    watcher.addEventListener('cancel', event => {
+      // One back gesture asks every watcher made with no user activation
+      // between them, newest first, like a menu's and its submenu's opened by
+      // hover. Only the topmost popup closes, and the others watch again.
+      const first = !answering;
+      if (first) {
+        const rewatch: (() => void)[] = (answering = []);
+        setTimeout(() => {
+          answering = undefined;
+          for (const again of rewatch.reverse()) again();
+        });
+      }
+      if (first && performance.now() - (realm.escapeAt ?? Number.NEGATIVE_INFINITY) >= 100) {
+        answered = true;
+        // A popup that stays open keeps Back only while the page has a user
+        // activation to spend; without one, Back leaves the page.
+        if (close(event)) event.preventDefault();
+      } else {
+        event.preventDefault();
+      }
+    });
+    watcher.addEventListener('close', () => {
+      if (!answered) answering?.push(watch);
+    });
+  };
+  watch();
+  return () => {
+    stopped = true;
+    watcher?.destroy();
+  };
 }
 
 const targetOf = (event: Event) => (event.composedPath()[0] ?? event.target) as Node;
@@ -493,6 +563,7 @@ export function pushLayer(options: LayerOptions): Layer {
         if (parentOf(other) === entry) other.reparented = { to: parent };
       for (const release of kept.splice(0)) release();
       unlisten();
+      if (unwatch) unwatch();
       sync();
       if (realm.layers.length === 0) {
         realm.stop?.();
@@ -506,6 +577,12 @@ export function pushLayer(options: LayerOptions): Layer {
       changed();
     },
   };
+  const unwatch =
+    (options.closeWatcher ?? BACK_OWNERS.test(options.owner ?? '')) &&
+    watchClose(event => {
+      if (realm.layers.includes(entry)) options.onDismiss('back', event);
+      return realm.layers.includes(entry);
+    });
   realm.layers.push(entry);
   realm.pushed = (realm.pushed ?? 0) + 1;
   realm.stop ??= listen(document);

@@ -138,6 +138,7 @@ export type ComboboxQueryChangeReason =
   | 'escape-key'
   | 'close-press'
   | 'outside-press'
+  | 'back'
   | 'focus-out'
   | 'window-blur'
   | 'reset'
@@ -154,6 +155,8 @@ export type ComboboxOpenChangeReason =
   | 'item-press'
   | 'outside-press'
   | 'escape-key'
+  /** Android's back gesture. */
+  | 'back'
   | 'close-press'
   | 'focus-out'
   | 'window-blur'

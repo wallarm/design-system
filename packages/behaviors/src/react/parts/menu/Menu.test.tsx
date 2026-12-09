@@ -15,6 +15,7 @@ import type {
 import { patternProblems } from '../../../testing';
 import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
+import { emulateAndroidBack, openCloseWatchers, pressBack } from '../../../tests/androidBack';
 import { Portal } from '../../Portal';
 import * as Tooltip from '../tooltip/Tooltip';
 import {
@@ -1777,6 +1778,7 @@ describe('MenuReason', () => {
       | 'trigger-press'
       | 'item-press'
       | 'escape-key'
+      | 'back'
       | 'outside-press'
       | 'focus-out'
       | 'trigger-hover'
@@ -2090,5 +2092,67 @@ describe('menu on the listbox engine', () => {
     expect(onHighlightChange).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(focused);
     expect(focused).toBe(menu());
+  });
+});
+
+// UI SDK ae79760a (`tests/specs/menu.spec.ts`, "Android's back gesture"). Ours: the content keeps
+// focus and the item is highlighted.
+describe("Android's back gesture (UI SDK)", () => {
+  let undo: () => void = () => undefined;
+  beforeEach(() => {
+    undo = emulateAndroidBack();
+  });
+  afterEach(() => {
+    undo();
+    rs.restoreAllMocks();
+  });
+  const back = async (options?: Parameters<typeof pressBack>[0]) => {
+    act(() => pressBack(options));
+    await act(settle);
+    await frame();
+  };
+
+  it('Back closes the menu and returns focus to the trigger', async () => {
+    const onOpenChange = rs.fn();
+    render(<Fixture onOpenChange={onOpenChange} />);
+    await openByKey();
+    await back();
+    expect(menu()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'back' }),
+    );
+  });
+
+  it('Back closes only the submenu, even when the browser asks the menu beneath to close too', async () => {
+    render(<Nested />);
+    await openByKey();
+    await keys(document, ['ArrowDown', 'ArrowRight']);
+    expect(highlightedIn('share')).toBe('Email');
+    await back({ watchers: 2 });
+    expect(level('share')).toBe(null);
+    expect(level('menu')).not.toBe(null);
+    expect(document.activeElement).toBe(level('menu'));
+    expect(highlightedIn('menu')).toBe('Share');
+    await act(() => new Promise(resolve => setTimeout(resolve)));
+    expect(openCloseWatchers()).toBe(1);
+    await back();
+    expect(level('menu')).toBe(null);
+  });
+
+  it('Back closes nested submenus one at a time, top first', async () => {
+    render(<Nested />);
+    await openByKey();
+    await keys(document, ['ArrowDown', 'ArrowRight', 'End', 'ArrowRight']);
+    expect(highlightedIn('more')).toBe('Copy link');
+    await back({ watchers: 3 });
+    expect(level('more')).toBe(null);
+    expect(level('share')).not.toBe(null);
+    await act(() => new Promise(resolve => setTimeout(resolve)));
+    expect(openCloseWatchers()).toBe(2);
+    await back();
+    expect(level('share')).toBe(null);
+    expect(level('menu')).not.toBe(null);
   });
 });

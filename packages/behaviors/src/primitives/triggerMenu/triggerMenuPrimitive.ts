@@ -1121,7 +1121,8 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
               const field = editor()?.element;
               return field ? [field] : [];
             },
-            onDismiss: (reason: LayerDismissReason, event?: Event) =>
+            // No close watcher (`back`), as UI SDK's (ae79760a).
+            onDismiss: (reason: Exclude<LayerDismissReason, 'back'>, event?: Event) =>
               levels.end(dismissed(reason), event, { dismiss: reason === 'escape-key' }),
           });
           return () => {
@@ -1142,7 +1143,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
 }
 
 // Our layers' dismissals as upstream's reasons: only a parent's close has none of its own.
-const dismissed = (reason: LayerDismissReason) =>
+const dismissed = (reason: Exclude<LayerDismissReason, 'back'>) =>
   reason === 'parent-close' ? 'imperative' : reason;
 
 /**

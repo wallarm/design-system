@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { emulateAndroidBack, openCloseWatchers, pressBack } from '../tests/androidBack';
 import {
   bindPersistentLayer,
   escapeLayer,
@@ -909,5 +910,74 @@ describe("layers: outsidePress 'click'", () => {
     pointer('pointerup', element);
     await frame();
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+});
+
+// UI SDK ae79760a (`tests/specs/{popover,menu}.spec.ts`), on the layer stack.
+describe("Android's back gesture (UI SDK)", () => {
+  let undo: () => void = () => undefined;
+  afterEach(() => {
+    undo();
+    rs.restoreAllMocks();
+  });
+
+  it('closes the top layer with reason back', () => {
+    undo = emulateAndroidBack();
+    const { onDismiss } = layer({ owner: 'popover' });
+    expect(openCloseWatchers()).toBe(1);
+    pressBack();
+    expect(onDismiss).toHaveBeenCalledWith('back', expect.any(Event));
+  });
+
+  it('a layer closed another way leaves Back to the page', () => {
+    undo = emulateAndroidBack();
+    const { handle } = layer({ owner: 'popover' });
+    handle.remove();
+    expect(openCloseWatchers()).toBe(0);
+  });
+
+  it('a layer that stays open keeps Back while there is an activation to spend', () => {
+    undo = emulateAndroidBack();
+    const { onDismiss } = layer({ owner: 'dialog', preset: 'dialog' });
+    pressBack({ cancelable: true });
+    expect(onDismiss).toHaveBeenCalledWith('back', expect.any(Event));
+    expect(openCloseWatchers()).toBe(1);
+    pressBack({ cancelable: false });
+    expect(openCloseWatchers()).toBe(0);
+  });
+
+  it('nested layers asked together: only the top one closes, the one below watches again', async () => {
+    undo = emulateAndroidBack();
+    const menu = layer({ owner: 'menu' });
+    const submenu = layer({ owner: 'menu', parent: menu.handle });
+    submenu.onDismiss.mockImplementation(() => submenu.handle.remove());
+    pressBack({ watchers: 2 });
+    expect(submenu.onDismiss).toHaveBeenCalledWith('back', expect.any(Event));
+    expect(menu.onDismiss).not.toHaveBeenCalled();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(openCloseWatchers()).toBe(1);
+    pressBack();
+    expect(menu.onDismiss).toHaveBeenCalledWith('back', expect.any(Event));
+  });
+
+  it('ignores the close request of an Escape a layer just took', () => {
+    undo = emulateAndroidBack();
+    const { onDismiss } = layer({ owner: 'popover' });
+    pressEscape();
+    pressBack({ cancelable: true });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenLastCalledWith('escape-key', expect.any(KeyboardEvent));
+  });
+
+  it('only on Android, and not for a hover card, a trigger menu, a tooltip or closeWatcher false', () => {
+    undo = emulateAndroidBack();
+    layer({ owner: 'hover-card' });
+    layer({ owner: 'trigger-menu' });
+    layer({ owner: 'tooltip', preset: 'tooltip' });
+    layer({ owner: 'popover', closeWatcher: false });
+    expect(openCloseWatchers()).toBe(0);
+    rs.restoreAllMocks();
+    layer({ owner: 'popover' });
+    expect(openCloseWatchers()).toBe(0);
   });
 });
