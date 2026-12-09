@@ -609,7 +609,7 @@ focus to what followed it; DS drops focus to the page (R357).
 | `select-api` #3 | `createListCollection` comes from the lab; `ids`, `onSelect`, `loopFocus`, `onInteractOutside` and `SelectPositioner contentProps` removed | rename the import; report the rest | `ids=` ~5 (DestinationForm, EnforcementFormDrawer, create-preview-rule-step) |
 | `select-api` #4 | `SelectSearchInput onChange={fn}` → `onValueChange={fn}`; `onClear` removed (`details.reason === 'clear-press'`) | transform `select-search-input-onvaluechange`: rename the attribute; report `onClear` | 20 / 20 files; `onClear` 0 |
 | `select-api` #5 | highlight: as `dropdown-menu-api` #4 (`highlightedValue={null}` is controlled with nothing highlighted; `undefined` is uncontrolled); DS `defaultHighlightedValue` kept | report a `null`-able `highlightedValue` | 0 |
-| `select-api` #6 | `FilterCascade` → `Select` + `SelectLevels`; `FilterCascadeCheckboxItem` → `SelectCheckboxItem` | report | `<FilterCascade` 2; checkbox item 2 / 2 files |
+| `select-api` #6 | `FilterCascade` stays `FilterCascade` (the lab twin, `filter-cascade-api` below); `Select` + `SelectLevels` is the lower-level form | none | `<FilterCascade` 2; checkbox item 2 / 2 files |
 | `select-api` #7 | `SelectButton as` removed (DS Button's polymorphism; §8, R223) | report each `as=` | 0 known |
 | `select-api` #8 | `SelectSeparator` inside a Select is the kernel `separator`: `role="none"` and `aria-hidden` (DS: an `<hr>`, an implicit `role=separator` inside the listbox, which may hold only options and groups); alone it stays a plain `<hr>` | report-only (a11y fix) | e2e/tests reading `getByRole('separator')` in an open Select |
 
@@ -645,6 +645,35 @@ focus to what followed it; DS drops focus to the page (R357).
 Not breaking: `onValueChange` / `onOpenChange` details gain `reason`, `event` and `source` (§2);
 `FilterDropdownClear`, `FilterDropdownFooterClear` and Backspace report `clear-press`.
 `FilterDropdownSearch` names the highlighted row through the kernel's `activeId`, as DS through Zag.
+
+## filter-cascade-api (FilterCascade)
+
+Not breaking: `onValueChange` details gain `reason`, `event` and `source` (§2), and `onOpenChange`
+a second argument, the Select's details; the ✕ and Backspace report `clear-press`.
+
+The lab twin keeps DS's exports, props, parts, `data-slot`s and test ids. What changes is the DS
+bugs it does not copy, each a behavior consumers may have worked around:
+
+| id | DS → lab | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `filter-cascade-api` #1 (R8) | the closed trigger drops the arrow, Home, End and typeahead keys → they change the value, as the flat Select's | none | 0 |
+| `filter-cascade-api` #2 (R9) | Space does nothing in a level → acts as Enter | none | 0 |
+| `filter-cascade-api` #3 (R10) | Enter on a search result stores one un-split key → picks the full path, as a click | none | 0 |
+| `filter-cascade-api` #4 (R26) | `aria-level` counts from 0, leaves get `aria-expanded="false"` → from 1, leaves have none | report tests reading them | 0 known |
+| `filter-cascade-api` #5 | the exit animation never runs → it plays | none | 0 |
+| `filter-cascade-api` #6 | Tab leaves the open popup for the page and skips the list from the search to a section row → Tab stays in the popup, in DS order | none | 0 |
+| `filter-cascade-api` #7 (R44) | a loading or failed level hides its parent option, still named by `aria-activedescendant` → the parent option stays above the outlines and Retry | none | 0 |
+| `filter-cascade-api` #8 (R45) | `aria-busy` on an inner div → on the level's `role=group` | none | 0 |
+| `filter-cascade-api` #9 | a click onto a fresh branch loads it twice → once | none | 0 |
+| `filter-cascade-api` #10 (E2) | Retry drops the focus to the page and is a submit button → keeps the focus in the popup, `type=button` | none | 0 |
+| `filter-cascade-api` #11 (E4) | Enter after ArrowRight on a failed branch picks its unmounted parent option → the one on screen | none | 0 |
+| `filter-cascade-api` #12 | the ✕ and Backspace drop the focus to the page (the trigger remounts as the tooltip goes) → the focus stays on the trigger | none | 0 |
+| `filter-cascade-api` #13 | the control's `data-state` is the menu's while set → the tooltip's; the menu's pressed look also reads `data-open` | report `[data-slot=filter-cascade-control][data-state]` selectors | 0 known |
+
+Not breaking: a value may repeat across levels (kernel keys are whole paths; the lab Select
+needed tree-unique values, R27); `onValueChange` details add `reason`, `event` and `source`, and
+`onOpenChange` gets the Select's details as a second argument (§2); a next panel stays inside the
+window. DS's double-click closing the menu is kept.
 
 ## tree-api (TreeView)
 
