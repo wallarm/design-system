@@ -21,6 +21,8 @@ import { NumericBadge } from '../../components/NumericBadge';
 import { Separator } from '../../components/Separator';
 import { ChevronLeft, ChevronRight } from '../../icons';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
+import { RadioGroup, RadioGroupItem } from '../RadioGroup';
+import { SegmentedControl, SegmentedControlItem } from '../SegmentedControl';
 import { ToggleButton } from '../ToggleButton';
 import { ToggleGroup, ToggleGroupItem } from '../ToggleGroup';
 import { lookParity } from '../testing/lookParity';
@@ -505,6 +507,40 @@ describe('Behavior', () => {
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}');
     expect(button('Cut')).toHaveFocus();
+  });
+
+  // UI SDK 2d80edd8: a segmented control joins the toolbar; a radio group (as UI SDK's Radio) doesn't.
+  it('a segmented control joins the one tab stop, arrows move without checking; a radio group stays out', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Toolbar aria-label='Editor'>
+        <ToolbarItem data-testid='cut'>Cut</ToolbarItem>
+        <SegmentedControl aria-label='View' defaultValue='list' onValueChange={onValueChange}>
+          <SegmentedControlItem value='list' data-testid='list'>
+            List
+          </SegmentedControlItem>
+          <SegmentedControlItem value='grid' data-testid='grid'>
+            Grid
+          </SegmentedControlItem>
+        </SegmentedControl>
+        <RadioGroup aria-label='Size' defaultValue='s'>
+          <RadioGroupItem value='s' data-testid='size-s'>
+            S
+          </RadioGroupItem>
+        </RadioGroup>
+      </Toolbar>,
+    );
+    const stops = () => [...document.querySelectorAll('[tabindex="0"]')];
+    expect(stops()).toEqual([screen.getByTestId('cut'), screen.getByTestId('size-s--input')]);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(screen.getByTestId('grid--input')).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.keyboard(' ');
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      'grid',
+      expect.objectContaining({ reason: 'item-press' }),
+    );
   });
 
   it('the nested toggle group keeps its value: Space toggles, onValueChange(value, details)', async () => {

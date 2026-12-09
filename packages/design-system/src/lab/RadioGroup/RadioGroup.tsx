@@ -87,6 +87,8 @@ export const RadioGroup: FC<RadioGroupProps> = ({
         aria-labelledby={legend ?? group.props['aria-labelledby']}
         // Zag disables a read-only group's inputs (the primitive's default keeps them, as UI SDK).
         focusableWhenReadOnly={false}
+        // Ark's (and UI SDK's) radio group never joins a toolbar around; only SegmentedControl does.
+        scope={null}
         data-testid={testId}
         className={cn(radioGroupVariants({ variant }), className)}
       />

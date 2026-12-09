@@ -13,7 +13,9 @@ import {
   segmentedControlVariants,
 } from '../../components/SegmentedControl/classes';
 import { cn } from '../../utils/cn';
+import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { useToolbarMember } from '../Toolbar/useToolbarMember';
 
 export type SegmentedControlValueChangeReason = RadioGroupReason;
 export type SegmentedControlValueChangeDetails = ChangeDetails<SegmentedControlValueChangeReason>;
@@ -49,9 +51,12 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
   className,
   asChild,
   children,
+  ref,
   'data-testid': testId,
   ...props
 }) => {
+  // Inside a lab Toolbar its segments join the toolbar's one tab stop and arrows (UI SDK 2d80edd8).
+  const member = useToolbarMember<HTMLDivElement>();
   // The pill goes first inside the group, also when the group is the asChild element.
   const content = (inner: ReactNode) => (
     <>
@@ -63,7 +68,10 @@ export const SegmentedControl: FC<SegmentedControlProps> = ({
 
   return (
     <RadioGroupRoot
+      key={member.key}
       {...props}
+      ref={mergeRefs(ref, member.ref)}
+      scope={member.scope}
       itemTabStops
       asChild={asChild}
       data-testid={testId}

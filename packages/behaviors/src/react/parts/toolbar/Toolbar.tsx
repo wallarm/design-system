@@ -65,8 +65,9 @@ function inside(
 }
 
 /**
- * The toolbar: one tab stop and arrows for its items. `ToggleRoot`s and `ToggleGroupRoot`s inside
- * join it (its scope, `useToolbarScope()`), with no `ToolbarItem` around them.
+ * The toolbar: one tab stop and arrows for its items. `ToggleRoot`s, `ToggleGroupRoot`s and
+ * `RadioGroupRoot`s inside join it (its scope, `useToolbarScope()`), with no `ToolbarItem` around
+ * them.
  * @stable
  */
 export function Root(props: ComponentProps<typeof RootPart>) {
@@ -133,7 +134,7 @@ Input.displayName = 'ToolbarInput';
 
 /**
  * A `role="group"` of related items (give it an `aria-label`). `disabled` disables every item in
- * it, and the toggles and toggle groups that join through `useToolbarScope()`.
+ * it, and the toggles, toggle groups and radio groups that join through `useToolbarScope()`.
  * @experimental
  */
 export function Group(props: ComponentProps<typeof GroupPart>) {

@@ -276,10 +276,11 @@ Per widget:
   - Disabled items are skipped and never hold the stop.
   - One `ToolbarItem` with `asChild` replaces Radix's Button and Link parts; `ToolbarInput` (a text
     field that keeps the arrows moving its caret) and `ToolbarGroup` (a disabled one disables its
-    items) are UI SDK's. A nested lab ToggleGroup or ToggleButton joins the toolbar's roving through
-    the primitive's `scope` (`useToolbarScope()`): it finds the toolbar through React context and,
-    once mounted, joins only when it also sits inside it in the DOM, so one portalled out of the
-    toolbar (a popover) keeps its own tab stop.
+    items) are UI SDK's. A nested lab ToggleGroup, ToggleButton or SegmentedControl joins the
+    toolbar's roving through the primitive's `scope` (`useToolbarScope()`): it finds the toolbar
+    through React context and, once mounted, joins only when it also sits inside it in the DOM, so
+    one portalled out of the toolbar (a popover) keeps its own tab stop. A lab RadioGroup never
+    joins (`scope={null}`), as UI SDK's Radio.
   - `type='button'` is the default.
 - **Listbox** (compared with Ark Select options)
   - Focus moves into the option. There is no `data-highlighted` and no `aria-activedescendant`.

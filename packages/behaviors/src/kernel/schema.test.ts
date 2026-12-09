@@ -241,7 +241,7 @@ const KEPT: Record<string, string[]> = {
     'finalFocus',
     'initialFocus',
   ],
-  radioGroup: ['orientation', 'focusableWhenReadOnly'],
+  radioGroup: ['orientation', 'focusableWhenReadOnly', 'scope'],
   rating: [
     'defaultValue',
     'onValueChange',

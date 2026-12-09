@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-// The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases; the rest are ours.
+// The disabled (and read-only) cases marked UI SDK c0159a7b are its specs', as unit cases, and the
+// toolbar cases its packages/core/test/segmented-control-toolbar.test.ts (2d80edd8); the rest are ours.
 import { type ComponentProps, type KeyboardEvent, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -8,6 +9,11 @@ import { renderToString } from 'react-dom/server';
 import { checkPattern, patternProblems } from '../../../testing';
 import { trustedEvent } from '../../../testing/input';
 import { TestIdProvider } from '../../testId';
+import {
+  Group as ToolbarGroup,
+  Item as ToolbarItem,
+  Root as ToolbarRoot,
+} from '../toolbar/Toolbar';
 import {
   Description,
   Indicator,
@@ -807,5 +813,159 @@ describe('RadioGroup indicator (ours)', () => {
     expect(pill).toHaveAttribute('data-activation-direction', 'none');
     await user.click(screen.getByText('a'));
     expect(pill).toHaveAttribute('data-activation-direction', 'left');
+  });
+});
+
+describe('UI SDK c0159a7b: a radio group in a toolbar (2d80edd8)', () => {
+  const TOOLS = ['select', 'draw', 'erase'];
+  const tool = (key: string) => screen.getByTestId(`tool-${key}`) as HTMLInputElement;
+  const allStops = () => [...document.querySelectorAll('[tabindex="0"]')];
+
+  function Bar({
+    disabled,
+    groupDisabled,
+    off,
+    required,
+    onValue,
+  }: {
+    disabled?: boolean;
+    groupDisabled?: boolean;
+    off?: string;
+    required?: boolean;
+    onValue?: (value: string | null) => void;
+  }) {
+    const [value, setValue] = useState<string | null>(required ? null : 'draw');
+    const change = (next: string | null) => {
+      setValue(next);
+      onValue?.(next);
+    };
+    const tools = (
+      <Root aria-label='Tool' value={value} onValueChange={change} required={required}>
+        {TOOLS.map(key => (
+          <Item key={key} value={key} disabled={key === off}>
+            <ItemText value={key}>{key}</ItemText>
+            <ItemInput value={key} disabled={key === off} data-testid={`tool-${key}`} />
+          </Item>
+        ))}
+      </Root>
+    );
+    return (
+      <>
+        <ToolbarRoot aria-label='Editor' disabled={disabled}>
+          <ToolbarItem data-testid='undo'>Undo</ToolbarItem>
+          {groupDisabled !== undefined ? (
+            <ToolbarGroup aria-label='Tools' disabled={groupDisabled}>
+              {tools}
+            </ToolbarGroup>
+          ) : (
+            tools
+          )}
+          <ToolbarItem data-testid='redo'>Redo</ToolbarItem>
+        </ToolbarRoot>
+        <button type='button' data-testid='after'>
+          After
+        </button>
+      </>
+    );
+  }
+
+  it('joins its one tab stop', async () => {
+    render(<Bar />);
+    expect(allStops()).toEqual([screen.getByTestId('undo')]);
+    act(() => screen.getByTestId('undo').focus());
+    await userEvent.tab();
+    expect(screen.getByTestId('after')).toHaveFocus();
+    expect(tool('draw')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('arrows move through its radios without checking them, and Space and Enter check', async () => {
+    const values: (string | null)[] = [];
+    render(<Bar onValue={value => values.push(value)} />);
+    act(() => screen.getByTestId('undo').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(tool('select')).toHaveFocus();
+    expect(values).toEqual([]);
+    await userEvent.keyboard(' ');
+    expect(values).toEqual(['select']);
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(tool('erase')).toHaveFocus();
+    expect(values).toEqual(['select']);
+    await userEvent.keyboard('{Enter}');
+    expect(values).toEqual(['select', 'erase']);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('redo')).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(tool('erase')).toHaveFocus();
+    expect(allStops()).toEqual([tool('erase')]);
+  });
+
+  it('in a disabled toolbar its radios keep one tab stop and focus, but nothing checks them', async () => {
+    const values: (string | null)[] = [];
+    const { rerender } = render(<Bar disabled onValue={value => values.push(value)} />);
+    expect(allStops()).toEqual([screen.getByTestId('undo')]);
+    expect(tool('select')).toHaveAttribute('aria-disabled', 'true');
+    expect(tool('select')).not.toBeDisabled();
+    act(() => screen.getByTestId('undo').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(tool('select')).toHaveFocus();
+    await userEvent.keyboard(' {Enter}');
+    expect(values).toEqual([]);
+    expect(tool('draw').checked).toBe(true);
+    rerender(<Bar disabled={false} onValue={value => values.push(value)} />);
+    expect(tool('select')).not.toHaveAttribute('aria-disabled');
+    await userEvent.keyboard(' ');
+    expect(values).toEqual(['select']);
+  });
+
+  it('a disabled ToolbarGroup disables the radio group inside it until it is enabled', async () => {
+    const values: (string | null)[] = [];
+    const { rerender } = render(<Bar groupDisabled onValue={value => values.push(value)} />);
+    expect(screen.getByRole('radiogroup', { name: 'Tool' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(tool('select')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('undo')).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(tool('select'));
+    expect(values).toEqual([]);
+    rerender(<Bar groupDisabled={false} onValue={value => values.push(value)} />);
+    expect(tool('select')).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(tool('select'));
+    expect(values).toEqual(['select']);
+  });
+
+  // Ours: native radios check the next one on any arrow; the toolbar's cross-axis arrows don't move.
+  it("the toolbar's cross-axis arrows check nothing either", async () => {
+    const values: (string | null)[] = [];
+    render(<Bar onValue={value => values.push(value)} />);
+    act(() => tool('draw').focus());
+    await userEvent.keyboard('{ArrowDown}{ArrowUp}');
+    expect(tool('draw')).toHaveFocus();
+    expect(values).toEqual([]);
+  });
+
+  it("a required group doesn't block its form while a disabled toolbar keeps it from being checked", () => {
+    const { unmount } = render(<Bar required />);
+    expect(tool('draw')).toBeRequired();
+    unmount();
+    render(<Bar required disabled />);
+    expect(tool('draw')).not.toBeRequired();
+  });
+
+  it('scope={null} keeps it out of the toolbar', () => {
+    render(
+      <ToolbarRoot aria-label='Editor'>
+        <ToolbarItem data-testid='undo'>Undo</ToolbarItem>
+        <Root aria-label='Tool' scope={null} defaultValue='draw'>
+          {TOOLS.map(key => (
+            <Item key={key} value={key}>
+              <ItemText value={key}>{key}</ItemText>
+              <ItemInput value={key} data-testid={`tool-${key}`} />
+            </Item>
+          ))}
+        </Root>
+      </ToolbarRoot>,
+    );
+    expect(allStops()).toEqual([screen.getByTestId('undo'), tool('draw')]);
   });
 });

@@ -1,5 +1,8 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
+// The radio group is ours (Zag's native radios); its toolbar membership (`scope`) is UI SDK 2d80edd8's.
 import { labelInput } from '../../behaviors/checked';
 import { createRovingFocus } from '../../behaviors/rovingFocus';
+import type { RovingScope } from '../../behaviors/rovingScope';
 import { createSelection } from '../../behaviors/selection';
 import { bindSelectionIndicator } from '../../behaviors/selectionIndicator';
 import { createChange } from '../../kernel/createChange';
@@ -48,6 +51,14 @@ export interface RadioGroupOptions {
   itemTabStops?: boolean;
   /** Whether the arrow keys wrap from the last radio to the first (UI SDK). Defaults to true. */
   loop?: boolean;
+  /**
+   * The roving group its radios join, like the toolbar around it (`useToolbarScope()` in React,
+   * UI SDK 2d80edd8): its one tab stop and arrows, which move without checking (Space and Enter
+   * check), and its disabled, which leaves the radios focusable but checks nothing. `itemTabStops`
+   * is off inside it. Read once, when a radio mounts. `null` joins none (the React part joins the
+   * toolbar around on its own otherwise).
+   */
+  scope?: RovingScope | null;
 }
 
 /** @experimental */
@@ -73,6 +84,12 @@ export interface RadioGroupState {
   /** Items whose ItemText / Description is mounted, so their input may reference it. */
   labelled: string[];
   described: string[];
+  /** Whether its radios join a `scope`. */
+  inScope: boolean;
+  /** In a `scope`: the key there that holds the stop. */
+  scopeStop: string | null;
+  /** In a `scope`: the scope is disabled (a disabled toolbar or toolbar group). */
+  scopeDisabled: boolean;
 }
 
 type ItemProps = { value: string; disabled?: boolean };
@@ -82,16 +99,21 @@ type ItemContext = SlotEventContext<RadioGroupState, unknown>;
 const present = (flag: unknown) => (flag ? '' : undefined);
 const isOff = (state: RadioGroupState, props: { disabled?: boolean }) =>
   state.disabled || Boolean(props.disabled);
-// Disabled, or read-only: no change.
+// Disabled, read-only, or in a disabled scope: no change.
 const isInert = (state: RadioGroupState, props: { disabled?: boolean }) =>
-  isOff(state, props) || state.readOnly;
+  isOff(state, props) || state.readOnly || state.scopeDisabled;
 // Natively disabled: disabled, or read-only with `focusableWhenReadOnly: false` (Zag).
 const isShut = (state: RadioGroupState, props: { disabled?: boolean }) =>
   isOff(state, props) || (state.readOnly && !state.readOnlyFocusable);
+// A radio in a disabled scope stays focusable but never claims the stop while another can (UI SDK).
+const rovingItem = (state: RadioGroupState, props: { disabled?: boolean }) => {
+  const shut = isShut(state, props);
+  return { disabled: shut || state.scopeDisabled, focusable: !shut };
+};
 const keyOf = (view: { key?: string }) => String(view.key);
 const look = (state: RadioGroupState, key: string, props: ItemProps) => ({
   'data-state': state.value === key ? 'checked' : 'unchecked',
-  'data-disabled': present(isOff(state, props)),
+  'data-disabled': present(isOff(state, props) || state.scopeDisabled),
   'data-readonly': present(state.readOnly),
   'data-invalid': present(state.invalid),
   'data-orientation': state.orientation,
@@ -146,6 +168,9 @@ export const radioGroup = definePrimitive({
       focusVisible: null,
       labelled: [],
       described: [],
+      inScope: false,
+      scopeStop: null,
+      scopeDisabled: false,
     };
   },
   sync: options => ({
@@ -159,8 +184,15 @@ export const radioGroup = definePrimitive({
     orientation: options.orientation ?? 'vertical',
     itemTabStops: options.itemTabStops ?? false,
     loop: options.loop ?? true,
+    inScope: !!options.scope,
+    scopeDisabled: !!options.scope?.disabled(),
   }),
-  options: { orientation: 'string', focusableWhenReadOnly: 'boolean', value: 'string' },
+  options: {
+    orientation: 'string',
+    focusableWhenReadOnly: 'boolean',
+    value: 'string',
+    scope: 'value',
+  },
   api: ctx => {
     const change = createChange(ctx);
     // What a form reset goes back to: the first render's value (controlled or default).
@@ -179,6 +211,10 @@ export const radioGroup = definePrimitive({
         followFocus: () => true,
       }),
       reset: () => change('value', initial, { reason: 'reset' }),
+      /** The roving group the radios join (the `scope` option), if any. */
+      scope: () => ctx.options().scope,
+      /** A radio's key in the `scope`, which holds members of other primitives too. */
+      memberKey: (value: string) => `${ctx.id}:${value}`,
       /** The bound items (labels) by value, for the indicator. */
       items: () => {
         const items = new Map<string, HTMLElement>();
@@ -196,11 +232,11 @@ export const radioGroup = definePrimitive({
       role: 'radiogroup',
       attrs: state => ({
         'aria-orientation': state.orientation,
-        'aria-disabled': state.disabled || undefined,
+        'aria-disabled': state.disabled || state.scopeDisabled || undefined,
         'aria-required': state.required || undefined,
         'aria-readonly': state.readOnly || undefined,
         'data-orientation': state.orientation,
-        'data-disabled': present(state.disabled),
+        'data-disabled': present(state.disabled || state.scopeDisabled),
         'data-invalid': present(state.invalid),
       }),
       bind: (el, ctx) => {
@@ -208,14 +244,26 @@ export const radioGroup = definePrimitive({
         // React puts each input's `checked` back after the native reset, as after an ignored click.
         const onReset = () => ctx.api.reset();
         form?.addEventListener('reset', onReset);
-        return () => form?.removeEventListener('reset', onReset);
+        // In a scope, its stop and disabled are the group's to show. Read the scope live: a
+        // ToolbarGroup whose `disabled` flips hands a new one over the same toolbar.
+        const follow = () => {
+          const scope = ctx.api.scope();
+          ctx.store.set({ scopeStop: scope?.stop() ?? null, scopeDisabled: !!scope?.disabled() });
+        };
+        follow();
+        const unfollow = ctx.api.scope()?.follow(follow);
+        return () => {
+          unfollow?.();
+          form?.removeEventListener('reset', onReset);
+        };
       },
     },
     item: {
       props: itemProps,
       attrs: (state, view) => ({
         ...look(state, keyOf(view), view.props),
-        tabIndex: state.itemTabStops ? (isShut(state, view.props) ? -1 : 0) : undefined,
+        tabIndex:
+          state.itemTabStops && !state.inScope ? (isShut(state, view.props) ? -1 : 0) : undefined,
       }),
       // ponytail: hover/press tracked per group, as in checkbox; a shared interaction behavior
       // replaces both when more primitives draw these states.
@@ -229,7 +277,8 @@ export const radioGroup = definePrimitive({
           const { key } = event as KeyboardEvent;
           if (event.target !== ctx.el || (key !== ' ' && key !== 'Enter')) return;
           const state = ctx.store.get();
-          if (!state.itemTabStops || isInert(state, ctx.props as ItemProps)) return;
+          if (!state.itemTabStops || state.inScope || isInert(state, ctx.props as ItemProps))
+            return;
           event.preventDefault();
           const input = ctx.el.querySelector('input');
           input?.focus();
@@ -300,9 +349,15 @@ export const radioGroup = definePrimitive({
           value: key,
           checked: state.value === key,
           disabled: off || undefined,
-          required: state.required || undefined,
+          // A disabled scope checks nothing, so it can't leave the form missing a value either.
+          required: (state.required && !state.scopeDisabled) || undefined,
+          'aria-disabled': state.scopeDisabled && !off ? 'true' : undefined,
           'aria-invalid': state.invalid ? 'true' : undefined,
-          tabIndex: state.itemTabStops ? -1 : view.api.roving.tabIndex(state.stop, key, off),
+          tabIndex: state.inScope
+            ? view.api.roving.tabIndex(state.scopeStop, view.api.memberKey(key), off)
+            : state.itemTabStops
+              ? -1
+              : view.api.roving.tabIndex(state.stop, key, off),
           'aria-labelledby': state.labelled.includes(key) ? view.id('item-text', key) : undefined,
           'aria-describedby': state.described.includes(key)
             ? view.id('description', key)
@@ -310,9 +365,11 @@ export const radioGroup = definePrimitive({
         };
       },
       on: {
-        // A read-only radio that keeps focus: the click (a label's, Space's) checks nothing.
+        // A read-only radio that keeps focus (or one in a disabled scope): the click (a label's,
+        // Space's) checks nothing.
         click: (event, ctx) => {
-          if (ctx.store.get().readOnly) event.preventDefault();
+          const state = ctx.store.get();
+          if (state.readOnly || state.scopeDisabled) event.preventDefault();
         },
         change: (event, ctx) => {
           if (!isInert(ctx.store.get(), ctx.props)) ctx.api.selection.press(String(ctx.key), event);
@@ -320,6 +377,20 @@ export const radioGroup = definePrimitive({
         keydown: (event, ctx) => {
           // Space shows the press until keyup, as a pointer press does.
           if (event.key === ' ') ctx.store.set({ active: String(ctx.key) });
+          const scope = ctx.api.scope();
+          if (scope) {
+            // In a scope, Enter checks, as Space does, and the arrows move without checking.
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              if (!isInert(ctx.store.get(), ctx.props))
+                ctx.api.selection.press(String(ctx.key), event);
+              return;
+            }
+            scope.keydown(event);
+            // The native radios would check the next one.
+            if (event.key.startsWith('Arrow')) event.preventDefault();
+            return;
+          }
           // Native radios: Home and End do nothing.
           if (event.key === 'Home' || event.key === 'End') return;
           const moved = ctx.api.roving.keydown(event);
@@ -340,12 +411,19 @@ export const radioGroup = definePrimitive({
           }),
         blur: (_event, ctx) => ctx.store.set({ focusVisible: null }),
       },
-      bind: (el, ctx) =>
-        ctx.api.roving.register(String(ctx.key), el, {
-          disabled: isShut(ctx.store.get(), ctx.props),
-        }),
-      update: (_el, ctx) =>
-        ctx.api.roving.update(String(ctx.key), { disabled: isShut(ctx.store.get(), ctx.props) }),
+      // ponytail: the scope is read at bind; moving a mounted group into another needs a remount.
+      bind: (el, ctx) => {
+        const scope = ctx.api.scope();
+        const item = rovingItem(ctx.store.get(), ctx.props);
+        if (scope) return scope.register(ctx.api.memberKey(String(ctx.key)), el, item);
+        return ctx.api.roving.register(String(ctx.key), el, item);
+      },
+      update: (_el, ctx) => {
+        const scope = ctx.api.scope();
+        const item = rovingItem(ctx.store.get(), ctx.props);
+        if (scope) scope.update(ctx.api.memberKey(String(ctx.key)), item);
+        else ctx.api.roving.update(String(ctx.key), item);
+      },
     },
   },
 });

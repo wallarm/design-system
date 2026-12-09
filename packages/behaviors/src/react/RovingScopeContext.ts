@@ -6,15 +6,16 @@ import type { RovingScope } from '../behaviors/rovingScope';
 
 /**
  * The roving scope around a part: a `ToolbarRoot`'s (a disabled `ToolbarGroup`'s is disabled),
- * `undefined` elsewhere and inside a `ToolbarItem`. `ToggleRoot` and `ToggleGroupRoot` join it.
+ * `undefined` elsewhere and inside a `ToolbarItem`. `ToggleRoot`, `ToggleGroupRoot` and
+ * `RadioGroupRoot` join it.
  * @experimental
  */
 export const RovingScopeContext = createContext<RovingScope | undefined>(undefined);
 
 /**
  * The roving scope of the toolbar around (disabled inside a disabled `ToolbarGroup`), or
- * `undefined` outside one. `ToggleRoot` and `ToggleGroupRoot` join it on their own; pass it as
- * `scope` to a member of your own primitive (UI SDK `useToolbarScope`).
+ * `undefined` outside one. `ToggleRoot`, `ToggleGroupRoot` and `RadioGroupRoot` join it on their
+ * own; pass it as `scope` to a member of your own primitive (UI SDK `useToolbarScope`).
  * @experimental
  */
 export const useToolbarScope = (): RovingScope | undefined => useContext(RovingScopeContext);

@@ -107,7 +107,10 @@ describe('docs model', () => {
     // `${key} opens …` in a loop reads `* opens …`.
     expect(primitive('menu').guarantees).toContain('* opens and highlights the first item');
     // A skipped test promises nothing.
-    expect(primitive('calendar').guarantees).not.toContain(
+    expect(primitive('numberInput').guarantees).not.toContain(
+      'keep adding and showing small steps in a percent or yen number input',
+    );
+    expect(primitive('calendar').guarantees).toContain(
       'keep focus off days past min and max on press',
     );
   });
