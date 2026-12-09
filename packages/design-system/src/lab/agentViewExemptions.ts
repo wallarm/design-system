@@ -12,6 +12,8 @@ export const AGENT_VIEW_EXEMPTIONS: Record<string, string> = {
   'AgentBuilt/SortableList/SortableList DragPreview': sortableOrder,
   'AgentBuilt/SortableList/SortableList NoHandles': sortableOrder,
   'AgentBuilt/SortableList/SortableList Uncontrolled': sortableOrder,
+  'AssistantMessage/AssistantMessage WithReasoning':
+    'two messages each have a step titled "Thought for 5s", as in the DS story; the refusal lists the values to use',
   'Accordion/Accordion Primary': sameTitles,
   'Accordion/Accordion Secondary': sameTitles,
   'Accordion/Accordion Section': sameTitles,
