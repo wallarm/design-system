@@ -98,7 +98,6 @@ const PENDING_TWINS = new Set<string>([
   'Flex',
   'FormatDuration',
   'FormatNumber',
-  'Heading',
   'HttpMethod',
   'Indicator',
   'Kbd',
