@@ -155,6 +155,92 @@ const openCropper = async ({ page, expect, goto }: ScenarioArgs, story: string) 
  * stories: by twin, then by DS title. `lab:a11y` runs them.
  */
 export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
+  AgentAvatar: (() => {
+    const countFrames = (page: Page) =>
+      page.addInitScript(() => {
+        const w = window as unknown as { __raf: number };
+        w.__raf = 0;
+        const raf = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = cb => {
+          w.__raf++;
+          return raf(cb);
+        };
+      });
+    const framesIn = async (page: Page, ms: number) => {
+      const read = () => page.evaluate(() => (window as unknown as { __raf: number }).__raf);
+      const before = await read();
+      await page.waitForTimeout(ms);
+      return (await read()) - before;
+    };
+    // The lab half's shown layers are decoded (the DS copy is hidden by lab:a11y).
+    const baked = (page: Page) =>
+      page.waitForFunction(
+        () =>
+          [...document.querySelectorAll('[data-testid=lab] [data-slot="agent-avatar"]')].every(
+            svg => {
+              const ghost = svg.hasAttribute('data-ghosting');
+              return [...svg.querySelectorAll('[data-part~="ly"]')]
+                .filter(g => ghost || !g.closest('[data-part~="veil"]'))
+                .every(g => g.hasAttribute('data-ready'));
+            },
+          ),
+        null,
+        { timeout: 30000 },
+      );
+    return {
+      'Should request no animation frames when static via the Team story': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await countFrames(page);
+        await goto('Team');
+        await baked(page);
+        await page.waitForTimeout(500);
+        expect(await framesIn(page, 1000)).toBe(0);
+      },
+      'Should stop requesting frames when reduced motion is switched on': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await countFrames(page);
+        await goto('Live States');
+        const avatar = page.getByTestId('lab').getByTestId('agent-avatar-live-radar-idle');
+        await expect(avatar).toHaveAttribute('data-live', 'true');
+        expect(await framesIn(page, 1000)).toBeGreaterThan(30);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await expect(avatar).not.toHaveAttribute('data-live');
+        await page.waitForTimeout(200);
+        expect(await framesIn(page, 1000)).toBe(0);
+      },
+      'Should measure the cold bake of 16 cards via the Team story': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await goto('Team');
+        await baked(page);
+        const lab = page.getByTestId('lab');
+        await expect(lab.locator('[data-testid^="agent-avatar-team-"]')).toHaveCount(16);
+        // the DS `perf.layers > 0`: the wait above holds for no layers at all
+        expect(await lab.locator('[data-part~="ly"][data-ready]').count()).toBeGreaterThan(0);
+      },
+      'Should measure the frame rate of 15 live agents via the Many On Screen story': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await countFrames(page);
+        await goto('Many On Screen');
+        await baked(page);
+        await expect(
+          page.getByTestId('lab').locator('[data-testid^="agent-avatar-many-"][data-live]'),
+        ).toHaveCount(15);
+        expect(await framesIn(page, 2000)).toBeGreaterThan(0);
+      },
+    };
+  })(),
   AgentGlyph: {
     // WDS-198 (C55): the body's optical centre sits within 0.13 px of the row's centre line.
     'Should center each body on its row within 0.13 px via optical alignment': async ({
