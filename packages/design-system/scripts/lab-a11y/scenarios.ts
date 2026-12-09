@@ -549,6 +549,57 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
         expect(await boxOf(part('--image'))).toEqual(before);
       },
   },
+  NumericBadge: {
+    'Should show hover feedback when the pointer enters each appearance': async ({
+      page,
+      expect,
+      goto,
+    }) => {
+      await goto('Clickable');
+      const lab = page.getByTestId('lab');
+      for (const appearance of [
+        'solid brand',
+        'solid danger',
+        'secondary neutral',
+        'secondary neutral-alt',
+        'secondary info',
+        'secondary success',
+        'secondary danger',
+        'secondary brand',
+        'outline neutral',
+        'outline success',
+        'outline danger',
+        'outline brand',
+      ]) {
+        const badge = lab.getByRole('button', { name: appearance, exact: true });
+        const initial = await badge.evaluate(
+          el => getComputedStyle(el, '::before').backgroundColor,
+        );
+        await badge.hover();
+        await expect(badge).toHaveCSS('cursor', 'pointer');
+        await expect
+          .poll(() => badge.evaluate(el => getComputedStyle(el, '::before').backgroundColor))
+          .not.toBe(initial);
+      }
+    },
+    'Should show a ring when a clickable badge is pressed': async ({ page, expect, goto }) => {
+      await goto('Clickable');
+      const lab = page.getByTestId('lab');
+      const badge = lab.getByRole('button', { name: 'solid brand', exact: true });
+      await badge.hover();
+      await page.mouse.down();
+      await expect(badge).not.toHaveCSS('box-shadow', 'none');
+      await page.mouse.up();
+      await expect(lab.getByLabel('Activations')).toHaveText('1');
+    },
+    'Should be focusable with a visible ring via Tab key': async ({ page, expect, goto }) => {
+      await goto('Clickable');
+      const first = page.getByTestId('lab').getByRole('button').first();
+      await page.keyboard.press('Tab');
+      await expect(first).toBeFocused();
+      await expect(first).not.toHaveCSS('box-shadow', 'none');
+    },
+  },
   OverflowList: {
     'Should open over the row when placement is cover': async ({ page, expect, goto }) => {
       await goto('Cover Placement');
