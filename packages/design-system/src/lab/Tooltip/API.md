@@ -66,7 +66,7 @@ interface TooltipContentProps extends Omit<ComponentPropsWithRef<'div'>, 'id'>, 
 | --- | --- |
 | `onOpenChange(open)` | `onOpenChange(open, details)` — `details.cancel()` vetoes |
 | `positioning` (Ark `PositioningOptions`) | `positioning` (`PositionOptions`) |
-| `ids={{ trigger }}` shared with `Popover` | gone: nest the triggers through `asChild` (see the lab Popover API). The tooltip trigger has no id of its own |
+| `ids={{ trigger }}` shared with `Popover`, or the id an outer `DropdownMenuTrigger asChild` / `DrawerTrigger asChild` puts on the button (DS MessageAction, ChatTrigger) | gone: nest the triggers through `asChild` (see the lab Popover API). The tooltip trigger has no id of its own and binds the element, so the outer id stays on the button and the tooltip anchors to it (`Tooltip.test.tsx` → Under an outer trigger) |
 | `TooltipTrigger` / `TooltipContent` take Ark part props | DOM `button` / `div` props, `asChild` |
 | `SuppressTooltipsContext` (internal, HoverCard holds tooltips closed) | ported (HoverCard holds tooltips closed): an open request is canceled and not reported, an open uncontrolled tooltip closes (the kernel's `imperative`, absent from `TooltipOpenChangeReason`) unreported; a controlled one renders hidden without `onOpenChange` and shows again once unsuppressed if `open` is still true, as the DS; the control mode never changes |
 | a disabled tooltip ignores the pointer leaving and never opens on hover again once enabled (Ark bug) | not copied: it opens on the next hover |

@@ -424,6 +424,8 @@ that are not the component's own state:
 - `useField`, `useFieldControl`, `useFieldSet` (a third-party control joining a lab Field),
 - data hooks: `useSelectSearch`, `useAsyncOptions`, `useVirtualizer`, `useFilePreviewUrl`,
   `useClientPagination`.
+- `usePopoverOpen` (`{ open, close }` of the enclosing Popover, for a part built inside it, as
+  DS NotificationCenter and ChatPermissions use Ark `usePopoverContext()`; no other state).
 
 Driving a component from outside is controlled props today; a `create<Name>Controller()` API is
 additive and deferred. Render functions only where the content is per-row data (`SelectLevels`

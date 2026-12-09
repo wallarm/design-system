@@ -10,6 +10,12 @@ styled 1:1 like `components/Popover`. No Ark/Zag type or import; flat named expo
 | `Popover` | none (as Ark's root) | — | — | `{id}` (base only) |
 | `PopoverTrigger` | `button` (or the `asChild` child) | `button`, `aria-haspopup="dialog"` | `popover-trigger` | `{id}--trigger` |
 | `PopoverContent` | `div`, in a portaled positioner `div` | `dialog` | `popover-content` (positioner `popover-positioner`) | `{id}--content` (positioner `{id}--positioner`, new) |
+| `PopoverTitle` (new) | `h2` (or the `asChild` child), unstyled | names the content (`aria-labelledby`) | none | `{id}--title` |
+
+`usePopoverOpen()` (new) gives a part built inside a Popover its `{ open, close(event?) }`;
+`close` reports `close-press`. It replaces Ark `usePopoverContext()` (`open`, `setOpen(false)`)
+for the twins built on the Popover (NotificationCenter, ChatPermissions); see
+`API_CONVENTIONS.md` §12.
 
 ## Props
 

@@ -6,4 +6,6 @@ export {
   type PopoverProps,
 } from './Popover';
 export { PopoverContent, type PopoverContentProps } from './PopoverContent';
+export { PopoverTitle, type PopoverTitleProps } from './PopoverTitle';
 export { PopoverTrigger, type PopoverTriggerProps } from './PopoverTrigger';
+export { type PopoverOpenState, usePopoverOpen } from './usePopoverOpen';

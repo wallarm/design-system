@@ -20,6 +20,12 @@ import * as ArkStories from '../../components/Tooltip/Tooltip.stories';
 import { ChevronRight } from '../../icons';
 import { PortalContainerContext } from '../../lib/portal/PortalContainerContext';
 import { Avatar, AvatarFallback } from '../Avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../DropdownMenu';
 import { lookParity } from '../testing/lookParity';
 import { parentLayer } from '../testing/parentLayer';
 import type { Equals } from '../testing/typeEquals';
@@ -640,5 +646,40 @@ describe('Logical parent close (step 10, R149)', () => {
       false,
       expect.objectContaining({ reason: 'parent-close' }),
     );
+  });
+});
+
+// DS MessageAction / ChatTrigger pass `ids={{ trigger }}` so Ark anchors the tooltip by the id an
+// outer `DropdownMenuTrigger asChild` / `DrawerTrigger asChild` puts on the button. The lab binds
+// the trigger element itself: the outer id stays on the button, nothing to pass.
+describe('Under an outer trigger (DS `ids={{ trigger }}`)', () => {
+  const Action: FC<{ id?: string; ref?: Ref<HTMLButtonElement> }> = props => (
+    <Tooltip openDelay={0} data-testid='action'>
+      <TooltipTrigger asChild>
+        <Button {...props} aria-label='More' data-testid='action' />
+      </TooltipTrigger>
+      <TooltipContent>More</TooltipContent>
+    </Tooltip>
+  );
+
+  it('the button keeps the menu trigger id, opens the menu and shows the tooltip', async () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Action />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Copy</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const button = screen.getByTestId('action');
+    expect(button.id).not.toBe('');
+    fireEvent.pointerMove(button, { pointerType: 'mouse' });
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('More'));
+    expect(button).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument());
+    expect(screen.getByRole('menu')).toHaveAttribute('aria-labelledby', button.id);
   });
 });
