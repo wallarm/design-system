@@ -62,8 +62,15 @@ export function maxOnGrid(range: StepRange): number {
   return roundTo(base + steps * range.step, precisionOf(range));
 }
 
-// A value on the step grid, rounded with `round`; not bounded.
-function onGrid(value: number, range: StepRange, round: (steps: number) => number = Math.round) {
+/**
+ * A value on the step grid, rounded with `round`; not bounded.
+ * @experimental
+ */
+export function onGrid(
+  value: number,
+  range: StepRange,
+  round: (steps: number) => number = Math.round,
+): number {
   if (!(range.step > 0)) return value;
   const base = stepBase(range);
   return roundTo(

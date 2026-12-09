@@ -6,9 +6,9 @@
 // End jump. There is no WAI-ARIA pattern for two axes, so the thumb is a
 // slider for the x axis whose text names both.
 import type { PrimitiveContext } from '../kernel/types';
+import { snapToStep } from '../text/numberSteps';
 import { createDragSession } from './drag';
 import { isRTL } from './gridFocus';
-import { snapToStep } from './stepGrid';
 
 /**
  * A point in an area, in its own units.
