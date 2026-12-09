@@ -4,6 +4,7 @@ import type {
   MenuHighlightReason,
   MenuReason,
   PositionOptions,
+  VirtualReference,
 } from '@wallarm-org/behaviors';
 import { MenuRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
@@ -46,6 +47,8 @@ export interface DropdownMenuProps extends TestableProps {
   onOpenChange?: (open: boolean, details: DropdownMenuOpenChangeDetails) => void;
   /** Virtual anchor point for positioning without a trigger element */
   anchorPoint?: { x: number; y: number };
+  /** What the content is placed against instead of the trigger: an element or a virtual rect. */
+  anchor?: Element | VirtualReference | null;
   /** Where the content sits. When given, it replaces the default (root or submenu). */
   positioning?: PositionOptions;
   /** The highlighted item, controlled; `null` is controlled with nothing highlighted (R206). */

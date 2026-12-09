@@ -67,7 +67,7 @@ const exemptScenarios = (twin: string) => SCENARIO_EXEMPTIONS[twin] ?? [];
 describe('lab coverage matrix', () => {
   it('finds the twins', () => {
     expect(twins).toContain('Dialog');
-    expect(twins).not.toContain('FilterInput');
+    expect(twins).toContain('FilterInput');
   });
 
   it.each(twins)('%s is covered', twin => {

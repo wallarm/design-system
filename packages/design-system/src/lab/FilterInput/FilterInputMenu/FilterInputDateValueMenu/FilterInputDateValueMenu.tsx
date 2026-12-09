@@ -1,5 +1,4 @@
 import { type FC, type KeyboardEvent, type RefObject, useRef, useState } from 'react';
-import type { PositionOptions } from '@wallarm-org/behaviors';
 import { cn } from '../../../../utils/cn';
 import { mergeRefs } from '../../../../utils/mergeRefs';
 import {
@@ -19,6 +18,7 @@ import {
   DropdownMenuContent,
   type DropdownMenuOpenChangeDetails,
 } from '../../../DropdownMenu';
+import { type FilterInputMenuPositioning, toKernelPositioning, vetoMenuHandoff } from '../../lib';
 import { tryParseDateValue } from './utils';
 
 export interface FilterInputDateValueMenuProps {
@@ -27,8 +27,8 @@ export interface FilterInputDateValueMenuProps {
   onRangeSelect?: (from: string, to: string) => void;
   onOpenChange?: (open: boolean) => void;
   onEscape?: () => void;
-  /** The lab DropdownMenu's (kernel) shape; the FilterInput twin maps DS's Ark-shaped value. */
-  positioning?: PositionOptions;
+  /** DS's Ark shape (`{ placement, gutter, getAnchorRect }`), mapped to the kernel's. */
+  positioning?: FilterInputMenuPositioning;
   /** Enable range selection in the calendar (for "between" operator) */
   range?: boolean;
   /** ISO date string for the initially selected date in the calendar */
@@ -42,14 +42,10 @@ export interface FilterInputDateValueMenuProps {
   className?: string;
 }
 
-// DS `isMenuRelated` (FilterInput/lib/dom.ts, Ark-typed, so not imported): a FilterInput menu.
-const isMenuRelated = (target: EventTarget | null | undefined) =>
-  target instanceof Element && target.closest('[data-filter-input-menu]') !== null;
-
 /**
  * DS `FilterInputDateValueMenu` on the lab DropdownMenu and an inline lab Calendar (R176). The menu
- * owns the pending value (controlled `value`), so Apply reads it without a context hook. Lab-internal:
- * the first piece of the FilterInput twin.
+ * owns the pending value (controlled `value`), so Apply reads it without a context hook. Internal part
+ * of the lab FilterInput twin.
  */
 export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
   open,
@@ -75,15 +71,14 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
       details.reason === 'escape-key' &&
       target instanceof Node &&
       contentRef.current?.contains(target) === true;
-    const handoff =
-      (details.reason === 'outside-press' || details.reason === 'focus-out') &&
-      isMenuRelated(target);
-    if (!next && (ownEscape || handoff)) {
+    if (!next && ownEscape) {
       details.cancel();
       return;
     }
-    onOpenChange?.(next);
+    if (!vetoMenuHandoff(next, details)) onOpenChange?.(next);
   };
+
+  const kernel = toKernelPositioning(positioning);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape') return;
@@ -103,7 +98,8 @@ export const FilterInputDateValueMenu: FC<FilterInputDateValueMenuProps> = ({
       open={open}
       onOpenChange={handleOpenChange}
       closeOnSelect={false}
-      positioning={positioning}
+      positioning={kernel.positioning}
+      anchor={kernel.anchor}
     >
       <DropdownMenuContent
         ref={mergeRefs(menuRef, contentRef)}
@@ -166,7 +162,8 @@ const DateValueCalendar: FC<DateValueCalendarProps> = ({
 
   const parts = (
     <div className='flex'>
-      <CalendarPresets />
+      {/* The DS menu content's `[&_[data-part=viewport]]:overscroll-none` reaches this nested viewport too. */}
+      <CalendarPresets className='[&_[data-slot=scroll-area-viewport]]:overscroll-none' />
       <CalendarBody>
         <CalendarInputHeader />
         <CalendarGrids />
@@ -187,6 +184,7 @@ const DateValueCalendar: FC<DateValueCalendarProps> = ({
       value={pendingRange}
       onValueChange={handleRangeChange}
       defaultMonth={month}
+      open
       closeOnSelect={false}
     >
       {parts}
@@ -197,6 +195,7 @@ const DateValueCalendar: FC<DateValueCalendarProps> = ({
       value={pendingDate}
       onValueChange={handleDateChange}
       defaultMonth={month}
+      open
       closeOnSelect={false}
     >
       {parts}

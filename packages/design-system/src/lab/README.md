@@ -122,6 +122,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | ParameterPath | `bindOverflowFit` (`from: 'middle'`) + the lab Tooltip | none (`button` when folded and `expandable`) | `components/ParameterPath` (Ark Tooltip) |
 | InlineEdit | `createInlineEdit` (`useInlineEdit`) + the lab Input, Textarea, NumberInput, Tooltip, Select, Calendar, TimeInput | none (`button` preview, native `textbox`) | `components/InlineEdit` (Ark editors) |
 | EditableTextCell, EditableSelectCell (folder `EditableCell`) | `createInlineEdit` (`useInlineEdit`); the select cell is the lab Select's `trigger` slot (`usePart`) | none (`button` cell, native `textbox`; `combobox`) | `components/Table/EditableCell` (Ark Select); works in a plain `<td>`, no Table twin |
+| FilterInput (FilterInput, FilterInputChip, FilterInputFieldMenu, FilterInputOperatorMenu, FilterInputValueMenu) | none of its own: DS's hooks and keyboard model on the lab DropdownMenu (+ kernel `anchor`), Popover (kernel root), Tooltip, ScrollArea, Calendar, OverflowTooltip | `menu` | `components/FilterInput` (Ark) |
 | Attribute (Attribute, AttributeLabel, AttributeLabelInfo, AttributeValue, AttributeActions…) | none of its own: the DS parts re-exported, the actions on the lab DropdownMenu, the label info on the lab Tooltip, editors from the lab InlineEdit | `menu` (actions) | `components/Attribute` (Ark DropdownMenu, Tooltip) |
 | Ip (Ip, IpAddress, IpCountry, IpList, IpPort, IpProvider) | none of its own: the DS parts re-exported, the address on the lab OverflowTooltip, the "+N" popovers on the lab Popover, the horizontal fit on `useOverflowItems` | none (`dialog` for the "+N" popover) | `components/Ip` (Ark Popover, Tooltip) |
 | CodeSnippet (CodeSnippetRoot, CodeSnippetTabs, CodeSnippetTab, CodeSnippetContent, the copy / wrap / fullscreen buttons; the rest DS files) and InlineCodeSnippet | none of its own: the lab Tabs, ScrollArea, Button, ToggleButton, Copyable and Tooltip; fullscreen a `pushLayer` layer + `trapFocus` (no Zag) | `tabs` (tabs) | `components/CodeSnippet` (Ark Tabs, ScrollArea, Tooltip; Zag dismissable, focus-trap) |
@@ -643,8 +644,8 @@ Per widget:
   lab formatter (`lib/formatDateTime.ts`, `Intl` only) and the lab Tooltip. Fixed: a date-only
   string is local midnight (OB-D4), 28–30 days inside a month read `1 month ago` (OB-D5). Copied:
   the 24 h default (OB-D6), `—` for null and invalid (OB-D8), the year dropped under a year (OB-D9).
-- **FilterInput date menu** (step 11, lab-internal,
-  `FilterInput/FilterInputMenu/FilterInputDateValueMenu/API.md`): the first FilterInput piece, the
+- **FilterInput date menu** (step 11, now internal to the FilterInput twin, `FilterInput/API.md` →
+  Date value menu): the first FilterInput piece, the
   inline lab Calendar with presets and Apply. Fixed: the frozen view (OB-F1), DOM focus following
   the tab stop (T17-R1). Named: the typed text moves only the month (T17-R2); open focus waits for
   the FilterInput twin (FM9).
@@ -723,9 +724,8 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step11-dates-design.md`; 
   change for a typed year).
 - The lab formatter (`lib/formatDateTime.ts`) equals the DS date-fns formatters over a
   300k-row-per-zone sweep, except OB-D4 and OB-D5 (`formatDateTime.parity.test.ts`).
-- The FilterInput date menu is the first FilterInput piece on the engine; InlineEdit dates are on the
-  lab Calendar and TimeInput; the rest of FilterInput, NotificationCenter time and SimpleCharts wait
-  for their twins.
+- FilterInput is a full twin (`FilterInput/API.md`) with its date menu inside; InlineEdit dates are
+  on the lab Calendar and TimeInput; NotificationCenter time and SimpleCharts wait for their twins.
 
 ## Image cropper (step 12)
 
@@ -785,7 +785,8 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-agent-toolkit-design.md`.
   `virtual.test` included); menu against DropdownMenu; select against `src/lab/Select` and
   `src/lab/FilterInput` (217 passed) and `src/lab` (2606 passed). Listbox keeps its roving focus
   (R348); Select keeps its own highlight pipeline, fed by the engine (R334).
-- **No new twin, a §8-exit exception (R342).** DS FilterInput is the counterpart of token input
+- **No new twin, a §8-exit exception (R342).** (Since then FilterInput has a twin on DS's own hooks,
+  `FilterInput/API.md`; the tokenInput rewrite below stays a backlog row.) DS FilterInput is the counterpart of token input
   and the trigger menu, DS ChatInput of the trigger menu; each twin is a lab step of its own with an
   Ark measurements spec. `FilterInput/filterTokensFit.test.ts` round-trips DS `Condition` literals
   through filter tokens under DS `FieldMetadata`. Combobox and autocomplete have no DS counterpart.

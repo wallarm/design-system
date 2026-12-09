@@ -32,6 +32,7 @@ export interface StoryPair {
 }
 
 const twinOf = (importPath: string) => /^\.\/src\/lab\/([^/]+)\//.exec(importPath)?.[1];
+const basename = (importPath: string) => path.basename(importPath);
 
 /** Every story a lab twin shares with its DS component. */
 export function storyPairs(index: StoryIndex): StoryPair[] {
@@ -39,9 +40,11 @@ export function storyPairs(index: StoryIndex): StoryPair[] {
   return stories.flatMap(({ id, name, importPath }) => {
     const twin = twinOf(importPath);
     const folder = twin && dsFolder(twin);
-    const ds = stories.find(
+    const same = stories.filter(
       other => other.name === name && other.importPath.startsWith(`./src/components/${folder}/`),
     );
+    // A twin with several story files (FilterInput: `Default` in four of them) pairs by file name.
+    const ds = same.find(other => basename(other.importPath) === basename(importPath)) ?? same[0];
     return twin && ds ? [{ twin, story: name, lab: id, ds: ds.id }] : [];
   });
 }
@@ -287,9 +290,14 @@ async function main(only: string[]): Promise<number> {
   async function scenario(twin: string, title: string) {
     const page = await browser.newPage();
     const goto = async (story: string) => {
+      // `File.stories.tsx/Story` picks one of several story files sharing a story name.
+      const [file, name_] = story.includes('.stories.') ? story.split('/') : [undefined, story];
       const entry = Object.values((index as StoryIndex).entries).find(
         ({ type, name, importPath }) =>
-          type === 'story' && name === story && twinOf(importPath) === twin,
+          type === 'story' &&
+          name === name_ &&
+          twinOf(importPath) === twin &&
+          (!file || basename(importPath) === file),
       );
       if (!entry) throw new Error(`no lab story ${twin}/${story}`);
       await openIn(page, entry.id, [DS_COPY, TOASTER]);
