@@ -3,6 +3,7 @@
 // package ships, every table written out as a list (`rowList`, `firstSentence`). Ours: the pages
 // come from the docs model (`model.ts`), not from MDX, and the page skeleton is fixed: summary,
 // import line, parts with their states and variables, options, api, reasons, agent, example.
+import { BEHAVIOR_GROUPS } from './groups';
 import type { BehaviorDoc, BehaviorsMetadata, PrimitiveDoc } from './model';
 
 const PACKAGE = '@wallarm-org/behaviors';
@@ -20,7 +21,7 @@ const rowList = (rows: Row[]) =>
 const SUMMARY = 100;
 
 // A short description, or a long one's first sentence. Ours: at most `SUMMARY` characters, cut
-// between words and never inside a code span, so `llms.txt` has room for every page.
+// between words and never inside a code span, so a part of `llms.txt` stays short.
 const firstSentence = (text: string) => {
   const first = text.length <= SUMMARY ? text : (text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text);
   if (first.length <= SUMMARY) return first;
@@ -112,29 +113,77 @@ export function renderBehavior(b: BehaviorDoc): string {
     .join('\n');
 }
 
-/** `llms.txt`: what the package is and a line per page, under 32 000 bytes. */
+/** A topic part of `llms.txt`: `docs/llms/<slug>.md`, its pages' paths relative to `docs/`. */
+export interface LlmsPart {
+  slug: string;
+  title: string;
+  about: string;
+  /** Each page: `[path relative to docs/, name, summary]`. */
+  pages: [string, string, string][];
+}
+
+/** The topic parts of `llms.txt`: primitives, the behavior groups (`groups.ts`), guides. */
+export function llmsParts(meta: BehaviorsMetadata): LlmsPart[] {
+  const byName = new Map(meta.behaviors.map(b => [b.name, b]));
+  return [
+    {
+      slug: 'primitives',
+      title: 'Primitives',
+      about:
+        'Components without styles: state, keyboard, ARIA and data attributes, with unstyled React parts.',
+      pages: meta.primitives.map(p => [`primitives/${p.name}.md`, p.name, p.summary]),
+    },
+    ...BEHAVIOR_GROUPS.map(group => ({
+      slug: group.slug,
+      title: group.title,
+      about: group.about,
+      pages: group.names.flatMap(name => {
+        const b = byName.get(name);
+        return b ? [[`behaviors/${b.name}.md`, b.name, b.summary] as [string, string, string]] : [];
+      }),
+    })),
+    {
+      slug: 'guides',
+      title: 'Guides',
+      about:
+        'How to build a component, compose and customize behaviors, test it and make it agent-ready.',
+      pages: meta.guides.map(g => [`guides/${g.topic}.md`, g.title, g.text]),
+    },
+  ];
+}
+
+/** `llms/<slug>.md`: a line per page of one topic, its links relative to `docs/llms/`. */
+export function renderLlmsPart(part: LlmsPart): string {
+  return [
+    `# ${PACKAGE}: ${part.title}\n`,
+    `> ${part.about}\n`,
+    'Part of [the index](../llms.txt).\n',
+    section(
+      part.title,
+      part.pages
+        .map(([path, name, summary]) => `- [${name}](../${path}): ${firstSentence(summary)}`)
+        .join('\n'),
+    ),
+  ].join('\n');
+}
+
+/** `llms.txt`: what the package is and a line per topic part (`llms/<slug>.md`). */
 export function renderLlms(meta: BehaviorsMetadata): string {
-  const line = (path: string, name: string, summary: string) =>
-    `- [${name}](${path}): ${firstSentence(summary)}`;
   return [
     `# ${PACKAGE}\n`,
     `> Headless behaviors for the Wallarm Design System: primitives (state, keyboard, ARIA, data attributes) with unstyled React parts, and the behaviors they are built from. Style the parts with the design system's recipes (\`@wallarm-org/design-system/recipes\`).\n`,
-    'Start with [README.md](README.md). The skill that builds a component on this package: [wallarm-ui](../skills/wallarm-ui/SKILL.md). The change reasons every primitive shares: [reasons.md](reasons.md). Everything below as JSON: `dist/metadata/behaviors.json`.\n',
+    'Start with [README.md](README.md). The skill that builds a component on this package: [wallarm-ui](../skills/wallarm-ui/SKILL.md). The change reasons every primitive shares: [reasons.md](reasons.md). Every page as JSON: `dist/metadata/behaviors.json`.\n',
+    'This is the index: open the topic part you need, each a line per page.\n',
     section(
-      'Primitives',
-      meta.primitives.map(p => line(`primitives/${p.name}.md`, p.name, p.summary)).join('\n'),
+      'Parts',
+      llmsParts(meta)
+        .map(
+          part =>
+            `- [${part.title}](llms/${part.slug}.md): ${part.about} (${part.pages.length} pages)`,
+        )
+        .join('\n'),
     ),
-    section(
-      'Behaviors',
-      meta.behaviors.map(b => line(`behaviors/${b.name}.md`, b.name, b.summary)).join('\n'),
-    ),
-    section(
-      'Guides',
-      meta.guides.map(g => line(`guides/${g.topic}.md`, g.title, g.text)).join('\n'),
-    ),
-  ]
-    .filter(Boolean)
-    .join('\n');
+  ].join('\n');
 }
 
 /** `README.md` of `docs/`. */
@@ -142,7 +191,7 @@ export function renderReadme(meta: BehaviorsMetadata): string {
   return [
     `# ${PACKAGE} docs\n`,
     'Generated from the source by `scripts/docs.ts`; do not edit.\n',
-    '- [llms.txt](llms.txt): one line per page, the place to start.',
+    '- [llms.txt](llms.txt): the index, the place to start; open the topic part you need.',
     '- [The wallarm-ui skill](../skills/wallarm-ui/SKILL.md): build a component the design system lacks on these primitives and the design system recipes, make it agent-ready and check it.',
     '- [reasons.md](reasons.md): every change reason, its events and the primitives that report it.',
     '- `../dist/metadata/behaviors.json`: every page as data (the MCP server reads it).\n',

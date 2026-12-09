@@ -34,7 +34,7 @@ UI SDK's `benchmarks/agent` gives a live model one task on a settings screen and
 
 ## Agent setup in a consumer repo
 
-The package ships its docs (`docs/llms.txt` first) and the `wallarm-ui` skill, which builds a component the design system lacks on these primitives and the DS recipes, makes it agent-ready and checks it.
+The package ships its docs (`docs/llms.txt` first: the index; open the topic part you need) and the `wallarm-ui` skill, which builds a component the design system lacks on these primitives and the DS recipes, makes it agent-ready and checks it.
 
 1. Install the skill: `npx skills@latest add wallarm/design-system --skill wallarm-ui`. Or point the agent at the copy matching the installed version, `node_modules/@wallarm-org/behaviors/skills/wallarm-ui/SKILL.md`.
 2. Wire the DS MCP in `.mcp.json` under the key `@wallarm-org/mcp` (`npx -y @wallarm-org/mcp`), for the design system's components, guidelines and tokens, what each component's tests guarantee, and token contrast.
@@ -44,7 +44,7 @@ The package ships its docs (`docs/llms.txt` first) and the `wallarm-ui` skill, w
 ## UI
 
 Before building UI, follow the wallarm-ui skill if it's installed, and read
-`node_modules/@wallarm-org/behaviors/docs/llms.txt`. For design-system components,
+`node_modules/@wallarm-org/behaviors/docs/llms.txt` (the index; open the topic part you need). For design-system components,
 use the `@wallarm-org/mcp` tools. Build a component the design system lacks on
 `@wallarm-org/behaviors` and style it with `@wallarm-org/design-system/recipes`.
 ```

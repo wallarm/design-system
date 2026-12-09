@@ -5,7 +5,7 @@ Bugs in `@wallarm-org/behaviors` and `@wallarm-org/design-system` go to GitHub i
 
 ## 1. Check it's ours
 
-- Read the part's page in the installed docs again (`node_modules/@wallarm-org/behaviors/docs/llms.txt` leads to it), or the component's entry on the DS MCP. If the page describes what you saw, it isn't a bug: fix the app.
+- Read the part's page in the installed docs again (`node_modules/@wallarm-org/behaviors/docs/llms.txt` is the index; its topic part leads to it), or the component's entry on the DS MCP. If the page describes what you saw, it isn't a bug: fix the app.
 - Reproduce it away from the app, in one small test file that holds only behaviors parts or DS components. [testing.md](testing.md) has the setup. Assert what the docs say should happen, so the test fails now and would pass once the bug is fixed. If it passes, the cause is in the app.
 - When only a real browser shows it, like layout or color, use one small page and the steps to take instead.
 - Read the installed versions from `node_modules/@wallarm-org/behaviors/package.json` and `node_modules/@wallarm-org/design-system/package.json`, and the newest DS with `npm view @wallarm-org/design-system version`. When the project is behind, say so in your offer: the fix may already be out.

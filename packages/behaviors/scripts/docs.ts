@@ -1,11 +1,12 @@
 /**
- * Docs generator (R317): writes `docs/llms.txt`, `docs/README.md`, a page per primitive and per
+ * Docs generator (R317): writes `docs/llms.txt` (an index of
+ * topic parts, `docs/llms/*.md`), `docs/README.md`, a page per primitive and per
  * behavior, `reasons.md`, the hand-written `guides/*.md` copied as they are to `docs/guides/`, and
  * `dist/metadata/behaviors.json`, from the docs model (`src/tests/docs`).
  *
  * Usage: tsx scripts/docs.ts [--check]
  * `--check` writes nothing; it exits 1 when TSDoc the docs need is missing (`missingDocs`) or a
- * page is over its budget (llms.txt 32 000 bytes, a page 15 000 bytes).
+ * page is over its budget (the llms.txt index 6 000 bytes, a part of it or a page 15 000 bytes).
  */
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,21 +14,25 @@ import path from 'node:path';
 import { REASON_EVENTS } from '../src/kernel/reasons';
 import { buildMetadata, missingDocs } from '../src/tests/docs/model';
 import {
+  llmsParts,
   renderBehavior,
   renderLlms,
+  renderLlmsPart,
   renderPrimitive,
   renderReadme,
   renderReasons,
 } from '../src/tests/docs/render';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const LLMS_BUDGET = 32_000;
+const LLMS_BUDGET = 6_000;
 const PAGE_BUDGET = 15_000;
 const check = process.argv.includes('--check');
 
 const meta = await buildMetadata(ROOT);
+const parts = llmsParts(meta);
 const pages = new Map<string, string>([
   ['docs/llms.txt', renderLlms(meta)],
+  ...parts.map(part => [`docs/llms/${part.slug}.md`, renderLlmsPart(part)] as const),
   ['docs/README.md', renderReadme(meta)],
   ['docs/reasons.md', renderReasons(meta, REASON_EVENTS)],
   ...meta.primitives.map(p => [`docs/primitives/${p.name}.md`, renderPrimitive(p)] as const),
@@ -49,7 +54,12 @@ for (const [rel, text] of pages) {
 }
 
 process.stdout.write(
-  `docs: llms.txt ${size(pages.get('docs/llms.txt') ?? '')} bytes, ${pages.size} pages\n`,
+  `docs: llms.txt ${size(pages.get('docs/llms.txt') ?? '')} bytes, ${pages.size} pages\n${parts
+    .map(
+      part =>
+        `  llms/${part.slug}.md ${size(pages.get(`docs/llms/${part.slug}.md`) ?? '')} bytes, ${part.pages.length} pages\n`,
+    )
+    .join('')}`,
 );
 if (problems.length) {
   process.stderr.write(`docs: ${problems.length} problem(s)\n${problems.join('\n')}\n`);

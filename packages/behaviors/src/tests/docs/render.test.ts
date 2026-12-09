@@ -3,8 +3,17 @@
 import { beforeAll, describe, expect, it } from '@rstest/core';
 import { resolve } from 'node:path';
 import { REASON_EVENTS } from '../../kernel/reasons';
+import { BEHAVIOR_GROUPS } from './groups';
 import { type BehaviorsMetadata, buildMetadata } from './model';
-import { renderBehavior, renderLlms, renderPrimitive, renderReadme, renderReasons } from './render';
+import {
+  llmsParts,
+  renderBehavior,
+  renderLlms,
+  renderLlmsPart,
+  renderPrimitive,
+  renderReadme,
+  renderReasons,
+} from './render';
 
 let meta: BehaviorsMetadata;
 
@@ -15,18 +24,44 @@ beforeAll(async () => {
 const bytes = (text: string) => Buffer.byteLength(text);
 
 describe('docs render', () => {
-  it('llms.txt stays under 32 000 bytes and links every page', () => {
+  it('llms.txt is an index under 6 000 bytes that links every part', () => {
     const llms = renderLlms(meta);
-    expect(bytes(llms)).toBeLessThanOrEqual(32_000);
-    for (const p of meta.primitives) expect(llms).toContain(`](primitives/${p.name}.md)`);
-    for (const b of meta.behaviors) expect(llms).toContain(`](behaviors/${b.name}.md)`);
-    for (const g of meta.guides) expect(llms).toContain(`](guides/${g.topic}.md)`);
-    expect(llms).toContain('- [Build a Component](guides/build-a-component.md): A component the');
+    expect(bytes(llms)).toBeLessThanOrEqual(6_000);
+    const linked = [...llms.matchAll(/\]\((llms\/[^)]+)\)/g)].map(m => m[1]);
+    expect(linked).toEqual(llmsParts(meta).map(part => `llms/${part.slug}.md`));
   });
 
-  it('a summary in llms.txt is at most 100 characters', () => {
-    const summaries = [...renderLlms(meta).matchAll(/^- \[[^\]]+\]\([^)]+\): (.*)$/gm)].map(
-      m => m[1]!,
+  it('every behavior is in exactly one group, and every group name has a page', () => {
+    const names = BEHAVIOR_GROUPS.flatMap(group => group.names);
+    expect([...names].sort()).toEqual(meta.behaviors.map(b => b.name).sort());
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('each part stays under 15 000 bytes, links each page once and only to generated pages', () => {
+    const generated = new Set([
+      ...meta.primitives.map(p => `primitives/${p.name}.md`),
+      ...meta.behaviors.map(b => `behaviors/${b.name}.md`),
+      ...meta.guides.map(g => `guides/${g.topic}.md`),
+    ]);
+    const seen: string[] = [];
+    for (const part of llmsParts(meta)) {
+      const text = renderLlmsPart(part);
+      expect(bytes(text), part.slug).toBeLessThanOrEqual(15_000);
+      expect(text).toContain('](../llms.txt)');
+      const links = [...text.matchAll(/^- \[[^\]]+\]\(\.\.\/([^)]+)\)/gm)].map(m => m[1]!);
+      expect(new Set(links).size, part.slug).toBe(links.length);
+      for (const link of links) expect(generated.has(link), link).toBe(true);
+      seen.push(...links);
+    }
+    expect(seen.sort()).toEqual([...generated].sort());
+    expect(renderLlmsPart(llmsParts(meta).find(p => p.slug === 'guides')!)).toContain(
+      '- [Build a Component](../guides/build-a-component.md): A component the',
+    );
+  });
+
+  it('a summary in a part is at most 100 characters', () => {
+    const summaries = llmsParts(meta).flatMap(part =>
+      [...renderLlmsPart(part).matchAll(/^- \[[^\]]+\]\([^)]+\): (.*)$/gm)].map(m => m[1]!),
     );
     expect(summaries).toHaveLength(
       meta.primitives.length + meta.behaviors.length + meta.guides.length,

@@ -17,7 +17,7 @@ Development checks are imported from `#dev` (`package.json` `imports`): the `dev
 ## Docs
 
 - `guides/*.md` are hand-written (tracked). Their `ts`/`tsx` blocks compile in `src/tests/docs/snippets.test.ts`; a block whose first line is `// not checked` is skipped, and a `title="x.ts"` block is a file later blocks import.
-- `scripts/docs.ts` (run by `build`) generates `docs/` (gitignored): `llms.txt`, `README.md`, a page per primitive and behavior, the guides copied as they are, and `dist/metadata/behaviors.json`. The model is `src/tests/docs/model.ts`. `pnpm docs:check` fails on missing TSDoc or a page over budget (`llms.txt` 32 000 bytes, a page 15 000).
+- `scripts/docs.ts` (run by `build`) generates `docs/` (gitignored): `llms.txt` (the index; a topic part per line in `docs/llms/`), `README.md`, a page per primitive and behavior, the guides copied as they are, and `dist/metadata/behaviors.json`. The model is `src/tests/docs/model.ts`. `pnpm docs:check` fails on missing TSDoc or a page over budget (the `llms.txt` index 6 000 bytes, a part or a page 15 000). The behaviors in each part are listed in `src/tests/docs/groups.ts`: a new behavior page goes in one group there.
 
 ## The wallarm-ui skill
 

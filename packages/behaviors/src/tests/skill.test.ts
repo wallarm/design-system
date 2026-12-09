@@ -10,6 +10,7 @@ import * as rootEntry from '../index';
 import * as reactEntry from '../react/index';
 import * as testingEntry from '../testing/index';
 import { type BehaviorsMetadata, buildMetadata } from './docs/model';
+import { llmsParts } from './docs/render';
 
 const PKG = resolve(__dirname, '../..');
 const REPO = resolve(PKG, '../..');
@@ -65,6 +66,7 @@ beforeAll(async () => {
   meta = await buildMetadata(PKG);
   generated = new Set([
     'llms.txt',
+    ...llmsParts(meta).map(part => `llms/${part.slug}.md`),
     'README.md',
     'reasons.md',
     ...meta.primitives.map(p => `primitives/${p.name}.md`),

@@ -10,7 +10,7 @@ The Wallarm Design System (DS, `@wallarm-org/design-system`) is the look and the
 
 ## Read first
 
-- `node_modules/@wallarm-org/behaviors/docs/llms.txt` is the index of the behaviors docs. Read it first, then only the pages your task needs, like `docs/primitives/listbox.md` or `docs/guides/build-a-component.md`. Don't read the whole `docs/` folder.
+- `node_modules/@wallarm-org/behaviors/docs/llms.txt` is the index of the behaviors docs. Read it first, open the topic part you need (`docs/llms/<topic>.md`), then only the pages your task needs, like `docs/primitives/listbox.md` or `docs/guides/build-a-component.md`. Don't read the whole `docs/` folder.
 - For DS components, ask the DS MCP (`@wallarm-org/mcp`): `search_component`, then `get_component`, and `list_guidelines` / `get_guideline` for patterns and foundations. `get_component_guarantees` lists what a component's tests promise. Without the MCP, read `node_modules/@wallarm-org/design-system/dist/guidelines/rules.md` and the guidelines next to it.
 - Don't read compiled JavaScript in `dist/*.js`, even to debug. The docs and the `.d.ts` types are the API; when they don't answer, write a small test that tries it.
 - In the design-system repo itself, `docs/` exists after `pnpm --filter @wallarm-org/behaviors build`; without it, read the TSDoc in `packages/behaviors/src/**` and the hand-written `packages/behaviors/guides/`.
