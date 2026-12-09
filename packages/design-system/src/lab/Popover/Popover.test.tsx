@@ -3,7 +3,15 @@
 // PopoverContent does not replace the kernel's (the kernel owns `data-slot`); the `ref` half is
 // kept. The rest pins the lab API, look parity with every components/Popover story, the DS
 // defaults, the portal container, the pattern check and the `WithTooltip` behavior measured on Ark.
-import { createRef, type FC, type ReactElement, type Ref, useRef, useState } from 'react';
+import {
+  createRef,
+  type FC,
+  type MouseEvent,
+  type ReactElement,
+  type Ref,
+  useRef,
+  useState,
+} from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -32,8 +40,10 @@ import {
   type PopoverOpenChangeDetails,
   type PopoverOpenChangeReason,
   type PopoverProps,
+  PopoverTitle,
   PopoverTrigger,
   type PopoverTriggerProps,
+  usePopoverOpen,
 } from './index';
 import * as LabStories from './Popover.stories';
 
@@ -599,5 +609,53 @@ describe('Logical parent close (step 10, R149)', () => {
       false,
       expect.objectContaining({ reason: 'parent-close' }),
     );
+  });
+});
+
+describe('Seams for parts built inside (DS: Ark Popover.Title, usePopoverContext)', () => {
+  it('PopoverTitle names the content and cascades its test id', () => {
+    render(
+      <Popover defaultOpen data-testid='popover'>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent>
+          <PopoverTitle className='title'>Notifications</PopoverTitle>
+        </PopoverContent>
+      </Popover>,
+    );
+    const title = screen.getByTestId('popover--title');
+    expect(title.tagName).toBe('H2');
+    expect(title).toHaveClass('title');
+    expect(screen.getByRole('dialog', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
+  it('usePopoverOpen reads open and closes as a close press', async () => {
+    const onOpenChange = rs.fn();
+    const State: FC = () => {
+      const { open, close } = usePopoverOpen();
+      const handleClick = (event: MouseEvent) => close(event.nativeEvent);
+      return (
+        <button type='button' data-testid='state' onClick={handleClick}>
+          {open ? 'open' : 'closed'}
+        </button>
+      );
+    };
+    render(
+      <Popover data-testid='popover' onOpenChange={onOpenChange}>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <State />
+        <PopoverContent aria-label='Details'>
+          <State />
+        </PopoverContent>
+      </Popover>,
+    );
+    expect(screen.getByTestId('state')).toHaveTextContent('closed');
+    await userEvent.click(screen.getByTestId('popover--trigger'));
+    expect(screen.getAllByTestId('state').map(el => el.textContent)).toEqual(['open', 'open']);
+    await userEvent.click(screen.getAllByTestId('state')[1] as HTMLElement);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'close-press' }),
+    );
+    expect(screen.getByTestId('state')).toHaveTextContent('closed');
   });
 });
