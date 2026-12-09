@@ -100,7 +100,6 @@ const PENDING_TWINS = new Set<string>([
   'HttpMethod',
   'MessageActions',
   'NotificationCenter',
-  'NumericBadge',
   'Page',
   'PasswordComplexity',
   'RemoteShell',

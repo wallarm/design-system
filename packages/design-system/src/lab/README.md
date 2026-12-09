@@ -165,6 +165,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Loader | none (the DS component re-exported) | none (decorative svg; a `role="status"` around it announces) | `components/Loader` (no Ark) |
 | Logo | none of its own: the DS file re-exported (a static svg) | none | `components/Logo` (no Ark) |
 | Overlay | none of its own: the DS file re-exported (a fixed scrim div) | none | `components/Overlay` (no Ark) |
+| NumericBadge (NumericBadge) | none of its own: the DS component re-exported (a styled div / asChild Slot; Enter and Space activation are native key handlers with no state to own) | none (`button` when clickable) | `components/NumericBadge` (no Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;

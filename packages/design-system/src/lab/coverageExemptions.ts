@@ -125,6 +125,11 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
       why: 'browser',
     },
   ],
+  NumericBadge: [
+    { title: 'Should show hover feedback when the pointer enters each appearance', why: 'browser' },
+    { title: 'Should show a ring when a clickable badge is pressed', why: 'browser' },
+    { title: 'Should be focusable with a visible ring via Tab key', why: 'browser' },
+  ],
   OverflowList: [{ title: 'Should open over the row when placement is cover', why: 'browser' }],
   Slider: [{ title: 'Should jump the nearest thumb when a tick label is clicked', why: 'browser' }],
   Stepper: [{ title: 'Should not show focus ring via mouse click', why: 'browser' }],
