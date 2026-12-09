@@ -916,8 +916,23 @@ twin.
 | `ip-api` #3 | Ark markup gone on the "+N" triggers and popovers (`data-scope` / `data-part`, Ark ids) → `data-slot='popover-trigger'` / the lab Popover's | report: grep `[data-scope=popover]` near `ip-list` | 0 |
 
 Not breaking: the same props, classes, `data-slot`s on the Ip parts and test ids
-(`{id}-overflow-trigger` / `-content`). `InlineCodeSnippet` (folder `CodeSnippet`) has no row: the
-same API, its copy is the lab Copyable's.
+(`{id}-overflow-trigger` / `-content`). `InlineCodeSnippet` (folder `CodeSnippet`): see
+`code-snippet-api`.
+
+## code-snippet-api (CodeSnippet, InlineCodeSnippet)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `code-snippet-api` #1 | `CodeSnippetTab` props are the lab `TabsTriggerProps` (button props, `value`, `disabled`, `asChild`), not Ark's trigger props; its markup is the lab Tabs' (`tabs-api` #3) | report: `tsc` flags Ark-only trigger props | not counted |
+| `code-snippet-api` #2 | `CodeSnippetCopyButton` / `CodeSnippetFullscreenButton` props are the lab `ButtonProps`: no `as`; `onClick` gets the press details as a second argument, and one that returns a Promise makes the button pending (`button-api` #1, #3) | report each `as=` on them | not counted |
+| `code-snippet-api` #3 | Ark / Zag markup gone: tabs, tooltips and the scroll area lose `data-scope` / `data-part` (`[data-part=viewport]` → `[data-slot=scroll-area-viewport]`), and fullscreen inside a modal Drawer / Dialog leaves the page `inert` around it, not `pointer-events: none` on `<body>` | report: grep `[data-scope=` / `[data-part=` under `code-snippet` and `body.style.pointerEvents` in tests | not counted |
+
+Not breaking: the same exports, props, classes, `data-slot`s and test ids; the DS unit tests run on
+the twin (`*.ds.test.tsx`; two document a changed oracle). Fullscreen is a kernel layer (logical
+parent: the overlay around it) with a kernel focus trap: Escape that an inner handler prevented
+still keeps fullscreen, the backdrop and Escape leave it, and the parent closing leaves it too, as
+in DS; focus then returns to what had it on entry, as Zag's trap. An overlay open inside (a
+tooltip) is a nested layer, so Escape closes it first. The highlighting adapters, the show-more button and the inline snippet's API are unchanged.
 
 ## resizable-api (ResizablePanelGroup, ResizablePanel, ResizableHandle)
 
@@ -1162,6 +1177,9 @@ new behaviors exports.
 - `radio-group-api`: regenerate the MCP and claude-design metadata (renamed exports: `Radio` →
   `RadioGroupItem`, `RadioIndicator` / `RadioLabel` / `RadioDescription` → `RadioGroupIndicator` /
   `RadioGroupLabel` / `RadioGroupDescription`).
+- `code-snippet-api`: DS `CodeEditor` (`CodeEditorRoot.tsx`, `CodeEditorContent.tsx`) renders the
+  DS `CodeSnippetFrame`; it moves to the lab frame (`lab/CodeSnippet/internal/CodeSnippetFrame.tsx`)
+  in the same release (`dialog-api`, R155).
 - `tabs-api`: the 3 DS call sites listed in `Tabs/API.md` → "Parent CSS that selects on Ark parts"
   (`NotificationCenterTabs.tsx`, `CodeSnippetTabs.tsx`, `Drawer/classes.ts`): move their
   `data-part` / `data-scope` selectors to `data-slot`; a `TabsList data-testid` now lands on the
