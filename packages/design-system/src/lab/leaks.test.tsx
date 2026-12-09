@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import { leaked, trackLeaks } from '@wallarm-org/behaviors/testing';
+import { Command, CommandContent, CommandInput, CommandTrigger } from './Command';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './Dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from './Drawer';
 import {
@@ -14,12 +15,6 @@ import {
 } from './DropdownMenu';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from './HoverCard';
 import { Popover, PopoverContent, PopoverTrigger } from './Popover';
-import {
-  SearchModal,
-  SearchModalContent,
-  SearchModalInput,
-  SearchModalTrigger,
-} from './SearchModal';
 import {
   createListCollection,
   Select,
@@ -132,14 +127,14 @@ const drivers: Driver[] = [
     ),
   },
   {
-    name: 'SearchModal',
+    name: 'Command',
     render: open => (
-      <SearchModal open={open}>
-        <SearchModalTrigger>Search</SearchModalTrigger>
-        <SearchModalContent>
-          <SearchModalInput aria-label='Search' />
-        </SearchModalContent>
-      </SearchModal>
+      <Command open={open}>
+        <CommandTrigger>Search</CommandTrigger>
+        <CommandContent>
+          <CommandInput aria-label='Search' />
+        </CommandContent>
+      </Command>
     ),
   },
   {

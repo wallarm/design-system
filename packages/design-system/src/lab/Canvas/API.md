@@ -80,7 +80,7 @@ above (8); test ids cascade from `{id}` (10).
 
 Each reason union lists what the lab's senders send. `imperative` is only in
 `CanvasViewportChangeReason`, and its one sender is the component's own fit a frame after mounting
-(with neither `viewport` nor `defaultViewport`; the SearchModal precedent, R222). The kernel api
+(with neither `viewport` nor `defaultViewport`; the Command precedent, R222). The kernel api
 calls that also send it (`setPositions`, `addEdge`, `removeEdge`, `select`, `setViewport`,
 `showAll`) are not exposed: the lab exports no `ref` handle or hook returning the canvas api.
 

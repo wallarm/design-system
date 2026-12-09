@@ -9,7 +9,7 @@ import {
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { commandParts, dialogParts } from './parts';
 
-export type SearchModalOpenChangeReason =
+export type CommandOpenChangeReason =
   | 'trigger-press'
   | 'shortcut'
   | 'escape-key'
@@ -17,11 +17,11 @@ export type SearchModalOpenChangeReason =
   | 'close-press'
   | 'item-press'
   | 'parent-close';
-export type SearchModalOpenChangeDetails = ChangeDetails<SearchModalOpenChangeReason>;
-export type SearchModalQueryChangeReason = 'input-change' | 'clear-press' | 'imperative';
-export type SearchModalQueryChangeDetails = ChangeDetails<SearchModalQueryChangeReason>;
+export type CommandOpenChangeDetails = ChangeDetails<CommandOpenChangeReason>;
+export type CommandQueryChangeReason = 'input-change' | 'clear-press' | 'imperative';
+export type CommandQueryChangeDetails = ChangeDetails<CommandQueryChangeReason>;
 
-export interface SearchModalProps extends TestableProps {
+export interface CommandProps extends TestableProps {
   children: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
@@ -29,14 +29,14 @@ export interface SearchModalProps extends TestableProps {
    * Called before the change; `details.cancel()` keeps it open (or closed). `shortcut` is
    * Cmd/Ctrl+K; `parent-close` comes when the lab Drawer or Dialog it is rendered in closes.
    */
-  onOpenChange?: (open: boolean, details: SearchModalOpenChangeDetails) => void;
+  onOpenChange?: (open: boolean, details: CommandOpenChangeDetails) => void;
   query?: string;
   defaultQuery?: string;
   /**
    * Called before the change; `details.cancel()` keeps the query. `imperative` is the reset on
    * each open (to `defaultQuery ?? ''`, or `''` for a controlled query).
    */
-  onQueryChange?: (query: string, details: SearchModalQueryChangeDetails) => void;
+  onQueryChange?: (query: string, details: CommandQueryChangeDetails) => void;
   /** Default true: the first enabled row is highlighted whenever the list or the query changes. */
   autoHighlight?: boolean;
 }
@@ -78,9 +78,9 @@ const silent = () => null;
 
 /**
  * A command palette on the behaviors `dialog` and `command` primitives, styled as
- * `components/SearchModal`. Renders a `display: contents` div (D6).
+ * `components/Command`. Renders a `display: contents` div (D6).
  */
-export const SearchModal: FC<SearchModalProps> = ({
+export const Command: FC<CommandProps> = ({
   children,
   open,
   defaultOpen,
@@ -92,7 +92,7 @@ export const SearchModal: FC<SearchModalProps> = ({
   'data-testid': testId,
 }) => (
   <TestIdProvider value={testId}>
-    <div data-slot='search-modal' data-testid={testId} className='contents'>
+    <div data-slot='command' data-testid={testId} className='contents'>
       <dialogParts.Root
         open={open}
         defaultOpen={defaultOpen}
@@ -106,7 +106,7 @@ export const SearchModal: FC<SearchModalProps> = ({
           defaultQuery={defaultQuery}
           onQueryChange={onQueryChange as CommandOptions['onQueryChange']}
           autoHighlight={autoHighlight}
-          // DS parity: components/SearchModal says no result counts (UI SDK's default does).
+          // DS parity: components/Command says no result counts (UI SDK's default does).
           announcement={silent}
         >
           <Behavior query={query} defaultQuery={defaultQuery} />
@@ -117,4 +117,4 @@ export const SearchModal: FC<SearchModalProps> = ({
   </TestIdProvider>
 );
 
-SearchModal.displayName = 'SearchModal';
+Command.displayName = 'Command';

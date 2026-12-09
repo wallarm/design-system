@@ -24,7 +24,7 @@ const meta = {
 
 export default meta;
 
-// An Input over a bordered list, as the DS SearchModal lays out its results.
+// An Input over a bordered list, as the DS Command lays out its results.
 const column = 'flex w-320 max-w-full flex-col gap-8';
 const input = inputRecipe({ error: false, size: 'default' });
 const textarea = cn(

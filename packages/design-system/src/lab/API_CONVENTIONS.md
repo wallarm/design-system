@@ -160,7 +160,7 @@ details types in props.
 
 A reason union lists **exactly** the reasons that callback can send through the lab's public API
 today. `imperative` appears only where something public sends it: OTPInput commit when a
-controlled `value` fills the code; Canvas viewport on the mount auto-fit (R222); SearchModal query
+controlled `value` fills the code; Canvas viewport on the mount auto-fit (R222); Command query
 reset on each open (R220 D2: the component's own reset, also after a user's open, whose reason
 `onOpenChange` reports); Tour open and step changes from a step `effect`'s `show` / `next` /
 `goto` / `dismiss` (R225). It joins the other unions with the controllers (§12).
@@ -397,7 +397,7 @@ spelling it one way is the inconsistency consumers hit.
   `{base}--{slot}` (test-id pattern, unchanged; e2e locators survive the swap).
 - No `ids` prop. The kernel derives part ids (`useId()`) and owns every id another part
   references: a part with a kernel id takes no author `id`. The lab omits `id` from such a part's
-  props where it types them (Popover, Tooltip, DropdownMenu, SearchModal, Calendar, Drawer, Select
+  props where it types them (Popover, Tooltip, DropdownMenu, Command, Calendar, Drawer, Select
   parts), and the kernel throws in dev on one passed anyway (`createParts.tsx`, e.g. `TabsTrigger`,
   `AccordionTrigger`). An `id` on a root or a single-element control (Checkbox's input) lands on
   the element (R226).
@@ -486,7 +486,7 @@ The rows themselves live in `MIGRATION.md`; this section is the index.
 | `scroll-area-api` | ScrollArea | 10 |
 | `dialog-api` | Dialog | 10 |
 | `drawer-api` | Drawer | 10 |
-| `search-modal-api` | SearchModal | 10 |
+| `command-api` | Command | 10 |
 | `toast-api` | Toast | 10 |
 | `tour-api` | Tour | 10 |
 | `date-values` | DS barrel, package | 11 |

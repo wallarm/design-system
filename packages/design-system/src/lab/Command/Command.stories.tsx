@@ -2,8 +2,8 @@ import { type FC, type ReactNode, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { AgentGlyph } from '../../components/AgentGlyph';
 import { Button } from '../../components/Button';
+import * as ArkStories from '../../components/Command/Command.stories';
 import { Kbd } from '../../components/Kbd';
-import * as ArkStories from '../../components/SearchModal/SearchModal.stories';
 import { VStack } from '../../components/Stack';
 import { Text } from '../../components/Text';
 import {
@@ -29,44 +29,44 @@ import {
   DrawerTrigger,
 } from '../Drawer';
 import {
-  SearchModal,
-  SearchModalBody,
-  SearchModalContent,
-  SearchModalEmpty,
-  SearchModalFooter,
-  SearchModalGroup,
-  SearchModalGroupLabel,
-  SearchModalInput,
-  SearchModalItem,
-  type SearchModalItemSelectDetails,
-  SearchModalTrigger,
+  Command,
+  CommandBody,
+  CommandContent,
+  CommandEmpty,
+  CommandFooter,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  type CommandItemSelectDetails,
+  CommandTrigger,
 } from './index';
 
 const DESCRIPTION = [
-  'The lab SearchModal (behaviors `dialog` and `command` primitives) above, today’s Ark `SearchModal` story below, each closed until its trigger or Cmd/Ctrl+K opens it (the hotkey opens both halves).',
+  'The lab Command (behaviors `dialog` and `command` primitives) above, today’s Ark `Command` story below, each closed until its trigger or Cmd/Ctrl+K opens it (the hotkey opens both halves).',
   'Look and behavior are meant to be the same: the input takes focus, the arrows move the highlight and wrap, Enter runs the highlighted row, Escape, the backdrop, the ESC button and a row press close it and return focus.',
   'What differs: the first row is shown highlighted on open (SM-B1), the pointer highlights only when it moves (SM-B2) and never scrolls (SM-B13), rows leave the Tab order (S2), the hotkey works on other layouts and with Caps Lock (SM-B5) and uncontrolled (SM-B6), the query resets through `onQueryChange` on each open (SM-B4), a disabled link does not navigate (SM-B8), the dialog is named “Search” (SM-B7), and the box stays above its backdrop inside a Drawer (InDrawer, SM-B12).',
 ].join(' ');
 
 const meta = {
-  title: 'Behaviors/Components/SearchModal',
-  component: SearchModal,
+  title: 'Behaviors/Components/Command',
+  component: Command,
   subcomponents: {
-    SearchModalTrigger,
-    SearchModalContent,
-    SearchModalInput,
-    SearchModalBody,
-    SearchModalGroup,
-    SearchModalGroupLabel,
-    SearchModalItem,
-    SearchModalEmpty,
-    SearchModalFooter,
+    CommandTrigger,
+    CommandContent,
+    CommandInput,
+    CommandBody,
+    CommandGroup,
+    CommandGroupLabel,
+    CommandItem,
+    CommandEmpty,
+    CommandFooter,
   },
   parameters: {
     layout: 'centered',
     docs: { description: { component: DESCRIPTION } },
   },
-} satisfies Meta<typeof SearchModal>;
+} satisfies Meta<typeof Command>;
 
 export default meta;
 
@@ -196,31 +196,31 @@ function groupBySection(items: NavItem[]): [string, NavItem[]][] {
 
 // The DS stories' SearchTriggerButton, inlined in each story (no wrapper component).
 const triggerButton = (
-  <SearchModalTrigger asChild>
+  <CommandTrigger asChild>
     <Button variant='outline' color='neutral'>
       <Search />
       Search
       <Kbd size='xsmall'>{MOD}K</Kbd>
     </Button>
-  </SearchModalTrigger>
+  </CommandTrigger>
 );
 
 const noResults = (
-  <SearchModalGroup>
-    <SearchModalEmpty>
+  <CommandGroup>
+    <CommandEmpty>
       <Text size='sm' color='secondary'>
         No results
       </Text>
-    </SearchModalEmpty>
-  </SearchModalGroup>
+    </CommandEmpty>
+  </CommandGroup>
 );
 
 const groupLabel = (text: string) => (
-  <SearchModalGroupLabel>
+  <CommandGroupLabel>
     <Text size='xs' color='secondary' weight='medium'>
       {text}
     </Text>
-  </SearchModalGroupLabel>
+  </CommandGroupLabel>
 );
 
 /** The full palette with recent history; the reopened list starts unfiltered (SM-B4). */
@@ -234,36 +234,36 @@ export const Basic: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <SearchModal onQueryChange={setQuery} data-testid='search'>
+        <Command onQueryChange={setQuery} data-testid='search'>
           {triggerButton}
-          <SearchModalContent>
-            <SearchModalInput placeholder={PLACEHOLDER} />
-            <SearchModalBody>
-              <SearchModalGroup>
+          <CommandContent>
+            <CommandInput placeholder={PLACEHOLDER} />
+            <CommandBody>
+              <CommandGroup>
                 {groupLabel('Quick actions')}
-                <SearchModalItem onSelect={noop}>
+                <CommandItem onSelect={noop}>
                   <AgentGlyph agent='wally' size={20} />
                   <Text size='sm'>{query ? `Ask Wally "${query}"` : 'Ask Wally'}</Text>
-                </SearchModalItem>
+                </CommandItem>
                 {!query && (
                   <>
-                    <SearchModalItem onSelect={noop}>
+                    <CommandItem onSelect={noop}>
                       <Users className='!icon-md' />
                       <Text size='sm'>Switch tenant</Text>
-                    </SearchModalItem>
-                    <SearchModalItem onSelect={noop}>
+                    </CommandItem>
+                    <CommandItem onSelect={noop}>
                       <Plus className='!icon-md' />
                       <Text size='sm'>Create…</Text>
-                    </SearchModalItem>
+                    </CommandItem>
                   </>
                 )}
-              </SearchModalGroup>
+              </CommandGroup>
 
               {filteredRecents.length > 0 && (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel('Recent')}
                   {filteredRecents.map(item => (
-                    <SearchModalItem key={item.id} onSelect={noop}>
+                    <CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <Text size='sm'>{item.label}</Text>
                       <span className='ml-auto'>
@@ -271,29 +271,29 @@ export const Basic: Story = () => {
                           {item.date}
                         </Text>
                       </span>
-                    </SearchModalItem>
+                    </CommandItem>
                   ))}
-                </SearchModalGroup>
+                </CommandGroup>
               )}
 
               {(hasResults || !query) && (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel(query ? 'Go to' : 'Jump to')}
                   {(query ? filteredJumpTo : JUMP_TO_ITEMS).map(item => (
-                    <SearchModalItem key={item.id} onSelect={noop}>
+                    <CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <Text size='sm'>{item.label}</Text>
                       <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
-                    </SearchModalItem>
+                    </CommandItem>
                   ))}
-                </SearchModalGroup>
+                </CommandGroup>
               )}
 
               {query && !hasResults && noResults}
-            </SearchModalBody>
-            <SearchModalFooter />
-          </SearchModalContent>
-        </SearchModal>
+            </CommandBody>
+            <CommandFooter />
+          </CommandContent>
+        </Command>
       </div>
       <div data-testid='ark'>
         <p className={label}>Ark</p>
@@ -312,60 +312,60 @@ export const EmptyRecents: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <SearchModal onQueryChange={setQuery} data-testid='search'>
+        <Command onQueryChange={setQuery} data-testid='search'>
           {triggerButton}
-          <SearchModalContent>
-            <SearchModalInput placeholder={PLACEHOLDER} />
-            <SearchModalBody>
-              <SearchModalGroup>
+          <CommandContent>
+            <CommandInput placeholder={PLACEHOLDER} />
+            <CommandBody>
+              <CommandGroup>
                 {groupLabel('Quick actions')}
-                <SearchModalItem onSelect={noop}>
+                <CommandItem onSelect={noop}>
                   <AgentGlyph agent='wally' size={20} />
                   <Text size='sm'>{query ? `Ask Wally "${query}"` : 'Ask Wally'}</Text>
-                </SearchModalItem>
+                </CommandItem>
                 {!query && (
                   <>
-                    <SearchModalItem onSelect={noop}>
+                    <CommandItem onSelect={noop}>
                       <Users className='!icon-md' />
                       <Text size='sm'>Switch tenant</Text>
-                    </SearchModalItem>
-                    <SearchModalItem onSelect={noop}>
+                    </CommandItem>
+                    <CommandItem onSelect={noop}>
                       <Plus className='!icon-md' />
                       <Text size='sm'>Create…</Text>
-                    </SearchModalItem>
+                    </CommandItem>
                   </>
                 )}
-              </SearchModalGroup>
+              </CommandGroup>
 
               {!query && (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel('Recent')}
-                  <SearchModalEmpty>
+                  <CommandEmpty>
                     <Text size='sm' color='secondary'>
                       Nothing recent yet
                     </Text>
-                  </SearchModalEmpty>
-                </SearchModalGroup>
+                  </CommandEmpty>
+                </CommandGroup>
               )}
 
               {filteredJumpTo.length > 0 && (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel(query ? 'Go to' : 'Jump to')}
                   {filteredJumpTo.map(item => (
-                    <SearchModalItem key={item.id} onSelect={noop}>
+                    <CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <Text size='sm'>{item.label}</Text>
                       <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
-                    </SearchModalItem>
+                    </CommandItem>
                   ))}
-                </SearchModalGroup>
+                </CommandGroup>
               )}
 
               {query && filteredJumpTo.length === 0 && noResults}
-            </SearchModalBody>
-            <SearchModalFooter />
-          </SearchModalContent>
-        </SearchModal>
+            </CommandBody>
+            <CommandFooter />
+          </CommandContent>
+        </Command>
       </div>
       <div data-testid='ark'>
         <p className={label}>Ark</p>
@@ -384,26 +384,26 @@ export const SubList: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <SearchModal onQueryChange={setQuery} data-testid='search'>
+        <Command onQueryChange={setQuery} data-testid='search'>
           {triggerButton}
-          <SearchModalContent>
-            <SearchModalInput placeholder='Filter creatable items…' />
-            <SearchModalBody>
+          <CommandContent>
+            <CommandInput placeholder='Filter creatable items…' />
+            <CommandBody>
               {filtered.length > 0
                 ? groupBySection(filtered).map(([section, items]) => (
-                    <SearchModalGroup key={section}>
+                    <CommandGroup key={section}>
                       {groupLabel(section)}
                       {items.map(item => (
-                        <SearchModalItem key={item.id} onSelect={noop}>
+                        <CommandItem key={item.id} onSelect={noop}>
                           {item.icon}
                           <Text size='sm'>{item.label}</Text>
-                        </SearchModalItem>
+                        </CommandItem>
                       ))}
-                    </SearchModalGroup>
+                    </CommandGroup>
                   ))
                 : noResults}
-            </SearchModalBody>
-            <SearchModalFooter>
+            </CommandBody>
+            <CommandFooter>
               <span className='inline-flex items-center gap-4'>
                 <Kbd size='xsmall'>esc</Kbd>
                 <Text size='xs' color='secondary'>
@@ -416,9 +416,9 @@ export const SubList: Story = () => {
                   to select
                 </Text>
               </span>
-            </SearchModalFooter>
-          </SearchModalContent>
-        </SearchModal>
+            </CommandFooter>
+          </CommandContent>
+        </Command>
       </div>
       <div data-testid='ark'>
         <p className={label}>Ark</p>
@@ -437,31 +437,31 @@ export const ItemsAsLinks: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <SearchModal onQueryChange={setQuery} data-testid='search'>
+        <Command onQueryChange={setQuery} data-testid='search'>
           {triggerButton}
-          <SearchModalContent>
-            <SearchModalInput placeholder={PLACEHOLDER} />
-            <SearchModalBody>
+          <CommandContent>
+            <CommandInput placeholder={PLACEHOLDER} />
+            <CommandBody>
               {filtered.length > 0 ? (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel(query ? 'Go to' : 'Jump to')}
                   {filtered.map(item => (
-                    <SearchModalItem key={item.id} asChild onSelect={noop}>
+                    <CommandItem key={item.id} asChild onSelect={noop}>
                       <a href={`#${item.id}`}>
                         {item.icon}
                         <Text size='sm'>{item.label}</Text>
                         <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
                       </a>
-                    </SearchModalItem>
+                    </CommandItem>
                   ))}
-                </SearchModalGroup>
+                </CommandGroup>
               ) : (
                 noResults
               )}
-            </SearchModalBody>
-            <SearchModalFooter />
-          </SearchModalContent>
-        </SearchModal>
+            </CommandBody>
+            <CommandFooter />
+          </CommandContent>
+        </Command>
       </div>
       <div data-testid='ark'>
         <p className={label}>Ark</p>
@@ -480,16 +480,16 @@ export const DisabledItems: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <SearchModal onQueryChange={setQuery} data-testid='search'>
+        <Command onQueryChange={setQuery} data-testid='search'>
           {triggerButton}
-          <SearchModalContent>
-            <SearchModalInput placeholder={PLACEHOLDER} />
-            <SearchModalBody>
+          <CommandContent>
+            <CommandInput placeholder={PLACEHOLDER} />
+            <CommandBody>
               {actions.length > 0 ? (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel('Quick actions')}
                   {actions.map(item => (
-                    <SearchModalItem
+                    <CommandItem
                       key={item.id}
                       onSelect={item.id === 'switch-tenant' ? undefined : noop}
                       disabled={item.id === 'switch-tenant'}
@@ -503,16 +503,16 @@ export const DisabledItems: Story = () => {
                           </Text>
                         </span>
                       )}
-                    </SearchModalItem>
+                    </CommandItem>
                   ))}
-                </SearchModalGroup>
+                </CommandGroup>
               ) : (
                 noResults
               )}
-            </SearchModalBody>
-            <SearchModalFooter />
-          </SearchModalContent>
-        </SearchModal>
+            </CommandBody>
+            <CommandFooter />
+          </CommandContent>
+        </Command>
       </div>
       <div data-testid='ark'>
         <p className={label}>Ark</p>
@@ -529,7 +529,7 @@ export const CloseOnSelectFalse: Story = () => {
   const filtered = filterItems(JUMP_TO_ITEMS, query);
 
   // The picked row's id, read off the row (its `data-item-id`).
-  const handleSelect = ({ event }: SearchModalItemSelectDetails) => {
+  const handleSelect = ({ event }: CommandItemSelectDetails) => {
     const id = (event.target as Element).closest<HTMLElement>('[data-item-id]')?.dataset.itemId;
     if (!id) return;
     setSelected(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]));
@@ -539,18 +539,18 @@ export const CloseOnSelectFalse: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <SearchModal onQueryChange={setQuery} data-testid='search'>
+        <Command onQueryChange={setQuery} data-testid='search'>
           {triggerButton}
-          <SearchModalContent>
-            <SearchModalInput placeholder='Pick items (modal stays open)…' />
-            <SearchModalBody>
+          <CommandContent>
+            <CommandInput placeholder='Pick items (modal stays open)…' />
+            <CommandBody>
               {filtered.length > 0 ? (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel(
                     `Products ${selected.length > 0 ? `(${selected.length} selected)` : ''}`,
                   )}
                   {filtered.map(item => (
-                    <SearchModalItem
+                    <CommandItem
                       key={item.id}
                       data-item-id={item.id}
                       closeOnSelect={false}
@@ -565,16 +565,16 @@ export const CloseOnSelectFalse: Story = () => {
                           </Text>
                         </span>
                       )}
-                    </SearchModalItem>
+                    </CommandItem>
                   ))}
-                </SearchModalGroup>
+                </CommandGroup>
               ) : (
                 noResults
               )}
-            </SearchModalBody>
-            <SearchModalFooter />
-          </SearchModalContent>
-        </SearchModal>
+            </CommandBody>
+            <CommandFooter />
+          </CommandContent>
+        </Command>
       </div>
       <div data-testid='ark'>
         <p className={label}>Ark</p>
@@ -598,32 +598,27 @@ export const Controlled: Story = () => {
         <Button variant='outline' color='neutral' onClick={handleOpen}>
           Open Programmatically
         </Button>
-        <SearchModal
-          open={open}
-          onOpenChange={setOpen}
-          onQueryChange={setQuery}
-          data-testid='search'
-        >
-          <SearchModalContent>
-            <SearchModalInput placeholder={PLACEHOLDER} />
-            <SearchModalBody>
+        <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery} data-testid='search'>
+          <CommandContent>
+            <CommandInput placeholder={PLACEHOLDER} />
+            <CommandBody>
               {filtered.length > 0 ? (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel(query ? 'Go to' : 'Jump to')}
                   {filtered.map(item => (
-                    <SearchModalItem key={item.id} onSelect={noop}>
+                    <CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <Text size='sm'>{item.label}</Text>
-                    </SearchModalItem>
+                    </CommandItem>
                   ))}
-                </SearchModalGroup>
+                </CommandGroup>
               ) : (
                 noResults
               )}
-            </SearchModalBody>
-            <SearchModalFooter />
-          </SearchModalContent>
-        </SearchModal>
+            </CommandBody>
+            <CommandFooter />
+          </CommandContent>
+        </Command>
       </div>
       <div data-testid='ark'>
         <p className={label}>Ark</p>
@@ -642,28 +637,28 @@ export const Scrollable: Story = () => {
     <VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <SearchModal onQueryChange={setQuery} data-testid='search'>
+        <Command onQueryChange={setQuery} data-testid='search'>
           {triggerButton}
-          <SearchModalContent>
-            <SearchModalInput placeholder={PLACEHOLDER} />
-            <SearchModalBody>
+          <CommandContent>
+            <CommandInput placeholder={PLACEHOLDER} />
+            <CommandBody>
               {filtered.length > 0 ? (
-                <SearchModalGroup>
+                <CommandGroup>
                   {groupLabel('All features')}
                   {filtered.map(item => (
-                    <SearchModalItem key={item.id} onSelect={noop}>
+                    <CommandItem key={item.id} onSelect={noop}>
                       {item.icon}
                       <Text size='sm'>{item.label}</Text>
-                    </SearchModalItem>
+                    </CommandItem>
                   ))}
-                </SearchModalGroup>
+                </CommandGroup>
               ) : (
                 noResults
               )}
-            </SearchModalBody>
-            <SearchModalFooter />
-          </SearchModalContent>
-        </SearchModal>
+            </CommandBody>
+            <CommandFooter />
+          </CommandContent>
+        </Command>
       </div>
       <div data-testid='ark'>
         <p className={label}>Ark</p>
@@ -674,7 +669,7 @@ export const Scrollable: Story = () => {
 };
 
 /**
- * Lab only: a SearchModal opened from inside a lab Drawer. Its box stays above its backdrop
+ * Lab only: a Command opened from inside a lab Drawer. Its box stays above its backdrop
  * (SM-B12; DS's `layering.md` says never to do this), and closing the Drawer closes it.
  */
 export const InDrawer: Story = () => {
@@ -693,28 +688,28 @@ export const InDrawer: Story = () => {
           <DrawerTitle>Drawer with a search</DrawerTitle>
         </DrawerHeader>
         <DrawerBody>
-          <SearchModal onQueryChange={setQuery} data-testid='search'>
+          <Command onQueryChange={setQuery} data-testid='search'>
             {triggerButton}
-            <SearchModalContent>
-              <SearchModalInput placeholder={PLACEHOLDER} />
-              <SearchModalBody>
+            <CommandContent>
+              <CommandInput placeholder={PLACEHOLDER} />
+              <CommandBody>
                 {filtered.length > 0 ? (
-                  <SearchModalGroup>
+                  <CommandGroup>
                     {groupLabel(query ? 'Go to' : 'Jump to')}
                     {filtered.map(item => (
-                      <SearchModalItem key={item.id} onSelect={noop}>
+                      <CommandItem key={item.id} onSelect={noop}>
                         {item.icon}
                         <Text size='sm'>{item.label}</Text>
-                      </SearchModalItem>
+                      </CommandItem>
                     ))}
-                  </SearchModalGroup>
+                  </CommandGroup>
                 ) : (
                   noResults
                 )}
-              </SearchModalBody>
-              <SearchModalFooter />
-            </SearchModalContent>
-          </SearchModal>
+              </CommandBody>
+              <CommandFooter />
+            </CommandContent>
+          </Command>
         </DrawerBody>
       </DrawerContent>
     </Drawer>

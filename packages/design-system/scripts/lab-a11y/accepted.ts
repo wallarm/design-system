@@ -141,13 +141,13 @@ export const ACCEPTED: Record<string, string> = {
   ...each(
     'a named dialog with a combobox and named groups, and no highlight from a resting pointer (SM-B2)',
     [
-      'SearchModal/Basic/open',
-      'SearchModal/Close On Select False/open',
-      'SearchModal/Disabled Items/open',
-      'SearchModal/Empty Recents/open',
-      'SearchModal/Items As Links/open',
-      'SearchModal/Scrollable/open',
-      'SearchModal/Sub List/open',
+      'Command/Basic/open',
+      'Command/Close On Select False/open',
+      'Command/Disabled Items/open',
+      'Command/Empty Recents/open',
+      'Command/Items As Links/open',
+      'Command/Scrollable/open',
+      'Command/Sub List/open',
     ],
   ),
   ...each('the lab story names the group, and what shows only an icon', [

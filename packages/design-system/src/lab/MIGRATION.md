@@ -166,22 +166,26 @@ Not breaking: `onResizeStart()` gets a `{ event }` details argument (an extra ar
 Not breaking: a Drawer that closes after its trigger was removed or disabled moves
 focus to what followed it; DS drops focus to the page (R357).
 
-## search-modal-api (SearchModal)
+## command-api (Command)
+
+DS renamed SearchModal to Command on main (`feat(command)!`, the `command-rename` migrator codemod:
+parts, `useCommandContext`, the `/Command` subpath, `command*` data-slots); this section is
+written against the renamed DS, so its ids start from DS `Command`, not `SearchModal`.
 
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
-| `search-modal-api` S1 | `useSearchModalContext` removed. Recipes: `setActiveIndex(-1)` on query change → `<SearchModal autoHighlight={false}>`; `inputRef.current?.focus()` after a row press → delete (focus never leaves the input); `query` → the root `query` / `onQueryChange`; `close()` → `open` state (or `closeOnSelect`) | report each import with the recipe | 2 files (core-frontend `SearchWallarmHighlightReset.tsx`: delete it and its `<… key>` in `SearchWallarm.tsx`, add `autoHighlight={false}`; `SearchWallarmTenantSwitchItem.tsx`: drop the `inputRef` focus) |
-| `search-modal-api` S2 | rows leave the Tab order (`tabIndex=-1`; focus stays in the input, SM-B3): Tab in the dialog reaches nothing else | report text | behavior (core-frontend `SearchWallarm.test.tsx` keys the textbox, unaffected) |
-| `search-modal-api` S3 | `SearchModalTrigger value` is a native attribute only (no Ark multi-trigger), `string` | report a non-string `value` | 0 |
-| `search-modal-api` S4 | Ark DOM gone: `data-scope` / `data-part`, `dialog:<id>:*` ids, `dir`, inline `--nested-layer-count` / `--z-index`, body `data-scroll-lock` / `data-inert`, `data-aria-hidden` (the page is `inert`, R147); `data-search-item` → `data-slot=search-modal-item`; `data-highlighted` added; the `<input>` gets `data-slot=search-modal-input-field`; the kernel owns the ids (`id` is not a prop of Trigger, Content, Body, GroupLabel; on Input and Item it throws in DEV); item `value` is the row's key, not a DOM attribute; Input `defaultValue` removed (the root `defaultQuery`); a consumer `data-testid` wins on every part (DS: the cascade overwrote it) except `SearchModalFooter`, DS's part reused as is: it always takes the cascaded `--footer` id and drops a consumer one | report `[data-scope=dialog]`, `[data-search-item]`, `dialog:` ids in CSS and tests; `defaultValue` → root `defaultQuery` | 0 found |
-| `search-modal-api` S5 | behavior fixes SM-B1…B14 (`SearchModal/API.md`). The hotkey matches the physical K on non-Latin layouts and with Caps Lock (SM-B5), toggles an uncontrolled modal (SM-B6), ignores auto-repeat (SM-B10), and (SM-B14) no longer toggles when another handler already called `preventDefault` (an editor binding Ctrl+K) or during IME composition | report text; **flag** a local `keydown` fallback on `code === 'KeyK'` next to a `SearchModal`: with both, Cyrillic Ctrl+K toggles twice (a no-op) | core-frontend `useSearchHotkeyLayoutFallback.ts` (delete it and its call in `SearchWallarm.tsx`) |
+| `command-api` S1 | `useCommandContext` removed. Recipes: `setActiveIndex(-1)` on query change → `<Command autoHighlight={false}>`; `inputRef.current?.focus()` after a row press → delete (focus never leaves the input); `query` → the root `query` / `onQueryChange`; `close()` → `open` state (or `closeOnSelect`) | report each import with the recipe | 2 files (core-frontend `SearchWallarmHighlightReset.tsx`: delete it and its `<… key>` in `SearchWallarm.tsx`, add `autoHighlight={false}`; `SearchWallarmTenantSwitchItem.tsx`: drop the `inputRef` focus) |
+| `command-api` S2 | rows leave the Tab order (`tabIndex=-1`; focus stays in the input, SM-B3): Tab in the dialog reaches nothing else | report text | behavior (core-frontend `SearchWallarm.test.tsx` keys the textbox, unaffected) |
+| `command-api` S3 | `CommandTrigger value` is a native attribute only (no Ark multi-trigger), `string` | report a non-string `value` | 0 |
+| `command-api` S4 | Ark DOM gone: `data-scope` / `data-part`, `dialog:<id>:*` ids, `dir`, inline `--nested-layer-count` / `--z-index`, body `data-scroll-lock` / `data-inert`, `data-aria-hidden` (the page is `inert`, R147); `data-search-item` → `data-slot=command-item`; `data-highlighted` added; the `<input>` gets `data-slot=command-input-field`; the kernel owns the ids (`id` is not a prop of Trigger, Content, Body, GroupLabel; on Input and Item it throws in DEV); item `value` is the row's key, not a DOM attribute; Input `defaultValue` removed (the root `defaultQuery`); a consumer `data-testid` wins on every part (DS: the cascade overwrote it) except `CommandFooter`, DS's part reused as is: it always takes the cascaded `--footer` id and drops a consumer one | report `[data-scope=dialog]`, `[data-search-item]`, `dialog:` ids in CSS and tests; `defaultValue` → root `defaultQuery` | 0 found |
+| `command-api` S5 | behavior fixes SM-B1…B14 (`Command/API.md`). The hotkey matches the physical K on non-Latin layouts and with Caps Lock (SM-B5), toggles an uncontrolled modal (SM-B6), ignores auto-repeat (SM-B10), and (SM-B14) no longer toggles when another handler already called `preventDefault` (an editor binding Ctrl+K) or during IME composition | report text; **flag** a local `keydown` fallback on `code === 'KeyK'` next to a `Command`: with both, Cyrillic Ctrl+K toggles twice (a no-op) | core-frontend `useSearchHotkeyLayoutFallback.ts` (delete it and its call in `SearchWallarm.tsx`) |
 
 Not breaking: `onOpenChange(open, details)`, `onSelect(details)` and `onQueryChange(query, details)`
 (extra args), `defaultOpen`, `query` / `defaultQuery`, `autoHighlight`, item `value`, content
-`aria-label` (default "Search"), a consumer `onChange` on `SearchModalInput`, exported Props and
+`aria-label` (default "Search"), a consumer `onChange` on `CommandInput`, exported Props and
 details types.
 
-Not breaking: a SearchModal that closes after its trigger was removed or disabled moves
+Not breaking: a Command that closes after its trigger was removed or disabled moves
 focus to what followed it; DS drops focus to the page (R357).
 
 ## toast-api (Toast)
@@ -958,7 +962,7 @@ End, Enter, F6) and double-click reset, checked in a browser against the DS stor
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
 | `escape-routing` #1 | Zag takes Escape at document capture, before anything inside the overlay → the kernel layer hears it on its content after the content's children, then on the document while bubbling (UI SDK f29cbc41, K8). A handler inside that calls `preventDefault()` on Escape now wins: one Escape closes a TimeDropdown list, cancels an InlineEdit / EditableCell, closes CodeMirror's autocomplete or empties a filled `SearchInput`, and the next closes the Drawer / Dialog / Popover around it (DS: one Escape closes both). A handler that calls `stopPropagation()` keeps the key from the document, as in UI SDK | report: grep Escape handlers inside overlay content that call `preventDefault` or `stopPropagation` | 0 known; DS's CodeSnippet fullscreen frame works around Zag the same way |
-| `escape-routing` #2 | the lab Dialog, Drawer and SearchModal pass `outsidePress='pointerdown'`, and Dialog / Drawer `escapeWithFocusOutside`, keeping Ark's outside press and Escape; the `dialog` primitive's own defaults are UI SDK's (an outside press closes on release; a non-modal dialog takes Escape only with focus inside) | none: no twin change | 0 |
+| `escape-routing` #2 | the lab Dialog, Drawer and Command pass `outsidePress='pointerdown'`, and Dialog / Drawer `escapeWithFocusOutside`, keeping Ark's outside press and Escape; the `dialog` primitive's own defaults are UI SDK's (an outside press closes on release; a non-modal dialog takes Escape only with focus inside) | none: no twin change | 0 |
 
 ## Reason vocabulary (all twins)
 
@@ -968,7 +972,7 @@ types, and every lab reason union is new, so no migrator row; a consumer that co
 
 | Old word | Now | Twins |
 | --- | --- | --- |
-| `escape`, `arrow-left` (a submenu's close key) | `escape-key` | Dialog, Drawer, Popover, Menu, Select, Tooltip, HoverCard, Tour, Calendar, Canvas, SearchModal |
+| `escape`, `arrow-left` (a submenu's close key) | `escape-key` | Dialog, Drawer, Popover, Menu, Select, Tooltip, HoverCard, Tour, Calendar, Canvas, Command |
 | `focus-outside`, `tab` | `focus-out` | the same |
 | `trigger-key` | `trigger-press` (a key that opens), `list-navigation` (a tree's arrows, a closed select's arrows) | DropdownMenu, Select, TreeView |
 | `context-menu` | `trigger-press` | DropdownMenu |
@@ -1074,13 +1078,13 @@ new behaviors exports.
 - `drawer-api`: core-frontend `<Drawer kind="dialog">` ×2 (`DestinationForm.tsx:107`,
   `ChannelForm.tsx:91`): review by hand (`<Dialog>` with the same width; the look changes to a
   centered dialog).
-- `search-modal-api`: `guidelines/foundations/layering.md:45` (the "Never open SearchModal from
+- `command-api`: `guidelines/foundations/layering.md:45` (the "Never open Command from
   inside a Drawer or Dialog" rule goes, SM-B12) and `:112` (the box is no longer a fixed z 41).
-- `search-modal-api`: `packages/claude-design/src/docs/consuming.ts:4` moves `SearchModal` from
+- `command-api`: `packages/claude-design/src/docs/consuming.ts:4` moves `Command` from
   `CONTROLLED_OPEN` to `DEFAULT_OPEN` (it takes `defaultOpen` now; `build-docs.test.ts` checks it).
-- `search-modal-api`: `components/AppShell/story-content/_storySearchModal.tsx` (its query reset in
-  `onOpenChange` becomes redundant, SM-B4) and `SearchModal.figma.ts`.
-- `search-modal-api`: core-frontend `apps/host/CLAUDE.md:51` (the hotkey layout fallback note).
+- `command-api`: `components/AppShell/story-content/_storyCommand.tsx` (its query reset in
+  `onOpenChange` becomes redundant, SM-B4) and `Command.figma.ts`.
+- `command-api`: core-frontend `apps/host/CLAUDE.md:51` (the hotkey layout fallback note).
 - `toast-api`: `components/Toast/Toast.e2e.ts:17` and `ToastTheme.e2e.ts` `[data-scope="toast"]`
   locators → test ids (give the story toasts an `id`; the region a `data-testid`); the baselines
   regenerate.

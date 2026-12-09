@@ -31,6 +31,14 @@ import { cardVariants } from '../components/Card/classes';
 import { chatInputBoxVariants, chatInputTextareaVariants } from '../components/ChatInput/classes';
 import { checkmarkClassNames } from '../components/Checkmark/classes';
 import { codeSnippetRootVariants } from '../components/CodeSnippet/classes';
+import {
+  commandBodyVariants,
+  commandContentVariants,
+  commandFooterVariants,
+  commandGroupLabelVariants,
+  commandInputVariants,
+  commandItemVariants,
+} from '../components/Command/classes';
 import { dialogContentClassNames, dialogPositionerClassNames } from '../components/Dialog/classes';
 import { drawerContentVariants, drawerPositionerVariants } from '../components/Drawer/classes';
 import {
@@ -97,14 +105,6 @@ import {
   scrollAreaScrollbarThumbVariants,
   scrollAreaScrollbarVariants,
 } from '../components/ScrollArea/classes';
-import {
-  searchModalBodyVariants,
-  searchModalContentVariants,
-  searchModalFooterVariants,
-  searchModalGroupLabelVariants,
-  searchModalInputVariants,
-  searchModalItemVariants,
-} from '../components/SearchModal/classes';
 import {
   segmentedControlIndicatorClassNames,
   segmentedControlItemClassNamesBase,
@@ -551,20 +551,20 @@ export const cascadeItemClasses = filterCascadeItemClassNames;
 /** Suffix that makes a menu content a bare row of level panels, after `menuPanelClasses`. @experimental */
 export const cascadePositionerClasses = filterCascadePositionerClassNames;
 /** Panel of a command palette, with its open and close motion by `data-state`. @experimental */
-export const commandPanelRecipe = searchModalContentVariants;
+export const commandPanelRecipe = commandContentVariants;
 /** Search row at the top of a command palette. @experimental */
-export const commandInputRowRecipe = searchModalInputVariants;
+export const commandInputRowRecipe = commandInputVariants;
 /** Scrolling list of a command palette. @experimental */
-export const commandListRecipe = searchModalBodyVariants;
+export const commandListRecipe = commandBodyVariants;
 /** Group heading in a command palette. @experimental */
-export const commandGroupLabelRecipe = searchModalGroupLabelVariants;
+export const commandGroupLabelRecipe = commandGroupLabelVariants;
 /** Footer with key hints under a command palette. @experimental */
-export const commandFooterRecipe = searchModalFooterVariants;
+export const commandFooterRecipe = commandFooterVariants;
 /**
  * One command palette row (`active`, `disabled`). On a behaviors part add
  * `data-highlighted:` and `data-disabled:` classes, since the variants are booleans. @experimental
  */
-export const commandItemRecipe = searchModalItemVariants;
+export const commandItemRecipe = commandItemVariants;
 /** Stepper's list of steps. @experimental */
 export const stepperListRecipe = stepperListVariants;
 /** One step of a stepper. @experimental */

@@ -7,14 +7,14 @@ import {
   type ReactElement,
   useId,
 } from 'react';
-import { searchModalItemVariants } from '../../components/SearchModal/classes';
+import { commandItemVariants } from '../../components/Command/classes';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { commandParts, dialogParts } from './parts';
 
-export type SearchModalItemSelectDetails = { event: Event };
+export type CommandItemSelectDetails = { event: Event };
 
-export interface SearchModalItemProps
+export interface CommandItemProps
   extends Omit<ComponentPropsWithRef<'button'>, 'onSelect'>,
     TestableProps {
   /** Render as the child element (an `<a>` link). */
@@ -26,7 +26,7 @@ export interface SearchModalItemProps
   /** The item's key (default: its own id); not a DOM attribute. */
   value?: string;
   /** After the consumer `onClick`, on a press or Enter. */
-  onSelect?: (details: SearchModalItemSelectDetails) => void;
+  onSelect?: (details: CommandItemSelectDetails) => void;
 }
 
 /**
@@ -34,7 +34,7 @@ export interface SearchModalItemProps
  * highlighted row, so a link navigates and the consumer `onClick` runs, then `onSelect`, then the
  * close.
  */
-export function SearchModalItem({
+export function CommandItem({
   children,
   onSelect,
   disabled = false,
@@ -45,7 +45,7 @@ export function SearchModalItem({
   value,
   'data-testid': testIdProp,
   ...props
-}: SearchModalItemProps): ReactElement {
+}: CommandItemProps): ReactElement {
   const testId = useTestId('item', testIdProp);
   const own = useId();
   const key = value ?? own;
@@ -79,7 +79,7 @@ export function SearchModalItem({
       asChild={asChild}
       type={asChild ? undefined : 'button'}
       data-testid={testId}
-      className={cn(searchModalItemVariants({ active, disabled }), className)}
+      className={cn(commandItemVariants({ active, disabled }), className)}
       onClick={handleClick}
     >
       {content}
@@ -87,4 +87,4 @@ export function SearchModalItem({
   );
 }
 
-SearchModalItem.displayName = 'SearchModalItem';
+CommandItem.displayName = 'CommandItem';

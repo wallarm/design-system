@@ -142,7 +142,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | ScrollArea | `scrollArea` (Zag's model, R156) | none (a native scroller) | `components/ScrollArea` (Ark) |
 | Dialog | `dialog` (modal), with the shared panel core in `Drawer/internal/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
 | Drawer | `drawer` (side `right`, no swipe; its `size` triad is the width) on the shared panel core | `dialog` | `components/Drawer` (Ark) |
-| SearchModal | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/SearchModal` (Ark dialog, hand-written list) |
+| Command | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/Command` (Ark dialog, hand-written list) |
 | Toast | `toast` store (`sharedToastStore`, realm-wide, R158) + `toastRegion` | none (a live region) | `components/Toast` (Ark) |
 | Selection (Selection, SelectionAll, SelectionItem, SelectionBulkBar) | `createKeySelection` (`toggle` Shift ranges, K7) + the lab Checkbox + `whenExitEnds` presence | none (checkboxes; the bar a `toolbar` without its keys, as DS) | `components/Selection` (Ark Presence, Ark Checkbox) |
 | FeedbackPulse | `rating` (ported from UI SDK; `max` 5, `loop` off) + a non-modal `pushLayer` + `createCountdown` | `radio-group` (the scale) | `components/FeedbackPulse` (Ark Presence) |
@@ -157,7 +157,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
 Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, plus `'content level'` with a content level open, R80, and `listbox` with none; NumberInput runs `spinbutton`, R72; FileUpload has no pattern; step 10: Dialog and Drawer run `dialog`
-on the content, SearchModal `dialog` + `combobox`, Tour `alertdialog`; ScrollArea and Toast have
+on the content, Command `dialog` + `combobox`, Tour `alertdialog`; ScrollArea and Toast have
 none; step 11: DateInput, TimeInput and DateRangeInput run `spinbutton` on a segment (TimeInput on a
 24 hour hour, whose Home / End agree with its bounds); Calendar has no `grid` checker in
 `testing/`, so explicit ARIA asserts pin its grid; FormatDateTime has no pattern; step 12: ImageCropper runs `slider` through `patternProblems`,
@@ -571,7 +571,7 @@ Per widget:
   `onResizeEnd`). The resize handle keeps the DS mousedown contract (mouse only, no keys) and is
   named "Resize" (O1). Non-modal drawers return focus by the DS `useNonModalFocusReturn` rules
   (kernel bind). Copied: non-modal Escape closes the top layer whatever has focus.
-- **SearchModal** (step 10, `SearchModal/API.md`, `MIGRATION.md` → `search-modal-api`). The
+- **Command** (step 10, `Command/API.md`, `MIGRATION.md` → `command-api`). The
   kernel `dialog` (as the lab Dialog: `inert` page, scroll lock, trap) around the kernel `command`
   list: focus stays in the input, rows are `tabIndex=-1`, the highlight is shown from open
   (`autoHighlight`) and named by `aria-activedescendant`, Enter `.click()`s it. Fixed: SM-B1…B14
@@ -666,7 +666,7 @@ Per widget:
 
 ## Modality (step 10)
 
-Dialog, Drawer, SearchModal and Tour share one kernel stack (`packages/behaviors/src/behaviors/`):
+Dialog, Drawer, Command and Tour share one kernel stack (`packages/behaviors/src/behaviors/`):
 
 - `tabbable` (ported from UI SDK) finds the stops; `focusTrap` (`trapFocus`) wraps Tab, pulls a
   capture `focusin` outside back unless it lands in a logical child layer (a lab Select inside a
@@ -772,10 +772,10 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-agent-toolkit-design.md`.
   Multiple, Virtualized, Levels), Autocomplete (Basic, InlineComplete, Fuzzy), TokenInput (Mentions,
   Submit, Filters), TriggerMenu (Textarea, InTokenInput), StickToBottom (BuildLog), and the Agent
   playground's `/` command menu fed by `agentCommands`. They are behaviors primitives, not twins.
-- **One engine under four twins** (L1-18): the lab Command (SearchModal), Listbox, DropdownMenu and
+- **One engine under four twins** (L1-18): the lab Command, Listbox, DropdownMenu and
   Select now move their highlight through the behaviors listbox engine (`createListboxEngine`;
   `oneEngine.test.ts` in behaviors fails if one stops importing it). Parity runs, with no lab test
-  edited: command against `src/lab` (2606 passed, SearchModal included); listbox against `src/lab` (2606 passed, Listbox and
+  edited: command against `src/lab` (2606 passed, Command included); listbox against `src/lab` (2606 passed, Listbox and
   `virtual.test` included); menu against DropdownMenu; select against `src/lab/Select` and
   `src/lab/FilterInput` (217 passed) and `src/lab` (2606 passed). Listbox keeps its roving focus
   (R348); Select keeps its own highlight pipeline, fed by the engine (R334).

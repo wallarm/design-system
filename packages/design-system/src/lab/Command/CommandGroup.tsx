@@ -3,16 +3,16 @@ import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { commandParts } from './parts';
 
-export interface SearchModalGroupProps extends ComponentPropsWithRef<'div'>, TestableProps {
+export interface CommandGroupProps extends ComponentPropsWithRef<'div'>, TestableProps {
   children: ReactNode;
 }
 
-/** A `role="group"`, labelled by its `SearchModalGroupLabel` while one is mounted. */
-export function SearchModalGroup({
+/** A `role="group"`, labelled by its `CommandGroupLabel` while one is mounted. */
+export function CommandGroup({
   className,
   'data-testid': testIdProp,
   ...props
-}: SearchModalGroupProps): ReactElement {
+}: CommandGroupProps): ReactElement {
   const testId = useTestId('group', testIdProp);
   return (
     <commandParts.Group
@@ -23,4 +23,4 @@ export function SearchModalGroup({
   );
 }
 
-SearchModalGroup.displayName = 'SearchModalGroup';
+CommandGroup.displayName = 'CommandGroup';

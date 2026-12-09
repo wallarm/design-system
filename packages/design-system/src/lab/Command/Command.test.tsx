@@ -1,4 +1,4 @@
-// The lab SearchModal. DS has no SearchModal unit or e2e tests, so every row of the recon parity
+// The lab Command. DS has no Command unit or e2e tests, so every row of the recon parity
 // checklist (searchmodal.md §6) is a test here, plus the SM-B fixes, the types, the exports, the
 // patterns and the look.
 import { type MouseEvent, type ReactElement, type ReactNode, useState } from 'react';
@@ -8,43 +8,43 @@ import { userEvent } from '@testing-library/user-event';
 import { setAnnouncer } from '@wallarm-org/behaviors';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../components/Button';
-import * as DsIndex from '../../components/SearchModal';
-import * as DsStories from '../../components/SearchModal/SearchModal.stories';
-import type { SearchModalInputProps as DsInputProps } from '../../components/SearchModal/SearchModalInput';
+import * as DsIndex from '../../components/Command';
+import * as DsStories from '../../components/Command/Command.stories';
+import type { CommandInputProps as DsInputProps } from '../../components/Command/CommandInput';
 import { Drawer, DrawerContent } from '../Drawer';
 import { lookParity } from '../testing/lookParity';
 import type { Equals } from '../testing/typeEquals';
+import * as LabStories from './Command.stories';
 import type {
-  SearchModalBodyProps,
-  SearchModalContentProps,
-  SearchModalEmptyProps,
-  SearchModalFooterProps,
-  SearchModalGroupLabelProps,
-  SearchModalGroupProps,
-  SearchModalInputProps,
-  SearchModalItemProps,
-  SearchModalItemSelectDetails,
-  SearchModalOpenChangeDetails,
-  SearchModalOpenChangeReason,
-  SearchModalProps,
-  SearchModalQueryChangeDetails,
-  SearchModalQueryChangeReason,
-  SearchModalTriggerProps,
+  CommandBodyProps,
+  CommandContentProps,
+  CommandEmptyProps,
+  CommandFooterProps,
+  CommandGroupLabelProps,
+  CommandGroupProps,
+  CommandInputProps,
+  CommandItemProps,
+  CommandItemSelectDetails,
+  CommandOpenChangeDetails,
+  CommandOpenChangeReason,
+  CommandProps,
+  CommandQueryChangeDetails,
+  CommandQueryChangeReason,
+  CommandTriggerProps,
 } from './index';
 import * as LabIndex from './index';
 import {
-  SearchModal,
-  SearchModalBody,
-  SearchModalContent,
-  SearchModalEmpty,
-  SearchModalFooter,
-  SearchModalGroup,
-  SearchModalGroupLabel,
-  SearchModalInput,
-  SearchModalItem,
-  SearchModalTrigger,
+  Command,
+  CommandBody,
+  CommandContent,
+  CommandEmpty,
+  CommandFooter,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandTrigger,
 } from './index';
-import * as LabStories from './SearchModal.stories';
 
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 const flush = async () => {
@@ -103,14 +103,14 @@ afterEach(() => {
 type Row = { label: string; disabled?: boolean; href?: string };
 const ROWS: Row[] = [{ label: 'Scanner' }, { label: 'API Security' }, { label: 'Cloud WAF' }];
 
-interface FixtureProps extends Partial<SearchModalProps> {
+interface FixtureProps extends Partial<CommandProps> {
   rows?: Row[];
   trigger?: boolean;
   closeOnSelect?: boolean;
   onItemClick?: (event: MouseEvent) => void;
-  onSelect?: (details: SearchModalItemSelectDetails) => void;
-  inputProps?: SearchModalInputProps;
-  contentProps?: Partial<SearchModalContentProps>;
+  onSelect?: (details: CommandItemSelectDetails) => void;
+  inputProps?: CommandInputProps;
+  contentProps?: Partial<CommandContentProps>;
   extra?: ReactNode;
 }
 
@@ -127,16 +127,16 @@ function Fixture({
   ...props
 }: FixtureProps) {
   return (
-    <SearchModal data-testid='search' {...props}>
-      {trigger ? <SearchModalTrigger>Search</SearchModalTrigger> : null}
-      <SearchModalContent {...contentProps}>
-        <SearchModalInput placeholder='Search…' {...inputProps} />
-        <SearchModalBody>
-          <SearchModalGroup>
-            <SearchModalGroupLabel>Jump to</SearchModalGroupLabel>
+    <Command data-testid='search' {...props}>
+      {trigger ? <CommandTrigger>Search</CommandTrigger> : null}
+      <CommandContent {...contentProps}>
+        <CommandInput placeholder='Search…' {...inputProps} />
+        <CommandBody>
+          <CommandGroup>
+            <CommandGroupLabel>Jump to</CommandGroupLabel>
             {list.map(row =>
               row.href ? (
-                <SearchModalItem
+                <CommandItem
                   key={row.label}
                   asChild
                   disabled={row.disabled}
@@ -146,9 +146,9 @@ function Fixture({
                   <a href={row.href} onClick={onItemClick}>
                     {row.label}
                   </a>
-                </SearchModalItem>
+                </CommandItem>
               ) : (
-                <SearchModalItem
+                <CommandItem
                   key={row.label}
                   disabled={row.disabled}
                   closeOnSelect={closeOnSelect}
@@ -156,17 +156,17 @@ function Fixture({
                   onSelect={onSelect}
                 >
                   {row.label}
-                </SearchModalItem>
+                </CommandItem>
               ),
             )}
-            {list.length ? null : <SearchModalEmpty>No results</SearchModalEmpty>}
-          </SearchModalGroup>
+            {list.length ? null : <CommandEmpty>No results</CommandEmpty>}
+          </CommandGroup>
           {extra}
-        </SearchModalBody>
-        <SearchModalFooter />
-      </SearchModalContent>
+        </CommandBody>
+        <CommandFooter />
+      </CommandContent>
       {children}
-    </SearchModal>
+    </Command>
   );
 }
 
@@ -262,7 +262,7 @@ describe('Open paths', () => {
     editor.remove();
   });
 
-  it('a controlled SearchModal toggles through onOpenChange only', async () => {
+  it('a controlled Command toggles through onOpenChange only', async () => {
     const onOpenChange = rs.fn();
     await mount(<Fixture open={false} onOpenChange={onOpenChange} />);
     await hotkey();
@@ -582,7 +582,7 @@ describe('Query', () => {
     const onQueryChange = rs.fn();
     function Controlled() {
       const [query, setQuery] = useState('sca');
-      const handleQuery = (next: string, details: SearchModalQueryChangeDetails) => {
+      const handleQuery = (next: string, details: CommandQueryChangeDetails) => {
         onQueryChange(next, details);
         setQuery(next);
       };
@@ -601,7 +601,7 @@ describe('Query', () => {
 
 describe('details.cancel() keeps the value, uncontrolled (Review Focus 4)', () => {
   it('on escape', async () => {
-    const onOpenChange = rs.fn((_open: boolean, details: SearchModalOpenChangeDetails) => {
+    const onOpenChange = rs.fn((_open: boolean, details: CommandOpenChangeDetails) => {
       if (details.reason === 'escape-key') details.cancel();
     });
     await mount(<Fixture defaultOpen onOpenChange={onOpenChange} />);
@@ -614,7 +614,7 @@ describe('details.cancel() keeps the value, uncontrolled (Review Focus 4)', () =
   });
 
   it('on input-change', async () => {
-    const onQueryChange = rs.fn((_query: string, details: SearchModalQueryChangeDetails) => {
+    const onQueryChange = rs.fn((_query: string, details: CommandQueryChangeDetails) => {
       details.cancel();
     });
     await mount(<Fixture defaultOpen onQueryChange={onQueryChange} />);
@@ -628,7 +628,7 @@ describe('details.cancel() keeps the value, uncontrolled (Review Focus 4)', () =
 });
 
 describe('Nesting in a lab Drawer', () => {
-  function InDrawer({ onOpenChange }: { onOpenChange: SearchModalProps['onOpenChange'] }) {
+  function InDrawer({ onOpenChange }: { onOpenChange: CommandProps['onOpenChange'] }) {
     const [drawer, setDrawer] = useState(true);
     const handleClose = () => setDrawer(false);
     return (
@@ -664,7 +664,7 @@ describe('Nesting in a lab Drawer', () => {
   });
 });
 
-describe('SearchModalInput pass-through', () => {
+describe('CommandInput pass-through', () => {
   it('ref, className, data-testid, analytics and onChange land on the <input>', async () => {
     const ref = { current: null as HTMLInputElement | null };
     const onChange = rs.fn();
@@ -687,7 +687,7 @@ describe('SearchModalInput pass-through', () => {
     expect(field.getAttribute('data-analytics-id')).toBe('search-field');
     expect(field.getAttribute('autocomplete')).toBe('off');
     expect(byId('search--input')?.tagName).toBe('DIV');
-    expect(byId('search--input')?.getAttribute('data-slot')).toBe('search-modal-input');
+    expect(byId('search--input')?.getAttribute('data-slot')).toBe('command-input');
     await userEvent.type(field, 'w');
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(field.value).toBe('w');
@@ -702,17 +702,17 @@ describe('SearchModalInput pass-through', () => {
 describe('Test ids, slots and analytics', () => {
   it('cascades the DS test ids onto the DS elements', async () => {
     await mount(<Fixture defaultOpen rows={[]} />);
-    expect(byId('search')?.getAttribute('data-slot')).toBe('search-modal');
+    expect(byId('search')?.getAttribute('data-slot')).toBe('command');
     expect(byId('search')?.className).toBe('contents');
     const slots: Record<string, string> = {
-      trigger: 'search-modal-trigger',
-      content: 'search-modal-content',
-      input: 'search-modal-input',
-      body: 'search-modal-body',
-      group: 'search-modal-group',
-      'group-label': 'search-modal-group-label',
-      empty: 'search-modal-empty',
-      footer: 'search-modal-footer',
+      trigger: 'command-trigger',
+      content: 'command-content',
+      input: 'command-input',
+      body: 'command-body',
+      group: 'command-group',
+      'group-label': 'command-group-label',
+      empty: 'command-empty',
+      footer: 'command-footer',
     };
     for (const [slot, dataSlot] of Object.entries(slots))
       expect(byId(`search--${slot}`)?.getAttribute('data-slot')).toBe(dataSlot);
@@ -721,21 +721,21 @@ describe('Test ids, slots and analytics', () => {
     expect(rows().map(row => row.getAttribute('data-testid'))).toEqual(
       ROWS.map(() => 'search--item'),
     );
-    expect(rows()[0]?.getAttribute('data-slot')).toBe('search-modal-item');
+    expect(rows()[0]?.getAttribute('data-slot')).toBe('command-item');
   });
 
   it('analytics attributes land on the trigger, input, item and content', async () => {
     const a = (id: string) => ({ 'data-analytics-id': id });
     render(
-      <SearchModal defaultOpen>
-        <SearchModalTrigger {...a('t')}>Search</SearchModalTrigger>
-        <SearchModalContent {...a('c')}>
-          <SearchModalInput {...a('i')} />
-          <SearchModalBody>
-            <SearchModalItem {...a('r')}>Row</SearchModalItem>
-          </SearchModalBody>
-        </SearchModalContent>
-      </SearchModal>,
+      <Command defaultOpen>
+        <CommandTrigger {...a('t')}>Search</CommandTrigger>
+        <CommandContent {...a('c')}>
+          <CommandInput {...a('i')} />
+          <CommandBody>
+            <CommandItem {...a('r')}>Row</CommandItem>
+          </CommandBody>
+        </CommandContent>
+      </Command>,
     );
     await flush();
     expect(screen.getByText('Search').getAttribute('data-analytics-id')).toBe('t');
@@ -796,20 +796,20 @@ type Kit = typeof LabIndex;
 const LAB = LabIndex;
 const DS = DsIndex as unknown as Kit;
 const group = (K: Kit, label: string, items: ReactNode) => (
-  <K.SearchModalGroup>
-    <K.SearchModalGroupLabel>{label}</K.SearchModalGroupLabel>
+  <K.CommandGroup>
+    <K.CommandGroupLabel>{label}</K.CommandGroupLabel>
     {items}
-  </K.SearchModalGroup>
+  </K.CommandGroup>
 );
 const shell = (K: Kit, body: ReactNode) => (
-  <K.SearchModal data-testid='search'>
-    <K.SearchModalTrigger>Search</K.SearchModalTrigger>
-    <K.SearchModalContent>
-      <K.SearchModalInput placeholder='Search…' />
-      <K.SearchModalBody>{body}</K.SearchModalBody>
-      <K.SearchModalFooter />
-    </K.SearchModalContent>
-  </K.SearchModal>
+  <K.Command data-testid='search'>
+    <K.CommandTrigger>Search</K.CommandTrigger>
+    <K.CommandContent>
+      <K.CommandInput placeholder='Search…' />
+      <K.CommandBody>{body}</K.CommandBody>
+      <K.CommandFooter />
+    </K.CommandContent>
+  </K.Command>
 );
 const fixtures: Record<string, (K: Kit) => ReactElement> = {
   Basic: K =>
@@ -819,14 +819,12 @@ const fixtures: Record<string, (K: Kit) => ReactElement> = {
         {group(
           K,
           'Quick actions',
-          ['Ask Wally', 'Switch tenant'].map(l => (
-            <K.SearchModalItem key={l}>{l}</K.SearchModalItem>
-          )),
+          ['Ask Wally', 'Switch tenant'].map(l => <K.CommandItem key={l}>{l}</K.CommandItem>),
         )}
         {group(
           K,
           'Jump to',
-          ['Scanner', 'API Security'].map(l => <K.SearchModalItem key={l}>{l}</K.SearchModalItem>),
+          ['Scanner', 'API Security'].map(l => <K.CommandItem key={l}>{l}</K.CommandItem>),
         )}
       </>,
     ),
@@ -837,7 +835,7 @@ const fixtures: Record<string, (K: Kit) => ReactElement> = {
         K,
         'All features',
         Array.from({ length: 30 }, (_, i) => `Feature ${i + 1}`).map(l => (
-          <K.SearchModalItem key={l}>{l}</K.SearchModalItem>
+          <K.CommandItem key={l}>{l}</K.CommandItem>
         )),
       ),
     ),
@@ -848,9 +846,9 @@ const fixtures: Record<string, (K: Kit) => ReactElement> = {
         K,
         'Quick actions',
         <>
-          <K.SearchModalItem>Ask Wally</K.SearchModalItem>
-          <K.SearchModalItem disabled>Switch tenant</K.SearchModalItem>
-          <K.SearchModalItem>Create…</K.SearchModalItem>
+          <K.CommandItem>Ask Wally</K.CommandItem>
+          <K.CommandItem disabled>Switch tenant</K.CommandItem>
+          <K.CommandItem>Create…</K.CommandItem>
         </>,
       ),
     ),
@@ -862,10 +860,10 @@ const fixtures: Record<string, (K: Kit) => ReactElement> = {
           K,
           'Quick actions',
           ['Ask Wally', 'Switch tenant', 'Create…'].map(l => (
-            <K.SearchModalItem key={l}>{l}</K.SearchModalItem>
+            <K.CommandItem key={l}>{l}</K.CommandItem>
           )),
         )}
-        {group(K, 'Recent', <K.SearchModalEmpty>Nothing recent yet</K.SearchModalEmpty>)}
+        {group(K, 'Recent', <K.CommandEmpty>Nothing recent yet</K.CommandEmpty>)}
       </>,
     ),
 };
@@ -881,12 +879,12 @@ const openAndMove = async () => {
 const PARITY = {
   prepare: openAndMove,
   // The new field slot (DS's <input> has none); the positioner's layer-aware z (SM-B12).
-  ignoreSlots: ['search-modal-input-field', 'dialog-positioner'],
+  ignoreSlots: ['command-input-field', 'dialog-positioner'],
   // Lab-only state on the row no DS style reads: the kernel highlight and disabled flags.
-  ignoreAttrs: { 'search-modal-item': ['data-highlighted', 'aria-disabled', 'data-disabled'] },
+  ignoreAttrs: { 'command-item': ['data-highlighted', 'aria-disabled', 'data-disabled'] },
 };
 
-describe('Look parity with components/SearchModal', () => {
+describe('Look parity with components/Command', () => {
   for (const [name, fixture] of Object.entries(fixtures)) {
     it(`${name}, open, row 1 highlighted`, async () => {
       expect(await lookParity(fixture(LAB), fixture(DS), PARITY)).toBe('');
@@ -903,28 +901,28 @@ describe('Public API', () => {
 
   it('exports these values (no context hook, S1)', () => {
     expect(Object.keys(LabIndex).sort()).toEqual([
-      'SearchModal',
-      'SearchModalBody',
-      'SearchModalContent',
-      'SearchModalEmpty',
-      'SearchModalFooter',
-      'SearchModalGroup',
-      'SearchModalGroupLabel',
-      'SearchModalInput',
-      'SearchModalItem',
-      'SearchModalTrigger',
+      'Command',
+      'CommandBody',
+      'CommandContent',
+      'CommandEmpty',
+      'CommandFooter',
+      'CommandGroup',
+      'CommandGroupLabel',
+      'CommandInput',
+      'CommandItem',
+      'CommandTrigger',
     ]);
-    expect('useSearchModalContext' in LabIndex).toBe(false);
-    expect('useSearchModalContext' in DsIndex).toBe(true);
+    expect('useCommandContext' in LabIndex).toBe(false);
+    expect('useCommandContext' in DsIndex).toBe(true);
   });
 
   it('pins the props (spec §3.2) and the DS ones kept', () => {
-    type DsRoot = DsIndex.SearchModalProps;
-    type DsItem = DsIndex.SearchModalItemProps;
+    type DsRoot = DsIndex.CommandProps;
+    type DsItem = DsIndex.CommandItemProps;
     type KeptInput = Exclude<keyof DsInputProps, 'onChange'>;
     type Pins = [
       Equals<
-        keyof SearchModalProps,
+        keyof CommandProps,
         | 'children'
         | 'open'
         | 'defaultOpen'
@@ -936,15 +934,15 @@ describe('Public API', () => {
         | 'data-testid'
       >,
       Equals<
-        Pick<SearchModalProps, 'children' | 'open' | 'data-testid'>,
+        Pick<CommandProps, 'children' | 'open' | 'data-testid'>,
         Pick<DsRoot, 'children' | 'open' | 'data-testid'>
       >,
       Equals<
-        Parameters<NonNullable<SearchModalProps['onOpenChange']>>,
-        [boolean, SearchModalOpenChangeDetails]
+        Parameters<NonNullable<CommandProps['onOpenChange']>>,
+        [boolean, CommandOpenChangeDetails]
       >,
       Equals<
-        SearchModalOpenChangeReason,
+        CommandOpenChangeReason,
         | 'trigger-press'
         | 'shortcut'
         | 'escape-key'
@@ -953,32 +951,29 @@ describe('Public API', () => {
         | 'item-press'
         | 'parent-close'
       >,
-      Equals<SearchModalOpenChangeDetails['reason'], SearchModalOpenChangeReason>,
+      Equals<CommandOpenChangeDetails['reason'], CommandOpenChangeReason>,
       Equals<
-        Parameters<NonNullable<SearchModalProps['onQueryChange']>>,
-        [string, SearchModalQueryChangeDetails]
+        Parameters<NonNullable<CommandProps['onQueryChange']>>,
+        [string, CommandQueryChangeDetails]
       >,
-      Equals<SearchModalQueryChangeReason, 'input-change' | 'clear-press' | 'imperative'>,
-      Equals<SearchModalQueryChangeDetails['reason'], SearchModalQueryChangeReason>,
-      Equals<SearchModalProps['autoHighlight'], boolean | undefined>,
+      Equals<CommandQueryChangeReason, 'input-change' | 'clear-press' | 'imperative'>,
+      Equals<CommandQueryChangeDetails['reason'], CommandQueryChangeReason>,
+      Equals<CommandProps['autoHighlight'], boolean | undefined>,
+      Equals<Parameters<NonNullable<CommandItemProps['onSelect']>>, [CommandItemSelectDetails]>,
+      Equals<CommandItemSelectDetails, { event: Event }>,
+      Equals<CommandItemProps['value'], string | undefined>,
       Equals<
-        Parameters<NonNullable<SearchModalItemProps['onSelect']>>,
-        [SearchModalItemSelectDetails]
-      >,
-      Equals<SearchModalItemSelectDetails, { event: Event }>,
-      Equals<SearchModalItemProps['value'], string | undefined>,
-      Equals<
-        Pick<SearchModalItemProps, 'asChild' | 'disabled' | 'closeOnSelect'>,
+        Pick<CommandItemProps, 'asChild' | 'disabled' | 'closeOnSelect'>,
         Pick<DsItem, 'asChild' | 'disabled' | 'closeOnSelect'>
       >,
       // The input keeps every DS key; `onChange` is new (DS omitted it), `defaultValue` is gone.
-      Equals<Exclude<KeptInput, keyof SearchModalInputProps>, 'defaultValue'>,
-      Equals<SearchModalInputProps['loading'], DsInputProps['loading']>,
+      Equals<Exclude<KeptInput, keyof CommandInputProps>, 'defaultValue'>,
+      Equals<CommandInputProps['loading'], DsInputProps['loading']>,
       Equals<Extract<keyof DsInputProps, 'onChange'>, never>,
-      Equals<Extract<keyof SearchModalInputProps, 'onChange'>, 'onChange'>,
-      Equals<Extract<keyof SearchModalInputProps, 'value' | 'defaultValue'>, never>,
-      Equals<SearchModalTriggerProps['value'], string | undefined>,
-      Equals<SearchModalTriggerProps['asChild'], boolean | undefined>,
+      Equals<Extract<keyof CommandInputProps, 'onChange'>, 'onChange'>,
+      Equals<Extract<keyof CommandInputProps, 'value' | 'defaultValue'>, never>,
+      Equals<CommandTriggerProps['value'], string | undefined>,
+      Equals<CommandTriggerProps['asChild'], boolean | undefined>,
     ];
     const pins: Pins = [
       true,
@@ -1004,12 +999,12 @@ describe('Public API', () => {
     ];
     expect(pins.every(Boolean)).toBe(true);
     const parts: [
-      SearchModalContentProps,
-      SearchModalBodyProps,
-      SearchModalGroupProps,
-      SearchModalGroupLabelProps,
-      SearchModalEmptyProps,
-      SearchModalFooterProps,
+      CommandContentProps,
+      CommandBodyProps,
+      CommandGroupProps,
+      CommandGroupLabelProps,
+      CommandEmptyProps,
+      CommandFooterProps,
     ] = [
       { children: null },
       { children: null },
@@ -1022,8 +1017,8 @@ describe('Public API', () => {
     // A DS `(open: boolean) => void` and `() => void` onSelect still fit.
     const ds: NonNullable<DsRoot['onOpenChange']> = () => undefined;
     const select: NonNullable<DsItem['onSelect']> = () => undefined;
-    const lab: SearchModalProps = { children: null, onOpenChange: ds };
-    const item: SearchModalItemProps = { onSelect: select };
+    const lab: CommandProps = { children: null, onOpenChange: ds };
+    const item: CommandItemProps = { onSelect: select };
     expect([lab, item]).toHaveLength(2);
   });
 });

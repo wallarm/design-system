@@ -88,7 +88,7 @@ const PATTERNS: Record<string, { pattern: Pattern; popup?: boolean; first?: stri
   NumberInput: { pattern: 'spinbutton' },
   Popover: { pattern: 'dialog', popup: true, first: '[role=dialog]' },
   RadioGroup: { pattern: 'radio-group' },
-  SearchModal: { pattern: 'dialog', popup: true, first: '[role=dialog]' },
+  Command: { pattern: 'dialog', popup: true, first: '[role=dialog]' },
   SegmentedControl: { pattern: 'radio-group' },
   SegmentedTabs: { pattern: 'tabs' },
   Select: { pattern: 'combobox' },
