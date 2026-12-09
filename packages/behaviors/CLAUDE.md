@@ -32,6 +32,7 @@ Development checks are imported from `#dev` (`package.json` `imports`): the `dev
 Run before every commit:
 
 - `npx rstest run` in this package (never `pnpm test`: it's watch mode);
+- after a change to a drag, a scroll or anything a pointer move runs: `pnpm --filter @wallarm-org/behaviors test:browser`, the real-browser count gates (`src/tests/perf/layout.browser.test.tsx`: layout reads, style writes, frames and forced layouts per move, in headless Chromium; `npx rstest run` leaves `*.browser.test.*` out; CI runs them in `lab-a11y`);
 - `pnpm --filter @wallarm-org/behaviors typecheck`;
 - `pnpm --filter @wallarm-org/behaviors build && pnpm --filter @wallarm-org/behaviors check:types`;
 - `pnpm --filter @wallarm-org/behaviors compiler:audit`, `docs:check` and, after the build, `size`;
