@@ -94,7 +94,6 @@ const PENDING_TWINS = new Set<string>([
   'NotificationCenter',
   'RemoteShell',
   'TableOfContents',
-  'Tag',
   'WallyAssistant',
 ]);
 /** Twins that compare with the DS, but not lab above DS on one page. */

@@ -184,6 +184,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | TopHeader (TopHeader, TopHeaderLogo, TopHeaderActions, TopHeaderSeparator) | none (DS re-export; `TopHeaderLogo` `asChild` through Radix `Slot`) | none (`div`s, a link; the separator `role="none"`) | `components/TopHeader` (no Ark) |
 | AgentAvatar | none of its own: the DS component re-exported | none (decorative svg, `role=img` with `label`) | `components/AgentAvatar` (no Ark) |
 | ApprovalCard (ApprovalCard, ApprovalCardContent, ApprovalCardActions) | none of its own: the DS parts re-exported; stories compose the lab Button, SplitButton, DropdownMenu, CodeSnippet and Avatar | none (`group` named by the caption, `status` live region) | `components/ApprovalCard` (no Ark; the DS stories compose Ark DropdownMenu) |
+| Tag, TagClose | none (DS file re-exported) | none (a focusable div; native remove button) | `components/Tag` (no Ark; the Selectable story's SelectButtonTag is the lab Select) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
