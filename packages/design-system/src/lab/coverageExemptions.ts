@@ -65,6 +65,21 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
       why: 'browser',
     },
   ],
+  AppShell: [
+    {
+      title: 'Should animate the aside in and narrow the remote when the toggle opens it',
+      why: 'browser',
+    },
+    {
+      title: 'Should animate the aside out and release its space when the toggle closes it',
+      why: 'browser',
+    },
+    { title: 'Should fit the track to the panel when its width is customised', why: 'browser' },
+    {
+      title: 'Should be toggled without animation via the reduced-motion preference',
+      why: 'browser',
+    },
+  ],
   Avatar: [
     { title: 'Should show the picked photo when a file is chosen', why: 'browser' },
     { title: 'Should return to the fallback when remove button is clicked', why: 'browser' },
