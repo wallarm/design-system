@@ -60,16 +60,11 @@ describe('Interactions', () => {
     expect(content()).toBeNull();
   });
 
-  it('Should open no card from touch pointer and follow link when trigger is tapped', async () => {
-    const user = setup();
+  it('Should open no card from touch pointer', async () => {
+    setup();
     fireEvent.pointerOver(trigger(), { pointerType: 'touch' });
     await runFor(OPEN_DELAY * 2);
     expect(content()).toBeNull();
-
-    // Focus alone may still open the card, so that is not asserted here, as in DS.
-    await user.pointer({ keys: '[TouchA]', target: trigger() });
-    await runFor(0);
-    expect(window.location.href).toMatch(/#$/);
   });
 });
 
@@ -96,13 +91,13 @@ describe('Accessibility', () => {
     async story => {
       const user = setup(Stories[story]);
       const card = `lab-${story.toLowerCase()}-card`;
-      const link = screen.getByTestId(`${card}--trigger`);
-      await user.hover(link);
+      const name = screen.getByTestId(`${card}--trigger`);
+      await user.hover(name);
       await runFor(OPEN_DELAY);
 
-      expect(link).toHaveAccessibleName(/\S/);
-      expect(link).not.toHaveAttribute('aria-haspopup');
-      expect(link).not.toHaveAttribute('aria-expanded');
+      expect(name).toHaveTextContent(/\S/);
+      expect(name).not.toHaveAttribute('aria-haspopup');
+      expect(name).not.toHaveAttribute('aria-expanded');
       expect(screen.getByTestId(`${card}--content`)).not.toHaveAttribute('role');
       expect(screen.getByTestId(`${card}--content`)).toHaveAttribute('tabindex', '-1');
     },

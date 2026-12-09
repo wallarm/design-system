@@ -70,13 +70,11 @@ export const Agent: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-agent-card'>
-        <AgentItem agent='radar' size={20}>
+        <AgentItem agent='radar' size={24}>
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-agent-card--trigger'>
-                <Link href='#' size='md'>
-                  Radar
-                </Link>
+                <span tabIndex={0}>Radar</span>
               </HoverCardTrigger>
             </AvatarName>
           </AvatarContent>
@@ -139,14 +137,12 @@ export const User: Story = () => {
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <HoverCard data-testid='lab-user-card'>
-          <Avatar size='sm'>
+          <Avatar size='md'>
             <AvatarFallback name='Artem Miskevich' />
             <AvatarContent>
               <AvatarName>
                 <HoverCardTrigger data-testid='lab-user-card--trigger'>
-                  <Link href='#' size='md'>
-                    Artem Miskevich
-                  </Link>
+                  <span tabIndex={0}>Artem Miskevich</span>
                 </HoverCardTrigger>
               </AvatarName>
             </AvatarContent>
@@ -195,13 +191,11 @@ export const WithoutAction: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-lens-card'>
-        <AgentItem agent='lens' size={20}>
+        <AgentItem agent='lens' size={24}>
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-lens-card--trigger'>
-                <Link href='#' size='md'>
-                  Lens
-                </Link>
+                <span tabIndex={0}>Lens</span>
               </HoverCardTrigger>
             </AvatarName>
           </AvatarContent>
@@ -243,14 +237,12 @@ export const Loading: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-loading-card'>
-        <Avatar size='sm'>
+        <Avatar size='md'>
           <AvatarFallback name='Artem Miskevich' />
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-loading-card--trigger'>
-                <Link href='#' size='md'>
-                  Artem Miskevich
-                </Link>
+                <span tabIndex={0}>Artem Miskevich</span>
               </HoverCardTrigger>
             </AvatarName>
           </AvatarContent>
@@ -291,14 +283,12 @@ export const Unavailable: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-unavailable-card'>
-        <Avatar size='sm'>
+        <Avatar size='md'>
           <AvatarFallback />
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-unavailable-card--trigger'>
-                <Link href='#' size='md'>
-                  Former Employee
-                </Link>
+                <span tabIndex={0}>Former Employee</span>
               </HoverCardTrigger>
             </AvatarName>
           </AvatarContent>
@@ -336,14 +326,12 @@ export const LongValues: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-long-card'>
-        <Avatar size='sm'>
+        <Avatar size='md'>
           <AvatarFallback name='Konstantin Aleksandrovich Konstantinopolsky' />
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-long-card--trigger'>
-                <Link href='#' size='md'>
-                  Konstantin Aleksandrovich Konstantinopolsky
-                </Link>
+                <span tabIndex={0}>Konstantin Aleksandrovich Konstantinopolsky</span>
               </HoverCardTrigger>
             </AvatarName>
           </AvatarContent>
@@ -437,11 +425,7 @@ export const InTable: Story = () => {
               <AvatarContent>
                 <AvatarName>
                   <HoverCardTrigger data-testid={`lab-user-card-${row.id}--trigger`}>
-                    <Link type='table' size='md' asChild>
-                      <button type='button' onClick={handleOpenUser}>
-                        {row.original.name}
-                      </button>
-                    </Link>
+                    <span tabIndex={0}>{row.original.name}</span>
                   </HoverCardTrigger>
                 </AvatarName>
               </AvatarContent>
@@ -521,9 +505,7 @@ export const WithTooltip: Story = () => {
           <Tooltip data-testid='lab-tooltip-card-tooltip'>
             <HoverCardTrigger data-testid='lab-tooltip-card--trigger'>
               <TooltipTrigger asChild>
-                <Link href='#' size='md'>
-                  Artem Miskevich
-                </Link>
+                <span tabIndex={0}>Artem Miskevich</span>
               </TooltipTrigger>
             </HoverCardTrigger>
             <TooltipContent>Signed in 5 minutes ago</TooltipContent>
@@ -556,13 +538,13 @@ export const Analytics: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-analytics-card'>
-        <AgentItem agent='radar' size={20}>
+        <AgentItem agent='radar' size={24}>
           <AvatarContent>
             <AvatarName>
               <HoverCardTrigger data-testid='lab-analytics-card--trigger'>
-                <Link href='#' size='md' data-analytics-id='history.agent'>
+                <span tabIndex={0} data-analytics-id='history.agent'>
                   Radar
-                </Link>
+                </span>
               </HoverCardTrigger>
             </AvatarName>
           </AvatarContent>
