@@ -4,6 +4,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as Ds from '../../components/Table/EditableCell';
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '../Dialog';
 import { renderStory } from '../testing/labStory';
 import { lookParity } from '../testing/lookParity';
 import * as LabStories from './EditableCell.stories';
@@ -50,7 +51,7 @@ const row = (Text: FC<Lab.EditableTextCellProps>, Select: FC<Lab.EditableSelectC
 );
 
 describe('EditableCell (lab)', () => {
-  it('Enter and F2 start editing; focus goes back to the cell after Enter and after Escape', async () => {
+  it('Enter starts editing; after Enter and after Escape focus stays on the body, as in the DS', async () => {
     renderStory(LabStories.InlineCellEditing);
     const cell = screen.getByTestId('editable-text-cell');
     act(() => cell.focus());
@@ -59,13 +60,13 @@ describe('EditableCell (lab)', () => {
     await userEvent.keyboard('{Control>}a{/Control}Renamed{Enter}');
     await flush();
     expect(cell).toHaveTextContent('Renamed');
-    expect(cell).toHaveFocus();
+    expect(document.body).toHaveFocus();
 
-    await userEvent.keyboard('{F2}');
-    expect(screen.getByTestId('editable-text-cell--input')).toHaveValue('Renamed');
-    await userEvent.keyboard('{Escape}');
+    act(() => cell.focus());
+    await userEvent.keyboard('{Enter}{Escape}');
     await flush();
-    expect(cell).toHaveFocus();
+    expect(screen.queryByTestId('editable-text-cell--input')).toBeNull();
+    expect(document.body).toHaveFocus();
   });
 
   it('Space starts editing, as in the DS', async () => {
@@ -75,12 +76,48 @@ describe('EditableCell (lab)', () => {
     expect(screen.getByTestId('text--input')).toHaveFocus();
   });
 
-  it('typing a character starts editing with it', async () => {
+  it('F2 and typing a character do not start editing (DS: only Enter or Space)', async () => {
     const onCommit = rs.fn();
     render(<Lab.EditableTextCell value='hello' onCommit={onCommit} data-testid='t' />);
     act(() => screen.getByTestId('t').focus());
-    await userEvent.keyboard('x{Enter}');
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith('x');
+    await userEvent.keyboard('{F2}x');
+    expect(screen.queryByTestId('t--input')).toBeNull();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('a consumer preventDefault() in onKeyDown does not stop Enter from editing, as in the DS', async () => {
+    render(
+      <Lab.EditableTextCell
+        value='hello'
+        onCommit={rs.fn()}
+        data-testid='t'
+        onKeyDown={event => event.preventDefault()}
+      />,
+    );
+    act(() => screen.getByTestId('t').focus());
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByTestId('t--input')).toHaveFocus();
+  });
+
+  it('Escape in the input reverts and closes an enclosing Dialog too, as in the DS', async () => {
+    const onOpenChange = rs.fn();
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <Lab.EditableTextCell value='hello' onCommit={rs.fn()} data-testid='t' />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>,
+    );
+    await flush();
+    await userEvent.click(screen.getByTestId('t'));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByTestId('t--input')).toBeNull();
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false, expect.anything());
   });
 
   it('commits the picked status from the keyboard and keeps consumer attributes on the trigger', async () => {
@@ -92,7 +129,7 @@ describe('EditableCell (lab)', () => {
     expect(trigger).toHaveTextContent('Monitoring');
   });
 
-  it('keeps data-analytics-id on the select trigger, which Tab reaches (the DS trigger has no tabindex)', () => {
+  it('keeps data-analytics-id on the select trigger, which has no tabindex, as in the DS', () => {
     render(
       <Lab.EditableSelectCell
         value='Blocked'
@@ -102,7 +139,7 @@ describe('EditableCell (lab)', () => {
       />,
     );
     expect(screen.getByRole('combobox')).toHaveAttribute('data-analytics-id', 'EDIT_STATUS');
-    expect(screen.getByRole('combobox')).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('combobox')).not.toHaveAttribute('tabindex');
   });
 });
 

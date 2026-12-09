@@ -46,10 +46,9 @@ const EditableSelectCellTrigger: FC<TriggerProps> = ({ children, className, ...r
   usePart(
     select,
     'trigger',
-    {},
+    // DS: the trigger div has no tabindex, so Tab skips the cell (a consumer's tabIndex lands).
+    { tabStop: false },
     {
-      // A div isn't focusable on its own (SelectInput's way); a consumer's tabIndex wins.
-      tabIndex: 0,
       ...rest,
       className: cn(
         editableCellVariants({ state: 'idle' }),

@@ -900,13 +900,13 @@ break (their `API.md`).
 
 ## editable-cell-api (EditableTextCell, EditableSelectCell)
 
+Only #4 is left: #1 (focus back to the cell), #2 (F2 and typing start editing), #3 (Escape stopped
+at the input) and #5 (a Tab stop on the select cell) were removed, since the twin now behaves as the
+DS (the ids are not reused).
+
 | id | Before → after | Codemod | Consumer uses |
 | --- | --- | --- | --- |
-| `editable-cell-api` #1 | after Enter or Escape in an `EditableTextCell` focus was left on the body → it goes back to the cell (`createInlineEdit`, an a11y fix); a blur still leaves focus where it went | report: a test that expects `document.body` focused after an edit | 0 (core-frontend uses only `EditableSelectCell`) |
-| `editable-cell-api` #2 | Enter or Space started editing → also F2, and a printable key starts editing with that character | none | 0 |
-| `editable-cell-api` #3 | Escape in the editing input bubbled (an enclosing Dialog or Drawer closed with it) → it stops at the input | report text only | 0 |
 | `editable-cell-api` #4 | `EditableSelectCell`: Ark markup gone (`data-scope` / `data-part`, `select:` ids, the Ark positioner's inline width) → the lab Select's (a hidden form `<select>`, `data-slot` parts, the popup width as a content class) | report: `[data-scope=select]` / `[data-part=…]` selectors near an editable cell | 1 (core-frontend `MicrofrontendNavigationLocationEditableCell.tsx`: unaffected, no selectors) |
-| `editable-cell-api` #5 | `EditableSelectCell`'s trigger `div` had no `tabindex` (Tab skipped the cell) → `tabIndex={0}`, a consumer's wins (an a11y fix) | report: a test that counts Tab stops through a row | 1 (core-frontend: one more Tab stop per cell) |
 
 Not breaking: the same props, classes, `data-slot`s and test ids; the DS tests run unchanged on the
 twin.

@@ -26,9 +26,9 @@ const ID = 'cell';
 
 /**
  * DS `EditableTextCell` on the behaviors `createInlineEdit` (`useInlineEdit`): the behavior owns
- * the session (start keys, the input's keys, blur, focus return), the cell keeps the DS look.
- * Click, Enter, F2 or Space edits; typing a character edits starting with it. Enter or blur
- * commits, Escape reverts; after Enter or Escape focus goes back to the cell.
+ * the session (the input's keys, blur), the cell keeps the DS look and keys. Click, Enter or
+ * Space edits; Enter or blur commits, Escape reverts and bubbles. As in the DS, focus stays on
+ * the body after Enter or Escape (the input unmounts).
  */
 export const EditableTextCell: FC<EditableTextCellProps> = ({
   value,
@@ -50,6 +50,12 @@ export const EditableTextCell: FC<EditableTextCellProps> = ({
     },
     // DS: Tab moves focus natively and the blur commits.
     tab: 'native',
+    // DS: Escape bubbles (an enclosing Dialog or Drawer closes too).
+    stopEscape: false,
+    // ...unprevented, so the lab layers take it as Ark's did (they skip a prevented Escape).
+    preventEscape: false,
+    // DS: the input unmounts and focus stays on the body.
+    returnFocus: () => false,
   });
   const isEditing = editing !== null;
 
@@ -73,13 +79,10 @@ export const EditableTextCell: FC<EditableTextCellProps> = ({
       }}
       onKeyDown={event => {
         onKeyDown?.(event);
-        if (isEditing || event.target !== event.currentTarget) return;
-        // Space is the DS's; Enter, F2 and typing are the behavior's.
-        if (event.key === ' ') {
+        // DS: only Enter or Space, even after a consumer's preventDefault().
+        if (!isEditing && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault();
           edit.start(ID, { reason: 'edit-key', event: event.nativeEvent });
-        } else {
-          edit.keydown(event.nativeEvent, ID);
         }
       }}
     >

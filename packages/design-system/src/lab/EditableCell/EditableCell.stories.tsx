@@ -12,7 +12,7 @@ import { EDITABLE_CELL_COLUMN_META, EditableSelectCell, EditableTextCell } from 
 const DESCRIPTION = [
   'The lab editable cells (the behaviors `createInlineEdit` through `useInlineEdit`, and the lab Select) above, today’s `EditableTextCell` / `EditableSelectCell` below, in a plain table, on the same data.',
   'Look and behavior are meant to be the same: the whole cell highlights on hover; click, Enter or Space edits text, Enter or leaving commits, Escape reverts; the select cell is its own trigger.',
-  'What differs: F2 and typing a character also start editing, and after Enter or Escape focus goes back to the cell.',
+  'What differs is markup only: the select cell has the lab Select’s hidden form select and no Ark attributes.',
 ].join(' ');
 
 const meta = {
