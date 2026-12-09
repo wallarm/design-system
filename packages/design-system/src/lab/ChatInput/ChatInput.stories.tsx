@@ -1,16 +1,16 @@
 import { type FC, type MouseEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import * as DsStories from '../../components/ChatInput/ChatInput.stories';
+import { VStack } from '../../components/Stack';
+import { Quote } from '../../icons';
+import { Badge } from '../Badge';
 import {
   ChatPermissions,
   ChatPermissionsContent,
   ChatPermissionsItem,
   type ChatPermissionsItemCheckedChangeDetails,
   ChatPermissionsTrigger,
-} from '../../components/ChatPermissions';
-import { VStack } from '../../components/Stack';
-import { Quote } from '../../icons';
-import { Badge } from '../Badge';
+} from '../ChatPermissions';
 import { TagClose } from '../Tag';
 import { ChatInput, ChatInputSubmit, ChatInputTextarea } from './index';
 
@@ -18,7 +18,6 @@ const DESCRIPTION = [
   'The lab ChatInput above, the DS `ChatInput` story below.',
   'The form and the textarea are the DS files re-exported (Enter sends, Shift+Enter adds a line, Esc stops a run, claimed on `window` in the capture phase so a lab Drawer or Dialog around it does not close), so markup, classes and props are the same by construction.',
   '`ChatInputSubmit` is rebuilt on the lab Tooltip and Button: the Stop tooltip binds the button node, so a consumer `id` needs no Ark `ids`.',
-  'With Settings still composes the DS `ChatPermissions` in the lab half until its twin lands.',
 ].join(' ');
 
 const meta = {
@@ -241,7 +240,10 @@ export const WithSettings: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState('');
   const [allowed, setAllowed] = useState({ search_attacks: true, propose_add_to_denylist: true });
 
-  const handlePermissionChange = ({ checked, name }: ChatPermissionsItemCheckedChangeDetails) => {
+  const handlePermissionChange = (
+    checked: boolean,
+    { name }: ChatPermissionsItemCheckedChangeDetails,
+  ) => {
     setAllowed(prev => ({ ...prev, [name]: checked }));
   };
 
