@@ -132,6 +132,7 @@ export const toggleGroup = definePrimitive({
     rovingFocus: !options.scope && (options.rovingFocus ?? true),
     focusable: options.focusableWhenDisabled ?? options.scope?.focusableWhenDisabled() ?? true,
     inScope: !!options.scope,
+    scopeDisabled: !!options.scope?.disabled(),
   }),
   options: {
     multiple: 'boolean',
@@ -218,12 +219,14 @@ export const toggleGroup = definePrimitive({
       // The browser disables the items; only the agent bridge reads the state.
       bind: (el, ctx) => {
         const unwatch = watchFieldsets(el, formDisabled => ctx.store.set({ formDisabled }));
-        const scope = ctx.api.scope();
-        // In a scope, its stop and disabled are the group's to show.
-        const follow = () =>
+        // In a scope, its stop and disabled are the group's to show. Read the scope live: a
+        // ToolbarGroup whose `disabled` flips hands a new one over the same toolbar (UI SDK 2d80edd8).
+        const follow = () => {
+          const scope = ctx.api.scope();
           ctx.store.set({ scopeStop: scope?.stop() ?? null, scopeDisabled: !!scope?.disabled() });
+        };
         follow();
-        const unfollow = scope?.follow(follow);
+        const unfollow = ctx.api.scope()?.follow(follow);
         return () => {
           unfollow?.();
           unwatch();
