@@ -1,6 +1,6 @@
 # Behaviors lab step 7: measurements (virtualization as in UI SDK)
 
-Plan: `docs/superpowers/plans/2026-11-30-behaviors-lab-step7-virtualization.md`, Task 1. Measured 2026-11-30.
+Step 7 plan, Task 1. Measured 2026-11-30.
 
 ## How the rows were taken
 

@@ -764,8 +764,7 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step13-conventions-design
 
 ## Input family (agent toolkit phase 3)
 
-Plan: `docs/superpowers/plans/2026-12-03-agent-toolkit-phase3-input-family.md`; spec:
-`docs/superpowers/specs/2026-12-02-behaviors-agent-toolkit-design.md`.
+Spec: `docs/superpowers/specs/2026-12-02-behaviors-agent-toolkit-design.md`.
 
 - **Stories** (`primitives/`, styled with the DS recipes, R345): Combobox (Single, CreateOption,
   Multiple, Virtualized, Levels), Autocomplete (Basic, InlineComplete, Fuzzy), TokenInput (Mentions,
@@ -787,7 +786,8 @@ Plan: `docs/superpowers/plans/2026-12-03-agent-toolkit-phase3-input-family.md`; 
 
 ## Better than UI SDK (agent toolkit phase 4)
 
-Plan: `docs/superpowers/plans/2026-12-03-agent-toolkit-phase4-better-than.md`.
+Spec: `docs/superpowers/specs/2026-12-02-behaviors-agent-toolkit-design.md`; measurements:
+`docs/superpowers/specs/2026-12-03-agent-toolkit-phase4/`.
 
 - **Checked against DS in a browser**: `lab:a11y` (above) and the DS e2e scenarios ported as
   `<Name>.scenarios.test.tsx`. `leaks.test.tsx` opens and closes every overlay twin 200 times;

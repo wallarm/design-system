@@ -1,7 +1,6 @@
 # Behaviors lab step 8: measurements (paging, server search and find in page)
 
-Plan: `docs/superpowers/plans/2026-11-30-behaviors-lab-step8-paging-search-find.md`, Task 10. Measured
-2026-11-30 at `ispashkov/feat-behaviors` `23beff48`.
+Step 8 plan, Task 10. Measured 2026-11-30 at `ispashkov/feat-behaviors` `23beff48`.
 
 ## How the rows were taken
 
