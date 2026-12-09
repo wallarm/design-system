@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
-// The two radio-group cases come from `packages/core/test/focus-trap.test.ts`.
+// The two radio-group cases come from `packages/core/test/focus-trap.test.ts`; the iframe cases
+// from `tests/specs/dialog.spec.ts` (1db765ac).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { insideActiveTrap, trapFocus } from './focusTrap';
 import { bindPersistentLayer, pushLayer } from './layers';
@@ -364,6 +365,32 @@ describe('trapFocus', () => {
     rs.spyOn(document, 'activeElement', 'get').mockReturnValue(host);
     expect(tab(host).defaultPrevented).toBe(false);
   });
+
+  // UI SDK 1db765ac and ff207805 (`tests/specs/dialog.spec.ts`), as a unit case: the iframe's own
+  // Tab can't run in jsdom, so the guard the browser would land on is focused directly.
+  for (const [shift, edge] of [
+    [false, 'last'],
+    [true, 'first'],
+  ] as const) {
+    it(`${shift ? 'Shift+Tab' : 'Tab'} from inside an iframe that is the ${edge} element wraps around the trap`, async () => {
+      render(DIALOG);
+      trap(() => [byId('content')]);
+      await frame();
+      const iframe = document.createElement('iframe');
+      iframe.id = 'embed';
+      byId('content')[shift ? 'prepend' : 'append'](iframe);
+      iframe.focus();
+      expect(active()).toBe('embed');
+      await new Promise(resolve => setTimeout(resolve));
+      const guard = (
+        shift ? iframe.previousElementSibling : iframe.nextElementSibling
+      ) as HTMLElement;
+      expect(guard.localName).toBe('span');
+      guard.focus();
+      expect(active()).toBe(shift ? 'last' : 'first');
+      expect(byId('content').querySelector('span')).toBeNull();
+    });
+  }
 
   it('release removes every listener', async () => {
     render(DIALOG);

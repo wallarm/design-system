@@ -69,6 +69,8 @@ export type MenuReason =
   | 'trigger-press'
   | 'item-press'
   | 'escape-key'
+  /** Android's back gesture. */
+  | 'back'
   | 'outside-press'
   | 'focus-out'
   | 'trigger-hover'

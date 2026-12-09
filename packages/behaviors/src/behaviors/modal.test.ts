@@ -9,6 +9,7 @@ import {
   measureScrollerEarly,
   scrollLockStyles,
   touchOwner,
+  writeStyle,
 } from './modal';
 
 const root = document.documentElement;
@@ -323,7 +324,7 @@ describe('scroll lock tap (UI SDK)', () => {
   function touch(type: string, y: number, target: Element = button) {
     const point = { clientX: 10, clientY: y };
     const event = Object.assign(
-      new Event(type, { bubbles: true, cancelable: true }),
+      new Event(type, { bubbles: true, cancelable: true, composed: true }),
       type === 'touchend'
         ? { touches: [], changedTouches: [point] }
         : { touches: [point], changedTouches: [point] },
@@ -374,6 +375,68 @@ describe('scroll lock tap (UI SDK)', () => {
     touch('touchmove', 12, icon);
     expect(touch('touchend', 12, icon)).toBe(true);
     expect(clicks).toBe(1);
+  });
+
+  // f06c87f2.
+  it('on iOS, a modal in a shadow root scrolls by touch and its wobbling taps click', () => {
+    rs.spyOn(navigator, 'platform', 'get').mockReturnValue('iPad');
+    clicks = 0;
+    const host = el();
+    const shadow = host.attachShadow({ mode: 'open' });
+    const dialog = shadow.appendChild(document.createElement('dialog'));
+    const scroller = dialog.appendChild(document.createElement('div'));
+    scroller.style.overflowY = 'auto';
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: 500 },
+      clientHeight: { value: 100 },
+    });
+    const text = scroller.appendChild(document.createElement('p'));
+    const close = dialog.appendChild(document.createElement('button'));
+    close.addEventListener('click', () => clicks++);
+    release = lockScroll(document, dialog);
+    touch('touchstart', 10, text);
+    expect(touch('touchmove', 40, text)).toBe(false);
+    touch('touchend', 40, text);
+    touch('touchstart', 10, close);
+    touch('touchmove', 12, close);
+    expect(touch('touchend', 12, close)).toBe(true);
+    expect(clicks).toBe(1);
+  });
+});
+
+// UI SDK `test/style-nonce.test.ts` (71786c7d). Ours prepends each style, so the rewritten one
+// keeps its place before the earlier one.
+describe('style nonce (UI SDK)', () => {
+  const rule = 'a { color: red }';
+
+  function addTag(doc: Document) {
+    const meta = doc.createElement('meta');
+    meta.setAttribute('property', 'csp-nonce');
+    meta.setAttribute('nonce', 'late');
+    doc.head.prepend(meta);
+  }
+
+  it('a style takes the nonce of a tag written after an earlier style', () => {
+    const doc = document.implementation.createHTMLDocument();
+    writeStyle(doc, 'wds-test-before', rule);
+    addTag(doc);
+    writeStyle(doc, 'wds-test-after', rule);
+    const nonceOf = (id: string) => (doc.getElementById(id) as HTMLStyleElement).nonce;
+    expect(nonceOf('wds-test-before')).toBe('');
+    expect(nonceOf('wds-test-after')).toBe('late');
+  });
+
+  it('a style written again after a late tag takes its nonce in place', () => {
+    const doc = document.implementation.createHTMLDocument();
+    writeStyle(doc, 'wds-test-first', rule);
+    writeStyle(doc, 'wds-test', rule);
+    addTag(doc);
+    writeStyle(doc, 'wds-test', rule);
+    const styles = doc.head.querySelectorAll<HTMLStyleElement>('style#wds-test');
+    expect(styles).toHaveLength(1);
+    expect(styles[0]?.nonce).toBe('late');
+    expect(styles[0]?.textContent).toBe(rule);
+    expect(styles[0]?.nextElementSibling?.id).toBe('wds-test-first');
   });
 });
 

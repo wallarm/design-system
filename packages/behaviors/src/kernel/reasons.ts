@@ -58,6 +58,8 @@ export type ReasonVocabulary = {
   'handle-press': MouseEvent | KeyboardEvent;
   /** Arrow keys, Home or End on a drawer's handle moved it between snap points. */
   'handle-key': KeyboardEvent;
+  /** Going back: the Android back button or gesture (a CloseWatcher's `cancel`). */
+  back: Event;
   /** A controller or `api` call. */
   imperative: undefined;
   /** A keyboard shortcut, like a trigger's `shortcut`. */
@@ -171,19 +173,20 @@ const dismissReasons = [
   'outside-press',
   'focus-out',
   'window-blur',
+  'back',
   'swipe',
 ] as const satisfies readonly ChangeReason[];
 
 /**
- * The reasons that mean the user dismissed a layer, rather than chose something in it (UI SDK's,
- * without `back`, which nothing of ours reports).
+ * The reasons that mean the user dismissed a layer, rather than chose something in it (UI SDK's).
  * @stable
  */
 export type DismissReason = (typeof dismissReasons)[number];
 
 /**
- * Whether a reason dismissed a layer: Escape, an outside press, focus or the window leaving, or a
- * swipe. For "Discard changes?": `if (!open && isDismissal(details.reason) && dirty) details.cancel()`.
+ * Whether a reason dismissed a layer: Escape, an outside press, focus or the window leaving,
+ * Android's back, or a swipe. For "Discard changes?":
+ * `if (!open && isDismissal(details.reason) && dirty) details.cancel()`.
  * @stable
  */
 export function isDismissal(reason: string): reason is DismissReason {
@@ -199,6 +202,7 @@ export function isDismissal(reason: string): reason is DismissReason {
 export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   action: ['MouseEvent', 'KeyboardEvent'],
   'anchor-hidden': [],
+  back: ['Event'],
   // Ours: the image cropper's aspect ratio changed.
   'aspect-ratio-change': [],
   // Ours: a trigger menu's Home or End too, or a caret its editor reported moving (no event).

@@ -6,6 +6,7 @@ import { createController } from '../../../kernel/controller';
 import type { PopoverApi } from '../../../primitives/popover/popoverPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
+import { emulateAndroidBack, openCloseWatchers, pressBack } from '../../../tests/androidBack';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
 import { Close, Content, Positioner, Root, Trigger, usePopoverState } from './Popover';
@@ -579,4 +580,58 @@ describe('UI SDK 64223f12 popover fixes', () => {
       warn.mockRestore();
     }
   });
+});
+
+// UI SDK ae79760a (`tests/specs/popover.spec.ts`, "Android's back gesture").
+describe("Android's back gesture (UI SDK)", () => {
+  let undo: () => void = () => undefined;
+  afterEach(() => {
+    undo();
+    rs.restoreAllMocks();
+  });
+
+  it('Back closes the popover with reason back and returns focus to the trigger', async () => {
+    undo = emulateAndroidBack();
+    const onOpenChange = rs.fn();
+    render(<Fixture onOpenChange={onOpenChange} />);
+    trigger().focus();
+    await openByClick();
+    await frame();
+    act(() => pressBack());
+    await act(settle);
+    expect(dialog()).toBe(null);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'back' }),
+    );
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('a popover closed another way leaves Back to the page', async () => {
+    undo = emulateAndroidBack();
+    render(<Fixture />);
+    await openByClick();
+    expect(openCloseWatchers()).toBe(1);
+    await keys(document, ['Escape']);
+    expect(dialog()).toBe(null);
+    expect(openCloseWatchers()).toBe(0);
+  });
+
+  for (const [cancelable, title] of [
+    [true, 'with a user activation to spend, it keeps Back too'],
+    [false, 'without one, the next Back goes to the page'],
+  ] as const) {
+    it(`Back reports an attempt and keeps a popover that isn't dismissible open; ${title}`, async () => {
+      undo = emulateAndroidBack();
+      const attempt = rs.fn();
+      render(<Fixture dismissible={false} onDismissAttempt={attempt} />);
+      await openByClick();
+      act(() => pressBack({ cancelable }));
+      await act(settle);
+      expect(dialog()).not.toBe(null);
+      expect(attempt).toHaveBeenCalledTimes(1);
+      expect(attempt).toHaveBeenCalledWith(expect.objectContaining({ reason: 'back' }));
+      expect(openCloseWatchers()).toBe(cancelable ? 1 : 0);
+    });
+  }
 });

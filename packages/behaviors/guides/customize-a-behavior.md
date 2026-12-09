@@ -147,7 +147,7 @@ export function Plan({ saving }: { saving: boolean }) {
 
 ## Refuse a Dismissal
 
-`dismissible={false}` on a dialog or popover refuses Escape, an outside press, focus leaving and an agent's close. `onDismissAttempt` hears who tried, so the app can ask. The trigger, a Close part and the app's own `open` still close it. A Close part's `action` runs first: the dialog closes once its Promise resolves, and stays open when it fails.
+`dismissible={false}` on a dialog or popover refuses Escape, Android's back gesture, an outside press, focus leaving and an agent's close. `onDismissAttempt` hears who tried, so the app can ask. The trigger, a Close part and the app's own `open` still close it. A Close part's `action` runs first: the dialog closes once its Promise resolves, and stays open when it fails.
 
 ```tsx title="EditRule.tsx"
 import { type ReactNode, useState } from 'react';

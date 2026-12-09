@@ -111,6 +111,8 @@ export type AutocompleteOpenChangeReason =
   | 'item-press'
   | 'outside-press'
   | 'escape-key'
+  /** Android's back gesture. */
+  | 'back'
   | 'close-press'
   | 'focus-out'
   | 'window-blur'

@@ -16,6 +16,7 @@ export type RadialMenuReason =
   | 'item-press'
   | 'pointer'
   | 'escape-key'
+  | 'back'
   | 'outside-press'
   | 'focus-out'
   | 'parent-close'
@@ -200,6 +201,8 @@ export const radialMenu = definePrimitive({
         preset: 'popover',
         owner: 'radial-menu',
         element: content,
+        // A menu: Android's back closes it, as a Menu.
+        closeWatcher: true,
         inside: () => {
           const trigger = partEl('trigger');
           return trigger ? [trigger] : [];

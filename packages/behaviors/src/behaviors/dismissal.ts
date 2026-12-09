@@ -3,14 +3,16 @@
 // dismiss: whether Escape, an outside press, focus leaving and an agent's close
 // may close it, and what the app hears when one is refused. Ours: a drawer swipe is
 // one more reason, no `sheet` or `refused`, and an agent's close counts as a dismissal (R356).
+// Android's back gesture (`back`) from c0159a7b (ae79760a).
 import { changeSource } from '../kernel/source';
 import type { ChangeSource } from '../kernel/types';
 
 /**
- * A dismissal made on purpose. `imperative` is `api.dismiss()`, which an agent's close calls; `swipe` a drawer dragged closed.
+ * A dismissal made on purpose. `imperative` is `api.dismiss()`, which an agent's close calls; `swipe` a drawer dragged closed;
+ * `back` Android's back gesture.
  * @experimental
  */
-export type DismissAttemptReason = 'escape-key' | 'outside-press' | 'imperative' | 'swipe';
+export type DismissAttemptReason = 'escape-key' | 'outside-press' | 'imperative' | 'swipe' | 'back';
 
 /**
  * What `onDismissAttempt` receives: the dismissal that was refused.
@@ -28,7 +30,7 @@ export interface DismissAttemptDetails {
  */
 export interface DismissOptions {
   /**
-   * Default true: whether Escape, an outside press, focus leaving and an agent can close it.
+   * Default true: whether Escape, Android's back, an outside press, focus leaving and an agent can close it.
    * Triggers, Close parts and your own code always can. Pass `false` while it holds unsaved work,
    * and ask in `onDismissAttempt`.
    */
@@ -55,7 +57,7 @@ export interface DismissRules {
 // UI SDK's `DismissAttemptReason` and `focus-out`; ours: `imperative` comes only from `dismiss()`,
 // since `setOpen` never asks `allows`.
 const refusable = (reason: string) =>
-  /^(escape-key|outside-press|focus-out|imperative|swipe)$/.test(reason);
+  /^(escape-key|outside-press|focus-out|imperative|swipe|back)$/.test(reason);
 
 /**
  * The dismissal policy of a layer, from its options and any rules of its own:

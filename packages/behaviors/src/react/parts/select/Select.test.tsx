@@ -22,6 +22,7 @@ import type {
 import { patternProblems } from '../../../testing';
 import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
+import { emulateAndroidBack, pressBack } from '../../../tests/androidBack';
 import { type PathNode, pathSearch } from '../../../text/pathSearch';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
@@ -3500,6 +3501,7 @@ describe('SelectReason', () => {
       | 'item-press'
       | 'list-navigation'
       | 'escape-key'
+      | 'back'
       | 'outside-press'
       | 'focus-out'
       | 'action'
@@ -3870,5 +3872,25 @@ describe('select on the listbox engine', () => {
     expect(onHighlight).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(focused);
     expect(focused).toBe(listbox());
+  });
+});
+
+// UI SDK ae79760a (`tests/specs/select.spec.ts`, "Android's back gesture").
+describe("Android's back gesture (UI SDK)", () => {
+  let undo: () => void = () => undefined;
+  afterEach(() => {
+    undo();
+    rs.restoreAllMocks();
+  });
+
+  it('Back closes the list and returns focus to the trigger', async () => {
+    undo = emulateAndroidBack();
+    render(<Fixture />);
+    await openByKey();
+    expect(listbox()).not.toBe(null);
+    act(() => pressBack());
+    await act(settle);
+    expect(listbox()).toBe(null);
+    expect(document.activeElement).toBe(trigger());
   });
 });

@@ -3,10 +3,11 @@
 // on RTL's render; ours: the pattern check, the test-id cascade, the analytics attributes and the
 // chips, and the item text, icon and select-all parts.
 import { type ComponentProps, StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it } from '@rstest/core';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { offPage } from '../../../agent/registry';
 import { checkPattern } from '../../../testing';
+import { emulateAndroidBack, pressBack } from '../../../tests/androidBack';
 import {
   Chip,
   ChipRemove,
@@ -363,5 +364,26 @@ describe('Combobox parts', () => {
       await press('PageDown');
       expect(values.at(-1)).toBe('v10');
     });
+  });
+});
+
+// UI SDK ae79760a (`tests/specs/combobox.spec.ts`, "Android's back gesture").
+describe("Android's back gesture (UI SDK)", () => {
+  let undo: () => void = () => undefined;
+  afterEach(() => {
+    undo();
+    rs.restoreAllMocks();
+  });
+
+  it('Back closes the list and keeps focus in the input', async () => {
+    undo = emulateAndroidBack();
+    render(<App />);
+    await act(async () => undefined);
+    await type('fr');
+    expect(field().getAttribute('aria-expanded')).toBe('true');
+    act(() => pressBack());
+    await act(async () => undefined);
+    expect(field().getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(field());
   });
 });

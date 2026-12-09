@@ -108,7 +108,7 @@ On the server a `Portal` renders nothing: an overlay open from the start (`defau
 
 ## Tell a Dismissal from a Choice
 
-A layer's `onDismiss(reason, event)` hears only dismissals — `escape-key`, `outside-press`, `focus-out` and `parent-close` (`LayerDismissReason`) — never a choice made inside it. Components report both through `onOpenChange(open, details)`, where `details.reason` tells them apart: `close-press` or `item-press` is a choice, the four dismissal reasons are not. An app that saves a draft on dismissal and discards it on Cancel reads the reason.
+A layer's `onDismiss(reason, event)` hears only dismissals — `escape-key`, `outside-press`, `focus-out`, `parent-close` and, for a dialog, popover, menu, select, combobox or autocomplete on Android, `back` (`LayerDismissReason`) — never a choice made inside it. Components report both through `onOpenChange(open, details)`, where `details.reason` tells them apart: `close-press` or `item-press` is a choice, the dismissal reasons are not. An app that saves a draft on dismissal and discards it on Cancel reads the reason.
 
 ## Check What's Open
 

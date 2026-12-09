@@ -279,6 +279,7 @@ describe('Props', () => {
         | 'trigger-press'
         | 'close-press'
         | 'escape-key'
+        | 'back'
         | 'outside-press'
         | 'focus-out'
         | 'parent-close'

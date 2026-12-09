@@ -91,6 +91,8 @@ export type SelectReason =
   | 'item-press'
   | 'list-navigation'
   | 'escape-key'
+  /** Android's back gesture. */
+  | 'back'
   | 'outside-press'
   | 'focus-out'
   | 'action'

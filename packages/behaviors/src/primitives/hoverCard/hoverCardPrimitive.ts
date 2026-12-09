@@ -2,7 +2,12 @@
 // Ours, after Ark's (Zag's) hover card; only `disabled`, Tab `flow`, the trigger payload and the
 // `window-blur` / `anchor-hidden` closes are UI SDK's (`components/hover-card/hover-card.ts`,
 // `foundation/popups/popup-behavior.ts`).
-import { escapeLayer, type Layer, pushLayer } from '../../behaviors/layers';
+import {
+  escapeLayer,
+  type Layer,
+  type LayerDismissReason,
+  pushLayer,
+} from '../../behaviors/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -294,7 +299,8 @@ export const hoverCard = definePrimitive({
             // Zag prevents the focus-outside dismissal: focus moving out never closes it. With Tab
             // `flow`, focus leaving the trigger and the card closes it (UI SDK).
             dismissOnFocusOutside: flows,
-            onDismiss: (reason, event) => {
+            // No close watcher (`back`), as UI SDK's hover card.
+            onDismiss: (reason: Exclude<LayerDismissReason, 'back'>, event?: Event) => {
               if (reason !== 'focus-out' || flows()) setOpen(false, reason, event);
             },
           });

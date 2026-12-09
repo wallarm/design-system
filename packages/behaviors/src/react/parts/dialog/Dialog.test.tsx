@@ -15,6 +15,7 @@ import {
 } from '../../../primitives/dialog/dialogPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
+import { emulateAndroidBack, pressBack } from '../../../tests/androidBack';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Portal } from '../../Portal';
 import * as MenuParts from '../menu/Menu';
@@ -1363,5 +1364,31 @@ describe('dialog primitive: actions', () => {
     unmount();
     setAnnouncer(undefined);
     rs.useRealTimers();
+  });
+});
+
+// UI SDK ae79760a (`tests/specs/dialog.patterns.spec.ts`, "Android's back gesture").
+describe("Android's back gesture (UI SDK)", () => {
+  let undo: () => void = () => undefined;
+  afterEach(() => {
+    undo();
+    rs.restoreAllMocks();
+  });
+
+  it('closes the topmost dialog with reason back and returns focus to its trigger', async () => {
+    undo = emulateAndroidBack();
+    const onOpenChange = rs.fn();
+    render(<Fixture body={<Inner onOpenChange={onOpenChange} />} />);
+    await open();
+    await open('d2');
+    act(() => pressBack());
+    await flush();
+    expect(content('d2')).toBe(null);
+    expect(content()).not.toBe(null);
+    expect(onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.objectContaining({ reason: 'back' }),
+    );
+    expect(document.activeElement).toBe(byId('d2--trigger'));
   });
 });
