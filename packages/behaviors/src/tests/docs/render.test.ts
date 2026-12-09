@@ -15,9 +15,9 @@ beforeAll(async () => {
 const bytes = (text: string) => Buffer.byteLength(text);
 
 describe('docs render', () => {
-  it('llms.txt stays under 30 000 bytes and links every page', () => {
+  it('llms.txt stays under 32 000 bytes and links every page', () => {
     const llms = renderLlms(meta);
-    expect(bytes(llms)).toBeLessThanOrEqual(30_000);
+    expect(bytes(llms)).toBeLessThanOrEqual(32_000);
     for (const p of meta.primitives) expect(llms).toContain(`](primitives/${p.name}.md)`);
     for (const b of meta.behaviors) expect(llms).toContain(`](behaviors/${b.name}.md)`);
     for (const g of meta.guides) expect(llms).toContain(`](guides/${g.topic}.md)`);

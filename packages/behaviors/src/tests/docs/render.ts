@@ -112,7 +112,7 @@ export function renderBehavior(b: BehaviorDoc): string {
     .join('\n');
 }
 
-/** `llms.txt`: what the package is and a line per page, under 30 000 bytes. */
+/** `llms.txt`: what the package is and a line per page, under 32 000 bytes. */
 export function renderLlms(meta: BehaviorsMetadata): string {
   const line = (path: string, name: string, summary: string) =>
     `- [${name}](${path}): ${firstSentence(summary)}`;
