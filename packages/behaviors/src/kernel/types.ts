@@ -243,6 +243,11 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
    * `<a>` gets none, as with Ark). A component child keeps it until it binds; its element decides.
    */
   typeOnButtonHost?: boolean;
+  /**
+   * A consumer `type` (on the part, or on its `asChild` child) beats the built-in one: a tooltip only
+   * describes its trigger, so an `asChild` `<button type='submit'>` stays a submit button, as with Ark.
+   */
+  typeYieldsToUser?: boolean;
 }
 
 /**

@@ -402,6 +402,9 @@ function useSlot<O, S, A>(
     if (host !== undefined && !DISABLEABLE.has(host)) delete builtIn.disabled;
   }
   if (def.typeOnButtonHost && host !== undefined && host !== 'button') delete builtIn.type;
+  const childType =
+    asChild && isValidElement<{ type?: unknown }>(children) ? children.props.type : undefined;
+  if (def.typeYieldsToUser && (attrProps.type ?? childType) !== undefined) delete builtIn.type;
   // Built-in handlers per React prop, run in order until one prevents the event.
   const handlers: Record<string, ((event: SyntheticEvent<HTMLElement>) => void)[]> = {};
   const add = (prop: string, run: (event: SyntheticEvent<HTMLElement>) => void) => {

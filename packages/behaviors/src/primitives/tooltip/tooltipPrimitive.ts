@@ -531,6 +531,8 @@ export const tooltip = definePrimitive({
       },
       // Ark sets no `type` on an `asChild` `<a>` (R127).
       typeOnButtonHost: true,
+      // Ark sets no `type` at all: a consumer's (a submit button with a tooltip) stays.
+      typeYieldsToUser: true,
       on: {
         pointermove: (event, ctx) => ctx.api.on.triggerMove(event, from(ctx)),
         pointerover: (event, ctx) => ctx.api.on.triggerMove(event, from(ctx)),
