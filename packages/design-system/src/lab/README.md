@@ -153,6 +153,8 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Calendar | `calendar` + `popover` | `grid` | `components/Calendar` (Ark) |
 | DateRangeInput | `dateRangeInput` | `spinbutton` | `components/DateRangeInput` (react-aria) |
 | FormatDateTime | none | none | `components/FormatDateTime` (date-fns, Ark Tooltip) |
+| FormatDuration | none | none | `components/FormatDuration` (Ark Tooltip) |
+| FormatNumber | none | none | `components/FormatNumber` (Ark Tooltip) |
 | ImageCropper | `imageCropper` (frame-mode state from UI SDK, Zag's numbers; `cropImage` ported from UI SDK) | `slider` (a 2D slider on the selection; `patternProblems` pinned to six copied problems) | `components/ImageCropper` (Ark) |
 | Code | none of its own: the DS file re-exported (Radix Slot for asChild) | none | `components/Code` (no Ark) |
 | Heading | none of its own: the DS file re-exported (Radix Slot, no Ark) | none (native heading element) | `components/Heading` (no Ark) |
@@ -171,7 +173,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | ResponseCode (ResponseCode, getResponseCodeCategory, RESPONSE_CODE_COLOR) | none: the DS files re-exported (a DS Badge coloured by status class) | none | `components/ResponseCode` (no Ark) |
 | WallyIcon | none of its own: the DS file re-exported (a static svg) | none | `components/WallyIcon` (no Ark) |
 | WallySkeleton | none of its own: a copy of the DS file, the Chat parts imported by file to keep Ark out | none (`status`) | `components/WallySkeleton` (no Ark) |
-| UserMessage (UserMessage, UserMessageBubble, UserMessageShowMore) | none of its own: the DS parts re-exported; With Actions uses the lab Copyable and the DS MessageActions until that twin lands | none | `components/UserMessage` (no Ark) |
+| UserMessage (UserMessage, UserMessageBubble, UserMessageShowMore) | none of its own: the DS parts re-exported; With Actions uses the lab Copyable and the lab MessageActions | none | `components/UserMessage` (no Ark) |
 | AnimatedBackground (AnimatedBackground, PixelBackground, BlurBackground) | none of its own: the DS file re-exported (a canvas engine) | none (an `aria-hidden` canvas) | `components/AnimatedBackground` (no Ark) |
 | UtilityPage | none of its own: the DS component re-exported (a card on the DS AnimatedBackground and Logo); stories pass lab Buttons | none | `components/UtilityPage` (no Ark) |
 | AgentGlyph | none of its own: the DS component re-exported (a static `aria-hidden` svg) | none | `components/AgentGlyph` (no Ark) |
@@ -185,6 +187,15 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | AgentAvatar | none of its own: the DS component re-exported | none (decorative svg, `role=img` with `label`) | `components/AgentAvatar` (no Ark) |
 | ApprovalCard (ApprovalCard, ApprovalCardContent, ApprovalCardActions) | none of its own: the DS parts re-exported; stories compose the lab Button, SplitButton, DropdownMenu, CodeSnippet and Avatar | none (`group` named by the caption, `status` live region) | `components/ApprovalCard` (no Ark; the DS stories compose Ark DropdownMenu) |
 | Tag, TagClose | none (DS file re-exported) | none (a focusable div; native remove button) | `components/Tag` (no Ark; the Selectable story's SelectButtonTag is the lab Select) |
+| AgentLookBuilder (AGENT_SHAPES, AGENT_COLORS, AGENT_EYES, AGENT_PROPS, defaultLook, lookIssues, enableAgentLookLibrary) | none: the DS kit re-exported (data and functions, no component); the stories build the picker from the lab Select, Button, AgentAvatar and AgentGlyph | none | `components/AgentLookBuilder` (no Ark; the DS stories use the Ark Select) |
+| Country (Country, CountryFlag, CountryName) | none of its own: the DS root and flag re-exported, the name on the lab OverflowTooltip | none (`tooltip` on a cut name) | `components/Country` (Ark Tooltip through CountryName) |
+| Alert (Alert, AlertIcon, AlertContent, AlertTitle, AlertDescription, AlertControls, AlertClose) | none of its own: the root, icon, content and controls re-exported from DS; close on the lab Button and Tooltip, title and description on the lab OverflowTooltip | none (`alert`) | `components/Alert` (Ark Tooltip through Close, Title, Description) |
+| Banner (Banner, BannerIcon, BannerContent, BannerTitle, BannerDescription, BannerLink, BannerControls, BannerClose) | none of its own: root, Content, Controls and Icon are the DS files re-exported; Close on the lab Button and Tooltip, Title and Description on the lab OverflowTooltip, Link on the lab Link | none (`status` region) | `components/Banner` (Ark Tooltip, OverflowTooltip) |
+| Breadcrumbs (Breadcrumbs, BreadcrumbsItem, BreadcrumbsSeparator, BreadcrumbsEllipsis, BreadcrumbsScopeSwitcher) | none of its own: the DS parts re-exported, the scope switcher on the lab DropdownMenu | `menu` (scope switcher) | `components/Breadcrumbs` (Ark DropdownMenu in the scope switcher) |
+| MessageActions (MessageActions, MessageAction, MessageTimestamp) | none of its own: the row and timestamp are DS files re-exported; MessageAction is the lab Button in the lab Tooltip (no `ids`: the tooltip binds the trigger element) | none (`group` named "Message actions") | `components/MessageActions` (Ark Tooltip via the DS MessageAction) |
+| ChatInput (ChatInput, ChatInputTextarea, ChatInputSubmit) | none of its own: the DS form and textarea re-exported, the submit on the lab Tooltip and Button | none (native textbox, button) | `components/ChatInput` (Ark Tooltip) |
+| Chat (Chat, ChatHeader, ChatHeaderTitle, ChatHeaderActions, ChatBody, ChatFooter, ChatGreeting, ChatSuggestions, ChatSuggestion, ChatTrigger) | tooltip (ChatTrigger, via the lab Tooltip); the rest are the DS files re-exported | none (`region`, `log`, `group`, `button`) | `components/Chat` (no Ark but ChatTrigger) |
+| CodeEditor (CodeEditorRoot, CodeEditorContent; the engine's find and replace panel; the rest DS files) | none of its own: the lab CodeSnippetFrame (kernel pushLayer + trapFocus) and CodeSnippet chrome; the search panel on the lab Input, ToggleButton, Button (engine index.ts and search.ts copied for that one import; `engine/testEngine.ts` mounts that copy for the DS engine tests) | none (textbox; search region) | `components/CodeEditor` (Zag via CodeSnippetFrame; Ark Field via Input) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;

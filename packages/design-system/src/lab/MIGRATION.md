@@ -536,6 +536,7 @@ transition) replaces the lab-only `TabsIndicator`. The root, list, tabs, panels 
 | --- | --- | --- | --- |
 | `tooltip-api` #1 | `ids={{ trigger }}` removed: nest the triggers with `asChild` | report each `ids` | core-frontend `NotificationsInbox.tsx:19-20`, agentic `AgentCard.tsx:72` |
 | `tooltip-api` #2 | behavior (UI SDK, accepted): the tooltip closes when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`). The twin passes no `type`, so the trigger stays described only while open, as the DS | report text only | 0 known |
+| `tooltip-api` #3 | a `<button>` trigger with no `type` of its own is `type="button"` (the tooltip primitive sets it): inside a `<form>` it no longer submits (a fix; Ark set no `type`, so e.g. the DS `AlertClose` / `BannerClose` submitted). A consumer `type` on the trigger or its `asChild` child still wins (the slot's `typeYieldsToUser`), so `ChatInputSubmit` stays `submit` | report: tooltip-wrapped buttons with no `type` inside forms | 0 known |
 
 Not breaking: `onOpenChange(open)` → `(open, details)`; the keyed `TooltipOpenChangeDetails` /
 `TooltipOpenChangeReason` are new (DS exported no Tooltip details type; the lab's unkeyed
@@ -859,7 +860,8 @@ DS left unnamed: `FieldContentProps`, `FieldGroupProps`, `FieldSeparatorProps`, 
 | `button-api` #3 | a disabled or loading Button's `onClick` never runs, also when the page clicks it from a script; an `onClick` that returns a Promise makes the Button pending until it settles | report (behavior) | — |
 
 Not breaking: `type` stays `submit` by default (the twin passes it; the `button` primitive's own
-default is `button`, UI SDK's), `focusableWhenDisabled` is new, and the root gains
+default is `button`, UI SDK's) unless the Button is a Tooltip trigger with no `type` of its own
+(`tooltip-api` #3), `focusableWhenDisabled` is new, and the root gains
 `data-slot="button"`, `data-disabled` and, pending, `data-pending`, which no DS class reads. A
 consumer `aria-disabled`, `disabled` or `type` no longer beats the primitive's.
 
@@ -1008,6 +1010,63 @@ End, Enter, F6) and double-click reset, checked in a browser against the DS stor
 | `empty-state-api` #1 | `EmptyStateLink` sits on the lab `Link` (behaviors `button` primitive): its `<a>` carries `data-slot="button"` (the kernel owns the slot) instead of `empty-state-link`, and gains `data-disabled`; a disabled link no longer navigates (`link-api` #1) | report: grep `[data-slot=empty-state-link]` selectors | 0 (no DS CSS reads it) |
 
 Not breaking: the other parts are the DS files re-exported; the classes, `size='md'` default and test id `{id}--link` are the same.
+
+## country-api (Country, CountryFlag, CountryName)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `country-api` #1 | `CountryName` dropped every prop (`className`, `id`, `data-*`, `aria-*`, handlers, `ref`) → they land on the `<p>` (analytics contract) | report: grep `<CountryName ` with props | 0 known |
+| `country-api` #2 | Ark markup gone on the name tooltip (`data-scope` / `data-part`, Ark ids) → the lab OverflowTooltip's; the first hover opens it (U7) | report: grep `[data-scope=tooltip]` near `country-name` | 0 |
+
+Not breaking: the same exports, props, classes, `data-slot`s and test ids (`--flag`, `--name`). `Country` and `CountryFlag` are the DS files.
+
+## banner-api (Banner, report-only)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `banner-api` #1 | `BannerClose` is `type="button"` (`tooltip-api` #3): inside a `<form>` it no longer submits; the DS button had no `type` (a fix) | report: a `BannerClose` inside a `<form>` | 0 known |
+| `banner-api` #2 | Ark markup gone on `BannerTitle` / `BannerDescription` / `BannerClose` (`data-scope` / `data-part`, Ark `id`, `dir`, `data-ownedby`); `BannerLink` and `BannerClose` gain `data-slot="button"` and, disabled, `data-disabled` | report: `[data-scope=tooltip]` / `[data-part=trigger]` selectors under a banner | 0 known |
+| `banner-api` #3 | behavior: the title and description tooltips open on the first hover (lab OverflowTooltip; DS U7); a disabled `BannerLink` no longer navigates (`link-api` #1) | report text | — |
+
+Not breaking: Banner, BannerIcon, BannerContent and BannerControls are the DS files re-exported; the props, classes and test ids are the same.
+
+## breadcrumbs-api (Breadcrumbs, BreadcrumbsScopeSwitcher)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `breadcrumbs-api` #1 | `BreadcrumbsScopeSwitcher` button `aria-haspopup="dialog"` → `"menu"` (the popup is a `menu`; DS's child attribute won over Ark's trigger) | report: grep `[aria-haspopup=dialog]` locators near breadcrumbs | 4 render sites (rules-frontend `RulesBreadcrumb`; core-frontend host `TrailCrumb`, rules `RulesBreadcrumb`, deployment-management `DeploymentBreadcrumb`), 0 locators found |
+| `breadcrumbs-api` #2 | Ark markup gone from the scope switcher button (`data-scope=menu` / `data-part=trigger`, `dir`, `data-uid`, `data-controls`, `menu:…:trigger` id, open-state `data-placement` / `data-side`); `data-slot="breadcrumbs-scope-switcher"` and the test id stay | report | 0 found |
+
+## message-actions-api (MessageActions)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `message-actions-api` #1 | `MessageAction` sits on the lab `Button` (behaviors `button` primitive): its `<button>` carries `data-slot="button"` (the kernel owns the slot) instead of `message-action`, and gains `data-disabled` when disabled; the Ark `ids={{ trigger }}` on its Tooltip and the auto `useId` id on the button are gone (the behaviors tooltip binds the trigger element; a consumer `id` or a menu trigger's id still lands) | report: grep `[data-slot=message-action]` selectors | 0 (no DS CSS reads it) |
+
+Not breaking: `MessageActions` and `MessageTimestamp` are the DS files re-exported; classes, `visible`, the test ids (`--actions`, `--action`, `--timestamp`, `<action>--content`) and the props are the same.
+
+## chat-input-api (ChatInput, ChatInputSubmit, ChatInputTextarea)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `chat-input-api` #1 | the `ChatInputSubmit` `<button>` carries `data-slot="button"` (the kernel owns the slot) instead of `chat-input-submit` | report: grep `[data-slot=chat-input-submit]` selectors | 0 (no DS CSS reads it) |
+| `chat-input-api` #2 | a consumer `id` on `ChatInputSubmit` stays on the button, and the lab tooltip binds the node instead of Ark's `ids={{ trigger }}`; without a consumer `id` there is no automatic `id` | none | 0 |
+
+Not breaking: ChatInput and ChatInputTextarea are the DS files re-exported. Send stays `type="submit"` (the consumer `type` beats the tooltip trigger's, `tooltip-api` #3). Esc while running still stops the run without closing a lab Drawer or Dialog: the window-capture claim prevents the Escape, and the behaviors layer skips a prevented Escape (`escapeTop`). Under `escape-routing` #1 the claim is no longer needed at the swap, but it is kept for 1:1.
+
+## chat-api (ChatTrigger)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `chat-api` #1 | `ChatTrigger` sits on the lab Button and Tooltip: its `<button>` carries `data-slot="button"` (the kernel owns the slot) instead of `chat-trigger`, and gains `data-disabled`; the tooltip anchors to the button node, so no `id` is forced onto the button (the DS always set one through `useId`, for Ark `ids={{ trigger }}`); a consumer or `DrawerTrigger asChild` id is kept | report: grep `[data-slot=chat-trigger]` selectors | 0 (no DS CSS reads it) |
+
+Not breaking: every other Chat part is the DS file re-exported; the props, classes and test ids (`{id}--icon`, the tooltip's `{id}--content`) are the same.
+
+## code-editor-api (CodeEditor, report-only)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `code-editor-api` #1 | CodeEditor inherits `code-snippet-api` #1–#3 (lab chrome props, Ark markup gone, fullscreen in a modal Drawer makes the page inert instead of `pointer-events: none` on `<body>`) and `escape-routing` #1; the search panel's input and buttons gain `data-slot` and kernel data attributes; no API change | report: as `code-snippet-api` #3 | 0 |
 
 ## escape-routing (every overlay twin, report-only)
 
@@ -1203,6 +1262,9 @@ new behaviors exports.
 - `format-date-time-api`: `components/FormatDateTime/FormatDateTime.tsx` is replaced by the lab
   FormatDateTime (lab Tooltip, lab formatter; props unchanged); its unit test's Ark
   `data-part='trigger'` assertion becomes the hover-opened tooltip check.
+- FormatDuration: `components/FormatDuration/FormatDuration.tsx` is replaced by the lab
+  FormatDuration (lab Tooltip; props, markup and `utils/formatDuration` unchanged); its unit test's
+  Ark `data-part='trigger'` assertions become hover-opened tooltip checks.
 - `filter-input-api` (and `calendar-api`'s FilterInput row): `components/FilterInput` is replaced by
   `lab/FilterInput` (the date menu is inside it: `ApplyButton.tsx` goes, `constants.ts` and the
   other DS leaves the twin imports stay where they are, with their DS unit tests);

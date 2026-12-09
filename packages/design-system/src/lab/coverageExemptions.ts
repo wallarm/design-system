@@ -4,6 +4,12 @@
 export type CoverageCheck = 'look' | 'story' | 'analytics' | 'testid';
 
 export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string }[]> = {
+  AgentLookBuilder: [
+    {
+      check: 'analytics',
+      why: 'a kit of data and functions with no DOM of its own; the picker is story code on the lab Select and Button, which carry their own analytics tests',
+    },
+  ],
   Canvas: [
     { check: 'look', why: 'a new widget with no DS counterpart, so no DS story to compare' },
     {
@@ -62,6 +68,10 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
   Avatar: [
     { title: 'Should show the picked photo when a file is chosen', why: 'browser' },
     { title: 'Should return to the fallback when remove button is clicked', why: 'browser' },
+  ],
+  CodeEditor: [
+    { title: 'Should reveal the whole document when show more is clicked', why: 'browser' },
+    { title: 'Should remain unfocused without a caret when read-only', why: 'browser' },
   ],
   Dialog: [
     { title: 'Should not push the dialog back when a drawer opens inside it', why: 'browser' },
