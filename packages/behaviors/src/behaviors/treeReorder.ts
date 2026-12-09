@@ -6,6 +6,8 @@
 // keyboard does the same with the arrows. Like `createReorder`, the rows move
 // through a draft in state that renders as it changes, only the drop commits,
 // and screen readers hear each step.
+
+import { isRTL } from '../kernel/env';
 import type { PrimitiveContext } from '../kernel/types';
 import { labelOf } from '../text/typeahead';
 import { announce } from './announce';
@@ -14,8 +16,6 @@ import { bindDragPreview, type DragPreview } from './bindDragPreview';
 import { createDraftMove, keepingFocus } from './draftMove';
 import { createDragSession, dragThreshold } from './drag';
 import { dropIndex } from './reorder';
-
-const isRTL = (el: Element) => getComputedStyle(el).direction === 'rtl';
 
 /**
  * One row of a tree in reading order: its key and how deep it is, from 0.

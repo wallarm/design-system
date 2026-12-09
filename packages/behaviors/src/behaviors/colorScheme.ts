@@ -10,12 +10,12 @@
 // `Sec-CH-Prefers-Color-Scheme` hint says, through `initial`. A stylesheet
 // answers `"system"` with its own `prefers-color-scheme` query, so the first
 // paint is right before any script runs.
+
+import { isBrowser } from '../kernel/env';
 import type { ChangeReason } from '../kernel/reasons';
 import type { ChangeDetails } from '../kernel/types';
 import { createPreference, followIn } from './preference';
 import type { ValueStorage } from './storage';
-
-const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
 
 /**
  * A color scheme the app can choose: `"light"`, `"dark"`, or `"system"`,

@@ -11,6 +11,7 @@ import { activateOption } from '../../collections/listboxControl';
 import type { Listbox, ListEntry } from '../../collections/listboxEngine';
 import { listKeyDown, listStep } from '../../collections/listboxKeyboard';
 import type { ValueSelection } from '../../collections/listboxValue';
+import { isRTL } from '../../kernel/env';
 import { isComposing } from '../../kernel/events';
 import type { Store } from '../../kernel/types';
 
@@ -21,8 +22,6 @@ type KeyboardState = {
   multiple: boolean;
   focusInList: boolean;
 };
-
-const isRTL = (el: Element) => getComputedStyle(el).direction === 'rtl';
 
 function createComboboxKeyboard<OpenReason extends string, QueryReason extends string>({
   store,

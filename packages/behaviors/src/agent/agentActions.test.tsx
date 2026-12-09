@@ -107,12 +107,20 @@ describe('image cropper', () => {
   afterEach(() => {
     rs.restoreAllMocks();
   });
-  const cropper = async (onCropChange = rs.fn()) => {
+  const cropper = async (
+    onCropChange = rs.fn(),
+    zoom?: { zoom: number; onZoomChange: (zoom: number, details: { cancel(): void }) => void },
+  ) => {
     rs.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
       DOMRect.fromRect({ width: 100, height: 100 }),
     );
     render(
-      <ImageCropperRoot aria-label='Avatar' data-testid='cropper' onCropChange={onCropChange}>
+      <ImageCropperRoot
+        aria-label='Avatar'
+        data-testid='cropper'
+        onCropChange={onCropChange}
+        {...zoom}
+      >
         <ImageCropperFrame>
           <ImageCropperViewport>
             <ImageCropperImage src='/photo.png' alt='' />
@@ -162,6 +170,26 @@ describe('image cropper', () => {
     onCropChange.mockClear();
     const same = await agent.act({ steps: [{ ref: 'Avatar', action: 'setCrop', args: [crop] }] });
     expect(same.ok, same.error?.message).toBe(true);
+    expect(onCropChange).not.toHaveBeenCalled();
+  });
+
+  // Ours: a controlled zoom the owner keeps (it never commits the new one) or cancels is a
+  // refusal, so the step fails rather than reporting a zoom that never landed.
+  it.each([
+    ['keeps the zoom', () => undefined],
+    ['cancels', (_: number, details: { cancel(): void }) => details.cancel()],
+  ])('setZoom and setCrop fail when the owner of a controlled zoom %s', async (_, owner) => {
+    const onCropChange = await cropper(rs.fn(), { zoom: 1, onZoomChange: owner });
+    onCropChange.mockClear();
+    const agent = createAgent();
+    const zoomed = await agent.act({ steps: [{ ref: 'Avatar', action: 'setZoom', args: [2] }] });
+    expect(zoomed).toMatchObject({ ok: false });
+    const cropped = await agent.act({
+      steps: [
+        { ref: 'Avatar', action: 'setCrop', args: [{ x: 0, y: 0, width: 300, height: 300 }] },
+      ],
+    });
+    expect(cropped).toMatchObject({ ok: false });
     expect(onCropChange).not.toHaveBeenCalled();
   });
 

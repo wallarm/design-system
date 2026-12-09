@@ -5,8 +5,8 @@
 // reads it back. Everything that would touch a token, every deletion, new
 // lines, paste, drop, cut and undo are cancelled and applied to the value, so
 // one keystroke removes one token in every engine and the history is ours.
-// Ours: `isRTL` is the element's computed direction (as `rovingFocus.ts`).
 import { isApple } from '../../behaviors/shortcut';
+import { isRTL } from '../../kernel/env';
 import { isComposing } from '../../kernel/events';
 import type { TextRange, Token } from '../../text/textEditor';
 import {
@@ -32,8 +32,6 @@ const unescapeHtml = (text: string) =>
       ? String.fromCharCode(Number(code.slice(1)))
       : ({ quot: '"', amp: '&', lt: '<', gt: '>' } as Record<string, string>)[code]!,
   );
-
-const isRTL = (el: Element) => getComputedStyle(el).direction === 'rtl';
 
 // How many offsets a character before or after `offset` spans: two for a surrogate pair.
 function charLength(text: string, offset: number, direction: -1 | 1) {

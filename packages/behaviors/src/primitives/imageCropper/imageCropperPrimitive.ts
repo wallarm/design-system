@@ -88,6 +88,8 @@ export interface ImageCropperApi {
   getCrop(): ImageCrop | null;
   getZoom(): number;
   isReady(): boolean;
+  /** Whether a controlled zoom request waits for the owner's next commit. */
+  isPending(): boolean;
   /** Asks for `zoom` (and, uncontrolled, writes `crop` with it); `cancel()` writes nothing. */
   requestZoom(
     zoom: number,
@@ -325,6 +327,7 @@ export const imageCropper = definePrimitive({
       getCrop: () => store.get().crop,
       getZoom: () => zoomOf(store.get()),
       isReady: () => isReady(store.get()),
+      isPending: () => pending !== null,
       setCrop(crop, reason = 'imperative') {
         // UI SDK c0159a7b: a crop from outside the types, like an agent's, would turn every edge
         // into NaN.
@@ -603,7 +606,24 @@ export const imageCropper = definePrimitive({
   agent: {
     actions: {
       setZoom: (api, zoom: number) => api.requestZoom(zoom, null, 'imperative'),
-      setCrop: (api, crop: ImageCrop) => api.setCrop(crop),
+      // Ours: a zoom change on a controlled zoom lands only if the owner commits it, so the action
+      // waits for that commit and rejects when the crop stayed. It checks on every task, not every
+      // frame, so a prompt commit's rejection lands inside the bridge's two-frame wait. The bridge
+      // reads a rejection only in that wait: an owner that commits later than that (the wait runs
+      // up to a second) fails as the page's unhandled error, not as the step's.
+      setCrop: (api, crop: ImageCrop) => {
+        const before = api.getCrop();
+        if (!api.setCrop(crop) || !api.isPending()) return api.getCrop() !== before;
+        return (async () => {
+          const until = Date.now() + 1000;
+          while (api.isPending() && Date.now() < until) {
+            await new Promise(resolve => setTimeout(resolve));
+          }
+          if (sameRect(api.getCrop(), before)) {
+            throw new Error('the owner of the zoom kept it, so the crop stayed.');
+          }
+        })();
+      },
     },
   },
   slots: {
