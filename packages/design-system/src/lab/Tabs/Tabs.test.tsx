@@ -133,6 +133,21 @@ describe('Attribute pass-through', () => {
   });
 });
 
+describe('Controlled', () => {
+  it('takes no default when controlled, so the behavior does not warn', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(
+      <Tabs value='a'>
+        <TabsList>
+          <TabsTrigger value='a'>A</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('WDS-B003');
+    warn.mockRestore();
+  });
+});
+
 describe('Props', () => {
   it('pins the public props of every part, with no third-party type', () => {
     type Pins = [
