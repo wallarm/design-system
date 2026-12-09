@@ -19,8 +19,7 @@
 // after hydration. Every script with the same kind and ID reads the storage
 // once, and the scripts are identical, so compression shrinks the repeats.
 // Ours: the window cache is `__wdsStorage` and the probe key `__wds-storage__`.
-
-const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
+import { isBrowser } from '../kernel/env';
 
 const noop = () => {
   // Nothing to stop.

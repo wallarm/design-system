@@ -8,6 +8,7 @@
 // puts it back.
 import { moveIndex, stepFor } from '../collections/collection';
 import { isSameKeys } from '../collections/listboxRange';
+import { isRTL } from '../kernel/env';
 import { createOrder } from '../kernel/order';
 import type { PrimitiveContext } from '../kernel/types';
 import { labelOf } from '../text/typeahead';
@@ -16,8 +17,6 @@ import { type AutoScrollOptions, createAutoScroll } from './autoScroll';
 import { bindDragPreview, type DragPreview } from './bindDragPreview';
 import { createDraftMove, keepingFocus } from './draftMove';
 import { createDragSession, dragThreshold } from './drag';
-
-const isRTL = (el: Element) => getComputedStyle(el).direction === 'rtl';
 
 /**
  * The item being moved and the order it's in now, kept in state under `ReorderOptions.draft`.

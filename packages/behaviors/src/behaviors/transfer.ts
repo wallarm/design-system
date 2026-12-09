@@ -5,6 +5,8 @@
 // order live in a draft that renders as it changes, only the drop commits,
 // and screen readers hear each step. Arrows up and down move within a list,
 // left and right to the next list.
+
+import { isRTL } from '../kernel/env';
 import type { PrimitiveContext } from '../kernel/types';
 import { labelOf } from '../text/typeahead';
 import { announce } from './announce';
@@ -13,8 +15,6 @@ import { bindDragPreview, type DragPreview } from './bindDragPreview';
 import { createDraftMove, keepingFocus } from './draftMove';
 import { createDragSession, dragThreshold } from './drag';
 import { dropIndex } from './reorder';
-
-const isRTL = (el: Element) => getComputedStyle(el).direction === 'rtl';
 
 /**
  * Every list's item keys, in order, by the list's key.

@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '../../../agent';
 import type { DrawerApi } from '../../../primitives/drawer/drawerPrimitive';
 import { patternProblems } from '../../../testing';
-import { drag, settle } from '../../../testing/input';
+import { drag, settle, trustedEvent } from '../../../testing/input';
 import {
   Backdrop,
   Close,
@@ -241,6 +241,53 @@ describe('swiping', () => {
     await settle();
     await drag(screen.getByRole('heading'), { by: { x: 0, y: 5000 } });
     expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(snapAttr()).toBe('0.5');
+  });
+
+  // Ours, after `packages/core/test/gesture/projection.test.ts` ("a fling moves at least one
+  // candidate in its direction") on the sheet: the same 100px up, from 0.5 of [0.5, 1], snaps to
+  // 1 in 50ms and springs back in 1s. Only the release velocity tells them apart (moves are
+  // read a frame at a time, so each gets its own frame and its own time stamp).
+  const swipe = async (ms: number) => {
+    const el = screen.getByRole('heading');
+    const send = (target: EventTarget, type: string, y: number, at: number) => {
+      const event = new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        clientX: 0,
+        clientY: y,
+        button: type === 'pointermove' ? -1 : 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        pointerId: 1,
+        pointerType: 'touch',
+        isPrimary: true,
+      });
+      Object.defineProperty(event, 'timeStamp', { value: at });
+      target.dispatchEvent(trustedEvent(event));
+    };
+    const start = performance.now();
+    send(el, 'pointerdown', 500, start);
+    for (let step = 1; step <= 10; step++) {
+      send(el, 'pointermove', 500 - step * 10, start + (ms * step) / 10);
+      // A drag reads one move a frame.
+      await act(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    }
+    send(el, 'pointerup', 400, start + ms + 5);
+    await settle();
+  };
+
+  it('a short fast swipe flings it to the next snap point', async () => {
+    render(<Fixture defaultOpen snapPoints={[0.5, 1]} />);
+    await settle();
+    await swipe(50);
+    expect(snapAttr()).toBe('1');
+  });
+
+  it('the same swipe made slowly springs back', async () => {
+    render(<Fixture defaultOpen snapPoints={[0.5, 1]} />);
+    await settle();
+    await swipe(1000);
     expect(snapAttr()).toBe('0.5');
   });
 

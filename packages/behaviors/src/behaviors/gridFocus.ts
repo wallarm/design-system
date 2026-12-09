@@ -5,6 +5,8 @@
 // works by index, not by element, so a grid that renders only the rows in
 // view, through `createVirtualizer`, moves to rows that aren't rendered yet:
 // `reveal` scrolls them in and focus lands once their cell binds.
+
+import { isRTL } from '../kernel/env';
 import type { PrimitiveContext } from '../kernel/types';
 import { watchMoveWait } from './moveWait';
 
@@ -57,9 +59,6 @@ type GridFocusOptions<State extends object> = {
 
 const sameCell = (a: GridCell | null | undefined, b: GridCell | null | undefined) =>
   !!a && !!b && a.row === b.row && a.col === b.col;
-
-// Ours: the element's computed direction, as `rovingFocus.ts` reads it.
-const isRTL = (el: Element) => getComputedStyle(el).direction === 'rtl';
 
 /**
  * Gives a grid one tab stop and moves it by row and column. Call it once in

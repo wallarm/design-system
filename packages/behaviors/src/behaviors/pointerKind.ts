@@ -3,9 +3,9 @@
 // pointer and hover media features. The server
 // can't know it, so it's "unknown" there unless `initial` says. Every pointer
 // kind on a window shares its queries and their listeners.
-import { followIn } from './preference';
 
-const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
+import { isBrowser } from '../kernel/env';
+import { followIn } from './preference';
 
 /**
  * How precise a pointer is: `"fine"` for a mouse, trackpad or stylus,
