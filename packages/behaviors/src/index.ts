@@ -112,6 +112,12 @@ export {
 } from './behaviors/files';
 export { createFlip, type Flip, type FlipOptions } from './behaviors/flip';
 export {
+  createFocusRecovery,
+  type FocusRecovery,
+  type FocusRecoveryOptions,
+  type LostFocus,
+} from './behaviors/focusRecovery';
+export {
   insideActiveTrap,
   type TrapFocusOptions,
   trapFocus,
@@ -288,7 +294,13 @@ export {
   type ReorderReason,
   reorderMessage,
 } from './behaviors/reorder';
-export { holdToRepeat } from './behaviors/repeat';
+export {
+  type BindRepeatOptions,
+  bindRepeat,
+  holdToRepeat,
+  type RepeatDetails,
+  type RepeatEndDetails,
+} from './behaviors/repeat';
 export {
   createResize,
   type Resize,

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
+  bindRepeat,
   type ChangeDetails,
   createChange,
   definePrimitive,
@@ -181,5 +182,40 @@ export const Pace: StoryFn<typeof meta> = () => {
         <ZoomIn />
       </Counter.Increment>
     </Counter.Root>
+  );
+};
+
+/** `bindRepeat` on a plain button: press Zoom in or hold it, with a mouse, a finger, or Space or Enter after Tab. A held key repeats at the same pace as a pointer, and the button has `data-held` while it repeats. */
+export const BindRepeat: StoryFn<typeof meta> = () => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [zoom, setZoom] = useState(100);
+  useEffect(() => {
+    if (!ref.current) return;
+    return bindRepeat(ref.current, {
+      onStep: () => {
+        setZoom(current => Math.min(400, current + 5));
+      },
+    });
+  }, []);
+  const handleReset = () => setZoom(100);
+  return (
+    <div className={row} data-testid='hold-to-repeat-bind-repeat'>
+      <button
+        ref={ref}
+        type='button'
+        aria-label='Zoom in'
+        className={cn(stepper, 'data-held:bg-bg-light-primary')}
+      >
+        <ZoomIn />
+      </button>
+      <span className={value}>{zoom}%</span>
+      <button
+        type='button'
+        className={buttonRecipe({ variant: 'ghost', color: 'neutral' })}
+        onClick={handleReset}
+      >
+        Reset
+      </button>
+    </div>
   );
 };
