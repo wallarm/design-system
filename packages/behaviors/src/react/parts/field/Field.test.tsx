@@ -843,3 +843,41 @@ describe('UI SDK c0159a7b field', () => {
     });
   });
 });
+
+// UI SDK 57c49f91, from packages/react/test/author-attributes{,-ssr}.test.tsx (titles upstream's).
+// Ours: an `<input>` is named by a native `<label for>` (Ark), which its own `aria-label` already
+// wins over, so a `role="slider"` element, which the field names by `aria-labelledby`, stands in;
+// the server's HTML cases run after mount, since our field finds its control once mounted.
+describe('UI SDK c0159a7b field: a control named by its own aria-label', () => {
+  function View({ label }: { label?: string }) {
+    return (
+      <Root>
+        <Label data-testid='label'>Volume</Label>
+        <div role='slider' aria-valuenow={4} tabIndex={0} aria-label={label} data-testid='slider' />
+      </Root>
+    );
+  }
+  const slider = () => screen.getByTestId('slider');
+
+  it("a control in a field is named by the label passed to it over the field's label", async () => {
+    render(<View label='Speaker volume' />);
+    await act(async () => undefined);
+    expect(slider()).toHaveAttribute('aria-label', 'Speaker volume');
+    expect(slider()).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it("a control in a field with a blank label is named by the field's label", async () => {
+    render(<View label=' ' />);
+    await act(async () => undefined);
+    expect(slider()).toHaveAttribute('aria-labelledby', screen.getByTestId('label').id);
+  });
+
+  it("a control in a field goes back to the field's label when the label passed to it is taken away", async () => {
+    const { rerender } = render(<View label='Speaker volume' />);
+    await act(async () => undefined);
+    expect(slider()).not.toHaveAttribute('aria-labelledby');
+    rerender(<View />);
+    await act(async () => undefined);
+    expect(slider()).toHaveAttribute('aria-labelledby', screen.getByTestId('label').id);
+  });
+});

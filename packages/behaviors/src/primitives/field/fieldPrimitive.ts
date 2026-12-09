@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { fieldRoots, holdRoot } from '../../behaviors/fieldRoot';
+import { closedToFields, fieldRoots, holdRoot } from '../../behaviors/fieldRoot';
 import { findControl } from '../../behaviors/formControl';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { type Ids, slotId } from '../../kernel/ids';
@@ -118,17 +118,21 @@ export function fieldControlAttrs(
   };
 }
 
-// Bound field roots (`fieldRoot.ts`), so a control inside a nested field is that field's.
+// Bound field roots (`fieldRoot.ts`), so a control inside a nested field is that field's, and
+// none inside an element closed to fields, like a combobox's popup (UI SDK 0129097e).
 const ownControl = (root: HTMLElement) => (el: HTMLElement) => {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    if (fieldRoots.has(node)) return node === root;
+  for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+    if (node !== el && fieldRoots.has(node)) return node === root;
+    if (closedToFields(node, el)) return false;
   }
   return false;
 };
 // Elements a `<label for>` names; others get `aria-labelledby` from a found-control field.
 const LABELABLE = 'input,select,textarea,button,meter,output,progress';
 // A control that opens a popup when clicked: its label focuses it instead (see the label slot).
-const POPUP_TRIGGER = '[role="combobox"],[aria-haspopup]:not([aria-haspopup="false"])';
+// A plain button that expands a popup counts (UI SDK 6eb12cca), like a combobox's trigger.
+const POPUP_TRIGGER =
+  '[role="combobox"],[aria-haspopup]:not([aria-haspopup="false"]),button[aria-expanded]:not([role])';
 const tokens = (value: string | null) => (value ?? '').split(/\s+/).filter(Boolean);
 
 /** `fieldControlAttrs` as DOM attributes for a found control, without `id` and describedby. */
@@ -143,7 +147,15 @@ function foundAttrs(
     if (value === undefined || value === false) continue;
     dom.set(name === 'readOnly' ? 'readonly' : name, value === true ? '' : String(value));
   }
-  if (state.labelled && !el.matches(LABELABLE)) dom.set('aria-labelledby', id('label'));
+  // The control's own `aria-label` names it when it isn't blank, so the field's label stays off it
+  // (UI SDK 57c49f91; ours: any `aria-label` counts, since a found control's attributes aren't
+  // written through a channel that tells the author's apart).
+  const named = !!el.getAttribute('aria-label')?.trim();
+  // A plain button, like a combobox's trigger, is named by the label and its own text (UI SDK
+  // `namedByContent`, 6eb12cca): some name computations stop at a `<label for>`.
+  const byContent = el instanceof HTMLButtonElement && !el.hasAttribute('role');
+  if (state.labelled && !named && (byContent || !el.matches(LABELABLE)))
+    dom.set('aria-labelledby', byContent ? `${id('label')} ${el.id}` : id('label'));
   return dom;
 }
 
@@ -232,7 +244,8 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
     }
     observed.disconnect();
     // `name` too: React writes a rendered input's own (none) again after each change event.
-    observed.observe(next, { attributeFilter: ['aria-describedby', 'id', 'name'] });
+    // `aria-label` too: the control's own name keeps the field's label off it (UI SDK 57c49f91).
+    observed.observe(next, { attributeFilter: ['aria-describedby', 'aria-label', 'id', 'name'] });
     store.set({ controlId: next.id });
     // The label's `for` follows `controlId` on the next render; until then it names the default
     // control id, not this control's own (a select trigger's). Point it now, unless the label
@@ -255,12 +268,13 @@ function bindFoundControl(root: HTMLElement, api: FieldApi, store: Store<FieldSt
     sync();
   });
   const tree = new MutationObserver(find);
-  // A control can take its role after it arrives, like a select trigger's
-  // button that its custom element binds a moment later. (Upstream also watches `data-slot`, which
-  // our `controlSelector` doesn't read.)
-  tree.observe(root, { childList: true, subtree: true, attributeFilter: ['role'] });
-  // An options-only change (`ids`) changes no state: the root's `update` calls this after it.
+  // A control can take its role or slot after it arrives, like a select trigger's
+  // button that its custom element binds a moment later.
+  tree.observe(root, { childList: true, subtree: true, attributeFilter: ['role', 'data-slot'] });
+  // An options-only change (`ids`) changes no state: the root's `update` calls this after it, and
+  // an element inside that closes to the field or opens again (`closeToFields`), so find again.
   const refresh = () => {
+    find();
     const id = api.id('control');
     if (current && given !== undefined && current.id === given && id !== given) {
       current.id = id;

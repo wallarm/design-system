@@ -2,13 +2,15 @@
 
 /**
  * The elements a field label names: a native control, or an element with a control role. Narrowed
- * from UI SDK's to the controls this package renders (no `data-slot` hooks, no single radio: a
- * radio group's label names the group).
+ * from UI SDK's to the controls this package renders (no single radio: a radio group's label names
+ * the group). The one `data-slot` hook is a combobox's trigger (UI SDK 6eb12cca), which closes
+ * itself to fields while an input sits beside it, so it's the control only when the input is in
+ * the popup; a trigger given a slot of its own (`{ as, slot }`) isn't found.
  */
 export const controlSelector =
   'input:not([type="hidden"]),select,textarea,[role="checkbox"],[role="switch"],' +
   '[role="radiogroup"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],' +
-  '[role="listbox"]';
+  '[role="listbox"],[data-slot="combobox-trigger"]';
 
 /**
  * The control at or inside `root` that a label names: `root` itself when it is one, else its first
