@@ -156,7 +156,6 @@ export const SearchPanel: FC<SearchPanelProps> = ({
           color='neutral'
           size='small'
           active={query.caseSensitive}
-          aria-pressed={query.caseSensitive}
           aria-label='Match case'
           data-testid={slot('search-case')}
           onToggle={active => updateQuery({ caseSensitive: active })}
@@ -168,7 +167,6 @@ export const SearchPanel: FC<SearchPanelProps> = ({
           color='neutral'
           size='small'
           active={query.wholeWord}
-          aria-pressed={query.wholeWord}
           aria-label='Match whole word'
           data-testid={slot('search-whole-word')}
           onToggle={active => updateQuery({ wholeWord: active })}
@@ -180,7 +178,6 @@ export const SearchPanel: FC<SearchPanelProps> = ({
           color='neutral'
           size='small'
           active={query.regexp}
-          aria-pressed={query.regexp}
           aria-label='Use regular expression'
           data-testid={slot('search-regexp')}
           onToggle={active => updateQuery({ regexp: active })}
