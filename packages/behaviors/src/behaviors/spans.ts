@@ -10,12 +10,12 @@
 import { createSettle } from '../kernel/draft';
 import { documentOrder } from '../kernel/order';
 import type { PrimitiveContext } from '../kernel/types';
+import { onGrid } from '../text/numberSteps';
 import { announce } from './announce';
 import { type AutoScrollOptions, createAutoScroll } from './autoScroll';
 import { createDragSession, dragThreshold } from './drag';
 import { isRTL } from './gridFocus';
 import { keepFocus } from './keepFocus';
-import { onGrid } from './stepGrid';
 
 /**
  * A range on a track, from `start` to `end` in the track's own units, like minutes from midnight.
