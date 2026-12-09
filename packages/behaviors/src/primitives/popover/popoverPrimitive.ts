@@ -7,7 +7,11 @@ import {
   layerOf,
   pushLayer,
 } from '../../behaviors/layers';
-import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import {
+  autoPosition,
+  type PositionOptions,
+  type VirtualReference,
+} from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { initialApple } from '../../behaviors/shortcut';
 import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
@@ -67,8 +71,11 @@ export interface PopoverOptions extends DismissOptions {
   onOpenChange?: (open: boolean, details: ChangeDetails<PopoverReason>) => void;
   /** Where the content sits; `autoPosition`'s defaults when not given. */
   positioning?: PositionOptions;
-  /** What the content is placed against, instead of the trigger (Zag date picker's control). */
-  anchor?: Element | null;
+  /**
+   * What the content is placed against, instead of the trigger: an element (Zag date picker's
+   * control) or a virtual rect (Zag's `getAnchorRect`).
+   */
+  anchor?: Element | VirtualReference | null;
   /** Default true. When false, Escape is still taken, so no layer below closes, as in Ark. */
   closeOnEscape?: boolean;
   /** Default true. Covers focus moving outside too, as Ark's `closeOnInteractOutside` does. */

@@ -454,6 +454,12 @@ describe('menu primitive', () => {
     expect(highlighted()).toBe('Support');
   });
 
+  it('a menu mounted open takes focus a frame later, as Zag focusMenu on its initial open state', async () => {
+    render(<Fixture defaultOpen />);
+    await act(settle);
+    expect(menu()).toHaveFocus();
+  });
+
   it('defaultHighlightedValue highlights at open', async () => {
     render(<Fixture defaultOpen defaultHighlightedValue='support' />);
     await act(settle);
@@ -781,6 +787,24 @@ describe('menu primitive', () => {
     await act(() => keys(document, ['Escape']));
     expect(menu()).toBe(null);
     expect(document.activeElement).not.toBe(trigger());
+  });
+
+  it('positions against a virtual anchor rect instead of the trigger (Zag getAnchorRect)', async () => {
+    stubViewport();
+    try {
+      const rect = { x: 200, y: 100, left: 200, top: 100, right: 300, bottom: 120 };
+      const anchor = { getBoundingClientRect: () => ({ ...rect, width: 100, height: 20 }) };
+      render(<Fixture anchor={anchor} positioning={{ placement: 'bottom-start', gutter: 4 }} />);
+      const fromTrigger = rs.spyOn(trigger(), 'getBoundingClientRect');
+      await click(trigger());
+      await act(settle);
+      const positioner = menu()!.parentElement!;
+      expect(fromTrigger).not.toHaveBeenCalled();
+      expect(positioner.style.getPropertyValue('--x')).toBe('200px');
+      expect(positioner.style.getPropertyValue('--y')).toBe('124px');
+    } finally {
+      unstubViewport();
+    }
   });
 
   it("checkPattern(root, 'menu') gives 0 problems", async () => {

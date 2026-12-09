@@ -13,7 +13,11 @@ import {
   pushLayer,
 } from '../../behaviors/layers';
 import { inertOutside, lockScroll } from '../../behaviors/modal';
-import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import {
+  autoPosition,
+  type PositionOptions,
+  type VirtualReference,
+} from '../../behaviors/position';
 import { createReturnFocus } from '../../behaviors/returnFocus';
 import { createSafeArea } from '../../behaviors/safeArea';
 import { scrollToItem } from '../../behaviors/scrollToItem';
@@ -106,6 +110,11 @@ export interface MenuOptions {
    * (measured: the DS gutter 4 puts the content 4 px below the point).
    */
   anchorPoint?: MenuPoint | null;
+  /**
+   * What the content is placed against instead of the trigger: an element or a virtual rect (Zag's
+   * `getAnchorRect`, a FilterInput chip). A point (`anchorPoint`, a context press) still wins.
+   */
+  anchor?: Element | VirtualReference | null;
   /** The highlighted item; pass it with `onHighlightChange` to control it. */
   highlightedValue?: string | null;
   /** The item highlighted first, uncontrolled. */
@@ -453,6 +462,7 @@ export const menu = definePrimitive({
     onOpenChangeComplete: 'callback',
     positioning: 'value',
     anchorPoint: 'value',
+    anchor: 'value',
     highlightedValue: 'string',
     defaultHighlightedValue: 'string',
     onHighlightChange: 'callback',
@@ -817,9 +827,11 @@ export const menu = definePrimitive({
         clearTimeout(closeTimer);
         let back = restore;
         restore = true;
-        // Opened at a point, nothing takes focus back on close, as in Zag (`focusTrigger`); ours:
-        // but a `finalFocus` given.
-        if ((state.contextPoint || options().anchorPoint) && !options().finalFocus) back = false;
+        // Opened at a point, or at an `anchor` with no trigger, nothing takes focus back on close,
+        // as in Zag (`focusTrigger` finds no trigger); ours: but a `finalFocus` given.
+        const pointed =
+          state.contextPoint || options().anchorPoint || (options().anchor && !trigger());
+        if (pointed && !options().finalFocus) back = false;
         if (!open) {
           pending = null;
           listbox.resetTyping();
@@ -858,7 +870,19 @@ export const menu = definePrimitive({
           if (first) highlight(first, 'list-navigation');
         });
       });
+      // Zag runs `focusMenu` on entering its initial `open` state too: a menu mounted open (a
+      // FilterInput step menu that appears with its `open` already true) takes focus a frame later.
+      // A root only: a submenu opens through its parent.
+      const mountFocus = open
+        ? requestAnimationFrame(() => {
+            if (!store.get().open || parentMenu() || opener() === 'agent') return;
+            if (content && !content.contains(document.activeElement)) {
+              focusInto(content, initialFocus(content));
+            }
+          })
+        : 0;
       return () => {
+        cancelAnimationFrame(mountFocus);
         unblur();
         unsubscribe();
       };
@@ -1019,7 +1043,7 @@ export const menu = definePrimitive({
                 }),
                 contextElement: contextTrigger ?? trigger() ?? undefined,
               }
-            : (trigger() ?? triggerItem);
+            : (options().anchor ?? trigger() ?? triggerItem);
           // A `dir` given on the positioner wins; else it is read again on every open (the
           // positioner outlives a close while it animates out).
           el.dir = given ?? direction(el);
