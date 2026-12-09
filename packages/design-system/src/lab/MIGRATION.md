@@ -1001,6 +1001,14 @@ End, Enter, F6) and double-click reset, checked in a browser against the DS stor
 `data-orientation`, `data-dragging`, `data-hovering` and `data-collapsed`, which no DS class reads.
 `react-resizable-panels` leaves the DS dependencies at the swap.
 
+## empty-state-api (EmptyState)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `empty-state-api` #1 | `EmptyStateLink` sits on the lab `Link` (behaviors `button` primitive): its `<a>` carries `data-slot="button"` (the kernel owns the slot) instead of `empty-state-link`, and gains `data-disabled`; a disabled link no longer navigates (`link-api` #1) | report: grep `[data-slot=empty-state-link]` selectors | 0 (no DS CSS reads it) |
+
+Not breaking: the other parts are the DS files re-exported; the classes, `size='md'` default and test id `{id}--link` are the same.
+
 ## escape-routing (every overlay twin, report-only)
 
 | id | Before → after | Codemod | Consumer uses |
