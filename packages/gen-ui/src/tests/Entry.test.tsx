@@ -86,12 +86,14 @@ describe('an entry an agent built', () => {
 
   it('blanks itself, not the page, when its View throws', () => {
     const error = rstest.spyOn(console, 'error').mockImplementation(() => undefined);
-    const View = guarded({
-      ...ratingEntry,
-      View: () => {
-        throw new Error('boom');
-      },
-    });
+    const View = guarded(
+      defineComponent({
+        ...ratingEntry,
+        View: () => {
+          throw new Error('boom');
+        },
+      }),
+    );
     const { container } = render(
       <p>
         The rest. <View props={{ value: 4 }} />
