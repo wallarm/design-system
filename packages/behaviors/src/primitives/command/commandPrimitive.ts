@@ -367,6 +367,8 @@ export const command = definePrimitive({
   agent: {
     actions: {
       run: (api, item: string) => api.run(item),
+      // UI SDK c0159a7b's `setValue`: the highlight.
+      setValue: (api, item: string | null) => api.highlight(item),
       setQuery: (api, query: string) => api.setQuery(query, 'imperative'),
     },
   },

@@ -190,6 +190,17 @@ function setInputFiles(input: HTMLInputElement, files: File[]) {
   }
 }
 
+// UI SDK c0159a7b `agent.ts`: a step's text isn't a file, so it fails the step.
+const agentFiles = (files: unknown): File[] => {
+  const list = [files].flat();
+  if (list.some(file => !(file instanceof File))) {
+    throw new Error(
+      "It takes files, and a step's text isn't one. Leave choosing a file to the person. remove and clear take the files it holds.",
+    );
+  }
+  return list as File[];
+};
+
 /**
  * File input: pick through a hidden native input, drop on a dropzone, validated by `FileRules`.
  * @stable
@@ -415,9 +426,15 @@ export const fileInput = definePrimitive({
     return api;
   },
   // A person picks the files: an agent can't hand the page one, only remove one it holds.
-  // After UI SDK 90a50f2d: a step can't pass a `File`, so it names the file.
+  // After UI SDK 90a50f2d: a step can't pass a `File`, so it names the file. UI SDK c0159a7b's
+  // `setValue` and `addFiles` take files only, so a step's text fails them; `clear` too. Not its
+  // `open`: the bridge reads an `open` on a list value as an accordion's, and a picker needs the
+  // person's own press.
   agent: {
     actions: {
+      setValue: (api, files: File[]) => api.setFiles(agentFiles(files)),
+      addFiles: (api, files: File[]) => api.addFiles(agentFiles(files)),
+      clear: api => api.setFiles([]),
       remove: (api, name: string) => {
         const files = api.getValue();
         const file = files.find(item => item.name === name);

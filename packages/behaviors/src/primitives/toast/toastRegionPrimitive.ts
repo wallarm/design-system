@@ -83,6 +83,10 @@ export interface ToastRegionApi {
   pressAction(el: HTMLElement, id: string, props: ToastActionProps, event?: Event): void;
   /** Puts a progress bar where its toast's timer is, and again on each timer restart. */
   bindProgress(el: HTMLElement, id: string): () => void;
+  /** Pauses every timer in the region for a reason, until `resume(reason)`. Other reasons keep their own hold. */
+  pause(reason: ToastPauseReason): void;
+  /** Clears one pause reason. Timers run again once no reason is left. */
+  resume(reason: ToastPauseReason): void;
 }
 
 const MAX_Z_INDEX = '2147483647';
@@ -384,6 +388,8 @@ function createRegion(
   }
 
   return {
+    pause: reason => setPaused(reason, true),
+    resume: reason => setPaused(reason, false),
     dismiss: id => toastStore().dismiss(id),
     max: () => options().max ?? 3,
     remaining: id => timers?.remaining(id) ?? 0,
@@ -623,6 +629,8 @@ export const toastRegion = definePrimitive({
   },
   // After UI SDK 2087c1e4: an empty region is no component to an agent.
   agent: {
+    // UI SDK c0159a7b: an agent holds the timers while it reads, for its own reason.
+    actions: { pause: (api, reason?: string) => api.pause(reason ?? 'agent') },
     read: state => ({ toasts: state.toasts.length }),
     shown: state => state.toasts.length > 0,
   },

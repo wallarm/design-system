@@ -7,7 +7,7 @@
 import { type Countdown, createCountdown } from '../../behaviors/countdown';
 
 /** @experimental */
-export type ToastPauseReason = 'item-hover' | 'focus-in' | 'page-hide';
+export type ToastPauseReason = 'item-hover' | 'focus-in' | 'page-hide' | (string & {});
 
 /**
  * What a countdown needs to know about a toast.
