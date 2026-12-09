@@ -756,6 +756,13 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await expect(step).toHaveCSS('box-shadow', 'none');
     },
   },
+  Tag: {
+    'Should allow selecting tag text with a mouse': async ({ page, expect, goto }) => {
+      await goto('Basic');
+      await page.getByTestId('lab').getByText('Tag', { exact: true }).dblclick();
+      expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toMatch(/\S/);
+    },
+  },
   Toast: {
     'Should stack the toast above open drawer and nested dialog overlays': async ({
       page,

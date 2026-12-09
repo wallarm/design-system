@@ -148,6 +148,7 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
   OverflowList: [{ title: 'Should open over the row when placement is cover', why: 'browser' }],
   Slider: [{ title: 'Should jump the nearest thumb when a tick label is clicked', why: 'browser' }],
   Stepper: [{ title: 'Should not show focus ring via mouse click', why: 'browser' }],
+  Tag: [{ title: 'Should allow selecting tag text with a mouse', why: 'browser' }],
   Toast: [
     {
       title: 'Should stack the toast above open drawer and nested dialog overlays',
