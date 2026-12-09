@@ -142,6 +142,8 @@ function createAutocompleteCore<
 
   const listbox = createFilteredListbox({
     store,
+    // Ours: upstream's `onDestroy` is an `onConnect` cleanup.
+    onDestroy: cleanup => context.onConnect(() => cleanup),
     focus: () => (store.get().focusInList ? 'real' : 'virtual'),
     items: config.items,
     emptyItems: config.emptyItems,

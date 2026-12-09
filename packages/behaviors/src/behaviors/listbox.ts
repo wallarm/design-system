@@ -75,7 +75,8 @@ type ListboxBehaviorOptions<State extends object> = {
  * @experimental
  */
 function createListbox<State extends object>(
-  context: Pick<PrimitiveContext<unknown, State>, 'id' | 'store'>,
+  context: Pick<PrimitiveContext<unknown, State>, 'id' | 'store'> &
+    Partial<Pick<PrimitiveContext<unknown, State>, 'onConnect'>>,
   options: ListboxBehaviorOptions<State>,
 ) {
   const { id, store } = context;
@@ -97,6 +98,8 @@ function createListbox<State extends object>(
     disabled: part.props.disabled,
   });
   const engine = createFilteredListbox({
+    // Ours: upstream's `onDestroy` is an `onConnect` cleanup.
+    onDestroy: context.onConnect && (cleanup => context.onConnect?.(() => cleanup)),
     store: {
       get: () => ({ highlighted: highlighted() }),
       set: patch => store.set({ [stateKey]: patch.highlighted } as Partial<State>),
