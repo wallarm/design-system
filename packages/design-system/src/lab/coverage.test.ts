@@ -105,7 +105,6 @@ const PENDING_TWINS = new Set<string>([
   'SplitButton',
   'TableOfContents',
   'Tag',
-  'UserMessage',
   'UtilityPage',
   'WallyAssistant',
 ]);
