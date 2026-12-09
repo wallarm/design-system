@@ -10,6 +10,8 @@ The Ark-free behaviors engine behind the Wallarm Design System: framework-free s
 - `./agent`: the agent bridge (see below).
 - `./layer.css`: import it first in the app's global stylesheet (`@import '@wallarm-org/behaviors/layer.css';`). It declares the `wds-behaviors` cascade layer before every other layer, so any app style wins over the rules behaviors adds at runtime, and server-rendered markup has those rules before it hydrates.
 
+Server rendering, hydration and right-to-left text: [`guides/ssr-and-rtl.md`](./guides/ssr-and-rtl.md).
+
 Only `.css` files have import side effects (`"sideEffects": ["*.css"]`); `src/tests/sideEffects.test.ts` keeps every module's top level to declarations, imports and exports, `displayName` writes and idempotent realm installs, so a bundler may drop a module nothing imports from.
 
 Layer rule: a source imports only its own layer or a lower one, type-only imports included. Inside `src` the ranks are `kernel` (0), then `behaviors`, `collections`, `text`, `date` and `image` (1), then `primitives`, `testing` and the root entry (2), then `react` (3). Only `react` imports React, and nothing here imports the design system or the lab. `src/layers.test.ts` enforces it.
