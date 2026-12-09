@@ -356,6 +356,129 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       },
     };
   })(),
+  Conversation: (() => {
+    const SEL = '[data-testid="lab"] [data-testid="chat--body"]';
+    const BTN = '[data-testid="lab"] [data-testid="chat--scroll-button"]';
+    const MAX_FRAME_JUMP = 60;
+    const log = (page: Page) => page.getByTestId('lab').getByTestId('chat--body');
+    const button = (page: Page) => page.getByTestId('lab').getByTestId('chat--scroll-button');
+    const distance = (page: Page) =>
+      log(page).evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight);
+    const record = (page: Page) =>
+      page.addInitScript(
+        ({ sel, btn }) => {
+          const frames: number[][] = [];
+          Object.assign(window, { __frames: frames });
+          const tick = () => {
+            const el = document.querySelector(sel);
+            if (el)
+              frames.push([
+                el.scrollTop,
+                el.scrollHeight - el.clientHeight,
+                document.querySelector(btn) ? 1 : 0,
+              ]);
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        },
+        { sel: SEL, btn: BTN },
+      );
+    const stats = (page: Page, fromPinned = false) =>
+      page.evaluate(pinned => {
+        const all = (window as unknown as { __frames: number[][] }).__frames;
+        const start = pinned ? all.findIndex(([top = 0, end = 0]) => end - top <= 1) : 0;
+        const frames = all.slice(Math.max(0, start));
+        const deltas = frames.slice(1).map(([top = 0], i) => top - (frames[i]?.[0] ?? 0));
+        return {
+          count: frames.length,
+          backwards: deltas.filter(d => d < -0.5).length,
+          maxJump: Math.max(0, ...deltas),
+          buttonFrames: frames.filter(([, , b]) => b).length,
+        };
+      }, fromPinned);
+    const reset = (page: Page) =>
+      page.evaluate(() => {
+        (window as unknown as { __frames: number[][] }).__frames.length = 0;
+      });
+    const pinnedWhileBusy = (page: Page) =>
+      log(page).evaluate(
+        el =>
+          el.getAttribute('aria-busy') === 'true' &&
+          el.scrollHeight - el.scrollTop - el.clientHeight <= 1,
+      );
+    const scrollUp = async (page: Page, expect: Expect) => {
+      await log(page).hover();
+      await page.mouse.wheel(0, -600);
+      await expect(button(page)).toBeVisible();
+    };
+    return {
+      'Should stay pinned when the answer streams': async ({ page, expect, goto }) => {
+        await goto('Streaming');
+        await expect.poll(() => pinnedWhileBusy(page)).toBe(true);
+        await expect(log(page)).toHaveAttribute('aria-busy', 'false', { timeout: 10_000 });
+        await expect.poll(() => distance(page)).toBeLessThanOrEqual(1);
+        await expect(button(page)).toBeHidden();
+      },
+      'Should follow the stream without jerks or a scroll button flash': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await record(page);
+        await goto('Streaming');
+        await expect(log(page)).toHaveAttribute('aria-busy', 'false', { timeout: 10_000 });
+        await expect.poll(() => distance(page)).toBeLessThanOrEqual(1);
+        const s = await stats(page, true);
+        expect(s.count).toBeGreaterThan(10);
+        expect(s.backwards).toBe(0);
+        expect(s.maxJump).toBeLessThanOrEqual(MAX_FRAME_JUMP);
+        expect(s.buttonFrames).toBe(0);
+      },
+      'Should follow a chunk taller than the threshold without a scroll button flash': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await record(page);
+        await goto('Default');
+        await expect.poll(() => distance(page)).toBeLessThanOrEqual(1);
+        await reset(page);
+        await page
+          .getByTestId('lab')
+          .getByTestId('chat--end')
+          .evaluate(el => {
+            const block = document.createElement('div');
+            block.style.height = '400px';
+            el.previousElementSibling?.append(block);
+          });
+        await expect.poll(() => distance(page)).toBeLessThanOrEqual(1);
+        const s = await stats(page);
+        expect(s.backwards).toBe(0);
+        expect(s.maxJump).toBeGreaterThan(0);
+        expect(s.maxJump).toBeLessThanOrEqual(MAX_FRAME_JUMP);
+        expect(s.buttonFrames).toBe(0);
+      },
+      'Should glide back via the scroll button while the answer still streams': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await record(page);
+        await goto('Streaming');
+        await expect.poll(() => pinnedWhileBusy(page)).toBe(true);
+        await scrollUp(page, expect);
+        await reset(page);
+        await button(page).click();
+        await expect(log(page)).toHaveAttribute('aria-busy', 'false', { timeout: 10_000 });
+        await expect.poll(() => distance(page)).toBeLessThanOrEqual(1);
+        const s = await stats(page);
+        expect(s.backwards).toBe(0);
+        expect(s.maxJump).toBeGreaterThan(0);
+        expect(s.maxJump).toBeLessThanOrEqual(MAX_FRAME_JUMP);
+        await expect(button(page)).toBeHidden();
+      },
+    } satisfies Record<string, Scenario>;
+  })(),
   Dialog: {
     'Should not push the dialog back when a drawer opens inside it': notPushedBack(
       'dialog',
@@ -725,6 +848,21 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
         expect(await boxOf(part('--image'))).toEqual(before);
       },
   },
+  NotificationCenter: {
+    'Should keep the header in place when the list scrolls': async ({ page, expect, goto }) => {
+      await goto('Many Items');
+      await page.getByTestId('lab').getByTestId('notification-center--trigger').click();
+      const content = page.getByTestId('notification-center--content');
+      await expect(content).toBeVisible();
+      await content.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+      const header = page.getByTestId('notification-center--header');
+      const before = await header.boundingBox();
+      await page.getByTestId('notification-center--body').hover();
+      await page.mouse.wheel(0, 3000);
+      await expect(page.getByTestId('notification-center--item').last()).toBeInViewport();
+      expect(await header.boundingBox()).toEqual(before);
+    },
+  },
   NumericBadge: {
     'Should show hover feedback when the pointer enters each appearance': async ({
       page,
@@ -819,6 +957,50 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await expect(step).toHaveCSS('box-shadow', 'none');
     },
   },
+  TableOfContents: (() => {
+    const lab = (page: Page) => page.getByTestId('lab');
+    const item = (page: Page, name: string) =>
+      lab(page).getByTestId('toc--item').filter({ hasText: name });
+    return {
+      'Should scroll to the section and activate it when an item is clicked': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await goto('With Scroll Spy');
+        const content = lab(page).getByTestId('toc-content');
+        await item(page, 'Remediation').click();
+        await expect(item(page, 'Remediation')).toHaveAttribute('aria-current', 'location');
+        await expect(lab(page).getByTestId('toc-section-remediation')).toBeInViewport();
+        await expect.poll(() => content.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      },
+      'Should activate the section when the content is scrolled': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await goto('With Scroll Spy');
+        await expect(item(page, 'TL;DR')).toHaveAttribute('aria-current', 'location');
+        await lab(page)
+          .getByTestId('toc-content')
+          .evaluate(el => el.scrollTo({ top: el.scrollHeight }));
+        await expect(item(page, 'Appendix')).toHaveAttribute('aria-current', 'location');
+      },
+      'Should drive segmented tabs when the content is scrolled': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await goto('With Segmented Tabs');
+        await lab(page)
+          .getByTestId('toc-content')
+          .evaluate(el => el.scrollTo({ top: el.scrollHeight }));
+        await expect(
+          lab(page).getByTestId('toc-tabs--trigger').filter({ hasText: 'Appendix' }),
+        ).toHaveAttribute('aria-selected', 'true');
+      },
+    };
+  })(),
   Tag: {
     'Should allow selecting tag text with a mouse': async ({ page, expect, goto }) => {
       await goto('Basic');

@@ -1068,6 +1068,55 @@ Not breaking: every other Chat part is the DS file re-exported; the props, class
 | --- | --- | --- | --- |
 | `code-editor-api` #1 | CodeEditor inherits `code-snippet-api` #1–#3 (lab chrome props, Ark markup gone, fullscreen in a modal Drawer makes the page inert instead of `pointer-events: none` on `<body>`) and `escape-routing` #1; the search panel's input and buttons gain `data-slot` and kernel data attributes; no API change | report: as `code-snippet-api` #3 | 0 |
 
+## chat-permissions-api (ChatPermissions, ChatPermissionsTrigger, ChatPermissionsContent, ChatPermissionsItem)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `chat-permissions-api` #1 | `onOpenChange(open)` → `onOpenChange(open, details)` (popover-api); `defaultOpen` added | none (a bare setter still works) | 0 outside DS (WallyAssistant `WallyPermissionsMenu`) |
+| `chat-permissions-api` #2 | Item `onCheckedChange({ checked, name })` → `onCheckedChange(checked, { name, reason, event, source, cancel() })` (§2; the kernel details object with `name` added, so `cancel()` vetoes) | transform `lab-callback-value-first`; report named handlers | 0 outside DS |
+| `chat-permissions-api` #3 | Item `ref` and consumer `data-*` / `aria-*` / handlers land on the switch `<input>`, not the `<label>` (lab Switch, switch-api #3); Item `ids`, `label`, `dir`, `getRootNode` gone; `className` / `data-testid` stay on the label; a click on the row still resolves to its `data-analytics-id` | report | 0 |
+| `chat-permissions-api` #4 | `data-slot`s are the kernel's: trigger `button` (was `chat-permissions-trigger`), content `popover-content` (was `chat-permissions-content`), item `switch` (was `chat-permissions-item`); Ark `ids={{ trigger }}` shared id gone (the tooltip binds the node) | report: grep `[data-slot=chat-permissions-*]` | 0 (no DS CSS reads them) |
+
+Not breaking: placement, classes, label default and hiding, tooltip text and its disabling while open, Item `a11yMode` (kept; draws the indicator's `variant='icons'`), test ids (`--trigger`, `--tooltip`, `--content`, `--item`, `--item--label`, `--item--control`; new `--item--input`).
+
+## notification-center-api (NotificationCenter)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `notification-center-api` #1 | the kernel parts keep their own `data-slot`: `NotificationCenterTrigger` and `NotificationCenterHeaderAction` → `button`, `NotificationCenterContent` → `popover-content`, `NotificationCenterTitle` → `popover-title`, `NotificationCenterBody` → `scroll-area` (were `notification-center-trigger` / `-header-action` / `-content` / `-title` / `-body`) | report: grep `[data-slot=notification-center-(trigger\|header-action\|content\|title\|body)]` | 0 (no DS CSS reads them) |
+| `notification-center-api` #2 | the root's `useId` + Ark `ids={{ trigger }}` shared between Popover and Tooltip is gone: the lab Tooltip anchors to the bell node (`tooltip-api` #1, `popover-api` #1) | none | 0 (no consumer renders the NotificationCenter root or bell; core-frontend `NotificationsInbox.tsx:14,19-20` hand-builds its inbox on Popover + Tooltip with `ids`, covered by `tooltip-api` #1 / `popover-api` #1) |
+| `notification-center-api` #3 | `NotificationCenterItemTime` reads a date-only `YYYY-MM-DD` as local midnight (OB-D4, `format-date-time-api` F1) and formats with the lab formatter | report-only | 1 (agentic-console `NeedsApprovalInbox.tsx:144` passes ISO instants: unaffected) |
+
+Not breaking: `onOpenChange(open)` → `(open, details)` (`details.reason`, `cancel()`), and `defaultOpen` is new; the item title closes with `close-press`. Escape is layered: with focus back on the bell and its tooltip shown, the first Escape closes the tooltip and the second the panel (DS closed both at once; as `hover-card-api` #4). List, Item, ItemDescription and ItemActions are the DS file re-exported; classes, props and test ids are the same.
+
+## table-of-contents-api (TableOfContents)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `table-of-contents-api` #1 | the view toggle `<button>` carries `data-slot="button"` (the lab Button's kernel owns the slot) instead of `table-of-contents-toggle` | report: grep `[data-slot=table-of-contents-toggle]` selectors | 0 (no DS CSS reads it) |
+| `table-of-contents-api` #2 | the Minimized popover carries `data-slot="popover-content"` (kernel-owned, as `popover-api`) instead of `table-of-contents-popover`; Ark markup (`data-scope` / `data-part`, Zag ids) gone | report: grep `[data-slot=table-of-contents-popover]`; use the `--popover` test id or `className` | 0 (no DS CSS reads it) |
+| `table-of-contents-api` #3 | the header row has no auto `id` (DS: `useId` for Ark `ids.anchor`); the popover anchors to the element | none | 0 |
+
+Not breaking: same props, item and classes (the item is the DS file). The popover still opens on hover (100 ms) or tap, closes 300 ms after the mouse leaves, on Escape, outside press, focus out or an item click; a press on the dashes is the toggle, not an outside press (`details.cancel()` in place of Ark `persistentElements`); focus stays where it is on open and is not restored on close.
+
+## conversation-api (ConversationScrollButton)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `conversation-api` #1 | `ConversationScrollButton` sits on the lab Button and Tooltip: its `<button>` carries `data-slot="button"` (the kernel owns the slot) instead of `conversation-scroll-button`, and gains `data-disabled` when disabled; the tooltip anchors to the button node, so no `id` is forced onto the button (the DS always set one through `useId`, for Ark `ids={{ trigger }}`); a consumer `id` is kept. Ark markup is gone on the button and its tooltip (`data-scope` / `data-part`, `dir`, `data-ownedby`); the tooltip content gains the lab `data-slot="tooltip-content"` | report: grep `[data-slot=conversation-scroll-button]` and `[data-scope=tooltip]` / `[data-part=trigger]` selectors near a conversation | 0 (no DS CSS reads it) |
+
+Not breaking: Conversation, ConversationContent and ConversationEmptyState are the DS files re-exported; the stick-to-bottom engine, the `conversation-scroll-button-anchor` wrapper, props, classes and test ids (`{id}--scroll-button`, `--body`, `--end`, `--empty-state`, the tooltip's `--content`) are the same.
+
+## assistant-message-api (AssistantMessage)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `assistant-message-api` #1 | `AssistantMessageMarkdownLink` sits on the lab `Link` (behaviors `button` primitive as its `<a>`): it carries `data-slot="button"` (the kernel owns the slot) instead of `assistant-message-markdown-link`; the link's behavior follows `link-api` | report: grep `[data-slot=assistant-message-markdown-link]` selectors | 0 (no DS CSS reads it) |
+
+Not breaking: `AssistantMessage`, `AssistantMessageContent`, `AssistantMessageLoader`, `AssistantMessageError` and `AssistantMessageMarkdownTable` are the DS files re-exported; the markdown renderer, its props, `components` overrides and test ids (`--code-block`, `--code-block--copy-button`, `--inline-code`, `--link`, `--table`) are the same. Code block and inline code differences are the lab CodeSnippet's (`code-snippet-api`).
+
+RemoteShell has no section of its own: its API is unchanged, and its differences are `tooltip-api` #3 (`type="button"` on the header actions), `button-api`, `breadcrumbs-api` #1 and #2 and `link-api`.
+
 ## escape-routing (every overlay twin, report-only)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -1270,8 +1319,8 @@ new behaviors exports.
   other DS leaves the twin imports stay where they are, with their DS unit tests);
   `__tests__/dateValueMenuUtils.test.ts` moves to the lab date menu test, `keepOpenOnMenuHandoff.test.ts`
   becomes a `vetoMenuHandoff` test.
-- `format-date-time-api`: `NotificationCenterItemTime` and the SimpleCharts formatters wait for their
-  own twins (the formatter and the Calendar / DateInput / TimeInput APIs they need exist); InlineEdit's
+- `format-date-time-api`: the SimpleCharts formatters wait for their
+  own twins (`NotificationCenterItemTime` has one in `lab/NotificationCenter`) (the formatter and the Calendar / DateInput / TimeInput APIs they need exist); InlineEdit's
   date modes have theirs (`lab/InlineEdit`, `inline-edit-date-api` rows above).
 - `image-cropper-api`: `components/ImageCropper/*` is replaced by the lab files; `ImageCropperGrid.tsx`
   moves into the lab folder.
@@ -1311,6 +1360,9 @@ new behaviors exports.
 - `file-upload-api`: the DS `lib/formatRejection.ts` and `lib/checkFile.ts` are replaced by the lab
   copies keyed by kernel reason; the DS `FileUploadError` tests move to reasons.
 - `field-api`: `components/Field` stories using `FieldAction type=` → `color=`.
+- `notification-center-api`: `components/NotificationCenter/*` is replaced by `lab/NotificationCenter`
+  (the DS `NotificationCenterItem.tsx` stays); the `tabs-api` and `scroll-area-api` items for
+  `NotificationCenterTabs.tsx` and `NotificationCenterBody.tsx` are done in the twin.
 
 ## nav-rail-keys (NavRail)
 

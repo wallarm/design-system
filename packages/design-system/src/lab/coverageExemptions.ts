@@ -73,6 +73,18 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
     { title: 'Should reveal the whole document when show more is clicked', why: 'browser' },
     { title: 'Should remain unfocused without a caret when read-only', why: 'browser' },
   ],
+  Conversation: [
+    { title: 'Should stay pinned when the answer streams', why: 'browser' },
+    { title: 'Should follow the stream without jerks or a scroll button flash', why: 'browser' },
+    {
+      title: 'Should follow a chunk taller than the threshold without a scroll button flash',
+      why: 'browser',
+    },
+    {
+      title: 'Should glide back via the scroll button while the answer still streams',
+      why: 'browser',
+    },
+  ],
   Dialog: [
     { title: 'Should not push the dialog back when a drawer opens inside it', why: 'browser' },
     {
@@ -150,6 +162,9 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
       why: 'browser',
     },
   ],
+  NotificationCenter: [
+    { title: 'Should keep the header in place when the list scrolls', why: 'browser' },
+  ],
   NumericBadge: [
     { title: 'Should show hover feedback when the pointer enters each appearance', why: 'browser' },
     { title: 'Should show a ring when a clickable badge is pressed', why: 'browser' },
@@ -158,6 +173,14 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
   OverflowList: [{ title: 'Should open over the row when placement is cover', why: 'browser' }],
   Slider: [{ title: 'Should jump the nearest thumb when a tick label is clicked', why: 'browser' }],
   Stepper: [{ title: 'Should not show focus ring via mouse click', why: 'browser' }],
+  TableOfContents: [
+    {
+      title: 'Should scroll to the section and activate it when an item is clicked',
+      why: 'browser',
+    },
+    { title: 'Should activate the section when the content is scrolled', why: 'browser' },
+    { title: 'Should drive segmented tabs when the content is scrolled', why: 'browser' },
+  ],
   Tag: [{ title: 'Should allow selecting tag text with a mouse', why: 'browser' }],
   Toast: [
     {
