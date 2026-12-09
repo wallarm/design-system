@@ -852,8 +852,21 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
           onKeyDown(event);
         }
       };
-      document.addEventListener('keydown', onKey, true);
-      cleanups.push(() => document.removeEventListener('keydown', onKey, true));
+      // An editor in an iframe sends its keys to its own document (c615d15f).
+      let keysFrom: Document | undefined;
+      let stopKeys: (() => void) | undefined;
+      const listenForKeys = () => {
+        const doc = next.element?.ownerDocument ?? document;
+        if (doc === keysFrom) return;
+        stopKeys?.();
+        keysFrom = doc;
+        doc.addEventListener('keydown', onKey, true);
+        stopKeys = () => doc.removeEventListener('keydown', onKey, true);
+      };
+      listenForKeys();
+      cleanups.push(store.subscribe(listenForKeys), next.subscribe(listenForKeys), () =>
+        stopKeys?.(),
+      );
       // Ours: a writer per element, so the editor's own attributes stay.
       let writer: { el: HTMLElement; attrs: ReturnType<typeof attrWriter> } | undefined;
       const writeAttrs = () => {

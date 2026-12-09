@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // From packages/core/test/trigger-menu.test.ts, trigger-menu-controlled-status.test.ts,
-// trigger-menu-editor-release.test.ts and trigger-menu-parts-unbind.test.ts (titles upstream's),
+// trigger-menu-editor-release.test.ts, trigger-menu-parts-unbind.test.ts and (c0159a7b)
+// trigger-menu-iframe-keys.test.ts (titles upstream's),
 // with packages/core/test/fake-editor.ts. Ours: an instance is `triggerMenu.create` connected
 // (upstream `kept`), `disconnect`/`connect` are upstream's `release`/`keep`, a part binds through
 // its slot's `bind` (upstream `bind(instance.part(…))`), state is `store.get()`, and the api's
@@ -424,6 +425,69 @@ describe('editor release', () => {
       expect(field.hasAttribute(name)).toBe(false);
     }
     expect(field.getAttribute('aria-label')).toBe('Message');
+  });
+});
+
+// From `packages/core/test/trigger-menu-iframe-keys.test.ts` (c615d15f).
+describe('iframe keys', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  function frameField() {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument as Document;
+    return doc.body.appendChild(doc.createElement('textarea'));
+  }
+
+  function open(editor: ReturnType<typeof fakeEditor>) {
+    const onSelect = rstest.fn();
+    const instance = kept({
+      triggers: [{ char: '@', items: [{ value: 'ada', label: 'Ada' }] }],
+      editor,
+      onSelect,
+    });
+    return { instance, onSelect };
+  }
+
+  function enter(field: HTMLElement) {
+    const view = field.ownerDocument.defaultView as Window & typeof globalThis;
+    field.dispatchEvent(
+      new view.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+  }
+
+  test('in an iframe, Enter in the editor chooses the highlighted item', () => {
+    const field = frameField();
+    const editor = Object.assign(fakeEditor(), { element: field });
+    const { instance, onSelect } = open(editor);
+    editor.type('@');
+    expect(instance.store.get().open).toBe(true);
+    enter(field);
+    expect(onSelect).toHaveBeenCalledWith('ada', expect.anything());
+    expect(editor.text).toBe('@Ada ');
+    instance.disconnect();
+  });
+
+  test('an editor whose element arrives in an iframe after the menu connects sends its keys from there', () => {
+    const editor = fakeEditor();
+    const { instance, onSelect } = open(editor);
+    Object.assign(editor, { element: frameField() });
+    editor.type('@');
+    enter(editor.element as HTMLElement);
+    expect(onSelect).toHaveBeenCalledWith('ada', expect.anything());
+    instance.disconnect();
+  });
+
+  test('an editor whose element moves into an iframe sends its keys from there', () => {
+    const editor = fakeEditor();
+    Object.assign(editor, {
+      element: document.body.appendChild(document.createElement('textarea')),
+    });
+    const { instance, onSelect } = open(editor);
+    Object.assign(editor, { element: frameField() });
+    editor.type('@');
+    enter(editor.element as HTMLElement);
+    expect(onSelect).toHaveBeenCalledWith('ada', expect.anything());
+    instance.disconnect();
   });
 });
 

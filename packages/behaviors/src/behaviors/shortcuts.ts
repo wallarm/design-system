@@ -5,6 +5,7 @@
 // shortcuts}.ts` and `bindPartShortcut` of `shortcut-slot.ts`. Seams: a layer's order is its
 // `index() + 1` (the page is 0), modal and Escape come from `layerFlags`, a duplicate warns
 // `WDS-B060`, and `owner` names who registered a shortcut. Ours: key sequences (`"g then d"`).
+// Fixes from c0159a7b: c615d15f (one key listener per document, like an iframe's).
 import { DEV, devWarn, exposeShortcuts } from '#dev';
 import { isComposing } from '../kernel/events';
 import type { Store } from '../kernel/types';
@@ -45,7 +46,9 @@ export type ShortcutOptions = {
    * An element inside a popup, or a function that returns one. The shortcut belongs to that popup:
    * it runs only while the popup is open, and keeps running while a modal is open above the page.
    * An element on the page makes it a page shortcut, which a modal pauses. An element in a
-   * persistent layer, like a toast region, keeps it running over every modal.
+   * persistent layer, like a toast region, keeps it running over every modal. The shortcut hears
+   * key presses in that element's document, like an iframe's, as it is when the shortcut is
+   * registered.
    * @defaultValue undefined, a page shortcut
    */
   layer?: Element | (() => Element | null | undefined);
@@ -122,6 +125,7 @@ type Entry = {
   handler: ShortcutHandler;
   options: ShortcutOptions;
   id: number;
+  doc?: Document;
   // How far each of its sequences got, and when its last step was pressed.
   progress?: { step: number; at: number }[];
 };
@@ -163,6 +167,18 @@ const keysOf = (entry: Entry) => {
 };
 
 const orderOf = (layer: Layer) => layer.index() + 1;
+
+// A shortcut hears the keys of its layer element's document, like a trigger's
+// in an iframe, whose keys never reach the page's document.
+const documentOf = (layer: ShortcutOptions['layer']) =>
+  (typeof layer === 'function' ? layer() : layer)?.ownerDocument ?? document;
+
+// Whether a key press happened in the document the shortcut listens to.
+const hears = (entry: Entry, event: KeyboardEvent) => {
+  const target = event.target as Node | null;
+  const from = target?.ownerDocument ?? target;
+  return !from || !entry.doc || entry.doc === from;
+};
 
 /**
  * Where a shortcut stands among the open layers: the order of the layer it belongs to, 0 for the
@@ -212,8 +228,8 @@ const inPersistentLayer = (el: Element) => persistentLayers().some(p => p.contai
 
 // Escape closes the topmost layer first, like an open tooltip, even when the
 // layers started listening after the shortcuts did.
-function escapesLayerAbove(order: number) {
-  const top = escapeLayerOf();
+function escapesLayerAbove(order: number, doc?: Document) {
+  const top = escapeLayerOf(doc);
   return !!top && layerFlags(top).takesEscape && orderOf(top) > order;
 }
 
@@ -238,7 +254,8 @@ function normalize(keys: string) {
 const claimants = new WeakMap<Shortcuts, (event: KeyboardEvent) => boolean>();
 
 /**
- * Creates a set of keyboard shortcuts with one key listener. The page has one, the shared
+ * Creates a set of keyboard shortcuts with one key listener per document, which starts with that
+ * document's first registration and stops after its last. The page has one set, the shared
  * `shortcuts`, which components and apps register into.
  * @experimental
  */
@@ -246,7 +263,7 @@ export function createShortcuts(): Shortcuts {
   const entries: Entry[] = [];
   const scopes = new Set<string>();
   let next = 0;
-  let off: (() => void) | undefined;
+  const listening = new Map<Document, () => void>();
 
   // A shortcut's place among the layers, if it may run at all right now.
   function runnable(entry: Entry, blocking: number | undefined) {
@@ -267,6 +284,7 @@ export function createShortcuts(): Shortcuts {
     let best: { entry: Entry; order: number } | undefined;
     const apple = isApple();
     for (const entry of entries) {
+      if (!hears(entry, event)) continue;
       const keys = keysOf(entry);
       const matched = keys && matchedShortcut(event, keys, apple);
       if (!matched) continue;
@@ -283,7 +301,7 @@ export function createShortcuts(): Shortcuts {
     if (
       !best ||
       (event.repeat && !best.entry.options.repeat) ||
-      (event.key === 'Escape' && escapesLayerAbove(best.order))
+      (event.key === 'Escape' && escapesLayerAbove(best.order, best.entry.doc))
     ) {
       return undefined;
     }
@@ -301,7 +319,7 @@ export function createShortcuts(): Shortcuts {
     let stepped = false;
     for (const entry of entries) {
       const keys = rawKeysOf(entry);
-      if (!keys?.includes(' then ')) continue;
+      if (!keys?.includes(' then ') || !hears(entry, event)) continue;
       const { sequences } = split(keys);
       context ??= { typing: isTypingIn(event.composedPath()[0]), blocking: topBlocking() };
       const allow = entry.options.allowInInput ?? 'modifier';
@@ -339,13 +357,13 @@ export function createShortcuts(): Shortcuts {
     }
   }
 
-  function listen() {
-    if (off || typeof document === 'undefined') return;
+  function listen(doc: Document | undefined) {
+    if (!doc || listening.has(doc)) return;
     // `__WDS__.shortcuts()` lists the shared ones in development. Ours: from here, not as the module
     // loads, which may have no side effects (R324).
     if (DEV) exposeShortcuts(() => shortcuts.list());
-    document.addEventListener('keydown', onKeydown);
-    off = () => document.removeEventListener('keydown', onKeydown);
+    doc.addEventListener('keydown', onKeydown);
+    listening.set(doc, () => doc.removeEventListener('keydown', onKeydown));
   }
 
   const set: Shortcuts = {
@@ -370,15 +388,16 @@ export function createShortcuts(): Shortcuts {
           `The shortcut "${keys}" is registered twice in the same scope. The newest one wins.`,
         );
       }
-      const entry = { keys, handler, options, id: next++ };
+      const doc = typeof document === 'undefined' ? undefined : documentOf(options.layer);
+      const entry = { keys, handler, options, id: next++, doc };
       entries.push(entry);
-      listen();
+      listen(doc);
       return () => {
         const index = entries.indexOf(entry);
         if (index !== -1) entries.splice(index, 1);
-        if (!entries.length) {
-          off?.();
-          off = undefined;
+        if (doc && !entries.some(other => other.doc === doc)) {
+          listening.get(doc)?.();
+          listening.delete(doc);
         }
       };
     },
@@ -415,8 +434,8 @@ export function createShortcuts(): Shortcuts {
     destroy() {
       entries.length = 0;
       scopes.clear();
-      off?.();
-      off = undefined;
+      for (const stop of listening.values()) stop();
+      listening.clear();
     },
   };
   claimants.set(set, event => !!shortcutFor(event));

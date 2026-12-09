@@ -14,7 +14,7 @@ Run actions from the keyboard, across the whole app, in the layers that are open
 
 ## What it does
 
-- **One listener.** Every shortcut goes through one `keydown` listener on the document. It starts with the first registration and stops after the last one is removed.
+- **One listener per document.** Every shortcut goes through one `keydown` listener per document, which starts with that document's first registration and stops after its last one is removed. A shortcut whose `layer` is inside an iframe hears that frame's keys, and a page shortcut doesn't.
 - **Platform keys.** `mod` is Command on Apple platforms and Control elsewhere. Hints come out as `⌘K` or `Ctrl+K`.
 - **Typing stays typing.** A plain key like `n` is text while focus is in a text field, so its shortcut waits. Keys with Command, Control or Option run there too.
 - **Several keys.** One action can answer to more than one set of keys, like Command+Shift+Z and Command+Y for redo.
@@ -176,7 +176,7 @@ Read it when a help screen opens, or after a layer opens or closes. The example 
 
 ## A registry of your own
 
-`createShortcuts()` returns a separate `Shortcuts` with the same methods: `register`, `list`, `setScope`, `isScopeActive` and `destroy`. It has its own key listener and knows nothing of the shared one. A press one registry handles is marked handled, so the other skips it. Use it in a test, or for a tool that must stay apart from the app. `destroy()` unregisters everything and stops listening. Everything else goes into `shortcuts`, which `registerShortcut` uses.
+`createShortcuts()` returns a separate `Shortcuts` with the same methods: `register`, `list`, `setScope`, `isScopeActive` and `destroy`. It has its own key listeners and knows nothing of the shared one. A press one registry handles is marked handled, so the other skips it. Use it in a test, or for a tool that must stay apart from the app. `destroy()` unregisters everything and stops listening. Everything else goes into `shortcuts`, which `registerShortcut` uses.
 
 ## API reference
 

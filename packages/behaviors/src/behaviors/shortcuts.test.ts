@@ -474,3 +474,87 @@ describe('key sequences', () => {
     only.destroy();
   });
 });
+
+// From `packages/core/test/shortcut-iframe.test.ts` (c615d15f); the popup goes through our `pushLayer`.
+describe('shortcuts in an iframe', () => {
+  const pressIn = (target: Element, key = 'k') => {
+    const view = target.ownerDocument.defaultView as Window & typeof globalThis;
+    target.dispatchEvent(
+      new view.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    );
+  };
+  const frameButton = () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument as Document;
+    return doc.body.appendChild(doc.createElement('button'));
+  };
+
+  it("a shortcut whose element is in an iframe hears the keys pressed there, and not the page's", () => {
+    const trigger = frameButton();
+    const set = createShortcuts();
+    const handler = rs.fn();
+    const off = set.register('k', handler, { layer: trigger });
+    pressIn(trigger);
+    expect(handler).toHaveBeenCalledOnce();
+    pressIn(document.body);
+    expect(handler).toHaveBeenCalledOnce();
+    off();
+    pressIn(trigger);
+    expect(handler).toHaveBeenCalledOnce();
+    set.destroy();
+  });
+
+  it("a page shortcut doesn't hear keys pressed in an iframe", () => {
+    const trigger = frameButton();
+    const set = createShortcuts();
+    const page = rs.fn();
+    set.register('k', page);
+    set.register('j', noop, { layer: trigger });
+    pressIn(trigger);
+    expect(page).not.toHaveBeenCalled();
+    pressIn(document.body);
+    expect(page).toHaveBeenCalledOnce();
+    set.destroy();
+  });
+
+  it('in an iframe, Escape closes a popup opened there before a shortcut that listened first', () => {
+    const trigger = frameButton();
+    const doc = trigger.ownerDocument;
+    const set = createShortcuts();
+    const shortcut = rs.fn();
+    set.register('escape', shortcut, { layer: trigger });
+    const popup = doc.body.appendChild(doc.createElement('div'));
+    const onDismiss = rs.fn();
+    const layer = pushLayer({ preset: 'popover', element: popup, onDismiss });
+    layers.push(layer);
+    pressIn(popup, 'Escape');
+    expect(onDismiss).toHaveBeenCalledOnce();
+    expect(shortcut).not.toHaveBeenCalled();
+    layer.remove();
+    pressIn(trigger, 'Escape');
+    expect(shortcut).toHaveBeenCalledOnce();
+    set.destroy();
+  });
+
+  it("an iframe's key listener stays while one of its shortcuts is left, and goes with the last", () => {
+    const trigger = frameButton();
+    const doc = trigger.ownerDocument;
+    const add = rs.spyOn(doc, 'addEventListener');
+    const remove = rs.spyOn(doc, 'removeEventListener');
+    const set = createShortcuts();
+    const first = rs.fn();
+    const second = rs.fn();
+    const offFirst = set.register('k', first, { layer: trigger });
+    const offSecond = set.register('j', second, { layer: () => trigger });
+    expect(add.mock.calls.filter(([type]) => type === 'keydown')).toHaveLength(1);
+    offFirst();
+    expect(remove).not.toHaveBeenCalled();
+    pressIn(trigger, 'j');
+    expect(second).toHaveBeenCalledOnce();
+    offSecond();
+    expect(remove.mock.calls.filter(([type]) => type === 'keydown')).toHaveLength(1);
+    pressIn(trigger, 'j');
+    expect(second).toHaveBeenCalledOnce();
+    set.destroy();
+  });
+});
