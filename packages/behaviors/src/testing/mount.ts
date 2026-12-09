@@ -45,12 +45,13 @@ function listenToAnnouncements(hear: (text: string) => void) {
 // Parts have no layout in a DOM made for tests. Each gets a box by its place
 // among its siblings of the same slot, in a column, or a row when its list is
 // horizontal, mirrored in right to left text, so a drag and spatial arrows
-// move past real positions.
+// move past real positions. The slot is read through `dataset`, so the perf gates' attribute
+// count (`src/tests/perf`) sees what the code under test reads, not this stand-in's own reads.
 function layOut(el: HTMLElement) {
   el.getBoundingClientRect = () => {
     const siblings = el.parentElement
       ? [...el.parentElement.children].filter(
-          child => child.getAttribute('data-slot') === el.getAttribute('data-slot'),
+          child => (child as HTMLElement).dataset?.slot === el.dataset.slot,
         )
       : [el];
     const index = Math.max(0, siblings.indexOf(el));

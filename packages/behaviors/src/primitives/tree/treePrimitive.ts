@@ -31,6 +31,7 @@ import {
 } from '../../collections/treeCollection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { createOrder } from '../../kernel/order';
 import { changeSource } from '../../kernel/source';
 import type { ChangeDetails, ChangeSource, ListHighlightDetails } from '../../kernel/types';
 import { labelOf } from '../../text/typeahead';
@@ -241,9 +242,6 @@ const flatChecks = (state: TreeState) => apg(state) && state.boxes > 0;
 const without = (list: string[], key: string) => list.filter(other => other !== key);
 const dataChecked = (checked: TreeCheckedState) =>
   checked === 'indeterminate' ? 'indeterminate' : checked ? 'checked' : 'unchecked';
-// Document order: parents before children (a branch's group is inside its treeitem).
-const before = (a: HTMLElement, b: HTMLElement) =>
-  a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 
 // What a row registers with (`bind`) and updates to.
 const rowData = (ctx: {
@@ -330,7 +328,16 @@ export const tree = definePrimitive({
     const { store } = ctx;
     // The mounted rows, for checks (the tree's shape, nested mode) and presses.
     const rows = new Map<string, TreeRowData>();
-    const ordered = () => [...rows].sort(([, a], [, b]) => before(a.el, b.el));
+    // The same rows in document order, sorted once and kept until one joins, leaves or moves;
+    // rows out of the page go last, in registration order.
+    const rowOrder = createOrder<{ key: string; el: HTMLElement }>();
+    const ordered = (): [string, TreeRowData][] => {
+      const list = rowOrder.list();
+      const all = list.map(({ key }): [string, TreeRowData] => [key, rows.get(key) as TreeRowData]);
+      if (list.length < rows.size)
+        for (const entry of rows) if (!entry[1].el.isConnected) all.push(entry);
+      return all;
+    };
     // Flat mode's data: its collection and items by value, rebuilt when `items` changes.
     let data:
       | { items: readonly TreeItemData[]; tree: TreeCollection; nodes: Map<string, TreeItemData> }
@@ -682,6 +689,7 @@ export const tree = definePrimitive({
       register(key: string, el: HTMLElement, data: Omit<TreeRowData, 'el'>) {
         const row = { el, ...data };
         rows.set(key, row);
+        const unorder = rowOrder.add({ key, el });
         const flat = store.get().items;
         // The nested mode's APG keys: every mounted row joins, falling back to its parent.
         const nestedApg = !flat && store.get().navigation === 'apg';
@@ -697,6 +705,7 @@ export const tree = definePrimitive({
         if (key === waiting) queueMicrotask(() => waiting === key && revealCurrent(key));
         return () => {
           unroving?.();
+          unorder();
           if (rows.get(key) !== row) return;
           rows.delete(key);
           if (!flat) reshape();

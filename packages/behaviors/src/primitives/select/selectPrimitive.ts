@@ -45,6 +45,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { dispatch } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
+import { createOrder } from '../../kernel/order';
 import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
 import { type PathMatch, type PathNode, pathSearch } from '../../text/pathSearch';
@@ -618,6 +619,8 @@ export const select = definePrimitive({
     let content: HTMLElement | null = null;
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
+    // The same options in document order, sorted once and kept until one joins, leaves or moves.
+    const itemOrder = createOrder<{ key: string; el: HTMLElement }>();
     // The closed trigger's typeahead; an open list's is its level engine's.
     const typeahead = createTypeahead(350);
     // Whether the close under way gives focus back to the trigger.
@@ -750,11 +753,10 @@ export const select = definePrimitive({
     // Enabled options in the page, in document order, as the menu orders them.
     const enabled = () => {
       const map = nodes();
-      return [...items]
-        .filter(([key, item]) => item.el.isConnected && !isDisabled(key, map))
-        .sort(([, { el: a }], [, { el: b }]) =>
-          a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-        );
+      return itemOrder
+        .list()
+        .filter(({ key, el }) => el.isConnected && !isDisabled(key, map))
+        .map(({ key }) => key);
     };
     const current = () => store.get().highlighted.at(-1) ?? null;
 
@@ -1317,7 +1319,7 @@ export const select = definePrimitive({
       if (!store.get().open || key === null || items.get(key)?.el.isConnected) return;
       const data = dataMode();
       if (data && indexOf(key) !== -1) return;
-      const first = data ? order(levelOf(null))[0] : enabled()[0]?.[0];
+      const first = data ? order(levelOf(null))[0] : enabled()[0];
       highlight(first ?? null, 'item-removed');
     };
     // Once per tick however many options unmount, and not once the content is gone (the Root
@@ -1502,7 +1504,7 @@ export const select = definePrimitive({
             focusIn(content);
           }
           // The first list's keys: the top level, the flat items or the search results.
-          const list = dataMode() ? order(levelOf(null)) : enabled().map(([key]) => key);
+          const list = dataMode() ? order(levelOf(null)) : enabled();
           // The first item on a selected path takes that whole path, so its levels open.
           const { value } = store.get();
           // An alias row stands for its item, and a sentinel row is chosen while none is: each
@@ -1735,6 +1737,7 @@ export const select = definePrimitive({
       registerItem: (key, el, props) => {
         const entry = { el, props };
         items.set(key, entry);
+        const unorder = itemOrder.add({ key, el });
         const level = props().level ?? null;
         const engine = engineOf(level);
         engine.mounted++;
@@ -1747,6 +1750,7 @@ export const select = definePrimitive({
         if (key === current()) bumpMounts();
         return () => {
           leave();
+          unorder();
           engine.mounted--;
           if (!engine.mounted && !store.get().open && engines.get(level) === engine) {
             engines.delete(level);

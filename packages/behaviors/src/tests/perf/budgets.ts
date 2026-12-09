@@ -43,11 +43,13 @@ export const budgets = {
       requestAnimationFrame: 2,
       getComputedStyle: 53,
       labels: 1,
-      // Gaps: opening orders the options (one comparison and six walk steps an option) and reads
-      // two attributes back per option. 9, 78 and 112 at 10 options; 99, 618 and 292 at 100.
-      compareDocumentPosition: { perItem: 1 },
-      nextNode: { base: 18, perItem: 6 },
-      getAttribute: { base: 92, perItem: 2 },
+      // The options keep their document order (`createOrder`), so opening sorts none.
+      compareDocumentPosition: 0,
+      getAttribute: 74,
+      // Gap: focusing into the content (`focusIn` in primitives/select/selectPrimitive.ts) looks
+      // for an `[autofocus]` element, its tab stops and its first option with selectors over the
+      // whole content, which jsdom walks node by node: 66 at 10 options, 516 at 100.
+      nextNode: { base: 16, perItem: 5 },
     },
   },
   'listbox.arrow-key': {
@@ -58,10 +60,9 @@ export const budgets = {
       requestAnimationFrame: 0,
       getBoundingClientRect: 0,
       getAttribute: 10,
-      // Gap: roving focus filters every item by `checkVisibility` on each key (`reachable` in
-      // behaviors/rovingFocus.ts), 46 style reads a key at 10 options and 496 at 100. In a browser
-      // each check is a style read too.
-      getComputedStyle: { perItem: 50 },
+      // The direction, and the visibility of the option a key lands on: roving focus walks from
+      // the focused item only as far as the step goes.
+      getComputedStyle: 60,
     },
   },
   'popover.open': {
@@ -73,7 +74,7 @@ export const budgets = {
       offsetHeight: 3,
       requestAnimationFrame: 2,
       getComputedStyle: 41,
-      getAttribute: 64,
+      getAttribute: 48,
     },
   },
   'tooltip.focus': {
@@ -85,7 +86,7 @@ export const budgets = {
       offsetHeight: 3,
       requestAnimationFrame: 1,
       getComputedStyle: 41,
-      getAttribute: 54,
+      getAttribute: 40,
     },
   },
   'popup.idle': {
@@ -106,14 +107,14 @@ export const budgets = {
     counts: {
       requestAnimationFrame: 10,
       getBoundingClientRect: 20,
-      // Gaps: roving focus sorts every tab on each key (`ordered` in behaviors/rovingFocus.ts) and
-      // checks each one's visibility (`reachable`), every tab and panel recomputes on a switch,
-      // and something walks the list. 1170, 550, 2517 and 421 at 10 tabs; 12870, 5950, 18720 and
-      // 2220 at 100. Upstream: no sort, and only the parts a switch changes.
-      compareDocumentPosition: { perItem: 130 },
-      getComputedStyle: { perItem: 60 },
-      getAttribute: { base: 1000, perItem: 180 },
-      nextNode: { base: 250, perItem: 20 },
+      compareDocumentPosition: 0,
+      getComputedStyle: 70,
+      // The agent registry names the changed tabs, and the panel that binds looks for its stops.
+      getAttribute: 780,
+      // Not ours: the panel that shows looks for focusable content with a `:not()` selector
+      // (`holdsFocusable` in behaviors/tabbable.ts), which jsdom's selector engine answers by
+      // walking the whole document; a browser walks the panel. 421 at 10 tabs, 2220 at 100.
+      nextNode: { base: 221, perItem: 20 },
     },
   },
   'toolbar.arrow-key': {
@@ -123,10 +124,9 @@ export const budgets = {
       requestAnimationFrame: 0,
       getBoundingClientRect: 0,
       getAttribute: 10,
-      // Gaps: the sort and the visibility checks of `ordered` and `reachable` in
-      // behaviors/rovingFocus.ts on each key: 27 and 47 a key at 10 items, 297 and 497 at 100.
-      compareDocumentPosition: { perItem: 30 },
-      getComputedStyle: { perItem: 50 },
+      // The order is kept, and a key checks only the item it lands on.
+      compareDocumentPosition: 0,
+      getComputedStyle: 70,
     },
   },
   'timeline.arrow-key': {
@@ -136,19 +136,19 @@ export const budgets = {
       requestAnimationFrame: 0,
       getBoundingClientRect: 0,
       getAttribute: 10,
-      // Gaps: as for a toolbar, the roving sort and visibility checks.
-      compareDocumentPosition: { perItem: 30 },
-      getComputedStyle: { perItem: 50 },
+      compareDocumentPosition: 0,
+      getComputedStyle: 60,
     },
   },
   'accordion.mount': {
     measures: 'Work done while a long accordion mounts and settles.',
     why: 'Each item put every item in order again as it mounted, so mounting grew with the square of the item count. Upstream sorts once, after the last item mounts.',
     counts: {
-      nextNode: 4,
-      // Gap: the items are put in order again as each one mounts, n²/2 comparisons: 64 at 10
-      // items, 5059 at 100.
-      compareDocumentPosition: { perItem: 2, perPair: 0.5 },
+      // Roving focus puts the items in order once, when the accordion connects: a sort of under
+      // 16 items, or one walk of the items' subtree for more (34 steps at 10 items, 304 at 100),
+      // the one sort mounting needs (upstream allows one).
+      compareDocumentPosition: 9,
+      nextNode: { base: 4, perItem: 3 },
     },
   },
   'accordion.toggle': {
@@ -157,10 +157,10 @@ export const budgets = {
     counts: {
       requestAnimationFrame: 0,
       getBoundingClientRect: 1,
-      // Gaps: the open sorts the items for roving focus, and every item's parts recompute:
-      // 27 and 264 at 10 items, 297 and 1884 at 100.
-      compareDocumentPosition: { perItem: 3 },
-      getAttribute: { base: 80, perItem: 19 },
+      // Roving focus keeps the order, and the agent registry names the accordion from its first
+      // trigger's row, not every trigger's.
+      compareDocumentPosition: 0,
+      getAttribute: 90,
     },
   },
   'tree.mount': {
@@ -176,8 +176,8 @@ export const budgets = {
       nextNode: 0,
       requestAnimationFrame: 0,
       getBoundingClientRect: 1,
-      // Gap: every item's parts recompute on an expand: 184 at 10 folders, 1444 at 100.
-      getAttribute: { base: 40, perItem: 15 },
+      // The agent registry names the tree once, reading its own parts' roles, not every row's.
+      getAttribute: 38,
     },
   },
 } satisfies Record<string, Budget>;
