@@ -156,6 +156,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | ImageCropper | `imageCropper` (frame-mode state from UI SDK, Zag's numbers; `cropImage` ported from UI SDK) | `slider` (a 2D slider on the selection; `patternProblems` pinned to six copied problems) | `components/ImageCropper` (Ark) |
 | Code | none of its own: the DS file re-exported (Radix Slot for asChild) | none | `components/Code` (no Ark) |
 | Heading | none of its own: the DS file re-exported (Radix Slot, no Ark) | none (native heading element) | `components/Heading` (no Ark) |
+| Text | none (static typography: the DS file re-exported) | none (native `p`, or the `asChild` child) | `components/Text` (no Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
