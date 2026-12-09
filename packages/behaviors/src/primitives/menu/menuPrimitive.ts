@@ -250,6 +250,8 @@ export interface MenuInternals extends MenuApi {
   /** This menu's key among its parent's items: its TriggerItem's value. */
   readonly key: string;
   isOpen(): boolean;
+  /** Its parent opened or closed: Escape is its own again (UI SDK 16bca200). */
+  forgetEscape(): void;
   /** The id of this menu's item `key`, which its `aria-activedescendant` names. */
   itemId(key: string): string;
   /** A submenu's TriggerItem id, which is its parent's item id. */
@@ -500,6 +502,9 @@ export const menu = definePrimitive({
     const safeArea = createSafeArea();
     const children = new Set<MenuInternals>();
     const parentMenu = () => options().parent;
+    // Accepted a close by Escape and stayed open, like a controlled submenu, since it or its
+    // parent last opened or closed. Its parent then takes the next Escape (UI SDK 16bca200).
+    let escapeAsked = false;
     // The reading direction of what it opens from, computed as the kernel reads it elsewhere. The
     // positioner carries it into the portal as `dir`, so the content and its submenus read it too.
     // With no trigger (`anchorPoint` alone) it reads where the positioner sits.
@@ -618,6 +623,7 @@ export const menu = definePrimitive({
           !keepsFocus(content, reason, event, opener()));
       const done = change('open', open, { reason, event, ...close });
       if (!done) restore = true;
+      escapeAsked ||= done && !open && reason === 'escape-key' && store.get().open;
       // Closing one level by key hands the highlight back to its trigger item.
       if (done && !open && reason === 'escape-key') {
         parent?.highlight(ctx.id, 'list-navigation');
@@ -801,6 +807,8 @@ export const menu = definePrimitive({
         const state = store.get();
         if (state.open === open) return;
         open = state.open;
+        escapeAsked = false;
+        for (const child of children) child.forgetEscape();
         if (open) opens++;
         if (open) returns.opened();
         if (open && !state.mounted) store.set({ mounted: true });
@@ -902,6 +910,9 @@ export const menu = definePrimitive({
       listbox,
       key: ctx.id,
       isOpen: () => store.get().open,
+      forgetEscape: () => {
+        escapeAsked = false;
+      },
       itemId: key => slotId(ctx.id, options(), 'item', key),
       triggerItemId: () => parentMenu()?.itemId(ctx.id),
       adopt: child => {
@@ -1039,6 +1050,12 @@ export const menu = definePrimitive({
             inside: () => [...triggers.all(), triggerItem].filter(el => el !== null),
             // `modal: true` is a wall; the layers above it (its submenus) stay live.
             modal: () => isModal(),
+            // A submenu held open after an Escape declines the next one, and its parent takes it.
+            // One whose menu is closed declines it too, as upstream: it passes to the layer beneath.
+            takesEscape: () => {
+              const parent = parentMenu();
+              return !parent || (!escapeAsked && parent.isOpen());
+            },
             keep: node => inert?.keep(node) ?? (() => undefined),
             dismissOnOutsidePress: () => options().closeOnInteractOutside ?? true,
             dismissOnFocusOutside: () => options().closeOnInteractOutside ?? true,

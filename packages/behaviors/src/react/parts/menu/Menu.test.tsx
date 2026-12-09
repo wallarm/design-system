@@ -1964,6 +1964,91 @@ describe('UI SDK 64223f12 menu fixes', () => {
   });
 });
 
+// 16bca200, from packages/core/test/submenu-escape-controlled.test.ts: Share is controlled open,
+// and its parent ignores the close. The `dismissible: false` case is left out: our menu has none.
+describe('UI SDK c0159a7b menu fixes', () => {
+  const openTree = async (shareProps: Partial<ComponentProps<typeof Root>> = {}) => {
+    const reasons: string[] = [];
+    const onOpenChange = (open: boolean, details: { reason: string }) => {
+      reasons.push(`${open} ${details.reason}`);
+    };
+    render(<Nested shareProps={{ open: true, onOpenChange, ...shareProps }} />);
+    await click(trigger());
+    await frame();
+    // The root's open focuses its content, outside Share: the focus-out Share ignores is setup.
+    reasons.length = 0;
+    return { reasons };
+  };
+  const pressEscape = async (from: Element) => {
+    fireEvent.keyDown(from, { key: 'Escape' });
+    await frame();
+  };
+
+  it('Escape on a menu whose controlled submenu stays open asks the submenu once, then closes the menu', async () => {
+    const { reasons } = await openTree();
+    act(() => level('menu')!.focus());
+    await pressEscape(level('menu')!);
+    expect(reasons).toEqual(['false escape-key']);
+    expect(level('menu')).not.toBe(null);
+    await pressEscape(level('menu')!);
+    expect(level('menu')).toBe(null);
+  });
+
+  it('Escape inside a controlled submenu that stays open lets the next Escape close the menu', async () => {
+    const { reasons } = await openTree();
+    act(() => level('share')!.focus());
+    await pressEscape(level('share')!);
+    expect(reasons).toEqual(['false escape-key']);
+    expect(level('menu')).not.toBe(null);
+    await pressEscape(document.activeElement!);
+    expect(level('menu')).toBe(null);
+  });
+
+  it('Escape with focus back inside a controlled submenu that stays open closes the menu', async () => {
+    const { reasons } = await openTree();
+    act(() => level('share')!.focus());
+    await pressEscape(level('share')!);
+    act(() => level('share')!.focus());
+    await pressEscape(level('share')!);
+    expect(reasons.filter(reason => reason === 'false escape-key')).toEqual(['false escape-key']);
+    expect(level('menu')).toBe(null);
+  });
+
+  it('Escape on a menu whose submenu cancels its close keeps asking the submenu, and both stay open', async () => {
+    const reasons: string[] = [];
+    await openTree({
+      open: undefined,
+      defaultOpen: true,
+      onOpenChange: (open, details) => {
+        reasons.push(`${open} ${details.reason}`);
+        details.cancel();
+      },
+    });
+    reasons.length = 0;
+    act(() => level('menu')!.focus());
+    await pressEscape(level('menu')!);
+    await pressEscape(level('menu')!);
+    expect(reasons).toEqual(['false escape-key', 'false escape-key']);
+    expect(level('share')).not.toBe(null);
+    expect(level('menu')).not.toBe(null);
+  });
+
+  it('a controlled submenu asked by Escape is asked again once its menu closes and opens', async () => {
+    const { reasons } = await openTree();
+    act(() => level('menu')!.focus());
+    await pressEscape(level('menu')!);
+    await click(trigger());
+    expect(level('menu')).toBe(null);
+    await click(trigger());
+    await frame();
+    reasons.length = 0;
+    act(() => level('menu')!.focus());
+    await pressEscape(level('menu')!);
+    expect(reasons).toEqual(['false escape-key']);
+    expect(level('menu')).not.toBe(null);
+  });
+});
+
 describe('UI SDK 64223f12 menu context trigger fixes', () => {
   beforeEach(stubViewport);
   afterEach(unstubViewport);
