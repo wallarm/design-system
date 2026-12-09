@@ -84,7 +84,6 @@ const PENDING_TWINS = new Set<string>([
   'ApprovalCard',
   'AppShell',
   'AssistantMessage',
-  'Badge',
   'Banner',
   'Breadcrumbs',
   'Card',
