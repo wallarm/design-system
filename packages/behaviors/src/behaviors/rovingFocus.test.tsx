@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -702,31 +703,38 @@ describe('createRovingFocus', () => {
     interface PageOptions {
       // Called by `move` for a key on another page, like a calendar turning its month.
       onPage?: (page: number) => void;
+      onReveal?: (key: string) => void;
     }
+    // The last group's api, for `focus()`.
+    let pagedApi: { roving: ReturnType<typeof createRovingFocus> } | undefined;
     const pageOf = (key: string) => Number(key.split('-')[0]);
     const dayOf = (key: string) => Number(key.split('-')[1]);
     const paged = definePrimitive({
       name: 'paged',
       state: (_options: PageOptions) => ({ stop: null as string | null }),
-      options: { onPage: 'callback' },
-      api: ctx => ({
-        roving: createRovingFocus(ctx, {
-          key: 'stop',
-          // → past the last day goes to day 0 of the next page, ← before day 0 to day 30 of the
-          // previous one; ↓ to day 1 of page 9 (no page turn).
-          move: (event, { from, items }) => {
-            const page = pageOf(from.key);
-            if (event.key === 'ArrowDown') return '9-1';
-            if (event.key === 'Home') return items[0]?.key;
-            const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-            if (step === undefined) return undefined;
-            const next = `${page}-${dayOf(from.key) + step}`;
-            if (items.some(item => item.key === next)) return next;
-            ctx.options().onPage?.(page + step);
-            return step > 0 ? `${page + 1}-0` : `${page - 1}-30`;
-          },
-        }),
-      }),
+      options: { onPage: 'callback', onReveal: 'callback' },
+      api: ctx => {
+        pagedApi = {
+          roving: createRovingFocus(ctx, {
+            key: 'stop',
+            reveal: key => ctx.options().onReveal?.(key),
+            // → past the last day goes to day 0 of the next page, ← before day 0 to day 30 of the
+            // previous one; ↓ to day 1 of page 9 (no page turn).
+            move: (event, { from, items }) => {
+              const page = pageOf(from.key);
+              if (event.key === 'ArrowDown') return '9-1';
+              if (event.key === 'Home') return items[0]?.key;
+              const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+              if (step === undefined) return undefined;
+              const next = `${page}-${dayOf(from.key) + step}`;
+              if (items.some(item => item.key === next)) return next;
+              ctx.options().onPage?.(page + step);
+              return step > 0 ? `${page + 1}-0` : `${page - 1}-30`;
+            },
+          }),
+        };
+        return pagedApi;
+      },
       slots: {
         root: { role: 'grid' },
         item: {
@@ -748,13 +756,15 @@ describe('createRovingFocus', () => {
       page,
       keys = Array.from({ length: 31 }, (_, day) => `${page}-${day}`),
       onPage,
+      onReveal,
     }: {
       page?: number;
       keys?: string[];
       onPage?: (page: number) => void;
+      onReveal?: (key: string) => void;
     }) {
       return (
-        <Paged.Root onPage={onPage}>
+        <Paged.Root onPage={onPage} onReveal={onReveal}>
           {keys.map(key => (
             <Paged.Item key={key} value={key}>
               {key}
@@ -816,6 +826,8 @@ describe('createRovingFocus', () => {
       await userEvent.keyboard('{ArrowDown}');
       const outside = screen.getByRole('textbox', { name: 'outside' });
       act(() => outside.focus());
+      // UI SDK 551f0d46: the move is given up and the stop goes back to the item it left.
+      expect(stops()).toEqual([button('0-3')]);
       view.rerender(
         <>
           <Page page={9} />
@@ -824,7 +836,98 @@ describe('createRovingFocus', () => {
       );
       await flush();
       expect(document.activeElement).toBe(outside);
-      expect(stops()).toEqual([button('9-1')]);
+    });
+
+    // UI SDK 551f0d46 (roving-reveal.test.ts): a waiting move is given up once the person moves on.
+    it('reveal runs with the key that is not mounted', async () => {
+      const onReveal = rs.fn();
+      render(<Page page={0} onReveal={onReveal} />);
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}');
+      expect(onReveal).toHaveBeenLastCalledWith('9-1');
+    });
+
+    it('focus leaving the item for the page gives the move up', async () => {
+      const view = render(<Page page={0} />);
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}');
+      act(() => button('0-3').blur());
+      await flush();
+      expect(stops()).toEqual([button('0-3')]);
+      view.rerender(<Page keys={['0-3', '9-1']} />);
+      await flush();
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('a newer key press that stays on the item gives the waiting move up', async () => {
+      const view = render(<Page page={0} />);
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}{Home}');
+      expect(document.activeElement).toBe(button('0-0'));
+      view.rerender(<Page keys={[...Array.from({ length: 31 }, (_, day) => `0-${day}`), '9-1']} />);
+      await flush();
+      expect(document.activeElement).toBe(button('0-0'));
+      expect(stops()).toEqual([button('0-0')]);
+    });
+
+    it('focus() while a move waits gives the move up', async () => {
+      const view = render(<Page page={0} />);
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}');
+      act(() => {
+        pagedApi?.roving.focus('0-3');
+      });
+      view.rerender(<Page keys={['0-3', '9-1']} />);
+      await flush();
+      expect(document.activeElement).toBe(button('0-3'));
+    });
+
+    it('focus landing on another item while a move waits keeps the stop there', async () => {
+      const view = render(<Page page={0} />);
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}');
+      act(() => button('0-2').focus());
+      view.rerender(<Page keys={['0-2', '0-3', '9-1']} />);
+      await flush();
+      expect(document.activeElement).toBe(button('0-2'));
+      expect(stops()).toEqual([button('0-2')]);
+    });
+
+    it.each([
+      ['a press', () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))],
+      [
+        'a key',
+        () =>
+          document.body.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }),
+          ),
+      ],
+    ])(
+      '%s on the page after the item focus left is removed gives the move up',
+      async (_, pressPage) => {
+        const view = render(<Page page={0} />);
+        act(() => button('0-3').focus());
+        await userEvent.keyboard('{ArrowDown}');
+        view.rerender(<Page keys={['0-4']} />);
+        await flush();
+        expect(document.activeElement).toBe(document.body);
+        act(() => {
+          pressPage();
+        });
+        view.rerender(<Page keys={['0-4', '9-1']} />);
+        await flush();
+        expect(document.activeElement).toBe(document.body);
+      },
+    );
+
+    it('an unmounted group stops waiting and leaves focus alone', async () => {
+      const removed = rs.spyOn(document, 'removeEventListener');
+      const view = render(<Page page={0} />);
+      act(() => button('0-3').focus());
+      await userEvent.keyboard('{ArrowDown}');
+      view.unmount();
+      expect(removed).toHaveBeenCalledWith('focusin', expect.any(Function), true);
+      removed.mockRestore();
     });
 
     it('a StrictMode double register focuses the target once', async () => {
@@ -1004,6 +1107,21 @@ describe('createRovingFocus', () => {
       view.rerender(<Window items={left} />);
       await flush();
       expect(document.activeElement).toBe(button('row-0'));
+    });
+
+    // UI SDK 551f0d46: a move to a row scrolled in later is given up once the person moves on.
+    it('a press on the page after the focused row scrolled out gives the waiting move up', async () => {
+      const view = render(<Window />);
+      await press('row-0', '{End}');
+      view.rerender(<Window from={40} to={50} />);
+      await flush();
+      expect(document.activeElement).toBe(document.body);
+      act(() => {
+        document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      });
+      view.rerender(<Window from={90} to={100} />);
+      await flush();
+      expect(document.activeElement).toBe(document.body);
     });
 
     it('a focused row removed from the data reveals an unmounted new stop and focuses it once it mounts', async () => {
