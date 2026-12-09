@@ -173,6 +173,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | WallySkeleton | none of its own: a copy of the DS file, the Chat parts imported by file to keep Ark out | none (`status`) | `components/WallySkeleton` (no Ark) |
 | UserMessage (UserMessage, UserMessageBubble, UserMessageShowMore) | none of its own: the DS parts re-exported; With Actions uses the lab Copyable and the DS MessageActions until that twin lands | none | `components/UserMessage` (no Ark) |
 | AnimatedBackground (AnimatedBackground, PixelBackground, BlurBackground) | none of its own: the DS file re-exported (a canvas engine) | none (an `aria-hidden` canvas) | `components/AnimatedBackground` (no Ark) |
+| UtilityPage | none of its own: the DS component re-exported (a card on the DS AnimatedBackground and Logo); stories pass lab Buttons | none | `components/UtilityPage` (no Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
