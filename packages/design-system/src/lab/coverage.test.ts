@@ -84,7 +84,6 @@ const PENDING_TWINS = new Set<string>([
   'AssistantMessage',
   'Banner',
   'Breadcrumbs',
-  'Card',
   'Chat',
   'ChatInput',
   'ChatPermissions',
