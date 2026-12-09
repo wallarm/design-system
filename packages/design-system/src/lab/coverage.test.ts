@@ -75,7 +75,7 @@ const storySources = (root: string): string[] =>
 /** DS components with a Storybook page that get no twin (Charts leave by their story title). */
 const NO_TWIN = new Set(['Table']);
 /** DS pages whose twin is not built yet. Shrink-only: remove a name once its twin lands. */
-const PENDING_TWINS = new Set<string>(['AppShell', 'WallyAssistant']);
+const PENDING_TWINS = new Set<string>(['AppShell']);
 /** Twins that compare with the DS, but not lab above DS on one page. */
 const COMPARISON_EXEMPTIONS: Record<string, string> = {
   FeedbackPulse: 'the lab and DS pulses pin to the same corner, so the story opens them in turn',
