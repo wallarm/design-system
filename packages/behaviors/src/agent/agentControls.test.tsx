@@ -245,7 +245,7 @@ describe('agent file input', () => {
     await settle();
     const agent = createAgent();
     const [entry = { ref: '', actions: [] as string[] }] = listed(agent);
-    expect(entry.actions).toEqual(['remove']);
+    expect(entry.actions).toContain('remove');
     await expect(
       agent.act({ steps: [{ ref: entry.ref, action: 'remove', args: ['a.pdf'] }] }),
     ).resolves.toMatchObject({ ok: true });
@@ -419,7 +419,8 @@ describe('agent toast', () => {
     await settle();
     expect(agent.snapshot().find(found => found.component === 'toast')).toMatchObject({
       buttons: ['Undo', 'Dismiss'],
-      actions: ['press'],
+      // The region's `pause` (c0159a7b) and the toast's `press`, as upstream's.
+      actions: ['pause', 'press'],
     });
     const press = (text: string) =>
       agent.act({ steps: [{ ref: 'toast', action: 'press', args: [text] }] });

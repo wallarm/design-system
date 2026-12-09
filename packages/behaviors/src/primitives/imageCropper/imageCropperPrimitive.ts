@@ -6,8 +6,10 @@ import { notify as notifyCallback } from '../../kernel/dispatch';
 import type { ChangeDetails, ChangeSource } from '../../kernel/types';
 import { imageStatus } from '../avatar/avatarPrimitive';
 import {
+  clampCrop,
   coverSize,
   cropAt,
+  fullCrop,
   nudge,
   type Point,
   paint,
@@ -93,6 +95,12 @@ export interface ImageCropperApi {
     reason: ImageCropperZoomReason,
     event?: Event,
   ): void;
+  /**
+   * Moves the crop to `crop` (source px) at the zoom its width asks, kept to the aspect ratio, the
+   * zoom limits and the image (UI SDK c0159a7b `setCrop`, frame mode: the top-left corner stays).
+   * Throws a `TypeError` unless x, y, width and height are finite numbers; returns whether it changed.
+   */
+  setCrop(crop: ImageCrop, reason?: ImageCropperZoomReason): boolean;
   bindFrame(el: HTMLElement): () => void;
   watchImage(img: HTMLImageElement): () => void;
   /** The viewport's wheel (non-passive) and the gesture's cleanup on disconnect. */
@@ -317,6 +325,36 @@ export const imageCropper = definePrimitive({
       getCrop: () => store.get().crop,
       getZoom: () => zoomOf(store.get()),
       isReady: () => isReady(store.get()),
+      setCrop(crop, reason = 'imperative') {
+        // UI SDK c0159a7b: a crop from outside the types, like an agent's, would turn every edge
+        // into NaN.
+        if (
+          !crop ||
+          typeof crop !== 'object' ||
+          !(['x', 'y', 'width', 'height'] as const).every(edge => Number.isFinite(crop[edge]))
+        ) {
+          throw new TypeError('A crop has a number for each of x, y, width and height.');
+        }
+        const ready = current();
+        if (!ready || crop.width <= 0) return false;
+        const state = store.get();
+        const full = fullCrop(ready.natural, state.aspectRatio);
+        // The width it has keeps the zoom it has: `full / (full / zoom)` can miss `zoom` by a bit.
+        const zoom =
+          crop.width === ready.crop.width ? ready.zoom : clampZoom(state, full.width / crop.width);
+        const next = clampCrop(
+          { x: crop.x, y: crop.y, width: full.width / zoom, height: full.height / zoom },
+          ready.natural,
+        );
+        if (zoom === ready.zoom && sameRect(next, ready.crop)) return false;
+        if (zoom === ready.zoom) {
+          pending = null;
+          store.set({ crop: next });
+          rebase();
+          notify(next, reason);
+        } else api.requestZoom(zoom, next, reason);
+        return true;
+      },
       requestZoom(zoom, crop, reason, event) {
         const state = store.get();
         const base = pending ?? { zoom: zoomOf(state), crop: state.crop };
@@ -346,7 +384,7 @@ export const imageCropper = definePrimitive({
           : crop;
         if (next === null) return;
         store.set({ crop: next });
-        notify(crop, reason, event);
+        notify(next, reason, event);
       },
       bindFrame(el) {
         const measure = () => {
@@ -563,7 +601,10 @@ export const imageCropper = definePrimitive({
     return api;
   },
   agent: {
-    actions: { setZoom: (api, zoom: number) => api.requestZoom(zoom, null, 'imperative') },
+    actions: {
+      setZoom: (api, zoom: number) => api.requestZoom(zoom, null, 'imperative'),
+      setCrop: (api, crop: ImageCrop) => api.setCrop(crop),
+    },
   },
   slots: {
     root: {
