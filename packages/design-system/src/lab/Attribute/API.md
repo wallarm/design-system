@@ -35,5 +35,6 @@ DropdownMenu's props (`DropdownMenu/API.md`: `onOpenChange(open, details)`, `onS
 | Hosted editors are the DS InlineEdit's (`DateValue` / `TimeValue` values) | the lab InlineEdit's (ISO strings) — `MIGRATION.md` → `inline-edit-api` |
 | The target keeps `data-slot='attribute-actions-target'` under Ark's `asChild` | the same, through the lab Tooltip's `OwnSlot` (the lab trigger would set `menu-trigger`, losing the `-ml-7` seam) |
 
-The stories' lab halves show `Ip` / `IpList` as tags in an `OverflowList` and `InlineCodeSnippet`
-as `Code`: those DS components still reach Ark. `EditableAttributes` is lab only.
+The stories' lab halves use the lab `Ip` / `IpList` and `InlineCodeSnippet` (`../Ip`,
+`../CodeSnippet`), so Composition, WithActions and the horizontal actions stories have look parity.
+`EditableAttributes` is lab only.

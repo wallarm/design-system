@@ -123,6 +123,8 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | InlineEdit | `createInlineEdit` (`useInlineEdit`) + the lab Input, Textarea, NumberInput, Tooltip, Select, Calendar, TimeInput | none (`button` preview, native `textbox`) | `components/InlineEdit` (Ark editors) |
 | EditableTextCell, EditableSelectCell (folder `EditableCell`) | `createInlineEdit` (`useInlineEdit`); the select cell is the lab Select's `trigger` slot (`usePart`) | none (`button` cell, native `textbox`; `combobox`) | `components/Table/EditableCell` (Ark Select); works in a plain `<td>`, no Table twin |
 | Attribute (Attribute, AttributeLabel, AttributeLabelInfo, AttributeValue, AttributeActions…) | none of its own: the DS parts re-exported, the actions on the lab DropdownMenu, the label info on the lab Tooltip, editors from the lab InlineEdit | `menu` (actions) | `components/Attribute` (Ark DropdownMenu, Tooltip) |
+| Ip (Ip, IpAddress, IpCountry, IpList, IpPort, IpProvider) | none of its own: the DS parts re-exported, the address on the lab OverflowTooltip, the "+N" popovers on the lab Popover, the horizontal fit on `useOverflowItems` | none (`dialog` for the "+N" popover) | `components/Ip` (Ark Popover, Tooltip) |
+| InlineCodeSnippet (folder `CodeSnippet`; the block `CodeSnippet` has no twin) | `createCopy` through the lab Copyable | none (the snippet is the copy target) | `components/CodeSnippet/InlineCodeSnippet` (Ark Tooltip) |
 | Canvas | `canvas` | none (no APG pattern; tests pin UI SDK's behavior) | none; UI SDK `canvas.tsx` is the oracle, look from DS tokens |
 | Pagination | `pagination` (`paginationRange` ported from UI SDK) | none (navigation landmark) | `components/Pagination` (Ark) |
 | Stepper | `stepper` | none | `components/Stepper` (Ark) |
