@@ -12,6 +12,8 @@ export const AGENT_VIEW_EXEMPTIONS: Record<string, string> = {
   'AgentBuilt/SortableList/SortableList DragPreview': sortableOrder,
   'AgentBuilt/SortableList/SortableList NoHandles': sortableOrder,
   'AgentBuilt/SortableList/SortableList Uncontrolled': sortableOrder,
+  'Attribute/Attribute HorizontalWithActionsMenuOnly':
+    'disableNestedInteractive makes the value inert (as DS), yet the agent view lists the inert links and "+N more" chips',
   'Accordion/Accordion Primary': sameTitles,
   'Accordion/Accordion Secondary': sameTitles,
   'Accordion/Accordion Section': sameTitles,
