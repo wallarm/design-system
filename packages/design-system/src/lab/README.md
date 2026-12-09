@@ -417,8 +417,7 @@ Per widget:
     and error rows are FilterCascade's. `useSelectSearch(collection, { filter: false })` with
     `useAsyncOptions` keeps the server's results as they are (R106). `virtual.findable` works on
     the flat default rows only; in a popup Ctrl+F reaches only open content (R114).
-  - The pill trigger (R53) is the FilterDropdown twin's (`filterPillRecipe`, below); deferred:
-    moving `FilterCascade` onto the engine.
+  - The pill trigger (R53) and the search list as treeitems are the FilterCascade twin's (below).
   - `SelectSeparator` is the kernel `separator` (`role="none"`, `select-api` #8). The kernel select
     also has select-all, item and value icons, empty and status parts with result announcements
     (`query`, `announcement`), and `clears` / `alias` rows; the DS twin uses none of them but the
@@ -430,6 +429,12 @@ Per widget:
     values. The snapshot, the query's highlight reset, the locked width and the 16 e2e scenarios are
     DS's (`FilterDropdown/API.md`, `filter-dropdown-api` in MIGRATION.md).
   - It does not nest with Ark overlays, as Popover.
+- **FilterCascade**
+  - On the lab Select (`valueMode: 'path'`, nested levels) with DS's parts, slots, test ids and
+    classes: the pill, the path segments and their tooltip, one panel per open level, the search
+    list as one level of leaf `treeitem`s (the kernel's `inSearch`). Kernel keys are whole value
+    paths, so values may repeat across levels. The DS bugs it does not copy are
+    `filter-cascade-api` in MIGRATION.md; `FilterCascade/API.md` has the rest.
 - **Tooltip**
   - Not copied from Ark: a disabled tooltip that never opens on hover again once enabled, and one
     Escape closing both a tooltip and the popover around it.

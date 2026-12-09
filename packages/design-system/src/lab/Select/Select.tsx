@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { type HTMLAttributes, type ReactNode, useRef, useState } from 'react';
 import type {
   ChangeDetails,
   ListHighlightDetails,
@@ -142,6 +142,8 @@ export type SelectProps<
     className?: string;
     /** The root's `data-slot`, as a wrapper renames it (FilterDropdown's). Default `select`. */
     'data-slot'?: string;
+    /** Attributes for the root `div`, as a wrapper takes them (FilterCascade's). */
+    rootProps?: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className'>;
     /**
      * The trigger's id, for a `<label htmlFor>`. In a lab Field the hidden select takes the
      * Field's id instead, so `FieldLabel` names it and a click on the label focuses the trigger.
@@ -284,6 +286,7 @@ export const Select = <
     className,
     'data-slot': dataSlot = 'select',
     'data-testid': testId,
+    rootProps,
     ...options
   } = props;
   const windowed = resolveVirtual(virtual, 33);
@@ -446,6 +449,7 @@ export const Select = <
             }}
           >
             <div
+              {...rootProps}
               data-slot={dataSlot}
               data-testid={testId}
               className={className}
