@@ -91,7 +91,6 @@ const PENDING_TWINS = new Set<string>([
   'Chat',
   'ChatInput',
   'ChatPermissions',
-  'Code',
   'CodeEditor',
   'Conversation',
   'Country',
