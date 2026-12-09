@@ -130,13 +130,18 @@ export const NavRailItem: FC<NavRailItemProps> = ({
     </NavRailParts.Item>
   );
 
+  const hasShortcut = !!shortcut?.length;
+  const trigger = props['aria-haspopup'] ? <span className='flex flex-1'>{element}</span> : element;
+
+  // A visible label without a shortcut leaves the tooltip nothing to add, so the DS unmounts it.
+  if (showsLabel && !hasShortcut) return trigger;
+
   return (
     <Tooltip positioning={{ placement: 'right' }}>
-      <TooltipTrigger asChild>
-        {props['aria-haspopup'] ? <span className='flex flex-1'>{element}</span> : element}
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
       <TooltipContent>
-        {label}{' '}
+        {!showsLabel && label}
+        {!showsLabel && hasShortcut && ' '}
         {shortcut?.map((step, index) => (
           <Fragment key={step}>
             {index > 0 && ' then '}
