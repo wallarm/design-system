@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
-// TokenInput's value as plain data. Ours: that sentence ends here, for llms.txt's budget;
+// TokenInput's value as plain data. Ours: that sentence ends here, for its line in the llms.txt parts;
 // upstream's goes on: strings and atomic tokens, with offsets where a token
 // counts as one, the codec that turns a value into text and back, and edits by
 // range. Pure, so the round trip and every edit rule are unit tested.
