@@ -7,6 +7,14 @@ export {
   setAnnouncer,
 } from './behaviors/announce';
 export {
+  type Area,
+  type AreaAxis,
+  type AreaOptions,
+  type AreaReason,
+  type AreaValue,
+  createArea,
+} from './behaviors/area';
+export {
   type AsyncOptions,
   type AsyncOptionsContext,
   type AsyncOptionsLoad,
@@ -345,6 +353,19 @@ export {
   type SizeHandleOptions,
   type SizeHandleReason,
 } from './behaviors/sizeHandle';
+export {
+  createSpans,
+  isSpanFree,
+  type Span,
+  type SpanAction,
+  type Spans,
+  type SpansDraft,
+  type SpansMessage,
+  type SpansOptions,
+  type SpansReason,
+  spansMessage,
+  stackSpans,
+} from './behaviors/spans';
 export { nearestInDirection, type SpatialRect, spatialMove } from './behaviors/spatial';
 export {
   createStickToBottom,

@@ -1,0 +1,93 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as AreaStories from './examples/create-area.stories';
+
+<Meta title='Behaviors/Behaviors/Moving and resizing/createArea' />
+
+# createArea
+
+Pick a point on a surface, on two axes at once.
+
+`createArea` picks a value in two dimensions: a color's saturation and brightness, a point on an equalizer, a crop's focal point, an XY pad. A press jumps the thumb under the pointer and a drag follows it. The arrows step each axis.
+
+<Example of={AreaStories.Basic} />
+
+## What it does
+
+- **Pointer.** A press on the surface moves the value under the pointer and focuses the thumb, so the keyboard picks up where the pointer left off. A drag follows the pointer until it lifts.
+- **Keyboard.** Arrows step an axis, ten steps with Shift. Page Up and Page Down step y by a tenth of its range, and Home and End take x to its ends.
+- **Steps.** Every value snaps to each axis's step, without floating point noise, and stays within its bounds.
+- **Commits.** `onCommit` runs when a press or a drag ends, or a key changed the value, like a slider's `onValueCommit`. A component that goes away mid-drag commits nothing, and one disabled mid-drag ends the drag and commits where it was.
+- **Screen readers.** There is no WAI-ARIA pattern for two axes, so the thumb is a slider for the x axis whose text names both.
+
+## Use it
+
+Import `createArea` from `@wallarm-org/behaviors` and call it in `api`. `value` reads the point from state, and `set` reports each change through `createChange`:
+
+```ts
+area: createArea<PadState>(ctx, {
+  value: state => state.value,
+  set: (value, details) => change('value', value, details),
+  onCommit: (value, details) => ctx.options().onValueCommit?.(value, details),
+  x: () => ({ min: 0, max: 1, step: 0.01, label: 'Pan' }),
+  y: () => ({ min: 0, max: 1, step: 0.01, label: 'Volume' }),
+}),
+```
+
+The y axis runs bottom to top, like a chart: a higher value sits higher. `value` can also build the point from other state, like a color's saturation and brightness. `valueText` replaces the text screen readers hear, which is each axis's label and percentage by default, and `disabled` locks it.
+
+Wire the surface's press and the thumb. `thumbAttrs` writes the slider role, the value and `data-area-thumb`, which the surface finds to focus. `thumbStyle` places the thumb with `inset-inline-start` and `top` in percentages, plus `--area-x` and `--area-y` from 0 to 1 for a gradient or a crosshair. Paint it from the store with `paintStyle`, so a drag renders nothing:
+
+```ts
+surface: {
+  on: { pointerdown: (event, { el, api }) => api.area.pointerdown(event, el) },
+},
+thumb: {
+  role: 'slider',
+  focus: 'tab-stop',
+  attrs: (state, { api }) => ({ 'aria-label': 'Pan and volume', ...api.area.thumbAttrs(state) }),
+  bind: (el, { api, store }) =>
+    paintStyle(el, () => api.area.thumbStyle(store.get()), store.subscribe),
+  on: {
+    keydown: (event, { api }) => {
+      api.area.keydown(event);
+    },
+  },
+},
+```
+
+`set(value)` changes the value from code with the reason `imperative`, and `fractions(state)` is where it sits, from 0 to 1 on each axis.
+
+## Respond to a change
+
+`set` and `onCommit` get a `details` object with a `reason`, named as a slider's:
+
+<KeyTable
+  head={['Reason', 'When']}
+  rows={[
+    ['`track-press`', 'A press on the surface.'],
+    ['`drag`', 'A drag that followed the press.'],
+    ['`step-key`', 'A key on the thumb.'],
+    ['`imperative`', 'Your code called `set`.'],
+  ]}
+/>
+
+A change that leaves the value as it is doesn't reach `set`.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`ArrowLeft` / `ArrowRight`', 'Step x; right to left swaps them.'],
+    ['`ArrowUp` / `ArrowDown`', 'Step y.'],
+    ['`Shift` + Arrow', 'Ten steps.'],
+    ['`PageUp` / `PageDown`', 'Step y by a tenth of its range.'],
+    ['`Home` / `End`', 'Take x to its smallest or largest.'],
+  ]}
+/>
+
+Alt, Ctrl and ⌘ with a key are left alone, for a shortcut of your own or the browser's.
+
+## API reference
+
+<BehaviorApi names={['area']} />
