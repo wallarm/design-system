@@ -112,6 +112,14 @@ const TOAST_KEYS = [
   '--scale',
 ];
 
+/** Cancels the CSS transitions running on `el`: it shows its current style at once. */
+function dropTransitions(el: HTMLElement) {
+  if (typeof CSSTransition === 'undefined') return;
+  for (const animation of el.getAnimations()) {
+    if (animation instanceof CSSTransition) animation.cancel();
+  }
+}
+
 /** The height a toast would have with `height: auto` (UI SDK `naturalHeight`); NaN without layout. */
 function naturalHeight(el: HTMLElement) {
   const { style } = el;
@@ -271,6 +279,9 @@ function createRegion(
   const toastEls = new Map<string, HTMLElement>();
   const heights = new Map<string, number>();
   const mounted = new Set<string>();
+  // Toasts that waited past `max`, unrendered. Zag renders them hidden (the DS hides them with
+  // CSS), already mounted, so one that moves up into the stack shows at its place with no enter.
+  const waited = new Set<string>();
   // Bound progress bars, with the countdown start they were placed for.
   const bars = new Map<string, { el: HTMLElement; began: number }>();
   const pending = new Map<string, number>();
@@ -379,6 +390,9 @@ function createRegion(
     const previous = store.get().toasts;
     if (previous.some(toast => !toasts.some(next => next.id === toast.id))) ignoreMouse();
     timers?.show(toasts.map(timed));
+    const max = options().max ?? 3;
+    for (const id of waited) if (!toasts.some(toast => toast.id === id)) waited.delete(id);
+    for (const toast of toasts.slice(max)) waited.add(toast.id);
     // Zag `collapsedIfEmpty`: one toast or none never stays expanded.
     store.set(toasts.length <= 1 ? { toasts, expanded: false } : { toasts });
     // A restarted countdown (an update's new type or duration) takes its bar back.
@@ -554,14 +568,15 @@ function createRegion(
       // toast's layout. A read without it (measure below, or a child's bind) resolves the toast
       // visible in place, and the variables would then transition it out and back in, with no
       // enter. A transition such a read already started is dropped, so the enter starts hidden.
+      // A toast that waited past `max` starts mounted instead (see `waited`): Zag renders it
+      // hidden and mounted, so it shows at its place with its height, nothing transitioning.
+      const promoted = waited.delete(id);
+      if (promoted) mounted.add(id);
       paint();
-      if (typeof CSSTransition !== 'undefined') {
-        for (const animation of el.getAnimations()) {
-          if (animation instanceof CSSTransition) animation.cancel();
-        }
-      }
+      dropTransitions(el);
       measure();
       paint();
+      if (promoted) dropTransitions(el);
       // Zag `setMounted`: one frame later, for the enter transition.
       const frame = requestAnimationFrame(() => {
         mounted.add(id);
@@ -572,6 +587,8 @@ function createRegion(
         cancelAnimationFrame(frame);
         resizes?.disconnect();
         if (toastEls.get(id) === el) {
+          // An entered toast unbound while still listed (StrictMode's rebind) comes back in place.
+          if (mounted.has(id) && store.get().toasts.some(toast => toast.id === id)) waited.add(id);
           toastEls.delete(id);
           heights.delete(id);
           mounted.delete(id);

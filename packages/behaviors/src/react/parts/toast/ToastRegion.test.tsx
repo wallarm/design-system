@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { StrictMode, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createToastStore, REMOVE_DELAY, type ToastStore } from '../../../primitives/toast/toaster';
@@ -440,6 +440,37 @@ describe('toast region', () => {
     expect(store.isVisible('a')).toBe(true);
     act(() => rs.advanceTimersByTime(1));
     expect(store.isVisible('a')).toBe(false);
+  });
+
+  it('a toast that waited past max shows mounted at its place, with no enter (Zag renders it hidden)', () => {
+    rs.useFakeTimers();
+    render(<Region store={store} />);
+    for (const id of ['a', 'b', 'c', 'd']) add(id, { title: id }, 60_000);
+    act(() => store.dismiss('d'));
+    act(() => rs.advanceTimersByTime(REMOVE_DELAY));
+    // At once, not a frame later: no start style (a full height down, transparent) to enter from.
+    expect(toastEl('a')).toHaveAttribute('data-mounted');
+    expect(vars('a', '--opacity')).toBe('1');
+    expect(vars('a', '--index')).toBe('2');
+    // A new toast still enters a frame after it mounts.
+    add('e');
+    expect(toastEl('e')).not.toHaveAttribute('data-mounted');
+  });
+
+  it('in StrictMode too: a waited toast shows mounted, a new one still waits a frame (rebind)', () => {
+    rs.useFakeTimers();
+    render(
+      <StrictMode>
+        <Region store={store} />
+      </StrictMode>,
+    );
+    for (const id of ['a', 'b', 'c', 'd']) add(id, { title: id }, 60_000);
+    act(() => store.dismiss('d'));
+    act(() => rs.advanceTimersByTime(REMOVE_DELAY));
+    expect(toastEl('a')).toHaveAttribute('data-mounted');
+    expect(vars('a', '--opacity')).toBe('1');
+    add('e');
+    expect(toastEl('e')).not.toHaveAttribute('data-mounted');
   });
 
   it('Escape on a focused toast dismisses it; not a non-closable one, not when prevented (O4)', () => {
