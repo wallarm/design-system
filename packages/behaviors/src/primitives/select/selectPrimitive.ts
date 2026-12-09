@@ -393,6 +393,11 @@ export interface SelectInternals extends SelectApi {
   /** The nested search's matches in tree order, cached per tree and query; undefined with none. */
   results(): PathMatch[] | undefined;
   /**
+   * A nested search runs: its matches are leaves wherever they render, a Level (`treeitem`s, as
+   * FilterCascade's search list) or not, and only the top level is open. @internal
+   */
+  inSearch(): boolean;
+  /**
    * A list's rows in visible order, disabled ones included: `undefined` the list outside the levels
    * (the flat items, or the search results while a search runs), `null` the top level, a key that
    * branch's level (its parent row first with `parentLabel`).
@@ -434,11 +439,6 @@ type ItemProps = {
   index?: number;
 };
 type ContentProps = { parentLayer?: () => Layer | null };
-type ValueTextProps = {
-  /** Shown while nothing is selected. */
-  placeholder?: string;
-  /** The selected items' labels as one text. Default: joined with commas, as DS Select. */
-  formatValue?: (labels: string[]) => string;
 type TriggerProps = {
   /**
    * `false` for a host that isn't focusable on purpose (a `div` without a tabindex, like DS
@@ -448,6 +448,11 @@ type TriggerProps = {
    */
   tabStop?: boolean;
 };
+type ValueTextProps = {
+  /** Shown while nothing is selected. */
+  placeholder?: string;
+  /** The selected items' labels as one text. Default: joined with commas, as DS Select. */
+  formatValue?: (labels: string[]) => string;
 };
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -483,16 +488,19 @@ const isScroller = (el: HTMLElement) =>
   el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY);
 
 // In a level, every item on the open path is highlighted, as Zag's (FilterCascade marks the opener
-// at every depth); elsewhere only the last.
+// at every depth); elsewhere, and in a search list a Level holds, only the last.
 const onPath = (state: SelectState, value: string, level: string | null | undefined) =>
-  level === undefined ? state.highlighted.at(-1) === value : state.highlighted.includes(value);
+  level === undefined || state.searched !== undefined
+    ? state.highlighted.at(-1) === value
+    : state.highlighted.includes(value);
 
 // What an option's attributes read besides its own props and ids.
 const itemReads = (
   state: SelectState,
   { props, api }: { props: ItemProps; api: SelectInternals },
 ) => {
-  const inLevel = props.level !== undefined;
+  // A search result opens nothing, in a Level too.
+  const inLevel = props.level !== undefined && !api.inSearch();
   return {
     check: api.checked(shown(state), state.multiple, props.value),
     // By its node in `items()`.
@@ -622,6 +630,7 @@ export const select = definePrimitive({
     const change = createChange(ctx);
     const { store, options } = ctx;
     let trigger: HTMLElement | null = null;
+    let triggerTabStop: (() => boolean) | undefined;
     let clearTrigger: HTMLElement | null = null;
     // What a form reset goes back to: the first render's value (controlled or default), as Zag.
     const initial = store.get().value;
@@ -630,7 +639,6 @@ export const select = definePrimitive({
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
     // The same options in document order, sorted once and kept until one joins, leaves or moves.
-    let triggerTabStop: (() => boolean) | undefined;
     const itemOrder = createOrder<{ key: string; el: HTMLElement }>();
     // The closed trigger's typeahead; an open list's is its level engine's.
     const typeahead = createTypeahead(350);
@@ -786,6 +794,7 @@ export const select = definePrimitive({
       }
       return found;
     };
+    const searching = () => search() !== undefined;
     // A branch's level with its parent row first, kept per children array.
     const withParent = new WeakMap<PathNode[], PathNode[]>();
     const rows = (level: string | null | undefined): readonly PathNode[] => {
@@ -1022,7 +1031,10 @@ export const select = definePrimitive({
       if (isContent(value)) return highlight(value, pressed, false);
       // A search result (an option outside the levels) is a leaf, as FilterCascade's search list.
       const item = items.get(value);
-      const branch = isBranch(value) && !(item?.el.isConnected && item.props().level === undefined);
+      const branch =
+        isBranch(value) &&
+        !searching() &&
+        !(item?.el.isConnected && item.props().level === undefined);
       // A branch only opens, unless it can be picked (Zag `canSelectItem`).
       if (branch && !picksBranch()) return highlight(value, pressed, false);
       if (dispatch(ctx, 'onSelect', value, { reason: 'item-press', event })) return;
@@ -1106,7 +1118,7 @@ export const select = definePrimitive({
       if (key !== null && isContent(key)) return enterLevel(key);
       // In a level, a branch that cannot be picked opens as ArrowRight does. With parent rows it
       // stays highlighted, as FilterCascade: its parent row is the pick.
-      if (key !== null && levelCount && isBranch(key) && !picksBranch()) {
+      if (key !== null && levelCount && !searching() && isBranch(key) && !picksBranch()) {
         if (!options().parentLabel) enterLevel(key);
         return;
       }
@@ -1257,7 +1269,8 @@ export const select = definePrimitive({
       event.stopPropagation();
       const own = current();
       if (event.key === toward) {
-        if (own !== null && (isBranch(own) || isContent(own))) enterLevel(own);
+        // A search result opens no level (FilterCascade's search list).
+        if (own !== null && !searching() && (isBranch(own) || isContent(own))) enterLevel(own);
       } else if (level !== null) highlight(level, 'list-navigation');
       else setOpen(false, 'escape-key', event);
       return true;
@@ -1361,7 +1374,7 @@ export const select = definePrimitive({
     // A search result (an option outside the levels) opens no level, as FilterCascade's list.
     const isResult = (key: string) => {
       const item = items.get(key);
-      return Boolean(item?.el.isConnected && item.props().level === undefined);
+      return searching() || Boolean(item?.el.isConnected && item.props().level === undefined);
     };
     let reloadPaths = (): void => undefined;
     // Loads every unloaded lazy node on the open path, and the first one on each selected path,
@@ -1582,10 +1595,19 @@ export const select = definePrimitive({
           levelCount -= 1;
         };
       },
+      // A search's highlighted path opens nothing: only the top level, which lists the matches.
       levels: (highlighted, closed) =>
-        openLevels(merge().tree, nodes(), highlighted, lazy.status, options().parentLabel, closed),
+        openLevels(
+          merge().tree,
+          nodes(),
+          searching() ? [] : highlighted,
+          lazy.status,
+          options().parentLabel,
+          closed,
+        ),
       tree: () => merge().tree,
       results: () => search()?.list,
+      inSearch: searching,
       rows,
       status: lazy.status,
       retry: value => {
@@ -1647,7 +1669,9 @@ export const select = definePrimitive({
         const found = node(own);
         if (found?.clears) return value.length ? 'unchecked' : 'checked';
         const key = found?.alias ?? own;
-        return !multiple && options().parentLabel && isBranch(key)
+        // With parent rows a branch's row only opens, so its parent row reads the pick; a search
+        // match is a leaf and reads its own (FilterCascade's search list).
+        return !multiple && options().parentLabel && isBranch(key) && !searching()
           ? 'unchecked'
           : checked(nodes(), value, multiple, ownerOf(key));
       },
@@ -1705,6 +1729,7 @@ export const select = definePrimitive({
       keydown,
       bindTrigger: (el, tabStop) => {
         trigger = el;
+        triggerTabStop = tabStop;
         return () => {
           if (trigger === el) trigger = null;
         };
@@ -1727,7 +1752,6 @@ export const select = definePrimitive({
           const own = pushLayer({
             preset: 'popover',
             owner: 'select',
-        triggerTabStop = tabStop;
             element: el,
             parent,
             // The clear trigger too, as Zag: pressing it clears without closing.
@@ -1938,7 +1962,11 @@ export const select = definePrimitive({
         pointermove: (event, ctx) => {
           const { value, level } = ctx.props;
           if (event.pointerType !== 'mouse' || ctx.api.isDisabled(value)) return;
-          const keep = level === undefined || ctx.api.isBranch(value) || ctx.api.isContent(value);
+          const keep =
+            level === undefined ||
+            ctx.api.inSearch() ||
+            ctx.api.isBranch(value) ||
+            ctx.api.isContent(value);
           ctx.api.highlight(keep ? value : level, 'item-hover');
         },
         click: (event, ctx) => ctx.api.select(ctx.props.value, event),
