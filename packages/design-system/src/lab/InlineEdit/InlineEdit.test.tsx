@@ -8,7 +8,7 @@ import { CalendarBody, CalendarContent, CalendarGrids, CalendarTrigger } from '.
 import { labStory, renderStory } from '../testing/labStory';
 import { lookParity } from '../testing/lookParity';
 import * as LabStories from './InlineEdit.stories';
-import { LAB_SELECT_TRIGGER_CLASSES } from './InlineEditControl';
+import { LAB_CONTROL_CLASSES } from './InlineEditControl';
 import {
   InlineEdit,
   InlineEditControl,
@@ -171,7 +171,7 @@ describe('Look parity with components/InlineEdit', () => {
     const diff = await lookParity(labStory(LabStories.SelectEditor), <DsSelect />, {
       prepare,
       ignoreSlots: ['tooltip-trigger'],
-      labOnlyClasses: { 'inline-edit-control': LAB_SELECT_TRIGGER_CLASSES },
+      labOnlyClasses: { 'inline-edit-control': LAB_CONTROL_CLASSES },
     });
     expect(diff.split('\n').filter(line => line.startsWith('inline-edit-control'))).toEqual([]);
   });
@@ -184,11 +184,47 @@ describe('Look parity with components/InlineEdit', () => {
       await lookParity(labStory(LabStories.TextEditor), <DsText />, {
         prepare,
         ignoreSlots: ['tooltip-trigger'],
-        labOnlyClasses: { 'inline-edit-control': LAB_SELECT_TRIGGER_CLASSES },
+        labOnlyClasses: { 'inline-edit-control': LAB_CONTROL_CLASSES },
       }),
     ).toBe('');
   });
+
+  it('NumberEditor editing looks the same', async () => {
+    const prepare = async () => {
+      await userEvent.click(screen.getByTestId('number--preview'));
+    };
+    expect(
+      await lookParity(labStory(LabStories.NumberEditor), <DsNumber />, {
+        prepare,
+        ignoreSlots: ['tooltip-trigger'],
+        labOnlyClasses: { 'inline-edit-control': LAB_CONTROL_CLASSES },
+      }),
+    ).toBe('');
+  });
+
+  // The control pads its editor by descendant selectors (DS: Ark's `data-scope` / `data-part`),
+  // so equal class lists alone do not show the NumberInput's input gets the preview's px-6.
+  it.each([
+    ['lab', () => labStory(LabStories.NumberEditor)],
+    ['DS', () => <DsNumber />],
+  ] as const)(
+    'NumberEditor editing: a px-6 selector of the control reaches the %s input',
+    async (_, el) => {
+      render(el());
+      await userEvent.click(screen.getByTestId('number--preview'));
+      const control = screen.getByTestId('number--control');
+      const input = screen.getByRole('spinbutton');
+      const padded = control.className
+        .split(/\s+/)
+        .filter(token => token.startsWith('[&_') && token.endsWith(']:px-6'))
+        .map(token => token.slice(3, -6).replaceAll('_', ' '));
+      expect(padded.some(selector => [...control.querySelectorAll(selector)].includes(input))).toBe(
+        true,
+      );
+    },
+  );
 });
 
 const DsText = DsStories.TextEditor as unknown as FC;
+const DsNumber = DsStories.NumberEditor as unknown as FC;
 const DsSelect = DsStories.SelectEditor as unknown as FC;

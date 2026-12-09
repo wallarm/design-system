@@ -4,7 +4,7 @@ import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../components/Attribute/Attribute.stories';
-import { LAB_SELECT_TRIGGER_CLASSES } from '../InlineEdit/InlineEditControl';
+import { LAB_CONTROL_CLASSES } from '../InlineEdit/InlineEditControl';
 import { labStory, renderStory } from '../testing/labStory';
 import { lookParity } from '../testing/lookParity';
 import * as LabStories from './Attribute.stories';
@@ -135,7 +135,7 @@ describe('Look parity with components/Attribute', () => {
       await lookParity(labStory(LabStories.WithInlineEdit), <Ds />, {
         prepare,
         ignoreSlots: ['tooltip-trigger'],
-        labOnlyClasses: { 'inline-edit-control': LAB_SELECT_TRIGGER_CLASSES },
+        labOnlyClasses: { 'inline-edit-control': LAB_CONTROL_CLASSES },
       }),
     ).toBe('');
   });

@@ -9,7 +9,7 @@ import {
 import { dateOf, type CalendarRangeValue as KernelRange } from '@wallarm-org/behaviors';
 import { useCalendarState } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
-import { type TestableProps, useTestId } from '../../utils/testId';
+import type { TestableProps } from '../../utils/testId';
 import { DateInput, type DateInputValueChangeDetails } from '../DateInput';
 import type { CalendarValueChangeReason } from './Calendar';
 import { useCalendarContext } from './CalendarContext';
@@ -51,9 +51,6 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
 }) => {
   const { api, mode, readOnly, showTime } = useCalendarContext();
   const value = useCalendarState((_state, instance) => instance.value) ?? null;
-  const singleId = useTestId('input');
-  const startId = useTestId('start-input');
-  const endId = useTestId('end-input');
   const headerRef = useRef<HTMLDivElement>(null);
   const range = mode === 'range' ? ((value as KernelRange | null) ?? null) : null;
   const ownOf = (which: Which) =>
@@ -124,7 +121,6 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
         <div className='relative flex flex-1 items-center gap-4' onKeyDown={handleKeyDown}>
           <DateInput
             key={keyOf('start')}
-            data-testid={startId}
             value={shown('start')}
             onValueChange={handleChange('start')}
             onKeyUp={handleEmptied('start')}
@@ -141,7 +137,6 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
           </span>
           <DateInput
             key={keyOf('end')}
-            data-testid={endId}
             value={shown('end')}
             onValueChange={handleChange('end')}
             onKeyUp={handleEmptied('end')}
@@ -155,7 +150,6 @@ export const CalendarInputHeader: FC<CalendarInputHeaderProps> = ({
         <div className='flex flex-1' onKeyDown={handleKeyDown}>
           <DateInput
             key={keyOf('single')}
-            data-testid={singleId}
             value={shown('single')}
             onValueChange={handleChange('single')}
             onKeyUp={handleEmptied('single')}

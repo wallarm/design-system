@@ -4,12 +4,9 @@
 // `value={value ?? null} onValueChange={v => setValue(v)}` (lab dates are ISO strings, one type:
 // MIGRATION.md `date-values`, `date-input-api` 1–2; the `dateValueCast` helpers have nothing to cast),
 // and the open popover is found by its test id (`ie--content`), not Ark's
-// `[data-scope=date-picker][data-part=content]` (`calendar-api` 12). Here also: the lab
-// CalendarInputHeader's DateInput takes `{id}--input` from the cascade (DS's has no test id), so it
-// shares `ie--input` with the trigger; the trigger's is read inside the control (`inControl`), as
-// the header is portaled out of it (API.md, Differences).
+// `[data-scope=date-picker][data-part=content]` (`calendar-api` 12).
 import { describe, expect, it } from '@rstest/core';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { useTestId } from '../../utils/testId';
 import {
   CalendarBody,
@@ -64,8 +61,6 @@ function Harness({
   );
 }
 
-const inControl = () => within(screen.getByTestId('ie--control'));
-
 describe('InlineEditDateTime', () => {
   it('renders the calendar open with the time-aware header', () => {
     render(<Harness />);
@@ -80,12 +75,12 @@ describe('InlineEditDateTime', () => {
 
   it('derives the shared input testId slot from the ambient InlineEdit root, with no wiring in InlineEditDateTime itself', () => {
     render(<Harness />);
-    expect(inControl().getByTestId('ie--input')).toBeInTheDocument();
+    expect(screen.getByTestId('ie--input')).toBeInTheDocument();
   });
 
   it('forwards data-analytics-id to whatever node the consumer places it on', () => {
     render(<Harness analyticsId='date-edit' />);
     const target = document.querySelector('[data-analytics-id="date-edit"]');
-    expect(target).toBe(inControl().getByTestId('ie--input'));
+    expect(target).toBe(screen.getByTestId('ie--input'));
   });
 });

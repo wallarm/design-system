@@ -5,7 +5,7 @@
 // DS stories. Presets and the input header are Task 14.
 import type { FC, MouseEventHandler, ReactNode, RefObject } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ChangeDetails, weekday } from '@wallarm-org/behaviors';
 import { Button } from '../../components/Button';
@@ -875,7 +875,7 @@ const kit = (presets?: ReactNode, header = false, foot = false) => (
     <CalendarContent>
       {presets}
       <CalendarBody>
-        {header && <CalendarInputHeader />}
+        {header && <CalendarInputHeader data-testid='hdr' />}
         <CalendarGrids />
       </CalendarBody>
       {foot && footer()}
@@ -900,8 +900,25 @@ const preset = (label: string) => {
   if (!found) throw new Error(`no preset ${label}`);
   return found;
 };
+// DS gives the header DateInputs no test ids: reach them through the header's own consumer id,
+// the start field first.
+const nth = (all: HTMLElement[], end: boolean): HTMLElement => {
+  const found = all[end ? all.length - 1 : 0];
+  if (!found) throw new Error('not in the header');
+  return found;
+};
 const hseg = (type: string, input = 'input') =>
-  screen.getByTestId(`cal--${input}--segment-${type}`);
+  nth(
+    within(screen.getByTestId('hdr'))
+      .getAllByRole('spinbutton')
+      .filter(el => el.getAttribute('data-segment') === type),
+    input === 'end-input',
+  );
+const hclear = (input = 'input') =>
+  nth(
+    within(screen.getByTestId('hdr')).getAllByRole('button', { name: 'Clear' }),
+    input === 'end-input',
+  );
 const focusOn = (el: HTMLElement) => act(() => el.focus());
 
 describe('Presets: DS pass-through, click resolution, handler composition (DS Calendar.test.tsx:69-158)', () => {
@@ -1018,9 +1035,9 @@ describe('Recon calendar.md §6 P9 (presets and shortcuts)', () => {
       />,
     );
     await open();
-    await focusOn(screen.getByTestId('cal--start-input--clear'));
+    await focusOn(hclear('start-input'));
     await user().keyboard('w');
-    await focusOn(screen.getByTestId('cal--end-input--clear'));
+    await focusOn(hclear('end-input'));
     await user().keyboard('w');
     expect(onValueChange).not.toHaveBeenCalled();
   });
@@ -1230,7 +1247,7 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     );
     await open();
     await focusOn(hseg('hour'));
-    expect(screen.getByTestId('cal--input--time-dropdown')).toBeVisible();
+    expect(within(screen.getByTestId('hdr')).getByLabelText('Time selection')).toBeVisible();
     await user().keyboard('{ArrowDown}{Enter}');
     expect(calls(onValueChange)).toEqual([['2026-06-15T14:30', 'item-press']]);
   });
@@ -1241,7 +1258,7 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     await open();
     await focusOn(hseg('day'));
     await user().keyboard('{ArrowUp}');
-    await user().click(screen.getByTestId('cal--input--clear'));
+    await user().click(hclear());
     expect(calls(onValueChange)).toEqual([
       ['2026-07-11', 'step-key'],
       [null, 'clear-press'],
@@ -1373,8 +1390,8 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
       <RangeKit header defaultValue={['2026-07-06', '2026-07-14']} onValueChange={onValueChange} />,
     );
     await open();
-    await user().click(screen.getByTestId('cal--start-input--clear'));
-    await user().click(screen.getByTestId('cal--start-input--clear'));
+    await user().click(hclear('start-input'));
+    await user().click(hclear('start-input'));
     expect(calls(onValueChange)).toEqual([
       [['2026-07-14', null], 'clear-press'],
       [null, 'clear-press'],
@@ -1387,7 +1404,7 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
       <RangeKit header defaultValue={['2026-07-06', '2026-07-14']} onValueChange={onValueChange} />,
     );
     await open();
-    await user().click(screen.getByTestId('cal--end-input--clear'));
+    await user().click(hclear('end-input'));
     expect(calls(onValueChange)).toEqual([[['2026-07-06', null], 'clear-press']]);
   });
 
@@ -1416,13 +1433,14 @@ describe('Recon calendar.md §6 P12 and the input header mapping (spec §3.2)', 
     expect(cell('2026-07-14')).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('range test ids: --start-input--segment-day and --end-input--segment-day, no duplicates', async () => {
+  it('header test ids: the DateInputs take none (DS), the header only its own', async () => {
     render(<RangeKit header />);
     await open();
-    expect(screen.getAllByTestId('cal--start-input--segment-day')).toHaveLength(1);
-    expect(screen.getAllByTestId('cal--end-input--segment-day')).toHaveLength(1);
-    expect(screen.getByTestId('cal--start-input')).toHaveAttribute('data-slot', 'date-input');
+    expect(screen.queryByTestId('cal--start-input')).toBeNull();
+    expect(screen.queryByTestId('cal--end-input')).toBeNull();
     expect(screen.queryByTestId('cal--input')).toBeNull();
+    expect(screen.queryByTestId('cal--segment-day')).toBeNull();
+    expect(screen.getByTestId('hdr')).toBeInTheDocument();
     // The header div takes only a consumer's id, never the cascade base.
     expect(screen.queryByTestId('cal')).toBeNull();
   });
