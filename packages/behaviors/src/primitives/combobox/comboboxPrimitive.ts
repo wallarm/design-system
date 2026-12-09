@@ -22,6 +22,7 @@
 
 import { announce } from '../../behaviors/announce';
 import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
+import { closeToFields } from '../../behaviors/fieldRoot';
 import { afterReset, watchFieldsets } from '../../behaviors/form';
 import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
 import {
@@ -1489,7 +1490,39 @@ export const combobox = definePrimitive({
           api.internal.show(event, 'trigger-press');
         }
       },
-      bind: bindElement('trigger'),
+      // A field around the combobox takes the trigger as its control unless the input sits beside
+      // it, which the input says a microtask after binding (UI SDK 6eb12cca; ours: `inlineInput`,
+      // with no sheet to move the input, and two microtasks for `afterBind`, so the input's comes
+      // first).
+      bind: (el, ctx) => {
+        const { store } = ctx;
+        let bound = true;
+        let settled = false;
+        let release: (() => void) | undefined = closeToFields(el);
+        const sync = () => {
+          if (!bound) return;
+          if (store.get().inlineInput) {
+            release ??= closeToFields(el);
+          } else if (settled) {
+            release?.();
+            release = undefined;
+          }
+        };
+        queueMicrotask(() =>
+          queueMicrotask(() => {
+            settled = true;
+            sync();
+          }),
+        );
+        const off = store.subscribe(sync);
+        const unbind = bindElement('trigger')(el, ctx);
+        return () => {
+          bound = false;
+          off();
+          release?.();
+          unbind();
+        };
+      },
     },
     // A button that selects nothing and empties the input. Shown while there's something to clear.
     clear: {
@@ -1534,7 +1567,16 @@ export const combobox = definePrimitive({
         },
       },
       props: slotProps<ContentProps>({ parentLayer: true }),
-      bind: (el, ctx) => ctx.api.internal.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
+      // A field around the combobox doesn't reach into its popup: an input there searches the list
+      // (UI SDK 0129097e; no sheet moves the input beside the trigger in, so nothing is let through).
+      bind: (el, ctx) => {
+        const unbind = ctx.api.internal.bindContent(el, () => ctx.props.parentLayer?.() ?? null);
+        const release = closeToFields(el);
+        return () => {
+          unbind();
+          release();
+        };
+      },
       update: contentUpdate,
     },
     list: {
@@ -1726,14 +1768,15 @@ export const combobox = definePrimitive({
           api.internal.inputElement()?.focus();
         },
       },
-      // A Field's label names the input by writing to it, so the chips take
-      // that name too, unless the combobox's label or the author names them.
+      // The chips take the input's name, from a Field's label or the input's
+      // own `aria-label`, unless the combobox's label or the author names them.
       bind: (el, ctx) => {
         const { api, store } = ctx;
-        let wrote: string | undefined;
+        let wrote: { name: string; value: string } | undefined;
+        const ours = (name: string) => (wrote?.name === name ? wrote.value : undefined);
         const write = () => {
-          const own = el.getAttribute('aria-labelledby') ?? undefined;
-          if (store.get().labeled || own !== wrote) {
+          const reference = el.getAttribute('aria-labelledby') ?? undefined;
+          if (store.get().labeled || reference !== ours('aria-labelledby')) {
             return;
           }
           const input = api.internal.inputElement();
@@ -1744,17 +1787,29 @@ export const combobox = definePrimitive({
                 .filter(Boolean)
                 .join(' ')
             : '';
-          const name = el.hasAttribute('aria-label')
-            ? undefined
-            : (input?.getAttribute('aria-labelledby') ?? (labels || undefined));
-          if (name === wrote) {
+          const fromField = input?.getAttribute('aria-labelledby');
+          const own = input?.getAttribute('aria-label');
+          const fromAuthor = own?.trim() ? own : undefined;
+          // Ours: the native labels after the input's own `aria-label`, which wins over them.
+          const next =
+            (el.getAttribute('aria-label') ?? undefined) !== ours('aria-label')
+              ? undefined
+              : fromField
+                ? { name: 'aria-labelledby', value: fromField }
+                : fromAuthor
+                  ? { name: 'aria-label', value: fromAuthor }
+                  : labels
+                    ? { name: 'aria-labelledby', value: labels }
+                    : undefined;
+          if (next?.name === wrote?.name && next?.value === wrote?.value) {
             return;
           }
-          wrote = name;
-          if (name) {
-            el.setAttribute('aria-labelledby', name);
-          } else {
-            el.removeAttribute('aria-labelledby');
+          if (wrote && el.getAttribute(wrote.name) === wrote.value) {
+            el.removeAttribute(wrote.name);
+          }
+          wrote = next;
+          if (next) {
+            el.setAttribute(next.name, next.value);
           }
         };
         write();

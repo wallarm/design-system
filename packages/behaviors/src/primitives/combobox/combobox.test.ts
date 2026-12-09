@@ -837,6 +837,22 @@ describe('chips named by a field', () => {
     expect(chips.hasAttribute('aria-labelledby')).toBe(false);
   });
 
+  // UI SDK 57c49f91 (no upstream test): the input's own `aria-label`, outside a field.
+  test("the chips toolbar takes the input's own aria-label, and drops it with the input's", async () => {
+    const mounted = view(
+      { multiple: true, items: ['a'] },
+      '<root><chips><input aria-label="Tags"></chips></root>',
+    );
+    const chips = mounted.part('chips') as HTMLElement;
+    const input = mounted.part('input') as HTMLInputElement;
+    await settle();
+    expect(chips.getAttribute('aria-label')).toBe('Tags');
+    expect(chips.hasAttribute('aria-labelledby')).toBe(false);
+    input.removeAttribute('aria-label');
+    await settle();
+    expect(chips.hasAttribute('aria-label')).toBe(false);
+  });
+
   test('a native label for the input names the chips toolbar too', async () => {
     const mounted = view({ multiple: true, items: ['a'] }, '<root><chips><input></chips></root>');
     const input = mounted.part('input') as HTMLInputElement;
