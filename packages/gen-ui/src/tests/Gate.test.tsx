@@ -138,7 +138,7 @@ describe('gateActions', () => {
     OpenUI: (onAction: GenUiActionHandler) => (
       <OpenUiSurface
         library={createOpenUiLibrary(wallarmComponents, ATTACK_SUMMARY_ACTIONS)}
-        program='root = Button("Open in Attacks", null, null, @open_attacks({filter: "type:sqli"}))'
+        program='root = Button("Open in Attacks", null, null, null, @open_attacks({filter: "type:sqli"}))'
         onAction={onAction}
       />
     ),
