@@ -47,9 +47,12 @@ function findOpenListbox(focusable: HTMLElement): HTMLElement | null {
   return controlled?.getAttribute('role') === 'listbox' ? controlled : null;
 }
 
-/** Lab only: the DS trigger selectors above, for the kernel Select's `data-slot`. */
-export const LAB_SELECT_TRIGGER_CLASSES =
-  '[&_[data-slot=select-trigger]]:px-6 [&_div[data-slot=select-trigger]:has([data-slot=overflow-list])]:pl-0';
+/**
+ * Lab only: DS's Ark selectors for the lab markup — the kernel Select's trigger `data-slot` and
+ * the lab NumberInput's input (`data-slot=number-input-input`, no Ark `data-scope`).
+ */
+export const LAB_CONTROL_CLASSES =
+  '[&_[data-slot=select-trigger]]:px-6 [&_div[data-slot=select-trigger]:has([data-slot=overflow-list])]:pl-0 [&_[data-slot=number-input-input]]:px-6';
 
 export interface InlineEditControlProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   ref?: Ref<HTMLDivElement>;
@@ -182,8 +185,9 @@ export const InlineEditControl: FC<InlineEditControlProps> = ({
         // The same for a lab Select trigger (SelectButton / SelectButtonTag /
         // SelectInput): the kernel's `data-slot=select-trigger`. SelectInput's
         // tags (`data-slot=overflow-list`) already get 6px from OverflowList's
-        // own `pl-6`; the more specific selector wins on the left.
-        LAB_SELECT_TRIGGER_CLASSES,
+        // own `pl-6`; the more specific selector wins on the left. And for the
+        // lab NumberInput's input.
+        LAB_CONTROL_CLASSES,
         '[&_[data-slot=input-group-addon]]:px-6', // DateInput/TimeInput icon addon (when shown)
         // DateInput/TimeInput with `showIcon={false}` (InlineEdit's own
         // usage): no addon renders, and DateInputInternal puts `pl-12`

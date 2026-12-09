@@ -17,8 +17,8 @@ div[data-slot=calendar][data-state][data-empty][data-readonly]    Calendar: the 
         button[data-slot=calendar-preset-item] (T--preset-item)    CalendarPresetItem; the key chip a DS span
       div[data-slot=calendar-body]                                 CalendarBody
         div[data-slot=calendar-input-header]                       CalendarInputHeader
-          div[data-slot=date-input] (T--input)                     single: a lab DateInput
-          div[data-slot=date-input] (T--start-input), span →, div[data-slot=date-input] (T--end-input)   range
+          div[data-slot=date-input]                                single: a lab DateInput (no test id, DS)
+          div[data-slot=date-input], span →, div[data-slot=date-input]   range
         div[data-slot=calendar-grids]                              CalendarGrids: one month, two in range mode
           div[data-slot=calendar-view]
             div[data-slot=calendar-view-control]                   heading; jump to today (calendar-today, T--today), Prev / Next (T--previous, T--next)
@@ -155,10 +155,9 @@ start's month.
 Only an own `data-testid` on `Calendar` starts a cascade (a DateInput nested under InlineEdit keeps
 its ambient base): `T--trigger`, `T--content`, `T--grid`, `T--previous`, `T--next`, `T--today`,
 `T--day`, `T--apply`, `T--reset` (a consumer `data-testid` on a part wins). The root div takes no
-test id (Task 12 ruling: the kernel root would cascade `--day` onto the cells). Presets and the
-input header add `--presets`, `--preset-item` (every item), and `--input` (single) or
-`--start-input` / `--end-input` (range), each the base of its DateInput's own ids
-(`T--start-input--segment-day`, `T--start-input--clear`, `T--input--time-dropdown`).
+test id (Task 12 ruling: the kernel root would cascade `--day` onto the cells). Presets add
+`--presets` and `--preset-item` (every item). The input header's DateInputs take no test id (DS);
+the header takes a consumer's own `data-testid`.
 
 ## Named items
 
@@ -221,7 +220,6 @@ Other differences (lab a11y, named):
 - The read-only stories start closed (R182); DS opens them with `defaultOpen`.
 - The header DateInputs are lab DateInputs: their named items apply (`DateInput/API.md`), and the
   header forwards their reasons instead of DS's one.
-- The single header gets the `--input` test id base (DS: none).
 - A typed header start before the view shows its month last (Zag `VALUE.SET` alignment, as a
   preset does); DS showed it first, because react-aria emits on every year keystroke (`2`, `20`,
   `202`, `2025`) and the last move is forward. The lab DateInput emits once the year is finished
