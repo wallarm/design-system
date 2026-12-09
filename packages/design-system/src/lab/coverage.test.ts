@@ -91,7 +91,6 @@ const PENDING_TWINS = new Set<string>([
   'CodeEditor',
   'Conversation',
   'Country',
-  'EmptyState',
   'FormatDuration',
   'FormatNumber',
   'MessageActions',
