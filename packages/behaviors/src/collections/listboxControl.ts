@@ -167,6 +167,8 @@ function createListControl<
   let mountsQueued = false;
   const listbox: Listbox = createFilteredListbox({
     store: store as unknown as Store<{ highlighted: string | null }>,
+    // Ours: upstream's `onDestroy` is an `onConnect` cleanup.
+    onDestroy: cleanup => context.onConnect(() => cleanup),
     focus: config.focus,
     items: () => store.get().items,
     emptyItems: () => options().emptyItems,

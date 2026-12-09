@@ -491,6 +491,8 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
 
   const listbox: Listbox = createFilteredListbox({
     store,
+    // Ours: upstream's `onDestroy` is an `onConnect` cleanup.
+    onDestroy: cleanup => ctx.onConnect(() => cleanup),
     focus: 'virtual',
     items: () => store.get().items,
     toKey,
