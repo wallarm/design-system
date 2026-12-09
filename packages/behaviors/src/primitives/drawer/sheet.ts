@@ -7,12 +7,11 @@
 // color, edge-swipe guard or stacked push-back.
 // ponytail: one ease curve, not the iOS spring; port `motion/machine.ts` when the feel matters.
 import { bindDrag, isDragPress } from '../../behaviors/drag';
+import { chooseSnapTarget, createVelocityTracker, rubberBand } from '../../behaviors/gesture';
 import {
-  chooseSnapTarget,
   findSnapIndex,
   type ResolvedSnapPoint,
   resolveSnapPoints,
-  rubberBand,
   type SnapPoint,
 } from './snapPoints';
 
@@ -129,7 +128,8 @@ export interface Sheet {
 // After the vaul and iOS sheet curve; the same for opening, settling and closing.
 const timing = { duration: 400, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
 const fade = { duration: 200, easing: 'ease' };
-// How far back, in ms, the release velocity looks (UI SDK's `velocityHorizon`).
+// UI SDK's `sheetPhysics.ios`: the band stops near 24px, and the release velocity looks back 70ms.
+const band = (overshoot: number) => rubberBand(overshoot, 24, 1.9);
 const horizon = 70;
 
 /** Makes `el`, a drawer's content, a sheet. Returns its controls; `destroy` undoes every style. */
@@ -277,7 +277,7 @@ export function attachSheet(el: HTMLElement, options: SheetOptions): Sheet {
     const along = (e: PointerEvent) => (vertical ? e.clientY : e.clientX) * sign;
     const origin = along(event);
     let start = extent;
-    let samples: { t: number; e: number }[] = [];
+    const tracker = createVelocityTracker({ horizon });
     // Where the pointer would put it without the rubber band: a refused swipe still asks.
     let raw = extent;
     bindDrag(el, event, {
@@ -300,22 +300,18 @@ export function attachSheet(el: HTMLElement, options: SheetOptions): Sheet {
         const largest = resolved[resolved.length - 1]?.extent ?? size;
         let next = start - (along(moved) - origin);
         raw = next;
-        if (next > largest) next = largest + rubberBand(next - largest);
+        if (next > largest) next = largest + band(next - largest);
         else if (next < smallest && !options.dismissible()) {
-          next = smallest - rubberBand(smallest - next);
+          next = smallest - band(smallest - next);
         }
         write(Math.max(0, next));
-        samples.push({ t: moved.timeStamp, e: extent });
-        samples = samples.filter(sample => moved.timeStamp - sample.t <= horizon);
+        tracker.add(moved.timeStamp, extent);
       },
       onEnd: (ended, canceled) => {
         if (!dragging) return;
         dragging = false;
         options.onDrag(false);
-        const first = samples[0];
-        const last = samples[samples.length - 1];
-        const velocity =
-          first && last && last.t > first.t ? (last.e - first.e) / (last.t - first.t) : 0;
+        const velocity = tracker.velocity(ended.timeStamp);
         const candidates = [0, ...resolved.map(point => point.extent)];
         const index = canceled
           ? -1

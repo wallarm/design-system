@@ -7,6 +7,7 @@
 
 import { localeOf } from '../text/locale';
 import { formatNumber } from '../text/number';
+import { clamp } from '../text/numberSteps';
 
 /**
  * How a gauge's value reads: `Intl.NumberFormat` options, or a function of the value.
@@ -101,8 +102,6 @@ export function gaugeSettings(options: GaugeOptions): GaugeSettings {
 export function finite(value: number | null | undefined, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
-
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 /** Where a value sits between the bounds, from 0 to 100, clamped. @internal */
 export function percentBetween(value: number, min: number, max: number): number {

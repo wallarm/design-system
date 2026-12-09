@@ -14,7 +14,7 @@ import { createCommit, notify } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
 import type { ChangeDetails, ChangeSource, CommitDetails, Store } from '../../kernel/types';
 import { formatNumber, isPartialNumber, parseNumber } from '../../text/number';
-import { clamp, decimalsOf, roundTo } from '../slider/sliderValues';
+import { clamp, decimalsOf, roundTo } from '../../text/numberSteps';
 
 /** @stable */
 export type NumberInputReason =

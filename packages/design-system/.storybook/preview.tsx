@@ -142,7 +142,7 @@ const preview: Preview = {
               'Reference',
             ],
             'Utilities',
-            ['Text', 'Numbers', 'Date', 'Collections', 'Files', 'Image', 'Platform'],
+            ['Text', 'Numbers', 'Gestures', 'Date', 'Collections', 'Files', 'Image', 'Platform'],
             'Behaviors',
             [
               'Focus and keys',

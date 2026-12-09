@@ -1,8 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // Where a sheet can rest, and where a released one goes. Snap points are written as the app thinks
 // of them (a fraction of the screen, pixels, rem, a percentage, or the content's own size) and
-// resolve to extents in px. Ours: one file for `motion/snap-points.ts`, the release choice of
-// `motion/projection.ts` and `motion/rubber-band.ts`.
+// resolve to extents in px. From `motion/snap-points.ts`; the release choice and the rubber band
+// are public in `behaviors/gesture.ts`.
 
 /**
  * A place the sheet can rest, measured from the edge it comes from. A number up to 1 is a fraction
@@ -89,65 +89,4 @@ export function findSnapIndex(
   if (point === null || point === undefined) return -1;
   const id = String(point);
   return resolved.findIndex(entry => entry.ids.includes(id));
-}
-
-// projection.ts: UIScrollView decelerates by a fixed rate per millisecond, so a release at v px/ms
-// travels v·r/(1 − r) before it stops (WWDC18 803).
-const projectDistance = (velocity: number, rate: number) => (velocity * rate) / (1 - rate);
-
-function nearestIndex(candidates: readonly number[], value: number) {
-  let best = 0;
-  for (let index = 1; index < candidates.length; index++) {
-    if (Math.abs((candidates[index] ?? 0) - value) < Math.abs((candidates[best] ?? 0) - value)) {
-      best = index;
-    }
-  }
-  return best;
-}
-
-// The first candidate strictly past `extent` in `direction`, or -1.
-function firstBeyond(candidates: readonly number[], extent: number, direction: number) {
-  if (direction > 0) return candidates.findIndex(candidate => candidate > extent + 0.5);
-  for (let index = candidates.length - 1; index >= 0; index--) {
-    if ((candidates[index] ?? 0) < extent - 0.5) return index;
-  }
-  return -1;
-}
-
-/**
- * The index of the candidate extent a release settles on. `candidates` are ascending extents,
- * 0 among them when the sheet can be dismissed; `velocity` is px/ms, positive when growing. Below
- * `minFlingVelocity` the nearest wins; a faster fling goes where it would coast to, at least one
- * candidate on.
- * @experimental
- */
-export function chooseSnapTarget(input: {
-  extent: number;
-  velocity: number;
-  candidates: readonly number[];
-  /** Per-millisecond deceleration for the projection. @defaultValue 0.99 */
-  rate?: number;
-  /** @defaultValue 0.5 */
-  minFlingVelocity?: number;
-}): number {
-  const { extent, velocity, candidates, rate = 0.99, minFlingVelocity = 0.5 } = input;
-  if (Math.abs(velocity) < minFlingVelocity) return nearestIndex(candidates, extent);
-  const projected = extent + projectDistance(velocity, rate);
-  const nextInDirection = firstBeyond(candidates, extent, Math.sign(velocity));
-  let target = nearestIndex(candidates, projected);
-  const value = candidates[target] ?? 0;
-  const isBehind = velocity > 0 ? value <= extent + 0.5 : value >= extent - 0.5;
-  if (isBehind && nextInDirection !== -1) target = nextInDirection;
-  return target;
-}
-
-/**
- * How far something dragged `overshoot` px past an edge shows, resisting more the further it goes,
- * like iOS: (1 − 1 / (x·c / d + 1))·d, which approaches but never reaches `dimension`. The
- * defaults are UI SDK's sheet band, which stops near 24px.
- * @experimental
- */
-export function rubberBand(overshoot: number, dimension = 24, coefficient = 1.9): number {
-  if (overshoot <= 0) return 0;
-  return (1 - 1 / ((overshoot * coefficient) / dimension + 1)) * dimension;
 }

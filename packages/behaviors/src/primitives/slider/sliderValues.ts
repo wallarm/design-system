@@ -2,11 +2,16 @@
 // The decisions a slider makes, as pure functions of its values and bounds: where each thumb may
 // go, what a key does and which thumb a press moves. The thumb pick and the keys follow Ark (zag).
 
-export interface StepRange {
-  min: number;
-  max: number;
-  step: number;
-}
+import {
+  clamp,
+  decimalsOf,
+  maxOnGrid,
+  roundTo,
+  type StepRange,
+  snapToStep,
+} from '../../text/numberSteps';
+
+export { clamp, decimalsOf, maxOnGrid, roundTo, type StepRange, snapToStep };
 
 export interface SliderRange extends StepRange {
   /** How far Shift+Arrow and Page Up/Down move. */
@@ -15,37 +20,8 @@ export interface SliderRange extends StepRange {
   minStepsBetweenThumbs: number;
 }
 
-export const clamp = (value: number, min: number, max: number) =>
-  Math.min(Math.max(value, min), max);
-
-/** How many decimals a number has, counting exponents like 1e-7. */
-export function decimalsOf(value: number) {
-  if (!Number.isFinite(value) || Number.isInteger(value)) return 0;
-  const [mantissa = '', exponent] = String(value).toLowerCase().split('e');
-  return Math.max(0, (mantissa.split('.')[1] ?? '').length - Number(exponent ?? 0));
-}
-
-// Rounding to the step's decimals also drops floating point noise like 0.1 + 0.2.
-const precisionOf = (range: StepRange) => Math.max(decimalsOf(range.step), decimalsOf(range.min));
-/** Rounds to a number of decimals, which also drops floating point noise like 0.1 + 0.2. */
-export const roundTo = (value: number, decimals: number) =>
-  Number(value.toFixed(Math.min(decimals, 100)));
 // A count of steps without floating point noise.
 const stepCount = (distance: number, step: number) => Number((distance / step).toPrecision(15));
-
-/** The highest value on the step grid from `min`: `max` only when the grid lands on it. */
-export function maxOnGrid(range: StepRange) {
-  if (!(range.step > 0)) return range.max;
-  const steps = Math.floor(stepCount(range.max - range.min, range.step));
-  return roundTo(range.min + steps * range.step, precisionOf(range));
-}
-
-/** The nearest value on the step grid (half-way rounds up), within the bounds. */
-export function snapToStep(value: number, range: StepRange) {
-  if (!(range.step > 0)) return clamp(value, range.min, range.max);
-  const snapped = range.min + Math.round(stepCount(value - range.min, range.step)) * range.step;
-  return roundTo(clamp(snapped, range.min, maxOnGrid(range)), precisionOf(range));
-}
 
 /**
  * Where one thumb may go: between its neighbours, `minStepsBetweenThumbs × step` apart, and never
