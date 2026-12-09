@@ -202,7 +202,7 @@ importers:
         version: 0.12.6(@rstest/core@0.12.6(core-js@3.47.0)(jsdom@30.1.1))
       '@tanstack/router-plugin':
         specifier: 1.168.42
-        version: 1.168.42(@rsbuild/core@2.2.11(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.24))(@tanstack/react-router@1.170.41(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(esbuild@0.28.1)(rolldown@1.2.12)(rollup@4.62.2)(webpack@5.102.1(esbuild@0.28.1))
+        version: 1.168.42(@rsbuild/core@2.2.11(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.23))(@tanstack/react-router@1.170.41(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(esbuild@0.28.1)(rolldown@1.2.12)(rollup@4.62.2)(webpack@5.102.1(esbuild@0.28.1))
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.0
@@ -330,7 +330,7 @@ importers:
         version: 2.2.11(core-js@3.47.0)
       '@rsbuild/plugin-react':
         specifier: 'catalog:'
-        version: 2.1.1(@rsbuild/core@2.2.11(core-js@3.47.0))(@rspack/core@2.2.8(@swc/helpers@0.5.23))
+        version: 2.1.1(@rsbuild/core@2.2.11(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.24))
       '@rslib/core':
         specifier: 'catalog:'
         version: 1.0.3(core-js@3.47.0)(typescript@7.0.2)
@@ -339,7 +339,7 @@ importers:
         version: 0.12.6(@rstest/core@0.12.6(core-js@3.47.0)(jsdom@30.1.1))(playwright@1.63.0)
       '@rstest/core':
         specifier: 'catalog:'
-        version: 0.12.3(core-js@3.47.0)(jsdom@30.1.1)
+        version: 0.12.6(core-js@3.47.0)(jsdom@30.1.1)
       '@testing-library/jest-dom':
         specifier: 7.0.1
         version: 7.0.1(@testing-library/dom@10.4.1)
@@ -402,7 +402,7 @@ importers:
         version: 7.29.7
       '@rsbuild/plugin-react':
         specifier: 'catalog:'
-        version: 2.1.1(@rsbuild/core@2.2.11(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.24))
+        version: 2.1.1(@rsbuild/core@2.3.9(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.24))
       '@rslib/core':
         specifier: 'catalog:'
         version: 1.0.3(core-js@3.47.0)(typescript@7.0.2)
@@ -1861,6 +1861,9 @@ packages:
 
   '@jridgewell/source-map@0.3.11':
     resolution: {integrity: sha512-ZMp1V8ZFcPG5dIWnQLr3NSI1MiCU7UETdS/A0G8V/XWHvJv3ZsFqutJn1Y5RPmAPX6F3BiE397OqveU/9NCuIA==}
+
+  '@jridgewell/sourcemap-codec@1.5.5':
+    resolution: {integrity: sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -6240,6 +6243,10 @@ packages:
   lru-cache@10.4.3:
     resolution: {integrity: sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==}
 
+  lru-cache@11.5.2:
+    resolution: {integrity: sha512-4pfM1Ff0x50o0tQwb5ucw/RzNyD0/YJME6IVcStalZuMWxdt3sR3huStTtxz4PUmvZfRguvDejasvQ2kifR11g==}
+    engines: {node: 20 || >=22}
+
   lru-cache@11.5.3:
     resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
     engines: {node: 20 || >=22}
@@ -6979,6 +6986,10 @@ packages:
   picomatch@2.3.2:
     resolution: {integrity: sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==}
     engines: {node: '>=8.6'}
+
+  picomatch@4.0.5:
+    resolution: {integrity: sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A==}
+    engines: {node: '>=12'}
 
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
@@ -8587,7 +8598,7 @@ snapshots:
       '@react-types/shared': 3.36.1(react@19.3.0)
       '@spectrum-icons/ui': 3.7.1(@adobe/react-spectrum@3.47.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@spectrum-icons/workflow': 4.3.1(@adobe/react-spectrum@3.47.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@swc/helpers': 0.5.23
+      '@swc/helpers': 0.5.24
       client-only: 0.0.1
       clsx: 2.1.1
       react: 19.3.0
@@ -9540,7 +9551,7 @@ snapshots:
 
   '@internationalized/string@3.2.10':
     dependencies:
-      '@swc/helpers': 0.5.23
+      '@swc/helpers': 0.5.24
 
   '@internationalized/string@3.2.9':
     dependencies:
@@ -9564,6 +9575,8 @@ snapshots:
     dependencies:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
+
+  '@jridgewell/sourcemap-codec@1.5.5': {}
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
@@ -10141,7 +10154,7 @@ snapshots:
   '@react-spectrum/provider@3.11.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@adobe/react-spectrum': 3.47.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@swc/helpers': 0.5.23
+      '@swc/helpers': 0.5.24
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
@@ -10626,6 +10639,13 @@ snapshots:
     optionalDependencies:
       '@swc/helpers': 0.5.24
 
+  '@rspack/core@2.3.7(@swc/helpers@0.5.23)':
+    dependencies:
+      '@rspack/binding': 2.3.7
+    optionalDependencies:
+      '@swc/helpers': 0.5.23
+    optional: true
+
   '@rspack/core@2.3.7(@swc/helpers@0.5.24)':
     dependencies:
       '@rspack/binding': 2.3.7
@@ -10701,8 +10721,8 @@ snapshots:
     dependencies:
       '@mdx-js/mdx': 3.1.1
       '@mdx-js/react': 3.1.1(@types/react@19.3.0)(react@19.3.0)
-      '@rsbuild/core': 2.2.11(core-js@3.47.0)
-      '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.2.11(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.24))
+      '@rsbuild/core': 2.3.9(core-js@3.47.0)
+      '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.3.9(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.24))
       '@rspress/shared': 2.0.23(core-js@3.47.0)
       '@shikijs/rehype': 4.5.0
       '@types/mdast': 4.0.4
@@ -10747,7 +10767,7 @@ snapshots:
 
   '@rspress/shared@2.0.23(core-js@3.47.0)':
     dependencies:
-      '@rsbuild/core': 2.2.11(core-js@3.47.0)
+      '@rsbuild/core': 2.3.9(core-js@3.47.0)
       '@shikijs/rehype': 4.5.0
       '@types/react': 19.3.0
       mdast-util-mdx-jsx: 3.2.0
@@ -11299,7 +11319,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@tanstack/router-plugin@1.168.42(@rsbuild/core@2.2.11(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.24))(@tanstack/react-router@1.170.41(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(esbuild@0.28.1)(rolldown@1.2.12)(rollup@4.62.2)(webpack@5.102.1(esbuild@0.28.1))':
+  '@tanstack/router-plugin@1.168.42(@rsbuild/core@2.2.11(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.23))(@tanstack/react-router@1.170.41(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(esbuild@0.28.1)(rolldown@1.2.12)(rollup@4.62.2)(webpack@5.102.1(esbuild@0.28.1))':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/template': 7.29.7
@@ -11308,7 +11328,7 @@ snapshots:
       '@tanstack/router-generator': 1.167.40
       '@tanstack/router-utils': 1.162.3
       chokidar: 5.0.0
-      unplugin: 3.3.0(@rspack/core@2.3.7(@swc/helpers@0.5.24))(esbuild@0.28.1)(rolldown@1.2.12)(rollup@4.62.2)(webpack@5.102.1(esbuild@0.28.1))
+      unplugin: 3.3.0(@rspack/core@2.3.7(@swc/helpers@0.5.23))(esbuild@0.28.1)(rolldown@1.2.12)(rollup@4.62.2)(webpack@5.102.1(esbuild@0.28.1))
       zod: 4.6.7
     optionalDependencies:
       '@rsbuild/core': 2.2.11(core-js@3.47.0)
@@ -13412,9 +13432,9 @@ snapshots:
 
   fast-uri@3.1.9: {}
 
-  fdir@6.5.0(picomatch@4.0.7):
+  fdir@6.5.0(picomatch@4.0.5):
     optionalDependencies:
-      picomatch: 4.0.7
+      picomatch: 4.0.5
 
   figures@2.0.0:
     dependencies:
@@ -13828,7 +13848,7 @@ snapshots:
 
   hosted-git-info@9.0.3:
     dependencies:
-      lru-cache: 11.5.3
+      lru-cache: 11.5.2
 
   html-encoding-sniffer@3.0.0:
     dependencies:
@@ -14413,6 +14433,8 @@ snapshots:
 
   lru-cache@10.4.3: {}
 
+  lru-cache@11.5.2: {}
+
   lru-cache@11.5.3: {}
 
   lru-cache@5.1.1:
@@ -14429,7 +14451,7 @@ snapshots:
 
   magic-string@0.30.21:
     dependencies:
-      '@jridgewell/sourcemap-codec': 1.6.0
+      '@jridgewell/sourcemap-codec': 1.5.5
 
   magic-string@1.4.2:
     dependencies:
@@ -15375,6 +15397,8 @@ snapshots:
 
   picomatch@2.3.2: {}
 
+  picomatch@4.0.5: {}
+
   picomatch@4.0.7: {}
 
   pify@3.0.0: {}
@@ -15527,7 +15551,7 @@ snapshots:
       '@internationalized/date': 3.12.4
       '@internationalized/string': 3.2.10
       '@react-types/shared': 3.36.1(react@19.3.0)
-      '@swc/helpers': 0.5.23
+      '@swc/helpers': 0.5.24
       client-only: 0.0.1
       react: 19.3.0
       react-aria: 3.51.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -15554,7 +15578,7 @@ snapshots:
       '@internationalized/number': 3.6.7
       '@internationalized/string': 3.2.10
       '@react-types/shared': 3.36.1(react@19.3.0)
-      '@swc/helpers': 0.5.23
+      '@swc/helpers': 0.5.24
       aria-hidden: 1.2.6
       clsx: 2.1.1
       react: 19.3.0
@@ -15658,7 +15682,7 @@ snapshots:
       '@internationalized/number': 3.6.7
       '@internationalized/string': 3.2.10
       '@react-types/shared': 3.36.1(react@19.3.0)
-      '@swc/helpers': 0.5.23
+      '@swc/helpers': 0.5.24
       react: 19.3.0
       use-sync-external-store: 1.6.0(react@19.3.0)
 
@@ -16588,8 +16612,8 @@ snapshots:
 
   tinyglobby@0.2.17:
     dependencies:
-      fdir: 6.5.0(picomatch@4.0.7)
-      picomatch: 4.0.7
+      fdir: 6.5.0(picomatch@4.0.5)
+      picomatch: 4.0.5
 
   tinyrainbow@2.0.0: {}
 
@@ -16832,13 +16856,13 @@ snapshots:
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
 
-  unplugin@3.3.0(@rspack/core@2.3.7(@swc/helpers@0.5.24))(esbuild@0.28.1)(rolldown@1.2.12)(rollup@4.62.2)(webpack@5.102.1(esbuild@0.28.1)):
+  unplugin@3.3.0(@rspack/core@2.3.7(@swc/helpers@0.5.23))(esbuild@0.28.1)(rolldown@1.2.12)(rollup@4.62.2)(webpack@5.102.1(esbuild@0.28.1)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
-      picomatch: 4.0.7
+      picomatch: 4.0.5
       webpack-virtual-modules: 0.6.2
     optionalDependencies:
-      '@rspack/core': 2.3.7(@swc/helpers@0.5.24)
+      '@rspack/core': 2.3.7(@swc/helpers@0.5.23)
       esbuild: 0.28.1
       rolldown: 1.2.12
       rollup: 4.62.2
