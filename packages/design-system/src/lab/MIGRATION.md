@@ -940,6 +940,19 @@ DS (the ids are not reused).
 Not breaking: the same props, classes, `data-slot`s and test ids; the DS tests run unchanged on the
 twin.
 
+## filter-input-api (FilterInput, FilterInputChip)
+
+| id | Before → after | Codemod | Consumer uses |
+| --- | --- | --- | --- |
+| `filter-input-api` #1 | `FilterInput` `error?: boolean` → `invalid` (API_CONVENTIONS §10) | transform `error-to-invalid` | to count |
+| `filter-input-api` #2 | `FilterInputChip` `error?: ChipErrorSegment` → `invalidSegment` (the same union) | rename the attribute | to count |
+| `filter-input-api` #3 | `FilterInput` `onChange(expr)` → `onValueChange(expr)` (§5; no `details` argument yet) | rename the attribute | to count |
+| `filter-input-api` #4 | Ark markup gone on the menus, the description popover, tooltips and the scroll area (`data-scope` / `data-part`, Ark ids) → the lab twins' | report: `[data-scope=menu]` / `[data-part=…]` selectors near a filter input | 0 known |
+| `filter-input-api` #5 | the field menu content's `data-slot='filter-input-field-menu'` → the kernel's `menu-content` (a consumer `data-slot` never replaces the kernel's; lab README → Popover). `data-testid` and `data-filter-input-menu` stay | report: `[data-slot=filter-input-field-menu]` selectors | 0 known |
+
+Not breaking: the same `data-slot`s (but #5), test ids, classes and keyboard model; the menus keep DS's
+`positioning?: Record<string, unknown>` (`getAnchorRect` mapped to the kernel `anchor`).
+
 ## ip-api (Ip, IpAddress, IpCountry, IpList, IpPort, IpProvider)
 
 | id | Before → after | Codemod | Consumer uses |
@@ -1180,11 +1193,11 @@ new behaviors exports.
 - `format-date-time-api`: `components/FormatDateTime/FormatDateTime.tsx` is replaced by the lab
   FormatDateTime (lab Tooltip, lab formatter; props unchanged); its unit test's Ark
   `data-part='trigger'` assertion becomes the hover-opened tooltip check.
-- `calendar-api`: FilterInput `FilterInputMenu/FilterInputDateValueMenu/` (`FilterInputDateValueMenu.tsx`,
-  `ApplyButton.tsx`, `utils.ts`, `hooks.ts`, `index.ts`) moves to the lab menu
-  (`lab/FilterInput/FilterInputMenu/FilterInputDateValueMenu/`; `constants.ts` stays as is) with the
-  FilterInput twin, which maps its Ark `positioning` to the kernel shape and drops `keepOpenOnMenuHandoff`
-  for the menu's `onOpenChange` veto; `__tests__/dateValueMenuUtils.test.ts` moves to the lab test.
+- `filter-input-api` (and `calendar-api`'s FilterInput row): `components/FilterInput` is replaced by
+  `lab/FilterInput` (the date menu is inside it: `ApplyButton.tsx` goes, `constants.ts` and the
+  other DS leaves the twin imports stay where they are, with their DS unit tests);
+  `__tests__/dateValueMenuUtils.test.ts` moves to the lab date menu test, `keepOpenOnMenuHandoff.test.ts`
+  becomes a `vetoMenuHandoff` test.
 - `format-date-time-api`: `NotificationCenterItemTime` and the SimpleCharts formatters wait for their
   own twins (the formatter and the Calendar / DateInput / TimeInput APIs they need exist); InlineEdit's
   date modes have theirs (`lab/InlineEdit`, `inline-edit-date-api` rows above).
