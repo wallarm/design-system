@@ -135,6 +135,12 @@ export interface SelectOptions {
    * ignored), as FilterCascade's.
    */
   parentLabel?: (branch: PathNode) => string;
+  /**
+   * Whether a keyboard open (Enter, Space, the arrows) with nothing selected highlights the first
+   * item (the last for ↑). Default true. `false`: nothing is highlighted and no level opens until
+   * an arrow moves, as Zag's cascade-select (DS FilterCascade); a selected path still is.
+   */
+  highlightOnOpen?: boolean;
   /** Any set of items can be selected; the list stays open on a pick. Default false. */
   multiple?: boolean;
   /** Selected paths, root first; a flat item's path is `[value]`. */
@@ -610,6 +616,7 @@ export const select = definePrimitive({
     finalFocus: 'action',
     items: 'action',
     allowParentSelection: 'boolean',
+    highlightOnOpen: 'boolean',
     parentLabel: 'action',
     multiple: 'boolean',
     highlightedValue: 'string',
@@ -1571,7 +1578,13 @@ export const select = definePrimitive({
             pending === null
               ? undefined
               : (selected ??
-                (pending === 'first' ? list[0] : pending === 'last' ? list.at(-1) : undefined));
+                (options().highlightOnOpen === false
+                  ? undefined
+                  : pending === 'first'
+                    ? list[0]
+                    : pending === 'last'
+                      ? list.at(-1)
+                      : undefined));
           pending = null;
 
           const before = current();

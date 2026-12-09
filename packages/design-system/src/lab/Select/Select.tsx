@@ -154,6 +154,11 @@ export type SelectProps<
     /** Nested levels: a branch can be picked, not only opened. Default false. */
     allowParentSelection?: boolean;
     /**
+     * Default true. `false`: a keyboard open with nothing picked highlights nothing and opens no
+     * level until an arrow moves (FilterCascade's, as DS); a picked path is still highlighted.
+     */
+    highlightOnOpen?: boolean;
+    /**
      * The children of an item the collection marks with `hasChildren`, loaded when it is first
      * highlighted or on a picked path (FilterCascade's, plus `signal`, aborted on unmount). Loaded
      * once; a failed level reloads only through its Retry.

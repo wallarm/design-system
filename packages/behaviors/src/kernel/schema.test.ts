@@ -274,6 +274,7 @@ const KEPT: Record<string, string[]> = {
     'finalFocus',
     'items',
     'allowParentSelection',
+    'highlightOnOpen',
     'parentLabel',
     'multiple',
     'highlightedValue',
