@@ -33,6 +33,26 @@ const escapeKey = () =>
   });
 const tick = () => new Promise(resolve => setTimeout(resolve));
 
+describe('bindDrag and the window losing focus', () => {
+  test('ends the drag as canceled, like a pointercancel at the last position, once', () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const onMove = vi.fn();
+    const onEnd = vi.fn();
+    cleanups.push(bindDrag(el, pointer('pointerdown', 0), { onMove, onEnd }));
+    document.dispatchEvent(pointer('pointermove', 40));
+    window.dispatchEvent(new FocusEvent('blur'));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ x: 40 }));
+    expect(onEnd).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'pointercancel', clientX: 40 }),
+      true,
+    );
+    window.dispatchEvent(new FocusEvent('blur'));
+    document.dispatchEvent(pointer('pointerup', 40));
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("bindDrag's cancelOnEscape", () => {
   function track(threshold: number) {
     const el = document.createElement('div');

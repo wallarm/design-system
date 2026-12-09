@@ -43,8 +43,10 @@ type BindDragOptions = {
    */
   swallowClick?: boolean;
   /**
-   * The pointer lifted, or the browser took it over, like for a scroll. A move
-   * still pending runs first, so the last position is never lost. Runs for a
+   * The pointer lifted, or the browser took it over, like for a scroll, or the
+   * window lost focus, which ends it as canceled with a `pointercancel` at the
+   * last position. A move still pending runs first, so the last position is
+   * never lost. Runs for a
    * press that never passed `threshold` too, when neither `onStart` nor `onMove` did.
    */
   onEnd: (event: PointerEvent, canceled: boolean) => void;
@@ -78,7 +80,8 @@ type BindDragOptions = {
  * capture, and listens on the document too, so the gesture keeps going
  * outside the element, outside the window, and when the element moves in the
  * document. With a `threshold`, the capture waits until the pointer passes
- * it. Moves arrive at most once per frame. A release after the pointer
+ * it. The window losing focus ends it as canceled, since the release can
+ * then happen where the page never hears it. Moves arrive at most once per frame. A release after the pointer
  * moved past `dragThreshold` swallows the click it sends, so a drag never
  * presses what it ends on, like a link, and the browser's own drag of an image or a link under
  * the press never starts. Returns a cleanup that ends it
@@ -224,6 +227,8 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
     end(pending.event, true);
   };
 
+  const onBlur = () => end(lostPointer(view, pending.event), true);
+
   // Ours: an image or a link under the press would start the browser's own drag, whose
   // pointercancel ends this one after its first move.
   const onNativeDrag = (event: Event) => event.preventDefault();
@@ -241,6 +246,7 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
   if (started && options.cancelOnEscape) {
     el.ownerDocument.addEventListener('keydown', onEscape, true);
   }
+  view.addEventListener('blur', onBlur);
 
   function stop() {
     if (frame) {
@@ -251,6 +257,7 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
       el.ownerDocument.removeEventListener(type, listener as EventListener);
     }
     el.ownerDocument.removeEventListener('keydown', onEscape, true);
+    view.removeEventListener('blur', onBlur);
     if (el.hasPointerCapture?.(pointerId)) {
       el.releasePointerCapture(pointerId);
     }
@@ -266,6 +273,18 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
   }
 
   return stop;
+}
+
+// A release the page never heard, like after the window lost focus, reported
+// as the browser taking the pointer where it last was.
+function lostPointer(view: Window & typeof globalThis, last: PointerEvent) {
+  return new view.PointerEvent('pointercancel', {
+    pointerId: last.pointerId,
+    pointerType: last.pointerType,
+    isPrimary: last.isPrimary,
+    clientX: last.clientX,
+    clientY: last.clientY,
+  });
 }
 
 // The presses a drag follows, so a gesture around one, like a sheet's swipe, leaves it alone.

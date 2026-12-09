@@ -513,13 +513,18 @@ export const imageCropper = definePrimitive({
           const up = (lifted: PointerEvent) => {
             if (pointers.has(lifted.pointerId)) end();
           };
+          // The window losing focus ends it like a pointercancel, where it is: the release can
+          // then happen where the page never hears it (UI SDK 3e5593a0).
+          const view = doc.defaultView ?? window;
           doc.addEventListener('pointermove', follow);
           doc.addEventListener('pointerup', up);
           doc.addEventListener('pointercancel', up);
+          view.addEventListener('blur', end);
           stop = () => {
             doc.removeEventListener('pointermove', follow);
             doc.removeEventListener('pointerup', up);
             doc.removeEventListener('pointercancel', up);
+            view.removeEventListener('blur', end);
           };
         } else {
           return;

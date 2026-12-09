@@ -1,3 +1,4 @@
+// Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
@@ -459,6 +460,26 @@ describe('scrollArea pointer', () => {
     });
     expect(byId('thumb-y')).not.toHaveAttribute('data-dragging');
     expect(viewport().scrollTop).toBe(0);
+  });
+
+  // UI SDK 3e5593a0, packages/core/test/scroll-area-thumb.test.ts (the blur case).
+  it('the window losing focus mid thumb drag ends it, leaving the content where the drag put it', () => {
+    render(<Fixture />);
+    act(() => {
+      byId('thumb-y').dispatchEvent(pointer('pointerdown', { clientY: 10 }));
+      document.dispatchEvent(pointer('pointermove', { clientY: 60 }));
+    });
+    expect(viewport().scrollTop).toBe(200);
+    act(() => {
+      window.dispatchEvent(new FocusEvent('blur'));
+    });
+    expect(byId('thumb-y')).not.toHaveAttribute('data-dragging');
+    expect(document.documentElement.style.userSelect).toBe('');
+    act(() => {
+      document.dispatchEvent(pointer('pointermove', { clientY: 90 }));
+      document.dispatchEvent(pointer('pointerup', { clientY: 90, buttons: 0 }));
+    });
+    expect(viewport().scrollTop).toBe(200);
   });
 
   it('a track press jumps so the thumb centres on the pointer, then drags', () => {
