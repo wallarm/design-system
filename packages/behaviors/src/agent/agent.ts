@@ -591,6 +591,27 @@ function isInert(parts: Bound[]) {
   return boxes.length > 0 && boxes.every(isInertBox);
 }
 
+// Whether a component is inert inside a control of another one that isn't, like a link in a
+// menu trigger whose value is inert: its inert ancestor lies within a control (focusable, or a
+// popup's trigger) of a component in reach. A container, like a panel holding a modal opened
+// in place, keeps what the modal covers listed as out of reach.
+function nestedInert(parts: Bound[], all: { parts: Bound[] }[]) {
+  if (!isInert(parts)) {
+    return false;
+  }
+  const inert = parts.map(part => part.el.closest('[inert]')).find(Boolean) as Element;
+  return all.some(
+    other =>
+      !isInert(other.parts) &&
+      other.parts.some(
+        ({ el }) =>
+          el !== inert &&
+          el.contains(inert) &&
+          ((el as HTMLElement).tabIndex >= 0 || el.hasAttribute('aria-haspopup')),
+      ),
+  );
+}
+
 // A toast's action and close, which are on the page whenever the toast is,
 // and are its buttons whatever they render as, like an action that's a link.
 // Ours: a toast's close is keyed by its toast; its actions are buttons inside it.
@@ -1137,20 +1158,26 @@ function createAgent(
         parts.some(part => partShown(instance, part))
       ) {
         found.push({ entry, instance, parts });
-        entry.shown = true;
-        shownInCall.add(entry.ref);
       }
+    }
+    // Ours: inert content inside a control in reach, like the links of a menu trigger's
+    // value (an Attribute's `disableNestedInteractive`), is that component's text, not a
+    // control, so it's left out like hidden content. What a modal covers stays listed.
+    const listed = found.filter(({ parts }) => !nestedInert(parts, found));
+    for (const { entry } of listed) {
+      entry.shown = true;
+      shownInCall.add(entry.ref);
     }
     // Ours: shadow roots aren't ours (D7), so `composedOrder` is left out.
     inDocumentOrder(
-      found.map(({ entry, instance, parts }) => ({
+      listed.map(({ entry, instance, parts }) => ({
         entry,
         el: (parts.find(part => partShown(instance, part)) as Bound).el,
       })),
     ).forEach(({ entry }, index) => {
       entry.listed = index;
     });
-    return found.sort((a, b) => (a.entry.listed as number) - (b.entry.listed as number));
+    return listed.sort((a, b) => (a.entry.listed as number) - (b.entry.listed as number));
   };
   // The components on the page for `act` and `query`, read once until the
   // code next waits or the agent calls something: names and rows walk the
