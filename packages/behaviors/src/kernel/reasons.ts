@@ -48,8 +48,10 @@ export type ReasonVocabulary = {
   'item-removed': undefined;
   /** A form reset: the form's `reset` event. */
   reset: Event | undefined;
-  /** The browser restored state, like after going back. */
+  /** The browser restored state, like after going back, or a saved value was read back from storage. */
   restore: undefined;
+  /** Another tab, or another storage with the same ID, saved a new value. */
+  'storage-sync': StorageEvent | undefined;
   /** A swipe gesture: a finger, mouse or pen dragged it. */
   swipe: PointerEvent | TouchEvent;
   /** The user scrolled. */
@@ -274,6 +276,8 @@ export const REASON_EVENTS: Readonly<Record<string, readonly string[]>> = {
   restore: [],
   scroll: ['Event'],
   shortcut: ['KeyboardEvent'],
+  // A preference another tab or storage saved.
+  'storage-sync': ['StorageEvent'],
   'step-key': ['KeyboardEvent'],
   'submenu-switch': ['PointerEvent', 'KeyboardEvent'],
   'tab-key': ['KeyboardEvent'],
