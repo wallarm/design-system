@@ -19,7 +19,7 @@
   "react/field": 10522,
   "react/fileInput": 13037,
   "react/hoverCard": 21436,
-  "react/imageCropper": 13401,
+  "react/imageCropper": 13865,
   "react/input": 12728,
   "react/listbox": 19059,
   "react/menu": 36692,
@@ -48,7 +48,7 @@
   "react/tokenInput": 19385,
   "react/toolbar": 13853,
   "react/tooltip": 16110,
-  "react/tour": 19581,
+  "react/tour": 20261,
   "react/tree": 20467,
   "react/triggerMenu": 41992
 }

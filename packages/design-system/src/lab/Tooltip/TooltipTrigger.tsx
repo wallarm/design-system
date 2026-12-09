@@ -16,7 +16,7 @@ export interface TooltipTriggerProps
   value?: string;
 }
 
-export type SlotChild = ReactElement<{ 'data-slot'?: string }>;
+export type SlotChild = ReactElement<{ 'data-slot'?: string; type?: string }>;
 
 // Takes the trigger's props and renders the child with them, under the child's own `data-slot`
 // (possibly none): an Ark trigger sets none, so a DS part used as the child
@@ -43,7 +43,12 @@ export const TooltipTrigger: FC<TooltipTriggerProps> = ({
 
   return (
     <TriggerPart {...props} asChild={asChild} data-testid={testId}>
-      {asChild && isValidElement(children) ? <OwnSlot child={children as SlotChild} /> : children}
+      {/* The child's `type` shown to the trigger, which then keeps it (a submit button stays one). */}
+      {asChild && isValidElement(children) ? (
+        <OwnSlot child={children as SlotChild} type={(children as SlotChild).props.type} />
+      ) : (
+        children
+      )}
     </TriggerPart>
   );
 };

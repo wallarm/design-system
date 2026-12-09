@@ -522,6 +522,17 @@ describe('tooltip trigger type', () => {
     expect(screen.getByTestId('anchor')).not.toHaveAttribute('type');
     expect(screen.getByTestId('component')).not.toHaveAttribute('type');
   });
+
+  it("keeps a consumer's type: an asChild submit button still submits", () => {
+    render(
+      <Root>
+        <Trigger asChild data-testid='submit'>
+          <button type='submit'>Send</button>
+        </Trigger>
+      </Root>,
+    );
+    expect(screen.getByTestId('submit')).toHaveAttribute('type', 'submit');
+  });
 });
 
 // Real timers: the popover moves focus a frame later.
