@@ -11,6 +11,7 @@ import {
   stepFor,
 } from '../collections/collection';
 import { isComposing } from '../kernel/events';
+import { createOrder } from '../kernel/order';
 import type { ListHighlightDetails, PrimitiveContext } from '../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../text/typeahead';
 import { watchMoveWait } from './moveWait';
@@ -113,7 +114,8 @@ export interface RovingItem {
 export interface RovingFocus {
   /**
    * Joins an item from its slot's `bind`; returns the cleanup. Pass a fresh snapshot (a getter is
-   * not re-read); `update` replaces it when the item's props change.
+   * not re-read); `update` replaces it when the item's props change. Items that join before the
+   * group connects take their stop when it connects, so a mount puts them in order once.
    */
   register(key: string, el: HTMLElement, item: RovingItem): () => void;
   /** Replaces a registered item's data and recomputes the stop; call it from the slot's `update`. */
@@ -148,14 +150,15 @@ interface Row {
 }
 
 interface Entry {
+  key: string;
   el: HTMLElement;
   item: RovingItem;
 }
 
 /**
  * One tab stop for a group of items, with arrow keys between them. The stop lives in the store
- * under `options.key` and is computed outside render: on register/unregister/update, on store
- * changes, and before a key press. `tabIndex` only compares keys.
+ * under `options.key` and is computed outside render: on connect, on register/unregister/update
+ * once connected, on store changes, and before a key press. `tabIndex` only compares keys.
  * @stable
  */
 export function createRovingFocus<O, S>(
@@ -166,6 +169,8 @@ export function createRovingFocus<O, S>(
   const skipDisabled = options.skipDisabled ?? true;
   const remember = options.remember ?? true;
   const entries = new Map<string, Entry>();
+  // The same entries in document order, sorted once and kept until one joins, leaves or moves.
+  const order = createOrder<Entry>();
   const typeahead = createTypeahead();
   // The item focus was moved to last, which keeps the stop until the preferred item changes.
   let remembered: string | null = null;
@@ -267,14 +272,15 @@ export function createRovingFocus<O, S>(
       };
     });
   };
-  // Document order; detached elements go last in registration order (the sort is stable and the
-  // map keeps insertion order), since their compareDocumentPosition is implementation-specific.
-  const ordered = () =>
-    [...entries].sort(([, { el: a }], [, { el: b }]) => {
-      if (a === b || (!a.isConnected && !b.isConnected)) return 0;
-      if (!a.isConnected || !b.isConnected) return a.isConnected ? -1 : 1;
-      return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-    });
+  // Document order, kept by `createOrder` instead of sorted on every key; detached elements go
+  // last in registration order, since their compareDocumentPosition is implementation-specific.
+  const ordered = (): [string, Entry][] => {
+    const list = order.list();
+    const all: [string, Entry][] = list.map(entry => [entry.key, entry]);
+    if (list.length < entries.size)
+      for (const entry of entries.values()) if (!entry.el.isConnected) all.push([entry.key, entry]);
+    return all;
+  };
   const setStop = (stop: string | null) => store.set({ [options.key]: stop } as Partial<S>);
 
   // The registered, focusable item that holds focus right now, if any.
@@ -318,6 +324,9 @@ export function createRovingFocus<O, S>(
     setStop(rovingStop(candidates, remembered));
   }
 
+  // Whether the group is connected; until it is, `sync` on connect computes the stop.
+  let connected = false;
+
   function sync() {
     const next = options.preferred?.(store.get()) ?? null;
     if (next !== preferred) {
@@ -330,6 +339,7 @@ export function createRovingFocus<O, S>(
   }
   // Catch up with changes made while disconnected (or before the first connect), then follow.
   ctx.onConnect(() => {
+    connected = true;
     sync();
     const unsubscribe = store.subscribe(sync);
     // New data with no state change (a key dropped): the stop follows without a key press.
@@ -337,6 +347,7 @@ export function createRovingFocus<O, S>(
       if (data()) recompute();
     });
     return () => {
+      connected = false;
       unsubscribe();
       unlisten();
       clearPending();
@@ -439,8 +450,9 @@ export function createRovingFocus<O, S>(
 
   return {
     register(key, el, item) {
-      const entry = { el, item };
+      const entry = { key, el, item };
       entries.set(key, entry);
+      const leave = order.add(entry);
       if (!remember) el.addEventListener('focusout', onFocusOut);
       el.addEventListener('focusin', onFocusIn);
       el.addEventListener('focusout', onFocusLeave);
@@ -450,12 +462,16 @@ export function createRovingFocus<O, S>(
       // data array recomputes, the same one is skipped.
       if (data()) focusWhenMounted(key, el);
       else focusPending(key, el);
-      recompute();
+      // Items that mount before the group connects are put in order once, when it connects (like
+      // UI SDK `queue`, which sorts after the last one), not again as each one joins.
+      if (connected) recompute();
       return () => {
         el.removeEventListener('focusout', onFocusOut);
         el.removeEventListener('focusin', onFocusIn);
         el.removeEventListener('focusout', onFocusLeave);
         el.removeEventListener('pointerdown', onPointerDown);
+        // A no-op when a re-bind replaced the entry.
+        leave();
         // Ours: focus in an item that mounts again under its key, like an event moved to another
         // day, follows it to its new element once the commit is done.
         const followFocus = () => {
@@ -526,8 +542,8 @@ export function createRovingFocus<O, S>(
       // (UI SDK 8636bcf7, f52f0494). A data-mode row with no element keeps today's rule.
       const reachable = (row: Row) =>
         focusable(row) && (row === current || row.el === undefined || rendered(row.el));
-      const list = all.filter(reachable);
       if (options.move) {
+        const list = all.filter(reachable);
         const mounted = list.filter(
           (row): row is Row & { el: HTMLElement } => row.el !== undefined,
         );
@@ -561,6 +577,7 @@ export function createRovingFocus<O, S>(
         pageStep(event.key, options.page);
       if (step === undefined) {
         if (!options.typeahead?.() || !isTypeaheadKey(event)) return;
+        const list = all.filter(reachable);
         const labels = list.map(row => row.label ?? (row.el ? labelOf(row.el) : ''));
         const found = list[typeahead(event.key, labels, list.indexOf(current))];
         if (!found) return;
@@ -571,15 +588,7 @@ export function createRovingFocus<O, S>(
         return found.key;
       }
       const loop = options.loop?.() ?? false;
-      let from = list.indexOf(current);
-      if (from === -1) {
-        // A disabled item that still got focus: step from its place among the focusable ones.
-        const before = all.slice(0, at).filter(reachable).length;
-        from = typeof step === 'number' && step > 0 ? before - 1 : before;
-        if (typeof step === 'number' && !loop && (from + step < 0 || from + step >= list.length))
-          return;
-      }
-      const next = list[moveIndex(from, step, list.length, loop)];
+      const next = landing(all, at, step, loop, reachable);
       if (next === current) options.clamped?.(current.key);
       if (!next || next === current) return;
       event.preventDefault();
@@ -605,6 +614,48 @@ export function createRovingFocus<O, S>(
     index,
     typing: () => typeahead.active(),
   };
+}
+
+// The reachable row a step from `all[at]` lands on, walking from it only as far as the step goes
+// (or from an end for Home and End), so a key checks the rows it steps past, not every row.
+// Undefined when a step from a row that isn't reachable (a disabled item that still got focus)
+// runs out of rows.
+function landing(
+  all: readonly Row[],
+  at: number,
+  step: number | 'first' | 'last',
+  loop: boolean,
+  reachable: (row: Row) => boolean,
+): Row | undefined {
+  const current = all[at] as Row;
+  // A page with `loop` wraps by the reachable count, which takes every row.
+  if (typeof step === 'number' && loop && Math.abs(step) !== 1) {
+    const list = all.filter(reachable);
+    let from = list.indexOf(current);
+    if (from === -1) {
+      const before = all.slice(0, at).filter(reachable).length;
+      from = step > 0 ? before - 1 : before;
+    }
+    return list[moveIndex(from, step, list.length, loop)];
+  }
+  const dir = step === 'first' ? 1 : step === 'last' ? -1 : Math.sign(step);
+  let left = typeof step === 'number' ? Math.abs(step) : 1;
+  let index = step === 'first' ? -1 : step === 'last' ? all.length : at;
+  let found: Row | undefined;
+  for (let walked = 0; walked < all.length && left > 0; walked++) {
+    index += dir;
+    if (index < 0 || index >= all.length) {
+      if (!loop || typeof step !== 'number') break;
+      index = (index + all.length) % all.length;
+    }
+    const row = all[index] as Row;
+    if (!reachable(row)) continue;
+    found = row;
+    left--;
+  }
+  // Past an end without `loop`: a reachable row stops at the last one found (or stays).
+  if (left > 0 && !reachable(current)) return undefined;
+  return found ?? current;
 }
 
 const rendered = (el: HTMLElement) =>

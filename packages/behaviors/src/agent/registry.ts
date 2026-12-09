@@ -253,6 +253,10 @@ const secret = /\b(password|current-password|new-password|one-time-code|cc-[a-z-
 const secretControl = (el: Element): boolean =>
   secret.test(`${el.getAttribute('type')} ${el.getAttribute('autocomplete')}`);
 
+// Ours: only a form control's `type` and `autocomplete` mean a secret, so a change reads them on
+// its controls, not on each of a long list's items.
+const isControl = (el: Element) => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+
 // A field's error text describes its control, so a secret control keeps it
 // secret too, even where the control isn't one of the field's parts, like a
 // plain input a field finds or a password input whose text shows.
@@ -302,7 +306,7 @@ function remember(entry: Entry, parts: Bound[]): void {
   entry.row = rowOf(parts);
   entry.secret ||=
     isSecret(elements) ||
-    parts.some(({ el }) => secretControl(el)) ||
+    parts.some(({ el }) => isControl(el) && secretControl(el)) ||
     (entry.component === 'field' && holdsSecret(entry, parts));
   // A region can turn off-limits and back, like a panel an app locks while it's busy.
   // A hidden input holds what the page keeps from people, like a token.
@@ -481,8 +485,14 @@ function rowElementOf(parts: Bound[]): Element | undefined {
   let row = around(parts.find(part => part.slot === 'trigger' || part.slot === 'root') ?? parts[0]);
   if (new Set(triggers.map(part => part.key)).size > 1) {
     const open = triggers.filter(part => part.el.hasAttribute('data-open'));
-    const rows = new Set((open.length ? open : triggers).map(around));
-    row = rows.size === 1 ? [...rows][0] : undefined;
+    const candidates = open.length ? open : triggers;
+    // Ours: they all share one row or there is none, so the first one's row decides and the rest
+    // only confirm it; triggers on no row (tabs, an accordion) read one, not every one.
+    const first = around(candidates[0]);
+    row =
+      first && candidates.every(part => first.contains(part.el) && around(part) === first)
+        ? first
+        : undefined;
   }
   if (!row || headerRow(row) || parts.some(part => part.el.contains(row))) {
     return;

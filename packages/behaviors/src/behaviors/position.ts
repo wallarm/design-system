@@ -186,7 +186,8 @@ export function autoPosition(
     style.setProperty('--x', `${Math.round(result.x * dpr) / dpr}px`);
     style.setProperty('--y', `${Math.round(result.y * dpr) / dpr}px`);
     style.setProperty('--transform-origin', ORIGIN[side](x, y, gap));
-    const content = floating.querySelectorAll(':scope > [data-floating-content]');
+    // Its children, not a selector walk of everything inside it, like a long list's options.
+    const content = [...floating.children].filter(el => el.hasAttribute('data-floating-content'));
     for (const el of [floating, ...content]) {
       el.setAttribute('data-side', side);
       el.setAttribute('data-align', align);

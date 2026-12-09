@@ -255,6 +255,7 @@ describe('createRovingFocus', () => {
 
   it('keys() lists the reachable items in document order, without the disabled ones', () => {
     const instance = list.create({}, 'l1');
+    instance.connect();
     const { roving } = instance.api;
     const [a, b, c] = ['a', 'b', 'c'].map(() => document.createElement('button'));
     document.body.append(a as HTMLElement, b as HTMLElement, c as HTMLElement);
@@ -267,8 +268,22 @@ describe('createRovingFocus', () => {
     for (const el of [a, b, c]) el?.remove();
   });
 
+  it('items that join before the group connects take their stop, in document order, on connect', () => {
+    const instance = list.create({}, 'l1');
+    const { roving } = instance.api;
+    const [a, b] = ['a', 'b'].map(() => document.createElement('button'));
+    document.body.append(a as HTMLElement, b as HTMLElement);
+    roving.register('b', b as HTMLElement, { disabled: false });
+    roving.register('a', a as HTMLElement, { disabled: false });
+    expect(instance.store.get().stop).toBeNull();
+    instance.connect();
+    expect(instance.store.get().stop).toBe('a');
+    for (const el of [a, b]) el?.remove();
+  });
+
   it('focus() ignores an item that cannot take focus', () => {
     const instance = list.create({}, 'l1');
+    instance.connect();
     const { roving } = instance.api;
     const a = document.createElement('button');
     const b = document.createElement('button');
@@ -505,6 +520,7 @@ describe('createRovingFocus', () => {
 
   it('orders detached items last, by registration order', () => {
     const instance = list.create({}, 'l2');
+    instance.connect();
     const { roving } = instance.api;
     const x = document.createElement('button');
     const y = document.createElement('button');
@@ -537,6 +553,7 @@ describe('createRovingFocus', () => {
   });
   it('recovers focus when the focused item was removed before it unregistered', async () => {
     const instance = list.create({}, 'l3');
+    instance.connect();
     const { roving } = instance.api;
     const a = document.createElement('button');
     const b = document.createElement('button');
