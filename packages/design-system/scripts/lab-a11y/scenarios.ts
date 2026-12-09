@@ -268,6 +268,178 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       for (const d of offsets) expect(d).toBeLessThanOrEqual(0.13);
     },
   },
+  AppShell: (() => {
+    interface Box {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }
+    interface Frame {
+      remoteBox: Box;
+      remoteRadius: string;
+      asideBox: Box;
+      asideDisplay: string;
+      asideInert: boolean;
+      asideTrack: number;
+    }
+    interface Recording {
+      before: Frame;
+      frames: Frame[];
+    }
+    const record = (page: Page): Promise<Recording> =>
+      page.evaluate(async () => {
+        const lab = document.querySelector('[data-testid="lab"]') ?? document;
+        const find = <T extends HTMLElement>(selector: string) => {
+          const element = lab.querySelector<T>(selector);
+          if (!element) throw new Error(`Nothing matches ${selector}`);
+          return element;
+        };
+        const remote = find('[data-testid="app-shell--remote"]');
+        const aside = find('[data-testid="app-shell--aside"]');
+        const toggle = find<HTMLButtonElement>('button[aria-label="Ask Wally"]');
+        const boxOf = (el: HTMLElement) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return { x, y, width, height };
+        };
+        const read = () => {
+          const style = getComputedStyle(aside);
+          const asideBox = boxOf(aside);
+          const margins =
+            Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight);
+          return {
+            remoteBox: boxOf(remote),
+            remoteRadius: getComputedStyle(remote).borderTopRightRadius,
+            asideBox,
+            asideDisplay: style.display,
+            asideInert: aside.inert,
+            asideTrack: style.display === 'none' ? 0 : asideBox.width + margins,
+          };
+        };
+        const before = read();
+        toggle.click();
+        const frames: ReturnType<typeof read>[] = [];
+        const startedAt = performance.now();
+        await new Promise<void>(resolve => {
+          const onFrame = () => {
+            frames.push(read());
+            const recent = frames.slice(-10);
+            const still =
+              recent.length === 10 &&
+              recent.every(
+                f =>
+                  f.remoteBox.width === recent[0]?.remoteBox.width &&
+                  f.asideDisplay === recent[0]?.asideDisplay,
+              );
+            if (still || performance.now() - startedAt > 3000) resolve();
+            else requestAnimationFrame(onFrame);
+          };
+          requestAnimationFrame(onFrame);
+        });
+        return { before, frames };
+      });
+    const settled = ({ before, frames }: Recording) => frames.at(-1) ?? before;
+    const between = (r: Recording) => {
+      const from = r.before.remoteBox.width;
+      const to = settled(r).remoteBox.width;
+      const [low, high] = [Math.min(from, to), Math.max(from, to)];
+      return new Set(r.frames.map(f => f.remoteBox.width).filter(w => w > low && w < high));
+    };
+    const bigSteps = ({ before, frames }: Recording, travel: number) => {
+      const widths = [before, ...frames].map(f => f.remoteBox.width);
+      return widths.filter((w, i) => Math.abs(w - (widths[i - 1] ?? w)) >= Math.abs(travel) / 2)
+        .length;
+    };
+    const lab = (page: Page) => page.getByTestId('lab');
+    return {
+      'Should animate the aside in and narrow the remote when the toggle opens it': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await goto('With Aside');
+        const docked = (await record(page)).before;
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        const opening = await record(page);
+        const end = settled(opening);
+        const travel = opening.before.remoteBox.width - end.remoteBox.width;
+        expect(travel).toBeCloseTo(docked.asideTrack, 1);
+        expect(between(opening).size).toBeGreaterThanOrEqual(2);
+        expect(bigSteps(opening, travel)).toBeLessThanOrEqual(1);
+        expect(end.remoteBox).toEqual(docked.remoteBox);
+        expect(end.asideBox).toEqual(docked.asideBox);
+        expect(end.remoteRadius).toBe(docked.remoteRadius);
+      },
+      'Should animate the aside out and release its space when the toggle closes it': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        // The DS beforeEach emulates reduced motion for every test: the story loads settled.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await goto('With Aside');
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        const closing = await record(page);
+        const end = settled(closing);
+        const travel = end.remoteBox.width - closing.before.remoteBox.width;
+        expect(travel).toBeCloseTo(closing.before.asideTrack, 1);
+        expect(between(closing).size).toBeGreaterThanOrEqual(2);
+        expect(bigSteps(closing, travel)).toBeLessThanOrEqual(1);
+        expect(closing.frames[0]?.asideInert).toBe(true);
+        for (const f of closing.frames)
+          if (f.remoteBox.width < end.remoteBox.width) expect(f.asideDisplay).not.toBe('none');
+        const remote = lab(page).getByTestId('app-shell--remote');
+        await expect(lab(page).getByTestId('app-shell--aside')).toBeHidden();
+        await expect(remote).toHaveCSS('border-right-width', '0px');
+        await expect(remote).toHaveCSS('border-top-right-radius', '0px');
+        const box = await remote.boundingBox();
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(page.viewportSize()?.width);
+      },
+      'Should fit the track to the panel when its width is customised': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        // As the DS beforeEach: without it the new width eases the grid track over 400ms.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await goto('With Aside');
+        await lab(page)
+          .getByTestId('app-shell')
+          .evaluate(shell => shell.style.setProperty('--app-shell-aside-width', '400px'));
+        const aside = lab(page).getByTestId('app-shell--aside');
+        const [marginLeft, marginRight] = await aside.evaluate(el => {
+          const style = getComputedStyle(el);
+          return [Number.parseFloat(style.marginLeft), Number.parseFloat(style.marginRight)];
+        });
+        const asideBox = await aside.boundingBox();
+        const remoteBox = await lab(page).getByTestId('app-shell--remote').boundingBox();
+        const remoteRight = (remoteBox?.x ?? 0) + (remoteBox?.width ?? 0);
+        const asideRight = (asideBox?.x ?? 0) + (asideBox?.width ?? 0);
+        expect(asideBox?.width).toBe(400);
+        expect((asideBox?.x ?? 0) - remoteRight).toBe(marginLeft);
+        expect((page.viewportSize()?.width ?? 0) - asideRight).toBe(marginRight);
+      },
+      'Should be toggled without animation via the reduced-motion preference': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await goto('With Aside');
+        const closing = await record(page);
+        const opening = await record(page);
+        for (const r of [closing, opening]) {
+          const end = settled(r);
+          expect(end.remoteBox.width).not.toBe(r.before.remoteBox.width);
+          for (const f of r.frames) {
+            expect(f.remoteBox.width).toBe(end.remoteBox.width);
+            expect(f.asideDisplay).toBe(end.asideDisplay);
+          }
+        }
+      },
+    } satisfies Record<string, Scenario>;
+  })(),
   Avatar: {
     'Should show the picked photo when a file is chosen': async ({ page, expect, goto }) => {
       await goto('Click To Upload');
