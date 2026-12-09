@@ -162,6 +162,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | Indicator | none of its own: the DS component re-exported (a styled span, no behavior) | none | `components/Indicator` (no Ark) |
 | Kbd, KbdGroup | none (DS files re-exported; display-only) | none (`kbd`) | `components/Kbd` (no Ark) |
 | List, ListItem, ListIcon | none: the DS parts re-exported (plain markup, CVA) | none (`list` / `listitem`) | `components/List` (no Ark) |
+| Loader | none (the DS component re-exported) | none (decorative svg; a `role="status"` around it announces) | `components/Loader` (no Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;

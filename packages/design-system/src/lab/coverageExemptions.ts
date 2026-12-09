@@ -18,6 +18,12 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
     },
   ],
   FormatDateTime: [{ check: 'analytics', why: 'renders text, not an interactive target' }],
+  Loader: [
+    {
+      check: 'analytics',
+      why: 'not interactive, and the DS Loader takes no consumer attributes (only type, size, color, background, data-testid)',
+    },
+  ],
   OverflowTooltip: [
     {
       check: 'analytics',
