@@ -9,6 +9,7 @@ import {
   llmsParts,
   renderBehavior,
   renderLlms,
+  renderLlmsFull,
   renderLlmsPart,
   renderPrimitive,
   renderReadme,
@@ -57,6 +58,29 @@ describe('docs render', () => {
     expect(renderLlmsPart(llmsParts(meta).find(p => p.slug === 'guides')!)).toContain(
       '- [Build a Component](../guides/build-a-component.md): A component the',
     );
+  });
+
+  it('llms-full.txt has the intro, then README, reasons and every page exactly once', () => {
+    const paths = [
+      'README.md',
+      'reasons.md',
+      ...meta.primitives.map(p => `primitives/${p.name}.md`),
+      ...meta.behaviors.map(b => `behaviors/${b.name}.md`),
+      ...meta.guides.map(g => `guides/${g.topic}.md`),
+    ];
+    const full = renderLlmsFull(meta, path => `# ${path}\n\nBody of ${path}.\n`);
+    expect(full.startsWith(renderLlms(meta).split('\nStart with ')[0]!)).toBe(true);
+    expect(renderLlms(meta)).toContain('](llms-full.txt)');
+    const order = [...full.matchAll(/^Page: `docs\/([^`]+)`\.$/gm)].map(m => m[1]!);
+    expect(order.slice(0, 2)).toEqual(['README.md', 'reasons.md']);
+    expect([...order].sort()).toEqual([...paths].sort());
+    expect(order).toEqual([
+      'README.md',
+      'reasons.md',
+      ...llmsParts(meta).flatMap(part => part.pages.map(([path]) => path)),
+    ]);
+    for (const path of paths)
+      expect(full.split(`\n# ${path}\n\nBody of ${path}.\n`).length - 1, path).toBe(1);
   });
 
   it('a summary in a part is at most 100 characters', () => {

@@ -167,11 +167,15 @@ export function renderLlmsPart(part: LlmsPart): string {
   ].join('\n');
 }
 
+const INTRO = [
+  `# ${PACKAGE}\n`,
+  `> Headless behaviors for the Wallarm Design System: primitives (state, keyboard, ARIA, data attributes) with unstyled React parts, and the behaviors they are built from. Style the parts with the design system's recipes (\`@wallarm-org/design-system/recipes\`).\n`,
+];
+
 /** `llms.txt`: what the package is and a line per topic part (`llms/<slug>.md`). */
 export function renderLlms(meta: BehaviorsMetadata): string {
   return [
-    `# ${PACKAGE}\n`,
-    `> Headless behaviors for the Wallarm Design System: primitives (state, keyboard, ARIA, data attributes) with unstyled React parts, and the behaviors they are built from. Style the parts with the design system's recipes (\`@wallarm-org/design-system/recipes\`).\n`,
+    ...INTRO,
     'Start with [README.md](README.md). The skill that builds a component on this package: [wallarm-ui](../skills/wallarm-ui/SKILL.md). The change reasons every primitive shares: [reasons.md](reasons.md). Every page as JSON: `dist/metadata/behaviors.json`.\n',
     'This is the index: open the topic part you need, each a line per page.\n',
     section(
@@ -183,6 +187,25 @@ export function renderLlms(meta: BehaviorsMetadata): string {
         )
         .join('\n'),
     ),
+    'Everything in one file, when the context allows: [llms-full.txt](llms-full.txt).\n',
+  ].join('\n');
+}
+
+/**
+ * `llms-full.txt`: the `llms.txt` intro, then every page in full: `README.md`, `reasons.md`, and
+ * each part's pages in part order, each after a `Page:` line with its path relative to `docs/`.
+ * `page` returns a page's text by that path. No budget: it is big by design.
+ */
+export function renderLlmsFull(meta: BehaviorsMetadata, page: (path: string) => string): string {
+  const paths = [
+    'README.md',
+    'reasons.md',
+    ...llmsParts(meta).flatMap(part => part.pages.map(([path]) => path)),
+  ];
+  return [
+    ...INTRO,
+    'Every page of the docs in one file: README.md, reasons.md, then the pages of each topic part in the order of [the index](llms.txt). Links inside a page are relative to its path.\n',
+    ...paths.map(path => `---\n\nPage: \`docs/${path}\`.\n\n${page(path).trimEnd()}\n`),
   ].join('\n');
 }
 
@@ -192,6 +215,7 @@ export function renderReadme(meta: BehaviorsMetadata): string {
     `# ${PACKAGE} docs\n`,
     'Generated from the source by `scripts/docs.ts`; do not edit.\n',
     '- [llms.txt](llms.txt): the index, the place to start; open the topic part you need.',
+    '- [llms-full.txt](llms-full.txt): every page in one file, when the context allows.',
     '- [The wallarm-ui skill](../skills/wallarm-ui/SKILL.md): build a component the design system lacks on these primitives and the design system recipes, make it agent-ready and check it.',
     '- [reasons.md](reasons.md): every change reason, its events and the primitives that report it.',
     '- `../dist/metadata/behaviors.json`: every page as data (the MCP server reads it).\n',

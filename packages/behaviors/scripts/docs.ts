@@ -1,7 +1,7 @@
 /**
- * Docs generator (R317): writes `docs/llms.txt` (an index of
- * topic parts, `docs/llms/*.md`), `docs/README.md`, a page per primitive and per
- * behavior, `reasons.md`, the hand-written `guides/*.md` copied as they are to `docs/guides/`, and
+ * Docs generator (R317): writes `docs/llms.txt` (an index of topic parts, `docs/llms/*.md`),
+ * `docs/llms-full.txt` (every page in one file, no budget), `docs/README.md`, a page per primitive
+ * and per behavior, `reasons.md`, the hand-written `guides/*.md` copied as they are to `docs/guides/`, and
  * `dist/metadata/behaviors.json`, from the docs model (`src/tests/docs`).
  *
  * Usage: tsx scripts/docs.ts [--check]
@@ -17,6 +17,7 @@ import {
   llmsParts,
   renderBehavior,
   renderLlms,
+  renderLlmsFull,
   renderLlmsPart,
   renderPrimitive,
   renderReadme,
@@ -48,13 +49,21 @@ const pages = new Map<string, string>([
 
 const size = (text: string) => Buffer.byteLength(text);
 const problems = missingDocs(ROOT);
+// Checked before `llms-full.txt` joins: it has no budget, being every page in one file.
 for (const [rel, text] of pages) {
   const budget = rel === 'docs/llms.txt' ? LLMS_BUDGET : PAGE_BUDGET;
   if (size(text) > budget) problems.push(`${rel}: ${size(text)} bytes, over ${budget}`);
 }
 
+const full = renderLlmsFull(meta, rel => {
+  const text = pages.get(`docs/${rel}`);
+  if (text === undefined) throw new Error(`llms-full.txt: no page docs/${rel}`);
+  return text;
+});
+pages.set('docs/llms-full.txt', full);
+
 process.stdout.write(
-  `docs: llms.txt ${size(pages.get('docs/llms.txt') ?? '')} bytes, ${pages.size} pages\n${parts
+  `docs: llms.txt ${size(pages.get('docs/llms.txt') ?? '')} bytes, llms-full.txt ${size(full)} bytes, ${pages.size} pages\n${parts
     .map(
       part =>
         `  llms/${part.slug}.md ${size(pages.get(`docs/llms/${part.slug}.md`) ?? '')} bytes, ${part.pages.length} pages\n`,
