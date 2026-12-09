@@ -11,6 +11,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';
+import * as Dialog from '../react/parts/dialog/Dialog';
 import * as Popover from '../react/parts/popover/Popover';
 import * as ScrollArea from '../react/parts/scrollArea/ScrollArea';
 import * as Slider from '../react/parts/slider/Slider';
@@ -169,43 +170,102 @@ it("an agent can't change a component with display: contents whose children are 
 it("inert content inside a component in reach isn't listed, and its name means that component", async () => {
   const onOpenChange = rs.fn();
   render(
-    <>
-      <Popover.Root>
-        <Popover.Trigger asChild>
-          <div role='button' tabIndex={0}>
-            Region{' '}
-            <span inert>
-              <Popover.Root onOpenChange={onOpenChange}>
-                <Popover.Trigger>+4 more</Popover.Trigger>
-              </Popover.Root>
-            </span>
-          </div>
-        </Popover.Trigger>
-      </Popover.Root>
-      {/* A modal opened in place leaves its container in reach and what it covers inert. */}
-      <ScrollArea.Root aria-label='Page'>
-        <main inert>
-          <Popover.Root>
-            <Popover.Trigger>Behind a modal</Popover.Trigger>
-          </Popover.Root>
-        </main>
-      </ScrollArea.Root>
-    </>,
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <div role='button' tabIndex={0}>
+          Region{' '}
+          <span inert>
+            <Popover.Root onOpenChange={onOpenChange}>
+              <Popover.Trigger>+4 more</Popover.Trigger>
+            </Popover.Root>
+          </span>
+        </div>
+      </Popover.Trigger>
+    </Popover.Root>,
   );
   await settle();
   const agent = createAgent();
   const labels = agent.snapshot().map(({ label }) => label);
   expect(labels).toContain('Region +4 more');
   expect(labels).not.toContain('+4 more');
-  // What a modal covers is still listed, as out of reach.
-  expect(agent.snapshot().find(({ label }) => label === 'Behind a modal')).toMatchObject({
-    disabled: true,
-    actions: [],
-  });
   // Its name means the trigger in reach.
   const outcome = await agent.act({ steps: [{ ref: '+4 more', action: 'setOpen', args: [true] }] });
   expect(outcome.steps[0]?.ref).toBe(agent.snapshot().find(c => c.label === 'Region +4 more')?.ref);
   expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+// Ours: the dialog writes its inert on the next frame.
+const afterFrame = () => act(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+// Ours: a modal opened in place, inside a focusable scroll area viewport, leaves the viewport in
+// reach and makes what's around it inert. That inert is the modal's, not the viewport's text.
+it('what a modal opened in place inside a focusable container covers stays listed, behind it', async () => {
+  render(
+    <ScrollArea.Root aria-label='Page'>
+      <ScrollArea.Viewport tabIndex={0}>
+        <main>
+          <Popover.Root>
+            <Popover.Trigger>Behind a modal</Popover.Trigger>
+          </Popover.Root>
+        </main>
+        <Dialog.Root defaultOpen>
+          <Dialog.Positioner>
+            <Dialog.Content aria-label='Invite'>
+              <Dialog.Close>Cancel</Dialog.Close>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Dialog.Root>
+      </ScrollArea.Viewport>
+    </ScrollArea.Root>,
+  );
+  await afterFrame();
+  const agent = createAgent();
+  expect(agent.snapshot().find(({ label }) => label === 'Behind a modal')).toMatchObject({
+    disabled: true,
+    actions: [],
+  });
+  const outcome = await agent.act({
+    steps: [{ ref: 'Behind a modal', action: 'setOpen', args: [true] }],
+  });
+  expect(outcome.error?.message).toMatch(/is behind Invite \(.+\), which is open/);
+});
+
+it('what a nested modal covers in the modal under it stays listed, behind it', async () => {
+  const page = (second: boolean) => (
+    <ScrollArea.Root aria-label='Page'>
+      <ScrollArea.Viewport tabIndex={0}>
+        <Dialog.Root defaultOpen>
+          <Dialog.Positioner>
+            <Dialog.Content aria-label='Invite'>
+              <Popover.Root>
+                <Popover.Trigger>Under the second</Popover.Trigger>
+              </Popover.Root>
+              <Dialog.Root open={second}>
+                <Dialog.Positioner>
+                  <Dialog.Content aria-label='Confirm'>
+                    <Dialog.Close>Cancel</Dialog.Close>
+                  </Dialog.Content>
+                </Dialog.Positioner>
+              </Dialog.Root>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Dialog.Root>
+      </ScrollArea.Viewport>
+    </ScrollArea.Root>
+  );
+  const { rerender } = render(page(false));
+  await afterFrame();
+  rerender(page(true));
+  await afterFrame();
+  const agent = createAgent();
+  expect(agent.snapshot().find(({ label }) => label === 'Under the second')).toMatchObject({
+    disabled: true,
+    actions: [],
+  });
+  const outcome = await agent.act({
+    steps: [{ ref: 'Under the second', action: 'setOpen', args: [true] }],
+  });
+  expect(outcome.error?.message).toMatch(/is behind Confirm \(.+\), which is open/);
 });
 
 it('an empty component, with no name, state or actions, is left out of snapshot and query', async () => {
