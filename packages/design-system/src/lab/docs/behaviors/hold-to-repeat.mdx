@@ -175,12 +175,30 @@ const unbind = holdToRepeat(scrollDown, () => {
 unbind();
 ```
 
+## bindRepeat
+
+`bindRepeat` is UI SDK's full version, for a button outside a primitive or one that should repeat from the keyboard too. It's built on [bindHold](?path=/docs/behaviors-behaviors-moving-and-resizing-bindhold--overview):
+
+<Example of={RepeatStories.BindRepeat} />
+
+```ts
+import { bindRepeat } from '@wallarm-org/behaviors';
+
+const unbind = bindRepeat(zoomIn, { onStep: () => zoomBy(5) });
+```
+
+- **Keys repeat too.** Space or Enter steps on keydown and repeats at `delay` and `repeat` while held, not at the system's key repeat rate. `keys: []` leaves keys to the browser's click.
+- **A finger waits.** A finger or a pen steps on release, or once held, so a scroll that starts on the button never steps.
+- **Off the button pauses.** Repeats wait while the pointer is off the element and go on when it comes back.
+- **Clicks are handled.** A click with no press behind it, like a screen reader's, steps once; the click after a press doesn't step again.
+- **More hooks.** `disabled`, `onPress`, `onEnd` with the step `count`, and `data-holding` and `data-held` on the element.
+
 ## Differences from UI SDK
 
-UI SDK's `bindRepeat` does more. Ours is the pointer part only:
+`bindRepeat` is the port and has none in behavior. `holdToRepeat` is ours, the pointer part only, and [NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) keeps it:
 
 - Keys are left to you, through the click, as [above](#keys-and-clicks). Holding Enter repeats at the key repeat rate, not at `delay` and `interval`.
-- A mouse leaving the element ends the hold. UI SDK pauses it and goes on when the pointer comes back. A finger is captured, so its hold lasts until it lifts.
+- A mouse leaving the element ends the hold. `bindRepeat` pauses it and goes on when the pointer comes back. A finger is captured, so its hold lasts until it lifts.
 - A finger steps as it goes down, so a scroll that starts on the button can step once. Give the button `touch-none`.
 - There are no `data-holding` or `data-held` attributes, no `onEnd`, no step `count` and no `disabled` option. Check the bound in the step.
 
