@@ -25,6 +25,7 @@ const TOPICS = [
   'number',
   'overlays-from-other-code',
   'platform',
+  'ssr-and-rtl',
   'testing',
   'text',
 ];
