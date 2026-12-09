@@ -110,7 +110,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   tree: { args: { setValue: ['a'], setChecked: [['a']], setExpanded: [['a']] } },
   triggerMenu: {
     options: { triggers: [{ char: '/' }] },
-    args: { setOpen: [false], insert: ['x'] },
+    args: { setOpen: [false], insert: ['x'], choose: ['x'] },
   },
 };
 

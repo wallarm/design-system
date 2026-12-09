@@ -146,12 +146,15 @@ function createTriggerSelect({
     if (!level) {
       return;
     }
-    if (level.item) {
-      return accept(event, { tab });
-    }
     const item = itemFor(key);
+    if (!item || item.disabled) {
+      return;
+    }
+    if (level.item) {
+      return accept(event, { tab, key });
+    }
     const at = levels.caret();
-    if (!item || item.disabled || at === null) {
+    if (at === null) {
       return;
     }
     if (!item.arguments?.length) {
@@ -176,8 +179,11 @@ function createTriggerSelect({
     );
   }
 
-  // Accepts the current argument: the highlighted suggestion, else the typed text.
-  function accept(event?: Event, { tab = false } = {}) {
+  // Accepts the current argument: the chosen suggestion, else the highlighted one, else the typed text.
+  function accept(
+    event?: Event,
+    { tab = false, key = highlighted() }: { tab?: boolean; key?: string | null } = {},
+  ) {
     const level = levels.current()!;
     const argument = argumentOf(level);
     const at = levels.caret();
@@ -185,7 +191,6 @@ function createTriggerSelect({
       return;
     }
     const query = (levels.textFrom(level.queryStart) ?? '').trim();
-    const key = highlighted();
     const chosen = key !== null ? itemFor(key) : undefined;
     const value = chosen ? toKey(chosen.value) : argument.allowCustomValue !== false ? query : '';
     if (!value && argument.required) {
