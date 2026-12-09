@@ -44,6 +44,8 @@ the Select's details as a second argument.
 - DS's look: the pill, the segments (only the earlier ones truncate, at 120px), the tooltip
   (`{label} — a › b`), each next panel lined up with its opener (and, unlike DS, kept inside the
   window and re-aligned as a panel scrolls), sections pinned under the top panel.
+- A close (Escape, a pick) moves the focus from the content straight to the trigger, never to the
+  page between, as DS (the behaviors `select` gives it back before the content leaves).
 - The DS bugs not copied are `filter-cascade-api` in MIGRATION.md.
 
 ## Differences
