@@ -15,6 +15,9 @@ The DS's own tests run unchanged on it (`*.ds.test.tsx`).
 | `InlineEditPreviewValue`, `InlineEditPreviewIcon` | `span` | — | `inline-edit-preview-value`, `-icon` | `--preview-value`, `--preview-icon` |
 | `InlineEditControl` | `div` (+ the Save/Cancel actions) | — | `inline-edit-control` | `--control` |
 | `InlineEditInput`, `InlineEditTextarea`, `InlineEditNumber` | the lab Input, Textarea, NumberInput | `textbox` / `spinbutton` | theirs | `--input` |
+| `InlineEditSelect` | the lab `Select` root (`defaultOpen`; commits on close); children are lab Select parts | the Select's | the Select's | the ambient one, passed on (`--button`, `--content--option`) |
+| `InlineEditDate`, `InlineEditDateTime` | the lab `Calendar` root (`defaultOpen`; `closeOnSelect`, or `showTime` and `closeOnSelect={false}`; commits on close); children are lab Calendar parts | the Calendar's | the Calendar's | the ambient one (`--trigger`, `--content`, `--day`) |
+| `InlineEditTime` | the lab TimeInput (`size='inline-edit'`, `showIcon={false}`, the time list on; commits on blur) | `group` of `spinbutton`s | `date-input` | `--input` |
 | `InlineEditError` | `div` | — | `inline-edit-error` | `--error` |
 
 ## Props
@@ -45,5 +48,8 @@ commit's message `errorMessage` (DS `error`, §10).
 | --- | --- |
 | After Enter or Escape focus is left on the body | It goes back to the value (`returnFocus`, the preview), except under `activationMode='focus'` (it would start editing again) — `MIGRATION.md` → `inline-edit-api` |
 | The "Edit" tooltip opens under the pointer (Ark `getAnchorRect`) | under the value (the lab Tooltip has no pointer anchor) |
-| `InlineEditSelect`, `InlineEditDate`, `InlineEditDateTime`, `InlineEditTime` | not in the lab yet: they wait for the datePicker primitive and a select editor on the lab Select |
+| `InlineEditDate`, `InlineEditDateTime`, `InlineEditTime` values are `DateValue` / `TimeValue`; a `DateInput` trigger needs `toReactAriaDateValue` / `toCalendarDateValue` / `withMinuteGranularity` (`dateValueCast.ts`) | ISO strings or `null` (`'YYYY-MM-DD'`, `'YYYY-MM-DDTHH:mm'`, `'HH:mm'`), the lab DateInput's own: the trigger takes the draft as is (`value`, `onValueChange`), and the helpers are gone — `MIGRATION.md` → `inline-edit-api` #4 |
+| `InlineEditSelect` is the Ark Select (single value `string[]`) | the lab Select, whose single value is `string \| null`; the draft and `onValueCommit` stay `string[]`, as DS. `collection` is the lab's `createListCollection` — `inline-edit-api` #5 |
+| A trigger `DateInput` with `useTestId('input')` is the only `{id}--input` | the lab `CalendarInputHeader`'s DateInput takes `{id}--input` from the cascade too (DS's has no test id), so `InlineEditDateTime` with a header has two; the trigger's is the one inside `{id}--control` (the header is portaled) |
+| Escape on the trigger of an open calendar: zag's layer took it first, the calendar closed and committed | the same, by `InlineEditControl` leaving Escape to the popup while a trigger inside is `aria-expanded` (the kernel's layer answers it at the document) |
 | `InlineEditNumber`'s `NumberInput` takes a string | the lab NumberInput takes a number; the editor keeps the DS string draft |

@@ -47,6 +47,10 @@ function findOpenListbox(focusable: HTMLElement): HTMLElement | null {
   return controlled?.getAttribute('role') === 'listbox' ? controlled : null;
 }
 
+/** Lab only: the DS trigger selectors above, for the kernel Select's `data-slot`. */
+export const LAB_SELECT_TRIGGER_CLASSES =
+  '[&_[data-slot=select-trigger]]:px-6 [&_div[data-slot=select-trigger]:has([data-slot=overflow-list])]:pl-0';
+
 export interface InlineEditControlProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   ref?: Ref<HTMLDivElement>;
   /**
@@ -127,6 +131,12 @@ export const InlineEditControl: FC<InlineEditControlProps> = ({
     onKeyDown?.(event);
     // A popup inside that closed on this Escape already took it: the edit goes on.
     if (event.defaultPrevented) return;
+    // Escape on the trigger of a popup that is open (InlineEditDate's Calendar) is the popup's: its
+    // layer closes it at the document, after this handler, and the close commits (`onOpenChange`),
+    // as DS, where zag's layer preventDefaulted it first. From inside the popup it already is.
+    if (event.key === 'Escape' && event.currentTarget.querySelector('[aria-expanded="true"]')) {
+      return;
+    }
     keydown(event.nativeEvent);
   };
 
@@ -166,16 +176,14 @@ export const InlineEditControl: FC<InlineEditControlProps> = ({
         '[&_[data-slot=input]]:px-6', // Input
         '[&_textarea]:px-6', // Textarea
         '[&_[data-scope=number-input][data-part=input]]:px-6', // NumberInput
-        // Matches any Select trigger style — Ark UI's `asChild` stamps
-        // `data-scope=select][data-part=trigger]` onto whichever element is
-        // composed as the trigger, so this also covers SelectButtonTag
-        // (Tag-rendered trigger), not just the default Button-rendered one.
-        '[&_[data-scope=select][data-part=trigger]]:px-6', // SelectButton / SelectButtonTag / SelectInput
-        // SelectInput's multi-select/tags case (`data-slot=overflow-list`)
-        // already gets 6px from OverflowList's own `pl-6` — the rule above
-        // would double it up, so this more specific selector wins for the
-        // left side only (higher specificity: extra `div` + `:has()`).
+        // DS's, for an Ark Select trigger (kept: the DS tests read them).
+        '[&_[data-scope=select][data-part=trigger]]:px-6',
         '[&_div[data-scope=select][data-part=trigger]:has([data-slot=overflow-list])]:pl-0',
+        // The same for a lab Select trigger (SelectButton / SelectButtonTag /
+        // SelectInput): the kernel's `data-slot=select-trigger`. SelectInput's
+        // tags (`data-slot=overflow-list`) already get 6px from OverflowList's
+        // own `pl-6`; the more specific selector wins on the left.
+        LAB_SELECT_TRIGGER_CLASSES,
         '[&_[data-slot=input-group-addon]]:px-6', // DateInput/TimeInput icon addon (when shown)
         // DateInput/TimeInput with `showIcon={false}` (InlineEdit's own
         // usage): no addon renders, and DateInputInternal puts `pl-12`

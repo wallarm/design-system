@@ -37,9 +37,6 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
  * title (`*` matches any text). `browser`: it needs layout, so `lab:a11y` runs it from
  * `BROWSER_SCENARIOS`.
  */
-const NO_POPUP_EDITORS =
-  'the lab InlineEdit has no select, date or time editor yet: they wait for the datePicker primitive and an InlineEditSelect on the lab Select';
-
 export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser' | string }[]> = {
   Avatar: [
     { title: 'Should show the picked photo when a file is chosen', why: 'browser' },
@@ -120,20 +117,6 @@ export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser'
     {
       title: 'Should preserve the controlled zoom and position when the consumer rejects changes',
       why: 'browser',
-    },
-  ],
-  InlineEdit: [
-    { title: 'Should commit a select pick when the dropdown closes', why: NO_POPUP_EDITORS },
-    { title: 'Should commit a date pick when the calendar closes', why: NO_POPUP_EDITORS },
-    { title: 'Should commit a time edit when the date-time popover closes', why: NO_POPUP_EDITORS },
-    {
-      title: 'Should keep the time when a day is picked from the date-time grid',
-      why: NO_POPUP_EDITORS,
-    },
-    { title: 'Should commit a time edit on blur', why: NO_POPUP_EDITORS },
-    {
-      title: 'Should park a declined select in edit mode and ask again on reclose',
-      why: NO_POPUP_EDITORS,
     },
   ],
   OverflowList: [{ title: 'Should open over the row when placement is cover', why: 'browser' }],
