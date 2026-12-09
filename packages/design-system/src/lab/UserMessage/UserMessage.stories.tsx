@@ -1,17 +1,15 @@
 import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-// No lab MessageActions yet (plan wave 2): the DS row, whose MessageAction reaches Ark through the
-// DS Tooltip. Swap to '../MessageActions' when that twin lands.
-import { MessageAction, MessageActions, MessageTimestamp } from '../../components/MessageActions';
 import { VStack } from '../../components/Stack';
 import * as DsStories from '../../components/UserMessage/UserMessage.stories';
 import { Copyable, CopyableIcon } from '../Copyable';
+import { MessageAction, MessageActions, MessageTimestamp } from '../MessageActions';
 import { UserMessage, UserMessageBubble, UserMessageShowMore } from './index';
 
 const DESCRIPTION = [
   'The lab UserMessage above, the DS `UserMessage` story below.',
   'The twin is the DS file re-exported (an article, a bubble and a native button toggle: no Ark, no role or keys for a behaviors primitive to own), so markup, classes and props are the same by construction.',
-  'With Actions uses the lab Copyable and, until its twin lands, the DS MessageActions row.',
+  'With Actions uses the lab Copyable and the lab MessageActions row.',
 ].join(' ');
 
 const meta = {
