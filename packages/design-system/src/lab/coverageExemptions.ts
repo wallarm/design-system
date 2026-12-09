@@ -44,6 +44,12 @@ export const TWIN_EXEMPTIONS: Record<string, { check: CoverageCheck; why: string
  * `BROWSER_SCENARIOS`.
  */
 export const SCENARIO_EXEMPTIONS: Record<string, { title: string; why: 'browser' | string }[]> = {
+  AgentGlyph: [
+    {
+      title: 'Should center each body on its row within 0.13 px via optical alignment',
+      why: 'browser',
+    },
+  ],
   Avatar: [
     { title: 'Should show the picked photo when a file is chosen', why: 'browser' },
     { title: 'Should return to the fallback when remove button is clicked', why: 'browser' },
