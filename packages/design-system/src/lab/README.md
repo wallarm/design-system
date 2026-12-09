@@ -154,6 +154,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | DateRangeInput | `dateRangeInput` | `spinbutton` | `components/DateRangeInput` (react-aria) |
 | FormatDateTime | none | none | `components/FormatDateTime` (date-fns, Ark Tooltip) |
 | ImageCropper | `imageCropper` (frame-mode state from UI SDK, Zag's numbers; `cropImage` ported from UI SDK) | `slider` (a 2D slider on the selection; `patternProblems` pinned to six copied problems) | `components/ImageCropper` (Ark) |
+| Code | none of its own: the DS file re-exported (Radix Slot for asChild) | none | `components/Code` (no Ark) |
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
