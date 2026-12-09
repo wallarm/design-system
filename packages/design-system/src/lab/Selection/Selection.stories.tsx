@@ -1,5 +1,5 @@
 // The DS Selection stories (components/Selection/Selection.stories.tsx) on the lab twin, for the
-// scenario tests and side-by-side checks; the DS ones are under Data Display/Selection.
+// scenario tests; the `withDs` decorator shows the DS story of the same name below each one.
 import { useEffect, useState } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
@@ -12,6 +12,7 @@ import {
   BulkBarSummarySeparator,
 } from '../../components/BulkBar';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../../components/Card';
+import * as DsStories from '../../components/Selection/Selection.stories';
 import { HStack, VStack } from '../../components/Stack';
 import { Text } from '../../components/Text';
 import { Copy, Folder, Trash2 } from '../../icons';
@@ -25,6 +26,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '../Drawer';
+import { withDs } from '../lib/withDs';
 import {
   Selection,
   SelectionAll,
@@ -69,6 +71,7 @@ const meta = {
     SelectionAll,
     SelectionBulkBar,
   },
+  decorators: [withDs(DsStories)],
   parameters: {
     layout: 'padded',
     docs: { description: { component: DESCRIPTION } },
