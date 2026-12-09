@@ -145,6 +145,124 @@ describe('createGridFocus', () => {
   });
 });
 
+// UI SDK 551f0d46 (grid-focus-wait.test.ts): a virtualized grid's move to a row that isn't
+// rendered yet waits for it only while focus stays put.
+describe('a move that waits for its row', () => {
+  type WaitState = { active: GridCell | null };
+  const waitGrid = definePrimitive({
+    name: 'wait-grid',
+    state: (_options: object): WaitState => ({ active: null }),
+    api: context => ({
+      focus: createGridFocus<WaitState>(context, { key: 'active', rows: () => 100, cols: () => 1 }),
+    }),
+    slots: { cell: {} },
+  });
+  const settle = () => new Promise(resolve => setTimeout(resolve));
+
+  function setup() {
+    const instance = waitGrid.create({}, 'w');
+    instance.connect();
+    cleanups.push(() => instance.disconnect());
+    const { focus } = instance.api;
+    const cell = (row: number) => {
+      const el = document.body.appendChild(document.createElement('div'));
+      el.tabIndex = -1;
+      cleanups.push(focus.bind(el, { row, col: 0 }));
+      return el;
+    };
+    return { focus, cell, destroy: () => instance.disconnect() };
+  }
+
+  test('a row that renders later takes focus while focus stays where the move left it', async () => {
+    const { focus, cell } = setup();
+    cell(4).focus();
+    focus.focus({ row: 9, col: 0 });
+    const row = cell(9);
+    await settle();
+    expect(document.activeElement).toBe(row);
+  });
+
+  test('focus going elsewhere before the row renders gives the move up', async () => {
+    const { focus, cell } = setup();
+    const search = document.body.appendChild(document.createElement('input'));
+    cell(4).focus();
+    focus.focus({ row: 9, col: 0 });
+    search.focus();
+    cell(9);
+    await settle();
+    expect(document.activeElement).toBe(search);
+  });
+
+  test.each([
+    ['a press', () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))],
+    [
+      'a key',
+      () =>
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }),
+        ),
+    ],
+  ])('%s on the page before the row renders gives the move up', async (_, pressPage) => {
+    const { focus, cell } = setup();
+    const row = cell(4);
+    row.focus();
+    focus.focus({ row: 9, col: 0 });
+    row.remove();
+    pressPage();
+    cell(9);
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test('a newer move to a rendered row gives the waiting one up', async () => {
+    const { focus, cell } = setup();
+    cell(4).focus();
+    const near = cell(5);
+    focus.focus({ row: 9, col: 0 });
+    focus.focus({ row: 5, col: 0 });
+    cell(9);
+    await settle();
+    expect(document.activeElement).toBe(near);
+  });
+
+  test('a move given up puts the tab stop back on the cell it left', async () => {
+    const { focus, cell } = setup();
+    const search = document.body.appendChild(document.createElement('input'));
+    cell(4);
+    focus.focus({ row: 4, col: 0 });
+    focus.focus({ row: 9, col: 0 });
+    search.focus();
+    expect(focus.active()).toEqual({ row: 4, col: 0 });
+    cell(9);
+    await settle();
+    expect(document.activeElement).toBe(search);
+  });
+
+  test('arrows pressed while a row waits keep moving past it', () => {
+    const { focus, cell } = setup();
+    const row = cell(4);
+    row.addEventListener('keydown', event => focus.keydown(event));
+    focus.focus({ row: 4, col: 0 });
+    focus.focus({ row: 5, col: 0 });
+    row.dispatchEvent(key('ArrowDown'));
+    expect(focus.active()).toEqual({ row: 6, col: 0 });
+  });
+
+  test('a grid disconnected while a move waits stops listening and leaves focus alone', async () => {
+    const { focus, cell, destroy } = setup();
+    const row = cell(4);
+    row.focus();
+    const removed = rs.spyOn(document, 'removeEventListener');
+    focus.focus({ row: 9, col: 0 });
+    destroy();
+    expect(removed).toHaveBeenCalledWith('focusin', expect.any(Function), true);
+    removed.mockRestore();
+    cell(9);
+    await settle();
+    expect(document.activeElement).toBe(row);
+  });
+});
+
 // A 3-column grid of `count` cells, with the cells before `start` and from `count` on disabled.
 function press(key: string, from: GridCell, count: number, start = 0) {
   let state = { active: from };

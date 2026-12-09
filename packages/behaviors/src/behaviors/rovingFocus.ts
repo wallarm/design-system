@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // Only the `move` option and its pending focus to a key that mounts later (roving-focus.ts
-// `moveTo`, `focusPending`), and data mode's late focus and "unmount is not removal"
-// (listbox-engine.ts `focusWhenMounted`, `left`) are ported; the rest is our own.
+// `moveTo`, `focusPending`, given up once the person moves on: move-wait.ts), and data mode's
+// late focus and "unmount is not removal" (listbox-engine.ts `focusWhenMounted`, `left`) are
+// ported; the rest is our own.
 import {
   moveIndex,
   pageStep,
@@ -12,6 +13,7 @@ import {
 import { isComposing } from '../kernel/events';
 import type { ListHighlightDetails, PrimitiveContext } from '../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../text/typeahead';
+import { watchMoveWait } from './moveWait';
 
 /** @experimental */
 export interface RovingFocusOptions<S> {
@@ -37,9 +39,9 @@ export interface RovingFocusOptions<S> {
    * The key focus moves to for a key press, or `undefined` to leave the press alone. Replaces the
    * arrows, Home and End along `orientation`, for any other shape, like `spatialMove()` on a board.
    * The key may be one that isn't mounted yet, like the first day of next month in a calendar:
-   * the stop moves to it at once, and focus follows when it registers, as long as focus is still
-   * where the press left it (R173). Data mode ignores an unmounted key here. Ported from UI SDK's
-   * roving focus.
+   * the stop moves to it at once, `reveal` runs for it, and focus follows when it registers, unless
+   * the person presses a key or the page or focus goes elsewhere first (R173). Data mode ignores
+   * an unmounted key here. Ported from UI SDK's roving focus.
    */
   move?: (event: KeyboardEvent, context: RovingFocusMoveContext) => string | undefined;
   /**
@@ -53,7 +55,11 @@ export interface RovingFocusOptions<S> {
   items?: () => readonly RovingDatum[] | undefined;
   /** How many items PageUp/PageDown move focus by; they do nothing when absent (R85). */
   page?: number;
-  /** A non-pointer move, mounted or not: the consumer scrolls its window to `details.index`. */
+  /**
+   * A non-pointer move, mounted or not: the consumer scrolls its window to `details.index`. Focus
+   * follows an unmounted key once it registers, unless the person presses a key or the page, or
+   * focus goes elsewhere, first.
+   */
   reveal?: (key: string, details: ListHighlightDetails) => void;
   /**
    * An arrow, Home or End that can't move on from `key` (a clamped end, no `loop`). The press is
@@ -170,6 +176,31 @@ export function createRovingFocus<O, S>(
   // (a custom `move`), `pendingFrom` is the item focus left, and the stop stays on the key.
   let pending: string | null = null;
   let pendingFrom: HTMLElement | null = null;
+  // Stops watching for the person moving on while a move waits for its item (UI SDK move-wait).
+  let unwatchMove: (() => void) | null = null;
+  const clearPending = () => {
+    unwatchMove?.();
+    unwatchMove = null;
+    pending = null;
+    pendingFrom = null;
+  };
+  // A move waits for its item only while the person stays put: a key, a press on the page or
+  // focus going elsewhere gives it up, and focus that left the group puts the stop back.
+  function awaitMove(key: string, from: Element | null, before: string | null) {
+    unwatchMove?.();
+    const stop = watchMoveWait(from, target => {
+      if (pending !== key) return;
+      clearPending();
+      const inGroup = [...entries.values()].some(entry => entry.el === target);
+      if (!inGroup && remembered === key) remembered = before;
+      computed = undefined;
+      recompute();
+    });
+    unwatchMove = () => {
+      stop();
+      unwatchMove = null;
+    };
+  }
   // The row a pointer went down on, so the focus it brings isn't sent on to the stop.
   let pointed: EventTarget | null = null;
   // The stop's inputs at the last data-mode recompute, which a same-input recompute skips.
@@ -188,7 +219,7 @@ export function createRovingFocus<O, S>(
     focused = event.currentTarget as HTMLElement;
     const byPointer = pointed instanceof Node && focused.contains(pointed);
     pointed = null;
-    pending = null;
+    clearPending();
     if (enterStop(event, byPointer)) return;
     if (!remember) return;
     // Focus that came another way (a click, `el.focus()`) also makes the item the one focused last.
@@ -308,6 +339,7 @@ export function createRovingFocus<O, S>(
     return () => {
       unsubscribe();
       unlisten();
+      clearPending();
     };
   });
 
@@ -355,11 +387,17 @@ export function createRovingFocus<O, S>(
   // A key press, `focus()` or a recovery: the consumer's window scrolls to it (`reveal`), and a
   // row that isn't mounted takes focus once it registers.
   function moveTo(key: string, el: HTMLElement | undefined, event?: Event) {
+    const before = remembered;
     remembered = key;
     setStop(key);
     options.reveal?.(key, { index: index(key), event });
-    if (el?.isConnected) el.focus();
-    else if (data()) pending = key;
+    if (el?.isConnected) {
+      clearPending();
+      el.focus();
+    } else if (data()) {
+      pending = key;
+      awaitMove(key, document.activeElement, before);
+    }
   }
 
   function index(key: string) {
@@ -379,7 +417,7 @@ export function createRovingFocus<O, S>(
         active &&
         active !== document.body &&
         ![...entries.values()].some(entry => entry.el.contains(active));
-      pending = null;
+      clearPending();
       if (!away) el.focus();
     });
   }
@@ -393,8 +431,7 @@ export function createRovingFocus<O, S>(
       if (pending !== key || entries.get(key)?.el !== el || !el.isConnected) return;
       const active = document.activeElement;
       const untouched = active === null || active === document.body || active === pendingFrom;
-      pending = null;
-      pendingFrom = null;
+      clearPending();
       if (untouched) el.focus();
       else recompute();
     });
@@ -502,14 +539,17 @@ export function createRovingFocus<O, S>(
         const found = mounted.find(row => row.key === to);
         if (!found) {
           // A key that mounts later (R173); a registered one (disabled) or data mode is ignored.
-          // ponytail: a key that never mounts keeps the stop until the next focus or move (no Tab
-          // stop meanwhile); add UI SDK's next-task drop if a consumer can return one.
+          // ponytail: a key that never mounts keeps the stop until the person moves on (no Tab
+          // stop meanwhile); add UI SDK's `late` stop if a consumer can return one.
           if (to === undefined || data() || entries.has(to)) return;
           event.preventDefault();
+          const before = remembered;
           remembered = to;
           pending = to;
           pendingFrom = current.el;
           setStop(to);
+          options.reveal?.(to, { index: index(to), event });
+          awaitMove(to, current.el, before);
           return to;
         }
         event.preventDefault();
