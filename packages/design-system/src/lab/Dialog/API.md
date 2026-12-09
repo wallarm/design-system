@@ -40,6 +40,7 @@ interface DialogProps extends TestableProps {
   onDismissAttempt?: (details: DismissAttemptDetails) => void;   // a refused Escape, outside press or agent's close
   onActionError?: (error: unknown) => void;                      // a close part's `action` failed; it stays open
   width?: number | string;                                       // default 560; reactive (O2)
+  onExitComplete?: () => void;                                   // DS, unchanged: after the last of the panel's and backdrop's exits
   id?: string;                                                   // seeds `${id}-trigger|content|title|description`
 }
 ```
@@ -79,6 +80,9 @@ element focused when the trap activated (a DropdownMenu item that opens a contro
 to the menu trigger). Escape and outside press listen from open (no first-frame loss; the DS e2e
 retry is unnecessary). `closeOnEscape={false}` still takes the key. Overlays rendered inside the
 content are its logical children (`parent-close` when it closes); others are not (O8).
+`onExitComplete` (DS, kept as is) fires when the kernel's `mounted` and, with a backdrop,
+`backdropMounted` have both gone false after an open. While closed, the dialog keeps the `overlay`
+it was last open with, so turning it off mid-fade still ends the exit (DS #517).
 
 ## Differences from DS (named)
 

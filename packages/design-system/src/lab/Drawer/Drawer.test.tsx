@@ -12,8 +12,9 @@
 // Drawer.e2e.ts backdrop retry (`:201-214`) is not ported: the lab listens from open (R151).
 // "Exit complete" (`:767-1013`): the backdrop is found by its test id, not zag's
 // `[data-scope=dialog][data-part=backdrop]`; the hidden-tab case is not ported (zag's own branch:
-// the kernel has none, a hidden tab runs no animation); the Dialog half of the overlay-off case
-// belongs to the lab Dialog.
+// the kernel has none, a hidden tab runs no animation); the Dialog half of the overlay-off case is
+// in lab/Dialog/Dialog.test.tsx. The overlay-off case adds a lab-only check that the backdrop still
+// fades (the lab exit would end early, not hang).
 
 import { type FC, type ReactElement, useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
@@ -1693,6 +1694,9 @@ describe('Exit complete', () => {
     await contentGone();
     const fading = screen.getByTestId('exit-drawer--overlay');
     rerender(<ExitDrawer open={false} overlay={false} onExitComplete={onExitComplete} />);
+    // Lab-only guard: the backdrop keeps fading and the exit is not over yet.
+    expect(fading).toBeInTheDocument();
+    expect(onExitComplete).not.toHaveBeenCalled();
     fireEvent.animationEnd(fading);
     await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
     await flushLayers();
