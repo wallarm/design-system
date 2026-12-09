@@ -155,6 +155,33 @@ const openCropper = async ({ page, expect, goto }: ScenarioArgs, story: string) 
  * stories: by twin, then by DS title. `lab:a11y` runs them.
  */
 export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
+  AgentGlyph: {
+    // WDS-198 (C55): the body's optical centre sits within 0.13 px of the row's centre line.
+    'Should center each body on its row within 0.13 px via optical alignment': async ({
+      page,
+      expect,
+      goto,
+    }) => {
+      await goto('Inline With Text');
+      const offsets = await page
+        .getByTestId('lab')
+        .locator('[data-testid^="agent-glyph-inline-optical-"]')
+        .evaluateAll(svgs =>
+          svgs.map(svg => {
+            const r = svg.getBoundingClientRect();
+            const row = (svg.parentElement as HTMLElement).getBoundingClientRect();
+            const s = Math.min(r.width / 136, r.height / 128);
+            const top = r.top + (r.height - 128 * s) / 2;
+            const optY =
+              (-Number.parseFloat(getComputedStyle(svg).getPropertyValue('--oy')) * 136) / r.width;
+            const centre = top + (50 + optY + 14) * s;
+            return Math.abs(centre - (row.top + row.height / 2));
+          }),
+        );
+      expect(offsets).toHaveLength(10);
+      for (const d of offsets) expect(d).toBeLessThanOrEqual(0.13);
+    },
+  },
   Avatar: {
     'Should show the picked photo when a file is chosen': async ({ page, expect, goto }) => {
       await goto('Click To Upload');

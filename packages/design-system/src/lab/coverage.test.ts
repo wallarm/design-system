@@ -77,7 +77,6 @@ const NO_TWIN = new Set(['Table']);
 /** DS pages whose twin is not built yet. Shrink-only: remove a name once its twin lands. */
 const PENDING_TWINS = new Set<string>([
   'AgentAvatar',
-  'AgentGlyph',
   'AgentLookBuilder',
   'Alert',
   'ApprovalCard',
