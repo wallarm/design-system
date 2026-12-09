@@ -836,6 +836,20 @@ describe('imageCropper pan (R187)', () => {
     expect(lastCrop(onCropChange)).toBe(at);
   });
 
+  it('the window losing focus ends the pan where it is, as pointercancel does (UI SDK 3e5593a0)', () => {
+    const { onCropChange } = loaded();
+    press(el('viewport'), { x: 20 });
+    follow('pointermove', { x: 30 });
+    const at = lastCrop(onCropChange);
+    act(() => {
+      window.dispatchEvent(new FocusEvent('blur'));
+    });
+    expect(el()).not.toHaveAttribute('data-panning');
+    follow('pointermove', { x: 90 });
+    follow('pointerup', { x: 90 });
+    expect(lastCrop(onCropChange)).toBe(at);
+  });
+
   it('a wheel, + or an arrow during a pan works and the next move continues from it (OB-IC15)', () => {
     const { onCropChange, onZoomChange } = loaded();
     press(el('viewport'), { x: 100, y: 50 });
