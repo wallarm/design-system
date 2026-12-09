@@ -191,6 +191,18 @@ describe('createInlineEdit (ours)', () => {
     expect(onCancel).toHaveBeenCalledWith('a', expect.objectContaining({ reason: 'escape-key' }));
   });
 
+  it('preventEscape: false leaves the Escape unprevented, so a dialog around takes it', () => {
+    const onCancel = rs.fn();
+    const { edit, input } = playlist(
+      { a: 'x' },
+      { onCancel, stopEscape: false, preventEscape: false },
+    );
+    edit.start('a');
+    const event = key(input() as HTMLInputElement, { key: 'Escape' });
+    expect(event.defaultPrevented).toBe(false);
+    expect(onCancel).toHaveBeenCalledWith('a', expect.objectContaining({ reason: 'escape-key' }));
+  });
+
   it('submitOn decides what Enter and a focus-out do; tab: native leaves Tab alone', () => {
     let submitOn: 'enter' | 'blur' | 'both' | 'none' = 'enter';
     const onCancel = rs.fn();

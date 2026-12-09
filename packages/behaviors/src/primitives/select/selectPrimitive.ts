@@ -359,7 +359,8 @@ export interface SelectInternals extends SelectApi {
   bindHiddenSelect(el: HTMLSelectElement): () => void;
   triggerKeydown(event: KeyboardEvent): void;
   keydown(event: KeyboardEvent, content: HTMLElement): void;
-  bindTrigger(el: HTMLElement): () => void;
+  /** `tabStop` reads the trigger's `tabStop` prop. */
+  bindTrigger(el: HTMLElement, tabStop?: () => boolean): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
   /** A Level part is mounted: the open list is a cascade until every one unregisters. */
@@ -438,6 +439,15 @@ type ValueTextProps = {
   placeholder?: string;
   /** The selected items' labels as one text. Default: joined with commas, as DS Select. */
   formatValue?: (labels: string[]) => string;
+type TriggerProps = {
+  /**
+   * `false` for a host that isn't focusable on purpose (a `div` without a tabindex, like DS
+   * `EditableSelectCell`'s): Tab skips it and the development focus check stays quiet, and a
+   * close gives focus back to it only if it can take it (else the body, not a neighbour). The
+   * trigger writes no tabindex either way. Default: a Tab stop.
+   */
+  tabStop?: boolean;
+};
 };
 
 const present = (flag: unknown) => (flag ? '' : undefined);
@@ -620,6 +630,7 @@ export const select = definePrimitive({
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
     // The same options in document order, sorted once and kept until one joins, leaves or moves.
+    let triggerTabStop: (() => boolean) | undefined;
     const itemOrder = createOrder<{ key: string; el: HTMLElement }>();
     // The closed trigger's typeahead; an open list's is its level engine's.
     const typeahead = createTypeahead(350);
@@ -1491,7 +1502,16 @@ export const select = definePrimitive({
           // closing content, then cannot take the focus back into it.
           if (back) {
             requestAnimationFrame(() => {
-              if (!store.get().open) returns.restore();
+              if (store.get().open) return;
+              if (!trigger || triggerTabStop?.() !== false) {
+                returns.restore();
+                return;
+              }
+              // A trigger that isn't a Tab stop on purpose takes the focus only if it can, as Zag
+              // `focusTriggerEl`; else focus leaves the content for the body, not a neighbour.
+              trigger.focus({ preventScroll: true });
+              const active = document.activeElement;
+              if (active instanceof HTMLElement && content?.contains(active)) active.blur();
             });
           }
           return;
@@ -1683,7 +1703,7 @@ export const select = definePrimitive({
       },
       triggerKeydown,
       keydown,
-      bindTrigger: el => {
+      bindTrigger: (el, tabStop) => {
         trigger = el;
         return () => {
           if (trigger === el) trigger = null;
@@ -1707,6 +1727,7 @@ export const select = definePrimitive({
           const own = pushLayer({
             preset: 'popover',
             owner: 'select',
+        triggerTabStop = tabStop;
             element: el,
             parent,
             // The clear trigger too, as Zag: pressing it clears without closing.
@@ -1812,7 +1833,9 @@ export const select = definePrimitive({
     root: {},
     trigger: {
       role: 'combobox',
-      focus: 'tab-stop',
+      focus: (_state, view) =>
+        view.props.tabStop === false ? { none: '`tabStop: false`' } : 'tab-stop',
+      props: slotProps<TriggerProps>({ tabStop: true }),
       attrs: (state, view) => ({
         type: 'button',
         id: view.id('trigger'),
@@ -1831,7 +1854,7 @@ export const select = definePrimitive({
       }),
       press: (ctx, event) => ctx.api.pressTrigger(event),
       on: { keydown: (event, ctx) => ctx.api.triggerKeydown(event) },
-      bind: (el, ctx) => ctx.api.bindTrigger(el),
+      bind: (el, ctx) => ctx.api.bindTrigger(el, () => ctx.props.tabStop !== false),
     },
     positioner: {
       present: state => state.open || state.mounted,

@@ -9,6 +9,7 @@ import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Dialog from '../react/parts/dialog/Dialog';
 import * as Menu from '../react/parts/menu/Menu';
 import * as Popover from '../react/parts/popover/Popover';
+import * as Select from '../react/parts/select/Select';
 import { closest } from './closest';
 import { definePrimitive } from './definePrimitive';
 import { type DevChange, devWarn } from './dev';
@@ -34,6 +35,8 @@ function Box(props: ComponentProps<typeof Checkbox.Root>) {
     </Checkbox.Root>
   );
 }
+
+const noItems = () => [];
 
 function ignore() {
   return undefined;
@@ -173,6 +176,31 @@ describe('focus', () => {
     expect(focus()).toEqual([
       `[behaviors] rows: the "item" part's focus is "roving", but its <div> has no tabindex, so it can't take focus. (WDS-B029)`,
     ]);
+  });
+
+  it('a select trigger with tabStop: false and no tabindex does not', async () => {
+    render(
+      <Select.Root items={noItems}>
+        <Select.Trigger asChild tabStop={false} aria-label='Status' data-testid='trigger'>
+          <div>Pick</div>
+        </Select.Trigger>
+      </Select.Root>,
+    );
+    await task();
+    expect(screen.getByTestId('trigger')).not.toHaveAttribute('tabindex');
+    expect(focus()).toEqual([]);
+  });
+
+  it('a select trigger without a tabindex warns by default', async () => {
+    render(
+      <Select.Root items={noItems}>
+        <Select.Trigger asChild aria-label='Status'>
+          <div>Pick</div>
+        </Select.Trigger>
+      </Select.Root>,
+    );
+    await task();
+    expect(focus()).toHaveLength(1);
   });
 
   it('an option of a disabled list does not', async () => {
