@@ -309,10 +309,13 @@ export function checkEvent(reason: string, event: Event | undefined, from: strin
   if (!allowed) return;
   // Event constructors looked up by name, so an engine without one (a test DOM's DragEvent) skips
   // it instead of throwing; such an engine sends a plain `Event` for it.
-  const constructors = window as unknown as Record<string, (new () => Event) | undefined>;
+  // From the event's own window, so a key pressed in an iframe matches its KeyboardEvent (c615d15f).
+  const view = ((event.target as Node | null)?.ownerDocument?.defaultView ?? window) as Window &
+    typeof globalThis;
+  const constructors = view as unknown as Record<string, (new () => Event) | undefined>;
   const matches = allowed.some(name => {
     const Ctor = constructors[name];
-    return Ctor ? event instanceof Ctor : event.constructor === window.Event;
+    return Ctor ? event instanceof Ctor : event.constructor === view.Event;
   });
   if (matches) return;
   const name = event.constructor.name;
