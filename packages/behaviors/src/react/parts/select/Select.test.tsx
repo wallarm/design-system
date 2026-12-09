@@ -1688,6 +1688,102 @@ describe('select primitive, nested levels', () => {
     expect(lastValue(onParent)).toEqual([['us']]);
   });
 
+  it('a search list in the top Level: its matches are leaf treeitems that pick their full path', async () => {
+    // FilterCascade's search list: one level of treeitems, a branch match a leaf too.
+    function SearchLevel() {
+      const found = useSelectState((_state, api) => api.results());
+      return (
+        <Level parent={null}>
+          {(found ?? []).map(match => (
+            <Item key={match.value} value={match.value}>
+              <ItemText>{match.labels.at(-1)}</ItemText>
+            </Item>
+          ))}
+        </Level>
+      );
+    }
+    function LevelCount() {
+      const { levels } = useSelectLevels();
+      return <output data-testid='levels'>{levels.length}</output>;
+    }
+    const onValueChange = rs.fn();
+    render(
+      <Root items={tree} search={() => ({ query: 'u' })} onValueChange={onValueChange}>
+        <Trigger aria-label='Region'>Region</Trigger>
+        <LevelCount />
+        <Portal>
+          <Positioner>
+            <Content>
+              <SearchLevel />
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openRegion();
+    expect(active()).toBe('Europe');
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(screen.getByTestId('levels')).toHaveTextContent('1');
+    const europe = treeitem('Europe');
+    expect(europe).not.toHaveAttribute('aria-expanded');
+    expect(europe).not.toHaveAttribute('aria-haspopup');
+    expect(europe).toHaveAttribute('data-type', 'leaf');
+    // ArrowRight opens nothing.
+    await press(['ArrowRight']);
+    expect(active()).toBe('Europe');
+    expect(screen.getByTestId('levels')).toHaveTextContent('1');
+    // Only the match itself is highlighted, not its ancestor in the list.
+    await press(['ArrowDown']);
+    expect(active()).toBe('Frankfurt');
+    expect(europe).not.toHaveAttribute('data-highlighted');
+    // Hovering a leaf match keeps its own highlight.
+    fireEvent.pointerMove(treeitem('United States'), { pointerType: 'mouse' });
+    expect(active()).toBe('United States');
+    await press(['ArrowUp', 'Enter']);
+    await act(settle);
+    // R10: the full path.
+    expect(lastValue(onValueChange)).toEqual([['europe', 'frankfurt']]);
+    await openRegion();
+    await click(treeitem('United States'));
+    expect(lastValue(onValueChange)).toEqual([['us']]);
+    expect(listbox()).toBe(null);
+  });
+
+  it('with parent rows, a picked branch is checked as a search match (its parent row is not there)', async () => {
+    function SearchLevel() {
+      const found = useSelectState((_state, api) => api.results());
+      return (
+        <Level parent={null}>
+          {(found ?? []).map(match => (
+            <Item key={match.value} value={match.value}>
+              <ItemText>{match.labels.at(-1)}</ItemText>
+            </Item>
+          ))}
+        </Level>
+      );
+    }
+    render(
+      <Root
+        items={tree}
+        search={() => ({ query: 'u' })}
+        parentLabel={() => 'All'}
+        defaultValue={[['us']]}
+      >
+        <Trigger aria-label='Region'>Region</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <SearchLevel />
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openRegion();
+    expect(treeitem('United States')).toHaveAttribute('aria-selected', 'true');
+    expect(treeitem('Europe')).toHaveAttribute('aria-selected', 'false');
+  });
+
   it('right to left swaps the arrows', async () => {
     render(
       <div dir='rtl'>
