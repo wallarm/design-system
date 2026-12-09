@@ -365,6 +365,9 @@ export const EmptyAndPartial: StoryFn<typeof meta> = () => {
     </VStack>
   );
 };
+// It starts with a selection, so its floating bar is shown at once. On the Overview page a
+// fixed bar would sit over the whole page: the story renders in its own frame there.
+EmptyAndPartial.parameters = { docs: { story: { inline: false, height: '720px' } } };
 
 /**
  * No bar at all: the selection still works and the count is rendered from state, for a page
@@ -406,7 +409,7 @@ const CompoundToolbar = ({ onDeleteSelected }: { onDeleteSelected: (ids: string[
   const { selectedIds, isAllSelected, selectAll, clear } = useSelectionContext();
 
   return (
-    <SelectionBulkBar placement='absolute' data-testid='selection-bulk-bar'>
+    <SelectionBulkBar data-testid='selection-bulk-bar'>
       <BulkBarSummary data-testid='bulk-summary'>
         <BulkBarSummaryCount count={selectedIds.size} data-testid='bulk-count' />
         <HStack gap={6}>
