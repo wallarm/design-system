@@ -5,6 +5,7 @@ import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { NestingProvider } from '../Drawer/internal/NestingContext';
 import { PanelContext } from '../Drawer/internal/PanelContext';
 import { dialogParts, seedIds } from '../Drawer/internal/parts';
+import { useExitComplete } from '../Drawer/internal/useExitComplete';
 
 export type DialogOpenChangeReason =
   | 'trigger-press'
@@ -36,16 +37,51 @@ export interface DialogProps extends TestableProps, DismissOptions {
   onActionError?: (error: unknown) => void;
   /** Number (px) or a CSS length. Default 560. */
   width?: number | string;
+  /**
+   * Fires once per close, after the last of the panel's and the backdrop's exit animations ends,
+   * or right away when nothing animates. Not fired when it reopens before the exit ends, when it
+   * never opened, or when it unmounts open or mid-exit (DS `onExitComplete`).
+   */
+  onExitComplete?: () => void;
   /** Seeds the part ids (`${id}-content`, `${id}-trigger`, …). */
   id?: string;
 }
 
-// Reads the open state inside the kernel Root, for the same-kind push-back count.
-const Nesting = ({ children }: { children: ReactNode }) => (
-  <NestingProvider open={dialogParts.useRoot(state => state.open) ?? false}>
-    {children}
-  </NestingProvider>
-);
+// Inside the kernel Root: the panel context, with the overlay the exit keeps, and the same-kind
+// push-back count.
+const Panel = ({
+  children,
+  closeOnEscape,
+  overlay,
+  modal,
+  width,
+  onExitComplete,
+}: {
+  children: ReactNode;
+  closeOnEscape: boolean;
+  overlay: boolean;
+  modal: boolean;
+  width: number | string;
+  onExitComplete?: () => void;
+}) => {
+  const shownOverlay = useExitComplete(dialogParts, overlay, onExitComplete);
+  return (
+    <PanelContext
+      value={{
+        kind: 'dialog',
+        parts: dialogParts,
+        closeOnEscape,
+        overlay: shownOverlay,
+        modal,
+        width,
+      }}
+    >
+      <NestingProvider open={dialogParts.useRoot(state => state.open) ?? false}>
+        {children}
+      </NestingProvider>
+    </PanelContext>
+  );
+};
 
 /**
  * A modal panel on the behaviors `dialog` primitive, styled as `components/Dialog` (which is the DS
@@ -64,35 +100,38 @@ export const Dialog: FC<DialogProps> = ({
   onDismissAttempt,
   onActionError,
   width = DIALOG_SIZES.medium,
+  onExitComplete,
   id,
   'data-testid': testId,
 }) => (
-  <PanelContext
-    value={{ kind: 'dialog', parts: dialogParts, closeOnEscape, overlay, modal, width }}
+  <dialogParts.Root
+    data-testid={testId}
+    open={open}
+    defaultOpen={defaultOpen}
+    // The kernel object as is (a copy would break `cancel()`); the lab narrows its reasons.
+    onOpenChange={onOpenChange as DialogOptions['onOpenChange']}
+    modal={modal}
+    closeOnEscape={closeOnEscape}
+    closeOnOutsidePress={closeOnInteractOutside}
+    // DS (Ark) parity, over the kernel's UI SDK defaults: an outside press closes at pointerdown,
+    // and a non-modal one takes Escape whatever has focus (O3).
+    outsidePress='pointerdown'
+    escapeWithFocusOutside
+    dismissible={dismissible}
+    onDismissAttempt={onDismissAttempt}
+    onActionError={onActionError}
+    ids={id === undefined ? undefined : seedIds(id)}
   >
-    <dialogParts.Root
-      data-testid={testId}
-      open={open}
-      defaultOpen={defaultOpen}
-      // The kernel object as is (a copy would break `cancel()`); the lab narrows its reasons.
-      onOpenChange={onOpenChange as DialogOptions['onOpenChange']}
-      modal={modal}
+    <Panel
       closeOnEscape={closeOnEscape}
-      closeOnOutsidePress={closeOnInteractOutside}
-      // DS (Ark) parity, over the kernel's UI SDK defaults: an outside press closes at pointerdown,
-      // and a non-modal one takes Escape whatever has focus (O3).
-      outsidePress='pointerdown'
-      escapeWithFocusOutside
-      dismissible={dismissible}
-      onDismissAttempt={onDismissAttempt}
-      onActionError={onActionError}
-      ids={id === undefined ? undefined : seedIds(id)}
+      overlay={overlay}
+      modal={modal}
+      width={width}
+      onExitComplete={onExitComplete}
     >
-      <Nesting>
-        <TestIdProvider value={testId}>{children}</TestIdProvider>
-      </Nesting>
-    </dialogParts.Root>
-  </PanelContext>
+      <TestIdProvider value={testId}>{children}</TestIdProvider>
+    </Panel>
+  </dialogParts.Root>
 );
 
 Dialog.displayName = 'Dialog';

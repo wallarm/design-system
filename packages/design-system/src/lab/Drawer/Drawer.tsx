@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FC, type ReactNode, useState } from 'react';
 import type { ChangeDetails, DrawerOptions } from '@wallarm-org/behaviors';
 import { DRAWER_SIZES, DRAWER_WIDTH_CONSTRAINTS } from '../../components/Drawer/constants';
 import { TestIdProvider } from '../../utils/testId';
@@ -11,6 +11,7 @@ import {
   ResizeContext,
   type ResizeContextValue,
 } from './internal/ResizeContext';
+import { useExitComplete } from './internal/useExitComplete';
 
 export type {
   DrawerWidthCommitDetails,
@@ -40,12 +41,6 @@ export interface DrawerProps extends Omit<DialogProps, 'width' | 'onOpenChange'>
   minWidth?: number;
   /** Default 1130. */
   maxWidth?: number;
-  /**
-   * Fires once per close, after the last of the panel's and the backdrop's exit animations ends,
-   * or right away when nothing animates. Not fired when the drawer reopens before the exit ends,
-   * when it never opened, or when it unmounts open or mid-exit (DS `onExitComplete`).
-   */
-  onExitComplete?: () => void;
 }
 
 // The size the kernel `drawer` keeps for the root's width triad.
@@ -141,21 +136,7 @@ const Panel = ({
 }) => {
   const width = useWidth();
   const setWidth = useSetSize();
-  const open = drawerParts.useRoot(state => state.open) ?? false;
-  // DS DrawerProvider: unmounting the backdrop mid-fade would skip its exit, and onExitComplete
-  // with it. While closed, keep the overlay value the drawer was last open with.
-  const [openOverlay, setOpenOverlay] = useState(overlay);
-  if (open && overlay !== openOverlay) setOpenOverlay(overlay);
-  const shownOverlay = open ? overlay : openOverlay;
-  // The kernel ends the content's and the backdrop's exits apart (`mounted`, `backdropMounted`);
-  // the exit is complete once the last of them is out. Without a backdrop, only the content counts.
-  const present =
-    drawerParts.useRoot(state => state.mounted || (shownOverlay && state.backdropMounted)) ?? false;
-  const wasPresent = useRef(present);
-  useEffect(() => {
-    if (wasPresent.current && !present) onExitComplete?.();
-    wasPresent.current = present;
-  }, [present, onExitComplete]);
+  const shownOverlay = useExitComplete(drawerParts, overlay, onExitComplete);
   return (
     <PanelContext
       value={{

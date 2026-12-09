@@ -5,9 +5,12 @@
 // - "registers its content as an ancestor" (`DrawerAncestorIdsContext`, `:400-417`) → the
 //   NestingContext count test (R152: the kernel cascade replaces the ancestor ids).
 // Dialog.e2e.ts backdrop retry (`:236-248`) is not ported: the lab listens from open (R151).
+// "Exit complete" also holds the Dialog half of components/Drawer/Drawer.test.tsx "fires once when
+// overlay turns off while the backdrop still fades" (DS #517), the backdrop found by its test id,
+// plus a lab-only check that the backdrop still fades (the lab exit would end early, not hang).
 import { type FC, type ReactElement, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../components/Button';
@@ -1345,6 +1348,87 @@ const PARITY = {
   },
 };
 
+describe('Exit complete', () => {
+  afterEach(() => {
+    rs.restoreAllMocks();
+  });
+
+  const ExitDialog = ({
+    open,
+    overlay,
+    onExitComplete,
+  }: {
+    open: boolean;
+    overlay?: boolean;
+    onExitComplete?: () => void;
+  }) => (
+    <Dialog open={open} overlay={overlay} onExitComplete={onExitComplete} data-testid='exit-dialog'>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Title</DialogTitle>
+        </DialogHeader>
+        <DialogBody>Body</DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const flushLayers = async () => {
+    for (let i = 0; i < 10; i++) {
+      await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+    }
+  };
+
+  // jsdom has no CSS animations; make only the backdrop "animate" so it finishes last, as in a browser.
+  const animateBackdrop = () => {
+    const realGetComputedStyle = window.getComputedStyle.bind(window);
+    rs.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      if (!element.getAttribute('data-testid')?.endsWith('--overlay')) {
+        return realGetComputedStyle(element, pseudo);
+      }
+      return {
+        get animationName() {
+          return element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
+        },
+        animationDuration: '0.2s',
+        display: 'block',
+      } as unknown as CSSStyleDeclaration;
+    });
+  };
+
+  it('forwards onExitComplete', async () => {
+    const onExitComplete = rs.fn();
+    const { rerender } = render(<ExitDialog open onExitComplete={onExitComplete} />);
+    rerender(<ExitDialog open={false} onExitComplete={onExitComplete} />);
+    await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
+    await flushLayers();
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('fires once when overlay turns off while the backdrop still fades', async () => {
+    animateBackdrop();
+    const onExitComplete = rs.fn();
+    const { rerender } = render(<ExitDialog open onExitComplete={onExitComplete} />);
+    rerender(<ExitDialog open={false} onExitComplete={onExitComplete} />);
+    await waitFor(() => expect(screen.queryByTestId('exit-dialog--content')).toBeNull());
+    expect(onExitComplete).not.toHaveBeenCalled();
+    const fading = screen.getByTestId('exit-dialog--overlay');
+    rerender(<ExitDialog open={false} overlay={false} onExitComplete={onExitComplete} />);
+    // Lab-only guard: the backdrop keeps fading and the exit is not over yet.
+    expect(fading).toBeInTheDocument();
+    expect(onExitComplete).not.toHaveBeenCalled();
+    fireEvent.animationEnd(fading);
+    await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
+    await flushLayers();
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('exit-dialog--overlay')).toBeNull();
+
+    // The new value applies on the next open.
+    rerender(<ExitDialog open overlay={false} onExitComplete={onExitComplete} />);
+    await screen.findByTestId('exit-dialog--content');
+    expect(screen.queryByTestId('exit-dialog--overlay')).toBeNull();
+  });
+});
+
 describe('Look parity with components/Dialog', () => {
   for (const [name, fixture] of Object.entries(fixtures)) {
     it(`${name}, open`, async () => {
@@ -1391,6 +1475,7 @@ describe('Public API', () => {
       | 'overlay'
       | 'closeOnEscape'
       | 'width'
+      | 'onExitComplete'
       | 'data-testid';
     type Pins = [
       Equals<
