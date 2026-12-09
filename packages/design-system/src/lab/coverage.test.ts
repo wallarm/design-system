@@ -96,7 +96,6 @@ const PENDING_TWINS = new Set<string>([
   'EmptyState',
   'FormatDuration',
   'FormatNumber',
-  'HttpMethod',
   'MessageActions',
   'NotificationCenter',
   'Page',
