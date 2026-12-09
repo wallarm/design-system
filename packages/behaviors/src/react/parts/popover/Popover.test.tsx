@@ -417,6 +417,16 @@ describe('popover primitive', () => {
     anchor.remove();
   });
 
+  it('measures a virtual anchor (a rect with no element) when one is given', async () => {
+    const getBoundingClientRect = rs.fn(() => ({
+      ...{ x: 10, y: 20, left: 10, top: 20, right: 60, bottom: 40, width: 50, height: 20 },
+    }));
+    render(<Fixture anchor={{ getBoundingClientRect }} />);
+    await openByClick();
+    await frame();
+    expect(getBoundingClientRect).toHaveBeenCalled();
+  });
+
   it("checkPattern(root, 'dialog') gives 0 problems", async () => {
     const { container } = render(<Fixture />);
     act(() => trigger().focus());

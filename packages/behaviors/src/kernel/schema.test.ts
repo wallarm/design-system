@@ -177,6 +177,7 @@ const KEPT: Record<string, string[]> = {
     'onOpenChangeComplete',
     'positioning',
     'anchorPoint',
+    'anchor',
     'highlightedValue',
     'defaultHighlightedValue',
     'onHighlightChange',
