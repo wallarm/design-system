@@ -108,7 +108,6 @@ const PENDING_TWINS = new Set<string>([
   'UserMessage',
   'UtilityPage',
   'WallyAssistant',
-  'WallyIcon',
   'WallySkeleton',
 ]);
 /** Twins that compare with the DS, but not lab above DS on one page. */
