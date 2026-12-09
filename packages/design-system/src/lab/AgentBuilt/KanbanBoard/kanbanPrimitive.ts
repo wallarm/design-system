@@ -142,9 +142,11 @@ export const kanban = definePrimitive({
         'aria-describedby': view.id('instructions'),
         'aria-orientation': 'vertical',
         // The column the moving card would land in.
-        'data-drop-target': state.moving?.lists[String(view.key)]?.includes(state.moving.key)
-          ? ''
-          : undefined,
+        'data-drop-target':
+          !state.moving?.dropped &&
+          state.moving?.lists[String(view.key)]?.includes(state.moving.key)
+            ? ''
+            : undefined,
       }),
       bind: (el, { api, key }) => api.transfer.bindList(el, String(key)),
     },

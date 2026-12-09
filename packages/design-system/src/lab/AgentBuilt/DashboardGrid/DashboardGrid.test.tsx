@@ -390,7 +390,8 @@ it('a controlled grid shows only the layout its parent keeps', async () => {
   await act(() => settle());
   screen.getByRole('button', { name: 'Move Traffic' }).focus();
   await act(() => keys(document, ['Space', 'ArrowDown', 'Space']));
-  await act(() => settle());
+  // The old value shows again once the late-value wait (1 s) passes.
+  await act(() => new Promise(resolve => setTimeout(resolve, 1000)));
   expect(area('traffic')).toEqual(['1 / span 6', '1 / span 2']);
   screen.getByRole('button', { name: 'Move Hosts' }).focus();
   await act(() => keys(document, ['Space', 'ArrowRight', 'Space']));

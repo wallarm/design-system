@@ -186,7 +186,9 @@ export const transferList = definePrimitive({
           'aria-disabled': state.disabled || undefined,
           // A pointer drag highlights the list it would drop into.
           'data-drop-target':
-            moving?.pointer && moving.lists[view.props.value]?.includes(moving.key)
+            moving?.pointer &&
+            !moving.dropped &&
+            moving.lists[view.props.value]?.includes(moving.key)
               ? ''
               : undefined,
         };

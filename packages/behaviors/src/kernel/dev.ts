@@ -6,6 +6,7 @@
 // `process.env.NODE_ENV`, so a development-condition build run in production keeps the checks
 // off; warnings print with their code and are never thrown.
 import type { DevCode } from './devCodes';
+import { lateValueWait } from './draft';
 import type { ChangeSource } from './types';
 
 /**
@@ -212,7 +213,7 @@ export function expectControlled(
       'WDS-B002',
       `[behaviors] ${info.component}: asked ${asked} (\`${info.reason}\`, \`${info.source}\`), and \`${info.key}\` stayed ${JSON.stringify(before)}. Update it in \`${callback}\`, right away even when a save or navigation follows, or call \`details.cancel()\` there to refuse.`,
     );
-  }, 1000);
+  }, lateValueWait);
   waiting.set(info.key, { timer, before });
 }
 

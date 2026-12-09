@@ -11,7 +11,7 @@ import { labelOf } from '../text/typeahead';
 import { announce } from './announce';
 import { type AutoScrollOptions, createAutoScroll } from './autoScroll';
 import { bindDragPreview, type DragPreview } from './bindDragPreview';
-import { createDraftMove } from './draftMove';
+import { createDraftMove, keepingFocus } from './draftMove';
 import { createDragSession, dragThreshold } from './drag';
 import { dropIndex } from './reorder';
 
@@ -30,7 +30,7 @@ type TreeReorderRow = { key: string; depth: number };
 type TreeReorderDraft = {
   /** The key of the item picked up. */
   key: string;
-  /** The item and every row under it, which move with it. */
+  /** The item and every row under it, which move with it. Empty once dropped, while the draft waits for the owner's rows. */
   keys: string[];
   /** Every row as it shows now, the moving ones included. */
   rows: TreeReorderRow[];
@@ -162,7 +162,8 @@ function placeOf(rows: readonly TreeReorderRow[], index: number) {
 /**
  * The depths a block can take between two rows without changing anyone
  * else's parent: no deeper than the row above's child, and no shallower
- * than the row below, which would adopt it.
+ * than the row below, which would adopt it. With `maxDepth`, `min` can pass
+ * `max`: nothing fits there.
  */
 function depthRange(
   above: TreeReorderRow | undefined,
@@ -171,7 +172,7 @@ function depthRange(
 ) {
   const max = Math.min(maxDepth, above ? above.depth + 1 : 0);
   const min = below ? below.depth : 0;
-  return { min: Math.min(min, max), max };
+  return { min, max };
 }
 
 // The deepest an item can go so the deepest row under it stays within `maxDepth`.
@@ -236,11 +237,54 @@ function placedRows(
   const rest = rows.filter(row => !block.has(row.key));
   const at = before === null ? rest.length : rest.findIndex(row => row.key === before);
   const range = depthRange(rest[at - 1], rest[at], blockMaxDepth(rows, block, maxDepth));
+  if (range.min > range.max) {
+    return rows as TreeReorderRow[];
+  }
   return movedRows(rows, key, before, Math.max(range.min, Math.min(range.max, depth)));
 }
 
 const sameRows = (a: readonly TreeReorderRow[], b: readonly TreeReorderRow[]) =>
   a.length === b.length && a.every((row, i) => row.key === b[i]!.key && row.depth === b[i]!.depth);
+
+// Where the item at `rows[index]` goes among `rest`, the owner's new rows
+// without it: after the nearest sibling still under the same parent, else
+// first under that parent. Undefined when the parent is gone.
+function anchorIn(rows: readonly TreeReorderRow[], index: number, rest: readonly TreeReorderRow[]) {
+  const depth = rows[index]!.depth;
+  const { parent } = placeOf(rows, index);
+  const parentKey = parent === undefined ? null : rows[parent]!.key;
+  const sibling = (key: string) => {
+    const at = rest.findIndex(row => row.key === key);
+    if (at < 0) {
+      return -1;
+    }
+    const found = placeOf(rest, at).parent;
+    return (found === undefined ? null : rest[found]!.key) === parentKey ? at : -1;
+  };
+  for (let i = index - 1; i >= 0 && rows[i]!.depth >= depth; i--) {
+    const at = rows[i]!.depth === depth ? sibling(rows[i]!.key) : -1;
+    if (at >= 0) {
+      return {
+        before: rest[subtreeEnd(rest, at)]?.key ?? null,
+        depth: rest[at]!.depth,
+      };
+    }
+  }
+  for (let i = index + 1; i < rows.length && rows[i]!.depth >= depth; i++) {
+    const at = rows[i]!.depth === depth ? sibling(rows[i]!.key) : -1;
+    if (at >= 0) {
+      return { before: rest[at]!.key, depth: rest[at]!.depth };
+    }
+  }
+  if (parentKey === null) {
+    return { before: rest[0]?.key ?? null, depth: 0 };
+  }
+  const at = rest.findIndex(row => row.key === parentKey);
+  if (at < 0) {
+    return undefined;
+  }
+  return { before: rest[at + 1]?.key ?? null, depth: rest[at]!.depth + 1 };
+}
 
 /**
  * Lets users reorder and nest a tree's rows by dragging them and with the
@@ -275,41 +319,54 @@ function createTreeReorder<State extends object>(
 ) {
   const { store } = context;
   const elements = new Map<string, HTMLElement>();
-  const { draft, value, setDraft, focusLater, drop, cancel } = createDraftMove({
-    store,
-    draft: options.draft,
-    value: options.key,
-    shown: (current: TreeReorderDraft) => current.rows,
-    same: sameRows,
-    rebase(current, now, moved) {
-      const index = now.findIndex(row => row.key === current.key);
-      if (index < 0) {
-        return null;
-      }
-      const keys = now.slice(index, subtreeEnd(now, index)).map(row => row.key);
-      if (!moved) {
-        return { ...current, keys, rows: now };
-      }
-      const present = new Set(now.map(row => row.key));
-      const at = current.rows.findIndex(row => row.key === current.key);
-      const before = current.rows
-        .slice(at)
-        .find(
-          row => present.has(row.key) && !current.keys.includes(row.key) && !keys.includes(row.key),
+  const { draft, latest, setDraft, focusLater, cancelWhenFocusLeaves, drop, cancel } =
+    createDraftMove({
+      store,
+      draft: options.draft,
+      value: options.key,
+      shown: (current: TreeReorderDraft) => current.rows,
+      same: sameRows,
+      putDown: current => ({ ...current, keys: [] }),
+      rebase(current, now, moved) {
+        const index = now.findIndex(row => row.key === current.key);
+        if (index < 0) {
+          return null;
+        }
+        const keys = now.slice(index, subtreeEnd(now, index)).map(row => row.key);
+        if (!moved) {
+          return { ...current, keys, rows: now };
+        }
+        const present = new Set(now.map(row => row.key));
+        const at = current.rows.findIndex(row => row.key === current.key);
+        const rest = now.filter(row => !keys.includes(row.key));
+        // Under the same parent, after the same sibling, wherever the owner
+        // moved them. The row that came next is only the fallback.
+        const anchor = anchorIn(current.rows, at, rest) ?? {
+          before:
+            current.rows
+              .slice(at)
+              .find(
+                row =>
+                  present.has(row.key) &&
+                  !current.keys.includes(row.key) &&
+                  !keys.includes(row.key),
+              )?.key ?? null,
+          depth: current.rows[at]!.depth,
+        };
+        const rows = placedRows(
+          now,
+          current.key,
+          anchor.before,
+          anchor.depth,
+          options.maxDepth?.(),
         );
-      const rows = placedRows(
-        now,
-        current.key,
-        before?.key ?? null,
-        current.rows[at]!.depth,
-        options.maxDepth?.(),
-      );
-      return { ...current, keys, rows };
-    },
-    commit: (current, details) => commit(current.rows, current.key, details),
-    say: (type, current, rows) => say(type, current.key, rows),
-    element: key => elements.get(key),
-  });
+        return { ...current, keys, rows };
+      },
+      commit: (current, details) => commit(current.rows, current.key, details),
+      say: (type, current, rows) => say(type, current.key, rows),
+      element: key => elements.get(key),
+      onConnect: context.onConnect,
+    });
   const shown = (row: TreeReorderRow) => !!elements.get(row.key)?.isConnected;
 
   function say(type: TreeReorderMessage['type'], key: string, rows: readonly TreeReorderRow[]) {
@@ -350,7 +407,7 @@ function createTreeReorder<State extends object>(
   let aim = 0;
 
   function grab(key: string, pointer: boolean) {
-    const rows = value();
+    const rows = latest();
     const index = rows.findIndex(row => row.key === key);
     if (draft() || index < 0 || options.disabled?.(key)) {
       return false;
@@ -382,6 +439,9 @@ function createTreeReorder<State extends object>(
     const to = Math.max(0, Math.min(others.length, slot));
     const deepest = blockMaxDepth(current.rows, new Set(current.keys), options.maxDepth?.());
     const range = depthRange(others[to - 1], others[to], deepest);
+    if (range.min > range.max) {
+      return false;
+    }
     const fitted = Math.max(range.min, Math.min(range.max, depth));
     const rows = movedRows(current.rows, current.key, others[to]?.key ?? null, fitted);
     if (rows === current.rows) {
@@ -455,7 +515,7 @@ function createTreeReorder<State extends object>(
         if (!grab(key, true)) {
           return false;
         }
-        startDepth = value().find(row => row.key === key)?.depth ?? 0;
+        startDepth = aim;
         dragging = true;
         if (options.preview) {
           preview = bindDragPreview(el, start);
@@ -523,8 +583,9 @@ function createTreeReorder<State extends object>(
      * Handles a key pressed on a row and returns whether it did. Space or
      * Enter picks the row up; while it's up, Up and Down move it between the
      * rows on screen, Left and Right out a level and in one, Space or Enter
-     * drops it, Escape puts it back, and Tab puts it back and moves on.
-     * Every other key is swallowed while it's up.
+     * drops it, Escape puts it back, and Tab puts it back and moves on, as
+     * does focus moving anywhere else. Every other key is swallowed while
+     * it's up.
      */
     keydown(event: KeyboardEvent, key: string) {
       const current = draft();
@@ -537,6 +598,7 @@ function createTreeReorder<State extends object>(
           return false;
         }
         event.preventDefault();
+        cancelWhenFocusLeaves(key);
         return true;
       }
       if (event.key === 'Tab') {
@@ -555,10 +617,14 @@ function createTreeReorder<State extends object>(
         event.stopPropagation();
         cancel();
       } else if (modified) {
-        // Swallowed, like every other key while a row is up.
+        // Swallowed below, like every other key while a row is up.
       } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
         event.preventDefault();
-        place(slot + (event.key === 'ArrowUp' ? -1 : 1), aim);
+        const step = event.key === 'ArrowUp' ? -1 : 1;
+        let to = slot + step;
+        while (to >= 0 && to <= others.length && !place(to, aim)) {
+          to += step;
+        }
       } else if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault();
         place(event.key === 'Home' ? 0 : others.length, aim);
@@ -568,6 +634,8 @@ function createTreeReorder<State extends object>(
           aim = slots(draft()!).depth;
         }
       }
+      // Kept from the page's shortcuts too, like an undo, while the browser's own keys still work.
+      event.stopPropagation();
       return true;
     },
     /** Starts a pointer drag of a row once the pointer moves a few pixels, so a click stays a click. */
@@ -586,13 +654,21 @@ function createTreeReorder<State extends object>(
      * whether it went through.
      */
     move(key: string, before: string | null, depth: number) {
-      const rows = value();
+      const rows = latest();
       const next = placedRows(rows, key, before, depth, options.maxDepth?.());
-      if (next === rows || !commit(next, key, { reason: 'imperative' })) {
+      if (next === rows) {
         return false;
       }
-      say('drop', key, next);
-      return true;
+      return keepingFocus(
+        () => elements.get(key),
+        () => {
+          if (!commit(next, key, { reason: 'imperative' })) {
+            return false;
+          }
+          say('drop', key, next);
+          return true;
+        },
+      );
     },
   };
   return tree;

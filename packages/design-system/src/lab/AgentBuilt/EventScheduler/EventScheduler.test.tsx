@@ -278,7 +278,8 @@ it('a refused drop puts the event back', async () => {
   render(<Week value={EVENTS} onValueChange={onValueChange} />);
   await act(() => keys(document, ['Tab', ' ', 'ArrowDown', ' ']));
   // The draft stays until the parent answers; it never does, so the event goes back.
-  await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+  // It waits out the late-value wait (1 s).
+  await act(() => new Promise(resolve => setTimeout(resolve, 1000)));
   expect(onValueChange).toHaveBeenCalledTimes(1);
   expect(screen.getByTestId('week--event-standup').textContent).toContain('9:00 – 9:30');
 });
