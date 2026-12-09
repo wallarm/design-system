@@ -104,7 +104,6 @@ const PENDING_TWINS = new Set<string>([
   'SplitButton',
   'TableOfContents',
   'Tag',
-  'UtilityPage',
   'WallyAssistant',
 ]);
 /** Twins that compare with the DS, but not lab above DS on one page. */
