@@ -147,6 +147,7 @@ type SelectProps<T extends SelectDataItem, M extends boolean, V extends 'leaf' |
   id?: string;                        // the trigger's id, for <label htmlFor>
   positioning?: PositionOptions;      // behaviors type, merged over the defaults
   allowParentSelection?: boolean;     // nested: a branch can be picked, not only opened
+  highlightOnOpen?: boolean;          // default true; false: a keyboard open with nothing picked highlights nothing (FilterCascade's)
   loadChildren?: (item: T, path: string[], details: SelectLoadChildrenDetails) => Promise<T[]>;
                                       // a `hasChildren` item's level (FilterCascade's, + signal)
   parentLabel?: string | ((item: T) => string); // every branch level starts with a parent row

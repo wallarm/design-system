@@ -514,6 +514,19 @@ describe('select primitive, flat', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  for (const key of ['Enter', 'ArrowUp']) {
+    it(`highlightOnOpen false: ${key} opens with no highlight, a selected option still has it`, async () => {
+      const { unmount } = render(<Fixture highlightOnOpen={false} />);
+      await openByKey(key);
+      expect(listbox()).not.toBe(null);
+      expect(highlighted()).toBe(null);
+      unmount();
+      render(<Fixture highlightOnOpen={false} defaultValue={[['mongodb']]} />);
+      await openByKey(key);
+      expect(highlighted()).toBe('MongoDB');
+    });
+  }
+
   it('outside press closes, focus stays on the pressed focusable', async () => {
     const onOpenChange = rs.fn();
     render(<Fixture onOpenChange={onOpenChange} />);

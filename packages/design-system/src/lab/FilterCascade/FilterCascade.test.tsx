@@ -162,10 +162,36 @@ describe('Look parity (DS stories, open)', () => {
   });
 });
 
-describe('The focus on close (as DS)', () => {
+describe('Keyboard open and the focus on close (as DS)', () => {
+  const highlighted = () =>
+    screen.getByTestId('filter-cascade--content').querySelectorAll('[data-highlighted]');
   // The content takes the focus a frame after it opens.
   const focused = (testId: string) =>
     waitFor(() => expect(screen.getByTestId(`${testId}--content`)).toHaveFocus());
+
+  it.each(['{Enter}', ' '])(
+    '%s opens on the top level with nothing highlighted; ↓ then highlights and opens',
+    async key => {
+      render(lab('Default'));
+      act(() => screen.getByTestId('filter-cascade--trigger').focus());
+      await userEvent.keyboard(key);
+      await focused('filter-cascade');
+      expect(highlighted()).toHaveLength(0);
+      expect(screen.getAllByTestId('filter-cascade--level')).toHaveLength(1);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(highlighted()[0]).toHaveTextContent('Europe');
+      expect(screen.getAllByTestId('filter-cascade--level')).toHaveLength(2);
+    },
+  );
+
+  it('a picked path is still highlighted on a keyboard open', async () => {
+    render(lab('Picked'));
+    act(() => screen.getByTestId('filter-cascade-picked--trigger').focus());
+    await userEvent.keyboard('{Enter}');
+    await focused('filter-cascade-picked');
+    const content = screen.getByTestId('filter-cascade-picked--content');
+    expect(content.querySelectorAll('[data-highlighted]').length).toBeGreaterThan(0);
+  });
 
   // The content hands the focus to the trigger before it leaves: never to the page between.
   const focusLeavesFor = (content: HTMLElement) => {

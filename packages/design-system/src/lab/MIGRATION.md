@@ -634,6 +634,9 @@ that commits nothing is indistinguishable from Cancel (neither reported a reason
 Not breaking: a Select that closes after its trigger was removed or disabled moves
 focus to what followed it; DS drops focus to the page (R357).
 
+Not breaking: `highlightOnOpen` is new (default true, the DS Select's); FilterCascade passes
+`false`, which is DS FilterCascade's keyboard open.
+
 ## filter-dropdown-api (FilterDropdown)
 
 | id | Before → after | Codemod | Consumer uses |

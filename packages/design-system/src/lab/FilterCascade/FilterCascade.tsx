@@ -183,6 +183,8 @@ export const FilterCascade = <T,>({
         parentLabel={labelOfParent as string | ((item: SelectDataItem) => string) | undefined}
         // Without a parent option the row that opens a level is picked itself (DS).
         allowParentSelection={parentLabel === undefined}
+        // DS opens on the top level with nothing highlighted, a picked path aside.
+        highlightOnOpen={false}
         disabled={disabled}
       >
         {children}
