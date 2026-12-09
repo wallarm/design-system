@@ -117,7 +117,6 @@ const PENDING_TWINS = new Set<string>([
   'Stack',
   'TableOfContents',
   'Tag',
-  'Text',
   'UserMessage',
   'UtilityPage',
   'WallyAssistant',
