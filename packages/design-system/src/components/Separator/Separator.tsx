@@ -2,13 +2,7 @@ import type { ComponentPropsWithoutRef, FC, Ref } from 'react';
 import type { VariantProps } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
-import { separatorVariants } from './classes';
-
-/** The dot between attributes in a line of text («Completed • 2 min • run by Radar»): Geist Mono medium 12/16,
- *  tertiary, 4px each side. Decorative, so screen readers hear the attributes, not the dots. */
-const separatorDotVariants = cva(
-  'mx-4 font-medium font-mono text-text-tertiary text-xs leading-xs',
-);
+import { separatorDotVariants, separatorVariants } from './classes';
 
 export type SeparatorProps = ComponentPropsWithoutRef<'div'> &
   VariantProps<typeof separatorVariants> &
