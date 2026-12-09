@@ -324,6 +324,11 @@ export {
 } from './behaviors/rovingScope';
 export { createSafeArea, type SafeArea } from './behaviors/safeArea';
 export {
+  bindScrollPicker,
+  type ScrollPickerOptions,
+  type ScrollPickerSelectDetails,
+} from './behaviors/scrollPicker';
+export {
   createSelection,
   type Selection,
   type SelectionMode,
@@ -381,6 +386,14 @@ export {
   type StorageScriptOptions,
   type ValueStorage,
 } from './behaviors/storage';
+export {
+  createSwipeActions,
+  type SwipeActions,
+  type SwipeActionsOptions,
+  type SwipeDraft,
+  type SwipeOpen,
+  type SwipeSide,
+} from './behaviors/swipeActions';
 export {
   bindTabStop,
   focusables,
