@@ -293,6 +293,69 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       await expect(lab.getByTestId('avatar--fallback')).toBeVisible();
     },
   },
+  CodeEditor: (() => {
+    const lab = async (page: Page, expect: Expect) => {
+      const half = page.getByTestId('lab');
+      await expect(half.locator('[data-testid$="--editor"]').first()).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(half.getByRole('textbox').first()).toBeVisible();
+      await expect(half.locator('[data-testid$="--fallback"]')).toHaveCount(0);
+      await expect(half.locator('[aria-busy="true"]')).toHaveCount(0);
+      return half;
+    };
+    return {
+      'Should reveal the whole document when show more is clicked': async ({
+        page,
+        expect,
+        goto,
+      }) => {
+        await goto('Long Document');
+        const half = await lab(page, expect);
+        const showMore = half.getByTestId('long-document--show-more-button');
+        const content = half.getByTestId('long-document--content');
+        await expect(showMore).toContainText('Show more (1988 lines)');
+        const clamped = await content.boundingBox();
+        await showMore.click();
+        await expect(showMore).toContainText('Show less');
+        expect(clamped).not.toBeNull();
+        await expect
+          .poll(async () => (await content.boundingBox())?.height ?? 0)
+          .toBeGreaterThan((clamped?.height ?? 0) * 10);
+        await showMore.click();
+        await expect(showMore).toContainText('Show more (1988 lines)');
+        await expect.poll(async () => (await content.boundingBox())?.height).toBe(clamped?.height);
+      },
+      'Should remain unfocused without a caret when read-only': async ({ page, expect, goto }) => {
+        await goto('Long Document');
+        const half = await lab(page, expect);
+        const editor = half.getByTestId('long-document--editor');
+        const text = () => editor.evaluate(el => el.textContent ?? '');
+        await expect(editor).toHaveAttribute('aria-readonly', 'true');
+        await expect(editor).toHaveAttribute('contenteditable', 'false');
+        await expect(editor).not.toHaveAttribute('tabindex');
+        await editor.click({ position: { x: 4, y: 10 } });
+        await expect(editor).not.toBeFocused();
+        const before = await text();
+        await page.keyboard.type('x');
+        await page.evaluate(
+          () =>
+            new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+        );
+        await expect.poll(text, { intervals: [100, 200, 300] }).toBe(before);
+        const line = await editor.locator('.cm-line').nth(2).boundingBox();
+        if (!line) throw new Error('The read-only line is not visible');
+        await page.mouse.move(line.x + 40, line.y + line.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(line.x + 170, line.y + line.height / 2, { steps: 8 });
+        await page.mouse.up();
+        await expect
+          .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+          .not.toBe('');
+        await expect(editor).not.toBeFocused();
+      },
+    };
+  })(),
   Dialog: {
     'Should not push the dialog back when a drawer opens inside it': notPushedBack(
       'dialog',

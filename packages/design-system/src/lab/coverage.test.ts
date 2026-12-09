@@ -76,21 +76,10 @@ const storySources = (root: string): string[] =>
 const NO_TWIN = new Set(['Table']);
 /** DS pages whose twin is not built yet. Shrink-only: remove a name once its twin lands. */
 const PENDING_TWINS = new Set<string>([
-  'AgentLookBuilder',
-  'Alert',
   'AppShell',
   'AssistantMessage',
-  'Banner',
-  'Breadcrumbs',
-  'Chat',
-  'ChatInput',
   'ChatPermissions',
-  'CodeEditor',
   'Conversation',
-  'Country',
-  'FormatDuration',
-  'FormatNumber',
-  'MessageActions',
   'NotificationCenter',
   'RemoteShell',
   'TableOfContents',
