@@ -49,6 +49,7 @@ interface DrawerProps extends Omit<DialogProps, 'width' | 'onOpenChange'> {
   onWidthChange?: (width: number, details: DrawerWidthChangeDetails) => void;
   onWidthCommit?: (width: number, details: DrawerWidthCommitDetails) => void;   // the last accepted width
   minWidth?: number; maxWidth?: number;   // 400 / 1130
+  onExitComplete?: () => void;   // DS, unchanged: after the last of the panel's and backdrop's exits
 }
 interface DrawerResizeHandleProps extends Omit<ComponentPropsWithRef<'button'>, 'children'>, TestableProps {
   onResizeStart?: (details: DrawerResizeStartDetails) => void;
@@ -149,7 +150,10 @@ content (or a Dialog closing while a sibling Drawer mounts) stays open (O8).
 - The rest as the lab Dialog: OB-M2 (scroll lock keeps padding, `scrollbar-gutter`), OB-M3 (`inert`
   page), OB-M5 (a backdrop press targets the backdrop), M12 (freeze one frame after open), Escape
   and outside press from open (no first-frame loss).
-- Stories: all 19 DS stories, with lab overlays only (R155). WithTabs uses the lab Tabs with
+- `onExitComplete` (DS, kept as is): fires when the kernel's `mounted` and, with a backdrop,
+  `backdropMounted` have both gone false after an open. While closed, the drawer keeps the
+  `overlay` it was last open with, so turning it off mid-fade still ends the exit (DS #517).
+- Stories: all 20 DS stories, with lab overlays only (R155). WithTabs uses the lab Tabs with
   `className='contents'` (DS `Tabs asChild` renders no element).
 
 ## Migration (`MIGRATION.md` → `drawer-api`)

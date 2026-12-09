@@ -10,10 +10,14 @@
 // - "focus inside an exiting dialog layer" (`:553`, a fake `[data-scope=dialog]` node) → a content
 //   the kernel holds as exiting (`holdExiting`, R152).
 // Drawer.e2e.ts backdrop retry (`:201-214`) is not ported: the lab listens from open (R151).
+// "Exit complete" (`:767-1013`): the backdrop is found by its test id, not zag's
+// `[data-scope=dialog][data-part=backdrop]`; the hidden-tab case is not ported (zag's own branch:
+// the kernel has none, a hidden tab runs no animation); the Dialog half of the overlay-off case
+// belongs to the lab Dialog.
 
-import { type FC, type ReactElement, useState } from 'react';
+import { type FC, type ReactElement, useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeSource } from '@wallarm-org/behaviors';
 import { drawer, holdExiting } from '@wallarm-org/behaviors';
@@ -1593,6 +1597,233 @@ const PARITY = {
   },
 };
 
+describe('Exit complete', () => {
+  afterEach(() => {
+    rs.restoreAllMocks();
+  });
+
+  const backdrop = (testId = 'exit-drawer') =>
+    document.querySelector(`[data-testid="${testId}--overlay"]`);
+  // The kernel unmounts the content in the commit that closes it when the panel runs no animation
+  // (DS: `waitForElementToBeRemoved`, Ark unmounts a tick later).
+  const contentGone = () =>
+    waitFor(() => expect(screen.queryByTestId('exit-drawer--content')).toBeNull());
+  const flushLayers = async () => {
+    for (let i = 0; i < 10; i++) {
+      await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+    }
+  };
+
+  // jsdom has no CSS animations; make only the backdrop "animate" so it finishes last, as in a browser.
+  const animateBackdrop = () => {
+    const realGetComputedStyle = window.getComputedStyle.bind(window);
+    rs.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      if (!element.getAttribute('data-testid')?.endsWith('--overlay')) {
+        return realGetComputedStyle(element, pseudo);
+      }
+      return {
+        get animationName() {
+          return element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
+        },
+        animationDuration: '0.2s',
+        display: 'block',
+      } as unknown as CSSStyleDeclaration;
+    });
+  };
+
+  const ExitDrawer = ({
+    open,
+    overlay,
+    onExitComplete,
+    testId = 'exit-drawer',
+  }: {
+    open: boolean;
+    overlay?: boolean;
+    onExitComplete?: () => void;
+    testId?: string;
+  }) => (
+    <Drawer open={open} overlay={overlay} onExitComplete={onExitComplete} data-testid={testId}>
+      <DrawerContent>
+        <DrawerHeader>
+          <DrawerTitle>Title</DrawerTitle>
+        </DrawerHeader>
+        <DrawerBody>Body {testId}</DrawerBody>
+      </DrawerContent>
+    </Drawer>
+  );
+
+  it('fires once after the drawer closes', async () => {
+    const onExitComplete = rs.fn();
+    const { rerender } = render(<ExitDrawer open onExitComplete={onExitComplete} />);
+    rerender(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
+    await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
+    await flushLayers();
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('exit-drawer--content')).toBeNull();
+    expect(backdrop()).toBeNull();
+  });
+
+  it('waits for the backdrop when it outlives the content', async () => {
+    animateBackdrop();
+    const onExitComplete = rs.fn();
+    const { rerender } = render(<ExitDrawer open onExitComplete={onExitComplete} />);
+    rerender(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
+    await contentGone();
+    expect(onExitComplete).not.toHaveBeenCalled();
+    fireEvent.animationEnd(backdrop() as Element);
+    await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
+  });
+
+  it('fires once with overlay={false}', async () => {
+    const onExitComplete = rs.fn();
+    const { rerender } = render(
+      <ExitDrawer open overlay={false} onExitComplete={onExitComplete} />,
+    );
+    rerender(<ExitDrawer open={false} overlay={false} onExitComplete={onExitComplete} />);
+    await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
+    await flushLayers();
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('fires once when overlay turns off while the backdrop still fades', async () => {
+    animateBackdrop();
+    const onExitComplete = rs.fn();
+    const { rerender } = render(<ExitDrawer open onExitComplete={onExitComplete} />);
+    rerender(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
+    await contentGone();
+    const fading = screen.getByTestId('exit-drawer--overlay');
+    rerender(<ExitDrawer open={false} overlay={false} onExitComplete={onExitComplete} />);
+    fireEvent.animationEnd(fading);
+    await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
+    await flushLayers();
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('exit-drawer--overlay')).toBeNull();
+
+    // The new value applies on the next open.
+    rerender(<ExitDrawer open overlay={false} onExitComplete={onExitComplete} />);
+    await screen.findByTestId('exit-drawer--content');
+    expect(screen.queryByTestId('exit-drawer--overlay')).toBeNull();
+  });
+
+  it('fires once in total when the drawer reopens before the backdrop finishes', async () => {
+    animateBackdrop();
+    const onExitComplete = rs.fn();
+    const { rerender } = render(<ExitDrawer open onExitComplete={onExitComplete} />);
+    rerender(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
+    await contentGone();
+    rerender(<ExitDrawer open onExitComplete={onExitComplete} />);
+    await screen.findByTestId('exit-drawer--content');
+    rerender(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
+    await contentGone();
+    fireEvent.animationEnd(backdrop() as Element);
+    await waitFor(() => expect(onExitComplete).toHaveBeenCalledTimes(1));
+    await flushLayers();
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('never fires for a drawer that was never opened', async () => {
+    const onExitComplete = rs.fn();
+    render(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
+    await flushLayers();
+    expect(onExitComplete).not.toHaveBeenCalled();
+  });
+
+  it('never fires when the drawer unmounts while open', async () => {
+    const onExitComplete = rs.fn();
+    const { unmount } = render(<ExitDrawer open onExitComplete={onExitComplete} />);
+    await flushLayers();
+    expect(unmount).not.toThrow();
+    await flushLayers();
+    expect(onExitComplete).not.toHaveBeenCalled();
+  });
+
+  it('never fires when the drawer unmounts while the backdrop is still exiting', async () => {
+    animateBackdrop();
+    const onExitComplete = rs.fn();
+    const { rerender, unmount } = render(<ExitDrawer open onExitComplete={onExitComplete} />);
+    rerender(<ExitDrawer open={false} onExitComplete={onExitComplete} />);
+    await contentGone();
+    expect(unmount).not.toThrow();
+    await flushLayers();
+    expect(onExitComplete).not.toHaveBeenCalled();
+  });
+
+  it('fires only the closed drawer callback when two drawers are open', async () => {
+    const onExitA = rs.fn();
+    const onExitB = rs.fn();
+    const { rerender } = render(
+      <>
+        <ExitDrawer open testId='a' onExitComplete={onExitA} />
+        <ExitDrawer open testId='b' onExitComplete={onExitB} />
+      </>,
+    );
+    rerender(
+      <>
+        <ExitDrawer open={false} testId='a' onExitComplete={onExitA} />
+        <ExitDrawer open testId='b' onExitComplete={onExitB} />
+      </>,
+    );
+    await waitFor(() => expect(onExitA).toHaveBeenCalledTimes(1));
+    await flushLayers();
+    expect(onExitA).toHaveBeenCalledTimes(1);
+    expect(onExitB).not.toHaveBeenCalled();
+    expect(screen.getByTestId('b--content')).toBeInTheDocument();
+  });
+
+  // The backdrop animates: with nothing animating, the lab's exit ends in the closing commit,
+  // before a later handler can land (DS: Ark ends it a tick later).
+  it('calls the latest callback when the handler changes during the exit', async () => {
+    animateBackdrop();
+    const first = rs.fn();
+    const second = rs.fn();
+    const { rerender } = render(<ExitDrawer open onExitComplete={first} />);
+    rerender(<ExitDrawer open={false} onExitComplete={first} />);
+    rerender(<ExitDrawer open={false} onExitComplete={second} />);
+    await contentGone();
+    fireEvent.animationEnd(backdrop() as Element);
+    await waitFor(() => expect(second).toHaveBeenCalledTimes(1));
+    await flushLayers();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+  });
+
+  it('calls the latest callback when a background re-render lands as the backdrop finishes', async () => {
+    animateBackdrop();
+    const calls: number[] = [];
+    let setCount: (count: number) => void = () => undefined;
+    const Counter = ({ open }: { open: boolean }) => {
+      const [count, setCountState] = useState(0);
+      useEffect(() => {
+        setCount = setCountState;
+      }, []);
+      const handleExitComplete = () => {
+        calls.push(count);
+      };
+      return (
+        <>
+          <span data-testid='count'>{count}</span>
+          <ExitDrawer open={open} onExitComplete={handleExitComplete} />
+        </>
+      );
+    };
+    const { rerender } = render(<Counter open />);
+    rerender(<Counter open={false} />);
+    await contentGone();
+
+    const fading = backdrop() as Element;
+    const observer = new MutationObserver(() => fading.dispatchEvent(new Event('animationend')));
+    observer.observe(screen.getByTestId('count'), {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    // A non-urgent update, as a fetch or a timer makes.
+    setTimeout(() => setCount(5));
+    await waitFor(() => expect(calls).toEqual([5]));
+    observer.disconnect();
+  });
+});
+
 describe('Look parity with components/Drawer', () => {
   for (const [name, fixture] of Object.entries(fixtures)) {
     it(`${name}, open`, async () => {
@@ -1643,7 +1874,14 @@ describe('Public API', () => {
 
   it('pins the props (spec §3.2) and the removed DS ones', () => {
     type DsProps = DsDrawerProps;
-    type Kept = 'children' | 'open' | 'modal' | 'overlay' | 'closeOnEscape' | 'data-testid';
+    type Kept =
+      | 'children'
+      | 'open'
+      | 'modal'
+      | 'overlay'
+      | 'closeOnEscape'
+      | 'onExitComplete'
+      | 'data-testid';
     type Pins = [
       Equals<
         keyof DrawerProps,
