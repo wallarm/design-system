@@ -121,6 +121,13 @@ export const ToggleButton: FC<ToggleButtonProps> = ({
 
   return (
     <ButtonBase
+      // A consumer role (radio, switch) carries its own state attribute, and a disclosure
+      // announces aria-expanded; aria-pressed would contradict either.
+      aria-pressed={
+        (props.role && props.role !== 'button') || props['aria-expanded'] !== undefined
+          ? undefined
+          : active
+      }
       {...props}
       className={toggleButtonVariants({ variant, color, active })}
       size={size}
