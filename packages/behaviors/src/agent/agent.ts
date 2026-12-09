@@ -17,6 +17,7 @@ import { DEV, devWarn } from '#dev';
 import { actionErrors } from '../behaviors/action';
 import { announce as say } from '../behaviors/announce';
 import { withoutFocus } from '../behaviors/looking';
+import { inertByModal } from '../behaviors/modal';
 import { closest } from '../kernel/closest';
 import type { Instance } from '../kernel/definePrimitive';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
@@ -591,24 +592,20 @@ function isInert(parts: Bound[]) {
   return boxes.length > 0 && boxes.every(isInertBox);
 }
 
-// Whether a component is inert inside a control of another one that isn't, like a link in a
-// menu trigger whose value is inert: its inert ancestor lies within a control (focusable, or a
-// popup's trigger) of a component in reach. A container, like a panel holding a modal opened
-// in place, keeps what the modal covers listed as out of reach.
+// Whether a component is inert inside another one that isn't, like a link in a menu trigger
+// whose value is inert: it's that component's text. Inert a modal wrote, like the page around a
+// modal opened in place inside a scroll area, keeps what it covers listed as out of reach.
 function nestedInert(parts: Bound[], all: { parts: Bound[] }[]) {
   if (!isInert(parts)) {
     return false;
   }
   const inert = parts.map(part => part.el.closest('[inert]')).find(Boolean) as Element;
-  return all.some(
-    other =>
-      !isInert(other.parts) &&
-      other.parts.some(
-        ({ el }) =>
-          el !== inert &&
-          el.contains(inert) &&
-          ((el as HTMLElement).tabIndex >= 0 || el.hasAttribute('aria-haspopup')),
-      ),
+  return (
+    !inertByModal(inert) &&
+    all.some(
+      other =>
+        !isInert(other.parts) && other.parts.some(({ el }) => el !== inert && el.contains(inert)),
+    )
   );
 }
 
@@ -1160,9 +1157,9 @@ function createAgent(
         found.push({ entry, instance, parts });
       }
     }
-    // Ours: inert content inside a control in reach, like the links of a menu trigger's
+    // Ours: inert content inside a component in reach, like the links of a menu trigger's
     // value (an Attribute's `disableNestedInteractive`), is that component's text, not a
-    // control, so it's left out like hidden content. What a modal covers stays listed.
+    // control, so it's left out like hidden content. What a modal made inert stays listed.
     const listed = found.filter(({ parts }) => !nestedInert(parts, found));
     for (const { entry } of listed) {
       entry.shown = true;
