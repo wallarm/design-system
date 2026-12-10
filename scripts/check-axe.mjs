@@ -10,7 +10,7 @@ const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 // These judge the page around a component, and a story has none.
 const PAGE_RULES = ['region', 'landmark-one-main', 'page-has-heading-one'];
 // A lab story shows the DS component below its twin, to compare.
-const DS_COPY = ['[data-testid="ark"]', '[data-testid="ds"]'];
+const DS_COPY = ['[data-testid="ds"]'];
 
 /** The stories of Storybook's `index.json` in the file or folder `path`, relative to the repo root. */
 export function storiesUnder(index, path) {
