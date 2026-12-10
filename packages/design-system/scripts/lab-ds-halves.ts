@@ -328,8 +328,17 @@ const dsArgsOf = (file: SourceFile, story: string): CallAttr[] =>
 
 /** An object story that only sets args renders the meta's component with them. */
 const RENDER_SUFFIX = '__render';
+const dsCache = new Map<string, { text: string; sf: SourceFile }>();
 const parseDs = (file: string) => {
   const text = readFileSync(file, 'utf8');
+  // A DS stories file is read once per marker: parse it once while it is unchanged.
+  const cached = dsCache.get(file);
+  if (cached && cached.text === text && !cached.sf.wasForgotten()) return cached.sf;
+  const sf = parseDsText(file, text);
+  dsCache.set(file, { text, sf });
+  return sf;
+};
+const parseDsText = (file: string, text: string) => {
   const sf = parse(file, text);
   const component = storyProp(sf, 'meta', 'component')?.getText();
   const synthetic = sf
