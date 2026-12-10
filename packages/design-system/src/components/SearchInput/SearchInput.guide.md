@@ -23,7 +23,7 @@ It reports every keystroke as a plain string, so the results can follow the typi
 - Do: Update the results as the user types. When each query goes to a server, wait a moment between keystrokes and show the list as loading.
 - Do: Show an empty state with the query in it when nothing matches.
 - Don't: Use for filtering by fields and conditions, like "status is blocked". Use `FilterInput` instead.
-- Don't: Use for a search across the whole product. Use `SearchModal` instead.
+- Don't: Use for a search across the whole product. Use `Command` instead.
 - Don't: Use a plain `Input` with a "Search" placeholder. It has no icon to say what it is and no way to clear it in one click.
 - Don't: Use for text that is saved, like a name. Use `Input` instead.
 
@@ -66,6 +66,6 @@ SearchInput is a native text input, so the keyboard works as in any text field.
 ## Related
 
 - `FilterInput`: for filtering by fields, operators and values.
-- `SearchModal`: for search across the whole product.
+- `Command`: for search across the whole product.
 - `Input`: for a plain line of text.
 - [Filtering](/patterns/filtering): how search and filters sit together above a list.

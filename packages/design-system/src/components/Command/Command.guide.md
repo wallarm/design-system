@@ -4,7 +4,7 @@ examples: [Basic, EmptyRecents, SubList, ItemsAsLinks, DisabledItems, CloseOnSel
 
 ## About
 
-SearchModal is a command palette: a dialog with a search field on top and a list of results under it, opened from anywhere with [[Cmd]] [[K]] or [[Ctrl]] [[K]]. It is for jumping to a page, an object or an action across the whole product. For filtering one list in place, `SearchInput` is the right tool.
+Command is a command palette: a dialog with a search field on top and a list of results under it, opened from anywhere with [[Cmd]] [[K]] or [[Ctrl]] [[K]]. It is for jumping to a page, an object or an action across the whole product. For filtering one list in place, `SearchInput` is the right tool.
 
 It is a shell, not a search engine. You get the query through `onQueryChange`, find the results yourself and render them as items. The query and the highlight reset every time it opens.
 
@@ -20,14 +20,14 @@ It is a shell, not a search engine. You get the query through `onQueryChange`, f
 
 | Element | Description |
 | --- | --- |
-| `SearchModalTrigger` | Optional. Wraps your own button that opens the palette. |
-| `SearchModalContent` | Required. The dialog itself, with the dimmed backdrop. |
-| `SearchModalInput` | Required. The search field, with a clear button and an Esc key cap that closes. |
-| `SearchModalBody` | Required. The scrolling list of results. |
-| `SearchModalGroup` + `SearchModalGroupLabel` | Optional. A named cluster of items. |
-| `SearchModalItem` | Required. One result: a button, or a link with `asChild`. |
-| `SearchModalEmpty` | Optional. What shows when nothing matches. |
-| `SearchModalFooter` | Optional. Key hints. With no children it shows the arrows and Enter. |
+| `CommandTrigger` | Optional. Wraps your own button that opens the palette. |
+| `CommandContent` | Required. The dialog itself, with the dimmed backdrop. |
+| `CommandInput` | Required. The search field, with a clear button and an Esc key cap that closes. |
+| `CommandBody` | Required. The scrolling list of results. |
+| `CommandGroup` + `CommandGroupLabel` | Optional. A named cluster of items. |
+| `CommandItem` | Required. One result: a button, or a link with `asChild`. |
+| `CommandEmpty` | Optional. What shows when nothing matches. |
+| `CommandFooter` | Optional. Key hints. With no children it shows the arrows and Enter. |
 
 ## Best practices
 
@@ -47,7 +47,7 @@ It is a shell, not a search engine. You get the query through `onQueryChange`, f
 
 ## Accessibility
 
-SearchModal is a modal dialog operated from the search field: focus stays in the field while the arrows move a highlight through the results.
+Command is a modal dialog operated from the search field: focus stays in the field while the arrows move a highlight through the results.
 
 ### Keyboard
 
@@ -73,8 +73,8 @@ SearchModal is a modal dialog operated from the search field: focus stays in the
 
 ### Your part
 
-- Do: Put an `aria-label` on `SearchModalContent`: "Search".
-- Do: Put an `aria-label` on `SearchModalInput`. A placeholder is not a name.
+- Do: Put an `aria-label` on `CommandContent`: "Search".
+- Do: Put an `aria-label` on `CommandInput`. A placeholder is not a name.
 - Do: Give an icon-only trigger an `aria-label`, and show the shortcut next to it with `Kbd`.
 - Don't: Bind [[Cmd]] [[K]] to anything else on the page. The palette listens for it on the whole document.
 
