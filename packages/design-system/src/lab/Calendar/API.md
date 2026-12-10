@@ -2,7 +2,7 @@
 
 DS `Calendar` on the behaviors `calendar` and `popover` primitives (UI SDK calendar model with Zag
 overrides, R172–R175), drawn with the DS classes. No Ark, Zag, react-aria or date library is
-reachable (`lab/noArk.test.ts`). Values are ISO strings (`API_CONVENTIONS.md` §6). Every DS story
+reachable (`lab/tests/noArk.test.ts`). Values are ISO strings (`API_CONVENTIONS.md` §6). Every DS story
 has a lab twin (same names; the `RangeControlled` twin has the presets and the input header, as DS).
 
 ## Parts and markup

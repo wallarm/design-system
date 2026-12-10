@@ -1,8 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
-import { stubScrollers } from './testing/stubScrollers';
-import { VirtualRows } from './virtual';
+import { VirtualRows } from '../lib/virtual';
+import { stubScrollers } from '../testing/stubScrollers';
 
 const keyAt = (index: number) => `row-${index}`;
 const keep = () => [];

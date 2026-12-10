@@ -2,7 +2,7 @@
 
 DS `FormatDuration` redrawn on the lab Tooltip. The formatter is the DS `utils/formatDuration`
 (pure, no date library), re-exported as `formatDuration`. No Ark or Zag is reachable
-(`lab/noArk.test.ts`). **0 API change** (pinned by `Equals<FormatDurationProps, DsFormatDurationProps>`).
+(`lab/tests/noArk.test.ts`). **0 API change** (pinned by `Equals<FormatDurationProps, DsFormatDurationProps>`).
 
 ## Markup
 

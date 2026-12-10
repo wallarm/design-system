@@ -3,8 +3,8 @@
 // listed item is one it takes. Ours: every lab story is the page, and it logs no error meanwhile.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { type Agent, createAgent } from '@wallarm-org/behaviors/agent';
+import { renderStory } from '../testing/labStory';
 import { AGENT_VIEW_EXEMPTIONS } from './agentViewExemptions';
-import { renderStory } from './testing/labStory';
 
 // jsdom has no 2D canvas (getContext returns null), matchMedia or document.fonts; the
 // AnimatedBackground pixel engine (and UtilityPage on it) needs all three. Calls that do nothing,
@@ -43,7 +43,7 @@ declare global {
   }
 }
 
-const files = import.meta.webpackContext('.', { recursive: true, regExp: /\.stories\.tsx$/ });
+const files = import.meta.webpackContext('..', { recursive: true, regExp: /\.stories\.tsx$/ });
 
 const stories = files.keys().flatMap(file => {
   const { default: meta, ...named } = files(file);

@@ -22,7 +22,7 @@ import { TREE_VIEW_INDENT_STEP } from '../../components/TreeView';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { TreeDepthProvider } from '../../utils/treeDepth';
-import { ListStatusRows } from '../listStatus';
+import { ListStatusRows } from '../lib/listStatus';
 import {
   resolveVirtual,
   useDevWarning,
@@ -30,7 +30,7 @@ import {
   type VirtualOptions,
   VirtualRows,
   VirtualWindows,
-} from '../virtual';
+} from '../lib/virtual';
 import { TreeViewItem } from './TreeViewItem';
 
 export type TreeViewValueChangeReason = TreeSelectReason;

@@ -2,7 +2,7 @@
 
 DS `DateInput` on the behaviors `dateInput` primitive (UI SDK segment model with react-aria parity
 knobs, R168), drawn with the DS classes. No Ark, Zag, react-aria, react-stately or date library is
-reachable (`lab/noArk.test.ts`). Values are ISO strings (`API_CONVENTIONS.md` §6).
+reachable (`lab/tests/noArk.test.ts`). Values are ISO strings (`API_CONVENTIONS.md` §6).
 
 ## Parts and markup
 

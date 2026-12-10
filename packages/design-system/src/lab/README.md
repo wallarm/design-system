@@ -40,8 +40,8 @@ How the lab is wired:
 | Tests | `pnpm exec rstest run src/lab src/patternBaseline.test.tsx` |
 | Accessibility | `pnpm lab:a11y`, in a real browser ([below](#compare-with-ds-in-a-browser)) |
 | Dependency | `@wallarm-org/behaviors` is a DS devDependency, used only here |
-| Virtualization | kernel `createVirtualizer` (ported from UI SDK) through `useVirtualizer` (`@wallarm-org/behaviors/react`); the lab's turnkey window is `virtual.tsx` (`VirtualRows`, the only caller); `@tanstack/react-virtual` is barred from the lab (`noArk.test.ts`) |
-| Paging, server search, find in page (step 8) | kernel `createLoadMore`, `createAsyncOptions` / `useAsyncOptions` and the virtualizer's `findable` (all ported from UI SDK); the status rows are `listStatus.tsx`; probes in `docs/superpowers/specs/2026-11-30-behaviors-lab-step8-measurements.md` |
+| Virtualization | kernel `createVirtualizer` (ported from UI SDK) through `useVirtualizer` (`@wallarm-org/behaviors/react`); the lab's turnkey window is `lib/virtual.tsx` (`VirtualRows`, the only caller); `@tanstack/react-virtual` is barred from the lab (`noArk.test.ts`) |
+| Paging, server search, find in page (step 8) | kernel `createLoadMore`, `createAsyncOptions` / `useAsyncOptions` and the virtualizer's `findable` (all ported from UI SDK); the status rows are `lib/listStatus.tsx`; probes in `docs/superpowers/specs/2026-11-30-behaviors-lab-step8-measurements.md` |
 
 ## Compare with DS in a browser
 

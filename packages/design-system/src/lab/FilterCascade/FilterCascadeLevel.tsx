@@ -22,7 +22,7 @@ import {
 import { Check, ChevronRight } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
-import { LevelLoading } from '../listStatus';
+import { LevelLoading } from '../lib/listStatus';
 import { LevelError } from '../Select/SelectLevelParts';
 import {
   type FilterCascadeEntry,
