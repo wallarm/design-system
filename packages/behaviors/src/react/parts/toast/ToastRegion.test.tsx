@@ -179,6 +179,31 @@ describe('toast region', () => {
     expect(region().style.getPropertyValue('--first-height')).toBe('60px');
   });
 
+  it('a new front toast never writes --first-height 0px before it is measured', async () => {
+    render(<Region store={store} />);
+    add('a', { title: 'a', height: 50 });
+    await act(settle);
+    // Every value the region's --first-height takes while `b` mounts and measures.
+    // Each record's oldValue is the style before that write, so every in-between value shows.
+    const seen: string[] = [];
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        seen.push(/--first-height:\s*([^;]*)/.exec(record.oldValue ?? '')?.[1]?.trim() ?? '');
+      }
+    });
+    observer.observe(region(), {
+      attributes: true,
+      attributeFilter: ['style'],
+      attributeOldValue: true,
+    });
+    add('b', { title: 'b', height: 60 });
+    await act(settle);
+    observer.disconnect();
+    // A 0px would start the toasts behind on a height transition to 0 and back (a jump).
+    expect(seen).not.toContain('0px');
+    expect(region().style.getPropertyValue('--first-height')).toBe('60px');
+  });
+
   it('data-mounted and the entered --y one frame after mount', async () => {
     render(<Region store={store} />);
     add('a');

@@ -302,10 +302,12 @@ function createRegion(
     const { toasts, expanded } = store.get();
     const gap = options().gap ?? 12;
     region?.style.setProperty('--gap', `${gap}px`);
-    if (region) {
-      write(region, { '--first-height': pixels(heights.get(toasts[0]?.id ?? '') ?? 0) }, [
-        '--first-height',
-      ]);
+    // A front toast not measured yet (the paint before its bind's measure) keeps the last height:
+    // a 0 would start the toasts behind it on a height transition to 0 and back (Zag measures
+    // before it writes).
+    const firstHeight = heights.get(toasts[0]?.id ?? '');
+    if (region && (firstHeight !== undefined || !toasts.length)) {
+      write(region, { '--first-height': pixels(firstHeight ?? 0) }, ['--first-height']);
     }
     let before = 0;
     toasts.forEach((toast, index) => {
