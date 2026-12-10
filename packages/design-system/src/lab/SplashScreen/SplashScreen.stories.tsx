@@ -1,9 +1,10 @@
-import { type FC, useState } from 'react';
+import { type FC, useEffect, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { SplashScreen as DsSplashScreen } from '../../components/SplashScreen';
 import * as DsStories from '../../components/SplashScreen/SplashScreen.stories';
 import { VStack } from '../../components/Stack';
 import { Text } from '../../components/Text';
+import { AnimatedBackground } from '../AnimatedBackground';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { SplashScreen } from './index';
@@ -11,7 +12,7 @@ import { SplashScreen } from './index';
 const DESCRIPTION = [
   'The lab SplashScreen above, the DS `SplashScreen` story below.',
   'The DS phases, classes, measuring and markup (imported); only the indeterminate bar is the lab Progress, on the behaviors `progress` primitive, with the DS markup (`role=progressbar` named "loading...").',
-  'The full-screen stories (`ShrinkToCard`, `MeasuredHeight`) show the lab version alone, without the DS stories’ `AnimatedBackground` (a canvas); their DS versions are under Loading/SplashScreen.',
+  'The full-screen stories (`ShrinkToCard`, `MeasuredHeight`) show the lab version alone, as the DS ones do it (two seconds of splash over the `AnimatedBackground`, then the card); their DS versions are under Loading/SplashScreen.',
 ].join(' ');
 
 const meta = {
@@ -65,13 +66,19 @@ export const Toggle: StoryFn<typeof meta> = () => {
   );
 };
 
-/** It morphs into a card and reveals its children inside. Lab only (full screen). */
+/** Shows for two seconds, then morphs into a card and reveals its children. Lab only (full screen). */
 export const ShrinkToCard: StoryFn<typeof meta> = () => {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
+  // As in the DS story: the splash hides two seconds after it shows.
+  useEffect(() => {
+    if (!visible) return;
+    const timer = window.setTimeout(() => setVisible(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
   const handleReplay = () => setVisible(true);
-  const handleHide = () => setVisible(false);
   return (
     <div className='relative h-screen w-screen'>
+      <AnimatedBackground />
       <div className='absolute inset-0 flex items-center justify-center'>
         <SplashScreen
           visible={visible}
@@ -84,8 +91,8 @@ export const ShrinkToCard: StoryFn<typeof meta> = () => {
             <p className='text-center text-sm text-text-secondary'>
               Content revealed after splash animation.
             </p>
-            <Button type='button' onClick={visible ? handleHide : handleReplay}>
-              {visible ? 'Hide splash' : 'Replay'}
+            <Button type='button' onClick={handleReplay}>
+              Replay
             </Button>
           </div>
         </SplashScreen>
@@ -98,10 +105,17 @@ ShrinkToCard.parameters = { layout: 'fullscreen' };
 
 /** It measures its content height when `shrinkTarget.height` is left out. Lab only (full screen). */
 export const MeasuredHeight: StoryFn<typeof meta> = () => {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
+  // As in the DS story: the splash hides two seconds after it shows.
+  useEffect(() => {
+    if (!visible) return;
+    const timer = window.setTimeout(() => setVisible(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
   const handleSignIn = () => setVisible(true);
   return (
     <div className='relative h-screen w-screen'>
+      <AnimatedBackground />
       <div className='absolute inset-0 flex items-center justify-center'>
         <SplashScreen
           visible={visible}
