@@ -1,9 +1,10 @@
-import type { FC } from 'react';
+import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
-import * as DsFieldStories from '../../../components/Field/Field.stories';
+import * as DSField from '../../../components/Field';
 import { HStack, VStack } from '../../../components/Stack';
 import { Info } from '../../../icons';
+import * as DS from '../../../index';
 import { Checkbox, CheckboxDescription, CheckboxIndicator, CheckboxLabel } from '../Checkbox';
 import { Input } from '../Input';
 import { NumberInput } from '../NumberInput';
@@ -63,12 +64,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The DS stories, rendered as components next to the lab version.
-const DsStories = DsFieldStories as unknown as Record<
-  Exclude<keyof typeof DsFieldStories, 'default'>,
-  FC
->;
 
 const label = 'text-xs text-text-secondary mb-8';
 
@@ -193,167 +188,306 @@ const RADIOS = [
 ];
 
 /** The DS Basic form with lab controls: every lab control reads its Field. */
-export const Basic: Story = () => (
-  <VStack gap={32}>
-    <div data-testid='lab' className='min-w-320'>
-      <p className={label}>Lab</p>
-      <form>
-        <FieldGroup>
-          <FieldSet>
-            <FieldLegend>Payment Method</FieldLegend>
+export const Basic: Story = () => {
+  // DS: Basic (from components/Field/Field.stories.tsx)
+  const monthsCollection = dsCreateListCollection({
+    items: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'],
+  });
+  const yearsCollection = dsCreateListCollection({
+    items: ['2025', '2026', '2027', '2028', '2029'],
+  });
 
-            <FieldDescription>All transactions are secure and encrypted</FieldDescription>
+  return (
+    <DS.VStack gap={32}>
+      <div data-testid='lab' className='min-w-320'>
+        <p className={label}>Lab</p>
+        <form>
+          <FieldGroup>
+            <FieldSet>
+              <FieldLegend>Payment Method</FieldLegend>
 
-            <FieldGroup>
-              <Field>
-                <FieldLabel>Name on Card</FieldLabel>
-                <Input placeholder='Evil Rabbit' />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor='lab-checkout-7j9-card-number-uw1'>Card Number</FieldLabel>
-                <Input
-                  id='lab-checkout-7j9-card-number-uw1'
-                  placeholder='1234 5678 9012 3456'
-                  required
-                />
-                <FieldDescription>Enter your 16-digit card number</FieldDescription>
-              </Field>
+              <FieldDescription>All transactions are secure and encrypted</FieldDescription>
 
-              <HStack>
+              <FieldGroup>
                 <Field>
-                  <FieldLabel>Month</FieldLabel>
-                  <Select collection={months}>
-                    <SelectButton placeholder='Month' />
-                    <SelectPositioner>
-                      <SelectContent>
-                        {months.items.map(month => (
-                          <SelectOption key={month.value} item={month}>
-                            <SelectOptionText>{month.label}</SelectOptionText>
-                          </SelectOption>
-                        ))}
-                      </SelectContent>
-                    </SelectPositioner>
-                  </Select>
+                  <FieldLabel>Name on Card</FieldLabel>
+                  <Input placeholder='Evil Rabbit' />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor='lab-checkout-7j9-card-number-uw1'>Card Number</FieldLabel>
+                  <Input
+                    id='lab-checkout-7j9-card-number-uw1'
+                    placeholder='1234 5678 9012 3456'
+                    required
+                  />
+                  <FieldDescription>Enter your 16-digit card number</FieldDescription>
                 </Field>
 
+                <HStack>
+                  <Field>
+                    <FieldLabel>Month</FieldLabel>
+                    <Select collection={months}>
+                      <SelectButton placeholder='Month' />
+                      <SelectPositioner>
+                        <SelectContent>
+                          {months.items.map(month => (
+                            <SelectOption key={month.value} item={month}>
+                              <SelectOptionText>{month.label}</SelectOptionText>
+                            </SelectOption>
+                          ))}
+                        </SelectContent>
+                      </SelectPositioner>
+                    </Select>
+                  </Field>
+
+                  <Field>
+                    <FieldLabel>Year</FieldLabel>
+
+                    <Select collection={years}>
+                      <SelectButton placeholder='Year' />
+
+                      <SelectPositioner>
+                        <SelectContent>
+                          {years.items.map(year => (
+                            <SelectOption key={year.value} item={year}>
+                              <SelectOptionText>{year.label}</SelectOptionText>
+                            </SelectOption>
+                          ))}
+                        </SelectContent>
+                      </SelectPositioner>
+                    </Select>
+                  </Field>
+
+                  <Field>
+                    <FieldLabel>CVV</FieldLabel>
+                    <Input placeholder='123' required />
+                  </Field>
+                </HStack>
+
                 <Field>
-                  <FieldLabel>Year</FieldLabel>
-
-                  <Select collection={years}>
-                    <SelectButton placeholder='Year' />
-
-                    <SelectPositioner>
-                      <SelectContent>
-                        {years.items.map(year => (
-                          <SelectOption key={year.value} item={year}>
-                            <SelectOptionText>{year.label}</SelectOptionText>
-                          </SelectOption>
-                        ))}
-                      </SelectContent>
-                    </SelectPositioner>
-                  </Select>
+                  <FieldLabel>Amount</FieldLabel>
+                  <NumberInput defaultValue={1000} />
                 </Field>
+              </FieldGroup>
+            </FieldSet>
 
-                <Field>
-                  <FieldLabel>CVV</FieldLabel>
-                  <Input placeholder='123' required />
+            <FieldSeparator />
+
+            <FieldSet>
+              <FieldLegend>Billing Address</FieldLegend>
+
+              <FieldDescription>
+                The billing address associated with your payment method
+              </FieldDescription>
+
+              <FieldGroup>
+                <Field orientation='horizontal'>
+                  <Checkbox defaultChecked>
+                    <CheckboxIndicator />
+                    <CheckboxLabel>Same as shipping address</CheckboxLabel>
+                  </Checkbox>
                 </Field>
-              </HStack>
+              </FieldGroup>
+            </FieldSet>
+
+            <FieldSeparator />
+
+            <FieldSet>
+              <FieldLegend>Subscription Plan</FieldLegend>
+
+              <FieldDescription>
+                Yearly and lifetime plans offer significant savings.
+              </FieldDescription>
 
               <Field>
-                <FieldLabel>Amount</FieldLabel>
-                <NumberInput defaultValue={1000} />
+                <RadioGroup defaultValue='monthly'>
+                  <RadioGroupItem value='monthly'>
+                    <RadioGroupIndicator />
+                    <RadioGroupLabel>Monthly ($9.99/month)</RadioGroupLabel>
+                  </RadioGroupItem>
+                  <RadioGroupItem value='yearly'>
+                    <RadioGroupIndicator />
+                    <RadioGroupLabel>Yearly ($99.99/year)</RadioGroupLabel>
+                  </RadioGroupItem>
+                  <RadioGroupItem value='lifetime'>
+                    <RadioGroupIndicator />
+                    <RadioGroupLabel>Lifetime ($299.99)</RadioGroupLabel>
+                  </RadioGroupItem>
+                </RadioGroup>
               </Field>
-            </FieldGroup>
-          </FieldSet>
+            </FieldSet>
 
-          <FieldSeparator />
+            <FieldSeparator />
 
-          <FieldSet>
-            <FieldLegend>Billing Address</FieldLegend>
+            <FieldSet>
+              <FieldGroup>
+                <Field orientation='horizontal'>
+                  <Switch>
+                    <SwitchIndicator />
+                    <SwitchLabel>Notice when delivered</SwitchLabel>
+                  </Switch>
+                </Field>
+              </FieldGroup>
+            </FieldSet>
 
-            <FieldDescription>
-              The billing address associated with your payment method
-            </FieldDescription>
+            <FieldSet>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel>Comments</FieldLabel>
+                  <Textarea placeholder='Add any additional comments' />
+                </Field>
+              </FieldGroup>
+            </FieldSet>
 
-            <FieldGroup>
-              <Field orientation='horizontal'>
-                <Checkbox defaultChecked>
-                  <CheckboxIndicator />
-                  <CheckboxLabel>Same as shipping address</CheckboxLabel>
-                </Checkbox>
-              </Field>
-            </FieldGroup>
-          </FieldSet>
+            <Field orientation='horizontal'>
+              <Button type='submit'>Submit</Button>
 
-          <FieldSeparator />
-
-          <FieldSet>
-            <FieldLegend>Subscription Plan</FieldLegend>
-
-            <FieldDescription>
-              Yearly and lifetime plans offer significant savings.
-            </FieldDescription>
-
-            <Field>
-              <RadioGroup defaultValue='monthly'>
-                <RadioGroupItem value='monthly'>
-                  <RadioGroupIndicator />
-                  <RadioGroupLabel>Monthly ($9.99/month)</RadioGroupLabel>
-                </RadioGroupItem>
-                <RadioGroupItem value='yearly'>
-                  <RadioGroupIndicator />
-                  <RadioGroupLabel>Yearly ($99.99/year)</RadioGroupLabel>
-                </RadioGroupItem>
-                <RadioGroupItem value='lifetime'>
-                  <RadioGroupIndicator />
-                  <RadioGroupLabel>Lifetime ($299.99)</RadioGroupLabel>
-                </RadioGroupItem>
-              </RadioGroup>
+              <Button variant='outline' color='neutral' type='button'>
+                Cancel
+              </Button>
             </Field>
-          </FieldSet>
-
-          <FieldSeparator />
-
-          <FieldSet>
-            <FieldGroup>
-              <Field orientation='horizontal'>
-                <Switch>
-                  <SwitchIndicator />
-                  <SwitchLabel>Notice when delivered</SwitchLabel>
-                </Switch>
-              </Field>
-            </FieldGroup>
-          </FieldSet>
-
-          <FieldSet>
-            <FieldGroup>
-              <Field>
-                <FieldLabel>Comments</FieldLabel>
-                <Textarea placeholder='Add any additional comments' />
-              </Field>
-            </FieldGroup>
-          </FieldSet>
-
-          <Field orientation='horizontal'>
-            <Button type='submit'>Submit</Button>
-
-            <Button variant='outline' color='neutral' type='button'>
-              Cancel
-            </Button>
-          </Field>
-        </FieldGroup>
-      </form>
-    </div>
-    <div data-testid='ds'>
-      <p className={label}>DS</p>
-      <DsStories.Basic />
-    </div>
-  </VStack>
-);
+          </FieldGroup>
+        </form>
+      </div>
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='min-w-320'>
+          <form>
+            <DS.FieldGroup>
+              <DS.FieldSet>
+                <DS.FieldLegend>Payment Method</DS.FieldLegend>
+                <DS.FieldDescription>All transactions are secure and encrypted</DS.FieldDescription>
+                <DS.FieldGroup>
+                  <DS.Field>
+                    <DS.FieldLabel>Name on Card</DS.FieldLabel>
+                    <DS.Input placeholder='Evil Rabbit' />
+                  </DS.Field>
+                  <DS.Field>
+                    <DS.FieldLabel htmlFor='checkout-7j9-card-number-uw1'>
+                      Card Number
+                    </DS.FieldLabel>
+                    <DS.Input
+                      id='checkout-7j9-card-number-uw1'
+                      placeholder='1234 5678 9012 3456'
+                      required
+                    />
+                    <DS.FieldDescription>Enter your 16-digit card number</DS.FieldDescription>
+                  </DS.Field>
+                  <DS.HStack>
+                    <DS.Field>
+                      <DS.FieldLabel>Month</DS.FieldLabel>
+                      <DS.Select collection={monthsCollection}>
+                        <DS.SelectButton placeholder='Month' />
+                        <DS.SelectPositioner>
+                          <DS.SelectContent>
+                            {monthsCollection.items.map(month => (
+                              <DS.SelectOption key={month} item={month}>
+                                <DS.SelectOptionText>{month}</DS.SelectOptionText>
+                              </DS.SelectOption>
+                            ))}
+                          </DS.SelectContent>
+                        </DS.SelectPositioner>
+                      </DS.Select>
+                    </DS.Field>
+                    <DS.Field>
+                      <DS.FieldLabel>Year</DS.FieldLabel>
+                      <DS.Select collection={yearsCollection}>
+                        <DS.SelectButton placeholder='Year' />
+                        <DS.SelectPositioner>
+                          <DS.SelectContent>
+                            {yearsCollection.items.map(year => (
+                              <DS.SelectOption key={year} item={year}>
+                                <DS.SelectOptionText>{year}</DS.SelectOptionText>
+                              </DS.SelectOption>
+                            ))}
+                          </DS.SelectContent>
+                        </DS.SelectPositioner>
+                      </DS.Select>
+                    </DS.Field>
+                    <DS.Field>
+                      <DS.FieldLabel>CVV</DS.FieldLabel>
+                      <DS.Input placeholder='123' required />
+                    </DS.Field>
+                  </DS.HStack>
+                  <DS.Field>
+                    <DS.FieldLabel>Amount</DS.FieldLabel>
+                    <DS.NumberInput defaultValue='1000' />
+                  </DS.Field>
+                </DS.FieldGroup>
+              </DS.FieldSet>
+              <DS.FieldSeparator />
+              <DS.FieldSet>
+                <DS.FieldLegend>Billing Address</DS.FieldLegend>
+                <DS.FieldDescription>
+                  The billing address associated with your payment method
+                </DS.FieldDescription>
+                <DS.FieldGroup>
+                  <DS.Field orientation='horizontal'>
+                    <DS.Checkbox defaultChecked>
+                      <DS.CheckboxIndicator />
+                      <DS.CheckboxLabel>Same as shipping address</DS.CheckboxLabel>
+                    </DS.Checkbox>
+                  </DS.Field>
+                </DS.FieldGroup>
+              </DS.FieldSet>
+              <DS.FieldSeparator />
+              <DS.FieldSet>
+                <DS.FieldLegend>Subscription Plan</DS.FieldLegend>
+                <DS.FieldDescription>
+                  Yearly and lifetime plans offer significant savings.
+                </DS.FieldDescription>
+                <DS.Field>
+                  <DS.RadioGroup defaultValue='monthly'>
+                    <DS.Radio value='monthly'>
+                      <DS.RadioIndicator />
+                      <DS.RadioLabel>Monthly ($9.99/month)</DS.RadioLabel>
+                    </DS.Radio>
+                    <DS.Radio value='yearly'>
+                      <DS.RadioIndicator />
+                      <DS.RadioLabel>Yearly ($99.99/year)</DS.RadioLabel>
+                    </DS.Radio>
+                    <DS.Radio value='lifetime'>
+                      <DS.RadioIndicator />
+                      <DS.RadioLabel>Lifetime ($299.99)</DS.RadioLabel>
+                    </DS.Radio>
+                  </DS.RadioGroup>
+                </DS.Field>
+              </DS.FieldSet>
+              <DS.FieldSeparator />
+              <DS.FieldSet>
+                <DS.FieldGroup>
+                  <DS.Field orientation='horizontal'>
+                    <DS.Switch>
+                      <DS.SwitchControl />
+                      <DS.SwitchLabel>Notice when delivered</DS.SwitchLabel>
+                    </DS.Switch>
+                  </DS.Field>
+                </DS.FieldGroup>
+              </DS.FieldSet>
+              <DS.FieldSet>
+                <DS.FieldGroup>
+                  <DS.Field>
+                    <DS.FieldLabel>Comments</DS.FieldLabel>
+                    <DS.Textarea placeholder='Add any additional comments' />
+                  </DS.Field>
+                </DS.FieldGroup>
+              </DS.FieldSet>
+              <DS.Field orientation='horizontal'>
+                <DS.Button type='submit'>Submit</DS.Button>
+                <DS.Button variant='outline' color='neutral' type='button'>
+                  Cancel
+                </DS.Button>
+              </DS.Field>
+            </DS.FieldGroup>
+          </form>
+        </div>
+      </div>
+    </DS.VStack>
+  );
+};
 
 export const Inputs: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='min-w-320'>
       <p className={label}>Lab</p>
       <FieldSet>
@@ -371,15 +505,31 @@ export const Inputs: Story = () => (
         </FieldGroup>
       </FieldSet>
     </div>
+    {/* DS: Inputs (from components/Field/Field.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Inputs />
+      <div className='min-w-320'>
+        <DS.FieldSet>
+          <DS.FieldGroup>
+            <DS.Field>
+              <DS.FieldLabel>Username</DS.FieldLabel>
+              <DS.Input type='text' placeholder='Max Leiter' />
+              <DS.FieldDescription>Choose a unique username for your account.</DS.FieldDescription>
+            </DS.Field>
+            <DS.Field>
+              <DS.FieldLabel>Password</DS.FieldLabel>
+              <DS.FieldDescription>Must be at least 8 characters long.</DS.FieldDescription>
+              <DS.Input type='password' placeholder='********' />
+            </DS.Field>
+          </DS.FieldGroup>
+        </DS.FieldSet>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Textareas: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='min-w-320'>
       <p className={label}>Lab</p>
       <FieldSet>
@@ -392,16 +542,27 @@ export const Textareas: Story = () => (
         </FieldGroup>
       </FieldSet>
     </div>
+    {/* DS: Textareas (from components/Field/Field.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Textareas />
+      <div className='min-w-320'>
+        <DS.FieldSet>
+          <DS.FieldGroup>
+            <DS.Field>
+              <DS.FieldLabel>Feedback</DS.FieldLabel>
+              <DS.Textarea placeholder='Your feedback helps us improve...' rows={4} />
+              <DS.FieldDescription>Share your thoughts about our service.</DS.FieldDescription>
+            </DS.Field>
+          </DS.FieldGroup>
+        </DS.FieldSet>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The lab Tooltip sits in the label, as the DS story's Ark one. */
 export const Fieldset: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='min-w-320'>
       <p className={label}>Lab</p>
       <FieldSet>
@@ -441,16 +602,53 @@ export const Fieldset: Story = () => (
         </FieldGroup>
       </FieldSet>
     </div>
+    {/* DS: Fieldset (from components/Field/Field.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Fieldset />
+      <div className='min-w-320'>
+        <DS.FieldSet>
+          <DS.FieldLegend>Profile</DS.FieldLegend>
+          <DS.FieldDescription>This appears on invoices and emails.</DS.FieldDescription>
+          <DS.FieldGroup>
+            <DS.Field>
+              <DS.FieldLabel>
+                Full name
+                <DSField.FieldAction>Generate new</DSField.FieldAction>
+              </DS.FieldLabel>
+              <DS.Input autoComplete='off' placeholder='Evil Rabbit' />
+              <DS.FieldDescription>This appears on invoices and emails.</DS.FieldDescription>
+            </DS.Field>
+            <DS.Field required>
+              <DS.FieldLabel>
+                Username
+                <DSField.FieldIndicator />
+              </DS.FieldLabel>
+              <DS.Input placeholder='@paveldurov' autoComplete='off' error />
+              <DS.FieldError>Choose another username.</DS.FieldError>
+            </DS.Field>
+            <DS.Field>
+              <DS.FieldLabel>
+                Message
+                <DS.Tooltip>
+                  <DS.TooltipTrigger>
+                    <Info />
+                  </DS.TooltipTrigger>
+                  <DS.TooltipContent>Additional information</DS.TooltipContent>
+                </DS.Tooltip>
+              </DS.FieldLabel>
+              <DS.Textarea placeholder='Your message...' />
+              <DS.FieldDescription>Enter your message.</DS.FieldDescription>
+            </DS.Field>
+          </DS.FieldGroup>
+        </DS.FieldSet>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Each Switch input takes the Field's control id; its own label and description name it. */
 export const Switches: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='min-w-320'>
       <p className={label}>Lab</p>
       <FieldSet>
@@ -470,16 +668,49 @@ export const Switches: Story = () => (
         </FieldGroup>
       </FieldSet>
     </div>
+    {/* DS: Switches (from components/Field/Field.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Switches />
+      <div className='min-w-320'>
+        <DS.FieldSet>
+          <DS.FieldLegend>Notification Settings</DS.FieldLegend>
+          <DS.FieldDescription>Manage your notification preferences.</DS.FieldDescription>
+          <DS.FieldGroup>
+            <DS.Field orientation='horizontal'>
+              <DS.Switch defaultChecked>
+                <DS.SwitchControl />
+                <DS.SwitchLabel>Email notifications</DS.SwitchLabel>
+                <DS.SwitchDescription>
+                  Receive email alerts for important updates.
+                </DS.SwitchDescription>
+              </DS.Switch>
+            </DS.Field>
+            <DS.Field orientation='horizontal'>
+              <DS.Switch>
+                <DS.SwitchControl />
+                <DS.SwitchLabel>Push notifications</DS.SwitchLabel>
+                <DS.SwitchDescription>Get push notifications on your device.</DS.SwitchDescription>
+              </DS.Switch>
+            </DS.Field>
+            <DS.Field orientation='horizontal'>
+              <DS.Switch defaultChecked>
+                <DS.SwitchControl />
+                <DS.SwitchLabel>SMS notifications</DS.SwitchLabel>
+                <DS.SwitchDescription>
+                  Receive text messages for critical alerts.
+                </DS.SwitchDescription>
+              </DS.Switch>
+            </DS.Field>
+          </DS.FieldGroup>
+        </DS.FieldSet>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A RadioGroup in a `div` Field takes nothing but the control id (no FieldLabel here). */
 export const Radios: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='min-w-320'>
       <p className={label}>Lab</p>
       <FieldSet>
@@ -500,16 +731,45 @@ export const Radios: Story = () => (
         </Field>
       </FieldSet>
     </div>
+    {/* DS: Radios (from components/Field/Field.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Radios />
+      <div className='min-w-320'>
+        <DS.FieldSet>
+          <DS.FieldLegend>Delivery Method</DS.FieldLegend>
+          <DS.FieldDescription>Choose how you want to receive your order.</DS.FieldDescription>
+          <DS.Field>
+            <DS.RadioGroup defaultValue='standard'>
+              <DS.Radio value='standard'>
+                <DS.RadioIndicator />
+                <DS.RadioLabel>Standard Shipping (5-7 days)</DS.RadioLabel>
+              </DS.Radio>
+              <DS.Radio value='express'>
+                <DS.RadioIndicator />
+                <DS.RadioLabel>Express Shipping (2-3 days)</DS.RadioLabel>
+              </DS.Radio>
+              <DS.Radio value='overnight'>
+                <DS.RadioIndicator />
+                <DS.RadioLabel>Overnight Shipping (1 day)</DS.RadioLabel>
+              </DS.Radio>
+              <DS.Radio value='pickup'>
+                <DS.RadioIndicator />
+                <DS.RadioLabel>In-store Pickup</DS.RadioLabel>
+              </DS.Radio>
+            </DS.RadioGroup>
+            <DS.FieldDescription>
+              Shipping costs will be calculated at checkout.
+            </DS.FieldDescription>
+          </DS.Field>
+        </DS.FieldSet>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Each Checkbox input takes the Field's control id; the label part keeps its own id (R66). */
 export const Checkboxes: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='min-w-320'>
       <p className={label}>Lab</p>
       <FieldSet>
@@ -529,50 +789,182 @@ export const Checkboxes: Story = () => (
         </FieldGroup>
       </FieldSet>
     </div>
+    {/* DS: Checkboxes (from components/Field/Field.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Checkboxes />
+      <div className='min-w-320'>
+        <DS.FieldSet>
+          <DS.FieldLegend>Terms and Preferences</DS.FieldLegend>
+          <DS.FieldDescription>Select which terms you agree to.</DS.FieldDescription>
+          <DS.FieldGroup>
+            <DS.Field orientation='horizontal'>
+              <DS.Checkbox defaultChecked>
+                <DS.CheckboxIndicator />
+                <DS.CheckboxLabel>I accept the terms and conditions</DS.CheckboxLabel>
+                <DS.CheckboxDescription>
+                  You must agree to our terms to continue.
+                </DS.CheckboxDescription>
+              </DS.Checkbox>
+            </DS.Field>
+            <DS.Field orientation='horizontal'>
+              <DS.Checkbox>
+                <DS.CheckboxIndicator />
+                <DS.CheckboxLabel>Subscribe to newsletter</DS.CheckboxLabel>
+                <DS.CheckboxDescription>
+                  Get weekly updates and exclusive offers.
+                </DS.CheckboxDescription>
+              </DS.Checkbox>
+            </DS.Field>
+            <DS.Field orientation='horizontal'>
+              <DS.Checkbox defaultChecked>
+                <DS.CheckboxIndicator />
+                <DS.CheckboxLabel>Share usage data</DS.CheckboxLabel>
+                <DS.CheckboxDescription>Help us improve our services.</DS.CheckboxDescription>
+              </DS.Checkbox>
+            </DS.Field>
+          </DS.FieldGroup>
+        </DS.FieldSet>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The trigger is labelled and described by the Field; a FieldLabel click focuses it, closed. */
-export const Selects: Story = () => (
-  <VStack gap={32}>
-    <div data-testid='lab' className='min-w-320'>
-      <p className={label}>Lab</p>
-      <FieldSet>
-        <FieldLegend>Regional Settings</FieldLegend>
-        <FieldDescription>Configure your location and language preferences.</FieldDescription>
+export const Selects: Story = () => {
+  // DS: Selects (from components/Field/Field.stories.tsx)
+  const countriesCollection = dsCreateListCollection({
+    items: [
+      { value: 'us', label: 'United States' },
+      { value: 'uk', label: 'United Kingdom' },
+      { value: 'ca', label: 'Canada' },
+      { value: 'au', label: 'Australia' },
+      { value: 'fr', label: 'France' },
+      { value: 'de', label: 'Germany' },
+      { value: 'jp', label: 'Japan' },
+    ],
+  });
+  const languagesCollection = dsCreateListCollection({
+    items: [
+      { value: 'en', label: 'English' },
+      { value: 'es', label: 'Spanish' },
+      { value: 'fr', label: 'French' },
+      { value: 'de', label: 'German' },
+      { value: 'it', label: 'Italian' },
+      { value: 'pt', label: 'Portuguese' },
+      { value: 'ru', label: 'Russian' },
+      { value: 'zh', label: 'Chinese' },
+      { value: 'ja', label: 'Japanese' },
+    ],
+  });
+  const timezonesCollection = dsCreateListCollection({
+    items: [
+      { value: 'utc-8', label: 'Pacific Time (UTC-8)' },
+      { value: 'utc-5', label: 'Eastern Time (UTC-5)' },
+      { value: 'utc', label: 'UTC' },
+      { value: 'utc+1', label: 'Central European Time (UTC+1)' },
+      { value: 'utc+8', label: 'China Standard Time (UTC+8)' },
+      { value: 'utc+9', label: 'Japan Standard Time (UTC+9)' },
+    ],
+  });
 
-        <FieldGroup>
-          {SELECTS.map(item => (
-            <Field key={item.key} data-testid={`select-${item.key}`}>
-              <FieldLabel>{item.title}</FieldLabel>
-              <Select collection={item.collection}>
-                <SelectButton placeholder={item.placeholder} />
-                <SelectPositioner>
-                  <SelectContent>
-                    {item.collection.items.map(option => (
-                      <SelectOption key={option.value} item={option}>
-                        <SelectOptionText>{option.label}</SelectOptionText>
-                      </SelectOption>
-                    ))}
-                  </SelectContent>
-                </SelectPositioner>
-              </Select>
-              <FieldDescription>{item.description}</FieldDescription>
-            </Field>
-          ))}
-        </FieldGroup>
-      </FieldSet>
-    </div>
-    <div data-testid='ds'>
-      <p className={label}>DS</p>
-      <DsStories.Selects />
-    </div>
-  </VStack>
-);
+  return (
+    <DS.VStack gap={32}>
+      <div data-testid='lab' className='min-w-320'>
+        <p className={label}>Lab</p>
+        <FieldSet>
+          <FieldLegend>Regional Settings</FieldLegend>
+          <FieldDescription>Configure your location and language preferences.</FieldDescription>
+
+          <FieldGroup>
+            {SELECTS.map(item => (
+              <Field key={item.key} data-testid={`select-${item.key}`}>
+                <FieldLabel>{item.title}</FieldLabel>
+                <Select collection={item.collection}>
+                  <SelectButton placeholder={item.placeholder} />
+                  <SelectPositioner>
+                    <SelectContent>
+                      {item.collection.items.map(option => (
+                        <SelectOption key={option.value} item={option}>
+                          <SelectOptionText>{option.label}</SelectOptionText>
+                        </SelectOption>
+                      ))}
+                    </SelectContent>
+                  </SelectPositioner>
+                </Select>
+                <FieldDescription>{item.description}</FieldDescription>
+              </Field>
+            ))}
+          </FieldGroup>
+        </FieldSet>
+      </div>
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='min-w-320'>
+          <DS.FieldSet>
+            <DS.FieldLegend>Regional Settings</DS.FieldLegend>
+            <DS.FieldDescription>
+              Configure your location and language preferences.
+            </DS.FieldDescription>
+            <DS.FieldGroup>
+              <DS.Field>
+                <DS.FieldLabel>Country</DS.FieldLabel>
+                <DS.Select collection={countriesCollection}>
+                  <DS.SelectButton placeholder='Select a country' />
+                  <DS.SelectPositioner>
+                    <DS.SelectContent>
+                      {countriesCollection.items.map(country => (
+                        <DS.SelectOption key={country.value} item={country}>
+                          <DS.SelectOptionText>{country.label}</DS.SelectOptionText>
+                        </DS.SelectOption>
+                      ))}
+                    </DS.SelectContent>
+                  </DS.SelectPositioner>
+                </DS.Select>
+                <DS.FieldDescription>
+                  Your country determines available features.
+                </DS.FieldDescription>
+              </DS.Field>
+              <DS.Field>
+                <DS.FieldLabel>Language</DS.FieldLabel>
+                <DS.Select collection={languagesCollection}>
+                  <DS.SelectButton placeholder='Select a language' />
+                  <DS.SelectPositioner>
+                    <DS.SelectContent>
+                      {languagesCollection.items.map(language => (
+                        <DS.SelectOption key={language.value} item={language}>
+                          <DS.SelectOptionText>{language.label}</DS.SelectOptionText>
+                        </DS.SelectOption>
+                      ))}
+                    </DS.SelectContent>
+                  </DS.SelectPositioner>
+                </DS.Select>
+                <DS.FieldDescription>Choose your preferred language.</DS.FieldDescription>
+              </DS.Field>
+              <DS.Field>
+                <DS.FieldLabel>Timezone</DS.FieldLabel>
+                <DS.Select collection={timezonesCollection}>
+                  <DS.SelectButton placeholder='Select a timezone' />
+                  <DS.SelectPositioner>
+                    <DS.SelectContent>
+                      {timezonesCollection.items.map(timezone => (
+                        <DS.SelectOption key={timezone.value} item={timezone}>
+                          <DS.SelectOptionText>{timezone.label}</DS.SelectOptionText>
+                        </DS.SelectOption>
+                      ))}
+                    </DS.SelectContent>
+                  </DS.SelectPositioner>
+                </DS.Select>
+                <DS.FieldDescription>
+                  All times will be displayed in this timezone.
+                </DS.FieldDescription>
+              </DS.Field>
+            </DS.FieldGroup>
+          </DS.FieldSet>
+        </div>
+      </div>
+    </DS.VStack>
+  );
+};
 
 /**
  * Each NumberInput input is its Field's control part: the label's `for`, the description and the
@@ -582,7 +974,7 @@ export const Selects: Story = () => (
  * story quirk, kept so the halves compare.
  */
 export const NumberInputs: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='min-w-320'>
       <p className={label}>Lab</p>
       <FieldSet>
@@ -617,9 +1009,41 @@ export const NumberInputs: Story = () => (
         </FieldGroup>
       </FieldSet>
     </div>
+    {/* DS: NumberInputs (from components/Field/Field.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.NumberInputs />
+      <div className='min-w-320'>
+        <DS.FieldSet>
+          <DS.FieldLegend>Product Details</DS.FieldLegend>
+          <DS.FieldDescription>Configure your product quantity and pricing.</DS.FieldDescription>
+          <DS.FieldGroup>
+            <DS.Field>
+              <DS.FieldLabel>Quantity</DS.FieldLabel>
+              <DS.NumberInput defaultValue='1' min={1} max={100} />
+              <DS.FieldDescription>Choose between 1 and 100 items.</DS.FieldDescription>
+            </DS.Field>
+            <DS.Field>
+              <DS.FieldLabel>Price per unit</DS.FieldLabel>
+              <DS.NumberInput
+                defaultValue='99.99'
+                step={0.01}
+                formatOptions={{ style: 'currency', currency: 'USD' }}
+              />
+              <DS.FieldDescription>Set the price for each unit.</DS.FieldDescription>
+            </DS.Field>
+            <DS.Field>
+              <DS.FieldLabel>Discount percentage</DS.FieldLabel>
+              <DS.NumberInput
+                defaultValue='10'
+                min={0}
+                max={100}
+                formatOptions={{ style: 'percent' }}
+              />
+              <DS.FieldDescription>Apply a discount from 0% to 100%.</DS.FieldDescription>
+            </DS.Field>
+          </DS.FieldGroup>
+        </DS.FieldSet>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );

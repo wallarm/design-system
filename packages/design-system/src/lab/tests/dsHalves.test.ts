@@ -16,21 +16,14 @@ const LEFTOVER = /\b(?:Ark|Ds|Cascade)\.[A-Z]|data-testid='ark'|from '[^']*\.sto
 
 /** Lab stories files not converted yet, from src/lab. */
 const NOT_CONVERTED = new Set([
-  'components/Field/Field.stories.tsx',
-  'components/FileUpload/FileUpload.stories.tsx',
   'components/FilterDropdown/FilterDropdown.stories.tsx',
   'components/FilterInput/stories/FilterInput.stories.tsx',
   'components/FilterInput/stories/FilterInputChip.stories.tsx',
   'components/FilterInput/stories/FilterInputComposition.stories.tsx',
   'components/FilterInput/stories/FilterInputFieldMenu.stories.tsx',
   'components/FilterInput/stories/FilterInputOperatorMenu.stories.tsx',
-  'components/Input/Input.stories.tsx',
-  'components/InputOTP/OTPInput.stories.tsx',
-  'components/NumberInput/NumberInput.stories.tsx',
-  'components/PasswordInput/PasswordInput.stories.tsx',
   'components/RemoteShell/RemoteShell.stories.tsx',
   'components/Selection/Selection.stories.tsx',
-  'components/Textarea/Textarea.stories.tsx',
 ]);
 
 const files = labStoryFiles().map(file => ({ file, key: relative(LAB, file) }));

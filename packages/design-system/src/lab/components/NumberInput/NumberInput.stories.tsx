@@ -1,9 +1,8 @@
-import type { ComponentProps, FC } from 'react';
+import type { ComponentProps } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { NumberInput as DsNumberInput } from '../../../components/NumberInput/NumberInput';
-import * as DsNumberInputStories from '../../../components/NumberInput/NumberInput.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { NumberInput, type NumberInputProps } from './index';
 
 const DESCRIPTION = [
@@ -40,7 +39,7 @@ type SharedArgs = Pick<
   | 'size'
   | 'data-testid'
 >;
-type DsArgs = ComponentProps<typeof DsNumberInput>;
+type DsArgs = ComponentProps<typeof DS.NumberInput>;
 
 /** A lab value as DS text: `null` is the empty text. */
 const toText = (value: number | null) => (value === null ? '' : String(value));
@@ -92,15 +91,6 @@ export default meta;
 
 type Story = StoryFn<SharedArgs>;
 
-// The DS StoryFn stories, rendered as components next to the lab version, with the same args.
-const DsStories = DsNumberInputStories as unknown as Record<'Sizes', FC<DsArgs>>;
-// The DS StoryObj stories' args, in the lab API for both halves (`toDs` maps them back).
-const dsArgs = (story: { args?: object }) => toLab((story.args ?? {}) as DsArgs);
-const DsBasic = dsArgs(DsNumberInputStories.Basic);
-const DsDisabled = dsArgs(DsNumberInputStories.Disabled);
-const DsWithValue = dsArgs(DsNumberInputStories.WithValue);
-const DsWithError = dsArgs(DsNumberInputStories.WithError);
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: Story = args => (
@@ -111,13 +101,13 @@ export const Basic: Story = args => (
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsNumberInput {...toDs({ ...args, ...DsBasic })} />
+      <DS.NumberInput {...toDs(args)} data-testid='number-input' />
     </div>
   </VStack>
 );
 
 export const Sizes: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={16} align='start'>
@@ -126,22 +116,27 @@ export const Sizes: Story = args => (
         <NumberInput {...args} size='small' />
       </HStack>
     </div>
+    {/* DS: Sizes (from components/NumberInput/NumberInput.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Sizes {...toDs(args)} />
+      <DS.HStack gap={16} align='start'>
+        <DS.NumberInput {...toDs(args)} size='default' />
+        <DS.NumberInput {...toDs(args)} size='medium' />
+        <DS.NumberInput {...toDs(args)} size='small' />
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <NumberInput {...args} {...DsDisabled} />
+      <NumberInput {...args} {...toLab({ disabled: true })} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsNumberInput {...toDs({ ...args, ...DsDisabled })} />
+      <DS.NumberInput {...toDs(args)} disabled />
     </div>
   </VStack>
 );
@@ -151,11 +146,11 @@ export const WithValue: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <NumberInput {...args} {...DsWithValue} />
+      <NumberInput {...args} {...toLab({ value: '999' })} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsNumberInput {...toDs({ ...args, ...DsWithValue })} />
+      <DS.NumberInput {...toDs(args)} value='999' />
     </div>
   </VStack>
 );
@@ -164,11 +159,11 @@ export const WithError: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <NumberInput {...args} {...DsWithError} />
+      <NumberInput {...args} {...toLab({ error: true })} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsNumberInput {...toDs({ ...args, ...DsWithError })} />
+      <DS.NumberInput {...toDs(args)} error />
     </div>
   </VStack>
 );
