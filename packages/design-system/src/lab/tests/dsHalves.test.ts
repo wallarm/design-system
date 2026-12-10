@@ -1,7 +1,6 @@
 // Gate: every lab comparison story shows its DS half as the DS story's own tree (DS.*), written by
 // scripts/lab-ds-halves.ts. A marked half that no longer matches its DS story fails here: rerun
-// `tsx scripts/lab-ds-halves.ts --write <file>`. NOT_CONVERTED shrinks to nothing as the lab
-// files are converted; a converted file must leave it.
+// `tsx scripts/lab-ds-halves.ts --write <file>`. No lab stories file renders a DS story.
 
 import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
@@ -13,13 +12,6 @@ const LAB = resolve(__dirname, '..');
 
 /** A DS story rendered as a component, the old `ark` half, a DS stories import, `withDs`. */
 const LEFTOVER = /\b(?:Ark|Ds|Cascade)\.[A-Z]|data-testid='ark'|from '[^']*\.stories'|\bwithDs\(/;
-
-/**
- * Lab stories files not converted yet, from src/lab. RemoteShell Basic: the DS story reads the
- * router of the DS meta's decorator (useNavigate, useRouterState), which a hoisted half would call
- * outside it.
- */
-const NOT_CONVERTED = new Set(['components/RemoteShell/RemoteShell.stories.tsx']);
 
 const files = labStoryFiles().map(file => ({ file, key: relative(LAB, file) }));
 
@@ -39,10 +31,8 @@ describe('lab DS halves', () => {
     expect(files.flatMap(({ file }) => checkFile(file))).toEqual([]);
   }, 60_000);
 
-  it('a converted file renders no DS story and NOT_CONVERTED lists only what is left', () => {
+  it('no lab stories file renders a DS story', () => {
     const left = files.filter(({ file }) => LEFTOVER.test(readFileSync(file, 'utf8')));
-    expect(left.map(({ key }) => key).filter(key => !NOT_CONVERTED.has(key))).toEqual([]);
-    const keys = new Set(left.map(({ key }) => key));
-    expect([...NOT_CONVERTED].filter(key => !keys.has(key))).toEqual([]);
+    expect(left.map(({ key }) => key)).toEqual([]);
   });
 });

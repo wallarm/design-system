@@ -2,8 +2,8 @@ import type { FC, ReactNode } from 'react';
 import { Link as RouterLink, useNavigate, useRouterState } from '@tanstack/react-router';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { edgeNavConfig, StoryRouter } from '../../../components/AppShell/story-content';
-import * as DsStories from '../../../components/RemoteShell/RemoteShell.stories';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { Link } from '../Link';
 import { Page, PageContent, PageHeader, PageTitle } from '../Page';
 import {
@@ -31,8 +31,6 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const label = 'px-8 pt-8 text-xs text-text-secondary';
 
 const side = (lab: ReactNode, ds: ReactNode) => (
@@ -117,6 +115,68 @@ const EdgeShell: FC = () => {
   );
 };
 
+// DS: Basic, written by hand from components/RemoteShell/RemoteShell.stories.tsx (not by the
+// lab-ds-halves codemod: its hooks read the router of the DS meta's decorator, so they stay in a
+// component under that router instead of being hoisted into the lab story).
+const DsEdgePage: FC = () => {
+  const { breadcrumbSegments } = DS.useRemoteShellContext();
+  const pathname = useRouterState({ select: state => state.location.pathname });
+  const title = breadcrumbSegments[breadcrumbSegments.length - 1]?.label ?? '';
+
+  return (
+    <DS.Page title={title} fixedHeight>
+      <DS.PageHeader>
+        <DS.PageTitle>{title}</DS.PageTitle>
+      </DS.PageHeader>
+      <DS.PageContent>
+        <div className='flex flex-col gap-12'>
+          <DS.Text size='sm' color='secondary'>
+            Router pathname: <code>{pathname}</code>
+          </DS.Text>
+          <DS.Text size='sm' color='secondary'>
+            These are router links in the page, not shell navigation — the panel and the breadcrumbs
+            follow them.
+          </DS.Text>
+          <ul className='flex flex-col gap-4'>
+            {EDGE_LINKS.map(link => (
+              <li key={link.to}>
+                <DS.Link asChild>
+                  <RouterLink to={link.to}>{link.label}</RouterLink>
+                </DS.Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </DS.PageContent>
+    </DS.Page>
+  );
+};
+
+const DsEdgeShell: FC = () => {
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: state => state.location.pathname });
+  const handleDsNavigate = (to: string) => {
+    navigate({ to });
+  };
+
+  return (
+    <div className='h-screen bg-bg-page-bg'>
+      <DS.RemoteShell
+        config={edgeNavConfig}
+        basePath='/edge'
+        pathname={pathname}
+        onNavigate={handleDsNavigate}
+      >
+        <DS.RemoteShellPanel resizable />
+        <DS.RemoteShellBreadcrumb />
+        <DS.RemoteShellContent>
+          <DsEdgePage />
+        </DS.RemoteShellContent>
+      </DS.RemoteShell>
+    </div>
+  );
+};
+
 // Each half has its own router (a story-only harness, as the DS meta's decorator), so the lab
 // half renders on its own too (`labStory`, the agent view).
 /** A product on TanStack Router: `pathname` from the router, `onNavigate` calls `navigate`. */
@@ -126,6 +186,6 @@ export const Basic: Story = () =>
       <EdgeShell />
     </StoryRouter>,
     <StoryRouter initialPath='/edge/overview'>
-      <Ds.Basic />
+      <DsEdgeShell />
     </StoryRouter>,
   );

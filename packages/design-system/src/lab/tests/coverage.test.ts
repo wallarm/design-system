@@ -85,7 +85,7 @@ const compares = (folder: string): boolean => {
   if (!twins.includes(folder)) return false;
   if (folder in COMPARISON_EXEMPTIONS) return true;
   return storySources(join(TWINS, folder)).some(
-    source => source.includes(`components/${folder}`) && />DS<|data-testid='(ds|ark)'/.test(source),
+    source => source.includes(`components/${folder}`) && />DS<|data-testid='ds'/.test(source),
   );
 };
 

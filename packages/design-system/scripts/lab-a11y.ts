@@ -64,8 +64,7 @@ const PAGES = 6;
 // Storybook's own toaster, on every page; only the Toast stories are about it.
 const TOASTER = '[data-scope=toast][data-part=group]';
 // A lab story shows the DS component below its twin, with a caption on each.
-const DS_COPY =
-  '[data-testid=ark], [data-testid=ds], [data-testid=lab] > p:first-child, [data-ds-popup]';
+const DS_COPY = '[data-testid=ds], [data-testid=lab] > p:first-child, [data-ds-popup]';
 const STILL = '* { animation-duration: 0s !important; transition-duration: 0s !important; }';
 
 /** What each twin opens on: focus, or a press on its first button, which says nothing of a popup. */
