@@ -212,10 +212,12 @@ function write(
   style: Record<string, string | undefined>,
   keys: readonly string[],
 ) {
+  // Removals first: removing a longhand (`left`) after its shorthand (`inset`) was set would
+  // erase that side of the shorthand.
+  for (const key of keys) if (style[key] === undefined) el.style.removeProperty(key);
   for (const key of keys) {
     const value = style[key];
-    if (value === undefined) el.style.removeProperty(key);
-    else el.style.setProperty(key, value);
+    if (value !== undefined) el.style.setProperty(key, value);
   }
 }
 
