@@ -197,10 +197,12 @@ describe('get_recipe', () => {
 describe('check_component', () => {
   it('check_component names the command for each repo and spawns nothing', () => {
     const ds = checkComponentText(
-      'packages/design-system/src/lab/Rating/Rating.tsx',
+      'packages/design-system/src/lab/AgentBuilt/Rating/Rating.tsx',
       'design-system',
     );
-    expect(ds).toContain('pnpm check:component packages/design-system/src/lab/Rating/Rating.tsx');
+    expect(ds).toContain(
+      'pnpm check:component packages/design-system/src/lab/AgentBuilt/Rating/Rating.tsx',
+    );
     const consumer = checkComponentText('src/components/Rating/Rating.tsx', 'consumer');
     expect(consumer).toContain('npx rstest run src/components/Rating/Rating.test.tsx');
     for (const text of [ds, consumer]) {

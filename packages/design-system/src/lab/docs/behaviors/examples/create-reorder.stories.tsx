@@ -42,7 +42,7 @@ import {
   listPanelClasses,
   menuItemRecipe,
 } from '../../../../recipes';
-import { Switch, SwitchIndicator } from '../../../Switch';
+import { Switch, SwitchIndicator } from '../../../components/Switch';
 
 // The lists of the "createReorder" page, ported from UI SDK's reorder examples
 // (examples/behaviors/react/reorder*.tsx at 64223f12) and built on our exports. Each list renders

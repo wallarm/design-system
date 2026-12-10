@@ -25,7 +25,7 @@ import {
   textareaHeightRecipe,
   textareaPaddingRecipe,
 } from '../../recipes';
-import { Checkbox, CheckboxIndicator, CheckboxLabel } from '../Checkbox';
+import { Checkbox, CheckboxIndicator, CheckboxLabel } from '../components/Checkbox';
 import {
   Dialog,
   DialogBody,
@@ -33,9 +33,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '../Dialog';
-import { Field, FieldLabel } from '../Field';
-import { Input } from '../Input';
+} from '../components/Dialog';
+import { Field, FieldLabel } from '../components/Field';
+import { Input } from '../components/Input';
 import {
   createListCollection,
   Select,
@@ -44,9 +44,9 @@ import {
   SelectOption,
   SelectOptionText,
   SelectPositioner,
-} from '../Select';
-import { Slider, SliderControl, SliderThumb } from '../Slider';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../Tabs';
+} from '../components/Select';
+import { Slider, SliderControl, SliderThumb } from '../components/Slider';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/Tabs';
 
 const meta = {
   title: 'Behaviors/Primitives/Agent playground',

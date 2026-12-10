@@ -14,11 +14,16 @@ const entry = (
 describe('storyPairs', () => {
   it('pairs the stories of the same name', () => {
     const entries = {
-      ...entry('behaviors-components-popover--overview', 'lab/Popover', 'Overview', 'docs'),
-      ...entry('behaviors-components-popover--basic', 'lab/Popover', 'Basic'),
-      ...entry('behaviors-components-popover--lab-only', 'lab/Popover', 'Lab Only'),
-      ...entry('behaviors-components-radiogroup--card', 'lab/RadioGroup', 'Card'),
-      ...entry('behaviors-components-toolbar--basic', 'lab/Toolbar', 'Basic'),
+      ...entry(
+        'behaviors-components-popover--overview',
+        'lab/components/Popover',
+        'Overview',
+        'docs',
+      ),
+      ...entry('behaviors-components-popover--basic', 'lab/components/Popover', 'Basic'),
+      ...entry('behaviors-components-popover--lab-only', 'lab/components/Popover', 'Lab Only'),
+      ...entry('behaviors-components-radiogroup--card', 'lab/components/Radio', 'Card'),
+      ...entry('behaviors-components-toolbar--basic', 'lab/components/Toolbar', 'Basic'),
       ...entry('overlay-popover--overview', 'components/Popover', 'Overview', 'docs'),
       ...entry('overlay-popover--basic', 'components/Popover', 'Basic'),
       ...entry('inputs-radio--card', 'components/Radio', 'Card'),
@@ -31,7 +36,7 @@ describe('storyPairs', () => {
         ds: 'overlay-popover--basic',
       },
       {
-        twin: 'RadioGroup',
+        twin: 'Radio',
         story: 'Card',
         lab: 'behaviors-components-radiogroup--card',
         ds: 'inputs-radio--card',
@@ -43,8 +48,12 @@ describe('storyPairs', () => {
     const story = (id: string, folder: string, file: string) =>
       entry(id, folder, 'Default', 'story', file);
     const entries = {
-      ...story('lab-fi--default', 'lab/FilterInput/stories', 'FilterInput.stories.tsx'),
-      ...story('lab-chip--default', 'lab/FilterInput/stories', 'FilterInputChip.stories.tsx'),
+      ...story('lab-fi--default', 'lab/components/FilterInput/stories', 'FilterInput.stories.tsx'),
+      ...story(
+        'lab-chip--default',
+        'lab/components/FilterInput/stories',
+        'FilterInputChip.stories.tsx',
+      ),
       ...story('ds-fi--default', 'components/FilterInput/stories', 'FilterInput.stories.tsx'),
       ...story('ds-chip--default', 'components/FilterInput/stories', 'FilterInputChip.stories.tsx'),
     };

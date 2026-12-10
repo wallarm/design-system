@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act } from '@testing-library/react';
 import * as Ark from '../../components/DropdownMenu';
-import * as Lab from '../DropdownMenu';
+import * as Lab from '../components/DropdownMenu';
 import { lookParity } from './lookParity';
 import type { Equals } from './typeEquals';
 

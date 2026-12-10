@@ -6,11 +6,11 @@
  */
 
 import { pluginReact } from '@rsbuild/plugin-react';
-import { appendFileSync, existsSync, readdirSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { bundle, namespacePage } from '../../behaviors/scripts/bundle';
-import { dsFolder } from './dsFolder';
+import { dsFolder, labTwins } from './dsFolder';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -22,11 +22,11 @@ const size = async (folder: string) => {
 const kB = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`;
 
 const rows = ['| Twin | DS | Lab | Change |', '| --- | ---: | ---: | ---: |'];
-for (const twin of readdirSync(path.join(ROOT, 'src/lab')).sort()) {
+for (const twin of labTwins()) {
   const folder = dsFolder(twin);
-  if (!folder || !existsSync(path.join(ROOT, 'src/lab', twin, 'index.ts'))) continue;
+  if (!folder) continue;
   const ds = await size(`components/${folder}`);
-  const lab = await size(`lab/${twin}`);
+  const lab = await size(`lab/components/${twin}`);
   const change = Math.round((lab / ds - 1) * 100);
   rows.push(`| ${twin} | ${kB(ds)} | ${kB(lab)} | ${change > 0 ? '+' : ''}${change} % |`);
 }

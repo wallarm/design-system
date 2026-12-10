@@ -1,0 +1,1997 @@
+import { type FC, Fragment, useState } from 'react';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { AsyncOptionsLoad, ListHighlightDetails, PathNode } from '@wallarm-org/behaviors';
+import { useAsyncOptions, useVirtualizer } from '@wallarm-org/behaviors/react';
+import { AgentGlyph } from '../../../components/AgentGlyph';
+import { Button } from '../../../components/Button';
+import * as FilterCascadeStories from '../../../components/FilterCascade/FilterCascade.stories';
+import * as ArkStories from '../../../components/Select/Select.stories';
+import { HStack, VStack } from '../../../components/Stack';
+import { Tag } from '../../../components/Tag';
+import { LayoutGrid, LayoutTemplate, Pen, Search, SquareArrowOutUpRight } from '../../../icons';
+import { cn } from '../../../utils/cn';
+import { Field, FieldContent, FieldLabel, FieldSet } from '../Field';
+import { Input } from '../Input';
+import {
+  createListCollection,
+  Select,
+  SelectApply,
+  SelectButton,
+  SelectCancel,
+  SelectCheckboxItem,
+  SelectClearTrigger,
+  SelectContent,
+  SelectContentLevel,
+  type SelectDataItem,
+  SelectEmptyState,
+  SelectFooter,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectHeader,
+  SelectInput,
+  type SelectLevelData,
+  SelectLevelGroupLabel,
+  SelectLevelItems,
+  SelectLevelParentItem,
+  SelectLevels,
+  SelectOption,
+  SelectOptionDescription,
+  SelectOptionIndicator,
+  SelectOptionText,
+  SelectPositioner,
+  SelectSearchInput,
+  SelectSection,
+  SelectSeparator,
+  useSelectSearch,
+} from './index';
+
+const DESCRIPTION = [
+  'The lab Select (behaviors `select` primitive) above, today’s Ark `Select` story below, with the same content. The nested stories (`Nested…`, `ScopeFilter`, `Picked`, `ParentPicked`, `LoadError`, `ApplyNested`) sit above the closest `FilterCascade` story, and `ApplyFlat` above `WithFooter`.',
+  'Look and behavior are meant to be the same: the closed trigger’s arrows, Home, End and typeahead change a single value; open, arrows, Home, End and typeahead move the highlight with no wrap, Enter or a click picks, Escape and an outside press close, Tab stays in the popup, the exit animation plays in full. Nested levels open beside each other as FilterCascade’s: hover on a branch opens its level at once, ArrowRight and ArrowLeft go in and out, each next panel lines up with the option that opened it.',
+  'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well). In a Field (`WithFormField`, the lab `Field`): the trigger is described by the mounted `FieldDescription` and `FieldError` (Ark’s trigger never is, R65), a Select with no `disabled` prop takes the Field’s (Ark’s `undefined` erases it, R56), the search input never takes the Field’s control id (Ark’s duplicates the hidden select’s, R64), and a read-only Select cannot be cleared (Zag clears it); the trigger leaves `aria-invalid` / `aria-required` out when false (Ark renders `"false"`).',
+  'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); after ArrowRight on a failed branch, Enter picks the branch from its parent row on screen (FilterCascade’s Enter picks its unmounted parent row, E4). A lazy level’s values must be unique across the tree here (R27); the FilterCascade twin keys by path, so it allows `api` under every deployment as DS.',
+  'For FilterCascade itself, 1:1 (its pill trigger and ✕, the path in the trigger, the search list as treeitems in one level, values repeated across levels), use the lab FilterCascade twin (`Behaviors/Components/FilterCascade`) built on this Select. The nested stories here use the lower-level `SelectButton` and `SelectLevels`, whose search lists its matches as options. `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
+  'Content level (`CustomRange`, no oracle: FilterCascade has none; kernel spec §6.5, R76-R81): a node with `isContent` opens a `role=dialog` form level instead of options. ArrowRight, Enter or Space on its row, or hover, opens it and moves the focus to its first field; inside, every key but Escape stays with the content (ArrowLeft and Home move the caret); Escape closes only the level, with its row highlighted, and a second Escape closes the select; Tab is native inside it. Submit (Enter in a field or a submit button) commits `toValue(formData)` as the custom value: `valueMode="path"` gives `[...keys, contentKey, custom]`, leaf mode the custom value itself; `formatCustom` names it on the trigger. The hidden select submits the content key only. A dialog inside a listbox is a named `checkPattern combobox` exemption (R80). Single select only (R77).',
+  'Virtualized (`Virtualized`, `VirtualizedSearch`, `VirtualizedNested`, `VirtualizedComposition`; lab-only, no oracle: neither DS Select nor FilterCascade windows its list): `virtual` renders only the rows in view (each measured; estimate 33 px, a row and its gap, overscan 4), while the keys, typeahead and search run over all 10 000 items. Unlike a non-virtual Select: groups and separators are not windowed, the rows are flat (R91); nested levels are windowed by the `virtual` prop only (R92); `aria-activedescendant` names the highlighted row once it is mounted (R84). PageUp / PageDown go to the first / last row of the list, virtual or not (R85; DS Select ignores them).',
+  'Infinite scroll (`InfiniteScroll`; lab-only, UI SDK’s `onLoadMore` and `status`, no DS oracle): pages of 50 load as the highlight reaches the last row or the list scrolls within 40 px of its end, once per page (again only after an error). While a page loads, three outline rows follow the last row and the empty state hides; a failed page shows `Couldn’t load` and a Retry, both in FilterCascade’s lazy-level look.',
+  'Server search (`AsyncSearch`; lab-only, UI SDK’s `filter={false}` with `useAsyncOptions`, no DS oracle): the field asks a fake server 200 ms after the last key; only the latest answer lands and the old results stay while it loads. `useSelectSearch(collection, { filter: false })` keeps the server’s results unfiltered, on the top list even with nested items (R106), and the field shows whatever the threshold.',
+  "API differences: `value: string | null` for single, `onValueChange(value, details)` with `details.cancel()`, `onOpenChange(open, details)`, `onHighlightChange(value, details)`, `valueMode: 'path'` for FilterCascade’s `string[]`, `positioning` is a DS type, `SelectApply` turns on a draft, and the value text has no `data-focus` (style on the trigger’s `:focus-visible`). A lab Select does not nest with Ark overlays.",
+].join(' ');
+
+const meta = {
+  title: 'Behaviors/Components/Select',
+  component: Select,
+  subcomponents: {
+    SelectApply,
+    SelectButton,
+    SelectCancel,
+    SelectClearTrigger,
+    SelectContent,
+    SelectContentLevel,
+    SelectFooter,
+    SelectGroup,
+    SelectGroupLabel,
+    SelectHeader,
+    SelectInput,
+    SelectLevels,
+    SelectOption,
+    SelectOptionDescription,
+    SelectOptionIndicator,
+    SelectOptionText,
+    SelectPositioner,
+    SelectSearchInput,
+    SelectSeparator,
+  },
+  parameters: {
+    layout: 'centered',
+    docs: { description: { component: DESCRIPTION } },
+  },
+} satisfies Meta<typeof Select>;
+
+export default meta;
+
+type Story = StoryFn<typeof meta>;
+
+// The Ark stories, rendered as components next to the lab version.
+const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
+const Cascade = FilterCascadeStories as unknown as Record<
+  Exclude<keyof typeof FilterCascadeStories, 'default'>,
+  FC
+>;
+
+const label = 'text-xs text-text-secondary mb-8';
+
+// The DS story data, verbatim.
+const skills: SelectDataItem[] = [
+  { label: 'React', value: 'react', icon: LayoutGrid, category: 'Frontend' },
+  { label: 'Vue', value: 'vue', icon: LayoutTemplate, category: 'Frontend' },
+  { label: 'Angular', value: 'angular', icon: Search, category: 'Frontend' },
+  { label: 'Node.js', value: 'nodejs', icon: Pen, category: 'Backend' },
+  { label: 'Python', value: 'python', icon: LayoutGrid, category: 'Backend' },
+  { label: 'Java', value: 'java', icon: LayoutGrid, category: 'Backend' },
+  {
+    label: 'TypeScript',
+    value: 'typescript',
+    icon: LayoutGrid,
+    category: 'Language',
+    description: 'Language',
+  },
+  {
+    label: 'JavaScript',
+    value: 'javascript',
+    icon: LayoutGrid,
+    category: 'Language',
+    description: 'Language',
+  },
+  { label: 'SQL', value: 'sql', icon: LayoutGrid, category: 'Database' },
+  { label: 'MongoDB', value: 'mongodb', icon: LayoutGrid, category: 'Database' },
+];
+
+const skillsWithoutIcons: SelectDataItem[] = skills.map(({ icon, ...skill }) => skill);
+
+const manySkills = ['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript'];
+
+/**
+ * The minimum composition: a trigger, a `SelectPositioner`, and `SelectContent` holding the
+ * options.
+ */
+export const Basic: Story = () => {
+  const collection = createListCollection({
+    items: skillsWithoutIcons,
+    isItemDisabled: item => item.value === 'angular',
+  });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <Select collection={collection} data-testid='select'>
+            <SelectButton />
+
+            <SelectPositioner>
+              <SelectContent>
+                {collection.items.map(skill => (
+                  <SelectOption key={skill.value} item={skill}>
+                    <SelectOptionText>{skill.label}</SelectOptionText>
+                    <SelectOptionIndicator />
+                  </SelectOption>
+                ))}
+              </SelectContent>
+            </SelectPositioner>
+          </Select>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.Basic />
+      </div>
+    </VStack>
+  );
+};
+
+/** The same height scale as the other fields. */
+export const Sizes: Story = () => {
+  const collection = createListCollection({ items: skillsWithoutIcons });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <VStack gap={16} align='stretch'>
+          <HStack gap={16} align='start'>
+            <Select collection={collection}>
+              <SelectButton size='default' />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+
+            <Select collection={collection}>
+              <SelectButton size='medium' />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+
+            <Select collection={collection}>
+              <SelectButton size='small' />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </HStack>
+
+          <HStack gap={16} align='start'>
+            <Select collection={collection}>
+              <SelectInput size='default' />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+
+            <Select collection={collection}>
+              <SelectInput size='medium' />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+
+            <Select collection={collection}>
+              <SelectInput size='small' />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </HStack>
+        </VStack>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.Sizes />
+      </div>
+    </VStack>
+  );
+};
+
+/** The trigger is yours to shape: variants and colors, then disabled, then loading. */
+export const DifferentButtons: Story = () => {
+  const collection = createListCollection({ items: skillsWithoutIcons });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-800'>
+          <VStack gap={16}>
+            <HStack gap={8}>
+              <Select collection={collection}>
+                <SelectButton placeholder='Default' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection}>
+                <SelectButton variant='ghost' placeholder='Ghost + Neutral' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection}>
+                <SelectButton variant='ghost' color='brand' placeholder='Ghost + Brand' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection}>
+                <SelectButton variant='secondary' placeholder='Secondary + Neutral' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection}>
+                <SelectButton variant='secondary' color='brand' placeholder='Ghost + Brand' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+            </HStack>
+
+            <HStack gap={8}>
+              <Select collection={collection} disabled>
+                <SelectButton placeholder='Default' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection} disabled>
+                <SelectButton variant='ghost' placeholder='Ghost + Neutral' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection} disabled>
+                <SelectButton variant='ghost' color='brand' placeholder='Ghost + Brand' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection} disabled>
+                <SelectButton variant='secondary' placeholder='Secondary + Neutral' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection} disabled>
+                <SelectButton variant='secondary' color='brand' placeholder='Ghost + Brand' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+            </HStack>
+
+            <HStack gap={8}>
+              <Select collection={collection} loading>
+                <SelectButton placeholder='Default' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection} loading>
+                <SelectButton variant='ghost' placeholder='Ghost + Neutral' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection} loading>
+                <SelectButton variant='ghost' color='brand' placeholder='Ghost + Brand' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection} loading>
+                <SelectButton variant='secondary' placeholder='Secondary + Neutral' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+
+              <Select collection={collection} loading>
+                <SelectButton variant='secondary' color='brand' placeholder='Ghost + Brand' />
+                <SelectPositioner>
+                  <SelectContent>
+                    {collection.items.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
+                </SelectPositioner>
+              </Select>
+            </HStack>
+          </VStack>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.DifferentButtons />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * `multiple` collects several answers; `SelectInput` shows them as chips that fold into "+N" when
+ * they no longer fit.
+ */
+export const Multiple: Story = () => {
+  const collection = createListCollection({ items: skillsWithoutIcons });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <VStack>
+          <div className='w-400'>
+            <Select collection={collection} multiple defaultValue={manySkills}>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </div>
+
+          <div className='w-400'>
+            <Select collection={collection} multiple invalid defaultValue={manySkills}>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </div>
+
+          <div className='w-400'>
+            <Select collection={collection} multiple disabled defaultValue={manySkills}>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </div>
+        </VStack>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.Multiple />
+      </div>
+    </VStack>
+  );
+};
+
+/** Icons carry the option's identity into the chips. */
+export const MultipleWithIcons: Story = () => {
+  const collection = createListCollection({ items: skills });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <VStack>
+          <div className='w-400'>
+            <Select collection={collection} multiple defaultValue={manySkills}>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(({ icon: Icon, ...skill }) => (
+                    <SelectOption key={skill.value} item={skill}>
+                      {Icon && <Icon />}
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </div>
+
+          <div className='w-400'>
+            <Select collection={collection} multiple invalid defaultValue={manySkills}>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(({ icon: Icon, ...skill }) => (
+                    <SelectOption key={skill.value} item={skill}>
+                      {Icon && <Icon />}
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </div>
+
+          <div className='w-400'>
+            <Select collection={collection} multiple disabled defaultValue={manySkills}>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(({ icon: Icon, ...skill }) => (
+                    <SelectOption key={skill.value} item={skill}>
+                      {Icon && <Icon />}
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </div>
+        </VStack>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.MultipleWithIcons />
+      </div>
+    </VStack>
+  );
+};
+
+/** `SelectGroup` with `SelectGroupLabel` splits the list into named sections. */
+export const Grouped: Story = () => {
+  const collection = createListCollection({
+    items: skillsWithoutIcons,
+    groupBy: item => item.category ?? '',
+  });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select collection={collection}>
+          <SelectButton />
+          <SelectPositioner>
+            <SelectContent>
+              {collection.group().map(([category, group], index) => (
+                <SelectGroup key={category}>
+                  <SelectGroupLabel>
+                    {category}
+                    {index === 0 && <SelectClearTrigger>Clear all</SelectClearTrigger>}
+                  </SelectGroupLabel>
+                  {group.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.Grouped />
+      </div>
+    </VStack>
+  );
+};
+
+/** The whole control is out, trigger included. */
+export const Disabled: Story = () => {
+  const collection = createListCollection({ items: skills });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select collection={collection} disabled>
+          <SelectButton />
+          <SelectPositioner>
+            <SelectContent>
+              {collection.items.map(skill => (
+                <SelectOption key={skill.value} item={skill}>
+                  <SelectOptionText>{skill.label}</SelectOptionText>
+                  <SelectOptionIndicator />
+                </SelectOption>
+              ))}
+            </SelectContent>
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.Disabled />
+      </div>
+    </VStack>
+  );
+};
+
+/** `loading` on the root: a spinner in the trigger, which still opens. */
+export const Loading: Story = () => {
+  const collection = createListCollection({ items: skills });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select collection={collection} loading>
+          <SelectButton />
+          <SelectPositioner>
+            <SelectContent>
+              {collection.items.map(skill => (
+                <SelectOption key={skill.value} item={skill}>
+                  <SelectOptionText>{skill.label}</SelectOptionText>
+                  <SelectOptionIndicator />
+                </SelectOption>
+              ))}
+            </SelectContent>
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.Loading />
+      </div>
+    </VStack>
+  );
+};
+
+/** `SelectInput`: a field-shaped trigger, plain, invalid and disabled. */
+export const WithSelectInput: Story = () => {
+  const collection = createListCollection({ items: skills });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <VStack align='stretch'>
+            <Select collection={collection}>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+
+            <Select collection={collection} invalid>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+
+            <Select collection={collection} disabled>
+              <SelectInput />
+              <SelectPositioner>
+                <SelectContent>
+                  {collection.items.map(skill => (
+                    <SelectOption key={skill.value} item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Select>
+          </VStack>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.WithSelectInput />
+      </div>
+    </VStack>
+  );
+};
+
+/** `SelectSeparator` after the fourth option. */
+export const WithSeparator: Story = () => {
+  const collection = createListCollection({ items: skills });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <Select collection={collection}>
+            <SelectButton />
+            <SelectPositioner>
+              <SelectContent>
+                {collection.items.map((skill, index) => (
+                  <Fragment key={skill.value}>
+                    <SelectOption item={skill}>
+                      <SelectOptionText>{skill.label}</SelectOptionText>
+                      <SelectOptionIndicator />
+                    </SelectOption>
+
+                    {index === 3 && <SelectSeparator />}
+                  </Fragment>
+                ))}
+              </SelectContent>
+            </SelectPositioner>
+          </Select>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.WithSeparator />
+      </div>
+    </VStack>
+  );
+};
+
+/** An icon in each option. */
+export const WithIcons: Story = () => {
+  const collection = createListCollection({ items: skills });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <Select collection={collection}>
+            <SelectButton />
+            <SelectPositioner>
+              <SelectContent>
+                {collection.items.map(({ icon: Icon, ...skill }) => (
+                  <SelectOption key={skill.value} item={skill}>
+                    {Icon && <Icon />}
+                    <SelectOptionText>{skill.label}</SelectOptionText>
+                    <SelectOptionIndicator />
+                  </SelectOption>
+                ))}
+              </SelectContent>
+            </SelectPositioner>
+          </Select>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.WithIcons />
+      </div>
+    </VStack>
+  );
+};
+
+const agents: SelectDataItem[] = [
+  { label: 'Radar', value: 'radar', leading: <AgentGlyph agent='radar' size={20} /> },
+  { label: 'Sift', value: 'sift', leading: <AgentGlyph agent='sift' size={20} /> },
+  { label: 'Tune', value: 'tune', leading: <AgentGlyph agent='tune' size={20} /> },
+  { label: 'Trim', value: 'trim', leading: <AgentGlyph agent='trim' size={20} /> },
+  { label: 'Lens', value: 'lens', leading: <AgentGlyph agent='lens' size={20} /> },
+  { label: 'Bard', value: 'bard', leading: <AgentGlyph agent='bard' size={20} /> },
+];
+
+/** An agent's `AgentGlyph` as the item's `leading`, in the option and the trigger. */
+export const WithAgents: Story = () => {
+  const collection = createListCollection({ items: agents });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <Select collection={collection} defaultValue='radar' data-testid='agent-select'>
+            <SelectButton />
+            <SelectPositioner>
+              <SelectContent>
+                {collection.items.map(agent => (
+                  <SelectOption key={agent.value} item={agent}>
+                    {agent.leading}
+                    <SelectOptionText>{agent.label}</SelectOptionText>
+                    <SelectOptionIndicator />
+                  </SelectOption>
+                ))}
+              </SelectContent>
+            </SelectPositioner>
+          </Select>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.WithAgents />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * `SelectFooter` below the scrolling list. Its buttons do nothing, as the DS story's; `ApplyFlat`
+ * wires Apply and Cancel.
+ */
+export const WithFooter: Story = () => {
+  const collection = createListCollection({
+    items: skillsWithoutIcons,
+    groupBy: item => item.category ?? '',
+  });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <Select collection={collection}>
+            <SelectButton />
+            <SelectPositioner>
+              <SelectContent>
+                {collection.group().map(([category, group], index) => (
+                  <SelectGroup key={category}>
+                    <SelectGroupLabel>
+                      {category}
+                      {index === 0 && <SelectClearTrigger>Clear all</SelectClearTrigger>}
+                    </SelectGroupLabel>
+                    {group.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        {skill.description && (
+                          <SelectOptionDescription>{skill.description}</SelectOptionDescription>
+                        )}
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
+
+              <SelectFooter>
+                <HStack justify='between'>
+                  <Button variant='ghost' color='neutral' size='small'>
+                    <SquareArrowOutUpRight />
+                    See all
+                  </Button>
+
+                  <HStack justify='end'>
+                    <Button variant='ghost' color='neutral' size='small'>
+                      Cancel
+                    </Button>
+
+                    <Button variant='primary' color='brand' size='small'>
+                      Apply
+                    </Button>
+                  </HStack>
+                </HStack>
+              </SelectFooter>
+            </SelectPositioner>
+          </Select>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.WithFooter />
+      </div>
+    </VStack>
+  );
+};
+
+/** `SelectSearchInput` with `useSelectSearch`, plus `SelectEmptyState` when nothing matches. */
+export const WithSearch: Story = () => {
+  const collection = createListCollection({
+    items: skillsWithoutIcons,
+    groupBy: item => item.category ?? '',
+    itemToString: item => item.label,
+  });
+
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <Select collection={filteredCollection} data-testid='select-with-search'>
+            <SelectButton />
+            <SelectPositioner>
+              <SelectHeader>
+                <SelectSearchInput value={searchValue} onValueChange={onSearchChange} />
+              </SelectHeader>
+
+              <SelectContent>
+                {filteredCollection.size === 0 ? (
+                  <SelectEmptyState description={`No results for "${searchValue}"`} />
+                ) : (
+                  filteredCollection.group().map(([category, group], index) => (
+                    <SelectGroup key={category}>
+                      <SelectGroupLabel>
+                        {category}
+                        {index === 0 && <SelectClearTrigger>Clear all</SelectClearTrigger>}
+                      </SelectGroupLabel>
+                      {group.map(skill => (
+                        <SelectOption key={skill.value} item={skill}>
+                          <SelectOptionText>{skill.label}</SelectOptionText>
+                          {skill.description && (
+                            <SelectOptionDescription>{skill.description}</SelectOptionDescription>
+                          )}
+                          <SelectOptionIndicator />
+                        </SelectOption>
+                      ))}
+                    </SelectGroup>
+                  ))
+                )}
+              </SelectContent>
+
+              <SelectFooter>
+                <HStack justify='between'>
+                  <Button variant='ghost' color='neutral' size='small'>
+                    <SquareArrowOutUpRight />
+                    See all
+                  </Button>
+
+                  <HStack justify='end'>
+                    <Button variant='ghost' color='neutral' size='small'>
+                      Cancel
+                    </Button>
+
+                    <Button variant='primary' color='brand' size='small'>
+                      Apply
+                    </Button>
+                  </HStack>
+                </HStack>
+              </SelectFooter>
+            </SelectPositioner>
+          </Select>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.WithSearch />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * Inside the lab `Field`, as the DS story in the DS `Field`. The trigger is labelled by the
+ * `FieldLabel` and the hidden select takes the control id, so a label click focuses the trigger
+ * and leaves it closed (R65). The trigger is also described by a mounted `FieldDescription` /
+ * `FieldError`, which Ark's is not, and leaves `aria-invalid` / `aria-required` out when false.
+ */
+export const WithFormField: Story = () => {
+  const collection = createListCollection({ items: skillsWithoutIcons });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <FieldSet>
+            <Field data-testid='single-input'>
+              <FieldLabel>Single with SelectInput</FieldLabel>
+              <FieldContent>
+                <Select collection={collection}>
+                  <SelectInput />
+                  <SelectPositioner>
+                    <SelectContent>
+                      {collection.items.map(skill => (
+                        <SelectOption key={skill.value} item={skill}>
+                          <SelectOptionText>{skill.label}</SelectOptionText>
+                          <SelectOptionIndicator />
+                        </SelectOption>
+                      ))}
+                    </SelectContent>
+                  </SelectPositioner>
+                </Select>
+              </FieldContent>
+            </Field>
+
+            <Field data-testid='single-button'>
+              <FieldLabel>Single with SelectButton</FieldLabel>
+              <FieldContent>
+                <Select collection={collection} defaultValue='react'>
+                  <SelectButton />
+                  <SelectPositioner>
+                    <SelectContent>
+                      {collection.items.map(skill => (
+                        <SelectOption key={skill.value} item={skill}>
+                          <SelectOptionText>{skill.label}</SelectOptionText>
+                          <SelectOptionIndicator />
+                        </SelectOption>
+                      ))}
+                    </SelectContent>
+                  </SelectPositioner>
+                </Select>
+              </FieldContent>
+            </Field>
+
+            <Field data-testid='multiple-input'>
+              <FieldLabel>Multiple with SelectInput</FieldLabel>
+              <FieldContent>
+                <Select collection={collection} multiple defaultValue={['react', 'vue']}>
+                  <SelectInput />
+                  <SelectPositioner>
+                    <SelectContent>
+                      {collection.items.map(skill => (
+                        <SelectOption key={skill.value} item={skill}>
+                          <SelectOptionText>{skill.label}</SelectOptionText>
+                          <SelectOptionIndicator />
+                        </SelectOption>
+                      ))}
+                    </SelectContent>
+                  </SelectPositioner>
+                </Select>
+              </FieldContent>
+            </Field>
+
+            <Field data-testid='multiple-button'>
+              <FieldLabel>Multiple with SelectButton</FieldLabel>
+              <FieldContent>
+                <Select collection={collection} multiple defaultValue={['react', 'vue', 'angular']}>
+                  <SelectButton />
+                  <SelectPositioner>
+                    <SelectContent>
+                      {collection.items.map(skill => (
+                        <SelectOption key={skill.value} item={skill}>
+                          <SelectOptionText>{skill.label}</SelectOptionText>
+                          <SelectOptionIndicator />
+                        </SelectOption>
+                      ))}
+                    </SelectContent>
+                  </SelectPositioner>
+                </Select>
+              </FieldContent>
+            </Field>
+          </FieldSet>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.WithFormField />
+      </div>
+    </VStack>
+  );
+};
+
+/** Options drawn as tags; the trigger folds the chips into "+N". */
+export const WithTags: Story = () => {
+  const collection = createListCollection({ items: skillsWithoutIcons });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <Select collection={collection} multiple defaultValue={manySkills}>
+            <SelectInput />
+            <SelectPositioner>
+              <SelectContent>
+                {collection.items.map(skill => (
+                  <SelectOption key={skill.value} item={skill}>
+                    <Tag>{skill.label}</Tag>
+                  </SelectOption>
+                ))}
+              </SelectContent>
+            </SelectPositioner>
+          </Select>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark</p>
+        <Ark.WithTags />
+      </div>
+    </VStack>
+  );
+};
+
+// FilterCascade's Default story tree, as plain items with `children`.
+const regions: SelectDataItem[] = [
+  {
+    value: 'eu',
+    label: 'Europe',
+    children: [
+      { value: 'fra', label: 'Frankfurt' },
+      { value: 'ams', label: 'Amsterdam' },
+    ],
+  },
+  {
+    value: 'us',
+    label: 'United States',
+    children: [
+      { value: 'iad', label: 'North Virginia' },
+      { value: 'sfo', label: 'San Francisco' },
+    ],
+  },
+  { value: 'sg', label: 'Singapore' },
+];
+
+/**
+ * Items with `children` and `SelectLevels`: one panel per open level. FilterCascade's Default
+ * lets a branch be picked (it has no `parentLabel`); here a branch only opens its level, and
+ * `NestedParentSelection` is the same state as FilterCascade's.
+ */
+export const Nested: Story = () => {
+  const collection = createListCollection({ items: regions });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select collection={collection} data-testid='region'>
+          <SelectButton placeholder='Region' />
+          <SelectPositioner>
+            <SelectLevels />
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.Default />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * `multiple` with levels: each row starts with a checkbox, and a branch is indeterminate while
+ * only some of its leaves are selected. FilterCascade has no `multiple`; it is here for the
+ * levels' keys, pointer and layout.
+ */
+export const NestedMultiple: Story = () => {
+  const collection = createListCollection({ items: regions });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select collection={collection} multiple data-testid='region'>
+          <SelectButton placeholder='Region' />
+          <SelectPositioner>
+            <SelectLevels />
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.Default />
+      </div>
+    </VStack>
+  );
+};
+
+const dot = (color: string) => (
+  <span aria-hidden className={cn('inline-block size-6 shrink-0 rounded-full', color)} />
+);
+const policies = (count: number) =>
+  count === 0 ? 'No policies' : `${count} ${count === 1 ? 'policy' : 'policies'}`;
+
+// FilterCascade's ScopeFilter fixtures, as lab items: the Flow management Scope marker dots,
+// violet · sky · teal by level.
+type ScopeKind = 'organization' | 'deployment' | 'application';
+interface Scope extends SelectDataItem {
+  kind: ScopeKind;
+}
+const SCOPE_DOT: Record<ScopeKind, string> = {
+  organization: 'bg-badge-violet-strong',
+  deployment: 'bg-badge-sky-strong',
+  application: 'bg-badge-teal-strong',
+};
+const scopeItem = (kind: ScopeKind, value: string, label: string, count?: number): Scope => ({
+  kind,
+  value,
+  label,
+  leading: dot(SCOPE_DOT[kind]),
+  ...(count === undefined ? {} : { description: policies(count) }),
+});
+
+const organizationOnly = scopeItem('organization', 'org', 'Organization only');
+const deployments: Scope[] = [
+  'Production US',
+  'Production EU',
+  'Staging US',
+  'Staging EU',
+  'Sandbox',
+  'QA',
+  'Load test',
+  'Canary',
+].map((name, index) =>
+  scopeItem(
+    'deployment',
+    name.toLowerCase().replace(/ /g, '-'),
+    name,
+    index % 3 === 0 ? index + 2 : 0,
+  ),
+);
+const applicationsOf = (deployment: Scope): Scope[] =>
+  ['api', 'checkout', 'mobile-gateway'].map((name, index) =>
+    scopeItem('application', `${deployment.value}-${name}`, name, index === 0 ? 2 : 0),
+  );
+const isDeployment = (scope: Scope) => scope.kind === 'deployment';
+
+// The ScopeFilter tree with every level loaded, for the search over all depths.
+const scopes: Scope[] = [
+  organizationOnly,
+  ...deployments.map(deployment => ({ ...deployment, children: applicationsOf(deployment) })),
+];
+
+// The same tree as FilterCascade has it: the applications arrive a moment after a deployment is
+// first highlighted.
+const lazyScopes = createListCollection<Scope>({
+  items: [organizationOnly, ...deployments],
+  hasChildren: isDeployment,
+});
+const loadApplications = (deployment: Scope) =>
+  new Promise<Scope[]>(resolve => setTimeout(() => resolve(applicationsOf(deployment)), 400));
+const failApplications = () => Promise.reject<Scope[]>(new Error('Unavailable'));
+
+// FilterCascade's ScopeMenu levels: «Organization only» set apart, then «Deployments»; each next
+// level its parent row, then «Applications».
+const isOrganization = (node: PathNode) => node.value === organizationOnly.value;
+const isNotOrganization = (node: PathNode) => !isOrganization(node);
+const renderScopeLevel = (level: SelectLevelData) =>
+  level.depth === 0 ? (
+    <>
+      <SelectLevelItems filter={isOrganization} />
+      <SelectLevelGroupLabel>Deployments</SelectLevelGroupLabel>
+      <SelectLevelItems filter={isNotOrganization} />
+    </>
+  ) : (
+    <>
+      <SelectLevelParentItem />
+      <SelectLevelGroupLabel>Applications</SelectLevelGroupLabel>
+      <SelectLevelItems />
+    </>
+  );
+
+/**
+ * `useSelectSearch` on nested items: with a query the top panel lists the matches at every depth,
+ * each with where it sits («Production US»). FilterCascade's ScopeFilter loads its applications
+ * lazily, so before a deployment is opened its search finds only the deployments.
+ */
+export const NestedSearch: Story = () => {
+  const collection = createListCollection({ items: scopes });
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+  const [value, setValue] = useState<Array<string | object>>([]);
+
+  const handleValueChange = (next: Array<string | object>) => setValue(next);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='flex flex-col gap-12'>
+          <Select
+            collection={filteredCollection}
+            valueMode='path'
+            value={value}
+            onValueChange={handleValueChange}
+            data-testid='scope'
+          >
+            <SelectButton placeholder='Scope' />
+            <SelectPositioner>
+              <SelectLevels
+                header={<SelectSearchInput value={searchValue} onValueChange={onSearchChange} />}
+              />
+            </SelectPositioner>
+          </Select>
+          <code className='text-xs text-text-secondary'>value: {JSON.stringify(value)}</code>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.ScopeFilter />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * `allowParentSelection`: a branch is a value of its own (Enter or a click picks it and the popup
+ * stays open), as FilterCascade's Default. `valueMode='path'` gives FilterCascade's value.
+ */
+export const NestedParentSelection: Story = () => {
+  const collection = createListCollection({ items: regions });
+  const [value, setValue] = useState<Array<string | object>>([]);
+
+  const handleValueChange = (next: Array<string | object>) => setValue(next);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='flex flex-col gap-12'>
+          <Select
+            collection={collection}
+            allowParentSelection
+            valueMode='path'
+            value={value}
+            onValueChange={handleValueChange}
+            data-testid='region'
+          >
+            <SelectButton placeholder='Region' />
+            <SelectPositioner>
+              <SelectLevels />
+            </SelectPositioner>
+          </Select>
+          <code className='text-xs text-text-secondary'>value: {JSON.stringify(value)}</code>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.Default />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * FilterCascade's ScopeFilter on the engine: `loadChildren` loads a deployment's applications when
+ * it is first highlighted (a skeleton meanwhile), `parentLabel` starts each next level with
+ * «Deployment level», the search finds items at every loaded depth, the level render function adds
+ * the group labels, and a `SelectSection` under the levels holds a toggle that never picks.
+ */
+export const ScopeFilter: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
+  const [value, setValue] = useState<Array<string | object>>([]);
+  const [showOrganization, setShowOrganization] = useState(true);
+
+  const handleValueChange = (next: Array<string | object>) => setValue(next);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='flex flex-col gap-12'>
+          <Select
+            collection={filteredCollection}
+            loadChildren={loadApplications}
+            parentLabel='Deployment level'
+            valueMode='path'
+            value={value}
+            onValueChange={handleValueChange}
+            data-testid='scope'
+          >
+            <SelectButton placeholder='Scope' />
+            <SelectPositioner>
+              <SelectLevels
+                header={
+                  <SelectSearchInput
+                    aria-label='Search Scope'
+                    value={searchValue}
+                    onValueChange={onSearchChange}
+                  />
+                }
+                footer={
+                  <SelectSection>
+                    <SelectCheckboxItem
+                      icon={dot(SCOPE_DOT.organization)}
+                      checked={showOrganization}
+                      onCheckedChange={setShowOrganization}
+                    >
+                      Show organization policies
+                    </SelectCheckboxItem>
+                  </SelectSection>
+                }
+              >
+                {renderScopeLevel}
+              </SelectLevels>
+            </SelectPositioner>
+          </Select>
+          <code className='text-xs text-text-secondary'>value: {JSON.stringify(value)}</code>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.ScopeFilter />
+      </div>
+    </VStack>
+  );
+};
+
+const longScopes = createListCollection<Scope>({
+  items: [scopeItem('deployment', 'eu1', 'production-eu-central-1-cluster')],
+  hasChildren: isDeployment,
+});
+const loadPickedApplication = async (): Promise<Scope[]> => [
+  scopeItem('application', 'checkout', 'checkout-api'),
+];
+
+/**
+ * A picked application under a lazy deployment: the engine loads the picked path on mount, so the
+ * value text names it. `valueMode='path'`: a deep lazy value needs its path to load.
+ */
+export const Picked: Story = () => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <Select
+        collection={longScopes}
+        loadChildren={loadPickedApplication}
+        valueMode='path'
+        defaultValue={['eu1', 'checkout']}
+        data-testid='scope-picked'
+      >
+        <SelectButton placeholder='Scope' />
+        <SelectPositioner>
+          <SelectLevels />
+        </SelectPositioner>
+      </Select>
+    </div>
+    <div data-testid='ark'>
+      <p className={label}>Ark (FilterCascade)</p>
+      <Cascade.Picked />
+    </div>
+  </VStack>
+);
+
+/** The deployment itself, picked through «Deployment level»: reopening highlights that row. */
+export const ParentPicked: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select
+          collection={filteredCollection}
+          loadChildren={loadApplications}
+          parentLabel='Deployment level'
+          valueMode='path'
+          defaultValue={['staging-us']}
+          data-testid='scope-parent'
+        >
+          <SelectButton placeholder='Scope' />
+          <SelectPositioner>
+            <SelectLevels
+              header={
+                <SelectSearchInput
+                  aria-label='Search Scope'
+                  value={searchValue}
+                  onValueChange={onSearchChange}
+                />
+              }
+            >
+              {renderScopeLevel}
+            </SelectLevels>
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.ParentPicked />
+      </div>
+    </VStack>
+  );
+};
+
+/**
+ * A level that fails to load offers a Retry; «Deployment level» stays above it (R44), and Retry
+ * keeps the focus in the popup.
+ */
+export const LoadError: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select
+          collection={filteredCollection}
+          loadChildren={failApplications}
+          parentLabel='Deployment level'
+          valueMode='path'
+          data-testid='scope-error'
+        >
+          <SelectButton placeholder='Scope' />
+          <SelectPositioner>
+            <SelectLevels
+              header={
+                <SelectSearchInput
+                  aria-label='Search Scope'
+                  value={searchValue}
+                  onValueChange={onSearchChange}
+                />
+              }
+            >
+              {renderScopeLevel}
+            </SelectLevels>
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.LoadError />
+      </div>
+    </VStack>
+  );
+};
+
+/** A disabled nested Select with a picked path: the trigger names it and nothing opens. */
+export const NestedDisabled: Story = () => {
+  const collection = createListCollection({ items: regions });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select
+          collection={collection}
+          valueMode='path'
+          defaultValue={['eu', 'fra']}
+          disabled
+          data-testid='region-disabled'
+        >
+          <SelectButton placeholder='Region' />
+          <SelectPositioner>
+            <SelectLevels />
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.Disabled />
+      </div>
+    </VStack>
+  );
+};
+
+// The CustomRange data: a period with a content node that opens a range form (R76-R79).
+const periods = createListCollection({
+  items: [
+    { value: 'week', label: 'Week' },
+    { value: 'month', label: 'Month' },
+    { value: 'custom', label: 'Custom range' },
+  ],
+  isContent: item => item.value === 'custom',
+});
+type Range = { from: string; to: string };
+const toRange = (data: FormData): Range => ({
+  from: String(data.get('from') ?? ''),
+  to: String(data.get('to') ?? ''),
+});
+const formatRange = (custom: unknown) => {
+  const range = custom as Range;
+  return `${range.from} – ${range.to}`;
+};
+const renderPeriodContent = () => (
+  <SelectContentLevel toValue={toRange}>
+    <Input name='from' aria-label='From' placeholder='From' />
+    <Input name='to' aria-label='To' placeholder='To' />
+    <Button type='submit'>Apply</Button>
+  </SelectContentLevel>
+);
+
+/**
+ * A content level (no oracle): «Custom range» opens a form of two lab Inputs. ArrowRight, Enter,
+ * Space or hover opens it and focuses «From»; Enter in a field or Apply commits the range, which
+ * the trigger shows through `formatCustom`; Escape closes only the level. `valueMode='path'`
+ * gives `['custom', { from, to }]`.
+ */
+export const CustomRange: Story = () => (
+  <div data-testid='lab'>
+    <p className={label}>Lab</p>
+    <div className='w-300'>
+      <Select collection={periods} valueMode='path' formatCustom={formatRange} data-testid='period'>
+        <SelectButton placeholder='Period' />
+        <SelectPositioner>
+          <SelectLevels renderContent={renderPeriodContent} />
+        </SelectPositioner>
+      </Select>
+    </div>
+  </div>
+);
+
+/**
+ * `SelectApply` and `SelectCancel` in the footer: picks edit a draft the options show, Apply
+ * commits it and closes, Cancel or Escape drops it. Next to the DS `WithFooter`, whose buttons do
+ * nothing.
+ */
+export const ApplyFlat: Story = () => {
+  const collection = createListCollection({
+    items: skillsWithoutIcons,
+    groupBy: item => item.category ?? '',
+  });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <div className='w-300'>
+          <Select collection={collection} multiple data-testid='select-apply'>
+            <SelectButton />
+            <SelectPositioner>
+              <SelectContent>
+                {collection.group().map(([category, group]) => (
+                  <SelectGroup key={category}>
+                    <SelectGroupLabel>{category}</SelectGroupLabel>
+                    {group.map(skill => (
+                      <SelectOption key={skill.value} item={skill}>
+                        <SelectOptionText>{skill.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
+
+              <SelectFooter>
+                <HStack justify='end'>
+                  <SelectCancel />
+                  <SelectApply />
+                </HStack>
+              </SelectFooter>
+            </SelectPositioner>
+          </Select>
+        </div>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (WithFooter)</p>
+        <Ark.WithFooter />
+      </div>
+    </VStack>
+  );
+};
+
+/** Apply over nested levels: the rows show the draft, the trigger the committed value. */
+export const ApplyNested: Story = () => {
+  const collection = createListCollection({ items: regions });
+
+  return (
+    <VStack gap={32}>
+      <div data-testid='lab'>
+        <p className={label}>Lab</p>
+        <Select collection={collection} data-testid='region'>
+          <SelectButton placeholder='Region' />
+          <SelectPositioner>
+            <SelectLevels
+              footer={
+                <SelectFooter>
+                  <HStack justify='end'>
+                    <SelectCancel />
+                    <SelectApply />
+                  </HStack>
+                </SelectFooter>
+              }
+            />
+          </SelectPositioner>
+        </Select>
+      </div>
+      <div data-testid='ark'>
+        <p className={label}>Ark (FilterCascade)</p>
+        <Cascade.Default />
+      </div>
+    </VStack>
+  );
+};
+
+// UI SDK's virtual list data: 10 000 options, Item 1..10000.
+const tenThousand: SelectDataItem[] = Array.from({ length: 10000 }, (_, i) => ({
+  value: `item-${i + 1}`,
+  label: `Item ${i + 1}`,
+}));
+const tenThousandCollection = createListCollection({ items: tenThousand });
+// The same 10 000 options in 100 groups of 100.
+const tenThousandGroups = createListCollection({
+  items: Array.from({ length: 100 }, (_, g) => ({
+    value: `group-${g + 1}`,
+    label: `Group ${g + 1}`,
+    children: tenThousand.slice(g * 100, g * 100 + 100),
+  })),
+});
+
+/**
+ * `virtual` with no `SelectContent` children: only the rows in view render, as default rows. The
+ * keys, typeahead and PageUp / PageDown (first / last row, R85) run over all 10 000.
+ */
+export const Virtualized: Story = () => (
+  <div className='w-300'>
+    <Select collection={tenThousandCollection} virtual data-testid='select'>
+      <SelectButton placeholder='Item' />
+      <SelectPositioner>
+        <SelectContent />
+      </SelectPositioner>
+    </Select>
+  </div>
+);
+
+/** `virtual` with `useSelectSearch`: the window follows the matches (`9999` leaves one row). */
+export const VirtualizedSearch: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } =
+    useSelectSearch(tenThousandCollection);
+
+  return (
+    <div className='w-300'>
+      <Select collection={filteredCollection} virtual data-testid='select'>
+        <SelectButton placeholder='Item' />
+        <SelectPositioner>
+          <SelectHeader>
+            <SelectSearchInput value={searchValue} onValueChange={onSearchChange} />
+          </SelectHeader>
+          <SelectContent />
+        </SelectPositioner>
+      </Select>
+    </div>
+  );
+};
+
+/**
+ * `virtual` on `SelectLevels`: each level panel and the search list is its own window (R92: by the
+ * prop only, no per-panel ref). The opener of the next level stays rendered while its panel
+ * scrolls (R89), so the panels stay aligned and ArrowLeft finds it.
+ */
+export const VirtualizedNested: Story = () => {
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(tenThousandGroups);
+
+  return (
+    <Select collection={filteredCollection} virtual data-testid='select'>
+      <SelectButton placeholder='Item' />
+      <SelectPositioner>
+        <SelectLevels
+          header={<SelectSearchInput value={searchValue} onValueChange={onSearchChange} />}
+        />
+      </SelectPositioner>
+    </Select>
+  );
+};
+
+/**
+ * UI SDK's composition API, written by hand: `useVirtualizer` here, its `connect` on
+ * `SelectContent viewportRef`, `onHighlight` scrolling to the highlighted index, and the render
+ * function placing each `SelectOption` with its `index`.
+ */
+export const VirtualizedComposition: Story = () => {
+  const { items, size, virtualizer } = useVirtualizer({
+    count: () => tenThousand.length,
+    estimate: () => 33,
+  });
+
+  const handleHighlight = (_value: string | null, details: ListHighlightDetails) =>
+    virtualizer.scrollToIndex(details.index);
+  const renderWindow = ({ items: visible }: { items: SelectDataItem[] }) => (
+    <div className='relative shrink-0' style={{ height: size }}>
+      {items.map(row => {
+        const item = visible[row.index];
+        return (
+          item && (
+            <SelectOption
+              key={row.key}
+              item={item}
+              index={row.index}
+              style={{ position: 'absolute', insetInline: 0, top: row.start }}
+            >
+              <SelectOptionText>{item.label}</SelectOptionText>
+              <SelectOptionIndicator />
+            </SelectOption>
+          )
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className='w-300'>
+      <Select collection={tenThousandCollection} onHighlight={handleHighlight} data-testid='select'>
+        <SelectButton placeholder='Item' />
+        <SelectPositioner>
+          <SelectContent viewportRef={virtualizer.connect} contentClassName='h-auto min-h-full'>
+            {renderWindow}
+          </SelectContent>
+        </SelectPositioner>
+      </Select>
+    </div>
+  );
+};
+
+const PAGE_SIZE = 50;
+// A fake server: the 10 000 items, 50 a page, 400 ms each; an aborted request never answers.
+const fetchPage: AsyncOptionsLoad<SelectDataItem> = (_query, { signal, page }) =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => {
+      const start = page * PAGE_SIZE;
+      resolve({
+        items: tenThousand.slice(start, start + PAGE_SIZE),
+        hasMore: start + PAGE_SIZE < tenThousand.length,
+      });
+    }, 400);
+    signal.addEventListener('abort', () => clearTimeout(timer));
+  });
+
+/**
+ * Paged loading (UI SDK's `onLoadMore` and `status`, with `useAsyncOptions`): the 10 000 items
+ * arrive 50 at a time. Reaching the last row (the keys, the pointer) or scrolling within 40 px of
+ * the end asks for the next page once; while it loads, three outline rows follow the last row.
+ */
+export const InfiniteScroll: Story = () => {
+  const pages = useAsyncOptions(fetchPage, { immediate: true });
+  const collection = createListCollection({ items: pages.items });
+
+  return (
+    <div className='w-300'>
+      <Select
+        collection={collection}
+        virtual
+        status={pages.status}
+        onLoadMore={pages.loadMore}
+        data-testid='select'
+      >
+        <SelectButton placeholder='Item' />
+        <SelectPositioner>
+          <SelectContent />
+        </SelectPositioner>
+      </Select>
+    </div>
+  );
+};
+
+// A fake server search: the 10 000 items matching the query, 50 a page, 300 ms each; an aborted
+// request never answers.
+const searchServer: AsyncOptionsLoad<SelectDataItem> = (query, { signal, page }) =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => {
+      const needle = query.trim().toLowerCase();
+      const matches = needle
+        ? tenThousand.filter(item => item.label.toLowerCase().includes(needle))
+        : tenThousand;
+      const start = page * PAGE_SIZE;
+      resolve({
+        items: matches.slice(start, start + PAGE_SIZE),
+        hasMore: start + PAGE_SIZE < matches.length,
+      });
+    }, 300);
+    signal.addEventListener('abort', () => clearTimeout(timer));
+  });
+
+/**
+ * Server search (UI SDK's `filter={false}` with `useAsyncOptions`): the field asks the server, which
+ * answers after 200 ms of quiet and 300 ms of latency; only the latest answer lands, and the old
+ * results stay while the next ones load. `useSelectSearch(collection, { filter: false })` keeps the
+ * server's results as they are, and its pages load as the list reaches its end.
+ */
+export const AsyncSearch: Story = () => {
+  const results = useAsyncOptions(searchServer, { immediate: true });
+  const collection = createListCollection({ items: results.items });
+  const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection, {
+    filter: false,
+  });
+
+  const handleSearchChange = (query: string) => {
+    onSearchChange(query);
+    results.setQuery(query);
+  };
+
+  return (
+    <div className='w-300'>
+      <Select
+        collection={filteredCollection}
+        virtual
+        status={results.status}
+        onLoadMore={results.loadMore}
+        data-testid='select'
+      >
+        <SelectButton placeholder='Item' />
+        <SelectPositioner>
+          <SelectHeader>
+            <SelectSearchInput value={searchValue} onValueChange={handleSearchChange} />
+          </SelectHeader>
+          <SelectContent />
+        </SelectPositioner>
+      </Select>
+    </div>
+  );
+};

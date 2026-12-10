@@ -9,11 +9,11 @@ import { formatSummary, planFor, resultFor } from './check-component.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 
 test('planFor finds the owning package, its sibling tests and compiler:audit', () => {
-  const plan = planFor('packages/design-system/src/lab/Dialog/ConfirmHost.tsx', root);
+  const plan = planFor('packages/design-system/src/lab/components/Dialog/ConfirmHost.tsx', root);
   assert.equal(plan.pkgName, '@wallarm-org/design-system');
   assert.equal(plan.pkgDir, join(root, 'packages/design-system'));
-  assert.ok(plan.tests.includes('src/lab/Dialog/ConfirmHost.test.tsx'));
-  assert.ok(plan.tests.includes('src/lab/Dialog/Dialog.test.tsx'));
+  assert.ok(plan.tests.includes('src/lab/components/Dialog/ConfirmHost.test.tsx'));
+  assert.ok(plan.tests.includes('src/lab/components/Dialog/Dialog.test.tsx'));
   const audit = plan.steps.find(step => step.name === 'compiler:audit');
   assert.deepEqual(audit.cmd, ['pnpm', '--filter', '@wallarm-org/design-system', 'compiler:audit']);
   const biome = plan.steps.find(step => step.name === 'biome');
@@ -22,7 +22,7 @@ test('planFor finds the owning package, its sibling tests and compiler:audit', (
     'exec',
     'biome',
     'check',
-    'packages/design-system/src/lab/Dialog/ConfirmHost.tsx',
+    'packages/design-system/src/lab/components/Dialog/ConfirmHost.tsx',
   ]);
 });
 
@@ -68,10 +68,10 @@ test('a file whose tests never call checkComponent( gets no checkComponent comma
 });
 
 test('axe runs last, and is skipped when it has nothing to run on', () => {
-  const axe = planFor('packages/design-system/src/lab/Popover', root).steps.at(-1);
+  const axe = planFor('packages/design-system/src/lab/components/Popover', root).steps.at(-1);
   assert.deepEqual(axe, {
     name: 'axe',
-    cmd: ['node', 'scripts/check-axe.mjs', 'packages/design-system/src/lab/Popover'],
+    cmd: ['node', 'scripts/check-axe.mjs', 'packages/design-system/src/lab/components/Popover'],
   });
   const stderr = 'no Storybook at http://localhost:6007\n';
   const lines = run => formatSummary([resultFor(axe, run)]).split('\n');

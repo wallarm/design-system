@@ -5,7 +5,7 @@ import { dsScenarios } from './e2eScenarios';
 describe('dsScenarios', () => {
   it('reads the titles of the DS e2e tests', () => {
     expect(dsScenarios('Popover')).toContain('Should close popover via Escape key');
-    expect(dsScenarios('RadioGroup')).not.toEqual([]);
+    expect(dsScenarios('Radio')).not.toEqual([]);
     expect(dsScenarios('Toolbar')).toEqual([]);
   });
 

@@ -4,17 +4,29 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import { leaked, trackLeaks } from '@wallarm-org/behaviors/testing';
-import { Command, CommandContent, CommandInput, CommandTrigger } from '../Command';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../Dialog';
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '../Drawer';
+import { Command, CommandContent, CommandInput, CommandTrigger } from '../components/Command';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '../components/Dialog';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from '../components/Drawer';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '../DropdownMenu';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '../HoverCard';
-import { Popover, PopoverContent, PopoverTrigger } from '../Popover';
+} from '../components/DropdownMenu';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '../components/HoverCard';
+import { Popover, PopoverContent, PopoverTrigger } from '../components/Popover';
 import {
   createListCollection,
   Select,
@@ -23,10 +35,10 @@ import {
   SelectOption,
   SelectOptionText,
   SelectPositioner,
-} from '../Select';
-import { Toaster, toaster } from '../Toast';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
-import { Tour, type TourStep } from '../Tour';
+} from '../components/Select';
+import { Toaster, toaster } from '../components/Toast';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../components/Tooltip';
+import { Tour, type TourStep } from '../components/Tour';
 
 interface Driver {
   name: string;

@@ -1,4 +1,4 @@
-import { VISIBILITY } from '../ScrollArea/ScrollAreaRoot';
+import { VISIBILITY } from '../components/ScrollArea/ScrollAreaRoot';
 
 const vertical = (el: Element) => el.getAttribute('data-orientation') !== 'horizontal';
 

@@ -71,16 +71,20 @@ src/lab/
                                   examples in guides/examples/
   docs/<section>/<slug>.mdx       Core, Utilities, Behaviors and Tools pages, examples in docs/<section>/examples/
                                   (DOCS.md › The docs tree)
-  <Name>/                         lab component: parts, index.ts (flat named exports), API.md (sketch +
-                                  migration), <Name>.test.tsx (API types, behavior parity, look parity,
-                                  checkPattern), <Name>.stories.tsx (side by side with the DS component)
-  Canvas/                         the lab Canvas node editor: Canvas.tsx, index.ts, API.md (sketch; new widget, no
+  components/<DsPath>/            lab component (twin) at its DS path (`Radio`, `Table/EditableCell`): parts,
+                                  index.ts (flat named exports), API.md (sketch + migration), <Name>.test.tsx
+                                  (API types, behavior parity, look parity, checkPattern), <Name>.stories.tsx
+                                  (side by side with the DS component); helpers in lib/, story-only code in
+                                  stories/; lab-only twins: Canvas, Listbox, ToggleGroup, Toolbar
+  components/Canvas/              the lab Canvas node editor: Canvas.tsx, index.ts, API.md (sketch; new widget, no
                                   migration), Canvas.test.tsx (API, behavior), Canvas.stories.tsx (alone: no DS
                                   counterpart, no look parity, no checkPattern); behavior checked against UI SDK
-  Canvas/examples/                UI SDK canvas examples, one story each (`Behaviors/Canvas/<Example>`), with a small
+  components/Canvas/examples/     UI SDK canvas examples, one story each (`Behaviors/Canvas/<Example>`), with a small
                                   per-example primitive in `<example>.primitive.ts`
   Recipes/<Name>/                 whole screens' parts on behaviors and DS recipes (an attack log, a rule table…), written
                                   to be copied into an app: no DS component, no lab import; `compositions.test.tsx`
+  lib/                            helpers shared by twins (virtual rows, list status, presence…)
+  tests/                          the lab-wide gates (coverage, conventions, agentView, noArk, leaks) and exemptions
   testing/                        lookParity (class + state-attribute diff against the DS component), typeEquals
 ```
 
@@ -141,7 +145,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | HoverCard | `hoverCard` | none | `components/HoverCard` (Ark) |
 | OTPInput (folder `InputOTP`) | `otpInput` | none (native textboxes) | `components/InputOTP` (Ark) |
 | ScrollArea | `scrollArea` (Zag's model, R156) | none (a native scroller) | `components/ScrollArea` (Ark) |
-| Dialog | `dialog` (modal), with the shared panel core in `Drawer/internal/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
+| Dialog | `dialog` (modal), with the shared panel core in `Drawer/lib/` (R152) | `dialog` | `components/Dialog` (Ark; the DS Drawer with `kind='dialog'`) |
 | Drawer | `drawer` (side `right`, no swipe; its `size` triad is the width) on the shared panel core | `dialog` | `components/Drawer` (Ark) |
 | Command | `dialog` (modal) + `command`, with the `bindShortcut` hotkey | `dialog` (content), `combobox` (input) | `components/Command` (Ark dialog, hand-written list) |
 | Toast | `toast` store (`sharedToastStore`, realm-wide, R158) + `toastRegion` | none (a live region) | `components/Toast` (Ark) |

@@ -8,28 +8,20 @@
 import { describe, expect, it } from '@rstest/core';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { RENAMED } from '../../../scripts/dsFolder';
+import { labTwins } from '../../../scripts/dsFolder';
 import { dsScenarios } from '../../../scripts/e2eScenarios';
 import { ACCEPTED } from '../../../scripts/lab-a11y/accepted';
 import { BROWSER_SCENARIOS } from '../../../scripts/lab-a11y/scenarios';
 import { type CoverageCheck, SCENARIO_EXEMPTIONS, TWIN_EXEMPTIONS } from './coverageExemptions';
 
-const LAB = resolve(__dirname, '..');
-const NOT_TWINS = new Set(['lib', 'testing', 'primitives']);
+// A twin sits at its DS path: `components/Radio`, `components/Table/EditableCell`.
+const TWINS = resolve(__dirname, '../components');
 
-const twins = readdirSync(LAB, { withFileTypes: true })
-  .filter(
-    entry =>
-      entry.isDirectory() &&
-      !NOT_TWINS.has(entry.name) &&
-      existsSync(join(LAB, entry.name, 'index.ts')),
-  )
-  .map(entry => entry.name)
-  .sort();
+const twins = labTwins(TWINS);
 
 const files = (twin: string): string[] =>
-  (readdirSync(join(LAB, twin), { recursive: true }) as string[]).map(path =>
-    join(LAB, twin, path),
+  (readdirSync(join(TWINS, twin), { recursive: true }) as string[]).map(path =>
+    join(TWINS, twin, path),
   );
 
 const tests = (twin: string): string[] =>
@@ -68,7 +60,7 @@ const missingScenarios = (twin: string): string[] => {
 
 const exemptScenarios = (twin: string) => SCENARIO_EXEMPTIONS[twin] ?? [];
 
-const COMPONENTS = join(LAB, '../components');
+const COMPONENTS = resolve(__dirname, '../../components');
 const storySources = (root: string): string[] =>
   (readdirSync(root, { recursive: true }) as string[])
     .filter(path => path.endsWith('.stories.tsx'))
@@ -88,14 +80,11 @@ const dsPages = readdirSync(COMPONENTS).filter(folder => {
   const stories = storySources(join(COMPONENTS, folder));
   return stories.length > 0 && !stories.some(source => /title: 'Charts\//.test(source));
 });
-const twinFor = (folder: string): string =>
-  Object.entries(RENAMED).find(([, ds]) => ds === folder)?.[0] ?? folder;
 /** Whether the twin of `folder` has a story showing the lab above the DS. */
 const compares = (folder: string): boolean => {
-  const twin = twinFor(folder);
-  if (!twins.includes(twin)) return false;
-  if (twin in COMPARISON_EXEMPTIONS) return true;
-  return storySources(join(LAB, twin)).some(
+  if (!twins.includes(folder)) return false;
+  if (folder in COMPARISON_EXEMPTIONS) return true;
+  return storySources(join(TWINS, folder)).some(
     source =>
       source.includes(`components/${folder}`) &&
       />DS<|data-testid='(ds|ark)'|withDs\(/.test(source),
@@ -106,6 +95,8 @@ describe('lab coverage matrix', () => {
   it('finds the twins', () => {
     expect(twins).toContain('Dialog');
     expect(twins).toContain('FilterInput');
+    expect(twins).toContain('Table/EditableCell');
+    expect(twins).not.toContain('FilterInput/FilterInputContext');
     // A moved root would pass every check below on an empty list.
     expect(twins.length).toBeGreaterThanOrEqual(117);
   });
@@ -144,12 +135,12 @@ describe('lab coverage matrix', () => {
   });
 
   it.each(dsPages)('%s has a twin with a lab-above-DS story', folder => {
-    if (!PENDING_TWINS.has(twinFor(folder))) expect(compares(folder)).toBe(true);
+    if (!PENDING_TWINS.has(folder)) expect(compares(folder)).toBe(true);
   });
 
   it('every pending twin is still pending (shrink-only)', () => {
-    const done = dsPages.filter(folder => PENDING_TWINS.has(twinFor(folder)) && compares(folder));
-    const unknown = [...PENDING_TWINS].filter(name => !dsPages.map(twinFor).includes(name));
+    const done = dsPages.filter(folder => PENDING_TWINS.has(folder) && compares(folder));
+    const unknown = [...PENDING_TWINS].filter(name => !dsPages.includes(name));
     expect([...done, ...unknown]).toEqual([]);
   });
 
@@ -158,8 +149,11 @@ describe('lab coverage matrix', () => {
   });
 
   it('every lab:a11y acceptance names a twin', () => {
-    // `<Twin>/<Story>/<state>`; lab:a11y itself fails an entry that matches no difference.
-    const unknown = Object.keys(ACCEPTED).filter(key => !twins.includes(key.split('/')[0] ?? ''));
+    // `<Twin>/<Story>/<state>`, the twin a path (`Table/EditableCell`); lab:a11y itself fails an
+    // entry that matches no difference.
+    const unknown = Object.keys(ACCEPTED).filter(
+      key => !twins.some(twin => key.startsWith(`${twin}/`)),
+    );
     expect(unknown).toEqual([]);
   });
 
