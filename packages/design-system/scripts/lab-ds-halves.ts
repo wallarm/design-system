@@ -75,9 +75,13 @@ interface LabContext {
   decls: Map<string, string>;
   /** The props the reference passes (`<Ark.Basic {...args} />`), the DS story's args. */
   call: CallAttr[];
+  /** The DS story's own args (its meta's and its own) instead: a `withDs` story. */
+  dsArgs?: boolean;
 }
 /** One prop at the call site: `{...expr}`, or `name` with its value's expression text. */
-type CallAttr = { kind: 'spread'; expr: string } | { kind: 'attr'; name: string; expr: string };
+type CallAttr =
+  | { kind: 'spread'; expr: string; node?: Node }
+  | { kind: 'attr'; name: string; expr: string; node?: Node };
 
 const callAttrsOf = (attrs: Node[]): CallAttr[] =>
   attrs.map(attr => {
@@ -111,6 +115,7 @@ const callText = (call: CallAttr[]) =>
 const callOfMarker = (suffix: string | undefined, labParam: string | undefined): CallAttr[] => {
   if (!suffix) return [];
   if (suffix === 'args') return labParam ? [{ kind: 'spread', expr: labParam }] : [];
+  if (suffix === DS_ARGS) return [];
   const sf = project.createSourceFile('__marker.tsx', `<X ${suffix} />`, { overwrite: true });
   const el = sf.getFirstDescendantByKind(SyntaxKind.JsxSelfClosingElement);
   return el ? callAttrsOf(el.getAttributes()) : [];
@@ -280,6 +285,66 @@ const topDeclared = (fn: Fn): string[] => {
 const unwrap = (node: Node): Node =>
   Node.isParenthesizedExpression(node) ? unwrap(node.getExpression()) : node;
 
+/** The object literal of a story object (`{ args, render }`) or of the meta. */
+const objectOf = (file: SourceFile, name: string) => {
+  let init = file.getVariableDeclaration(name)?.getInitializer();
+  while (init && (Node.isSatisfiesExpression(init) || Node.isAsExpression(init))) {
+    init = init.getExpression();
+  }
+  return init && Node.isObjectLiteralExpression(init) ? init : undefined;
+};
+
+/** The value of `name.prop = …`, or of `prop` in the object `name`. */
+const storyProp = (file: SourceFile, name: string, prop: string): Node | undefined => {
+  for (const statement of file.getStatements()) {
+    if (!Node.isExpressionStatement(statement)) continue;
+    const expr = statement.getExpression();
+    if (Node.isBinaryExpression(expr) && expr.getLeft().getText() === `${name}.${prop}`) {
+      return expr.getRight();
+    }
+  }
+  const property = objectOf(file, name)?.getProperty(prop);
+  return Node.isPropertyAssignment(property) ? property.getInitializer() : undefined;
+};
+
+/** The args a DS story renders with on its own: its meta's, then its own. */
+const dsArgsOf = (file: SourceFile, story: string): CallAttr[] =>
+  [storyProp(file, 'meta', 'args'), storyProp(file, story, 'args')].flatMap(args => {
+    if (!args || !Node.isObjectLiteralExpression(args)) return [];
+    return args.getProperties().flatMap((p): CallAttr[] => {
+      if (Node.isSpreadAssignment(p)) {
+        return [{ kind: 'spread', expr: p.getExpression().getText(), node: p.getExpression() }];
+      }
+      if (Node.isShorthandPropertyAssignment(p)) {
+        return [{ kind: 'attr', name: p.getName(), expr: p.getName(), node: p.getNameNode() }];
+      }
+      if (Node.isPropertyAssignment(p)) {
+        const value = p.getInitializer() as Node;
+        const name = p.getName().replace(/^['"]|['"]$/g, '');
+        return [{ kind: 'attr', name, expr: value.getText(), node: value }];
+      }
+      return [];
+    });
+  });
+
+/** An object story that only sets args renders the meta's component with them. */
+const RENDER_SUFFIX = '__render';
+const parseDs = (file: string) => {
+  const text = readFileSync(file, 'utf8');
+  const sf = parse(file, text);
+  const component = storyProp(sf, 'meta', 'component')?.getText();
+  const synthetic = sf
+    .getVariableStatements()
+    .filter(s => s.isExported())
+    .flatMap(s => s.getDeclarations())
+    .filter(d => {
+      const obj = objectOf(sf, d.getName());
+      return obj && !obj.getProperty('render') && d.getName() !== 'default';
+    })
+    .map(d => `\nconst ${d.getName()}${RENDER_SUFFIX} = args => <${component} {...args} />;`);
+  return synthetic.length > 0 && component ? parse(file, text + synthetic.join('')) : sf;
+};
+
 const storyFunction = (file: SourceFile, name: string): Fn | string => {
   const decl = file.getVariableDeclaration(name);
   const fn = file.getFunction(name);
@@ -288,6 +353,17 @@ const storyFunction = (file: SourceFile, name: string): Fn | string => {
   const init = decl.getInitializer();
   if (!init) return `story ${name} has no initializer`;
   if (Node.isArrowFunction(init) || Node.isFunctionExpression(init)) return init;
+  const obj = objectOf(file, name);
+  if (obj) {
+    const render = storyProp(file, name, 'render');
+    if (render && (Node.isArrowFunction(render) || Node.isFunctionExpression(render)))
+      return render;
+    if (!render) {
+      const synthetic = file.getVariableDeclaration(`${name}${RENDER_SUFFIX}`)?.getInitializer();
+      if (synthetic && Node.isArrowFunction(synthetic)) return synthetic;
+    }
+    return `story ${name} renders through ${render?.getKindName() ?? 'its meta'}`;
+  }
   if (Node.isCallExpression(init)) {
     const callee = init.getExpression();
     if (Node.isPropertyAccessExpression(callee) && callee.getName() === 'bind') {
@@ -303,34 +379,28 @@ const storyFunction = (file: SourceFile, name: string): Fn | string => {
 
 /** The decorator around a DS story, when it is one arrow around `<Story />`. */
 const decoratorOf = (file: SourceFile, name: string): Node | string | undefined => {
-  for (const statement of file.getStatements()) {
-    if (!Node.isExpressionStatement(statement)) continue;
-    const expr = statement.getExpression();
-    if (!Node.isBinaryExpression(expr) || expr.getLeft().getText() !== `${name}.decorators`)
-      continue;
-    let value = expr.getRight();
-    if (Node.isIdentifier(value)) {
-      const init = file.getVariableDeclaration(value.getText())?.getInitializer();
-      if (init) value = init;
-    }
-    const elements = Node.isArrayLiteralExpression(value) ? value.getElements() : [];
-    const arrow = elements[0];
-    if (elements.length !== 1 || !arrow || !Node.isArrowFunction(arrow)) {
-      return `decorators of ${name} are not one arrow`;
-    }
-    const param = arrow.getParameters()[0]?.getName();
-    const uses = arrow
-      .getDescendantsOfKind(SyntaxKind.Identifier)
-      .filter(id => id.getText() === param);
-    const tags = arrow
-      .getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
-      .filter(el => el.getTagNameNode().getText() === param);
-    if (arrow.getParameters().length !== 1 || uses.length !== 2 || tags.length !== 1) {
-      return `the decorator of ${name} does more than wrap <Story />`;
-    }
-    return arrow;
+  let value = storyProp(file, name, 'decorators');
+  if (!value) return undefined;
+  if (Node.isIdentifier(value)) {
+    const init = file.getVariableDeclaration(value.getText())?.getInitializer();
+    if (init) value = init;
   }
-  return undefined;
+  const elements = Node.isArrayLiteralExpression(value) ? value.getElements() : [];
+  const arrow = elements[0];
+  if (elements.length !== 1 || !arrow || !Node.isArrowFunction(arrow)) {
+    return `decorators of ${name} are not one arrow`;
+  }
+  const param = arrow.getParameters()[0]?.getName();
+  const uses = arrow
+    .getDescendantsOfKind(SyntaxKind.Identifier)
+    .filter(id => id.getText() === param);
+  const tags = arrow
+    .getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
+    .filter(el => el.getTagNameNode().getText() === param);
+  if (arrow.getParameters().length !== 1 || uses.length !== 2 || tags.length !== 1) {
+    return `the decorator of ${name} does more than wrap <Story />`;
+  }
+  return arrow;
 };
 
 // ── one DS story → its half ──────────────────────────────────────────────────────────────────────
@@ -414,7 +484,8 @@ const half = (
   }
   if (params.length > 1) return `${story} takes more than args`;
   const pickedProps = new Set([...picked.values()].map(p => p.prop));
-  const restCall = lab.call.filter(a => a.kind === 'spread' || !pickedProps.has(a.name));
+  const baseCall = lab.dsArgs ? dsArgsOf(dsFile, story) : lab.call;
+  const restBase = baseCall.filter(a => a.kind === 'spread' || !pickedProps.has(a.name));
 
   // body
   const body = fn.getBody();
@@ -652,6 +723,10 @@ const half = (
   // args at the call site: a spread of the args becomes the props the reference passed, a read
   // becomes the passed value
   const argEdits: Edit[] = [];
+  // DS-side values (the DS args) read in the DS file: rewritten like the rest of the half.
+  const resolved = (a: CallAttr): CallAttr => (a.node ? { ...a, expr: rewrite(a.node, false) } : a);
+  const call = baseCall.map(resolved);
+  const restCall = restBase.map(resolved);
   const shorthand = (id: Identifier, value: string) =>
     Node.isShorthandPropertyAssignment(id.getParent()) && value !== id.getText()
       ? `${id.getText()}: ${value}`
@@ -661,7 +736,7 @@ const half = (
     if (!isReference(id) || param?.getNameNode().containsRange(id.getPos(), id.getEnd())) continue;
     if (picked.has(name)) {
       const { prop, init } = picked.get(name) as { prop: string; init?: string };
-      let value = callValue(lab.call, prop);
+      let value = callValue(call, prop);
       if (value === undefined) return `${story} reads ${name}, which the call site may not pass`;
       if (value === 'undefined' && init) value = init;
       const jsxValue = id.getParent()?.getParent();
@@ -707,10 +782,7 @@ const half = (
       argEdits.push({ start: spread.getStart(), end: spread.getEnd(), text: callText(kept) });
     } else if (Node.isPropertyAccessExpression(parent) && parent.getExpression() === id) {
       const value = callValue(restCall, parent.getName());
-      if (
-        value === undefined ||
-        (value === 'undefined' && restCall.length === 0 && !lab.call.length)
-      ) {
+      if (value === undefined || (value === 'undefined' && restCall.length === 0 && !call.length)) {
         return `${story} reads its args (${parent.getText()})`;
       }
       argEdits.push({ start: parent.getStart(), end: parent.getEnd(), text: value });
@@ -906,12 +978,103 @@ const labContext = (
 
 const labKey = (file: string) => path.relative(LAB_COMPONENTS, file);
 
+/** The marker suffix of a `withDs` story's half: the DS story renders with its own args. */
+const DS_ARGS = 'its own args';
+/** The alias `wrapWithDs` gives the DS stories of a `withDs` file. */
+const WITH_DS = 'DsWithDs';
+
+/**
+ * A `withDs(DsStories)` meta decorator showed the DS story of the same name under each lab story.
+ * Each such story becomes the lab-above-DS comparison, the DS half a `<DsWithDs.Name />` reference
+ * for the codemod to write out; the decorator goes.
+ */
+const wrapWithDs = (file: string, text: string): string => {
+  const sf = parse(file, text);
+  const meta = objectOf(sf, 'meta');
+  const decorators = meta?.getProperty('decorators');
+  const list =
+    decorators && Node.isPropertyAssignment(decorators) ? decorators.getInitializer() : undefined;
+  if (!decorators || !list || !Node.isArrayLiteralExpression(list)) return text;
+  const element = list
+    .getElements()
+    .find(e => Node.isCallExpression(e) && e.getExpression().getText() === 'withDs');
+  if (!element || !Node.isCallExpression(element)) return text;
+  const ns = element.getArguments()[0]?.getText() ?? '';
+  const nsDecl = sf.getImportDeclarations().find(d => d.getNamespaceImport()?.getText() === ns);
+  if (!nsDecl) return text;
+  const dsFile = parseDs(resolveModule(file, nsDecl.getModuleSpecifierValue()));
+  const dsStories = new Set(
+    dsFile
+      .getVariableStatements()
+      .filter(s => s.isExported())
+      .flatMap(s => s.getDeclarations().map(d => d.getName())),
+  );
+  const edits: Edit[] = [];
+  const pair = (name: string, lab: string) => `(
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        ${lab}
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <${WITH_DS}.${name} />
+      </div>
+    </div>
+  )`;
+  for (const statement of sf.getVariableStatements().filter(s => s.isExported())) {
+    for (const decl of statement.getDeclarations()) {
+      const name = decl.getName();
+      const init = decl.getInitializer();
+      if (!dsStories.has(name) || !init) continue;
+      if (!(Node.isArrowFunction(init) || Node.isFunctionExpression(init))) continue;
+      const body = init.getBody();
+      const last = Node.isBlock(body) ? body.getStatements().at(-1) : undefined;
+      const expr = Node.isBlock(body)
+        ? Node.isReturnStatement(last)
+          ? last.getExpression()
+          : undefined
+        : body;
+      if (!expr) continue;
+      const inner = unwrap(expr);
+      const lab = /^Jsx/.test(inner.getKindName()) ? inner.getText() : `{${inner.getText()}}`;
+      edits.push({ start: expr.getStart(), end: expr.getEnd(), text: pair(name, lab) });
+    }
+  }
+  // the decorator, its import, and the alias the codemod reads
+  const rest = list.getElements().filter(e => e !== element);
+  if (rest.length > 0) {
+    const kept = `[${rest.map(e => e.getText()).join(', ')}]`;
+    edits.push({ start: list.getStart(), end: list.getEnd(), text: kept });
+  } else {
+    // the whole `decorators: [...],` line
+    const start = text.lastIndexOf('\n', decorators.getStart()) + 1;
+    const end = text.indexOf('\n', decorators.getEnd()) + 1;
+    edits.push({ start, end, text: '' });
+  }
+  const withDsImport = sf
+    .getImportDeclarations()
+    .find(d => d.getNamedImports().some(n => n.getName() === 'withDs'));
+  if (withDsImport) {
+    edits.push({ start: withDsImport.getStart(), end: withDsImport.getEnd(), text: '' });
+  }
+  const exportDefault = sf.getExportAssignment(() => true) ?? sf.getVariableStatement('meta');
+  const hasLabel = sf.getVariableDeclaration('label') !== undefined;
+  const at = (exportDefault as Node).getEnd();
+  edits.push({
+    start: at,
+    end: at,
+    text: `${hasLabel ? '' : "\n\nconst label = 'text-xs text-text-secondary mb-8';"}\n\nconst ${WITH_DS} = ${ns} as unknown as Record<string, FC>;`,
+  });
+  return applyEdits(text, 0, 0, text.length, edits);
+};
+
 const markerOf = (story: string, dsFile: string, call: string) =>
   `DS: ${story} (from ${path.relative(SRC, dsFile)})${call ? ` with ${call}` : ''}`;
 
 /** Converts the DS references of one lab file in memory; returns the new text and the report. */
 export const convert = (file: string, only?: string) => {
-  let text = readFileSync(file, 'utf8');
+  let text = wrapWithDs(file, readFileSync(file, 'utf8'));
   const report: string[] = [];
   const skipped = new Set<string>();
   const storyOf = (node: Node) =>
@@ -952,7 +1115,8 @@ export const convert = (file: string, only?: string) => {
     }
     const labArgs = fn.getParameters()[0]?.getName();
     const ctx = labContext(sf, fn, false, call);
-    const dsFile = parse(dsPath);
+    ctx.dsArgs = alias === WITH_DS;
+    const dsFile = parseDs(dsPath);
     const result = half(dsFile, storyName, ctx, DS_HALF_SUBSTITUTIONS[labKey(file)] ?? {});
     if (typeof result === 'string') {
       skip(result);
@@ -972,7 +1136,15 @@ export const convert = (file: string, only?: string) => {
     const marker = markerOf(
       storyName,
       dsPath,
-      !result.takesArgs || call.length === 0 ? '' : passesArgs ? 'args' : callText(call),
+      ctx.dsArgs
+        ? result.takesArgs
+          ? DS_ARGS
+          : ''
+        : !result.takesArgs || call.length === 0
+          ? ''
+          : passesArgs
+            ? 'args'
+            : callText(call),
     );
     const edits: Edit[] = [];
     const parent = ref.getParent();
@@ -1231,7 +1403,8 @@ export const checkFile = (file: string): string[] => {
       continue;
     }
     const ctx = labContext(sf, fn, true, callOfMarker(args, fn.getParameters()[0]?.getName()));
-    const result = half(parse(dsPath), story, ctx, DS_HALF_SUBSTITUTIONS[labKey(file)] ?? {});
+    ctx.dsArgs = args === DS_ARGS;
+    const result = half(parseDs(dsPath), story, ctx, DS_HALF_SUBSTITUTIONS[labKey(file)] ?? {});
     if (typeof result === 'string') {
       problems.push(`${where}: ${result}`);
       continue;
