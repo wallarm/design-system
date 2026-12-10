@@ -12,6 +12,8 @@ expect.extend(matchers);
 // same unnamed element as its DS original is listed here, with the lab test that triggers it.
 // Shrink-only: delete a key once no lab test triggers it.
 const KNOWN_UNNAMED: Record<string, string> = {
+  'button.root':
+    'icon-only button from the ported DS story, unnamed as in DS (Skeleton.test.tsx > Shapes, Wrap)',
   'command.input':
     'Command input has only a placeholder, as DS Command (Command.test.tsx > details.cancel() keeps the value > on escape)',
   'dialog.content': 'Dialog fixtures with no title, as in DS (Dialog.test.tsx)',

@@ -36,9 +36,11 @@ export const Playground: Story = () => {
       <Button variant='outline' color='neutral' onClick={showLab}>
         Show FeedbackPulse
       </Button>
-      <Button variant='outline' color='neutral' onClick={showDs}>
-        Show DS FeedbackPulse
-      </Button>
+      <span data-testid='ds'>
+        <Button variant='outline' color='neutral' onClick={showDs}>
+          Show DS FeedbackPulse
+        </Button>
+      </span>
       <FeedbackPulse
         open={which === 'lab'}
         onOpenChange={close}

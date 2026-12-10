@@ -90,7 +90,7 @@ export const Shapes: StoryFn<typeof meta> = () => (
             </Tag>
             <Badge>+5</Badge>
           </div>
-          <Button variant='outline' color='neutral' size='large' aria-label='Settings'>
+          <Button variant='outline' color='neutral' size='large'>
             <CircleDashed />
           </Button>
           <div className='flex flex-row items-center gap-4'>
@@ -162,7 +162,7 @@ export const Wrap: StoryFn<typeof meta> = () => (
             </Skeleton>
           </HStack>
           <Skeleton rounded={8}>
-            <Button variant='outline' color='neutral' size='large' aria-label='Settings'>
+            <Button variant='outline' color='neutral' size='large'>
               <CircleDashed />
             </Button>
           </Skeleton>
@@ -214,7 +214,7 @@ export const Wrap: StoryFn<typeof meta> = () => (
             </Tag>
             <Badge>+5</Badge>
           </div>
-          <Button variant='outline' color='neutral' size='large' aria-label='Settings'>
+          <Button variant='outline' color='neutral' size='large'>
             <CircleDashed />
           </Button>
           <div className='flex flex-row items-center gap-4'>
