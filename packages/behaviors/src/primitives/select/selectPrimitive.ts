@@ -12,22 +12,22 @@
 // icons in its data, like the DS twin, renders them itself).
 
 import { DEV, devWarn } from '#dev';
-import { announce } from '../../behaviors/announce';
-import { watchFieldsets } from '../../behaviors/form';
-import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
+import { VISUALLY_HIDDEN } from '../../behaviors/fields-and-forms/formControl';
+import { createReturnFocus } from '../../behaviors/focus-and-keys/returnFocus';
+import { focusInto } from '../../behaviors/focus-and-keys/tabbable';
+import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/lists/loadMore';
+import { scrollToItem } from '../../behaviors/lists/scrollToItem';
+import { animates } from '../../behaviors/motion/presence';
+import { announce } from '../../behaviors/platform/announce';
 import {
   escapeLayer,
   type Layer,
   type LayerDismissReason,
   pushLayer,
-} from '../../behaviors/layers';
-import { createLazyChildren, type LoadStatus } from '../../behaviors/lazyChildren';
-import { createLoadMore, type ListStatus, type LoadMore } from '../../behaviors/loadMore';
-import { autoPosition, type PositionOptions } from '../../behaviors/position';
-import { animates } from '../../behaviors/presence';
-import { createReturnFocus } from '../../behaviors/returnFocus';
-import { scrollToItem } from '../../behaviors/scrollToItem';
-import { focusInto } from '../../behaviors/tabbable';
+} from '../../behaviors/popups-and-layers/layers';
+import { autoPosition, type PositionOptions } from '../../behaviors/popups-and-layers/position';
+import { createLazyChildren, type LoadStatus } from '../../behaviors/trees/lazyChildren';
 import {
   createItemIcons,
   type ItemIcons,

@@ -1,4 +1,4 @@
-export { setPlatform } from '../behaviors/shortcut';
+export { setPlatform } from '../behaviors/focus-and-keys/shortcut';
 export { accessibleName, hasAccessibleName } from '../kernel/accessibleName';
 export {
   type CheckName,

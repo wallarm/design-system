@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { createRovingFocus } from '../../behaviors/rovingFocus';
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
 import { orientationOf } from '../../collections/collection';
 import { flagWhileBound, keyWhileBound } from '../../collections/listboxParts';
 import { type ControllerSubscription, createController } from '../../kernel/controller';

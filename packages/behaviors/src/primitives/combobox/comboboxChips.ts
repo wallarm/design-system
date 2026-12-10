@@ -2,7 +2,7 @@
 // Ours: formatted by Biome; the fitting itself moved to `behaviors/overflowFit.ts`, so any row can
 // use it. Chips that collapse to "+N more" when they don't fit on the chips' first line, once a
 // chips-overflow part is rendered.
-import { bindOverflowFit, itemsThatFit } from '../../behaviors/overflowFit';
+import { bindOverflowFit, itemsThatFit } from '../../behaviors/lists/overflowFit';
 
 // How many chips fit on one line of `available` pixels, in order, leaving
 // room for the input and, when some don't fit, for the overflow part.

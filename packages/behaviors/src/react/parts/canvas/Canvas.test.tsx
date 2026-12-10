@@ -5,9 +5,9 @@
 import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { setAnnouncer } from '../../../behaviors/announce';
-import type { MovePoint } from '../../../behaviors/move';
-import type { Viewport, ViewportReason } from '../../../behaviors/viewport';
+import type { Viewport, ViewportReason } from '../../../behaviors/canvas/viewport';
+import type { MovePoint } from '../../../behaviors/moving-and-resizing/move';
+import { setAnnouncer } from '../../../behaviors/platform/announce';
 import type { ChangeDetails } from '../../../kernel/types';
 import type {
   CanvasEdgeData,

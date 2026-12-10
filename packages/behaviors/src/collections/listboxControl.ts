@@ -7,8 +7,8 @@
 // (`payload`, `titled`, `described`, `modal`, `trigger`, `prepared`, `presentation`) and
 // `arrowElement` (R338), and `formInternals` (form-associated custom elements, C10): the form
 // element is the hidden input.
-import type { AsyncOptionsStatus } from '../behaviors/asyncOptions';
-import { createLoadMore } from '../behaviors/loadMore';
+import type { AsyncOptionsStatus } from '../behaviors/lists/asyncOptions';
+import { createLoadMore } from '../behaviors/lists/loadMore';
 import { createChange } from '../kernel/createChange';
 import type { ListHighlightDetails, PrimitiveContext, Store } from '../kernel/types';
 import { dispatchChange } from '../kernel/writeValue';

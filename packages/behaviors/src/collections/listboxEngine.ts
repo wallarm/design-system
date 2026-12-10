@@ -10,7 +10,7 @@
 // list never needs its items mounted. Filtering plugs in from listboxFilter.ts, so
 // a list nobody types into, like Listbox, doesn't ship it.
 import { DEV, devWarn } from '#dev';
-import { watchMoveWait } from '../behaviors/moveWait';
+import { watchMoveWait } from '../behaviors/focus-and-keys/moveWait';
 import { createOrder, isAfter } from '../kernel/order';
 import type { Store } from '../kernel/types';
 import { createTypeahead, labelOf } from '../text/typeahead';

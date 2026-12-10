@@ -2,7 +2,7 @@ import { type ComponentProps, type Ref, useState } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { setComponentValidity } from '../../../behaviors/form';
+import { setComponentValidity } from '../../../behaviors/fields-and-forms/form';
 import { field, fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
 import { mount } from '../../../testing/mount';
 import { captureNameWarnings } from '../../../tests/nameWarnings';

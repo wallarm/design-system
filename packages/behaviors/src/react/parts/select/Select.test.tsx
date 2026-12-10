@@ -10,8 +10,8 @@ import { flushSync } from 'react-dom';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { setAnnouncer } from '../../../behaviors/announce';
-import { pushLayer, topLayer } from '../../../behaviors/layers';
+import { setAnnouncer } from '../../../behaviors/platform/announce';
+import { pushLayer, topLayer } from '../../../behaviors/popups-and-layers/layers';
 import { isParentKey, parentKey } from '../../../primitives/select/selectLevels';
 import type {
   SelectHighlightReason,

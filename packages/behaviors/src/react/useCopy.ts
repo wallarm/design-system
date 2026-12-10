@@ -1,7 +1,7 @@
 // A copy button's state in React.
 // Ours: `createCopy` for React.
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { type Copy, type CopyOptions, createCopy } from '../behaviors/copy';
+import { type Copy, type CopyOptions, createCopy } from '../behaviors/selection/copy';
 import { box } from './usePrimitive';
 
 /**

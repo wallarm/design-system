@@ -13,10 +13,10 @@
 // commands in an AI prompt. The value is text and tokens in memory, and one
 // codec turns it into text at every boundary: the clipboard, forms and drafts.
 
-import { announce } from '../../behaviors/announce';
-import { afterReset, watchFieldsets } from '../../behaviors/form';
-import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
-import { writeStyle } from '../../behaviors/modal';
+import { afterReset, watchFieldsets } from '../../behaviors/fields-and-forms/form';
+import { VISUALLY_HIDDEN } from '../../behaviors/fields-and-forms/formControl';
+import { announce } from '../../behaviors/platform/announce';
+import { writeStyle } from '../../behaviors/popups-and-layers/modal';
 import { isDisabled } from '../../collections/listboxParts';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';

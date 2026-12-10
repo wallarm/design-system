@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Layer } from '../behaviors/layers';
+import type { Layer } from '../behaviors/popups-and-layers/layers';
 
 /**
  * Reads the layer of the nearest enclosing overlay content, `null` while it is closed.

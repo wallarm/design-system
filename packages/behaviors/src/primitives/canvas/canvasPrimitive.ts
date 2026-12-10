@@ -10,13 +10,22 @@ import {
   type ConnectReason,
   connectMessage,
   createConnect,
-} from '../../behaviors/connect';
-import { createLasso, type LassoDraft } from '../../behaviors/lasso';
-import { createMove, type MoveDraft, type MovePoint, type MoveReason } from '../../behaviors/move';
-import { paintStyle } from '../../behaviors/paintStyle';
-import { createRovingFocus } from '../../behaviors/rovingFocus';
-import { spatialMove } from '../../behaviors/spatial';
-import { createViewport, type Viewport, type ViewportReason } from '../../behaviors/viewport';
+} from '../../behaviors/canvas/connect';
+import {
+  createViewport,
+  type Viewport,
+  type ViewportReason,
+} from '../../behaviors/canvas/viewport';
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
+import { spatialMove } from '../../behaviors/focus-and-keys/spatial';
+import { paintStyle } from '../../behaviors/motion/paintStyle';
+import {
+  createMove,
+  type MoveDraft,
+  type MovePoint,
+  type MoveReason,
+} from '../../behaviors/moving-and-resizing/move';
+import { createLasso, type LassoDraft } from '../../behaviors/selection/lasso';
 import { toggledKeys } from '../../collections/listboxRange';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';

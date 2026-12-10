@@ -13,18 +13,18 @@
 // caret, and it takes part in forms as the text field it is. It's built on
 // the listbox engine Combobox uses.
 
-import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
-import { afterReset, watchFieldsets } from '../../behaviors/form';
+import { afterReset, watchFieldsets } from '../../behaviors/fields-and-forms/form';
+import type { AsyncOptionsStatus } from '../../behaviors/lists/asyncOptions';
 import {
   escapeLayer,
   type Layer,
   type LayerDismissReason,
   pushLayer,
-} from '../../behaviors/layers';
+} from '../../behaviors/popups-and-layers/layers';
 
 type ContentProps = { parentLayer?: () => Layer | null };
 
-import { autoPosition } from '../../behaviors/position';
+import { autoPosition } from '../../behaviors/popups-and-layers/position';
 import {
   type AutocompleteCoreState,
   createAutocompleteCore,

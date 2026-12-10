@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // The keys every list with a highlight shares: the step a key takes through
 // it, and the keys on an item that has real focus.
-import { isApple } from '../behaviors/shortcut';
+import { isApple } from '../behaviors/focus-and-keys/shortcut';
 import { isTypeaheadKey } from '../text/typeahead';
 import type { Listbox } from './listboxEngine';
 

@@ -1,7 +1,7 @@
 import { type ComponentProps, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { pushLayer } from '../../../behaviors/layers';
+import { pushLayer } from '../../../behaviors/popups-and-layers/layers';
 import { createController } from '../../../kernel/controller';
 import type { HoverCardApi } from '../../../primitives/hoverCard/hoverCardPrimitive';
 import { settle } from '../../../testing/input';

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
-import { setAnnouncer } from '../../../behaviors/announce';
+import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { currentCause } from '../../../kernel/source';
 import type { ChangeDetails } from '../../../kernel/types';
 import {

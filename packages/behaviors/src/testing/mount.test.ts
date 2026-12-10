@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AGENT_ACTION_EVENT, createAgent } from '../agent';
 import { offPage } from '../agent/registry';
-import { announce } from '../behaviors/announce';
+import { announce } from '../behaviors/platform/announce';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
 import { dialog } from '../primitives/dialog/dialogPrimitive';

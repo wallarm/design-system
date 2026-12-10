@@ -4,8 +4,8 @@ import {
   actionErrors,
   announcePending,
   runAction,
-} from '../../behaviors/action';
-import { watchFieldsets } from '../../behaviors/form';
+} from '../../behaviors/core/action';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { changeSource, withSource } from '../../kernel/source';
 

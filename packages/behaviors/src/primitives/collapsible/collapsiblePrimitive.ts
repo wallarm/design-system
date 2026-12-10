@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { watchFieldsets } from '../../behaviors/form';
-import { bindPanel, hiddenAttrs } from '../../behaviors/panel';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
+import { bindPanel, hiddenAttrs } from '../../behaviors/motion/panel';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';

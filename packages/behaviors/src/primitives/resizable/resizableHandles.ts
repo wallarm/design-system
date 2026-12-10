@@ -5,7 +5,7 @@
 // Ours: `pressedScrollbar` (UI SDK `foundation/platform/scrollbar.ts`) lives
 // here, and the fallback sheet is a `<style>` this file rewrites, with the
 // page's nonce.
-import { swallowNextClick } from '../../behaviors/drag';
+import { swallowNextClick } from '../../behaviors/drag-and-drop/drag';
 
 /** A handle as the page sees it. */
 type HandleTarget = {

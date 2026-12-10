@@ -1,5 +1,5 @@
 // Leak checks: what a component left on the page after it closed or unmounted.
-import { activeLayers } from '../behaviors/layers';
+import { activeLayers } from '../behaviors/popups-and-layers/layers';
 
 /**
  * What `trackLeaks()` sees on the page now.

@@ -2,7 +2,7 @@
 // The toolbar's roving scope, for the toggles inside.
 // UI SDK's toolbar-context.ts: apart from the toolbar, so a toggle joins one without bundling it.
 import { createContext, useContext } from 'react';
-import type { RovingScope } from '../behaviors/rovingScope';
+import type { RovingScope } from '../behaviors/focus-and-keys/rovingScope';
 
 /**
  * The roving scope around a part: a `ToolbarRoot`'s (a disabled `ToolbarGroup`'s is disabled),

@@ -9,7 +9,7 @@
 // date-range-input.md §0 item 4), a controlled `null` clears a partial range once focus has left
 // (OB-R5), `clear()` focuses the first start segment (OB-R11), change details name the end that
 // changed (`field`); the popover, calendar and presets are not ported (Calendar owns them).
-import { announce } from '../../behaviors/announce';
+import { announce } from '../../behaviors/platform/announce';
 import { todayDate } from '../../date/format';
 import { parseDate } from '../../date/parse';
 import type { ISODate } from '../../date/plainDate';

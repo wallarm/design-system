@@ -6,9 +6,9 @@
 // `createStickToBottom` rather than UI SDK's view follower, so a plain scroller and a ScrollArea
 // follow the same way: it re-sticks within `stickThreshold`, pauses while text is selected, and
 // scrolls smoothly toward the end (the DS Conversation's spring is not ported).
-import { createDragSession } from '../../behaviors/drag';
-import { createStickToBottom } from '../../behaviors/stickToBottom';
-import { bindTabStop } from '../../behaviors/tabbable';
+import { createDragSession } from '../../behaviors/drag-and-drop/drag';
+import { bindTabStop } from '../../behaviors/focus-and-keys/tabbable';
+import { createStickToBottom } from '../../behaviors/lists/stickToBottom';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import {
   type AxisMetrics,

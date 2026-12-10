@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '../../../agent/agent';
-import { setPlatform } from '../../../behaviors/shortcut';
+import { setPlatform } from '../../../behaviors/focus-and-keys/shortcut';
 import { createInputController } from '../../../primitives/input/inputPrimitive';
 import { InputRoot as Input, InputClear, InputGroup, TextareaRoot as Textarea } from './Input';
 

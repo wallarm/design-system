@@ -3,7 +3,7 @@
 // with a signal (855ceed5); the host cases render `OverlayHost`.
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createOverlays } from '../../behaviors/overlays';
+import { createOverlays } from '../../behaviors/popups-and-layers/overlays';
 import { OverlayHost } from '../../react/OverlayHost';
 import * as Dialog from '../../react/parts/dialog/Dialog';
 import { settle } from '../../testing/input';

@@ -4,8 +4,8 @@
 import type { MouseEvent } from 'react';
 import { afterEach, beforeEach, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { type ActionDetails, popupResult } from '../behaviors/action';
-import { setAnnouncer } from '../behaviors/announce';
+import { type ActionDetails, popupResult } from '../behaviors/core/action';
+import { setAnnouncer } from '../behaviors/platform/announce';
 import { withSource } from '../kernel/source';
 import { useAction } from './useAction';
 

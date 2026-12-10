@@ -8,7 +8,7 @@
 import { type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { setAnnouncer } from '../behaviors/announce';
+import { setAnnouncer } from '../behaviors/platform/announce';
 import { definePrimitive } from '../kernel/definePrimitive';
 import { createParts } from '../react/createParts';
 import * as Accordion from '../react/parts/accordion/Accordion';

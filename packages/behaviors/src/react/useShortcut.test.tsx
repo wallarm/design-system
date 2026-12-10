@@ -7,8 +7,8 @@
 import { type RefObject, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
-import { setPlatform } from '../behaviors/shortcut';
-import { shortcuts } from '../behaviors/shortcuts';
+import { setPlatform } from '../behaviors/focus-and-keys/shortcut';
+import { shortcuts } from '../behaviors/focus-and-keys/shortcuts';
 import type { ChangeDetails } from '../kernel/types';
 import type { DialogReason } from '../primitives/dialog/dialogPrimitive';
 import { trustedEvent } from '../testing/input';

@@ -9,7 +9,7 @@
 // `changes` and `settled` are what `observe` hears from it, as upstream's. Also
 // ours: a string target names a part, `asAgent`, `rerender` and `container`.
 import { listen, type ObservedChange } from '../agent/registry';
-import { setAnnouncer } from '../behaviors/announce';
+import { setAnnouncer } from '../behaviors/platform/announce';
 import { type Primitive, readState } from '../kernel/definePrimitive';
 import { ignoredKey } from '../kernel/events';
 import { slotId } from '../kernel/ids';

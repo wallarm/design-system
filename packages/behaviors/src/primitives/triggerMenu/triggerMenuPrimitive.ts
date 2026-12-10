@@ -14,20 +14,21 @@
 // or "#". It owns a range inside someone else's text, so it reads and writes
 // through an editor adapter: a native field, a TokenInput or any editor a
 // recipe wraps.
-import { announce } from '../../behaviors/announce';
+
+import { matchesShortcut } from '../../behaviors/focus-and-keys/shortcut';
 import {
   type AsyncOptionsContext,
   type AsyncOptionsStatus,
   createAsyncOptions,
-} from '../../behaviors/asyncOptions';
+} from '../../behaviors/lists/asyncOptions';
+import { announce } from '../../behaviors/platform/announce';
 import {
   escapeLayer,
   type Layer,
   type LayerDismissReason,
   pushLayer,
-} from '../../behaviors/layers';
-import { autoPosition, type Placement } from '../../behaviors/position';
-import { matchesShortcut } from '../../behaviors/shortcut';
+} from '../../behaviors/popups-and-layers/layers';
+import { autoPosition, type Placement } from '../../behaviors/popups-and-layers/position';
 import { itemIconPart, optionIcon } from '../../collections/itemIcon';
 import type { Listbox, ListFilter } from '../../collections/listboxEngine';
 import { createFilteredListbox } from '../../collections/listboxFilter';

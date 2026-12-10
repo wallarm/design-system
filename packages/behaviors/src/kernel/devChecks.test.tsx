@@ -1,7 +1,7 @@
 import { type ComponentProps, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { registerShortcut } from '../behaviors/shortcuts';
+import { registerShortcut } from '../behaviors/focus-and-keys/shortcuts';
 import { accordion } from '../primitives/accordion/accordionPrimitive';
 import { createParts } from '../react/createParts';
 import { Portal } from '../react/Portal';

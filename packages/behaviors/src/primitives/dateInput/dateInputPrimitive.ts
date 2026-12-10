@@ -9,7 +9,7 @@
 // `segmentText`, `today`, `invalid`, `autoFocus`, a `literal` and a `description` slot, the
 // `clear-press` / `item-press` reasons and value announcements are new; the controller, form
 // internals, validity messages, `restore` and the pre-hydration `adopt` are not ported.
-import { announce } from '../../behaviors/announce';
+import { announce } from '../../behaviors/platform/announce';
 import { todayDate } from '../../date/format';
 import { parseDate } from '../../date/parse';
 import type { ISODate } from '../../date/plainDate';

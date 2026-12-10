@@ -3,8 +3,8 @@
 // `focusTarget`), the `method="dialog"` form close and the disabled trigger attributes are UI SDK's
 // (`foundation/popups/popup.ts`, `components/dialog/dialog.ts`), and the payload a trigger hands its
 // content (`foundation/popups/popup-payload.ts`); the rest is ours.
-import { popupResult } from '../../behaviors/action';
-import { whenExitEnds } from '../../behaviors/presence';
+import { popupResult } from '../../behaviors/core/action';
+import { whenExitEnds } from '../../behaviors/motion/presence';
 import { changeDetails } from '../../kernel/changeDetails';
 import { changeSource } from '../../kernel/source';
 import type { ChangeDetails, ChangeSource, PrimitiveContext, Store } from '../../kernel/types';

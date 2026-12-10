@@ -12,7 +12,7 @@
 // the mirror rule lives in our `wds-behaviors` layer, written by `writeStyle` of
 // `behaviors/modal.ts`; the dev "item with only an icon" check is left to the kernel's
 // `checkName`, which every item part runs as it binds.
-import { writeStyle } from '../behaviors/modal';
+import { writeStyle } from '../behaviors/popups-and-layers/modal';
 import { slotProps } from '../kernel/definePrimitive';
 import type { SlotDefinition, Store } from '../kernel/types';
 

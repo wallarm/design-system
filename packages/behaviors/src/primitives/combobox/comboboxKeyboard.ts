@@ -6,7 +6,7 @@
 // a virtual highlight through the list, keys in the list when a screen reader
 // moved real focus there, and keys on chips, which move between them and
 // remove them.
-import { isApple } from '../../behaviors/shortcut';
+import { isApple } from '../../behaviors/focus-and-keys/shortcut';
 import { activateOption } from '../../collections/listboxControl';
 import type { Listbox, ListEntry } from '../../collections/listboxEngine';
 import { listKeyDown, listStep } from '../../collections/listboxKeyboard';

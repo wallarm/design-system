@@ -2,8 +2,17 @@
 // From `packages/react/src/shortcuts.ts`: the registry and its formatters come from `.`, so only
 // the two hooks live here.
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ariaKeyshortcuts, formatShortcut, initialApple, isApple } from '../behaviors/shortcut';
-import { type ShortcutHandler, type ShortcutOptions, shortcuts } from '../behaviors/shortcuts';
+import {
+  ariaKeyshortcuts,
+  formatShortcut,
+  initialApple,
+  isApple,
+} from '../behaviors/focus-and-keys/shortcut';
+import {
+  type ShortcutHandler,
+  type ShortcutOptions,
+  shortcuts,
+} from '../behaviors/focus-and-keys/shortcuts';
 
 /**
  * Options for `useShortcut`. `layer` also takes a ref, like one on an element inside a dialog.

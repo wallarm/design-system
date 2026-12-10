@@ -1,5 +1,9 @@
-import { type BindDragOptions, createDragSession, swallowNextClick } from '../../behaviors/drag';
-import { watchFieldsets } from '../../behaviors/form';
+import {
+  type BindDragOptions,
+  createDragSession,
+  swallowNextClick,
+} from '../../behaviors/drag-and-drop/drag';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { createCommit } from '../../kernel/dispatch';

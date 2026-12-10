@@ -4,7 +4,7 @@
 // TriggerMenu's keys, heard on the editor while a match is active. Focus never
 // leaves the editor: arrows move a virtual highlight, Enter and Tab choose, and
 // Escape dismisses. Keys an input method owns never reach here.
-import { isApple } from '../../behaviors/shortcut';
+import { isApple } from '../../behaviors/focus-and-keys/shortcut';
 import type { Listbox } from '../../collections/listboxEngine';
 import { listStep } from '../../collections/listboxKeyboard';
 import type { Store } from '../../kernel/types';

@@ -4,7 +4,7 @@ import {
   type VirtualItem,
   type Virtualizer,
   type VirtualizerOptions,
-} from '../behaviors/virtualizer';
+} from '../behaviors/lists/virtualizer';
 import { box } from './usePrimitive';
 
 /**

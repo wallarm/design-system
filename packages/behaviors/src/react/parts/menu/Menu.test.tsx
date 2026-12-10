@@ -4,7 +4,7 @@
 import { type ComponentProps, type ReactNode, StrictMode, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { topLayer } from '../../../behaviors/layers';
+import { topLayer } from '../../../behaviors/popups-and-layers/layers';
 import { createController } from '../../../kernel/controller';
 import type { ChangeDetails } from '../../../kernel/types';
 import type {

@@ -6,7 +6,7 @@
 // What the lists people search share beyond filtering: result counts said to
 // screen readers once typing pauses, and whether opening moves real focus into
 // the list for touch screen readers, which ignore aria-activedescendant.
-import { announce } from '../behaviors/announce';
+import { announce } from '../behaviors/platform/announce';
 import { slotProps } from '../kernel/definePrimitive';
 import { sourceOf } from '../kernel/modality';
 import { trusted } from '../kernel/trusted';

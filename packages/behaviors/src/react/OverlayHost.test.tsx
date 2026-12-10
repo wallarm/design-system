@@ -5,7 +5,7 @@ import { afterEach, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '../agent';
-import { createOverlays } from '../behaviors/overlays';
+import { createOverlays } from '../behaviors/popups-and-layers/overlays';
 import {
   type ConfirmEntry,
   type ConfirmOptions,

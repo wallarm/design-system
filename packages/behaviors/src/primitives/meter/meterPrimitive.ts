@@ -12,7 +12,7 @@ import {
   labelledBy,
   percentBetween,
   roundPercent,
-} from '../../behaviors/gauge';
+} from '../../behaviors/text-and-numbers/gauge';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { bindPageLocale } from '../../text/locale';
 

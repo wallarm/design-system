@@ -20,21 +20,21 @@
 // chosen one, with chips for several, on the listbox engine and the
 // selection model Select shares.
 
-import { announce } from '../../behaviors/announce';
-import type { AsyncOptionsStatus } from '../../behaviors/asyncOptions';
-import { closeToFields } from '../../behaviors/fieldRoot';
-import { afterReset, watchFieldsets } from '../../behaviors/form';
-import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
+import { closeToFields } from '../../behaviors/fields-and-forms/fieldRoot';
+import { afterReset, watchFieldsets } from '../../behaviors/fields-and-forms/form';
+import { VISUALLY_HIDDEN } from '../../behaviors/fields-and-forms/formControl';
+import type { AsyncOptionsStatus } from '../../behaviors/lists/asyncOptions';
+import { announce } from '../../behaviors/platform/announce';
 import {
   escapeLayer,
   type Layer,
   type LayerDismissReason,
   pushLayer,
-} from '../../behaviors/layers';
+} from '../../behaviors/popups-and-layers/layers';
 
 type ContentProps = { parentLayer?: () => Layer | null };
 
-import { autoPosition } from '../../behaviors/position';
+import { autoPosition } from '../../behaviors/popups-and-layers/position';
 import type { SearchFilter } from '../../collections/autocompleteCore';
 import { composingInput, endComposition } from '../../collections/composition';
 import { bindFieldName, type FieldName, listName } from '../../collections/fieldName';

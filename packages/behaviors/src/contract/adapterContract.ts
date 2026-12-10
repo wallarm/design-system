@@ -2,7 +2,7 @@
 // adapter test renders the two contract primitives below with its own parts and calls
 // `adapterContract`; the scenarios only touch the DOM. No React here.
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
-import { createRovingFocus } from '../behaviors/rovingFocus';
+import { createRovingFocus } from '../behaviors/focus-and-keys/rovingFocus';
 import { createChange } from '../kernel/createChange';
 import { definePrimitive, type Primitive, slotProps } from '../kernel/definePrimitive';
 import type { ChangeDetails } from '../kernel/types';

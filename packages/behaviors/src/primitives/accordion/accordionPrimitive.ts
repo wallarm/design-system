@@ -1,8 +1,8 @@
 import { DEV, devWarn } from '#dev';
-import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
-import { bindFindable, hiddenAttrs } from '../../behaviors/panel';
-import { whenExitEnds } from '../../behaviors/presence';
-import { createRovingFocus } from '../../behaviors/rovingFocus';
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
+import { createDisclosure, type DisclosureReason } from '../../behaviors/motion/disclosure';
+import { bindFindable, hiddenAttrs } from '../../behaviors/motion/panel';
+import { whenExitEnds } from '../../behaviors/motion/presence';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { changeSource, createDetails } from '../../kernel/source';

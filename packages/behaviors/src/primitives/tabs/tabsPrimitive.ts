@@ -1,10 +1,10 @@
-import { directionBetween } from '../../behaviors/indicator';
-import { bindFindable, hiddenAttrs } from '../../behaviors/panel';
-import { animateIn, animateOut } from '../../behaviors/presence';
-import { createRovingFocus } from '../../behaviors/rovingFocus';
-import { createSelection } from '../../behaviors/selection';
-import { bindSelectionIndicator } from '../../behaviors/selectionIndicator';
-import { bindTabStop } from '../../behaviors/tabbable';
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
+import { bindTabStop } from '../../behaviors/focus-and-keys/tabbable';
+import { directionBetween } from '../../behaviors/lists/indicator';
+import { bindSelectionIndicator } from '../../behaviors/lists/selectionIndicator';
+import { bindFindable, hiddenAttrs } from '../../behaviors/motion/panel';
+import { animateIn, animateOut } from '../../behaviors/motion/presence';
+import { createSelection } from '../../behaviors/selection/selection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';

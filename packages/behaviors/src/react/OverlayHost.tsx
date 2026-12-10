@@ -11,7 +11,7 @@ import {
   type OverlayEntry,
   type Overlays,
   overlays as sharedOverlays,
-} from '../behaviors/overlays';
+} from '../behaviors/popups-and-layers/overlays';
 import type { ConfirmEntry, ConfirmOptions } from '../primitives/dialog/confirm';
 import { Portal } from './Portal';
 import {

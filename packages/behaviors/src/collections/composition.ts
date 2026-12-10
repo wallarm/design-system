@@ -2,7 +2,7 @@
 // Ours: `endComposition` reports through the component's `createChange`, forced, which logs,
 // calls `on<Key>Change` and runs the watchers as upstream's `log`/`callbackName`/`watchers` did,
 // and takes the store the composition is held in. `isAndroid` is `behaviors/shortcut.ts`'s.
-import { isAndroid } from '../behaviors/shortcut';
+import { isAndroid } from '../behaviors/focus-and-keys/shortcut';
 import { isComposing } from '../kernel/events';
 import type { Store } from '../kernel/types';
 

@@ -1,9 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Ours, after Ark's (Zag's) tooltip; only `type`, `toggleable`, `closeOnPress`, the trigger payload
 // and the `window-blur` / `anchor-hidden` closes are UI SDK's (`components/tooltip/tooltip.ts`).
-import { announce } from '../../behaviors/announce';
-import { type Layer, layerShared, pushLayer } from '../../behaviors/layers';
-import { autoPosition, type PositionOptions } from '../../behaviors/position';
+import { announce } from '../../behaviors/platform/announce';
+import { type Layer, layerShared, pushLayer } from '../../behaviors/popups-and-layers/layers';
+import { autoPosition, type PositionOptions } from '../../behaviors/popups-and-layers/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, Store } from '../../kernel/types';

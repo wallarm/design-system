@@ -7,8 +7,8 @@ import {
   type Layer,
   type LayerDismissReason,
   pushLayer,
-} from '../../behaviors/layers';
-import { autoPosition, type PositionOptions } from '../../behaviors/position';
+} from '../../behaviors/popups-and-layers/layers';
+import { autoPosition, type PositionOptions } from '../../behaviors/popups-and-layers/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';

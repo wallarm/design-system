@@ -7,7 +7,7 @@
 // behaviors on the page, whose `install()` finds `watchers.add` already set,
 // reads and writes the same maps.
 
-import { fieldOf } from '../behaviors/fieldRoot';
+import { fieldOf } from '../behaviors/fields-and-forms/fieldRoot';
 import { labelElements } from '../kernel/accessibleName';
 import type { Instance } from '../kernel/definePrimitive';
 import { commitFrom } from '../kernel/dispatch';

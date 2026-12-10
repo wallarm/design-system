@@ -16,17 +16,17 @@ describe('behaviors', () => {
 
   it('exports the selection, disclosure, tree navigation, layer and checked-state behaviors from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
-    const { createSelection } = await import('./behaviors/selection');
-    const { createDisclosure } = await import('./behaviors/disclosure');
+    const { createSelection } = await import('./behaviors/selection/selection');
+    const { createDisclosure } = await import('./behaviors/motion/disclosure');
     expect(root.createSelection).toBe(createSelection);
     expect(root.createDisclosure).toBe(createDisclosure);
-    const { createTreeNavigation } = await import('./behaviors/treeNavigation');
+    const { createTreeNavigation } = await import('./behaviors/trees/treeNavigation');
     expect(root.createTreeNavigation).toBe(createTreeNavigation);
-    const layers = await import('./behaviors/layers');
+    const layers = await import('./behaviors/popups-and-layers/layers');
     for (const name of ['pushLayer', 'topLayer', 'layerShared'] as const) {
       expect(root[name]).toBe(layers[name]);
     }
-    const checked = await import('./behaviors/checked');
+    const checked = await import('./behaviors/selection/checked');
     for (const name of ['nextChecked', 'groupChecked', 'toggleAll'] as const) {
       expect(root[name]).toBe(checked[name]);
     }
@@ -35,35 +35,35 @@ describe('behaviors', () => {
   it('exports the lazy children loader from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
     expect(root.createLazyChildren).toBe(
-      (await import('./behaviors/lazyChildren')).createLazyChildren,
+      (await import('./behaviors/trees/lazyChildren')).createLazyChildren,
     );
   });
 
   it('exports the viewport, visual viewport and announce behaviors from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
-    expect(root.createViewport).toBe((await import('./behaviors/viewport')).createViewport);
-    const visual = await import('./behaviors/visualViewport');
+    expect(root.createViewport).toBe((await import('./behaviors/canvas/viewport')).createViewport);
+    const visual = await import('./behaviors/platform/visualViewport');
     expect(root.bindViewport).toBe(visual.bindViewport);
     expect(root.bindAvoidKeyboard).toBe(visual.bindAvoidKeyboard);
-    expect(root.announce).toBe((await import('./behaviors/announce')).announce);
-    expect(root.paintStyle).toBe((await import('./behaviors/paintStyle')).paintStyle);
+    expect(root.announce).toBe((await import('./behaviors/platform/announce')).announce);
+    expect(root.paintStyle).toBe((await import('./behaviors/motion/paintStyle')).paintStyle);
     expect(root.canvas).toBe((await import('./primitives/canvas/canvasPrimitive')).canvas);
     expect(root.edgePath).toBe((await import('./primitives/canvas/edgePath')).edgePath);
   });
 
   it('exports the move and spatial focus behaviors from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
-    const move = await import('./behaviors/move');
+    const move = await import('./behaviors/moving-and-resizing/move');
     expect(root.createMove).toBe(move.createMove);
     expect(root.moveMessage).toBe(move.moveMessage);
-    const spatial = await import('./behaviors/spatial');
+    const spatial = await import('./behaviors/focus-and-keys/spatial');
     expect(root.spatialMove).toBe(spatial.spatialMove);
     expect(root.nearestInDirection).toBe(spatial.nearestInDirection);
   });
 
   it('exports the resize behavior from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
-    const resize = await import('./behaviors/resize');
+    const resize = await import('./behaviors/moving-and-resizing/resize');
     expect(root.createResize).toBe(resize.createResize);
     expect(root.resizeBox).toBe(resize.resizeBox);
     expect(root.resizeCursors).toBe(resize.resizeCursors);
@@ -72,7 +72,7 @@ describe('behaviors', () => {
 
   it('exports the tab order and focus trap behaviors from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
-    const tabbable: Record<string, unknown> = await import('./behaviors/tabbable');
+    const tabbable: Record<string, unknown> = await import('./behaviors/focus-and-keys/tabbable');
     for (const name of [
       'bindTabStop',
       'focusables',
@@ -87,20 +87,20 @@ describe('behaviors', () => {
     }
     // `radioGroup` is the radio group primitive at the root.
     expect(root.tabRadioGroup).toBe(tabbable.radioGroup);
-    const trap = await import('./behaviors/focusTrap');
+    const trap = await import('./behaviors/focus-and-keys/focusTrap');
     expect(root.trapFocus).toBe(trap.trapFocus);
     expect(root.insideActiveTrap).toBe(trap.insideActiveTrap);
   });
 
   it('exports the lasso behavior from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
-    const lasso = await import('./behaviors/lasso');
+    const lasso = await import('./behaviors/selection/lasso');
     expect(root.createLasso).toBe(lasso.createLasso);
   });
 
   it('exports the connect behavior from the root', async () => {
     const root: Record<string, unknown> = await import('./index');
-    const connect = await import('./behaviors/connect');
+    const connect = await import('./behaviors/canvas/connect');
     expect(root.createConnect).toBe(connect.createConnect);
     expect(root.connectMessage).toBe(connect.connectMessage);
   });
@@ -167,11 +167,13 @@ describe('behaviors', () => {
     }
     expect(react.useCommandState).toBe(commandParts.useCommandState);
     expect(react.createCommandParts).toBe(commandParts.createCommandParts);
-    const shortcut = await import('./behaviors/shortcut');
+    const shortcut = await import('./behaviors/focus-and-keys/shortcut');
     for (const name of ['bindShortcut', 'isApple', 'matchesKey', 'matchesShortcut'] as const) {
       expect(root[name]).toBe(shortcut[name]);
     }
-    expect(root.insideExiting).toBe((await import('./behaviors/layers')).insideExiting);
+    expect(root.insideExiting).toBe(
+      (await import('./behaviors/popups-and-layers/layers')).insideExiting,
+    );
     const { tooltip } = await import('./primitives/tooltip/tooltipPrimitive');
     const tooltipParts = await import('./react/parts/tooltip/Tooltip');
     expect(root.tooltip).toBe(tooltip);

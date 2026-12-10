@@ -2,7 +2,7 @@
 // `createListbox`'s virtual highlight. UI SDK's `bindScrollPicker` doesn't fit: scrolling selects
 // and focus moves into the list, while here focus stays in the segments and only a click or Enter
 // picks.
-import { createListbox, type ListboxBehavior } from '../../behaviors/listbox';
+import { createListbox, type ListboxBehavior } from '../../behaviors/lists/listbox';
 import { revealInList } from '../../collections/listboxEngine';
 import { type ISOTime, timeOptions, timeParts } from '../../date/time';
 import { createChange } from '../../kernel/createChange';

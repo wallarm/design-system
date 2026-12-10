@@ -14,8 +14,9 @@
 // to the focused day (UI SDK ca6308f4), which would be the last day pointed at.
 // Re-synced at c0159a7b: `weekdayFormat` (29dd15f0), today's month clamped to `min` and `max`
 // when nothing sets the month (7a875ae3), and days past `min` and `max` take no focus (0410825d).
-import { announce } from '../../behaviors/announce';
-import { createRovingFocus } from '../../behaviors/rovingFocus';
+
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
+import { announce } from '../../behaviors/platform/announce';
 import { dateFormatter, formatDate, monthNames, todayDate, weekdayNames } from '../../date/format';
 import {
   addDays,

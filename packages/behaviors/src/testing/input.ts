@@ -3,7 +3,7 @@
 // drags and hovers, in the order it sends them, marked as a person's so
 // changes report the right source. A DOM made for tests has no Tab and no
 // layout, so Tab follows tab order here and parts have boxes (`mount.ts`).
-import { dragThreshold } from '../behaviors/drag';
+import { dragThreshold } from '../behaviors/drag-and-drop/drag';
 import { trustSent } from '../kernel/trusted';
 import { isRtl } from './aria';
 
