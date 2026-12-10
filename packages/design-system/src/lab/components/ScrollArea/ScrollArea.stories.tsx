@@ -1,9 +1,11 @@
-import type { FC } from 'react';
+import type { FC, PropsWithChildren } from 'react';
+import { useRef } from 'react';
+import { useVirtualizer as dsUseVirtualizer } from '@tanstack/react-virtual';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { VirtualItem } from '@wallarm-org/behaviors';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
-import * as ArkStories from '../../../components/ScrollArea/ScrollArea.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
 import {
   ScrollArea,
@@ -31,9 +33,6 @@ const meta = {
 } satisfies Meta<typeof ScrollArea>;
 
 export default meta;
-
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
 
 const label = 'text-xs text-text-secondary mb-8';
 // The DS story's `Box`, as classes (no wrapper component).
@@ -66,9 +65,20 @@ const renderGridRow = (cells: string[]) => (
   </HStack>
 );
 
+const Box: FC<PropsWithChildren<{ className?: string }>> = ({ children, className }) => (
+  <div
+    className={DS.cn(
+      'flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info',
+      className,
+    )}
+  >
+    {children}
+  </div>
+);
+
 /** The default vertical bar, inside a 320px box that gives the fifty rows something to overflow. */
 export const Vertical: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='w-320 h-320 overflow-hidden'>
@@ -83,16 +93,36 @@ export const Vertical: StoryFn<typeof meta> = () => (
         </ScrollArea>
       </div>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Vertical />
+    {/* DS: Vertical (from components/ScrollArea/ScrollArea.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-320 h-320 overflow-hidden'>
+        <DS.ScrollArea>
+          <DS.ScrollAreaViewport>
+            <DS.ScrollAreaContent>
+              <DS.VStack>
+                {new Array(50).fill(null).map((_, index) => {
+                  const value = `${index + 1}`;
+                  return (
+                    <Box key={value} className='h-40 w-full'>
+                      {value}
+                    </Box>
+                  );
+                })}
+              </DS.VStack>
+            </DS.ScrollAreaContent>
+          </DS.ScrollAreaViewport>
+          <DS.ScrollAreaScrollbar />
+          <DS.ScrollAreaCorner />
+        </DS.ScrollArea>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `orientation='horizontal'` puts the bar along the bottom edge. */
 export const Horizontal: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='w-320 h-320 overflow-hidden'>
@@ -107,11 +137,31 @@ export const Horizontal: StoryFn<typeof meta> = () => (
         </ScrollArea>
       </div>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Horizontal />
+    {/* DS: Horizontal (from components/ScrollArea/ScrollArea.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-320 h-320 overflow-hidden'>
+        <DS.ScrollArea>
+          <DS.ScrollAreaViewport>
+            <DS.ScrollAreaContent>
+              <DS.HStack>
+                {new Array(50).fill(null).map((_, index) => {
+                  const value = `${index + 1}`;
+                  return (
+                    <Box key={value} className='h-320 w-40'>
+                      {value}
+                    </Box>
+                  );
+                })}
+              </DS.HStack>
+            </DS.ScrollAreaContent>
+          </DS.ScrollAreaViewport>
+          <DS.ScrollAreaScrollbar orientation='horizontal' />
+          <DS.ScrollAreaCorner />
+        </DS.ScrollArea>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const renderVirtualRow = (item: VirtualItem) => (
@@ -136,8 +186,16 @@ const estimate = () => 44;
  */
 export const Virtualized: StoryFn<typeof meta> = () => {
   const { items, size, virtualizer } = useVirtualizer({ count, estimate, overscan: 8 });
+  // DS: Virtualized (from components/ScrollArea/ScrollArea.stories.tsx)
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const dsVirtualizer = dsUseVirtualizer({
+    count: 10_000,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 44,
+    overscan: 8,
+  });
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-320 h-320 overflow-hidden'>
@@ -154,11 +212,31 @@ export const Virtualized: StoryFn<typeof meta> = () => {
           </ScrollArea>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Virtualized />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-320 h-320 overflow-hidden'>
+          <DS.ScrollArea>
+            <DS.ScrollAreaViewport ref={scrollRef}>
+              <DS.ScrollAreaContent className='h-auto min-h-full'>
+                <div className='relative w-full' style={{ height: dsVirtualizer.getTotalSize() }}>
+                  {dsVirtualizer.getVirtualItems().map(item => (
+                    <div
+                      key={item.key}
+                      className='absolute top-0 left-0 w-full pb-4'
+                      style={{ height: item.size, transform: `translateY(${item.start}px)` }}
+                    >
+                      <Box className='h-full w-full'>{item.index + 1}</Box>
+                    </div>
+                  ))}
+                </div>
+              </DS.ScrollAreaContent>
+            </DS.ScrollAreaViewport>
+            <DS.ScrollAreaScrollbar />
+            <DS.ScrollAreaCorner />
+          </DS.ScrollArea>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -227,9 +305,29 @@ export const RTL: StoryFn<typeof meta> = () => (
           </ScrollArea>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Vertical />
+      {/* DS: Vertical (from components/ScrollArea/ScrollArea.stories.tsx) */}
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-320 h-320 overflow-hidden'>
+          <DS.ScrollArea>
+            <DS.ScrollAreaViewport>
+              <DS.ScrollAreaContent>
+                <DS.VStack>
+                  {new Array(50).fill(null).map((_, index) => {
+                    const value = `${index + 1}`;
+                    return (
+                      <Box key={value} className='h-40 w-full'>
+                        {value}
+                      </Box>
+                    );
+                  })}
+                </DS.VStack>
+              </DS.ScrollAreaContent>
+            </DS.ScrollAreaViewport>
+            <DS.ScrollAreaScrollbar />
+            <DS.ScrollAreaCorner />
+          </DS.ScrollArea>
+        </div>
       </div>
     </VStack>
   </div>

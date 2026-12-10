@@ -1,4 +1,4 @@
-import { type FC, useState } from 'react';
+import { useId, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   Alert,
@@ -9,9 +9,9 @@ import {
   AlertTitle,
 } from '../../../components/Alert';
 import { Button } from '../../../components/Button';
-import * as ArkStories from '../../../components/Popover/Popover.stories';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from './index';
 
@@ -36,9 +36,6 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 const WIDE_TEXT =
@@ -49,7 +46,7 @@ const TALL_TEXT = [
 ];
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Popover data-testid='popover'>
@@ -83,11 +80,40 @@ export const Basic: Story = () => (
         </PopoverContent>
       </Popover>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic />
+    {/* DS: Basic (from components/Popover/Popover.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Popover data-testid='popover'>
+        <DS.PopoverTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            Click me
+          </DS.Button>
+        </DS.PopoverTrigger>
+        <DS.PopoverContent>
+          <DS.VStack gap={12}>
+            <DS.Text size='sm'>This action will remove all and every bit!</DS.Text>
+            <DS.Alert color='warning'>
+              <DS.AlertIcon />
+              <DS.AlertContent>
+                <DS.AlertTitle>Message goes here</DS.AlertTitle>
+                <DS.AlertDescription>
+                  {'Description goes here \nDescription goes here \nDescription goes here'}
+                </DS.AlertDescription>
+                <DS.AlertControls>
+                  <DS.Button variant='secondary' color='neutral' size='small'>
+                    Button
+                  </DS.Button>
+                  <DS.Button variant='secondary' color='neutral' size='small'>
+                    Button
+                  </DS.Button>
+                </DS.AlertControls>
+              </DS.AlertContent>
+            </DS.Alert>
+          </DS.VStack>
+        </DS.PopoverContent>
+      </DS.Popover>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -96,9 +122,12 @@ export const Basic: Story = () => (
  */
 export const WithTooltip: Story = () => {
   const [open, setOpen] = useState(false);
+  // DS: WithTooltip (from components/Popover/Popover.stories.tsx)
+  const triggerId = useId();
+  const [dsOpen, setDsOpen] = useState(false);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Popover data-testid='with-tooltip-popover' open={open} onOpenChange={setOpen}>
@@ -117,16 +146,41 @@ export const WithTooltip: Story = () => {
           </PopoverContent>
         </Popover>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithTooltip />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Popover
+          data-testid='with-tooltip-popover'
+          open={dsOpen}
+          onOpenChange={setDsOpen}
+          ids={{ trigger: triggerId }}
+        >
+          {/* Sharing `ids.trigger` lets both machines resolve the same DOM node as
+          their own anchor, so the tooltip positions correctly with no wrapper. */}
+          <DS.Tooltip
+            data-testid='with-tooltip-tooltip'
+            disabled={dsOpen}
+            ids={{ trigger: triggerId }}
+          >
+            <DS.PopoverTrigger asChild>
+              <DS.TooltipTrigger asChild>
+                <DS.Button data-testid='popover-tooltip-trigger' variant='outline' color='neutral'>
+                  Actions
+                </DS.Button>
+              </DS.TooltipTrigger>
+            </DS.PopoverTrigger>
+            <DS.TooltipContent>More actions</DS.TooltipContent>
+          </DS.Tooltip>
+          <DS.PopoverContent>
+            <DS.Text size='sm'>Popover content</DS.Text>
+          </DS.PopoverContent>
+        </DS.Popover>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const MinMaxWidth: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={32}>
@@ -157,15 +211,49 @@ export const MinMaxWidth: Story = () => (
         </Popover>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.MinMaxWidth />
+    {/* DS: MinMaxWidth (from components/Popover/Popover.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={32}>
+        <DS.Popover>
+          <DS.PopoverTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              Min Width
+            </DS.Button>
+          </DS.PopoverTrigger>
+          <DS.PopoverContent>
+            <DS.Text size='xs' weight='medium'>
+              Lorem Ipsum
+            </DS.Text>
+          </DS.PopoverContent>
+        </DS.Popover>
+        <DS.Popover>
+          <DS.PopoverTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              Max Width
+            </DS.Button>
+          </DS.PopoverTrigger>
+          <DS.PopoverContent>
+            <DS.Text size='xs' weight='medium'>
+              Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum
+              has been the industry's standard dummy text ever since the 1500s, when an unknown
+              printer took a galley of type and scrambled it to make a type specimen book. It has
+              survived not only five centuries, but also the leap into electronic typesetting,
+              remaining essentially unchanged. It was popularised in the 1960s with the release of
+              Letraset sheets containing Lorem Ipsum passages, and more recently with desktop
+              publishing software like Aldus PageMaker including versions of Lorem Ipsum. Why do we
+              use it? It is a long established fact that a reader will be distracted by the readable
+              content of a page when looking at its layout.
+            </DS.Text>
+          </DS.PopoverContent>
+        </DS.Popover>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const MinMaxHeight: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={32}>
@@ -200,9 +288,81 @@ export const MinMaxHeight: Story = () => (
         </Popover>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.MinMaxHeight />
+    {/* DS: MinMaxHeight (from components/Popover/Popover.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={32}>
+        <DS.Popover>
+          <DS.PopoverTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              Min Height
+            </DS.Button>
+          </DS.PopoverTrigger>
+          <DS.PopoverContent>
+            <DS.Text size='xs' weight='medium'>
+              Lorem Ipsum
+            </DS.Text>
+          </DS.PopoverContent>
+        </DS.Popover>
+        <DS.Popover>
+          <DS.PopoverTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              Max Height
+            </DS.Button>
+          </DS.PopoverTrigger>
+          <DS.PopoverContent>
+            <DS.VStack gap={12}>
+              <DS.Text size='xs' weight='medium'>
+                Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem
+                Ipsum has been the industry's standard dummy text ever since the 1500s, when an
+                unknown printer took a galley of type and scrambled it to make a type specimen book.
+                It has survived not only five centuries, but also the leap into electronic
+                typesetting, remaining essentially unchanged. It was popularised in the 1960s with
+                the release of Letraset sheets containing Lorem Ipsum passages, and more recently
+                with desktop publishing software like Aldus PageMaker including versions of Lorem
+                Ipsum. Why do we use it? It is a long established fact that a reader will be
+                distracted by the readable content of a page when looking at its layout. The point
+                of using Lorem Ipsum is that it has a more-or-less normal distribution of letters,
+                as opposed to using 'Content here, content here', making it look like readable
+                English. Many desktop publishing packages and web page editors now use Lorem Ipsum
+                as their default model text, and a search for 'lorem ipsum' will uncover many web
+                sites still in their infancy. Various versions have evolved over the years,
+                sometimes by accident, sometimes on purpose (injected humour and the like). Where
+                does it come from? Contrary to popular belief, Lorem Ipsum is not simply random
+                text. It has roots in a piece of classical Latin literature from 45 BC, making it
+                over 2000 years old. Richard McClintock, a Latin professor at Hampden-Sydney College
+                in Virginia, looked up one of the more obscure Latin words, consectetur, from a
+                Lorem Ipsum passage, and going through the cites of the word in classical
+                literature, discovered the undoubtable source. Lorem Ipsum comes from sections
+                1.10.32 and 1.10.33 of "de Finibus Bonorum et Malorum" (The Extremes of Good and
+                Evil) by Cicero, written in 45 BC. This book is a treatise on the theory of ethics,
+                very popular during the Renaissance. The first line of Lorem Ipsum, "Lorem ipsum
+                dolor sit amet..", comes from a line in section 1.10.32. The standard chunk of Lorem
+                Ipsum used since the 1500s is reproduced below for those interested. Sections
+                1.10.32 and 1.10.33 from "de Finibus Bonorum et Malorum" by Cicero are also
+                reproduced in their exact original form, accompanied by English versions from the
+                1914 translation by H. Rackham.
+              </DS.Text>
+              <DS.Text size='xs' weight='medium'>
+                Where does it come from? Contrary to popular belief, Lorem Ipsum is not simply
+                random text. It has roots in a piece of classical Latin literature from 45 BC,
+                making it over 2000 years old. Richard McClintock, a Latin professor at
+                Hampden-Sydney College in Virginia, looked up one of the more obscure Latin words,
+                consectetur, from a Lorem Ipsum passage, and going through the cites of the word in
+                classical literature, discovered the undoubtable source. Lorem Ipsum comes from
+                sections 1.10.32 and 1.10.33 of "de Finibus Bonorum et Malorum" (The Extremes of
+                Good and Evil) by Cicero, written in 45 BC. This book is a treatise on the theory of
+                ethics, very popular during the Renaissance. The first line of Lorem Ipsum, "Lorem
+                ipsum dolor sit amet..", comes from a line in section 1.10.32. The standard chunk of
+                Lorem Ipsum used since the 1500s is reproduced below for those interested. Sections
+                1.10.32 and 1.10.33 from "de Finibus Bonorum et Malorum" by Cicero are also
+                reproduced in their exact original form, accompanied by English versions from the
+                1914 translation by H. Rackham.
+              </DS.Text>
+            </DS.VStack>
+          </DS.PopoverContent>
+        </DS.Popover>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

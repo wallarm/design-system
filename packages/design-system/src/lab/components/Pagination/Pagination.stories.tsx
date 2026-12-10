@@ -1,9 +1,10 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as ArkStories from '../../../components/Pagination/Pagination.stories';
+import * as DSPagination from '../../../components/Pagination';
 import { VStack } from '../../../components/Stack';
 import { createTableColumnHelper, Table, type TableColumnDef } from '../../../components/Table';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import {
   Pagination,
   PaginationEllipsis,
@@ -42,13 +43,10 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Full: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
@@ -64,15 +62,26 @@ export const Full: Story = () => (
         <PaginationNext />
       </Pagination>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Full />
+    {/* DS: Full (from components/Pagination/Pagination.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Pagination
+        count={120}
+        pageSize={10}
+        defaultPage={2}
+        align='center'
+        aria-label='Search results'
+      >
+        <DS.PaginationPrevious />
+        <DS.PaginationList />
+        <DS.PaginationNext />
+      </DS.Pagination>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Simple: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
@@ -85,15 +94,18 @@ export const Simple: Story = () => (
         <PaginationList />
       </Pagination>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Simple />
+    {/* DS: Simple (from components/Pagination/Pagination.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Pagination count={120} pageSize={10} defaultPage={2} align='center'>
+        <DS.PaginationList />
+      </DS.Pagination>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const LinksOnly: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
@@ -107,15 +119,19 @@ export const LinksOnly: Story = () => (
         <PaginationNext />
       </Pagination>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.LinksOnly />
+    {/* DS: LinksOnly (from components/Pagination/Pagination.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Pagination count={120} pageSize={10} defaultPage={2} align='center'>
+        <DS.PaginationPrevious />
+        <DS.PaginationNext />
+      </DS.Pagination>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithPageSize: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
@@ -131,15 +147,21 @@ export const WithPageSize: Story = () => (
         <PaginationNext />
       </Pagination>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithPageSize />
+    {/* DS: WithPageSize (from components/Pagination/Pagination.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Pagination count={120} defaultPageSize={25} defaultPage={2} align='right'>
+        <DS.PaginationPageSize options={[10, 25, 50]} />
+        <DS.PaginationPrevious />
+        <DS.PaginationList />
+        <DS.PaginationNext />
+      </DS.Pagination>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Sizes: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24}>
@@ -169,17 +191,29 @@ export const Sizes: Story = () => (
         </Pagination>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Sizes />
+    {/* DS: Sizes (from components/Pagination/Pagination.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={24}>
+        <DS.Pagination count={120} pageSize={10} defaultPage={2} size='medium' align='center'>
+          <DS.PaginationPrevious />
+          <DS.PaginationList />
+          <DS.PaginationNext />
+        </DS.Pagination>
+        <DS.Pagination count={120} pageSize={10} defaultPage={2} size='small' align='center'>
+          <DS.PaginationPrevious />
+          <DS.PaginationList />
+          <DS.PaginationNext />
+        </DS.Pagination>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const ALIGNS = ['left', 'center', 'right'] as const;
 
 export const Alignment: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24} className='w-600'>
@@ -197,15 +231,22 @@ export const Alignment: Story = () => (
         ))}
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Alignment />
+    {/* DS: Alignment (from components/Pagination/Pagination.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={24} className='w-600'>
+        {(['left', 'center', 'right'] as const).map(align => (
+          <DS.Pagination key={align} count={120} pageSize={10} defaultPage={2} align={align}>
+            <DS.PaginationList />
+          </DS.Pagination>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const ManyPages: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Pagination
@@ -222,11 +263,23 @@ export const ManyPages: Story = () => (
         <PaginationNext />
       </Pagination>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.ManyPages />
+    {/* DS: ManyPages (from components/Pagination/Pagination.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Pagination
+        count={500}
+        pageSize={10}
+        defaultPage={6}
+        siblingCount={1}
+        boundaryCount={1}
+        align='center'
+      >
+        <DS.PaginationPrevious />
+        <DS.PaginationList />
+        <DS.PaginationNext />
+      </DS.Pagination>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Controlled `page` and `pageSize`: page 12, then 50 rows per page, resets to page 1 once. */
@@ -235,9 +288,12 @@ export const Playground: Story = () => {
   const [pageSize, setPageSize] = useState(10);
   const handlePageChange = (nextPage: number) => setPage(nextPage);
   const handlePageSizeChange = (nextSize: number) => setPageSize(nextSize);
+  // DS: Playground (from components/Pagination/Pagination.stories.tsx)
+  const [dsPage, setDsPage] = useState(1);
+  const [dsPageSize, setDsPageSize] = useState(10);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Pagination
@@ -255,11 +311,23 @@ export const Playground: Story = () => {
           <PaginationNext />
         </Pagination>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Playground />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Pagination
+          count={120}
+          page={dsPage}
+          pageSize={dsPageSize}
+          align='left'
+          onPageChange={({ page: dsPage }) => setDsPage(dsPage)}
+          onPageSizeChange={({ pageSize: dsPageSize }) => setDsPageSize(dsPageSize)}
+        >
+          <DS.PaginationPageSize options={[10, 25, 50]} />
+          <DS.PaginationPrevious />
+          <DS.PaginationList />
+          <DS.PaginationNext />
+        </DS.Pagination>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -310,11 +378,41 @@ const endpointColumns: TableColumnDef<ApiEndpoint>[] = [
 
 const getEndpointId = (row: ApiEndpoint) => row.id;
 
+const dsEndpointColumnHelper = DS.createTableColumnHelper<ApiEndpoint>();
+
+const dsEndpointColumns: DS.TableColumnDef<ApiEndpoint>[] = [
+  dsEndpointColumnHelper.accessor('method', {
+    header: 'Method',
+    size: 120,
+    cell: ({ getValue }) => <DS.Text size='sm'>{getValue()}</DS.Text>,
+  }),
+  dsEndpointColumnHelper.accessor('path', {
+    header: 'Endpoint',
+    size: 320,
+    cell: ({ getValue }) => <DS.Text size='sm'>{getValue()}</DS.Text>,
+  }),
+  dsEndpointColumnHelper.accessor('requests', {
+    header: 'Requests',
+    size: 160,
+    cell: ({ getValue }) => <DS.Text size='sm'>{getValue().toLocaleString()}</DS.Text>,
+  }),
+  dsEndpointColumnHelper.accessor('status', {
+    header: 'Status',
+    size: 160,
+    cell: ({ getValue }) => <DS.Text size='sm'>{getValue()}</DS.Text>,
+  }),
+];
+
 export const InTable: Story = () => {
   const { pageData, ...pagination } = useClientPagination(apiEndpoints, 10);
+  // DS: InTable (from components/Pagination/Pagination.stories.tsx)
+  const { pageData: dsPageData, ...dsPagination } = DSPagination.useClientPagination(
+    apiEndpoints,
+    10,
+  );
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-800'>
         <p className={label}>Lab</p>
         <VStack gap={12}>
@@ -332,10 +430,20 @@ export const InTable: Story = () => {
           </Pagination>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.InTable />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-800'>
+          <DS.VStack gap={12}>
+            <DS.Table data={dsPageData} columns={dsEndpointColumns} getRowId={row => row.id} />
+            <DS.Pagination {...dsPagination} align='right' aria-label='API endpoints'>
+              <DS.PaginationPageSize options={[5, 10, 25]} />
+              <DS.PaginationPrevious />
+              <DS.PaginationList />
+              <DS.PaginationNext />
+            </DS.Pagination>
+          </DS.VStack>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

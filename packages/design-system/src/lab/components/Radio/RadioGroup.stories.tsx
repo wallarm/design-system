@@ -1,8 +1,7 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as ArkStories from '../../../components/Radio/Radio.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { Info } from '../../../icons';
+import * as DS from '../../../index';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
@@ -34,9 +33,6 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 const terms = 'By selected this value, you agree to the terms and conditions.';
 const info = (
@@ -49,7 +45,7 @@ const info = (
 );
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <RadioGroup name='framework-lab' defaultValue='svelte' data-testid='radio-group'>
@@ -75,15 +71,44 @@ export const Basic: Story = () => (
         </RadioGroupItem>
       </RadioGroup>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic />
+    {/* DS: Basic (from components/Radio/Radio.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.RadioGroup name='framework' defaultValue='svelte'>
+        <DS.Radio value='react' data-testid='radio-react'>
+          <DS.RadioIndicator />
+          <DS.RadioLabel>React</DS.RadioLabel>
+          <DS.RadioDescription>
+            By selected this value, you agree to the terms and conditions.
+          </DS.RadioDescription>
+        </DS.Radio>
+        <DS.Radio value='solid'>
+          <DS.RadioIndicator />
+          <DS.RadioLabel>
+            Solid
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.RadioLabel>
+        </DS.Radio>
+        <DS.Radio value='vue' disabled>
+          <DS.RadioIndicator />
+          <DS.RadioLabel>Vue</DS.RadioLabel>
+        </DS.Radio>
+        <DS.Radio value='svelte'>
+          <DS.RadioIndicator />
+          <DS.RadioLabel>Svelte</DS.RadioLabel>
+        </DS.Radio>
+      </DS.RadioGroup>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Card: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <RadioGroup variant='card' name='framework-lab' defaultValue='vue' data-testid='radio-group'>
@@ -110,15 +135,47 @@ export const Card: Story = () => (
         </RadioGroupItem>
       </RadioGroup>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Card />
+    {/* DS: Card (from components/Radio/Radio.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.RadioGroup variant='card' name='framework' defaultValue='vue'>
+        <DS.Radio value='react'>
+          <DS.RadioIndicator />
+          <DS.RadioLabel>React</DS.RadioLabel>
+          <DS.RadioDescription>
+            By selected this value, you agree to the terms and conditions.
+          </DS.RadioDescription>
+        </DS.Radio>
+        <DS.Radio value='solid'>
+          <DS.RadioIndicator />
+          <DS.RadioLabel>
+            Solid
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.RadioLabel>
+        </DS.Radio>
+        <DS.Radio value='vue' disabled>
+          <DS.RadioIndicator />
+          <DS.RadioLabel>Vue</DS.RadioLabel>
+          <DS.RadioDescription>
+            By selected this value, you agree to the terms and conditions.
+          </DS.RadioDescription>
+        </DS.Radio>
+        <DS.Radio value='svelte'>
+          <DS.RadioIndicator />
+          <DS.RadioLabel>Svelte</DS.RadioLabel>
+        </DS.Radio>
+      </DS.RadioGroup>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const FormField: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack align='start' gap={40}>
@@ -157,9 +214,77 @@ export const FormField: Story = () => (
         ))}
       </HStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.FormField />
+    {/* DS: FormField (from components/Radio/Radio.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HStack align='start' gap={40}>
+        <DS.Field>
+          <DS.FieldLabel>
+            Label
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.FieldLabel>
+          <DS.FieldDescription>This is an input description.</DS.FieldDescription>
+          <DS.RadioGroup name='framework' defaultValue='svelte'>
+            <DS.Radio value='react'>
+              <DS.RadioIndicator />
+              <DS.RadioLabel>React</DS.RadioLabel>
+              <DS.RadioDescription>
+                By selected this value, you agree to the terms and conditions.
+              </DS.RadioDescription>
+            </DS.Radio>
+            <DS.Radio value='solid'>
+              <DS.RadioIndicator />
+              <DS.RadioLabel>Solid</DS.RadioLabel>
+            </DS.Radio>
+            <DS.Radio value='vue' disabled>
+              <DS.RadioIndicator />
+              <DS.RadioLabel>Vue</DS.RadioLabel>
+            </DS.Radio>
+            <DS.Radio value='svelte'>
+              <DS.RadioIndicator />
+              <DS.RadioLabel>Svelte</DS.RadioLabel>
+            </DS.Radio>
+          </DS.RadioGroup>
+        </DS.Field>
+        <DS.Field>
+          <DS.FieldLabel>
+            Label
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.FieldLabel>
+          <DS.FieldDescription>This is an input description.</DS.FieldDescription>
+          <DS.RadioGroup variant='card' name='framework' defaultValue='svelte'>
+            <DS.Radio value='react'>
+              <DS.RadioIndicator />
+              <DS.RadioLabel>React</DS.RadioLabel>
+              <DS.RadioDescription>
+                By selected this value, you agree to the terms and conditions.
+              </DS.RadioDescription>
+            </DS.Radio>
+            <DS.Radio value='solid'>
+              <DS.RadioIndicator />
+              <DS.RadioLabel>Solid</DS.RadioLabel>
+            </DS.Radio>
+            <DS.Radio value='vue' disabled>
+              <DS.RadioIndicator />
+              <DS.RadioLabel>Vue</DS.RadioLabel>
+            </DS.Radio>
+            <DS.Radio value='svelte'>
+              <DS.RadioIndicator />
+              <DS.RadioLabel>Svelte</DS.RadioLabel>
+            </DS.Radio>
+          </DS.RadioGroup>
+        </DS.Field>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

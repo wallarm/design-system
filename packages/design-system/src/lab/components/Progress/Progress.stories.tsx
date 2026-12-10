@@ -1,10 +1,10 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import * as DSProgress from '../../../components/Progress';
 import { ProgressColorEnum } from '../../../components/Progress/constants';
 import type { ProgressProps as DsProgressProps } from '../../../components/Progress/Progress';
-import * as ArkStories from '../../../components/Progress/Progress.stories';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { Progress, type ProgressProps } from './index';
 
 const DESCRIPTION = [
@@ -32,30 +32,36 @@ const meta = {
 
 export default meta;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<
-  Exclude<keyof typeof ArkStories, 'default'>,
-  FC<Partial<DsProgressProps>>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: StoryFn<ProgressProps> = ({ showValue, ...args }) => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='w-280'>
         <Progress data-testid='progress' showValue={showValue} {...args} />
       </div>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic {...args} showLabel={showValue} />
+    {/* DS: Basic (from components/Progress/Progress.stories.tsx) with {...args} showLabel={showValue} */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-280'>
+        <DS.Progress {...args} showLabel={showValue} />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
-const { showLabel: dsShowLabel, ...dsBasicArgs } = ArkStories.Basic.args ?? {};
+// The DS Basic story's args (components/Progress/Progress.stories.tsx).
+const DS_BASIC_ARGS: Partial<DsProgressProps> = {
+  value: 70,
+  min: 0,
+  max: 100,
+  size: 'xs',
+  color: 'brand',
+  showLabel: false,
+};
+const { showLabel: dsShowLabel, ...dsBasicArgs } = DS_BASIC_ARGS;
 Basic.args = { ...dsBasicArgs, value: dsBasicArgs.value ?? 70, showValue: dsShowLabel };
 
 const sizeRows = [
@@ -73,20 +79,28 @@ const renderSizeRow = ({ size, label: text, value }: (typeof sizeRows)[number]) 
 );
 
 export const Sizes: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='flex w-[360px] flex-col gap-16'>{sizeRows.map(renderSizeRow)}</div>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Sizes />
+    {/* DS: Sizes (from components/Progress/Progress.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[360px] flex-col gap-16'>
+        {sizeRows.map(({ size, label, value }) => (
+          <div key={size} className='flex items-center gap-16'>
+            <span className='sb-annotation w-[112px] shrink-0'>{label}</span>
+            <DS.Progress value={value} size={size} className='flex-1' />
+          </div>
+        ))}
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithLabel: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='w-280'>
@@ -98,11 +112,19 @@ export const WithLabel: StoryFn<typeof meta> = () => (
         </VStack>
       </div>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithLabel />
+    {/* DS: WithLabel (from components/Progress/Progress.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-280'>
+        <DS.VStack>
+          <DS.Progress value={20} showLabel />
+          <DS.Progress value={40} showLabel size='sm' />
+          <DS.Progress value={60} showLabel size='md' />
+          <DS.Progress value={80} showLabel size='lg' />
+        </DS.VStack>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const colorEntries = Object.entries(ProgressColorEnum);
@@ -122,31 +144,48 @@ const renderColorRow = ([key, color]: (typeof colorEntries)[number], index: numb
 );
 
 export const Colors: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='flex w-[360px] flex-col gap-16'>{colorEntries.map(renderColorRow)}</div>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Colors />
+    {/* DS: Colors (from components/Progress/Progress.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='flex w-[360px] flex-col gap-16'>
+        {Object.entries(DSProgress.ProgressColorEnum).map(([key, color], index) => (
+          <div key={color} className='flex items-center gap-16'>
+            <span className='sb-annotation w-[112px] shrink-0'>{key}</span>
+            <DS.Progress
+              value={index + 1}
+              max={Object.entries(DSProgress.ProgressColorEnum).length}
+              color={color}
+              size='sm'
+              className='flex-1'
+            />
+          </div>
+        ))}
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Indeterminate: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='w-280'>
         <Progress value={null} data-testid='progress' />
       </div>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Indeterminate />
+    {/* DS: Indeterminate (from components/Progress/Progress.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-280'>
+        <DS.Progress value={null} />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 // Probe-only: the recon §2 edge values, lab and DS side by side. The DS half throws at mount on
@@ -172,7 +211,10 @@ const renderLabRow = ({ id, props }: (typeof edgeRows)[number]) => (
 );
 
 const renderDsRow = ({ id, props }: (typeof edgeRows)[number]) => (
-  <Ark.Basic key={id} {...(props as DsProgressProps)} showLabel data-testid={`ds-${id}`} />
+  // DS half by hand: the DS Basic story (components/Progress/Progress.stories.tsx) for each row
+  <div key={id} className='w-280'>
+    <DS.Progress {...(props as DsProgressProps)} showLabel data-testid={`ds-${id}`} />
+  </div>
 );
 
 export const Values: StoryFn<typeof meta> = () => (
@@ -181,8 +223,8 @@ export const Values: StoryFn<typeof meta> = () => (
       <p className={label}>Lab</p>
       {edgeRows.map(renderLabRow)}
     </div>
-    <div data-testid='ark' className='flex w-280 flex-col gap-16'>
-      <p className={label}>Ark</p>
+    <div data-testid='ds' className='flex w-280 flex-col gap-16'>
+      <p className={label}>DS</p>
       {edgeRows.map(renderDsRow)}
     </div>
   </div>

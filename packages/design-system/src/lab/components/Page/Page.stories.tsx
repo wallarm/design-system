@@ -1,9 +1,9 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Badge } from '../../../components/Badge';
 import { NumericBadge } from '../../../components/NumericBadge';
-import * as DsStories from '../../../components/Page/Page.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import { SearchInput } from '../SearchInput';
 import { SegmentedTabs, SegmentedTabsList, SegmentedTabsTrigger } from '../SegmentedTabs';
@@ -44,15 +44,12 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary p-8';
 const ROWS = Array.from({ length: 40 }, (_, i) => `Content row ${i + 1}`);
 
 /** The whole frame (title, count, actions, content), lab above and DS below. */
 export const Basic: StoryFn<PageProps> = () => (
-  <VStack gap={0} align='stretch'>
+  <DS.VStack gap={0} align='stretch'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Page name='full-featured' fullSize fixedHeight data-testid='page'>
@@ -76,16 +73,33 @@ export const Basic: StoryFn<PageProps> = () => (
         </PageContent>
       </Page>
     </div>
+    {/* DS: Basic (from components/Page/Page.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Page name='full-featured' fullSize fixedHeight>
+        <DS.PageHeader>
+          <DS.PageTitle>Page title</DS.PageTitle>
+          <DS.Badge>1000</DS.Badge>
+          <DS.PageActions>
+            <DS.Button variant='secondary' color='neutral' size='small'>
+              Export
+            </DS.Button>
+            <DS.Button size='small'>Settings</DS.Button>
+          </DS.PageActions>
+        </DS.PageHeader>
+        <DS.PageContent>
+          <p>
+            Full-featured page with header actions, tabs (including disabled), and content area.
+          </p>
+        </DS.PageContent>
+      </DS.Page>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A `contained` page with a `sticky` header, lab above and DS below. */
 export const StickyHeader: StoryFn<PageProps> = () => (
-  <VStack gap={0} align='stretch'>
+  <DS.VStack gap={0} align='stretch'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Page name='sticky-header' contained data-testid='page'>
@@ -109,19 +123,39 @@ export const StickyHeader: StoryFn<PageProps> = () => (
         </PageContent>
       </Page>
     </div>
+    {/* DS: StickyHeader (from components/Page/Page.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.StickyHeader />
+      <DS.Page name='sticky-header' contained>
+        <DS.PageHeader sticky>
+          <DS.PageTitle>Sticky header</DS.PageTitle>
+          <DS.PageActions>
+            <DS.Button variant='secondary' color='neutral' size='small'>
+              Export
+            </DS.Button>
+            <DS.Button size='small'>Settings</DS.Button>
+          </DS.PageActions>
+        </DS.PageHeader>
+        <DS.PageContent>
+          {Array.from({ length: 40 }, (_, i) => (
+            <p key={`row-${i + 1}`} className='py-8'>
+              Content row {i + 1}
+            </p>
+          ))}
+        </DS.PageContent>
+      </DS.Page>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A title with a description and a filter toolbar, lab above and DS below. */
 export const WithDescriptionAndToolbar: StoryFn<PageProps> = () => {
   const [search, setSearch] = useState('');
+  // DS: WithDescriptionAndToolbar (from components/Page/Page.stories.tsx)
+  const [dsSearch, setDsSearch] = useState('');
 
   return (
-    <VStack gap={0} align='stretch'>
+    <DS.VStack gap={0} align='stretch'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Page name='with-description-and-toolbar' fixedHeight data-testid='page'>
@@ -169,8 +203,45 @@ export const WithDescriptionAndToolbar: StoryFn<PageProps> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.WithDescriptionAndToolbar />
+        <DS.Page name='with-description-and-toolbar' fixedHeight>
+          <DS.PageHeader>
+            <DS.PageHeaderGroup>
+              <DS.PageTitle>Service accounts</DS.PageTitle>
+              <DS.PageDescription>
+                Identities for automation and API access — they sign in with keys or tokens instead
+                of a password.
+              </DS.PageDescription>
+            </DS.PageHeaderGroup>
+            <DS.PageActions>
+              <DS.Button size='medium'>Create service account</DS.Button>
+            </DS.PageActions>
+          </DS.PageHeader>
+          <DS.PageToolbar>
+            <DS.SearchInput
+              value={dsSearch}
+              onChange={setDsSearch}
+              placeholder='Search name'
+              className='w-[320px]'
+            />
+            <DS.SegmentedTabs defaultValue='all'>
+              <DS.SegmentedTabsList>
+                <DS.SegmentedTabsTrigger value='all'>
+                  All <DS.NumericBadge>2</DS.NumericBadge>
+                </DS.SegmentedTabsTrigger>
+                <DS.SegmentedTabsTrigger value='active'>
+                  Active <DS.NumericBadge>1</DS.NumericBadge>
+                </DS.SegmentedTabsTrigger>
+                <DS.SegmentedTabsTrigger value='deactivated'>
+                  Deactivated <DS.NumericBadge>1</DS.NumericBadge>
+                </DS.SegmentedTabsTrigger>
+              </DS.SegmentedTabsList>
+            </DS.SegmentedTabs>
+          </DS.PageToolbar>
+          <DS.PageContent>
+            <p>Table goes here.</p>
+          </DS.PageContent>
+        </DS.Page>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

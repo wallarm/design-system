@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Resizable/Resizable.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './index';
 
@@ -23,14 +22,11 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** Two panels side by side with a resizable divider. */
 export const Horizontal: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
@@ -49,16 +45,31 @@ export const Horizontal: StoryFn<typeof meta> = () => (
         </ResizablePanelGroup>
       </div>
     </div>
+    {/* DS: Horizontal (from components/Resizable/Resizable.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Horizontal />
+      <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
+        <DS.ResizablePanelGroup orientation='horizontal'>
+          <DS.ResizablePanel id='left' defaultSize='50%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Panel A</span>
+            </div>
+          </DS.ResizablePanel>
+          <DS.ResizableHandle />
+          <DS.ResizablePanel id='right' defaultSize='50%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Panel B</span>
+            </div>
+          </DS.ResizablePanel>
+        </DS.ResizablePanelGroup>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Two panels stacked vertically. */
 export const Vertical: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='w-[400px] h-[400px] rounded-8 border border-border-primary'>
@@ -77,16 +88,31 @@ export const Vertical: StoryFn<typeof meta> = () => (
         </ResizablePanelGroup>
       </div>
     </div>
+    {/* DS: Vertical (from components/Resizable/Resizable.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Vertical />
+      <div className='h-[400px] w-[400px] rounded-8 border border-border-primary'>
+        <DS.ResizablePanelGroup orientation='vertical'>
+          <DS.ResizablePanel id='top' defaultSize='50%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Top</span>
+            </div>
+          </DS.ResizablePanel>
+          <DS.ResizableHandle />
+          <DS.ResizablePanel id='bottom' defaultSize='50%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Bottom</span>
+            </div>
+          </DS.ResizablePanel>
+        </DS.ResizablePanelGroup>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Three panels with two resize handles; F6 moves between them. */
 export const ThreePanels: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[800px] rounded-8 border border-border-primary'>
@@ -111,16 +137,37 @@ export const ThreePanels: StoryFn<typeof meta> = () => (
         </ResizablePanelGroup>
       </div>
     </div>
+    {/* DS: ThreePanels (from components/Resizable/Resizable.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.ThreePanels />
+      <div className='h-[320px] w-[800px] rounded-8 border border-border-primary'>
+        <DS.ResizablePanelGroup orientation='horizontal'>
+          <DS.ResizablePanel id='left' defaultSize='25%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Sidebar</span>
+            </div>
+          </DS.ResizablePanel>
+          <DS.ResizableHandle />
+          <DS.ResizablePanel id='center' defaultSize='50%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Content</span>
+            </div>
+          </DS.ResizablePanel>
+          <DS.ResizableHandle />
+          <DS.ResizablePanel id='right' defaultSize='25%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Inspector</span>
+            </div>
+          </DS.ResizablePanel>
+        </DS.ResizablePanelGroup>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A panel that collapses past its minimum, with Enter, or by dragging. Double-click the handle to reset it. */
 export const Collapsible: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
@@ -145,16 +192,37 @@ export const Collapsible: StoryFn<typeof meta> = () => (
         </ResizablePanelGroup>
       </div>
     </div>
+    {/* DS: Collapsible (from components/Resizable/Resizable.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Collapsible />
+      <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
+        <DS.ResizablePanelGroup orientation='horizontal'>
+          <DS.ResizablePanel
+            id='sidebar'
+            defaultSize='30%'
+            collapsible
+            minSize='15%'
+            collapsedSize='0%'
+          >
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Collapsible</span>
+            </div>
+          </DS.ResizablePanel>
+          <DS.ResizableHandle />
+          <DS.ResizablePanel id='content' defaultSize='70%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Content</span>
+            </div>
+          </DS.ResizablePanel>
+        </DS.ResizablePanelGroup>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Panels with minimum and maximum sizes: Home and End stop at them. */
 export const WithConstraints: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
@@ -173,16 +241,31 @@ export const WithConstraints: StoryFn<typeof meta> = () => (
         </ResizablePanelGroup>
       </div>
     </div>
+    {/* DS: WithConstraints (from components/Resizable/Resizable.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithConstraints />
+      <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
+        <DS.ResizablePanelGroup orientation='horizontal'>
+          <DS.ResizablePanel id='constrained' defaultSize='40%' minSize='20%' maxSize='60%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Min 20% / Max 60%</span>
+            </div>
+          </DS.ResizablePanel>
+          <DS.ResizableHandle />
+          <DS.ResizablePanel id='flexible' defaultSize='60%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Flexible</span>
+            </div>
+          </DS.ResizablePanel>
+        </DS.ResizablePanelGroup>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A vertical group nested inside a panel of a horizontal one. */
 export const Nested: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-[400px] w-[700px] rounded-8 border border-border-primary'>
@@ -211,16 +294,41 @@ export const Nested: StoryFn<typeof meta> = () => (
         </ResizablePanelGroup>
       </div>
     </div>
+    {/* DS: Nested (from components/Resizable/Resizable.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Nested />
+      <div className='h-[400px] w-[700px] rounded-8 border border-border-primary'>
+        <DS.ResizablePanelGroup orientation='horizontal'>
+          <DS.ResizablePanel id='left' defaultSize='40%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Sidebar</span>
+            </div>
+          </DS.ResizablePanel>
+          <DS.ResizableHandle />
+          <DS.ResizablePanel id='right' defaultSize='60%'>
+            <DS.ResizablePanelGroup orientation='vertical'>
+              <DS.ResizablePanel id='top' defaultSize='60%'>
+                <div className='flex h-full items-center justify-center p-24'>
+                  <span className='text-text-secondary'>Editor</span>
+                </div>
+              </DS.ResizablePanel>
+              <DS.ResizableHandle />
+              <DS.ResizablePanel id='bottom' defaultSize='40%'>
+                <div className='flex h-full items-center justify-center p-24'>
+                  <span className='text-text-secondary'>Terminal</span>
+                </div>
+              </DS.ResizablePanel>
+            </DS.ResizablePanelGroup>
+          </DS.ResizablePanel>
+        </DS.ResizablePanelGroup>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A "Drag to resize" tooltip on the handle, through the lab Tooltip's `asChild` trigger. */
 export const WithTooltip: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
@@ -244,9 +352,29 @@ export const WithTooltip: StoryFn<typeof meta> = () => (
         </ResizablePanelGroup>
       </div>
     </div>
+    {/* DS: WithTooltip (from components/Resizable/Resizable.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithTooltip />
+      <div className='h-[320px] w-[600px] rounded-8 border border-border-primary'>
+        <DS.ResizablePanelGroup orientation='horizontal'>
+          <DS.ResizablePanel id='left' defaultSize='50%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Panel A</span>
+            </div>
+          </DS.ResizablePanel>
+          <DS.Tooltip positioning={{ placement: 'right' }}>
+            <DS.TooltipTrigger asChild>
+              <DS.ResizableHandle />
+            </DS.TooltipTrigger>
+            <DS.TooltipContent>Drag to resize</DS.TooltipContent>
+          </DS.Tooltip>
+          <DS.ResizablePanel id='right' defaultSize='50%'>
+            <div className='flex h-full items-center justify-center p-24'>
+              <span className='text-text-secondary'>Panel B</span>
+            </div>
+          </DS.ResizablePanel>
+        </DS.ResizablePanelGroup>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
