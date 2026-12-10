@@ -98,7 +98,7 @@ No `@ark-ui` or `@zag-js` import appears outside stories.
 | SegmentedTabs | `tabs` (no own primitive) | `tabs` | `components/SegmentedTabs` (Ark) |
 | Accordion | `accordion` | `accordion` | `components/Accordion` (Ark) |
 | Checkbox, CheckboxGroup | `checkbox`, `checkboxGroup` | `checkbox` | `components/Checkbox`, `CheckboxGroup` (Ark) |
-| RadioGroup | `radioGroup` | `radio-group` | `components/RadioGroup` (Ark) |
+| RadioGroup | `radioGroup` | `radio-group` | `components/Radio` (Ark) |
 | Switch | `switchPrimitive` (the checkbox config) | `switch` | `components/Switch` (Ark) |
 | SegmentedControl | `radioGroup` (no own primitive) | `radio-group` | `components/SegmentedControl` (Ark) |
 | ToggleButton | `toggle` | none (APG button, toggle: one native button) | `components/ToggleButton` (ButtonBase, not Ark) |
