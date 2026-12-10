@@ -1284,13 +1284,13 @@ new behaviors exports.
   formatter (`lab/lib/formatDateTime.ts`; `withTimezoneChip` stays with Chart on it).
 - `format-date-time-api`: `date-fns` leaves `packages/design-system/package.json`.
 - `date-input-api`: `components/TemporalCore/*` and `components/DateInput/*` (`DateInput.tsx`,
-  `internal/DateInputInternal.tsx`) are replaced by the lab DateInput and its `internal/` body.
+  `internal/DateInputInternal.tsx`) are replaced by the lab DateInput and its `lib/` body.
 - `date-input-api`: `components/DateInput/DateInput.e2e.ts` read-only test: `aria-hidden="true"` on
   the day segment → `aria-readonly="true"` (OB-DI15; no tabindex and not focusable still hold).
 - `date-input-api`: `components/DateFormatProvider/{context.ts,DateFormatProvider.tsx}` docs drop
   the per-input `hourCycle` prop they promise (it never existed, OB-DI12).
 - `time-input-api`: `components/TimeInput/*` (`TimeInput.tsx`, `index.ts`) is replaced by the lab
-  TimeInput on the shared `lab/DateInput/internal/` body.
+  TimeInput on the shared `lab/components/DateInput/lib/` body.
 - `time-input-api`: `components/TimeInput/TimeInput.e2e.ts` read-only test: `aria-hidden="true"` on
   the hour segment → `aria-readonly="true"` (OB-DI15; no tabindex and not focusable still hold).
 - `time-input-api`: InlineEdit `Time` (`InlineEditTime.tsx`, its `TimeValue` story and tests) moves
@@ -1356,7 +1356,7 @@ new behaviors exports.
   `RadioGroupItem`, `RadioIndicator` / `RadioLabel` / `RadioDescription` → `RadioGroupIndicator` /
   `RadioGroupLabel` / `RadioGroupDescription`).
 - `code-snippet-api`: DS `CodeEditor` (`CodeEditorRoot.tsx`, `CodeEditorContent.tsx`) renders the
-  DS `CodeSnippetFrame`; it moves to the lab frame (`lab/CodeSnippet/internal/CodeSnippetFrame.tsx`)
+  DS `CodeSnippetFrame`; it moves to the lab frame (`lab/components/CodeSnippet/lib/CodeSnippetFrame.tsx`)
   in the same release (`dialog-api`, R155).
 - `tabs-api`: the 3 DS call sites listed in `Tabs/API.md` → "Parent CSS that selects on Ark parts"
   (`NotificationCenterTabs.tsx`, `CodeSnippetTabs.tsx`, `Drawer/classes.ts`): move their

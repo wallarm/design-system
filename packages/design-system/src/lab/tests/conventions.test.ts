@@ -3,28 +3,25 @@
 // `error` prop (§10), no method-syntax callbacks (§2).
 
 import { describe, expect, it } from '@rstest/core';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
-import type { CalendarApplyButtonProps, CalendarResetButtonProps } from '../Calendar';
+import { labTwins } from '../../../scripts/dsFolder';
+import type { CalendarApplyButtonProps, CalendarResetButtonProps } from '../components/Calendar';
 import type {
   FileUploadItemActionProps,
   FileUploadItemDeleteTriggerProps,
   FileUploadItemReplaceTriggerProps,
   FileUploadTriggerProps,
-} from '../FileUpload';
-import type { HoverCardActionProps } from '../HoverCard';
-import type { SegmentedControlButtonProps } from '../SegmentedControl';
-import type { SegmentedTabsButtonProps, SegmentedTabsTriggerButtonProps } from '../SegmentedTabs';
-import type { SelectApplyProps, SelectButtonProps, SelectCancelProps } from '../Select';
-import type { TabsButtonProps } from '../Tabs';
+} from '../components/FileUpload';
+import type { HoverCardActionProps } from '../components/HoverCard';
+import type { SegmentedControlButtonProps } from '../components/SegmentedControl';
+import type {
+  SegmentedTabsButtonProps,
+  SegmentedTabsTriggerButtonProps,
+} from '../components/SegmentedTabs';
+import type { SelectApplyProps, SelectButtonProps, SelectCancelProps } from '../components/Select';
+import type { TabsButtonProps } from '../components/Tabs';
 
 const LAB = resolve(__dirname, '..');
 const BEHAVIORS = resolve(__dirname, '../../../../behaviors/src');
@@ -69,10 +66,9 @@ const exportedTypes = (source: string): string[] => {
 };
 
 const unkeyedDetails = (root: string): string[] =>
-  readdirSync(root, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && existsSync(join(root, entry.name, 'index.ts')))
-    .flatMap(entry => {
-      const file = join(root, entry.name, 'index.ts');
+  labTwins(root)
+    .map(twin => join(root, twin, 'index.ts'))
+    .flatMap(file => {
       return exportedTypes(readFileSync(file, 'utf8'))
         .filter(name => name.endsWith('Details') && !DETAILS_NAME.test(name))
         .map(name => `${relative(root, file)}: ${name}`);
@@ -247,14 +243,11 @@ describe('conventions scan', () => {
 describe('conventions gate', () => {
   it('finds the twins', () => {
     // A moved root would pass the details checks below on no twins.
-    const twins = readdirSync(LAB, { withFileTypes: true }).filter(
-      entry => entry.isDirectory() && existsSync(join(LAB, entry.name, 'index.ts')),
-    );
-    expect(twins.length).toBeGreaterThanOrEqual(117);
+    expect(labTwins(join(LAB, 'components')).length).toBeGreaterThanOrEqual(117);
   });
 
   it('every exported lab details type is keyed (§4)', () => {
-    expect(unkeyedDetails(LAB)).toEqual([]);
+    expect(unkeyedDetails(join(LAB, 'components'))).toEqual([]);
   });
 
   it('every exported details type carries source (§2)', () => {

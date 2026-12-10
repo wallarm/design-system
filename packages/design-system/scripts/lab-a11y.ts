@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import type { Pattern } from '@wallarm-org/behaviors/testing';
 import { axeViolations, openStory, openStorybook } from '../../../scripts/check-axe.mjs';
 import { bundle } from '../../behaviors/scripts/bundle';
-import { dsFolder } from './dsFolder';
+import { dsFolder, twinOfPath } from './dsFolder';
 import { ACCEPTED } from './lab-a11y/accepted';
 import { BROWSER_SCENARIOS } from './lab-a11y/scenarios';
 
@@ -31,7 +31,12 @@ export interface StoryPair {
   ds: string;
 }
 
-const twinOf = (importPath: string) => /^\.\/src\/lab\/([^/]+)\//.exec(importPath)?.[1];
+const LAB_COMPONENTS = './src/lab/components/';
+/** The twin a story file belongs to (`Radio`, `Table/EditableCell`; FilterInput's `stories/`). */
+const twinOf = (importPath: string) =>
+  importPath.startsWith(LAB_COMPONENTS)
+    ? twinOfPath(importPath.slice(LAB_COMPONENTS.length))
+    : undefined;
 const basename = (importPath: string) => path.basename(importPath);
 
 /** Every story a lab twin shares with its DS component. */
@@ -90,7 +95,7 @@ const PATTERNS: Record<string, { pattern: Pattern; popup?: boolean; first?: stri
   ImageCropper: { pattern: 'slider' },
   NumberInput: { pattern: 'spinbutton' },
   Popover: { pattern: 'dialog', popup: true, first: '[role=dialog]' },
-  RadioGroup: { pattern: 'radio-group' },
+  Radio: { pattern: 'radio-group' },
   Command: { pattern: 'dialog', popup: true, first: '[role=dialog]' },
   SegmentedControl: { pattern: 'radio-group' },
   SegmentedTabs: { pattern: 'tabs' },

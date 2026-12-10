@@ -151,7 +151,7 @@ export const ACCEPTED: Record<string, string> = {
   ]),
   ...each(
     'the Field label names the group; the DS groups share one input name, so only one keeps its choice',
-    ['RadioGroup/Form Field/rest'],
+    ['Radio/Form Field/rest'],
   ),
   ...each(
     'a named dialog with a combobox and named groups, and no highlight from a resting pointer (SM-B2)',

@@ -1,4 +1,4 @@
-// Coverage-matrix exemptions (X-02 part 2), keyed by lab folder name. Shrink-only:
+// Coverage-matrix exemptions (X-02 part 2), keyed by twin (its path under components/). Shrink-only:
 // coverage.test.ts fails on an entry the twin no longer needs.
 
 export type CoverageCheck = 'look' | 'story' | 'analytics' | 'testid';
