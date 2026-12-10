@@ -1,8 +1,9 @@
 import * as React from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../../components/FilterInput/stories/FilterInputChip.stories';
-import { withDs } from '../../../lib/withDs';
+import * as DSFilterInputFilterInputField from '../../../../components/FilterInput/FilterInputField';
+import { MockFilterInputProvider as DsMockFilterInputProvider } from '../../../../components/FilterInput/stories/mockFilterInputContext';
+import * as DS from '../../../../index';
 import {
   FilterInputChip,
   type FilterInputChipProps,
@@ -20,7 +21,6 @@ const DESCRIPTION = [
 
 const meta = {
   title: 'Behaviors/Components/FilterInput/FilterInputChip',
-  decorators: [withDs(DsStories)],
   component: FilterInputChip,
   parameters: {
     docs: {
@@ -55,6 +55,7 @@ const meta = {
 
 export default meta;
 
+const label = 'text-xs text-text-secondary mb-8';
 const noop = () => undefined;
 
 const Template: StoryFn<typeof FilterInputChip> = (args: FilterInputChipProps) => (
@@ -109,40 +110,128 @@ RealisticExample.args = {
 };
 
 /** The AND connector is itself a chip, clickable to change the join. Standalone it reads `FilterInput` context, so the story wraps it in a no-op provider. */
-export const AndOperator: StoryFn = () => (
-  <MockFilterInputProvider>
-    <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
-  </MockFilterInputProvider>
-);
+export const AndOperator: StoryFn = () => {
+  // DS: AndOperator (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsChange = () => undefined;
+
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <MockFilterInputProvider>
+          <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
+        </MockFilterInputProvider>
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DsMockFilterInputProvider>
+          <DSFilterInputFilterInputField.FilterInputConnectorChip
+            variant='and'
+            chipId='c-1'
+            onChange={handleDsChange}
+          />
+        </DsMockFilterInputProvider>
+      </div>
+    </div>
+  );
+};
 
 /** The OR connector, same shape — which is why AND/OR needs no separate control. */
-export const OrOperator: StoryFn = () => (
-  <MockFilterInputProvider>
-    <FilterInputConnectorChip variant='or' chipId='c-1' onChange={noop} />
-  </MockFilterInputProvider>
-);
+export const OrOperator: StoryFn = () => {
+  // DS: OrOperator (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsChange = () => undefined;
+
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <MockFilterInputProvider>
+          <FilterInputConnectorChip variant='or' chipId='c-1' onChange={noop} />
+        </MockFilterInputProvider>
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DsMockFilterInputProvider>
+          <DSFilterInputFilterInputField.FilterInputConnectorChip
+            variant='or'
+            chipId='c-1'
+            onChange={handleDsChange}
+          />
+        </DsMockFilterInputProvider>
+      </div>
+    </div>
+  );
+};
 
 /** Two conditions and the connector between them: what the input assembles as each chip commits. */
-export const CombinedWithAnd: StoryFn = () => (
-  <MockFilterInputProvider>
-    <div className='flex items-center gap-4'>
-      <FilterInputChip attribute='IP Address' operator='is' value='192.168.1.1' />
-      <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
-      <FilterInputChip attribute='Country' operator='is' value='US' />
+export const CombinedWithAnd: StoryFn = () => {
+  // DS: CombinedWithAnd (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsChange = () => undefined;
+
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <MockFilterInputProvider>
+          <div className='flex items-center gap-4'>
+            <FilterInputChip attribute='IP Address' operator='is' value='192.168.1.1' />
+            <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
+            <FilterInputChip attribute='Country' operator='is' value='US' />
+          </div>
+        </MockFilterInputProvider>
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DsMockFilterInputProvider>
+          <div className='flex items-center gap-4'>
+            <DS.FilterInputChip attribute='IP Address' operator='is' value='192.168.1.1' />
+            <DSFilterInputFilterInputField.FilterInputConnectorChip
+              variant='and'
+              chipId='c-1'
+              onChange={handleDsChange}
+            />
+            <DS.FilterInputChip attribute='Country' operator='is' value='US' />
+          </div>
+        </DsMockFilterInputProvider>
+      </div>
     </div>
-  </MockFilterInputProvider>
-);
+  );
+};
 
 /** The same pair joined by OR, where the connector is the only difference between two very different queries. */
-export const CombinedWithOr: StoryFn = () => (
-  <MockFilterInputProvider>
-    <div className='flex items-center gap-4'>
-      <FilterInputChip attribute='Status' operator='is' value='Active' />
-      <FilterInputConnectorChip variant='or' chipId='c-1' onChange={noop} />
-      <FilterInputChip attribute='Status' operator='is' value='Pending' />
+export const CombinedWithOr: StoryFn = () => {
+  // DS: CombinedWithOr (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsChange = () => undefined;
+
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <MockFilterInputProvider>
+          <div className='flex items-center gap-4'>
+            <FilterInputChip attribute='Status' operator='is' value='Active' />
+            <FilterInputConnectorChip variant='or' chipId='c-1' onChange={noop} />
+            <FilterInputChip attribute='Status' operator='is' value='Pending' />
+          </div>
+        </MockFilterInputProvider>
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DsMockFilterInputProvider>
+          <div className='flex items-center gap-4'>
+            <DS.FilterInputChip attribute='Status' operator='is' value='Active' />
+            <DSFilterInputFilterInputField.FilterInputConnectorChip
+              variant='or'
+              chipId='c-1'
+              onChange={handleDsChange}
+            />
+            <DS.FilterInputChip attribute='Status' operator='is' value='Pending' />
+          </div>
+        </DsMockFilterInputProvider>
+      </div>
     </div>
-  </MockFilterInputProvider>
-);
+  );
+};
 
 /** `onRemove` reveals the remove button on hover, so a resting filter row stays quiet. */
 export const WithDeleteButton = Template.bind({});
@@ -172,31 +261,72 @@ export const InteractiveDeleteExample: StoryFn = () => {
     { id: 3, attribute: 'Status', operator: 'is', value: 'Active' },
   ]);
   const handleRemove = (id: number) => () => setChips(chips.filter(c => c.id !== id));
+  // DS: InteractiveDeleteExample (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const [dsChips, setDsChips] = React.useState([
+    { id: 1, attribute: 'IP Address', operator: 'is', value: '192.168.1.1' },
+    { id: 2, attribute: 'Country', operator: 'is', value: 'US' },
+    { id: 3, attribute: 'Status', operator: 'is', value: 'Active' },
+  ]);
 
   return (
-    <MockFilterInputProvider>
-      <div className='flex items-center gap-4 flex-wrap'>
-        {chips.map((chip, index) => (
-          <React.Fragment key={chip.id}>
-            {index > 0 && (
-              <FilterInputConnectorChip
-                variant='and'
-                chipId={`connector-${chip.id}`}
-                onChange={noop}
-              />
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <MockFilterInputProvider>
+          <div className='flex items-center gap-4 flex-wrap'>
+            {chips.map((chip, index) => (
+              <React.Fragment key={chip.id}>
+                {index > 0 && (
+                  <FilterInputConnectorChip
+                    variant='and'
+                    chipId={`connector-${chip.id}`}
+                    onChange={noop}
+                  />
+                )}
+                <FilterInputChip
+                  data-testid='filter-input-chip'
+                  attribute={chip.attribute}
+                  operator={chip.operator}
+                  value={chip.value}
+                  onRemove={handleRemove(chip.id)}
+                />
+              </React.Fragment>
+            ))}
+            {chips.length === 0 && (
+              <p className='text-text-secondary text-sm'>All filters removed</p>
             )}
-            <FilterInputChip
-              data-testid='filter-input-chip'
-              attribute={chip.attribute}
-              operator={chip.operator}
-              value={chip.value}
-              onRemove={handleRemove(chip.id)}
-            />
-          </React.Fragment>
-        ))}
-        {chips.length === 0 && <p className='text-text-secondary text-sm'>All filters removed</p>}
+          </div>
+        </MockFilterInputProvider>
       </div>
-    </MockFilterInputProvider>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DsMockFilterInputProvider>
+          <div className='flex items-center gap-4 flex-wrap'>
+            {dsChips.map((chip, index) => (
+              <React.Fragment key={chip.id}>
+                {index > 0 && (
+                  <DSFilterInputFilterInputField.FilterInputConnectorChip
+                    variant='and'
+                    chipId={`connector-${chip.id}`}
+                    onChange={() => undefined}
+                  />
+                )}
+                <DS.FilterInputChip
+                  data-testid='filter-input-chip'
+                  attribute={chip.attribute}
+                  operator={chip.operator}
+                  value={chip.value}
+                  onRemove={() => setDsChips(dsChips.filter(c => c.id !== chip.id))}
+                />
+              </React.Fragment>
+            ))}
+            {dsChips.length === 0 && (
+              <p className='text-text-secondary text-sm'>All filters removed</p>
+            )}
+          </div>
+        </DsMockFilterInputProvider>
+      </div>
+    </div>
   );
 };
 
@@ -224,21 +354,52 @@ DisabledWithOnRemove.args = {
 };
 
 /** Locked and editable chips in one row, which is what a drill-down actually looks like. */
-export const DisabledAndInteractiveMix: StoryFn = () => (
-  <MockFilterInputProvider>
-    <div className='flex items-center gap-4'>
-      <FilterInputChip
-        attribute='IP Address'
-        operator='is'
-        value='34.74.73.20'
-        disabled
-        onRemove={noop}
-      />
-      <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
-      <FilterInputChip attribute='Country' operator='is' value='US' onRemove={onRemove} />
+export const DisabledAndInteractiveMix: StoryFn = () => {
+  // DS: DisabledAndInteractiveMix (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsRemove = () => undefined;
+  const handleDsChange = () => undefined;
+
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <MockFilterInputProvider>
+          <div className='flex items-center gap-4'>
+            <FilterInputChip
+              attribute='IP Address'
+              operator='is'
+              value='34.74.73.20'
+              disabled
+              onRemove={noop}
+            />
+            <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
+            <FilterInputChip attribute='Country' operator='is' value='US' onRemove={onRemove} />
+          </div>
+        </MockFilterInputProvider>
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DsMockFilterInputProvider>
+          <div className='flex items-center gap-4'>
+            <DS.FilterInputChip
+              attribute='IP Address'
+              operator='is'
+              value='34.74.73.20'
+              disabled
+              onRemove={handleDsRemove}
+            />
+            <DSFilterInputFilterInputField.FilterInputConnectorChip
+              variant='and'
+              chipId='c-1'
+              onChange={handleDsChange}
+            />
+            <DS.FilterInputChip attribute='Country' operator='is' value='US' onRemove={onRemove} />
+          </div>
+        </DsMockFilterInputProvider>
+      </div>
     </div>
-  </MockFilterInputProvider>
-);
+  );
+};
 
 // ============================================================================
 // Connector Variants
@@ -250,17 +411,47 @@ export const DisabledAndInteractiveMix: StoryFn = () => (
 
 /** `building` is the half-made chip shown while a condition is being composed — attribute chosen, operator next. */
 export const BuildingAttributeOnly: StoryFn = () => (
-  <FilterInputChip building attribute='IP Address' />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FilterInputChip building attribute='IP Address' />
+    </div>
+    {/* DS: BuildingAttributeOnly (from components/FilterInput/stories/FilterInputChip.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DS.FilterInputChip building attribute='IP Address' />
+    </div>
+  </div>
 );
 
 /** One step on, waiting for a value. */
 export const BuildingWithOperator: StoryFn = () => (
-  <FilterInputChip building attribute='IP Address' operator='is' />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FilterInputChip building attribute='IP Address' operator='is' />
+    </div>
+    {/* DS: BuildingWithOperator (from components/FilterInput/stories/FilterInputChip.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DS.FilterInputChip building attribute='IP Address' operator='is' />
+    </div>
+  </div>
 );
 
 /** All three segments filled, at the point where the chip commits and stops building. */
 export const BuildingComplete: StoryFn = () => (
-  <FilterInputChip building attribute='IP Address' operator='is' value='192.168.1.1' />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FilterInputChip building attribute='IP Address' operator='is' value='192.168.1.1' />
+    </div>
+    {/* DS: BuildingComplete (from components/FilterInput/stories/FilterInputChip.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DS.FilterInputChip building attribute='IP Address' operator='is' value='192.168.1.1' />
+    </div>
+  </div>
 );
 
 // ============================================================================
@@ -268,97 +459,271 @@ export const BuildingComplete: StoryFn = () => (
 // ============================================================================
 
 /** Every chip state in one frame — the quickest way to check a visual change has not shifted one of them. */
-export const AllStatesShowcase: StoryFn = () => (
-  <MockFilterInputProvider>
-    <div className='flex flex-col gap-4'>
-      {/* Chip variants */}
-      <div>
-        <p className='sb-annotation mb-2'>default</p>
-        <div className='flex items-center gap-2 flex-wrap'>
-          <FilterInputChip attribute='Attribute' operator='operator' value='Value' />
-          <FilterInputChip attribute='Attribute' operator='operator' value='Value' invalidSegment />
-          <FilterInputChip
-            attribute='Attribute'
-            operator='operator'
-            value='Value'
-            onRemove={noop}
-          />
-          <FilterInputChip
-            attribute='Attribute'
-            operator='operator'
-            value='Value'
-            invalidSegment
-            onRemove={noop}
-          />
-        </div>
-      </div>
+export const AllStatesShowcase: StoryFn = () => {
+  // DS: AllStatesShowcase (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsRemove = () => undefined;
+  const handleDsRemove2 = () => undefined;
+  const handleDsRemove3 = () => undefined;
+  const handleDsChange = () => undefined;
+  const handleDsChange2 = () => undefined;
 
-      {/* Disabled chip variants */}
-      <div>
-        <p className='sb-annotation mb-2'>disabled</p>
-        <div className='flex items-center gap-2 flex-wrap'>
-          <FilterInputChip attribute='IP Address' operator='is' value='34.74.73.20' disabled />
-          <FilterInputChip
-            attribute='Host'
-            operator='is'
-            value='api.example.com'
-            disabled
-            onRemove={noop}
-          />
-        </div>
-      </div>
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <MockFilterInputProvider>
+          <div className='flex flex-col gap-4'>
+            {/* Chip variants */}
+            <div>
+              <p className='sb-annotation mb-2'>default</p>
+              <div className='flex items-center gap-2 flex-wrap'>
+                <FilterInputChip attribute='Attribute' operator='operator' value='Value' />
+                <FilterInputChip
+                  attribute='Attribute'
+                  operator='operator'
+                  value='Value'
+                  invalidSegment
+                />
+                <FilterInputChip
+                  attribute='Attribute'
+                  operator='operator'
+                  value='Value'
+                  onRemove={noop}
+                />
+                <FilterInputChip
+                  attribute='Attribute'
+                  operator='operator'
+                  value='Value'
+                  invalidSegment
+                  onRemove={noop}
+                />
+              </div>
+            </div>
 
-      {/* Building chip variants */}
-      <div>
-        <p className='sb-annotation mb-2'>building</p>
-        <div className='flex items-center gap-2 flex-wrap'>
-          <FilterInputChip building attribute='IP Address' />
-          <FilterInputChip building attribute='IP Address' operator='is' />
-          <FilterInputChip building attribute='IP Address' operator='is' value='192.168.1.1' />
-        </div>
-      </div>
+            {/* Disabled chip variants */}
+            <div>
+              <p className='sb-annotation mb-2'>disabled</p>
+              <div className='flex items-center gap-2 flex-wrap'>
+                <FilterInputChip
+                  attribute='IP Address'
+                  operator='is'
+                  value='34.74.73.20'
+                  disabled
+                />
+                <FilterInputChip
+                  attribute='Host'
+                  operator='is'
+                  value='api.example.com'
+                  disabled
+                  onRemove={noop}
+                />
+              </div>
+            </div>
 
-      {/* Connector variants */}
-      <div>
-        <p className='sb-annotation mb-2'>connectors</p>
-        <div className='flex items-center gap-2 flex-wrap'>
-          <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
-          <FilterInputConnectorChip variant='or' chipId='c-2' onChange={noop} />
-        </div>
+            {/* Building chip variants */}
+            <div>
+              <p className='sb-annotation mb-2'>building</p>
+              <div className='flex items-center gap-2 flex-wrap'>
+                <FilterInputChip building attribute='IP Address' />
+                <FilterInputChip building attribute='IP Address' operator='is' />
+                <FilterInputChip
+                  building
+                  attribute='IP Address'
+                  operator='is'
+                  value='192.168.1.1'
+                />
+              </div>
+            </div>
+
+            {/* Connector variants */}
+            <div>
+              <p className='sb-annotation mb-2'>connectors</p>
+              <div className='flex items-center gap-2 flex-wrap'>
+                <FilterInputConnectorChip variant='and' chipId='c-1' onChange={noop} />
+                <FilterInputConnectorChip variant='or' chipId='c-2' onChange={noop} />
+              </div>
+            </div>
+          </div>
+        </MockFilterInputProvider>
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DsMockFilterInputProvider>
+          <div className='flex flex-col gap-4'>
+            {/* Chip variants */}
+            <div>
+              <p className='sb-annotation mb-2'>default</p>
+              <div className='flex items-center gap-2 flex-wrap'>
+                <DS.FilterInputChip attribute='Attribute' operator='operator' value='Value' />
+                <DS.FilterInputChip attribute='Attribute' operator='operator' value='Value' error />
+                <DS.FilterInputChip
+                  attribute='Attribute'
+                  operator='operator'
+                  value='Value'
+                  onRemove={handleDsRemove}
+                />
+                <DS.FilterInputChip
+                  attribute='Attribute'
+                  operator='operator'
+                  value='Value'
+                  error
+                  onRemove={handleDsRemove2}
+                />
+              </div>
+            </div>
+            {/* Disabled chip variants */}
+            <div>
+              <p className='sb-annotation mb-2'>disabled</p>
+              <div className='flex items-center gap-2 flex-wrap'>
+                <DS.FilterInputChip
+                  attribute='IP Address'
+                  operator='is'
+                  value='34.74.73.20'
+                  disabled
+                />
+                <DS.FilterInputChip
+                  attribute='Host'
+                  operator='is'
+                  value='api.example.com'
+                  disabled
+                  onRemove={handleDsRemove3}
+                />
+              </div>
+            </div>
+            {/* Building chip variants */}
+            <div>
+              <p className='sb-annotation mb-2'>building</p>
+              <div className='flex items-center gap-2 flex-wrap'>
+                <DS.FilterInputChip building attribute='IP Address' />
+                <DS.FilterInputChip building attribute='IP Address' operator='is' />
+                <DS.FilterInputChip
+                  building
+                  attribute='IP Address'
+                  operator='is'
+                  value='192.168.1.1'
+                />
+              </div>
+            </div>
+            {/* Connector variants */}
+            <div>
+              <p className='sb-annotation mb-2'>connectors</p>
+              <div className='flex items-center gap-2 flex-wrap'>
+                <DSFilterInputFilterInputField.FilterInputConnectorChip
+                  variant='and'
+                  chipId='c-1'
+                  onChange={handleDsChange}
+                />
+                <DSFilterInputFilterInputField.FilterInputConnectorChip
+                  variant='or'
+                  chipId='c-2'
+                  onChange={handleDsChange2}
+                />
+              </div>
+            </div>
+          </div>
+        </DsMockFilterInputProvider>
       </div>
     </div>
-  </MockFilterInputProvider>
-);
+  );
+};
 
 /** A paired chip carries two triplets separated by a semicolon, for a field whose value means nothing without its key. */
-export const Paired: StoryFn<typeof meta> = () => (
-  <FilterInputChip
-    attribute='Context Param'
-    operator='is'
-    value='xxx'
-    pair={{ attribute: 'Value', operator: 'is', value: 'yyy' }}
-    onRemove={noop}
-  />
-);
+export const Paired: StoryFn<typeof meta> = () => {
+  // DS: Paired (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsRemove = () => undefined;
+
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <FilterInputChip
+          attribute='Context Param'
+          operator='is'
+          value='xxx'
+          pair={{ attribute: 'Value', operator: 'is', value: 'yyy' }}
+          onRemove={noop}
+        />
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DS.FilterInputChip
+          attribute='Context Param'
+          operator='is'
+          value='xxx'
+          pair={{ attribute: 'Value', operator: 'is', value: 'yyy' }}
+          onRemove={handleDsRemove}
+        />
+      </div>
+    </div>
+  );
+};
 
 /** The error lands on the half that is wrong — here the required second value — rather than reddening the whole chip. */
-export const PairedWithError: StoryFn<typeof meta> = () => (
-  <FilterInputChip
-    attribute='Context Param'
-    operator='is'
-    value='xxx'
-    pair={{ attribute: 'Value', operator: 'is', value: 'yyy', error: 'value' }}
-    onRemove={noop}
-  />
-);
+export const PairedWithError: StoryFn<typeof meta> = () => {
+  // DS: PairedWithError (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsRemove = () => undefined;
+
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <FilterInputChip
+          attribute='Context Param'
+          operator='is'
+          value='xxx'
+          pair={{ attribute: 'Value', operator: 'is', value: 'yyy', error: 'value' }}
+          onRemove={noop}
+        />
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DS.FilterInputChip
+          attribute='Context Param'
+          operator='is'
+          value='xxx'
+          pair={{ attribute: 'Value', operator: 'is', value: 'yyy', error: 'value' }}
+          onRemove={handleDsRemove}
+        />
+      </div>
+    </div>
+  );
+};
 
 /** The same cap, 380px across two triplets. The base value is held to 90px so it cannot hide its partner, but every other segment keeps its full width, so the second value is the one that gives way. */
-export const PairedWithLongText: StoryFn<typeof meta> = () => (
-  <FilterInputChip
-    attribute='Context Param With A Long Name'
-    operator='is'
-    value='a-very-long-first-value-that-truncates'
-    pair={{ attribute: 'Value', operator: 'is', value: 'a-very-long-second-value-that-truncates' }}
-    onRemove={noop}
-  />
-);
+export const PairedWithLongText: StoryFn<typeof meta> = () => {
+  // DS: PairedWithLongText (from components/FilterInput/stories/FilterInputChip.stories.tsx)
+  const handleDsRemove = () => undefined;
+
+  return (
+    <div className='flex flex-col items-start gap-32'>
+      <div data-testid='lab' className='w-full'>
+        <p className={label}>Lab</p>
+        <FilterInputChip
+          attribute='Context Param With A Long Name'
+          operator='is'
+          value='a-very-long-first-value-that-truncates'
+          pair={{
+            attribute: 'Value',
+            operator: 'is',
+            value: 'a-very-long-second-value-that-truncates',
+          }}
+          onRemove={noop}
+        />
+      </div>
+      <div data-testid='ds' className='w-full'>
+        <p className={label}>DS</p>
+        <DS.FilterInputChip
+          attribute='Context Param With A Long Name'
+          operator='is'
+          value='a-very-long-first-value-that-truncates'
+          pair={{
+            attribute: 'Value',
+            operator: 'is',
+            value: 'a-very-long-second-value-that-truncates',
+          }}
+          onRemove={handleDsRemove}
+        />
+      </div>
+    </div>
+  );
+};

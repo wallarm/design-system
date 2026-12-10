@@ -14,15 +14,12 @@ const LAB = resolve(__dirname, '..');
 /** A DS story rendered as a component, the old `ark` half, a DS stories import, `withDs`. */
 const LEFTOVER = /\b(?:Ark|Ds|Cascade)\.[A-Z]|data-testid='ark'|from '[^']*\.stories'|\bwithDs\(/;
 
-/** Lab stories files not converted yet, from src/lab. */
-const NOT_CONVERTED = new Set([
-  'components/FilterInput/stories/FilterInput.stories.tsx',
-  'components/FilterInput/stories/FilterInputChip.stories.tsx',
-  'components/FilterInput/stories/FilterInputComposition.stories.tsx',
-  'components/FilterInput/stories/FilterInputFieldMenu.stories.tsx',
-  'components/FilterInput/stories/FilterInputOperatorMenu.stories.tsx',
-  'components/RemoteShell/RemoteShell.stories.tsx',
-]);
+/**
+ * Lab stories files not converted yet, from src/lab. RemoteShell Basic: the DS story reads the
+ * router of the DS meta's decorator (useNavigate, useRouterState), which a hoisted half would call
+ * outside it.
+ */
+const NOT_CONVERTED = new Set(['components/RemoteShell/RemoteShell.stories.tsx']);
 
 const files = labStoryFiles().map(file => ({ file, key: relative(LAB, file) }));
 

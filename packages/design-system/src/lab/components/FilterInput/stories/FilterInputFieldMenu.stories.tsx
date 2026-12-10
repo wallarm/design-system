@@ -1,15 +1,15 @@
-import { type FC, useRef, useState } from 'react';
+import { type FC, useMemo, useRef, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import * as DSFilterInput from '../../../../components/FilterInput';
 import {
   createStatusCodeInputFilter,
   createStatusCodeNormalizer,
   createStatusCodeSuggestions,
   createStatusCodeValidator,
 } from '../../../../components/FilterInput/lib/statusCode';
-import * as DsStories from '../../../../components/FilterInput/stories/FilterInputFieldMenu.stories';
 import type { Condition, FieldMetadata } from '../../../../components/FilterInput/types';
 import { ChevronDown } from '../../../../icons';
-import { withDs } from '../../../lib/withDs';
+import * as DS from '../../../../index';
 import { Button } from '../../Button';
 import { FilterInputFieldMenu, type FilterInputFieldMenuProps } from '../FilterInputMenu';
 
@@ -21,7 +21,6 @@ const DESCRIPTION = [
 
 const meta = {
   title: 'Behaviors/Components/FilterInput/FilterInputFieldMenu',
-  decorators: [withDs(DsStories)],
   component: FilterInputFieldMenu,
   parameters: {
     layout: 'padded',
@@ -47,6 +46,8 @@ const meta = {
 } satisfies Meta<typeof FilterInputFieldMenu>;
 
 export default meta;
+
+const label = 'text-xs text-text-secondary mb-8';
 // Every story renders its own harness, so the meta carries no default args.
 
 /**
@@ -186,12 +187,159 @@ const sampleFields: FieldMetadata[] = [
   },
 ];
 
+const DsFieldMenuHarness: FC<
+  Omit<DS.FilterInputFieldMenuProps, 'open' | 'onOpenChange' | 'positioning'> & {
+    showSelection?: boolean;
+  }
+> = ({ showSelection = false, onSelect, ...menuProps }) => {
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<DS.FieldMetadata | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const positioning = useMemo(
+    () => ({
+      placement: 'bottom-start' as const,
+      gutter: 4,
+      getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+    }),
+    [],
+  );
+
+  return (
+    <div className='flex items-center gap-16'>
+      <DS.Button
+        ref={triggerRef}
+        variant='outline'
+        color='neutral'
+        data-testid='field-menu-trigger'
+        onClick={() => setOpen(isOpen => !isOpen)}
+      >
+        Add filter
+        <ChevronDown />
+      </DS.Button>
+
+      {showSelection && selected && (
+        <span className='sb-annotation'>selected: {selected.label}</span>
+      )}
+
+      <DS.FilterInputFieldMenu
+        data-testid='field-menu'
+        {...menuProps}
+        open={open}
+        onOpenChange={setOpen}
+        onEscape={() => setOpen(false)}
+        positioning={positioning}
+        onSelect={field => {
+          setSelected(field);
+          setOpen(false);
+          onSelect(field);
+        }}
+      />
+    </div>
+  );
+};
+
+const dsSampleFields: DS.FieldMetadata[] = [
+  {
+    name: 'status',
+    label: 'Status',
+    type: 'enum',
+    description: 'Request status',
+  },
+  {
+    name: 'severity',
+    label: 'Severity',
+    type: 'enum',
+    description: 'Attack severity level',
+  },
+  {
+    name: 'location',
+    label: 'Location',
+    type: 'string',
+    description: 'Geographic location',
+  },
+  {
+    name: 'http_status_code',
+    label: 'HTTP status code',
+    type: 'integer',
+    description: 'HTTP response status code',
+    getSuggestions: DSFilterInput.createStatusCodeSuggestions(),
+    validate: DSFilterInput.createStatusCodeValidator(),
+    acceptChar: DSFilterInput.createStatusCodeInputFilter(),
+    normalize: DSFilterInput.createStatusCodeNormalizer(),
+  },
+  {
+    name: 'impact',
+    label: 'Impact',
+    type: 'string',
+    description: 'Impact level',
+  },
+  {
+    name: 'network',
+    label: 'Network',
+    type: 'string',
+    description: 'Network identifier',
+  },
+  {
+    name: 'endpoint',
+    label: 'Endpoint',
+    type: 'string',
+    description: 'API endpoint path',
+  },
+  {
+    name: 'hostname',
+    label: 'Hostname',
+    type: 'string',
+    description: 'Server hostname',
+  },
+  {
+    name: 'parameter',
+    label: 'Parameter',
+    type: 'string',
+    description: 'Request parameter name',
+  },
+  {
+    name: 'blocking_status',
+    label: 'Blocking status',
+    type: 'enum',
+    description: 'Blocking/monitoring status',
+  },
+  {
+    name: 'cwe',
+    label: 'CWE',
+    type: 'string',
+    description: 'Common Weakness Enumeration ID',
+  },
+];
+
 /** The plain list — every field in the config, label first, whatever its type. */
-export const Default: StoryFn = () => <FieldMenuHarness fields={sampleFields} onSelect={noop} />;
+export const Default: StoryFn = () => (
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness fields={sampleFields} onSelect={noop} />
+    </div>
+    {/* DS: Default (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness fields={dsSampleFields} onSelect={noop} />
+    </div>
+  </div>
+);
 
 /** A short config, to check the menu does not pad itself out. */
 export const FewFields: StoryFn = () => (
-  <FieldMenuHarness fields={sampleFields.slice(0, 5)} onSelect={noop} />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness fields={sampleFields.slice(0, 5)} onSelect={noop} />
+    </div>
+    {/* DS: FewFields (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness fields={dsSampleFields.slice(0, 5)} onSelect={noop} />
+    </div>
+  </div>
 );
 
 /**
@@ -199,7 +347,17 @@ export const FewFields: StoryFn = () => (
  * this frame is deliberately empty. It is the one story with no trigger.
  */
 export const Closed: StoryFn<FilterInputFieldMenuProps> = args => (
-  <FilterInputFieldMenu {...args} />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FilterInputFieldMenu {...args} />
+    </div>
+    {/* DS: Closed (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) with its own args */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DS.FilterInputFieldMenu fields={dsSampleFields} open={false} onSelect={noop} />
+    </div>
+  </div>
 );
 Closed.args = {
   fields: sampleFields,
@@ -209,13 +367,41 @@ Closed.args = {
 
 /** Selection wired up, so you can watch which field the menu hands back. */
 export const Interactive: StoryFn = () => (
-  <FieldMenuHarness fields={sampleFields} onSelect={noop} showSelection />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness fields={sampleFields} onSelect={noop} showSelection />
+    </div>
+    {/* DS: Interactive (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness fields={dsSampleFields} onSelect={noop} showSelection />
+    </div>
+  </div>
 );
 
 /** Typing filters the list by label and name, case-insensitively — try “status” or “CWE”. */
-export const WithSearch: StoryFn = () => <FieldMenuHarness fields={sampleFields} onSelect={noop} />;
+export const WithSearch: StoryFn = () => (
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness fields={sampleFields} onSelect={noop} />
+    </div>
+    {/* DS: WithSearch (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness fields={dsSampleFields} onSelect={noop} />
+    </div>
+  </div>
+);
 
 const recentConditions: Condition[] = [
+  { type: 'condition', field: 'status', operator: '=', value: 'Blocked' },
+  { type: 'condition', field: 'http_status_code', operator: '>', value: 400 },
+  { type: 'condition', field: 'location', operator: '=', value: 'US' },
+];
+
+const dsRecentConditions: DS.Condition[] = [
   { type: 'condition', field: 'status', operator: '=', value: 'Blocked' },
   { type: 'condition', field: 'http_status_code', operator: '>', value: 400 },
   { type: 'condition', field: 'location', operator: '=', value: 'US' },
@@ -227,16 +413,44 @@ const recentConditions: Condition[] = [
  * condition, not just the field.
  */
 export const WithRecentFields: StoryFn = () => (
-  <FieldMenuHarness fields={sampleFields} recentConditions={recentConditions} onSelect={noop} />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness fields={sampleFields} recentConditions={recentConditions} onSelect={noop} />
+    </div>
+    {/* DS: WithRecentFields (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness
+        fields={dsSampleFields}
+        recentConditions={dsRecentConditions}
+        onSelect={noop}
+      />
+    </div>
+  </div>
 );
 
 /** A curated suggestions section, for the handful of fields most people reach for first. */
 export const WithSuggestions: StoryFn = () => (
-  <FieldMenuHarness
-    fields={sampleFields}
-    suggestedFields={sampleFields.slice(0, 3)}
-    onSelect={noop}
-  />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness
+        fields={sampleFields}
+        suggestedFields={sampleFields.slice(0, 3)}
+        onSelect={noop}
+      />
+    </div>
+    {/* DS: WithSuggestions (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness
+        fields={dsSampleFields}
+        suggestedFields={dsSampleFields.slice(0, 3)}
+        onSelect={noop}
+      />
+    </div>
+  </div>
 );
 
 /**
@@ -244,18 +458,39 @@ export const WithSuggestions: StoryFn = () => (
  * every group falling into a trailing headerless section — here, `CWE`.
  */
 export const WithGroups: StoryFn = () => (
-  <FieldMenuHarness
-    fields={sampleFields}
-    fieldGroups={[
-      { label: 'Threat classification', fields: ['status', 'severity', 'blocking_status'] },
-      {
-        label: 'Request features',
-        fields: ['http_status_code', 'endpoint', 'hostname', 'parameter'],
-      },
-      { label: 'Source and identity', fields: ['location', 'network', 'impact'] },
-    ]}
-    onSelect={noop}
-  />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness
+        fields={sampleFields}
+        fieldGroups={[
+          { label: 'Threat classification', fields: ['status', 'severity', 'blocking_status'] },
+          {
+            label: 'Request features',
+            fields: ['http_status_code', 'endpoint', 'hostname', 'parameter'],
+          },
+          { label: 'Source and identity', fields: ['location', 'network', 'impact'] },
+        ]}
+        onSelect={noop}
+      />
+    </div>
+    {/* DS: WithGroups (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness
+        fields={dsSampleFields}
+        fieldGroups={[
+          { label: 'Threat classification', fields: ['status', 'severity', 'blocking_status'] },
+          {
+            label: 'Request features',
+            fields: ['http_status_code', 'endpoint', 'hostname', 'parameter'],
+          },
+          { label: 'Source and identity', fields: ['location', 'network', 'impact'] },
+        ]}
+        onSelect={noop}
+      />
+    </div>
+  </div>
 );
 
 const describedFields: FieldMetadata[] = [
@@ -286,18 +521,65 @@ const describedFields: FieldMetadata[] = [
   },
 ];
 
+const dsDescribedFields: DS.FieldMetadata[] = [
+  {
+    name: 'attack_type',
+    label: 'Attack type',
+    type: 'enum',
+    description: 'Filter by the high-level category of the detected attack (e.g. SQLi, XSS, BOLA).',
+  },
+  {
+    name: 'parameter',
+    label: 'Parameter',
+    type: 'string',
+    description: 'Filter by the request parameter where the malicious payload was detected.',
+    example: 'header.user-agent\npost.user[*].name',
+  },
+  {
+    name: 'status_code',
+    label: 'Status code',
+    type: 'string',
+    description: 'Filter by the HTTP response status code returned to the attacker.',
+    example: '200, 4XX, 5XX',
+  },
+  {
+    name: 'no_desc',
+    label: 'No description field',
+    type: 'string',
+  },
+];
+
 /** Hovering or keyboard-focusing a row opens a popover beside the menu with the description and, where the value format is not obvious, an example. A row with no description opens nothing, and group headers are inert. */
 export const WithDescriptions: StoryFn = () => (
-  <FieldMenuHarness
-    fields={describedFields}
-    fieldGroups={[
-      {
-        label: 'Threat classification',
-        fields: ['attack_type', 'parameter', 'status_code', 'no_desc'],
-      },
-    ]}
-    onSelect={noop}
-  />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness
+        fields={describedFields}
+        fieldGroups={[
+          {
+            label: 'Threat classification',
+            fields: ['attack_type', 'parameter', 'status_code', 'no_desc'],
+          },
+        ]}
+        onSelect={noop}
+      />
+    </div>
+    {/* DS: WithDescriptions (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness
+        fields={dsDescribedFields}
+        fieldGroups={[
+          {
+            label: 'Threat classification',
+            fields: ['attack_type', 'parameter', 'status_code', 'no_desc'],
+          },
+        ]}
+        onSelect={noop}
+      />
+    </div>
+  </div>
 );
 
 const manyDescribedFields: FieldMetadata[] = Array.from({ length: 20 }, (_, i) => ({
@@ -307,9 +589,26 @@ const manyDescribedFields: FieldMetadata[] = Array.from({ length: 20 }, (_, i) =
   description: `Filter by field ${i}.`,
 }));
 
+const dsManyDescribedFields: DS.FieldMetadata[] = Array.from({ length: 20 }, (_, i) => ({
+  name: `field_${i}`,
+  label: `Field ${i}`,
+  type: 'string',
+  description: `Filter by field ${i}.`,
+}));
+
 /** A described list long enough to scroll, for checking the popover keeps up with the cursor and the keyboard. */
 export const WithScrollableDescriptions: StoryFn = () => (
-  <FieldMenuHarness fields={manyDescribedFields} onSelect={noop} />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness fields={manyDescribedFields} onSelect={noop} />
+    </div>
+    {/* DS: WithScrollableDescriptions (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness fields={dsManyDescribedFields} onSelect={noop} />
+    </div>
+  </div>
 );
 
 /**
@@ -318,10 +617,25 @@ export const WithScrollableDescriptions: StoryFn = () => (
  * history rather than a second row of shortcuts.
  */
 export const WithRecentAndSuggestions: StoryFn = () => (
-  <FieldMenuHarness
-    fields={sampleFields}
-    recentConditions={recentConditions.slice(0, 2)}
-    suggestedFields={sampleFields.slice(0, 2)}
-    onSelect={noop}
-  />
+  <div className='flex flex-col items-start gap-32'>
+    <div data-testid='lab' className='w-full'>
+      <p className={label}>Lab</p>
+      <FieldMenuHarness
+        fields={sampleFields}
+        recentConditions={recentConditions.slice(0, 2)}
+        suggestedFields={sampleFields.slice(0, 2)}
+        onSelect={noop}
+      />
+    </div>
+    {/* DS: WithRecentAndSuggestions (from components/FilterInput/stories/FilterInputFieldMenu.stories.tsx) */}
+    <div data-testid='ds' className='w-full'>
+      <p className={label}>DS</p>
+      <DsFieldMenuHarness
+        fields={dsSampleFields}
+        recentConditions={dsRecentConditions.slice(0, 2)}
+        suggestedFields={dsSampleFields.slice(0, 2)}
+        onSelect={noop}
+      />
+    </div>
+  </div>
 );

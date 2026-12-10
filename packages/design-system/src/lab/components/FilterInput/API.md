@@ -63,7 +63,8 @@ memory in state (only unseen options are added). 0 bailouts.
 
 `Behaviors/Components/FilterInput/{FilterInput, FilterInputChip, Composition, FilterInputFieldMenu,
 FilterInputOperatorMenu}`: the DS story files and export names, each lab story above the DS story of
-the same name (`lib/withDs.tsx`). `lab-a11y` pairs them by story file name.
+the same name, written out as DS.* (`scripts/lab-ds-halves.ts`). `lab-a11y` pairs them by story file
+name.
 
 ## Date value menu (internal)
 
