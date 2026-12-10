@@ -433,6 +433,19 @@ const half = (
   } else {
     jsxNode = unwrap(body);
   }
+  // A hook from outside React may read a context the DS meta's decorators provide; lifted into the
+  // lab story, it runs outside them.
+  const metaDecorators = dsFile
+    .getVariableDeclaration('meta')
+    ?.getDescendantsOfKind(SyntaxKind.PropertyAssignment)
+    .some(prop => prop.getName() === 'decorators');
+  const contextHook = statements
+    .flatMap(st => st.getDescendantsOfKind(SyntaxKind.CallExpression))
+    .map(call => call.getExpression().getText())
+    .find(callee => /^use[A-Z]/.test(callee) && dsImports.get(callee)?.module !== 'react');
+  if (metaDecorators && contextHook) {
+    return `${story} calls ${contextHook} under the DS meta's decorators`;
+  }
 
   // locals
   const locals = new Set(topDeclared(fn).filter(name => name !== argsName && !picked.has(name)));
@@ -622,6 +635,7 @@ const half = (
         Node.isShorthandPropertyAssignment(parent) ||
         (Node.isBindingElement(parent) &&
           !parent.getPropertyNameNode() &&
+          !parent.getDotDotDotToken() &&
           Node.isObjectBindingPattern(parent.getParent()));
       const textOut = keyed && out !== id.getText() ? `${id.getText()}: ${out}` : out;
       local.push({ start, end: id.getEnd(), text: textOut });

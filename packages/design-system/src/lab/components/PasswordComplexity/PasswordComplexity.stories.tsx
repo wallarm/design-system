@@ -1,7 +1,7 @@
-import { type ChangeEvent, type FC, useState } from 'react';
+import { type ChangeEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/PasswordComplexity/PasswordComplexity.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Input } from '../Input';
 import { PasswordComplexity, type PasswordComplexityItem, passwordValidators } from './index';
 
@@ -22,9 +22,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 const defaultItems: PasswordComplexityItem[] = [
@@ -35,37 +32,47 @@ const defaultItems: PasswordComplexityItem[] = [
   { id: 'symbol', label: 'Contains a special character', met: false },
 ];
 
+const dsDefaultItems: DS.PasswordComplexityItem[] = [
+  { id: 'length', label: 'At least 8 characters', met: false },
+  { id: 'uppercase', label: 'Contains an uppercase letter', met: false },
+  { id: 'lowercase', label: 'Contains a lowercase letter', met: false },
+  { id: 'number', label: 'Contains a number', met: false },
+  { id: 'symbol', label: 'Contains a special character', met: false },
+];
+
 /** Every rule still outstanding: a muted dot and full-strength type. */
 export const AllUnmet: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <PasswordComplexity items={defaultItems} />
     </div>
+    {/* DS: AllUnmet (from components/PasswordComplexity/PasswordComplexity.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AllUnmet />
+      <DS.PasswordComplexity items={dsDefaultItems} />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Everything satisfied: green checks, labels struck through. */
 export const AllMet: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <PasswordComplexity items={defaultItems.map(item => ({ ...item, met: true }))} />
     </div>
+    {/* DS: AllMet (from components/PasswordComplexity/PasswordComplexity.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AllMet />
+      <DS.PasswordComplexity items={dsDefaultItems.map(item => ({ ...item, met: true }))} />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Three rules met, two not. */
 export const PartiallyMet: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <PasswordComplexity
@@ -78,11 +85,20 @@ export const PartiallyMet: StoryFn<typeof meta> = () => (
         ]}
       />
     </div>
+    {/* DS: PartiallyMet (from components/PasswordComplexity/PasswordComplexity.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.PartiallyMet />
+      <DS.PasswordComplexity
+        items={[
+          { id: 'length', label: 'At least 8 characters', met: true },
+          { id: 'uppercase', label: 'Contains an uppercase letter', met: true },
+          { id: 'lowercase', label: 'Contains a lowercase letter', met: true },
+          { id: 'number', label: 'Contains a number', met: false },
+          { id: 'symbol', label: 'Contains a special character', met: false },
+        ]}
+      />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Two lab Inputs wired to `passwordValidators`, recomputed on every keystroke. */
@@ -122,9 +138,40 @@ export const Interactive: StoryFn<typeof meta> = () => {
   const handlePasswordChange = (e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value);
   const handleConfirmChange = (e: ChangeEvent<HTMLInputElement>) =>
     setConfirmPassword(e.target.value);
+  // DS: Interactive (from components/PasswordComplexity/PasswordComplexity.stories.tsx)
+  const [dsPassword, setDsPassword] = useState('');
+  const [dsConfirmPassword, setDsConfirmPassword] = useState('');
+  const dsItems: DS.PasswordComplexityItem[] = [
+    {
+      id: 'length',
+      label: 'At least 8 characters',
+      met: DS.passwordValidators.minLength(8)(dsPassword),
+    },
+    {
+      id: 'uppercase',
+      label: 'One uppercase letter (A–Z)',
+      met: DS.passwordValidators.hasUppercase(dsPassword),
+    },
+    {
+      id: 'lowercase',
+      label: 'One lowercase letter (a–z)',
+      met: DS.passwordValidators.hasLowercase(dsPassword),
+    },
+    { id: 'number', label: 'One number (0–9)', met: DS.passwordValidators.hasNumber(dsPassword) },
+    {
+      id: 'symbol',
+      label: 'One symbol (e.g. ! ? @ #)',
+      met: DS.passwordValidators.hasSymbol(dsPassword),
+    },
+    {
+      id: 'match',
+      label: 'Both passwords match',
+      met: DS.passwordValidators.passwordsMatch(dsPassword, dsConfirmPassword),
+    },
+  ];
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex flex-col gap-16 w-[320px]'>
@@ -147,8 +194,22 @@ export const Interactive: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Interactive />
+        <div className='flex flex-col gap-16 w-[320px]'>
+          <DS.Input
+            type='password'
+            placeholder='New password...'
+            value={dsPassword}
+            onChange={e => setDsPassword(e.target.value)}
+          />
+          <DS.Input
+            type='password'
+            placeholder='Confirm password...'
+            value={dsConfirmPassword}
+            onChange={e => setDsConfirmPassword(e.target.value)}
+          />
+          <DS.PasswordComplexity items={dsItems} />
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

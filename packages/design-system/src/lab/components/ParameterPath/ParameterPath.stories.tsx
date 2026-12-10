@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/ParameterPath/ParameterPath.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { ParameterPath } from './index';
 
 const DESCRIPTION = [
@@ -18,8 +17,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const label = 'text-xs text-text-secondary mb-8';
 const DEEP = ['multipart', 'json_abc', 'json_doc', 'qwerty_doc', 'hash', 'formData', 'get'];
 const LONG = [
@@ -36,7 +33,7 @@ const LONG = [
 
 /** Select the path and copy it: the clipboard gets a filter query, not the text on screen. */
 export const FullPath: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <ParameterPath
@@ -47,46 +44,62 @@ export const FullPath: Story = () => (
         attack
       />
     </div>
+    {/* DS: FullPath (from components/ParameterPath/ParameterPath.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.FullPath />
+      <DS.ParameterPath
+        data-testid='parameter-path'
+        method='POST'
+        segments={['JSON', 'nginx_config']}
+        encoding='BASE64'
+        attack
+      />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** In 280px the middle segments fold into "…"; hover the path for all of it. */
 export const DeepNestedTruncated: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div style={{ width: 280 }}>
         <ParameterPath data-testid='parameter-path' method='POST' segments={DEEP} attack />
       </div>
     </div>
+    {/* DS: DeepNestedTruncated (from components/ParameterPath/ParameterPath.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.DeepNestedTruncated />
+      <div style={{ width: 280 }}>
+        <DS.ParameterPath
+          data-testid='parameter-path'
+          method='POST'
+          segments={['multipart', 'json_abc', 'json_doc', 'qwerty_doc', 'hash', 'formData', 'get']}
+          attack
+        />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Without `method` the path starts at its first segment. */
 export const NoMethod: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <ParameterPath segments={['cookie', 'session_id']} attack />
     </div>
+    {/* DS: NoMethod (from components/ParameterPath/ParameterPath.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.NoMethod />
+      <DS.ParameterPath segments={['cookie', 'session_id']} attack />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Click the folded path, or focus it and press Enter: it opens inline; again, it folds. */
 export const ExpandableTruncated: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div style={{ width: 600 }}>
@@ -100,16 +113,38 @@ export const ExpandableTruncated: Story = () => (
         />
       </div>
     </div>
+    {/* DS: ExpandableTruncated (from components/ParameterPath/ParameterPath.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.ExpandableTruncated />
+      <div style={{ width: 600 }}>
+        {/* The root is w-full (it must span the available space to measure it),
+        so centering happens inside the component, not on the container. */}
+        <DS.ParameterPath
+          data-testid='parameter-path'
+          className='justify-center'
+          method='POST'
+          segments={[
+            'multipart',
+            'json_abc',
+            'json_doc',
+            'qwerty_doc',
+            'hash',
+            'formData',
+            'session_token',
+            'nested_payload',
+            'get',
+          ]}
+          attack
+          expandable
+        />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** With room to fit, `expandable` leaves nothing behind: no "…", no cursor, no focus stop. */
 export const ExpandableFitsInline: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div style={{ width: 720, display: 'flex', justifyContent: 'center' }}>
@@ -122,9 +157,18 @@ export const ExpandableFitsInline: Story = () => (
         />
       </div>
     </div>
+    {/* DS: ExpandableFitsInline (from components/ParameterPath/ParameterPath.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.ExpandableFitsInline />
+      <div style={{ width: 720, display: 'flex', justifyContent: 'center' }}>
+        <DS.ParameterPath
+          data-testid='parameter-path'
+          method='POST'
+          segments={['multipart', 'json_abc', 'json_doc', 'qwerty_doc', 'hash', 'formData', 'get']}
+          attack
+          expandable
+        />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );

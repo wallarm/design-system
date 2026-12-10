@@ -1,8 +1,8 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Overlay/Overlay.stories';
+import * as DSOverlay from '../../../components/Overlay';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { Overlay } from './index';
 
 const DESCRIPTION = [
@@ -21,9 +21,6 @@ const meta = {
 } satisfies Meta<typeof Overlay>;
 
 export default meta;
-
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 
 const label = 'text-xs text-text-secondary mb-8';
 // `contain: paint` makes the box the containing block of the fixed scrim inside it.
@@ -60,7 +57,7 @@ const TEXT = [
 
 /** The scrim over a page of text, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32} className='p-24'>
+  <DS.VStack gap={32} className='p-24'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className={page}>
@@ -71,9 +68,10 @@ export const Basic: StoryFn<typeof meta> = () => (
     <div data-testid='ds'>
       <p className={label}>DS</p>
       <div className={page}>
-        <Text>{TEXT}</Text>
-        <Ds.Basic />
+        <DS.Text>{TEXT}</DS.Text>
+        {/* DS: Basic (from components/Overlay/Overlay.stories.tsx) */}
+        <DSOverlay.Overlay />
       </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
