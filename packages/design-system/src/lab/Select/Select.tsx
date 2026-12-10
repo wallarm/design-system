@@ -11,7 +11,12 @@ import type {
 import { SelectHiddenSelect, SelectRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useField, useFieldControl } from '../Field/FieldContext';
-import { resolveVirtual, useVirtualWindows, type VirtualOptions, VirtualWindows } from '../virtual';
+import {
+  resolveVirtual,
+  useVirtualWindows,
+  type VirtualOptions,
+  VirtualWindows,
+} from '../lib/virtual';
 import type { ListCollection, SelectDataItem, SelectSearch } from './collection';
 import { SelectContext } from './SelectContext';
 

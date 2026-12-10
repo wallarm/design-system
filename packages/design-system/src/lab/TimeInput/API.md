@@ -2,7 +2,7 @@
 
 DS `TimeInput` on the behaviors `timeInput` primitive, drawn by the lab DateInput body
 (`lab/DateInput/internal/DateInputBody.tsx`, `kind='time'`). No Ark, Zag, react-aria, react-stately
-or date library is reachable (`lab/noArk.test.ts`). Values are ISO times (`API_CONVENTIONS.md` §6).
+or date library is reachable (`lab/tests/noArk.test.ts`). Values are ISO times (`API_CONVENTIONS.md` §6).
 Everything not listed here is as the lab DateInput (`lab/DateInput/API.md`).
 
 ## Parts and markup

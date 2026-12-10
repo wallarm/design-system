@@ -1,18 +1,20 @@
 // Gate (X-02 part 2): every lab twin has a look-parity test, a story, an analytics test and a
 // data-testid locator — or a TWIN_EXEMPTIONS entry saying why not — and every scenario of its DS
 // e2e specs (L3-06), or a SCENARIO_EXEMPTIONS entry. Exemptions are shrink-only: one the twin no
-// longer needs fails the gate until it is removed. Every DS component with a Storybook page, but
-// Charts and Table, has a twin whose story shows the lab above the DS — or a PENDING_TWINS entry.
+// longer needs, or one keyed by no twin, fails the gate until it is removed. Every DS component
+// with a Storybook page, but Charts and Table, has a twin whose story shows the lab above the DS —
+// or a PENDING_TWINS entry.
 
 import { describe, expect, it } from '@rstest/core';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { RENAMED } from '../../scripts/dsFolder';
-import { dsScenarios } from '../../scripts/e2eScenarios';
-import { BROWSER_SCENARIOS } from '../../scripts/lab-a11y/scenarios';
+import { join, resolve } from 'node:path';
+import { RENAMED } from '../../../scripts/dsFolder';
+import { dsScenarios } from '../../../scripts/e2eScenarios';
+import { ACCEPTED } from '../../../scripts/lab-a11y/accepted';
+import { BROWSER_SCENARIOS } from '../../../scripts/lab-a11y/scenarios';
 import { type CoverageCheck, SCENARIO_EXEMPTIONS, TWIN_EXEMPTIONS } from './coverageExemptions';
 
-const LAB = __dirname;
+const LAB = resolve(__dirname, '..');
 const NOT_TWINS = new Set(['lib', 'testing', 'primitives']);
 
 const twins = readdirSync(LAB, { withFileTypes: true })
@@ -149,6 +151,16 @@ describe('lab coverage matrix', () => {
     const done = dsPages.filter(folder => PENDING_TWINS.has(twinFor(folder)) && compares(folder));
     const unknown = [...PENDING_TWINS].filter(name => !dsPages.map(twinFor).includes(name));
     expect([...done, ...unknown]).toEqual([]);
+  });
+
+  it('every comparison exemption names a twin', () => {
+    expect(Object.keys(COMPARISON_EXEMPTIONS).filter(twin => !twins.includes(twin))).toEqual([]);
+  });
+
+  it('every lab:a11y acceptance names a twin', () => {
+    // `<Twin>/<Story>/<state>`; lab:a11y itself fails an entry that matches no difference.
+    const unknown = Object.keys(ACCEPTED).filter(key => !twins.includes(key.split('/')[0] ?? ''));
+    expect(unknown).toEqual([]);
   });
 
   it('lab:a11y runs the scenarios exempt as browser, and no others', () => {

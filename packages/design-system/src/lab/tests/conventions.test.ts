@@ -13,21 +13,21 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
-import type { CalendarApplyButtonProps, CalendarResetButtonProps } from './Calendar';
+import type { CalendarApplyButtonProps, CalendarResetButtonProps } from '../Calendar';
 import type {
   FileUploadItemActionProps,
   FileUploadItemDeleteTriggerProps,
   FileUploadItemReplaceTriggerProps,
   FileUploadTriggerProps,
-} from './FileUpload';
-import type { HoverCardActionProps } from './HoverCard';
-import type { SegmentedControlButtonProps } from './SegmentedControl';
-import type { SegmentedTabsButtonProps, SegmentedTabsTriggerButtonProps } from './SegmentedTabs';
-import type { SelectApplyProps, SelectButtonProps, SelectCancelProps } from './Select';
-import type { TabsButtonProps } from './Tabs';
+} from '../FileUpload';
+import type { HoverCardActionProps } from '../HoverCard';
+import type { SegmentedControlButtonProps } from '../SegmentedControl';
+import type { SegmentedTabsButtonProps, SegmentedTabsTriggerButtonProps } from '../SegmentedTabs';
+import type { SelectApplyProps, SelectButtonProps, SelectCancelProps } from '../Select';
+import type { TabsButtonProps } from '../Tabs';
 
-const LAB = __dirname;
-const BEHAVIORS = resolve(__dirname, '../../../behaviors/src');
+const LAB = resolve(__dirname, '..');
+const BEHAVIORS = resolve(__dirname, '../../../../behaviors/src');
 
 // A details name is a state key with a REQUIRED verb, or a verb-less action / notification name.
 // State keys: the §1 keys of every twin (Value, Open, Checked, Expanded, Status, Page, PageSize,

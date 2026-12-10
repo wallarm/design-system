@@ -3,7 +3,7 @@
 DS `components/FilterInput` on `@wallarm-org/behaviors`: the same props, parts, `data-slot`s, test
 ids, classes and keyboard model (`useKeyboardNav` window capture, `useFocusManagement`), with every
 Ark-backed piece swapped for a lab twin. No Ark, Zag or date library is reachable
-(`lab/noArk.test.ts`). Not on tokenInput / triggerMenu (plan D2: that rewrite cannot keep DS
+(`lab/tests/noArk.test.ts`). Not on tokenInput / triggerMenu (plan D2: that rewrite cannot keep DS
 behavior 1:1; it stays a backlog row behind the same tests).
 
 ## Sketch

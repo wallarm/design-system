@@ -2,7 +2,7 @@
 
 DS `DateRangeInput` on the behaviors `dateRangeInput` primitive (R171: one ordered segment list
 across both ends on the `dateInput` model and segment binding), drawn with the DS classes. No Ark,
-Zag, react-aria, react-stately or date library is reachable (`lab/noArk.test.ts`). Values are ISO
+Zag, react-aria, react-stately or date library is reachable (`lab/tests/noArk.test.ts`). Values are ISO
 tuples (`API_CONVENTIONS.md` §6). No popover, presets or calendar; no `min` / `max` (additive later).
 
 ## Parts and markup

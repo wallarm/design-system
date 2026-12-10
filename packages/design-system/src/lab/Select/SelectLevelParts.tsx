@@ -30,7 +30,7 @@ import {
 import { Check, ChevronRight } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
-import { LevelErrorRow } from '../listStatus';
+import { LevelErrorRow } from '../lib/listStatus';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 

@@ -20,7 +20,7 @@ Paths below are relative to `packages/design-system/src/lab/`.
 step 13 fixed the rest (spec `2026-12-02-behaviors-lab-step13-conventions-design.md`). What
 remains is additive and listed under §16 Deferred. Each "Violations" heading below keeps one line
 per former row: the component, its recon id (step 13 recon `violations.md`, or the step 9b
-backlog) and the `MIGRATION.md` id that records the fix. `lab/conventions.test.ts` (R219) checks
+backlog) and the `MIGRATION.md` id that records the fix. `lab/tests/conventions.test.ts` (R219) checks
 §2 property syntax, §4 keyed details names and §10 `invalid`.
 
 ## 0. How decisions were made

@@ -16,7 +16,7 @@ import type {
 import { ListboxRoot, useListboxState, useMergedRef } from '@wallarm-org/behaviors/react';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
-import { ListStatusRows } from '../listStatus';
+import { ListStatusRows } from '../lib/listStatus';
 import {
   resolveVirtual,
   useDevWarning,
@@ -24,7 +24,7 @@ import {
   type VirtualOptions,
   VirtualRows,
   VirtualWindows,
-} from '../virtual';
+} from '../lib/virtual';
 import { ListboxDescription } from './ListboxDescription';
 import { ListboxIndicator } from './ListboxIndicator';
 import { ListboxItem } from './ListboxItem';

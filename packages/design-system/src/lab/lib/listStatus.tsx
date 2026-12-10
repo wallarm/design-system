@@ -1,12 +1,12 @@
 import type { FC, MouseEvent, ReactNode } from 'react';
 import type { ListStatus } from '@wallarm-org/behaviors';
-import { Button } from '../components/Button';
+import { Button } from '../../components/Button';
 import {
   filterCascadeErrorClassNames,
   filterCascadeSkeletonClassNames,
-} from '../components/FilterCascade/classes';
-import { Skeleton } from '../components/Skeleton';
-import { useTestId } from '../utils/testId';
+} from '../../components/FilterCascade/classes';
+import { Skeleton } from '../../components/Skeleton';
+import { useTestId } from '../../utils/testId';
 
 // FilterCascadeLevel's lazy-level rows, shared by the lab Select's levels and pages and by the
 // Listbox's and TreeView's pages (step 8 §3).

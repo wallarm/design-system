@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ListStatus, PathNode } from '@wallarm-org/behaviors';
 import { useSelectState } from '@wallarm-org/behaviors/react';
-import type { VirtualOptions } from '../virtual';
+import type { VirtualOptions } from '../lib/virtual';
 import type { SelectDataItem, SelectSearch } from './collection';
 
 interface SelectContextValue {

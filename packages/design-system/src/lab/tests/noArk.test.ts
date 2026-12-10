@@ -5,11 +5,11 @@ import { describe, expect, it } from '@rstest/core';
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { arkReach, DATE_LIBS } from './testing/arkReach';
+import { arkReach, DATE_LIBS } from '../testing/arkReach';
 
-const SRC = resolve(__dirname, '..');
-const BEHAVIORS = resolve(__dirname, '../../../behaviors/src');
-const LAB_TESTING = join(__dirname, 'testing');
+const SRC = resolve(__dirname, '../..');
+const BEHAVIORS = resolve(__dirname, '../../../../behaviors/src');
+const LAB_TESTING = join(__dirname, '../testing');
 
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

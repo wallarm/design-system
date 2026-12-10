@@ -19,7 +19,7 @@ import { Collapse } from '../../utils/Collapse';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { TreeDepthProvider, useTreeDepth } from '../../utils/treeDepth';
-import { useDevWarning } from '../virtual';
+import { useDevWarning } from '../lib/virtual';
 
 /** X position (px) of the first connector rail, measured from the row's left edge. */
 const RAIL_BASE_LEFT = 14;

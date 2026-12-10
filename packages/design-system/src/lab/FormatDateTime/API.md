@@ -2,7 +2,7 @@
 
 DS `FormatDateTime` redrawn on the lab Tooltip and the date-fns-free lab formatter
 (`lab/lib/formatDateTime.ts`, R178), R176's smoke test of that formatter. No Ark, Zag or date library
-is reachable (`lab/noArk.test.ts`). `format-date-time-api` is report-only: **0 API change**.
+is reachable (`lab/tests/noArk.test.ts`). `format-date-time-api` is report-only: **0 API change**.
 
 ## Parts and markup
 

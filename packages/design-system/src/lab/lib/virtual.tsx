@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { ListHighlightDetails, VirtualItem } from '@wallarm-org/behaviors';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
-import { cn } from '../utils/cn';
+import { cn } from '../../utils/cn';
 
 /**
  * The turnkey window's options: a row's size before it is measured, rows past each edge, and

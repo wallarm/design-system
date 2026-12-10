@@ -10,8 +10,8 @@ import { PATH_SEPARATOR, type PathMatch, type PathNode } from '@wallarm-org/beha
 import { SelectLevel, useSelectLevels, useSelectState } from '@wallarm-org/behaviors/react';
 import { filterCascadePanelClassNames } from '../../components/FilterCascade/classes';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
-import { LevelLoading } from '../listStatus';
-import { useDevWarning, type VirtualOptions, VirtualRows } from '../virtual';
+import { LevelLoading } from '../lib/listStatus';
+import { useDevWarning, type VirtualOptions, VirtualRows } from '../lib/virtual';
 import type { SelectDataItem } from './collection';
 import { useSelectContext } from './SelectContext';
 import {
