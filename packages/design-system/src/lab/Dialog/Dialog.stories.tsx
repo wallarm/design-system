@@ -2,6 +2,7 @@ import { type FC, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { confirm } from '@wallarm-org/behaviors';
 import { Button } from '../../components/Button';
+import * as DSDialog from '../../components/Dialog';
 import { DIALOG_SIZES } from '../../components/Dialog/constants';
 import * as ArkStories from '../../components/Dialog/Dialog.stories';
 import { Input } from '../../components/Input';
@@ -9,6 +10,7 @@ import { HStack, VStack } from '../../components/Stack';
 import { Switch, SwitchControl, SwitchLabel } from '../../components/Switch';
 import { Text } from '../../components/Text';
 import { PanelRight } from '../../icons';
+import * as DS from '../../index';
 import {
   Calendar,
   CalendarBody,
@@ -653,9 +655,12 @@ export const WithNestedCalendar: Story = () => (
 export const Controlled: Story = () => {
   const [open, setOpen] = useState(false);
   const handleOpen = () => setOpen(true);
+  // DS: Controlled (from components/Dialog/Dialog.stories.tsx)
+  const [dsOpen, setDsOpen] = useState(false);
+  const handleDsOpen = () => setDsOpen(true);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Button
@@ -690,11 +695,36 @@ export const Controlled: Story = () => {
           </DialogContent>
         </Dialog>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Controlled />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Button variant='outline' color='neutral' onClick={handleDsOpen}>
+          Open Controlled Dialog
+        </DS.Button>
+        <DSDialog.Dialog open={dsOpen} onOpenChange={setDsOpen}>
+          <DSDialog.DialogContent>
+            <DSDialog.DialogHeader>
+              <DSDialog.DialogTitle>Controlled Dialog</DSDialog.DialogTitle>
+            </DSDialog.DialogHeader>
+            <DSDialog.DialogBody>
+              <div className='py-12'>
+                <p className='mb-16'>This dialog is controlled externally.</p>
+                <div className={placeholder} />
+              </div>
+            </DSDialog.DialogBody>
+            <DSDialog.DialogFooter>
+              <DSDialog.DialogClose asChild>
+                <DS.Button variant='ghost' color='neutral' size='large'>
+                  Cancel
+                </DS.Button>
+              </DSDialog.DialogClose>
+              <DS.Button variant='primary' color='brand' size='large'>
+                Save Changes
+              </DS.Button>
+            </DSDialog.DialogFooter>
+          </DSDialog.DialogContent>
+        </DSDialog.Dialog>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
