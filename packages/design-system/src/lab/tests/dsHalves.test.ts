@@ -7,6 +7,7 @@ import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { checkFile, labStoryFiles } from '../../../scripts/lab-ds-halves';
+import { DS_HALF_SUBSTITUTIONS } from './dsHalvesExemptions';
 
 const LAB = resolve(__dirname, '..');
 
@@ -138,6 +139,13 @@ const files = labStoryFiles().map(file => ({ file, key: relative(LAB, file) }));
 describe('lab DS halves', () => {
   it('finds the lab stories', () => {
     expect(files.length).toBeGreaterThanOrEqual(300);
+  });
+
+  it('every DS_HALF_SUBSTITUTIONS key names a lab stories file', () => {
+    const keys = new Set(files.map(({ key }) => key));
+    expect(
+      Object.keys(DS_HALF_SUBSTITUTIONS).filter(key => !keys.has(`components/${key}`)),
+    ).toEqual([]);
   });
 
   it('every marked DS half matches its DS story', () => {
