@@ -694,6 +694,11 @@ const half = (
       notes.push(`${story}: inline ${attrName} inside a callback stays inline`);
       continue;
     }
+    // Lifted out of the JSX, an untyped parameter loses its contextual type.
+    if (arrow.getParameters().some(p => !p.getTypeNode())) {
+      notes.push(`${story}: inline ${attrName} with an untyped parameter stays inline`);
+      continue;
+    }
     const arrowText = rewrite(arrow, true, argEdits);
     const call = arrow.getBody();
     let base = `Ds${attrName.slice(2)}`;

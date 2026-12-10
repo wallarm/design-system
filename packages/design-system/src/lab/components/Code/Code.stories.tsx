@@ -1,8 +1,7 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Code/Code.stories';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { Code, type CodeProps } from './index';
 
 const DESCRIPTION = [
@@ -27,28 +26,23 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version; the controls reach both.
-const Ds = DsStories as unknown as Record<
-  Exclude<keyof typeof DsStories, 'default'>,
-  FC<CodeProps>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** An inline fragment in running text, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Code {...args} data-testid='code'>
         const example = 'code'
       </Code>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/Code/Code.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic {...args} />
+      <DS.Code {...args}>const example = 'code'</DS.Code>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const SIZES = [
@@ -60,7 +54,7 @@ const SIZES = [
 
 /** The ramp, size / leading in px. */
 export const Sizes: StoryFn<typeof meta> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24} align='start'>
@@ -76,16 +70,28 @@ export const Sizes: StoryFn<typeof meta> = args => (
         ))}
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Sizes (from components/Code/Code.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes {...args} />
+      <DS.VStack gap={24} align='start'>
+        {SIZES.map(({ size, metrics }) => (
+          <DS.VStack key={size} gap={4} align='start'>
+            <DS.Text size='xs' color='secondary'>
+              size=&apos;{size}&apos; · {metrics}
+            </DS.Text>
+            <DS.Code {...args} size={size}>
+              console.log('hello world');
+            </DS.Code>
+          </DS.VStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Light, regular, medium and bold. */
 export const Weights: StoryFn<typeof meta> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start'>
@@ -103,16 +109,30 @@ export const Weights: StoryFn<typeof meta> = args => (
         </Code>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Weights (from components/Code/Code.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Weights {...args} />
+      <DS.VStack align='start'>
+        <DS.Code {...args} size='m' weight='light'>
+          const light = 'Light weight code';
+        </DS.Code>
+        <DS.Code {...args} size='m' weight='regular'>
+          const regular = 'Regular weight code';
+        </DS.Code>
+        <DS.Code {...args} size='m' weight='medium'>
+          const medium = 'Medium weight code';
+        </DS.Code>
+        <DS.Code {...args} size='m' weight='bold'>
+          const bold = 'Bold weight code';
+        </DS.Code>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Primary and secondary. */
 export const Colors: StoryFn<typeof meta> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start'>
@@ -124,16 +144,24 @@ export const Colors: StoryFn<typeof meta> = args => (
         </Code>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Colors (from components/Code/Code.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Colors {...args} />
+      <DS.VStack align='start'>
+        <DS.Code {...args} color='primary'>
+          const light = 'Primary color code';
+        </DS.Code>
+        <DS.Code {...args} color='secondary'>
+          const regular = 'Secondary color code';
+        </DS.Code>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Code that wraps, with the ramp's tight leading. */
 export const Multiline: StoryFn<typeof meta> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Code {...args} size='m'>
@@ -144,16 +172,23 @@ export const Multiline: StoryFn<typeof meta> = args => (
 }`}
       </Code>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Multiline (from components/Code/Code.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Multiline {...args} />
+      <DS.Code {...args} size='m'>
+        {`function example() {
+  const message = 'Hello, World!';
+  console.log(message);
+  return message;
+}`}
+      </DS.Code>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `italic` with any size and weight. */
 export const Italic: StoryFn<typeof meta> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start'>
@@ -177,25 +212,48 @@ export const Italic: StoryFn<typeof meta> = args => (
         </Code>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Italic (from components/Code/Code.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Italic {...args} />
+      <DS.VStack align='start'>
+        <DS.Code {...args} size='s' italic>
+          {'// Italic small code comment'}
+        </DS.Code>
+        <DS.Code {...args} size='m' italic>
+          {'// Italic medium code comment'}
+        </DS.Code>
+        <DS.Code {...args} size='l' italic>
+          {'// Italic large code comment'}
+        </DS.Code>
+        <DS.Code {...args} size='s' weight='bold' italic>
+          {'// Bold italic small'}
+        </DS.Code>
+        <DS.Code {...args} size='m' weight='bold' italic>
+          {'// Bold italic medium'}
+        </DS.Code>
+        <DS.Code {...args} size='l' weight='bold' italic>
+          {'// Bold italic large'}
+        </DS.Code>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The styling on your own `code` element. */
 export const AsChild: StoryFn<typeof meta> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Code {...args} size='m' weight='medium' asChild>
         <code data-testid='code'>{'<CustomCodeElement />'}</code>
       </Code>
     </div>
-    <div data-testid='ark'>
+    {/* DS: AsChild (from components/Code/Code.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AsChild {...args} />
+      <DS.Code {...args} size='m' weight='medium' asChild>
+        <code>{'<CustomCodeElement />'}</code>
+      </DS.Code>
     </div>
-  </VStack>
+  </DS.VStack>
 );

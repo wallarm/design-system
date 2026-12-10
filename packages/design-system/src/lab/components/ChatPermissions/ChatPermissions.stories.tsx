@@ -1,7 +1,7 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/ChatPermissions/ChatPermissions.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Separator } from '../Separator';
 import {
   ChatPermissions,
@@ -28,9 +28,6 @@ const meta = {
 } satisfies Meta<typeof ChatPermissions>;
 
 export default meta;
-
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 
 const label = 'text-xs text-text-secondary mb-8';
 
@@ -66,9 +63,21 @@ export const AllOn: StoryFn<typeof meta> = () => {
   ) => {
     setAllowed(prev => ({ ...prev, [name]: checked }));
   };
+  // DS: AllOn (from components/ChatPermissions/ChatPermissions.stories.tsx)
+  const [dsAllowed, setDsAllowed] = useState<Record<string, boolean>>({
+    propose_add_to_denylist: true,
+    search_attacks: true,
+    get_api_inventory: true,
+    create_rule: true,
+  });
+  const dsEnabled = TOOLS.filter(tool => dsAllowed[tool.name]);
+  const dsDisabled = TOOLS.filter(tool => !dsAllowed[tool.name]);
+  const handleDsCheckedChange = ({ checked, name }: DS.ChatPermissionsItemCheckedChangeDetails) => {
+    setDsAllowed(prev => ({ ...prev, [name]: checked }));
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex h-[360px] w-[400px] items-end'>
@@ -104,9 +113,38 @@ export const AllOn: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.AllOn />
+        <div className='flex h-[360px] w-[400px] items-end'>
+          <DS.ChatPermissions data-testid='permissions'>
+            <DS.ChatPermissionsTrigger />
+            <DS.ChatPermissionsContent>
+              {dsEnabled.map(tool => (
+                <DS.ChatPermissionsItem
+                  key={tool.name}
+                  name={tool.name}
+                  data-testid={`permission-${tool.name}`}
+                  title={tool.name}
+                  description={tool.description}
+                  checked
+                  onCheckedChange={handleDsCheckedChange}
+                />
+              ))}
+              {dsEnabled.length > 0 && dsDisabled.length > 0 && <DS.Separator spacing={4} />}
+              {dsDisabled.map(tool => (
+                <DS.ChatPermissionsItem
+                  key={tool.name}
+                  name={tool.name}
+                  data-testid={`permission-${tool.name}`}
+                  title={tool.name}
+                  description={tool.description}
+                  checked={false}
+                  onCheckedChange={handleDsCheckedChange}
+                />
+              ))}
+            </DS.ChatPermissionsContent>
+          </DS.ChatPermissions>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -127,9 +165,21 @@ export const SomeOff: StoryFn<typeof meta> = () => {
   ) => {
     setAllowed(prev => ({ ...prev, [name]: checked }));
   };
+  // DS: SomeOff (from components/ChatPermissions/ChatPermissions.stories.tsx)
+  const [dsAllowed, setDsAllowed] = useState<Record<string, boolean>>({
+    propose_add_to_denylist: true,
+    search_attacks: true,
+    get_api_inventory: false,
+    create_rule: false,
+  });
+  const dsEnabled = TOOLS.filter(tool => dsAllowed[tool.name]);
+  const dsDisabled = TOOLS.filter(tool => !dsAllowed[tool.name]);
+  const handleDsCheckedChange = ({ checked, name }: DS.ChatPermissionsItemCheckedChangeDetails) => {
+    setDsAllowed(prev => ({ ...prev, [name]: checked }));
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex h-[360px] w-[400px] items-end'>
@@ -165,9 +215,38 @@ export const SomeOff: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.SomeOff />
+        <div className='flex h-[360px] w-[400px] items-end'>
+          <DS.ChatPermissions data-testid='permissions'>
+            <DS.ChatPermissionsTrigger />
+            <DS.ChatPermissionsContent>
+              {dsEnabled.map(tool => (
+                <DS.ChatPermissionsItem
+                  key={tool.name}
+                  name={tool.name}
+                  data-testid={`permission-${tool.name}`}
+                  title={tool.name}
+                  description={tool.description}
+                  checked
+                  onCheckedChange={handleDsCheckedChange}
+                />
+              ))}
+              {dsEnabled.length > 0 && dsDisabled.length > 0 && <DS.Separator spacing={4} />}
+              {dsDisabled.map(tool => (
+                <DS.ChatPermissionsItem
+                  key={tool.name}
+                  name={tool.name}
+                  data-testid={`permission-${tool.name}`}
+                  title={tool.name}
+                  description={tool.description}
+                  checked={false}
+                  onCheckedChange={handleDsCheckedChange}
+                />
+              ))}
+            </DS.ChatPermissionsContent>
+          </DS.ChatPermissions>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -181,9 +260,14 @@ export const Analytics: StoryFn<typeof meta> = () => {
   const handleCheckedChange = (next: boolean) => {
     setChecked(next);
   };
+  // DS: Analytics (from components/ChatPermissions/ChatPermissions.stories.tsx)
+  const [dsChecked, setDsChecked] = useState(true);
+  const handleDsCheckedChange = (details: DS.ChatPermissionsItemCheckedChangeDetails) => {
+    setDsChecked(details.checked);
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex h-[360px] w-[400px] items-end'>
@@ -206,8 +290,24 @@ export const Analytics: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Analytics />
+        <div className='flex h-[360px] w-[400px] items-end'>
+          <DS.ChatPermissions data-testid='permissions'>
+            <DS.ChatPermissionsTrigger data-analytics-id='CHAT_PERMISSIONS_OPEN' />
+            <DS.ChatPermissionsContent>
+              <DS.ChatPermissionsItem
+                name='search_attacks'
+                data-testid='permission-search_attacks'
+                data-analytics-id='CHAT_PERMISSION_TOGGLE'
+                data-analytics-props='{"tool":"search_attacks"}'
+                title='search_attacks'
+                description='Search detected attacks and incidents'
+                checked={dsChecked}
+                onCheckedChange={handleDsCheckedChange}
+              />
+            </DS.ChatPermissionsContent>
+          </DS.ChatPermissions>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

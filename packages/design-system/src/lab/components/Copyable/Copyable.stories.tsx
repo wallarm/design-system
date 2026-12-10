@@ -1,8 +1,7 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
-import * as DsStories from '../../../components/Copyable/stories/ClickToCopy.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Copyable, CopyableIcon, CopyableLabel } from './index';
 
 const DESCRIPTION = [
@@ -21,15 +20,12 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-const Ds = DsStories as unknown as Record<'IconButton' | 'LabelledButton', FC>;
-
 const SAMPLE_TEXT = 'Hello, clipboard!';
 const label = 'text-xs text-text-secondary mb-8';
 
 /** Click the button: the icon turns to a check and the tooltip says "Copied" for two seconds. */
 export const IconButton: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Copyable text={SAMPLE_TEXT} tooltip>
@@ -38,16 +34,21 @@ export const IconButton: Story = () => (
         </Button>
       </Copyable>
     </div>
+    {/* DS: IconButton (from components/Copyable/stories/ClickToCopy.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.IconButton />
+      <DS.Copyable text={SAMPLE_TEXT} tooltip>
+        <DS.Button variant='ghost' color='neutral' size='small' aria-label='Copy'>
+          <DS.CopyableIcon />
+        </DS.Button>
+      </DS.Copyable>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Click "Copy code": the label turns to "Copied" at the same width. */
 export const LabelledButton: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start' gap={16}>
@@ -63,9 +64,21 @@ export const LabelledButton: Story = () => (
         </Copyable>
       </VStack>
     </div>
+    {/* DS: LabelledButton (from components/Copyable/stories/ClickToCopy.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.LabelledButton />
+      <DS.VStack align='start' gap={16}>
+        <DS.Copyable text={SAMPLE_TEXT} tooltip>
+          <DS.Button variant='secondary' size='medium'>
+            <DS.CopyableIcon /> <DS.CopyableLabel idle='Copy code' copied='Copied' />
+          </DS.Button>
+        </DS.Copyable>
+        <DS.Copyable text={SAMPLE_TEXT} tooltip>
+          <DS.Button variant='ghost' color='neutral' size='medium'>
+            <DS.CopyableIcon /> <DS.CopyableLabel idle='Copy link' copied='Copied' />
+          </DS.Button>
+        </DS.Copyable>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

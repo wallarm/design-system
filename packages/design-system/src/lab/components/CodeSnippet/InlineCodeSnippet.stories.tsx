@@ -1,7 +1,8 @@
-import type { FC, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/CodeSnippet/InlineCodeSnippet.stories';
+import * as DSCodeSnippet from '../../../components/CodeSnippet';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { InlineCodeSnippet } from './index';
 
 const DESCRIPTION = [
@@ -18,11 +19,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-const Ds = DsStories as unknown as Record<
-  'Default' | 'Sizes' | 'NonCopyable' | 'VariousContent',
-  FC
->;
 const label = 'text-xs text-text-secondary mb-8';
 
 const side = (lab: ReactNode, ds: ReactNode) => (
@@ -39,8 +35,10 @@ const side = (lab: ReactNode, ds: ReactNode) => (
 );
 
 /** Click a snippet: it copies, and the tooltip says "Copied". */
-export const Default: Story = () =>
-  side(
+export const Default: Story = () => {
+  // DS: Default (from components/CodeSnippet/InlineCodeSnippet.stories.tsx)
+
+  return side(
     <VStack align='start'>
       <p className='text-xs text-text-primary'>
         Small text: Run{' '}
@@ -54,11 +52,31 @@ export const Default: Story = () =>
         Large text: Run <InlineCodeSnippet code='npm install @wads/ui' /> to install dependencies.
       </p>
     </VStack>,
-    <Ds.Default />,
+    <DS.VStack align='start'>
+      <p className='text-xs text-text-primary'>
+        Small text: Run{' '}
+        <DSCodeSnippet.InlineCodeSnippet
+          code='npm install @wads/ui'
+          data-testid='inline-code-copyable'
+        />{' '}
+        to install dependencies.
+      </p>
+      <p className='text-sm text-text-primary'>
+        Medium text: Run <DSCodeSnippet.InlineCodeSnippet code='npm install @wads/ui' /> to install
+        dependencies.
+      </p>
+      <p className='text-base text-text-primary'>
+        Large text: Run <DSCodeSnippet.InlineCodeSnippet code='npm install @wads/ui' /> to install
+        dependencies.
+      </p>
+    </DS.VStack>,
   );
+};
 
-export const Sizes: Story = () =>
-  side(
+export const Sizes: Story = () => {
+  // DS: Sizes (from components/CodeSnippet/InlineCodeSnippet.stories.tsx)
+
+  return side(
     <VStack align='start' gap={16}>
       <VStack align='start' gap={4}>
         <span className='sb-annotation'>sm</span>
@@ -85,11 +103,39 @@ export const Sizes: Story = () =>
         </div>
       </VStack>
     </VStack>,
-    <Ds.Sizes />,
+    <DS.VStack align='start' gap={16}>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>sm</span>
+        <div className='text-xs text-text-primary'>
+          To start creating an interface, run{' '}
+          <DSCodeSnippet.InlineCodeSnippet code='npm install @wads/ui' size='sm' /> and then apply
+          the following...
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>md</span>
+        <div className='text-sm text-text-primary'>
+          To start creating an interface, run{' '}
+          <DSCodeSnippet.InlineCodeSnippet code='npm install @wads/ui' size='md' /> and then apply
+          the following...
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>lg</span>
+        <div className='text-base text-text-primary'>
+          To start creating an interface, run{' '}
+          <DSCodeSnippet.InlineCodeSnippet code='npm install @wads/ui' size='lg' /> and then apply
+          the following...
+        </div>
+      </DS.VStack>
+    </DS.VStack>,
   );
+};
 
-export const NonCopyable: Story = () =>
-  side(
+export const NonCopyable: Story = () => {
+  // DS: NonCopyable (from components/CodeSnippet/InlineCodeSnippet.stories.tsx)
+
+  return side(
     <p className='text-sm text-text-primary'>
       This code is not copyable:{' '}
       <InlineCodeSnippet
@@ -98,11 +144,21 @@ export const NonCopyable: Story = () =>
         data-testid='inline-code-non-copyable'
       />
     </p>,
-    <Ds.NonCopyable />,
+    <p className='text-sm text-text-primary'>
+      This code is not copyable:{' '}
+      <DSCodeSnippet.InlineCodeSnippet
+        code='npm install @wads/ui'
+        copyable={false}
+        data-testid='inline-code-non-copyable'
+      />
+    </p>,
   );
+};
 
-export const VariousContent: Story = () =>
-  side(
+export const VariousContent: Story = () => {
+  // DS: VariousContent (from components/CodeSnippet/InlineCodeSnippet.stories.tsx)
+
+  return side(
     <VStack align='start'>
       <InlineCodeSnippet code='npm install' />
       <InlineCodeSnippet code='curl -X POST https://api.wallarm.com' />
@@ -110,5 +166,12 @@ export const VariousContent: Story = () =>
       <InlineCodeSnippet code='SELECT * FROM users WHERE id = 1' />
       <InlineCodeSnippet code="git commit -m 'feat: add feature'" />
     </VStack>,
-    <Ds.VariousContent />,
+    <DS.VStack align='start'>
+      <DSCodeSnippet.InlineCodeSnippet code='npm install' />
+      <DSCodeSnippet.InlineCodeSnippet code='curl -X POST https://api.wallarm.com' />
+      <DSCodeSnippet.InlineCodeSnippet code='{"status": "ok"}' />
+      <DSCodeSnippet.InlineCodeSnippet code='SELECT * FROM users WHERE id = 1' />
+      <DSCodeSnippet.InlineCodeSnippet code="git commit -m 'feat: add feature'" />
+    </DS.VStack>,
   );
+};

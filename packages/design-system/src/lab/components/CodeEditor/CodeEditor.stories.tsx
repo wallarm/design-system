@@ -1,6 +1,7 @@
-import { type FC, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/CodeEditor/CodeEditor.stories';
+import * as DSCodeEditor from '../../../components/CodeEditor';
+import { EditingWorkflowDemo } from '../../../components/CodeEditor/story-content/_storyEditingWorkflow';
 import {
   EDITING_REQUEST,
   type TabId as FixtureTabId,
@@ -10,8 +11,12 @@ import {
   RULE_SCHEMA,
   TAB_DOCUMENTS,
 } from '../../../components/CodeEditor/story-content/_storyFixtures';
+import { LongDocumentDemo } from '../../../components/CodeEditor/story-content/_storyLongDocument';
+import { TabsKeepHistoryDemo } from '../../../components/CodeEditor/story-content/_storyTabsKeepHistory';
+import * as DSCodeSnippet from '../../../components/CodeSnippet';
 import { VStack } from '../../../components/Stack';
 import { Info, Skull, TriangleAlert } from '../../../icons';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import {
   CodeSnippetActions,
@@ -66,8 +71,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const label = 'text-xs text-text-secondary mb-8';
 
 const side = (lab: ReactNode, ds: ReactNode) => (
@@ -315,6 +318,8 @@ const parityCollapsedFolds = getHttpFolds(foldableRequestCode, {
  */
 export const Default: Story = () => {
   const [value, setValue] = useState(jsonCode);
+  // DS: Default (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsValue, setDsValue] = useState(jsonCode);
 
   return side(
     <div style={{ width: '600px' }}>
@@ -327,7 +332,16 @@ export const Default: Story = () => {
         <CodeEditorContent lineNumbers aria-label='Package manifest' />
       </CodeEditorRoot>
     </div>,
-    <Ds.Default />,
+    <div style={{ width: '600px' }}>
+      <DSCodeEditor.CodeEditorRoot
+        value={dsValue}
+        onChange={setDsValue}
+        language='json'
+        data-testid='code-editor-default'
+      >
+        <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Package manifest' />
+      </DSCodeEditor.CodeEditorRoot>
+    </div>,
   );
 };
 
@@ -337,6 +351,8 @@ export const Default: Story = () => {
  */
 export const WithHeader: Story = () => {
   const [value, setValue] = useState(jsonCode);
+  // DS: WithHeader (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsValue, setDsValue] = useState(jsonCode);
 
   return side(
     <div style={{ width: '600px' }}>
@@ -357,7 +373,24 @@ export const WithHeader: Story = () => {
         <CodeEditorContent lineNumbers aria-label='Rule JSON' />
       </CodeEditorRoot>
     </div>,
-    <Ds.WithHeader />,
+    <div style={{ width: '600px' }}>
+      <DSCodeEditor.CodeEditorRoot
+        value={dsValue}
+        onChange={setDsValue}
+        language='json'
+        data-testid='code-editor-with-header'
+      >
+        <DSCodeSnippet.CodeSnippetHeader>
+          <DSCodeSnippet.CodeSnippetTitle>rule.json</DSCodeSnippet.CodeSnippetTitle>
+          <DSCodeSnippet.CodeSnippetActions>
+            <DSCodeSnippet.CodeSnippetCopyButton />
+            <DSCodeSnippet.CodeSnippetWrapButton />
+            <DSCodeSnippet.CodeSnippetFullscreenButton />
+          </DSCodeSnippet.CodeSnippetActions>
+        </DSCodeSnippet.CodeSnippetHeader>
+        <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Rule JSON' />
+      </DSCodeEditor.CodeEditorRoot>
+    </div>,
   );
 };
 
@@ -367,6 +400,8 @@ export const WithHeader: Story = () => {
  */
 export const FloatingActions: Story = () => {
   const [value, setValue] = useState(sampleCode);
+  // DS: FloatingActions (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsValue, setDsValue] = useState(sampleCode);
 
   return side(
     <div style={{ width: '320px' }}>
@@ -383,7 +418,20 @@ export const FloatingActions: Story = () => {
         <CodeEditorContent lineNumbers aria-label='Sample code' />
       </CodeEditorRoot>
     </div>,
-    <Ds.FloatingActions />,
+    <div style={{ width: '320px' }}>
+      <DSCodeEditor.CodeEditorRoot
+        value={dsValue}
+        onChange={setDsValue}
+        language='text'
+        data-testid='code-editor-floating-actions'
+      >
+        <DSCodeSnippet.CodeSnippetActions>
+          <DSCodeSnippet.CodeSnippetWrapButton />
+          <DSCodeSnippet.CodeSnippetCopyButton />
+        </DSCodeSnippet.CodeSnippetActions>
+        <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Sample code' />
+      </DSCodeEditor.CodeEditorRoot>
+    </div>,
   );
 };
 
@@ -391,8 +439,10 @@ export const FloatingActions: Story = () => {
  * `lineNumbers` on `CodeEditorContent` is the equivalent of `CodeSnippetLineNumbers`, and
  * `startingLineNumber` renumbers the gutter for a fragment taken from a longer file.
  */
-export const LineNumbersAndStartingLine: Story = () =>
-  side(
+export const LineNumbersAndStartingLine: Story = () => {
+  // DS: LineNumbersAndStartingLine (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <VStack gap={16}>
       <VStack align='start' gap={4}>
         <span className='sb-annotation'>lineNumbers</span>
@@ -420,15 +470,73 @@ export const LineNumbersAndStartingLine: Story = () =>
         </div>
       </VStack>
     </VStack>,
-    <Ds.LineNumbersAndStartingLine />,
+    <DS.VStack gap={16}>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>lineNumbers</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={sampleCode}
+            language='text'
+            data-testid='code-editor-line-numbers'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Sample code' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>startingLineNumber = 97</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={sampleCode}
+            language='text'
+            startingLineNumber={97}
+            data-testid='code-editor-starting-line'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Sample code from line 97' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+    </DS.VStack>,
   );
+};
+
+const dsColorLines: Record<number, DSCodeSnippet.LineConfig> = {
+  2: { color: 'danger' },
+  3: { color: 'warning' },
+  4: { color: 'info' },
+  5: { color: 'success' },
+  6: { color: 'brand' },
+  7: { color: 'ai' },
+  8: { color: 'neutral' },
+};
+
+const dsDiffLines: Record<number, DSCodeSnippet.LineConfig> = {
+  2: { color: 'danger', prefix: '-' },
+  3: { color: 'success', prefix: '+' },
+  4: { color: 'success', prefix: '+' },
+};
+
+const dsTooltipPrefix = (icon: ReactNode, text: string): ReactNode => (
+  <DS.Tooltip>
+    <DS.TooltipTrigger>{icon}</DS.TooltipTrigger>
+    <DS.TooltipContent>{text}</DS.TooltipContent>
+  </DS.Tooltip>
+);
+
+const dsIconLines: Record<number, DSCodeSnippet.LineConfig> = {
+  3: { color: 'danger', prefix: dsTooltipPrefix(<Skull />, 'Malicious user agent') },
+  5: { color: 'warning', prefix: dsTooltipPrefix(<TriangleAlert />, 'Unusual language list') },
+  7: { color: 'info', prefix: dsTooltipPrefix(<Info />, 'Caching disabled') },
+};
 
 /**
  * `lines` uses the same `LineConfig` as CodeSnippet: seven semantic colours, text prefixes for a
  * hand-made diff, and ReactNode prefixes such as a tooltipped icon (the lab Tooltip here).
  */
-export const LineColorsAndPrefixes: Story = () =>
-  side(
+export const LineColorsAndPrefixes: Story = () => {
+  // DS: LineColorsAndPrefixes (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <VStack gap={16}>
       <VStack align='start' gap={4}>
         <span className='sb-annotation'>colours</span>
@@ -470,15 +578,63 @@ export const LineColorsAndPrefixes: Story = () =>
         </div>
       </VStack>
     </VStack>,
-    <Ds.LineColorsAndPrefixes />,
+    <DS.VStack gap={16}>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>colours</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={colorsCode}
+            language='text'
+            lines={dsColorLines}
+            data-testid='code-editor-line-colors'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Line colours' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>text prefixes</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={diffCode}
+            language='text'
+            lines={dsDiffLines}
+            data-testid='code-editor-line-diff'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Diff prefixes' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>ReactNode prefixes with tooltips</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={annotatedHeadersCode}
+            language='text'
+            lines={dsIconLines}
+            data-testid='code-editor-line-icons'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Annotated headers' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+    </DS.VStack>,
   );
+};
+
+const dsRangeLines: Record<number, DSCodeSnippet.LineConfig> = {
+  4: { color: 'danger', ranges: [{ start: 8, end: 24 }] },
+  7: { color: 'info', ranges: [{ start: 17, end: 30 }] },
+};
 
 /**
  * `ranges` colours character offsets inside a line (start inclusive, end exclusive). The line
  * keeps its background, and only the range gets the colour.
  */
-export const Ranges: Story = () =>
-  side(
+export const Ranges: Story = () => {
+  // DS: Ranges (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <div style={{ width: '600px' }}>
       <CodeEditorRoot
         defaultValue={rangesCode}
@@ -489,8 +645,18 @@ export const Ranges: Story = () =>
         <CodeEditorContent lineNumbers aria-label='Request with ranges' />
       </CodeEditorRoot>
     </div>,
-    <Ds.Ranges />,
+    <div style={{ width: '600px' }}>
+      <DSCodeEditor.CodeEditorRoot
+        defaultValue={rangesCode}
+        language='text'
+        lines={dsRangeLines}
+        data-testid='code-editor-ranges'
+      >
+        <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Request with ranges' />
+      </DSCodeEditor.CodeEditorRoot>
+    </div>,
   );
+};
 
 /**
  * `language='http'` under Prism. The colours come from the adapter and the structure (start
@@ -498,6 +664,8 @@ export const Ranges: Story = () =>
  */
 export const HttpRequestWithPrism: Story = () => {
   const [value, setValue] = useState(httpRequestCode);
+  // DS: HttpRequestWithPrism (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsValue, setDsValue] = useState(httpRequestCode);
 
   return side(
     <CodeSnippetAdapterProvider adapter={loadPrismAdapter}>
@@ -512,7 +680,18 @@ export const HttpRequestWithPrism: Story = () => {
         </CodeEditorRoot>
       </div>
     </CodeSnippetAdapterProvider>,
-    <Ds.HttpRequestWithPrism />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadPrismAdapter}>
+      <div style={{ width: '600px' }}>
+        <DSCodeEditor.CodeEditorRoot
+          value={dsValue}
+          onChange={setDsValue}
+          language='http'
+          data-testid='code-editor-http-request'
+        >
+          <DSCodeEditor.CodeEditorContent lineNumbers aria-label='HTTP request' />
+        </DSCodeEditor.CodeEditorRoot>
+      </div>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
 };
 
@@ -522,6 +701,8 @@ export const HttpRequestWithPrism: Story = () => {
  */
 export const HttpResponseWithShiki: Story = () => {
   const [value, setValue] = useState(httpResponseCode);
+  // DS: HttpResponseWithShiki (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsValue, setDsValue] = useState(httpResponseCode);
 
   return side(
     <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
@@ -536,9 +717,31 @@ export const HttpResponseWithShiki: Story = () => {
         </CodeEditorRoot>
       </div>
     </CodeSnippetAdapterProvider>,
-    <Ds.HttpResponseWithShiki />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadShikiAdapter}>
+      <div style={{ width: '600px' }}>
+        <DSCodeEditor.CodeEditorRoot
+          value={dsValue}
+          onChange={setDsValue}
+          language='http'
+          data-testid='code-editor-http-response'
+        >
+          <DSCodeEditor.CodeEditorContent lineNumbers aria-label='HTTP response' />
+        </DSCodeEditor.CodeEditorRoot>
+      </div>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
 };
+
+const dsFoldRequestHeadersCollapsed = (
+  value: string,
+  { startingLineNumber }: { startingLineNumber: number },
+): DSCodeSnippet.FoldRegion[] =>
+  DSCodeSnippet.getHttpFolds(value, { startingLineNumber, headers: { defaultCollapsed: true } });
+
+const dsFoldHttp = (
+  value: string,
+  { startingLineNumber }: { startingLineNumber: number },
+): DSCodeSnippet.FoldRegion[] => DSCodeSnippet.getHttpFolds(value, { startingLineNumber });
 
 /**
  * `folds` as a function of the value: `getHttpFolds` runs again after edits, so adding a header
@@ -548,6 +751,9 @@ export const HttpResponseWithShiki: Story = () => {
 export const HttpFolds: Story = () => {
   const [request, setRequest] = useState(foldableRequestCode);
   const [response, setResponse] = useState(foldableResponseCode);
+  // DS: HttpFolds (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsRequest, setDsRequest] = useState(foldableRequestCode);
+  const [dsResponse, setDsResponse] = useState(foldableResponseCode);
 
   return side(
     <VStack gap={16}>
@@ -581,7 +787,37 @@ export const HttpFolds: Story = () => {
         </div>
       </VStack>
     </VStack>,
-    <Ds.HttpFolds />,
+    <DS.VStack gap={16}>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>headers collapsed by default</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            value={dsRequest}
+            onChange={setDsRequest}
+            language='http'
+            folds={dsFoldRequestHeadersCollapsed}
+            data-testid='code-editor-http-folds-request'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Foldable HTTP request' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>startingLineNumber = 100</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            value={dsResponse}
+            onChange={setDsResponse}
+            language='http'
+            startingLineNumber={100}
+            folds={dsFoldHttp}
+            data-testid='code-editor-http-folds-response'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Foldable HTTP response' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+    </DS.VStack>,
   );
 };
 
@@ -590,8 +826,10 @@ export const HttpFolds: Story = () => {
  * button appears on its own when at least three lines are hidden. Render
  * `CodeSnippetShowMoreButton` yourself only to pass props to the real button.
  */
-export const ShowMore: Story = () =>
-  side(
+export const ShowMore: Story = () => {
+  // DS: ShowMore (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '500px' }}>
       <div>
         <p className='sb-annotation mb-8'>12 lines, clamped at 7 — 5 hidden</p>
@@ -628,8 +866,49 @@ export const ShowMore: Story = () =>
         </CodeEditorRoot>
       </div>
     </div>,
-    <Ds.ShowMore />,
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '500px' }}>
+      <div>
+        <p className='sb-annotation mb-8'>12 lines, clamped at 7 — 5 hidden</p>
+        <DSCodeEditor.CodeEditorRoot
+          defaultValue={showMoreCode}
+          language='text'
+          maxLines={7}
+          data-testid='code-editor-show-more'
+        >
+          <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
+        </DSCodeEditor.CodeEditorRoot>
+      </div>
+      <div>
+        <p className='sb-annotation mb-8'>9 lines, clamped at 7 — 2 hidden, no button</p>
+        <DSCodeEditor.CodeEditorRoot
+          defaultValue={showMoreThresholdCode}
+          language='text'
+          maxLines={7}
+          data-testid='code-editor-show-more-threshold'
+        >
+          <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
+        </DSCodeEditor.CodeEditorRoot>
+      </div>
+      <div>
+        <p className='sb-annotation mb-8'>the button rendered by hand</p>
+        <DSCodeEditor.CodeEditorRoot
+          defaultValue={showMoreCode}
+          language='text'
+          maxLines={7}
+          data-testid='code-editor-show-more-manual'
+        >
+          <DSCodeEditor.CodeEditorContent aria-label='Request headers' />
+          <DSCodeSnippet.CodeSnippetShowMoreButton data-analytics-id='CODE_EDITOR_SHOW_MORE' />
+        </DSCodeEditor.CodeEditorRoot>
+      </div>
+    </div>,
   );
+};
+
+const dsWrapDiffLines: Record<number, DSCodeSnippet.LineConfig> = {
+  1: { color: 'danger', prefix: '-' },
+  2: { color: 'success', prefix: '+' },
+};
 
 /**
  * Wrapping can be uncontrolled (`defaultWrapLines`, driven by the wrap button) or controlled
@@ -637,6 +916,8 @@ export const ShowMore: Story = () =>
  */
 export const Wrap: Story = () => {
   const [wrap, setWrap] = useState(true);
+  // DS: Wrap (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsWrap, setDsWrap] = useState(true);
 
   return side(
     <VStack gap={16}>
@@ -688,7 +969,55 @@ export const Wrap: Story = () => {
         </div>
       </VStack>
     </VStack>,
-    <Ds.Wrap />,
+    <DS.VStack gap={16}>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>no wrapping</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={longCode}
+            language='text'
+            lines={dsWrapDiffLines}
+            data-testid='code-editor-wrap-off'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Long lines' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>defaultWrapLines + wrap button</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={longCode}
+            language='text'
+            defaultWrapLines
+            lines={dsWrapDiffLines}
+            data-testid='code-editor-wrap-uncontrolled'
+          >
+            <DSCodeSnippet.CodeSnippetActions>
+              <DSCodeSnippet.CodeSnippetWrapButton />
+            </DSCodeSnippet.CodeSnippetActions>
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Long lines, wrapped' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>controlled — wrapLines = {String(dsWrap)}</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={longCode}
+            language='text'
+            wrapLines={dsWrap}
+            onWrapLinesChange={setDsWrap}
+            data-testid='code-editor-wrap-controlled'
+          >
+            <DSCodeSnippet.CodeSnippetActions>
+              <DSCodeSnippet.CodeSnippetWrapButton />
+            </DSCodeSnippet.CodeSnippetActions>
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Long lines, controlled wrap' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+    </DS.VStack>,
   );
 };
 
@@ -696,8 +1025,10 @@ export const Wrap: Story = () => {
  * The same three sizes as CodeSnippet: `sm` (12px, default), `md` (14px) and `lg` (16px), each
  * on 20px rows.
  */
-export const Sizes: Story = () =>
-  side(
+export const Sizes: Story = () => {
+  // DS: Sizes (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <VStack gap={16}>
       <VStack align='start' gap={4}>
         <span className='sb-annotation'>sm (default)</span>
@@ -739,15 +1070,58 @@ export const Sizes: Story = () =>
         </div>
       </VStack>
     </VStack>,
-    <Ds.Sizes />,
+    <DS.VStack gap={16}>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>sm (default)</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={bashCode}
+            language='bash'
+            size='sm'
+            data-testid='code-editor-size-sm'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, small' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>md</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={bashCode}
+            language='bash'
+            size='md'
+            data-testid='code-editor-size-md'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, medium' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>lg</span>
+        <div style={{ width: '600px' }}>
+          <DSCodeEditor.CodeEditorRoot
+            defaultValue={bashCode}
+            language='bash'
+            size='lg'
+            data-testid='code-editor-size-lg'
+          >
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Install commands, large' />
+          </DSCodeEditor.CodeEditorRoot>
+        </div>
+      </DS.VStack>
+    </DS.VStack>,
   );
+};
 
 /**
  * `readOnly` lets you select, search and copy without focusing the code or showing a caret. Use
  * it when the value can change elsewhere but not here. If it never changes, use `CodeSnippet`.
  */
-export const ReadOnly: Story = () =>
-  side(
+export const ReadOnly: Story = () => {
+  // DS: ReadOnly (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <div style={{ width: '600px' }}>
       <CodeEditorRoot
         value={httpResponseCode}
@@ -764,8 +1138,24 @@ export const ReadOnly: Story = () =>
         <CodeEditorContent lineNumbers aria-label='HTTP response, read only' />
       </CodeEditorRoot>
     </div>,
-    <Ds.ReadOnly />,
+    <div style={{ width: '600px' }}>
+      <DSCodeEditor.CodeEditorRoot
+        value={httpResponseCode}
+        language='http'
+        readOnly
+        data-testid='code-editor-read-only'
+      >
+        <DSCodeSnippet.CodeSnippetHeader>
+          <DSCodeSnippet.CodeSnippetTitle>Response</DSCodeSnippet.CodeSnippetTitle>
+          <DSCodeSnippet.CodeSnippetActions>
+            <DSCodeSnippet.CodeSnippetCopyButton />
+          </DSCodeSnippet.CodeSnippetActions>
+        </DSCodeSnippet.CodeSnippetHeader>
+        <DSCodeEditor.CodeEditorContent lineNumbers aria-label='HTTP response, read only' />
+      </DSCodeEditor.CodeEditorRoot>
+    </div>,
   );
+};
 
 /**
  * Tabs swap `value`, and `documentId` swaps the editor's whole state with it, so each tab keeps
@@ -778,6 +1168,9 @@ export const Tabs: Story = () => {
   const handleTabChange = (value: string) => {
     if (isTabId(value)) setTab(value);
   };
+  // DS: Tabs (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsTab, setDsTab] = useState<TabId>('request');
+  const [dsDocs, setDsDocs] = useState<Record<TabId, string>>(tabDocuments);
 
   return side(
     <div style={{ width: '600px' }}>
@@ -804,7 +1197,41 @@ export const Tabs: Story = () => {
         <CodeEditorContent lineNumbers aria-label='HTTP message' />
       </CodeEditorRoot>
     </div>,
-    <Ds.Tabs />,
+    <div style={{ width: '600px' }}>
+      <DSCodeEditor.CodeEditorRoot
+        documentId={dsTab}
+        value={dsDocs[dsTab]}
+        onChange={value => setDsDocs(prev => ({ ...prev, [dsTab]: value }))}
+        language='http'
+        data-testid='code-editor-tabs'
+      >
+        <DSCodeSnippet.CodeSnippetHeader>
+          <DSCodeSnippet.CodeSnippetTabs
+            value={dsTab}
+            onValueChange={value => {
+              if (isTabId(value)) setDsTab(value);
+            }}
+          >
+            <DSCodeSnippet.CodeSnippetTab
+              value='request'
+              data-testid='code-editor-tabs--tab-request'
+            >
+              Request
+            </DSCodeSnippet.CodeSnippetTab>
+            <DSCodeSnippet.CodeSnippetTab
+              value='response'
+              data-testid='code-editor-tabs--tab-response'
+            >
+              Response
+            </DSCodeSnippet.CodeSnippetTab>
+          </DSCodeSnippet.CodeSnippetTabs>
+          <DSCodeSnippet.CodeSnippetActions>
+            <DSCodeSnippet.CodeSnippetCopyButton />
+          </DSCodeSnippet.CodeSnippetActions>
+        </DSCodeSnippet.CodeSnippetHeader>
+        <DSCodeEditor.CodeEditorContent lineNumbers aria-label='HTTP message' />
+      </DSCodeEditor.CodeEditorRoot>
+    </div>,
   );
 };
 
@@ -903,98 +1330,238 @@ const PARITY_FLOATING_FRAME = (
   </CodeSnippetActions>
 );
 
+interface DsParityPairProps {
+  testId: string;
+  code: string;
+  language: DSCodeEditor.CodeEditorLanguage;
+  lines?: Record<number, DSCodeSnippet.LineConfig>;
+  folds?: DSCodeSnippet.FoldRegion[];
+  /** Initial wrapping for both (the wrap button toggles each one) */
+  wrapLines?: boolean;
+  size?: DSCodeSnippet.CodeSnippetSize;
+  maxLines?: number;
+  /** Shared chrome (header, tabs, actions), rendered before the content in both roots */
+  children?: ReactNode;
+}
+
+const ParityPair = ({
+  testId,
+  code,
+  language,
+  lines,
+  folds,
+  wrapLines,
+  size,
+  maxLines,
+  children,
+}: DsParityPairProps) => (
+  <DS.VStack gap={16}>
+    <DS.VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeSnippet</span>
+      <div style={{ width: '600px' }}>
+        <DSCodeSnippet.CodeSnippetRoot
+          code={code}
+          language={language}
+          lines={lines}
+          folds={folds}
+          wrapLines={wrapLines}
+          size={size}
+          maxLines={maxLines}
+          data-testid={`${testId}-snippet`}
+        >
+          {children}
+          <DSCodeSnippet.CodeSnippetContent>
+            <DSCodeSnippet.CodeSnippetLineNumbers />
+            <DSCodeSnippet.CodeSnippetCode />
+          </DSCodeSnippet.CodeSnippetContent>
+        </DSCodeSnippet.CodeSnippetRoot>
+      </div>
+    </DS.VStack>
+    <DS.VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeEditor (readOnly)</span>
+      <div style={{ width: '600px' }}>
+        <DSCodeEditor.CodeEditorRoot
+          value={code}
+          language={language}
+          lines={lines}
+          folds={folds}
+          defaultWrapLines={wrapLines}
+          size={size}
+          maxLines={maxLines}
+          readOnly
+          data-testid={`${testId}-editor`}
+        >
+          {children}
+          <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Parity editor' />
+        </DSCodeEditor.CodeEditorRoot>
+      </div>
+    </DS.VStack>
+  </DS.VStack>
+);
+
 /**
  * Parity check: the same code and props in CodeSnippet and in a read-only CodeEditor should look
  * identical. Accepted differences: a native thin scrollbar, and CodeMirror's caret and selection
  * layer (shown only while focused).
  */
-export const ParityDefault: Story = () =>
-  side(
+export const ParityDefault: Story = () => {
+  // DS: ParityDefault (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     parityPair({ testId: 'parity-default', code: sampleCode, language: 'text' }),
-    <Ds.ParityDefault />,
+    <ParityPair testId='parity-default' code={sampleCode} language='text' />,
   );
+};
+
+const dsParityColorLines: Record<number, DSCodeSnippet.LineConfig> = {
+  ...dsColorLines,
+  1: { prefix: dsTooltipPrefix(<Info />, 'Untouched line') },
+  2: { color: 'danger', prefix: '-' },
+  5: { color: 'success', prefix: '+' },
+};
 
 /**
  * Parity check with line colours, text prefixes and a tooltipped icon prefix: same stick, same
  * tint, same prefix column.
  */
-export const ParityLineColors: Story = () =>
-  side(
+export const ParityLineColors: Story = () => {
+  // DS: ParityLineColors (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     parityPair({
       testId: 'parity-line-colors',
       code: colorsCode,
       language: 'text',
       lines: parityColorLines,
     }),
-    <Ds.ParityLineColors />,
+    <ParityPair
+      testId='parity-line-colors'
+      code={colorsCode}
+      language='text'
+      lines={dsParityColorLines}
+    />,
   );
+};
+
+const dsParityCollapsedFolds = DSCodeSnippet.getHttpFolds(foldableRequestCode, {
+  headers: { defaultCollapsed: true },
+});
 
 /**
  * Parity check with the headers fold collapsed: same chevrons and the same summary row in place
  * of the hidden lines.
  */
-export const ParityFoldsCollapsed: Story = () =>
-  side(
+export const ParityFoldsCollapsed: Story = () => {
+  // DS: ParityFoldsCollapsed (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     parityPair({
       testId: 'parity-folds-collapsed',
       code: foldableRequestCode,
       language: 'text',
       folds: parityCollapsedFolds,
     }),
-    <Ds.ParityFoldsCollapsed />,
+    <ParityPair
+      testId='parity-folds-collapsed'
+      code={foldableRequestCode}
+      language='text'
+      folds={dsParityCollapsedFolds}
+    />,
   );
+};
 
 /**
  * Parity check for an HTTP request with a JSON body, both under the same Prism provider: token
  * colours come from the same adapter.
  */
-export const ParityHttpPrism: Story = () =>
-  side(
+export const ParityHttpPrism: Story = () => {
+  // DS: ParityHttpPrism (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadPrismAdapter}>
       {parityPair({ testId: 'parity-http-prism', code: httpRequestCode, language: 'http' })}
     </CodeSnippetAdapterProvider>,
-    <Ds.ParityHttpPrism />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadPrismAdapter}>
+      <ParityPair testId='parity-http-prism' code={httpRequestCode} language='http' />
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 /** Parity check for `ranges`: the same bold, coloured spans inside the same tinted lines. */
-export const ParityRanges: Story = () =>
-  side(
+export const ParityRanges: Story = () => {
+  // DS: ParityRanges (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     parityPair({
       testId: 'parity-ranges',
       code: rangesCode,
       language: 'text',
       lines: rangeLines,
     }),
-    <Ds.ParityRanges />,
+    <ParityPair testId='parity-ranges' code={rangesCode} language='text' lines={dsRangeLines} />,
   );
+};
 
 /**
  * Parity check for wrapped lines: long lines break at the same points and line numbers stay on
  * the first row of each wrapped line.
  */
-export const ParityWrap: Story = () =>
-  side(
+export const ParityWrap: Story = () => {
+  // DS: ParityWrap (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     parityPair({ testId: 'parity-wrap', code: longCode, language: 'text', wrapLines: true }),
-    <Ds.ParityWrap />,
+    <ParityPair testId='parity-wrap' code={longCode} language='text' wrapLines />,
   );
+};
 
 /** Parity check for the three sizes: the same font size, line height and gutter padding per size. */
-export const ParitySizes: Story = () =>
-  side(
+export const ParitySizes: Story = () => {
+  // DS: ParitySizes (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <VStack gap={24}>
       {parityPair({ testId: 'parity-size-sm', code: bashCode, language: 'bash', size: 'sm' })}
       {parityPair({ testId: 'parity-size-md', code: bashCode, language: 'bash', size: 'md' })}
       {parityPair({ testId: 'parity-size-lg', code: bashCode, language: 'bash', size: 'lg' })}
     </VStack>,
-    <Ds.ParitySizes />,
+    <DS.VStack gap={24}>
+      <ParityPair testId='parity-size-sm' code={bashCode} language='bash' size='sm' />
+      <ParityPair testId='parity-size-md' code={bashCode} language='bash' size='md' />
+      <ParityPair testId='parity-size-lg' code={bashCode} language='bash' size='lg' />
+    </DS.VStack>,
   );
+};
+
+const DS_PARITY_HEADER_FRAME = (
+  <DSCodeSnippet.CodeSnippetHeader>
+    <DSCodeSnippet.CodeSnippetTabs defaultValue='request'>
+      <DSCodeSnippet.CodeSnippetTab value='request'>Request</DSCodeSnippet.CodeSnippetTab>
+      <DSCodeSnippet.CodeSnippetTab value='response'>Response</DSCodeSnippet.CodeSnippetTab>
+    </DSCodeSnippet.CodeSnippetTabs>
+    <DSCodeSnippet.CodeSnippetActions>
+      <DSCodeSnippet.CodeSnippetWrapButton />
+      <DSCodeSnippet.CodeSnippetCopyButton />
+      <DSCodeSnippet.CodeSnippetFullscreenButton />
+    </DSCodeSnippet.CodeSnippetActions>
+  </DSCodeSnippet.CodeSnippetHeader>
+);
+
+const DS_PARITY_FLOATING_FRAME = (
+  <DSCodeSnippet.CodeSnippetActions>
+    <DSCodeSnippet.CodeSnippetWrapButton />
+    <DSCodeSnippet.CodeSnippetCopyButton />
+  </DSCodeSnippet.CodeSnippetActions>
+);
 
 /**
  * Parity check for the shared frame: a header with tabs and actions, and floating actions
  * without a header, sit in the same place with the same spacing.
  */
-export const ParityFrame: Story = () =>
-  side(
+export const ParityFrame: Story = () => {
+  // DS: ParityFrame (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <VStack gap={24}>
       {parityPair({
         testId: 'parity-frame-header',
@@ -1009,15 +1576,26 @@ export const ParityFrame: Story = () =>
         children: PARITY_FLOATING_FRAME,
       })}
     </VStack>,
-    <Ds.ParityFrame />,
+    <DS.VStack gap={24}>
+      <ParityPair testId='parity-frame-header' code={sampleCode} language='text'>
+        {DS_PARITY_HEADER_FRAME}
+      </ParityPair>
+      <ParityPair testId='parity-frame-floating' code={sampleCode} language='text'>
+        {DS_PARITY_FLOATING_FRAME}
+      </ParityPair>
+    </DS.VStack>,
   );
+};
 
 /** Parity check for `maxLines`: the same clamped height and the same "Show N more lines" button. */
-export const ParityShowMore: Story = () =>
-  side(
+export const ParityShowMore: Story = () => {
+  // DS: ParityShowMore (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     parityPair({ testId: 'parity-show-more', code: showMoreCode, language: 'text', maxLines: 7 }),
-    <Ds.ParityShowMore />,
+    <ParityPair testId='parity-show-more' code={showMoreCode} language='text' maxLines={7} />,
   );
+};
 
 // --- Languages ---
 
@@ -1097,12 +1675,56 @@ const LANGUAGE_SAMPLES = [
   { id: 'lua', label: 'Lua', language: 'lua', value: LUA_SAMPLE },
 ] as const satisfies readonly LanguageSample[];
 
+interface DsLanguageSample {
+  id: string;
+  label: string;
+  language: DSCodeEditor.CodeEditorLanguage;
+  value: string;
+}
+
+const DS_LANGUAGE_SAMPLES = [
+  { id: 'python', label: 'Python', language: 'python', value: PYTHON_SAMPLE },
+  { id: 'json', label: 'JSON', language: 'json', value: JSON_SAMPLE },
+  { id: 'javascript', label: 'JavaScript', language: 'javascript', value: JAVASCRIPT_SAMPLE },
+  { id: 'typescript', label: 'TypeScript', language: 'typescript', value: TYPESCRIPT_SAMPLE },
+  { id: 'yaml', label: 'YAML', language: 'yaml', value: YAML_SAMPLE },
+  { id: 'lua', label: 'Lua', language: 'lua', value: LUA_SAMPLE },
+] as const satisfies readonly DsLanguageSample[];
+
+const LanguageExample = ({ sample }: { sample: DsLanguageSample }) => {
+  const [value, setValue] = useState(sample.value);
+
+  return (
+    <DS.VStack align='start' gap={4}>
+      <span className='sb-annotation'>{sample.label}</span>
+      <div style={{ width: '600px' }}>
+        <DSCodeEditor.CodeEditorRoot
+          value={value}
+          onChange={setValue}
+          language={sample.language}
+          data-testid={`lang-${sample.id}`}
+        >
+          <DSCodeSnippet.CodeSnippetHeader>
+            <DSCodeSnippet.CodeSnippetTitle>{sample.label}</DSCodeSnippet.CodeSnippetTitle>
+            <DSCodeSnippet.CodeSnippetActions>
+              <DSCodeSnippet.CodeSnippetCopyButton />
+            </DSCodeSnippet.CodeSnippetActions>
+          </DSCodeSnippet.CodeSnippetHeader>
+          <DSCodeEditor.CodeEditorContent lineNumbers aria-label={`${sample.label} example`} />
+        </DSCodeEditor.CodeEditorRoot>
+      </div>
+    </DS.VStack>
+  );
+};
+
 /**
  * Colours come from the adapter (Shiki here); JavaScript, TypeScript, Python and Lua parsers load
  * on first use. Each editor is uncontrolled here (DS: a controlled one per sample, same behavior).
  */
-export const Languages: Story = () =>
-  side(
+export const Languages: Story = () => {
+  // DS: Languages (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
       <VStack gap={16}>
         {LANGUAGE_SAMPLES.map(sample => (
@@ -1127,8 +1749,15 @@ export const Languages: Story = () =>
         ))}
       </VStack>
     </CodeSnippetAdapterProvider>,
-    <Ds.Languages />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadShikiAdapter}>
+      <DS.VStack gap={16}>
+        {DS_LANGUAGE_SAMPLES.map(sample => (
+          <LanguageExample key={sample.id} sample={sample} />
+        ))}
+      </DS.VStack>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 // --- Syntax errors ---
 
@@ -1159,6 +1788,59 @@ const SYNTAX_ERROR_SAMPLES = [
 
 const countLabel = (count: number) => (count === 1 ? '1 diagnostic' : `${count} diagnostics`);
 
+interface DsSyntaxErrorSample {
+  language: DSCodeEditor.CodeEditorLanguage;
+  label: string;
+  value: string;
+}
+
+const DS_SYNTAX_ERROR_SAMPLES = [
+  { language: 'json', label: 'JSON', value: '{\n  "action": "block"\n  "enabled": true\n}\n' },
+  { language: 'yaml', label: 'YAML', value: 'rules:\n  - action: block\n    point: [header, id\n' },
+  {
+    language: 'javascript',
+    label: 'JavaScript',
+    value: 'function fetchRules( {\n  return client.get("/api/v2/rules");\n}\n',
+  },
+  { language: 'typescript', label: 'TypeScript', value: 'let limit: = 50;\n' },
+  { language: 'python', label: 'Python', value: 'def active(:\n    pass\n' },
+  { language: 'lua', label: 'Lua', value: 'local limit = = 50\nreturn limit\n' },
+  {
+    language: 'http',
+    label: 'HTTP',
+    value: 'POST /rules HTTP/1.1\nContent-Type: application/json\n\n{\n  "action": "block",\n}\n',
+  },
+] as const satisfies readonly DsSyntaxErrorSample[];
+
+const SyntaxErrorExample = ({ sample }: { sample: DsSyntaxErrorSample }) => {
+  const [value, setValue] = useState(sample.value);
+  const [diagnostics, setDiagnostics] = useState<DSCodeEditor.CodeEditorDiagnostic[]>([]);
+  const testId = `syntax-${sample.language}`;
+
+  return (
+    <DS.VStack align='start' gap={4}>
+      <span className='sb-annotation'>{sample.label}</span>
+      <div style={{ width: '600px' }}>
+        <DSCodeEditor.CodeEditorRoot
+          value={value}
+          onChange={setValue}
+          language={sample.language}
+          onDiagnosticsChange={setDiagnostics}
+          data-testid={testId}
+        >
+          <DSCodeEditor.CodeEditorContent
+            lineNumbers
+            aria-label={`Broken ${sample.label} example`}
+          />
+        </DSCodeEditor.CodeEditorRoot>
+      </div>
+      <span className='sb-annotation' data-testid={`${testId}--count`}>
+        {diagnostics.length === 1 ? '1 diagnostic' : `${diagnostics.length} diagnostics`}
+      </span>
+    </DS.VStack>
+  );
+};
+
 /**
  * Syntax errors for every language with a structure parser: JSON and an HTTP JSON body use the
  * precise `JSON.parse` message, JavaScript and TypeScript use Babel, Lua uses luaparse (first
@@ -1175,6 +1857,7 @@ export const SyntaxErrors: Story = () => {
         setCounts(prev => ({ ...prev, [language]: diagnostics.length })),
     ]),
   );
+  // DS: SyntaxErrors (from components/CodeEditor/CodeEditor.stories.tsx)
 
   return side(
     <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
@@ -1199,7 +1882,13 @@ export const SyntaxErrors: Story = () => {
         ))}
       </VStack>
     </CodeSnippetAdapterProvider>,
-    <Ds.SyntaxErrors />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadShikiAdapter}>
+      <DS.VStack gap={16}>
+        {DS_SYNTAX_ERROR_SAMPLES.map(sample => (
+          <SyntaxErrorExample key={sample.language} sample={sample} />
+        ))}
+      </DS.VStack>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
 };
 
@@ -1259,6 +1948,8 @@ const analyticsFolds: FoldRegion[] = [
  */
 export const Diff: Story = () => {
   const [value, setValue] = useState(DIFF_MODIFIED);
+  // DS: Diff (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsValue, setDsValue] = useState(DIFF_MODIFIED);
 
   return side(
     <CodeEditorRoot
@@ -1270,7 +1961,18 @@ export const Diff: Story = () => {
     >
       <CodeEditorContent aria-label='Request draft compared with the stored request' lineNumbers />
     </CodeEditorRoot>,
-    <Ds.Diff />,
+    <DSCodeEditor.CodeEditorRoot
+      data-testid='code-editor-diff'
+      language='http'
+      original={DIFF_ORIGINAL}
+      value={dsValue}
+      onChange={setDsValue}
+    >
+      <DSCodeEditor.CodeEditorContent
+        aria-label='Request draft compared with the stored request'
+        lineNumbers
+      />
+    </DSCodeEditor.CodeEditorRoot>,
   );
 };
 
@@ -1280,6 +1982,8 @@ export const Diff: Story = () => {
  */
 export const DiffWrapLines: Story = () => {
   const [value, setValue] = useState(DIFF_WRAP_MODIFIED);
+  // DS: DiffWrapLines (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsValue, setDsValue] = useState(DIFF_WRAP_MODIFIED);
 
   return side(
     <div className='w-480'>
@@ -1294,9 +1998,31 @@ export const DiffWrapLines: Story = () => {
         <CodeEditorContent aria-label='Request without the debug header' lineNumbers />
       </CodeEditorRoot>
     </div>,
-    <Ds.DiffWrapLines />,
+    <div className='w-480'>
+      <DSCodeEditor.CodeEditorRoot
+        data-testid='code-editor-diff-wrap'
+        language='http'
+        original={DIFF_WRAP_ORIGINAL}
+        value={dsValue}
+        onChange={setDsValue}
+        defaultWrapLines
+      >
+        <DSCodeEditor.CodeEditorContent aria-label='Request without the debug header' lineNumbers />
+      </DSCodeEditor.CodeEditorRoot>
+    </div>,
   );
 };
+
+const dsAnalyticsFolds: DSCodeSnippet.FoldRegion[] = [
+  {
+    id: 'headers',
+    startLine: 2,
+    endLine: 4,
+    label: 'Headers',
+    toggleProps: { 'data-analytics-id': 'CODE_EDITOR_FOLD_HEADERS' },
+    summaryProps: { 'data-analytics-id': 'CODE_EDITOR_EXPAND_HEADERS' },
+  },
+];
 
 /**
  * Where analytics attributes land. `data-*` / `aria-*` / `id` on `CodeEditorContent` reach the
@@ -1304,8 +2030,10 @@ export const DiffWrapLines: Story = () => {
  * them through `toggleProps` / `summaryProps`. Popups drawn by the editor (autocomplete,
  * tooltips, search panel) are not attributable — see `CodeEditor/ANALYTICS_GAPS.md`.
  */
-export const AnalyticsAttributes: Story = () =>
-  side(
+export const AnalyticsAttributes: Story = () => {
+  // DS: AnalyticsAttributes (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <CodeEditorRoot
       data-testid='analytics-editor'
       language='http'
@@ -1327,8 +2055,29 @@ export const AnalyticsAttributes: Story = () =>
         data-analytics-props='{"surface":"rule-editor"}'
       />
     </CodeEditorRoot>,
-    <Ds.AnalyticsAttributes />,
+    <DSCodeEditor.CodeEditorRoot
+      data-testid='analytics-editor'
+      language='http'
+      defaultValue={analyticsRequest}
+      folds={dsAnalyticsFolds}
+    >
+      <DSCodeSnippet.CodeSnippetHeader>
+        <DSCodeSnippet.CodeSnippetTitle>Request</DSCodeSnippet.CodeSnippetTitle>
+        <DSCodeSnippet.CodeSnippetActions>
+          <DSCodeSnippet.CodeSnippetCopyButton data-analytics-id='CODE_EDITOR_COPY' />
+          <DSCodeSnippet.CodeSnippetWrapButton data-analytics-id='CODE_EDITOR_WRAP' />
+          <DSCodeSnippet.CodeSnippetFullscreenButton data-analytics-id='CODE_EDITOR_FULLSCREEN' />
+        </DSCodeSnippet.CodeSnippetActions>
+      </DSCodeSnippet.CodeSnippetHeader>
+      <DSCodeEditor.CodeEditorContent
+        aria-label='HTTP request'
+        lineNumbers
+        data-analytics-id='CODE_EDITOR_REQUEST'
+        data-analytics-props='{"surface":"rule-editor"}'
+      />
+    </DSCodeEditor.CodeEditorRoot>,
   );
+};
 
 /** Its own id: the DS half below renders `code-editor-editing-workflow-hint`. */
 const HINT_ID = 'lab-code-editor-editing-workflow-hint';
@@ -1340,6 +2089,7 @@ const HINT_ID = 'lab-code-editor-editing-workflow-hint';
  */
 export const EditingWorkflow: Story = () => {
   const [value, setValue] = useState(EDITING_REQUEST);
+  // DS: EditingWorkflow (from components/CodeEditor/CodeEditor.stories.tsx)
 
   return side(
     <div className='w-640'>
@@ -1365,7 +2115,7 @@ export const EditingWorkflow: Story = () => {
         {CODE_EDITOR_KEYBOARD_HINT}
       </span>
     </div>,
-    <Ds.EditingWorkflow />,
+    <EditingWorkflowDemo />,
   );
 };
 
@@ -1380,6 +2130,7 @@ export const TabsKeepHistory: Story = () => {
   const handleTabChange = (next: string) => {
     if (isFixtureTabId(next)) setTab(next);
   };
+  // DS: TabsKeepHistory (from components/CodeEditor/CodeEditor.stories.tsx)
 
   return side(
     <div className='w-480'>
@@ -1403,7 +2154,7 @@ export const TabsKeepHistory: Story = () => {
         <CodeEditorContent lineNumbers aria-label='Rule check payload' />
       </CodeEditorRoot>
     </div>,
-    <Ds.TabsKeepHistory />,
+    <TabsKeepHistoryDemo />,
   );
 };
 
@@ -1411,8 +2162,10 @@ export const TabsKeepHistory: Story = () => {
  * 2 000 read-only lines clamped by `maxLines` — the top of the envelope the colour painter is
  * built for, where `readOnly` still lets the text be selected, searched and copied.
  */
-export const LongDocument: Story = () =>
-  side(
+export const LongDocument: Story = () => {
+  // DS: LongDocument (from components/CodeEditor/CodeEditor.stories.tsx)
+
+  return side(
     <div className='w-640'>
       <CodeEditorRoot
         defaultValue={LONG_DOCUMENT}
@@ -1424,8 +2177,9 @@ export const LongDocument: Story = () =>
         <CodeEditorContent lineNumbers aria-label='Access log' />
       </CodeEditorRoot>
     </div>,
-    <Ds.LongDocument />,
+    <LongDocumentDemo />,
   );
+};
 
 /**
  * Fullscreen opened from a modal `Drawer` (the lab one) stacks above it as a nested layer: the
@@ -1434,6 +2188,8 @@ export const LongDocument: Story = () =>
  */
 export const FullscreenInsideDrawer: Story = () => {
   const [value, setValue] = useState(jsonCode);
+  // DS: FullscreenInsideDrawer (from components/CodeEditor/CodeEditor.stories.tsx)
+  const [dsValue, setDsValue] = useState(jsonCode);
 
   return side(
     <Drawer>
@@ -1460,6 +2216,29 @@ export const FullscreenInsideDrawer: Story = () => {
         </DrawerBody>
       </DrawerContent>
     </Drawer>,
-    <Ds.FullscreenInsideDrawer />,
+    <DS.Drawer>
+      <DS.DrawerTrigger asChild>
+        <DS.Button variant='outline' color='neutral'>
+          Open Drawer
+        </DS.Button>
+      </DS.DrawerTrigger>
+      <DS.DrawerContent>
+        <DS.DrawerHeader>
+          <DS.DrawerTitle>Rule</DS.DrawerTitle>
+        </DS.DrawerHeader>
+        <DS.DrawerBody>
+          <DSCodeEditor.CodeEditorRoot value={dsValue} onChange={setDsValue} language='json'>
+            <DSCodeSnippet.CodeSnippetHeader>
+              <DSCodeSnippet.CodeSnippetTitle>rule.json</DSCodeSnippet.CodeSnippetTitle>
+              <DSCodeSnippet.CodeSnippetActions>
+                <DSCodeSnippet.CodeSnippetFullscreenButton />
+                <DSCodeSnippet.CodeSnippetCopyButton />
+              </DSCodeSnippet.CodeSnippetActions>
+            </DSCodeSnippet.CodeSnippetHeader>
+            <DSCodeEditor.CodeEditorContent lineNumbers aria-label='Rule JSON' />
+          </DSCodeEditor.CodeEditorRoot>
+        </DS.DrawerBody>
+      </DS.DrawerContent>
+    </DS.Drawer>,
   );
 };

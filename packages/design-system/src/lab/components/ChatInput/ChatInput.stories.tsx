@@ -1,8 +1,8 @@
-import { type FC, type MouseEvent, useState } from 'react';
+import { type MouseEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/ChatInput/ChatInput.stories';
 import { VStack } from '../../../components/Stack';
 import { Quote } from '../../../icons';
+import * as DS from '../../../index';
 import { Badge } from '../Badge';
 import {
   ChatPermissions,
@@ -32,9 +32,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /**
@@ -53,9 +50,19 @@ export const Default: StoryFn<typeof meta> = () => {
   const handleStop = () => {
     setIsRunning(false);
   };
+  // DS: Default (from components/ChatInput/ChatInput.stories.tsx)
+  const [dsValue, setDsValue] = useState('');
+  const [dsIsRunning, setDsIsRunning] = useState(false);
+  const handleDsSubmit = () => {
+    setDsValue('');
+    setDsIsRunning(true);
+  };
+  const handleDsStop = () => {
+    setDsIsRunning(false);
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-[400px]'>
         <p className={label}>Lab</p>
         <ChatInput
@@ -72,9 +79,21 @@ export const Default: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Default />
+        <div className='w-[400px]'>
+          <DS.ChatInput
+            data-testid='chat-input'
+            value={dsValue}
+            onValueChange={setDsValue}
+            isRunning={dsIsRunning}
+            onSubmit={handleDsSubmit}
+            onStop={handleDsStop}
+          >
+            <DS.ChatInputTextarea />
+            <DS.ChatInputSubmit />
+          </DS.ChatInput>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -93,9 +112,21 @@ export const Typing: StoryFn<typeof meta> = () => {
   const handleStop = () => {
     setIsRunning(false);
   };
+  // DS: Typing (from components/ChatInput/ChatInput.stories.tsx)
+  const [dsValue, setDsValue] = useState(
+    'Why was 203.0.113.42 blocked yesterday?\nShow the attacks it sent\nand the rule that matched them.',
+  );
+  const [dsIsRunning, setDsIsRunning] = useState(false);
+  const handleDsSubmit = () => {
+    setDsValue('');
+    setDsIsRunning(true);
+  };
+  const handleDsStop = () => {
+    setDsIsRunning(false);
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-[400px]'>
         <p className={label}>Lab</p>
         <ChatInput
@@ -112,9 +143,21 @@ export const Typing: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Typing />
+        <div className='w-[400px]'>
+          <DS.ChatInput
+            data-testid='chat-input'
+            value={dsValue}
+            onValueChange={setDsValue}
+            isRunning={dsIsRunning}
+            onSubmit={handleDsSubmit}
+            onStop={handleDsStop}
+          >
+            <DS.ChatInputTextarea />
+            <DS.ChatInputSubmit />
+          </DS.ChatInput>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -131,9 +174,19 @@ export const Streaming: StoryFn<typeof meta> = () => {
   const handleStop = () => {
     setIsRunning(false);
   };
+  // DS: Streaming (from components/ChatInput/ChatInput.stories.tsx)
+  const [dsValue, setDsValue] = useState('');
+  const [dsIsRunning, setDsIsRunning] = useState(true);
+  const handleDsSubmit = () => {
+    setDsValue('');
+    setDsIsRunning(true);
+  };
+  const handleDsStop = () => {
+    setDsIsRunning(false);
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-[400px]'>
         <p className={label}>Lab</p>
         <ChatInput
@@ -150,9 +203,21 @@ export const Streaming: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Streaming />
+        <div className='w-[400px]'>
+          <DS.ChatInput
+            data-testid='chat-input'
+            value={dsValue}
+            onValueChange={setDsValue}
+            isRunning={dsIsRunning}
+            onSubmit={handleDsSubmit}
+            onStop={handleDsStop}
+          >
+            <DS.ChatInputTextarea />
+            <DS.ChatInputSubmit />
+          </DS.ChatInput>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -163,9 +228,14 @@ export const Disabled: StoryFn<typeof meta> = () => {
   const handleSubmit = () => {
     setValue('');
   };
+  // DS: Disabled (from components/ChatInput/ChatInput.stories.tsx)
+  const [dsValue, setDsValue] = useState('Draft kept');
+  const handleDsSubmit = () => {
+    setDsValue('');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-[400px]'>
         <p className={label}>Lab</p>
         <ChatInput
@@ -181,9 +251,20 @@ export const Disabled: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Disabled />
+        <div className='w-[400px]'>
+          <DS.ChatInput
+            data-testid='chat-input'
+            disabled
+            value={dsValue}
+            onValueChange={setDsValue}
+            onSubmit={handleDsSubmit}
+          >
+            <DS.ChatInputTextarea />
+            <DS.ChatInputSubmit />
+          </DS.ChatInput>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -200,9 +281,19 @@ export const WithContext: StoryFn<typeof meta> = () => {
   const handleSubmit = () => {
     setValue('');
   };
+  // DS: WithContext (from components/ChatInput/ChatInput.stories.tsx)
+  const [dsValue, setDsValue] = useState('');
+  const [dsChips, setDsChips] = useState(['Attacks', 'Incidents']);
+  const handleDsContextRemove = (event: MouseEvent<HTMLButtonElement>) => {
+    const chip = event.currentTarget.value;
+    setDsChips(prev => prev.filter(item => item !== chip));
+  };
+  const handleDsSubmit = () => {
+    setDsValue('');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-[400px]'>
         <p className={label}>Lab</p>
         <ChatInput
@@ -229,9 +320,31 @@ export const WithContext: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.WithContext />
+        <div className='w-[400px]'>
+          <DS.ChatInput
+            data-testid='chat-input'
+            value={dsValue}
+            onValueChange={setDsValue}
+            onSubmit={handleDsSubmit}
+            context={dsChips.map(chip => (
+              <DS.Badge key={chip} type='secondary' color='blue' data-testid={`context-${chip}`}>
+                <Quote />
+                {chip}
+                <DS.TagClose
+                  aria-label={`Remove ${chip}`}
+                  value={chip}
+                  className='rounded-4 focus-visible:ring-3 focus-visible:ring-focus-primary'
+                  onClick={handleDsContextRemove}
+                />
+              </DS.Badge>
+            ))}
+          >
+            <DS.ChatInputTextarea />
+            <DS.ChatInputSubmit />
+          </DS.ChatInput>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -250,9 +363,24 @@ export const WithSettings: StoryFn<typeof meta> = () => {
   const handleSubmit = () => {
     setValue('');
   };
+  // DS: WithSettings (from components/ChatInput/ChatInput.stories.tsx)
+  const [dsValue, setDsValue] = useState('');
+  const [dsAllowed, setDsAllowed] = useState({
+    search_attacks: true,
+    propose_add_to_denylist: true,
+  });
+  const handleDsPermissionChange = ({
+    checked,
+    name,
+  }: DS.ChatPermissionsItemCheckedChangeDetails) => {
+    setDsAllowed(prev => ({ ...prev, [name]: checked }));
+  };
+  const handleDsSubmit = () => {
+    setDsValue('');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div className='flex h-[320px] items-end'>
         <div data-testid='lab' className='w-[400px]'>
           <p className={label}>Lab</p>
@@ -283,9 +411,35 @@ export const WithSettings: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.WithSettings />
+        <div className='flex h-[320px] items-end'>
+          <div className='w-[400px]'>
+            <DS.ChatInput
+              data-testid='chat-input'
+              value={dsValue}
+              onValueChange={setDsValue}
+              onSubmit={handleDsSubmit}
+            >
+              <DS.ChatInputTextarea />
+              <DS.ChatPermissions data-testid='permissions'>
+                <DS.ChatPermissionsTrigger />
+                <DS.ChatPermissionsContent>
+                  {Object.entries(dsAllowed).map(([name, checked]) => (
+                    <DS.ChatPermissionsItem
+                      key={name}
+                      name={name}
+                      title={name}
+                      checked={checked}
+                      onCheckedChange={handleDsPermissionChange}
+                    />
+                  ))}
+                </DS.ChatPermissionsContent>
+              </DS.ChatPermissions>
+              <DS.ChatInputSubmit />
+            </DS.ChatInput>
+          </div>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -296,9 +450,14 @@ export const NoDisclaimer: StoryFn<typeof meta> = () => {
   const handleSubmit = () => {
     setValue('');
   };
+  // DS: NoDisclaimer (from components/ChatInput/ChatInput.stories.tsx)
+  const [dsValue, setDsValue] = useState('');
+  const handleDsSubmit = () => {
+    setDsValue('');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-[400px]'>
         <p className={label}>Lab</p>
         <ChatInput
@@ -314,9 +473,20 @@ export const NoDisclaimer: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.NoDisclaimer />
+        <div className='w-[400px]'>
+          <DS.ChatInput
+            data-testid='chat-input'
+            disclaimer={null}
+            value={dsValue}
+            onValueChange={setDsValue}
+            onSubmit={handleDsSubmit}
+          >
+            <DS.ChatInputTextarea />
+            <DS.ChatInputSubmit />
+          </DS.ChatInput>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -327,9 +497,14 @@ export const Analytics: StoryFn<typeof meta> = () => {
   const handleSubmit = () => {
     setValue('');
   };
+  // DS: Analytics (from components/ChatInput/ChatInput.stories.tsx)
+  const [dsValue, setDsValue] = useState('');
+  const handleDsSubmit = () => {
+    setDsValue('');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-[400px]'>
         <p className={label}>Lab</p>
         <ChatInput
@@ -347,8 +522,21 @@ export const Analytics: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Analytics />
+        <div className='w-[400px]'>
+          <DS.ChatInput
+            data-testid='chat-input'
+            value={dsValue}
+            onValueChange={setDsValue}
+            onSubmit={handleDsSubmit}
+          >
+            <DS.ChatInputTextarea data-analytics-id='WALLY_PROMPT' />
+            <DS.ChatInputSubmit
+              data-analytics-id='WALLY_SEND'
+              data-analytics-props='{"surface":"wally"}'
+            />
+          </DS.ChatInput>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

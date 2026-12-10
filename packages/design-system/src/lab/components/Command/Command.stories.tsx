@@ -1,8 +1,7 @@
-import { type FC, type ReactNode, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
-import * as ArkStories from '../../../components/Command/Command.stories';
 import { Kbd } from '../../../components/Kbd';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
@@ -20,6 +19,7 @@ import {
   Users,
   Zap,
 } from '../../../icons';
+import * as DS from '../../../index';
 import {
   Drawer,
   DrawerBody,
@@ -71,9 +71,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
 
 const label = 'text-xs text-text-secondary mb-8';
 const noop = () => undefined;
@@ -223,15 +220,106 @@ const groupLabel = (text: string) => (
   </CommandGroupLabel>
 );
 
+interface DsNavItem {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  section?: string;
+}
+
+function dsFilterItems<T extends DsNavItem>(items: T[], query: string): T[] {
+  if (!query) return items;
+  const q = query.toLowerCase();
+  return items.filter(item => item.label.toLowerCase().includes(q));
+}
+
+const DS_RECENT_ITEMS: (DsNavItem & { date: string })[] = [
+  {
+    id: 'recent-1',
+    label: 'Attack Rechecker \u2014 Scanner',
+    icon: <History className='text-text-primary !icon-md' />,
+    date: '2m ago',
+  },
+  {
+    id: 'recent-2',
+    label: 'API Discovery \u2014 API Security',
+    icon: <History className='text-text-primary !icon-md' />,
+    date: '15m ago',
+  },
+  {
+    id: 'recent-3',
+    label: 'Rules \u2014 Cloud WAF',
+    icon: <History className='text-text-primary !icon-md' />,
+    date: '1h ago',
+  },
+  {
+    id: 'recent-4',
+    label: 'Dashboards \u2014 Platform',
+    icon: <History className='text-text-primary !icon-md' />,
+    date: '3h ago',
+  },
+  {
+    id: 'recent-5',
+    label: 'Integrations \u2014 Settings',
+    icon: <History className='text-text-primary !icon-md' />,
+    date: 'Yesterday',
+  },
+];
+
+const DS_JUMP_TO_ITEMS: DsNavItem[] = [
+  { id: 'nav-scanner', label: 'Scanner', icon: <Search className='text-text-primary !icon-md' /> },
+  {
+    id: 'nav-api-security',
+    label: 'API Security',
+    icon: <Shield className='text-text-primary !icon-md' />,
+  },
+  {
+    id: 'nav-cloud-waf',
+    label: 'Cloud WAF',
+    icon: <Globe className='text-text-primary !icon-md' />,
+  },
+  {
+    id: 'nav-dashboards',
+    label: 'Dashboards',
+    icon: <Layers className='text-text-primary !icon-md' />,
+  },
+  {
+    id: 'nav-settings',
+    label: 'Settings',
+    icon: <Settings className='text-text-primary !icon-md' />,
+  },
+  {
+    id: 'nav-connectors',
+    label: 'Connectors',
+    icon: <Zap className='text-text-primary !icon-md' />,
+  },
+  {
+    id: 'nav-audit-log',
+    label: 'Audit Log',
+    icon: <Clock className='text-text-primary !icon-md' />,
+  },
+  {
+    id: 'nav-users',
+    label: 'Users & Roles',
+    icon: <Users className='text-text-primary !icon-md' />,
+  },
+];
+
 /** The full palette with recent history; the reopened list starts unfiltered (SM-B4). */
 export const Basic: Story = () => {
   const [query, setQuery] = useState('');
   const filteredRecents = filterItems(RECENT_ITEMS, query);
   const filteredJumpTo = filterItems(JUMP_TO_ITEMS, query);
   const hasResults = filteredRecents.length > 0 || filteredJumpTo.length > 0;
+  // DS: Basic (from components/Command/Command.stories.tsx)
+  const [open, setOpen] = useState(false);
+  const [dsQuery, setDsQuery] = useState('');
+  const dsFilteredRecents = useMemo(() => dsFilterItems(DS_RECENT_ITEMS, dsQuery), [dsQuery]);
+  const dsFilteredJumpTo = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
+  const dsHasResults = dsFilteredRecents.length > 0 || dsFilteredJumpTo.length > 0;
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Command onQueryChange={setQuery} data-testid='search'>
@@ -295,11 +383,103 @@ export const Basic: Story = () => {
           </CommandContent>
         </Command>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Basic />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Command
+          open={open}
+          onOpenChange={setOpen}
+          onQueryChange={setDsQuery}
+          data-testid='search'
+        >
+          <DS.CommandTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              <Search />
+              Search
+              <DS.Kbd size='xsmall'>
+                {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+                  ? '\u2318'
+                  : 'Ctrl+'}
+                K
+              </DS.Kbd>
+            </DS.Button>
+          </DS.CommandTrigger>
+          <DS.CommandContent>
+            <DS.CommandInput placeholder='Search products, features, and more\u2026' />
+            <DS.CommandBody>
+              <DS.CommandGroup>
+                <DS.CommandGroupLabel>
+                  <DS.Text size='xs' color='secondary' weight='medium'>
+                    Quick actions
+                  </DS.Text>
+                </DS.CommandGroupLabel>
+                <DS.CommandItem onSelect={noop}>
+                  <DS.AgentGlyph agent='wally' size={20} />
+                  <DS.Text size='sm'>{dsQuery ? `Ask Wally "${dsQuery}"` : 'Ask Wally'}</DS.Text>
+                </DS.CommandItem>
+                {!dsQuery && (
+                  <>
+                    <DS.CommandItem onSelect={noop}>
+                      <Users className='!icon-md' />
+                      <DS.Text size='sm'>Switch tenant</DS.Text>
+                    </DS.CommandItem>
+                    <DS.CommandItem onSelect={noop}>
+                      <Plus className='!icon-md' />
+                      <DS.Text size='sm'>Create&hellip;</DS.Text>
+                    </DS.CommandItem>
+                  </>
+                )}
+              </DS.CommandGroup>
+              {dsFilteredRecents.length > 0 && (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      Recent
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  {dsFilteredRecents.map(item => (
+                    <DS.CommandItem key={item.id} onSelect={noop}>
+                      {item.icon}
+                      <DS.Text size='sm'>{item.label}</DS.Text>
+                      <span className='ml-auto'>
+                        <DS.Text size='xs' color='secondary'>
+                          {item.date}
+                        </DS.Text>
+                      </span>
+                    </DS.CommandItem>
+                  ))}
+                </DS.CommandGroup>
+              )}
+              {(dsHasResults || !dsQuery) && (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      {dsQuery ? 'Go to' : 'Jump to'}
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  {(dsQuery ? dsFilteredJumpTo : DS_JUMP_TO_ITEMS).map(item => (
+                    <DS.CommandItem key={item.id} onSelect={noop}>
+                      {item.icon}
+                      <DS.Text size='sm'>{item.label}</DS.Text>
+                      <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                    </DS.CommandItem>
+                  ))}
+                </DS.CommandGroup>
+              )}
+              {dsQuery && !dsHasResults && (
+                <DS.CommandGroup>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      No results
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+            </DS.CommandBody>
+            <DS.CommandFooter />
+          </DS.CommandContent>
+        </DS.Command>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -307,9 +487,13 @@ export const Basic: Story = () => {
 export const EmptyRecents: Story = () => {
   const [query, setQuery] = useState('');
   const filteredJumpTo = filterItems(JUMP_TO_ITEMS, query);
+  // DS: EmptyRecents (from components/Command/Command.stories.tsx)
+  const [open, setOpen] = useState(false);
+  const [dsQuery, setDsQuery] = useState('');
+  const dsFilteredJumpTo = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Command onQueryChange={setQuery} data-testid='search'>
@@ -367,21 +551,149 @@ export const EmptyRecents: Story = () => {
           </CommandContent>
         </Command>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.EmptyRecents />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Command open={open} onOpenChange={setOpen} onQueryChange={setDsQuery}>
+          <DS.CommandTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              <Search />
+              Search
+              <DS.Kbd size='xsmall'>
+                {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+                  ? '\u2318'
+                  : 'Ctrl+'}
+                K
+              </DS.Kbd>
+            </DS.Button>
+          </DS.CommandTrigger>
+          <DS.CommandContent>
+            <DS.CommandInput placeholder='Search products, features, and more\u2026' />
+            <DS.CommandBody>
+              <DS.CommandGroup>
+                <DS.CommandGroupLabel>
+                  <DS.Text size='xs' color='secondary' weight='medium'>
+                    Quick actions
+                  </DS.Text>
+                </DS.CommandGroupLabel>
+                <DS.CommandItem onSelect={noop}>
+                  <DS.AgentGlyph agent='wally' size={20} />
+                  <DS.Text size='sm'>{dsQuery ? `Ask Wally "${dsQuery}"` : 'Ask Wally'}</DS.Text>
+                </DS.CommandItem>
+                {!dsQuery && (
+                  <>
+                    <DS.CommandItem onSelect={noop}>
+                      <Users className='!icon-md' />
+                      <DS.Text size='sm'>Switch tenant</DS.Text>
+                    </DS.CommandItem>
+                    <DS.CommandItem onSelect={noop}>
+                      <Plus className='!icon-md' />
+                      <DS.Text size='sm'>Create&hellip;</DS.Text>
+                    </DS.CommandItem>
+                  </>
+                )}
+              </DS.CommandGroup>
+              {!dsQuery && (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      Recent
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      Nothing recent yet
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+              {dsFilteredJumpTo.length > 0 && (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      {dsQuery ? 'Go to' : 'Jump to'}
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  {dsFilteredJumpTo.map(item => (
+                    <DS.CommandItem key={item.id} onSelect={noop}>
+                      {item.icon}
+                      <DS.Text size='sm'>{item.label}</DS.Text>
+                      <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                    </DS.CommandItem>
+                  ))}
+                </DS.CommandGroup>
+              )}
+              {dsQuery && dsFilteredJumpTo.length === 0 && (
+                <DS.CommandGroup>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      No results
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+            </DS.CommandBody>
+            <DS.CommandFooter />
+          </DS.CommandContent>
+        </DS.Command>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
+
+const DS_CREATE_ITEMS: DsNavItem[] = [
+  {
+    id: 'create-rule',
+    label: 'Rule',
+    icon: <Shield className='text-text-primary !icon-md' />,
+    section: 'Cloud WAF',
+  },
+  {
+    id: 'create-trigger',
+    label: 'Trigger',
+    icon: <Zap className='text-text-primary !icon-md' />,
+    section: 'Cloud WAF',
+  },
+  {
+    id: 'create-app',
+    label: 'Application',
+    icon: <Globe className='text-text-primary !icon-md' />,
+    section: 'Scanner',
+  },
+  {
+    id: 'create-scope',
+    label: 'Scan scope',
+    icon: <Compass className='text-text-primary !icon-md' />,
+    section: 'Scanner',
+  },
+  {
+    id: 'create-connector',
+    label: 'Connector',
+    icon: <Zap className='text-text-primary !icon-md' />,
+    section: 'Integrations',
+  },
+];
 
 /** A sub-list page in place of the main body, with its own footer hints. */
 export const SubList: Story = () => {
   const [query, setQuery] = useState('');
   const filtered = filterItems(CREATE_ITEMS, query);
+  // DS: SubList (from components/Command/Command.stories.tsx)
+  const [open, setOpen] = useState(false);
+  const [dsQuery, setDsQuery] = useState('');
+  const dsFiltered = useMemo(() => dsFilterItems(DS_CREATE_ITEMS, dsQuery), [dsQuery]);
+  const grouped = useMemo(() => {
+    const map = new Map<string, DsNavItem[]>();
+    for (const item of dsFiltered) {
+      const key = item.section ?? 'Other';
+      const list = map.get(key);
+      if (list) list.push(item);
+      else map.set(key, [item]);
+    }
+    return map;
+  }, [dsFiltered]);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Command onQueryChange={setQuery} data-testid='search'>
@@ -420,11 +732,68 @@ export const SubList: Story = () => {
           </CommandContent>
         </Command>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.SubList />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Command open={open} onOpenChange={setOpen} onQueryChange={setDsQuery}>
+          <DS.CommandTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              <Search />
+              Search
+              <DS.Kbd size='xsmall'>
+                {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+                  ? '\u2318'
+                  : 'Ctrl+'}
+                K
+              </DS.Kbd>
+            </DS.Button>
+          </DS.CommandTrigger>
+          <DS.CommandContent>
+            <DS.CommandInput placeholder='Filter creatable items\u2026' />
+            <DS.CommandBody>
+              {dsFiltered.length > 0 ? (
+                [...grouped.entries()].map(([section, items]) => (
+                  <DS.CommandGroup key={section}>
+                    <DS.CommandGroupLabel>
+                      <DS.Text size='xs' color='secondary' weight='medium'>
+                        {section}
+                      </DS.Text>
+                    </DS.CommandGroupLabel>
+                    {items.map(item => (
+                      <DS.CommandItem key={item.id} onSelect={noop}>
+                        {item.icon}
+                        <DS.Text size='sm'>{item.label}</DS.Text>
+                      </DS.CommandItem>
+                    ))}
+                  </DS.CommandGroup>
+                ))
+              ) : (
+                <DS.CommandGroup>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      No results
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+            </DS.CommandBody>
+            <DS.CommandFooter>
+              <span className='inline-flex items-center gap-4'>
+                <DS.Kbd size='xsmall'>esc</DS.Kbd>
+                <DS.Text size='xs' color='secondary'>
+                  back
+                </DS.Text>
+              </span>
+              <span className='inline-flex items-center gap-4'>
+                <DS.Kbd size='xsmall'>&crarr;</DS.Kbd>
+                <DS.Text size='xs' color='secondary'>
+                  to select
+                </DS.Text>
+              </span>
+            </DS.CommandFooter>
+          </DS.CommandContent>
+        </DS.Command>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -432,9 +801,13 @@ export const SubList: Story = () => {
 export const ItemsAsLinks: Story = () => {
   const [query, setQuery] = useState('');
   const filtered = filterItems(JUMP_TO_ITEMS, query);
+  // DS: ItemsAsLinks (from components/Command/Command.stories.tsx)
+  const [open, setOpen] = useState(false);
+  const [dsQuery, setDsQuery] = useState('');
+  const dsFiltered = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Command onQueryChange={setQuery} data-testid='search'>
@@ -463,11 +836,56 @@ export const ItemsAsLinks: Story = () => {
           </CommandContent>
         </Command>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.ItemsAsLinks />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Command open={open} onOpenChange={setOpen} onQueryChange={setDsQuery}>
+          <DS.CommandTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              <Search />
+              Search
+              <DS.Kbd size='xsmall'>
+                {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+                  ? '\u2318'
+                  : 'Ctrl+'}
+                K
+              </DS.Kbd>
+            </DS.Button>
+          </DS.CommandTrigger>
+          <DS.CommandContent>
+            <DS.CommandInput placeholder='Search products, features, and more\u2026' />
+            <DS.CommandBody>
+              {dsFiltered.length > 0 ? (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      {dsQuery ? 'Go to' : 'Jump to'}
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  {dsFiltered.map(item => (
+                    <DS.CommandItem key={item.id} asChild onSelect={noop}>
+                      <a href={`#${item.id}`}>
+                        {item.icon}
+                        <DS.Text size='sm'>{item.label}</DS.Text>
+                        <ChevronRight className='text-text-tertiary ml-auto !icon-sm' />
+                      </a>
+                    </DS.CommandItem>
+                  ))}
+                </DS.CommandGroup>
+              ) : (
+                <DS.CommandGroup>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      No results
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+            </DS.CommandBody>
+            <DS.CommandFooter />
+          </DS.CommandContent>
+        </DS.Command>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -475,9 +893,24 @@ export const ItemsAsLinks: Story = () => {
 export const DisabledItems: Story = () => {
   const [query, setQuery] = useState('');
   const actions = filterItems(ACTIONS, query);
+  // DS: DisabledItems (from components/Command/Command.stories.tsx)
+  const [open, setOpen] = useState(false);
+  const [dsQuery, setDsQuery] = useState('');
+  const dsActions = useMemo(
+    () =>
+      dsFilterItems(
+        [
+          { id: 'ask-wally', label: 'Ask Wally', icon: <DS.AgentGlyph agent='wally' size={20} /> },
+          { id: 'switch-tenant', label: 'Switch tenant', icon: <Users className='!icon-md' /> },
+          { id: 'create', label: 'Create\u2026', icon: <Plus className='!icon-md' /> },
+        ],
+        dsQuery,
+      ),
+    [dsQuery],
+  );
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Command onQueryChange={setQuery} data-testid='search'>
@@ -514,11 +947,64 @@ export const DisabledItems: Story = () => {
           </CommandContent>
         </Command>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.DisabledItems />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Command open={open} onOpenChange={setOpen} onQueryChange={setDsQuery}>
+          <DS.CommandTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              <Search />
+              Search
+              <DS.Kbd size='xsmall'>
+                {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+                  ? '\u2318'
+                  : 'Ctrl+'}
+                K
+              </DS.Kbd>
+            </DS.Button>
+          </DS.CommandTrigger>
+          <DS.CommandContent>
+            <DS.CommandInput placeholder='Search products, features, and more\u2026' />
+            <DS.CommandBody>
+              {dsActions.length > 0 ? (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      Quick actions
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  {dsActions.map(item => (
+                    <DS.CommandItem
+                      key={item.id}
+                      onSelect={item.id === 'switch-tenant' ? undefined : noop}
+                      disabled={item.id === 'switch-tenant'}
+                    >
+                      {item.icon}
+                      <DS.Text size='sm'>{item.label}</DS.Text>
+                      {item.id === 'switch-tenant' && (
+                        <span className='ml-auto'>
+                          <DS.Text size='xs' color='secondary'>
+                            Unavailable
+                          </DS.Text>
+                        </span>
+                      )}
+                    </DS.CommandItem>
+                  ))}
+                </DS.CommandGroup>
+              ) : (
+                <DS.CommandGroup>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      No results
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+            </DS.CommandBody>
+            <DS.CommandFooter />
+          </DS.CommandContent>
+        </DS.Command>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -534,9 +1020,19 @@ export const CloseOnSelectFalse: Story = () => {
     if (!id) return;
     setSelected(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]));
   };
+  // DS: CloseOnSelectFalse (from components/Command/Command.stories.tsx)
+  const [open, setOpen] = useState(false);
+  const [dsQuery, setDsQuery] = useState('');
+  const [dsSelected, setDsSelected] = useState<string[]>([]);
+  const dsFiltered = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
+  const toggleItem = useCallback(
+    (id: string) =>
+      setDsSelected(prev => (prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id])),
+    [],
+  );
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Command onQueryChange={setQuery} data-testid='search'>
@@ -576,11 +1072,64 @@ export const CloseOnSelectFalse: Story = () => {
           </CommandContent>
         </Command>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.CloseOnSelectFalse />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Command open={open} onOpenChange={setOpen} onQueryChange={setDsQuery}>
+          <DS.CommandTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              <Search />
+              Search
+              <DS.Kbd size='xsmall'>
+                {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+                  ? '\u2318'
+                  : 'Ctrl+'}
+                K
+              </DS.Kbd>
+            </DS.Button>
+          </DS.CommandTrigger>
+          <DS.CommandContent>
+            <DS.CommandInput placeholder='Pick items (modal stays open)\u2026' />
+            <DS.CommandBody>
+              {dsFiltered.length > 0 ? (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      Products {dsSelected.length > 0 && `(${dsSelected.length} selected)`}
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  {dsFiltered.map(item => (
+                    <DS.CommandItem
+                      key={item.id}
+                      closeOnSelect={false}
+                      onSelect={() => toggleItem(item.id)}
+                    >
+                      {item.icon}
+                      <DS.Text size='sm'>{item.label}</DS.Text>
+                      {dsSelected.includes(item.id) && (
+                        <span className='ml-auto'>
+                          <DS.Text size='xs' color='primary-alt'>
+                            Selected
+                          </DS.Text>
+                        </span>
+                      )}
+                    </DS.CommandItem>
+                  ))}
+                </DS.CommandGroup>
+              ) : (
+                <DS.CommandGroup>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      No results
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+            </DS.CommandBody>
+            <DS.CommandFooter />
+          </DS.CommandContent>
+        </DS.Command>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -590,9 +1139,14 @@ export const Controlled: Story = () => {
   const [query, setQuery] = useState('');
   const filtered = filterItems(JUMP_TO_ITEMS, query);
   const handleOpen = () => setOpen(true);
+  // DS: Controlled (from components/Command/Command.stories.tsx)
+  const [dsOpen, setDsOpen] = useState(false);
+  const [dsQuery, setDsQuery] = useState('');
+  const dsFiltered = useMemo(() => dsFilterItems(DS_JUMP_TO_ITEMS, dsQuery), [dsQuery]);
+  const handleDsOpen = () => setDsOpen(true);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Button variant='outline' color='neutral' onClick={handleOpen}>
@@ -620,11 +1174,44 @@ export const Controlled: Story = () => {
           </CommandContent>
         </Command>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Controlled />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Button variant='outline' color='neutral' onClick={handleDsOpen}>
+          Open Programmatically
+        </DS.Button>
+        <DS.Command open={dsOpen} onOpenChange={setDsOpen} onQueryChange={setDsQuery}>
+          <DS.CommandContent>
+            <DS.CommandInput placeholder='Search products, features, and more\u2026' />
+            <DS.CommandBody>
+              {dsFiltered.length > 0 ? (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      {dsQuery ? 'Go to' : 'Jump to'}
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  {dsFiltered.map(item => (
+                    <DS.CommandItem key={item.id} onSelect={noop}>
+                      {item.icon}
+                      <DS.Text size='sm'>{item.label}</DS.Text>
+                    </DS.CommandItem>
+                  ))}
+                </DS.CommandGroup>
+              ) : (
+                <DS.CommandGroup>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      No results
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+            </DS.CommandBody>
+            <DS.CommandFooter />
+          </DS.CommandContent>
+        </DS.Command>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -632,9 +1219,22 @@ export const Controlled: Story = () => {
 export const Scrollable: Story = () => {
   const [query, setQuery] = useState('');
   const filtered = filterItems(FEATURES, query);
+  // DS: Scrollable (from components/Command/Command.stories.tsx)
+  const [open, setOpen] = useState(false);
+  const [dsQuery, setDsQuery] = useState('');
+  const allItems = useMemo(
+    () =>
+      Array.from({ length: 30 }, (_, i) => ({
+        id: `item-${i}`,
+        label: `Feature ${i + 1}`,
+        icon: <Compass className='text-text-primary !icon-md' />,
+      })),
+    [],
+  );
+  const dsFiltered = useMemo(() => dsFilterItems(allItems, dsQuery), [allItems, dsQuery]);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Command onQueryChange={setQuery} data-testid='search'>
@@ -660,11 +1260,53 @@ export const Scrollable: Story = () => {
           </CommandContent>
         </Command>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Scrollable />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Command open={open} onOpenChange={setOpen} onQueryChange={setDsQuery}>
+          <DS.CommandTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              <Search />
+              Search
+              <DS.Kbd size='xsmall'>
+                {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+                  ? '\u2318'
+                  : 'Ctrl+'}
+                K
+              </DS.Kbd>
+            </DS.Button>
+          </DS.CommandTrigger>
+          <DS.CommandContent>
+            <DS.CommandInput placeholder='Search products, features, and more\u2026' />
+            <DS.CommandBody>
+              {dsFiltered.length > 0 ? (
+                <DS.CommandGroup>
+                  <DS.CommandGroupLabel>
+                    <DS.Text size='xs' color='secondary' weight='medium'>
+                      All features
+                    </DS.Text>
+                  </DS.CommandGroupLabel>
+                  {dsFiltered.map(item => (
+                    <DS.CommandItem key={item.id} onSelect={noop}>
+                      {item.icon}
+                      <DS.Text size='sm'>{item.label}</DS.Text>
+                    </DS.CommandItem>
+                  ))}
+                </DS.CommandGroup>
+              ) : (
+                <DS.CommandGroup>
+                  <DS.CommandEmpty>
+                    <DS.Text size='sm' color='secondary'>
+                      No results
+                    </DS.Text>
+                  </DS.CommandEmpty>
+                </DS.CommandGroup>
+              )}
+            </DS.CommandBody>
+            <DS.CommandFooter />
+          </DS.CommandContent>
+        </DS.Command>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
