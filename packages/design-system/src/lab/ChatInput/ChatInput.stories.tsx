@@ -253,8 +253,8 @@ export const WithSettings: StoryFn<typeof meta> = () => {
 
   return (
     <VStack gap={32}>
-      <div data-testid='lab' className='flex h-[320px] items-end'>
-        <div className='w-[400px]'>
+      <div className='flex h-[320px] items-end'>
+        <div data-testid='lab' className='w-[400px]'>
           <p className={label}>Lab</p>
           <ChatInput
             data-testid='chat-input'
