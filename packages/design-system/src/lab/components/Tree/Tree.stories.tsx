@@ -1,9 +1,8 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
-import * as ArkStories from '../../../components/Tree/Tree.stories';
 import { CircleCheck, Search, Settings } from '../../../icons';
+import * as DS from '../../../index';
 import { Tree, TreeItem, TreeItemContent, TreeItemHeader, type TreeProps } from './index';
 
 const DESCRIPTION = [
@@ -20,16 +19,10 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<
-  Exclude<keyof typeof ArkStories, 'default'>,
-  FC<TreeProps>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: StoryFn<TreeProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-240'>
       <p className={label}>Lab</p>
       <Tree {...args}>
@@ -44,16 +37,29 @@ export const Basic: StoryFn<TreeProps> = args => (
         </TreeItem>
       </Tree>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/Tree/Tree.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Basic {...args} />
+      <div className='w-240'>
+        <DS.Tree {...args}>
+          <DS.TreeItem>
+            <DS.TreeItemHeader>Item 1</DS.TreeItemHeader>
+          </DS.TreeItem>
+          <DS.TreeItem>
+            <DS.TreeItemHeader>Item 2</DS.TreeItemHeader>
+          </DS.TreeItem>
+          <DS.TreeItem>
+            <DS.TreeItemHeader>Item 3</DS.TreeItemHeader>
+          </DS.TreeItem>
+        </DS.Tree>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `collapsible` on an item turns its header into a toggle, open by default. */
 export const Collapsible: StoryFn<TreeProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
       <Tree gap={8} {...args}>
@@ -108,9 +114,63 @@ export const Collapsible: StoryFn<TreeProps> = args => (
         </TreeItem>
       </Tree>
     </div>
-    <div data-testid='ark' className='w-320'>
+    {/* DS: Collapsible (from components/Tree/Tree.stories.tsx) with args */}
+    <div data-testid='ds' className='w-320'>
       <p className={label}>DS</p>
-      <Ark.Collapsible {...args} />
+      <div className='w-320'>
+        <DS.Tree gap={8} {...args}>
+          <DS.TreeItem collapsible defaultOpen>
+            <DS.TreeItemHeader>
+              <DS.Text size='xs' color='secondary'>
+                Thought for 5s
+              </DS.Text>
+            </DS.TreeItemHeader>
+            <DS.TreeItemContent>
+              <div className='flex flex-col gap-8'>
+                <DS.Text size='xs' color='secondary'>
+                  I'll fetch your custom rules so I can pick one and explain it to you.
+                </DS.Text>
+                <DS.Text size='xs' color='secondary'>
+                  Great! I found several custom rules. Let me pick one and explain it in detail.
+                  I'll go with rule ID 59133856 — it's a good example of a scoped rule with clear
+                  intent.
+                </DS.Text>
+              </div>
+            </DS.TreeItemContent>
+          </DS.TreeItem>
+          <DS.TreeItem collapsible defaultOpen={false}>
+            <DS.TreeItemHeader icon={<Search size='md' className='text-text-secondary' />}>
+              <DS.Text size='xs' color='secondary'>
+                Searched for ABC
+              </DS.Text>
+            </DS.TreeItemHeader>
+            <DS.TreeItemContent>
+              <DS.Text size='xs' color='secondary'>
+                Search results...
+              </DS.Text>
+            </DS.TreeItemContent>
+          </DS.TreeItem>
+          <DS.TreeItem collapsible defaultOpen={false}>
+            <DS.TreeItemHeader icon={<Settings size='md' className='text-text-secondary' />}>
+              <DS.Text size='xs' color='secondary'>
+                Created ABC
+              </DS.Text>
+            </DS.TreeItemHeader>
+            <DS.TreeItemContent>
+              <DS.Text size='xs' color='secondary'>
+                Details about the created resource...
+              </DS.Text>
+            </DS.TreeItemContent>
+          </DS.TreeItem>
+          <DS.TreeItem>
+            <DS.TreeItemHeader icon={<CircleCheck size='md' className='text-text-secondary' />}>
+              <DS.Text size='xs' color='secondary'>
+                Worked for 3m 45s
+              </DS.Text>
+            </DS.TreeItemHeader>
+          </DS.TreeItem>
+        </DS.Tree>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );

@@ -1,8 +1,7 @@
-import type { FC } from 'react';
 import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
 import { HStack, VStack } from '../../../components/Stack';
-import * as DsTimeInputStories from '../../../components/TimeInput/TimeInput.stories';
+import * as DS from '../../../index';
 import { TimeInput } from './index';
 
 const DESCRIPTION = [
@@ -44,12 +43,6 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The DS stories, rendered as components below the lab version.
-const Ds = DsTimeInputStories as unknown as Record<
-  Exclude<keyof typeof DsTimeInputStories, 'default'>,
-  FC
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 // DS `dropdownRoom` (an inline-style decorator) as Tailwind classes.
@@ -63,22 +56,25 @@ const SAMPLE = '22:00';
 const SAMPLE_PM = '14:30';
 
 export const Basic: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <TimeInput {...args} />
     </div>
+    {/* DS: Basic (from components/TimeInput/TimeInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <div style={{ minHeight: 360, paddingBottom: 280 }}>
+        <DS.TimeInput />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 Basic.decorators = [withDropdownRoom];
 Basic.parameters = { layout: 'padded' };
 
 export const States: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -99,15 +95,32 @@ export const States: Story = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: States (from components/TimeInput/TimeInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.States />
+      <DS.HStack gap={24}>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Default</span>
+          <DS.TimeInput />
+          <DS.TimeInput defaultValue={new DS.Time(22, 0)} />
+        </DS.VStack>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Disabled</span>
+          <DS.TimeInput disabled />
+          <DS.TimeInput disabled defaultValue={new DS.Time(14, 30)} />
+        </DS.VStack>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Error</span>
+          <DS.TimeInput error />
+          <DS.TimeInput error defaultValue={new DS.Time(14, 30)} />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Icon: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -123,15 +136,27 @@ export const Icon: Story = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: Icon (from components/TimeInput/TimeInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Icon />
+      <DS.HStack gap={24}>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>With icon</span>
+          <DS.TimeInput showIcon />
+          <DS.TimeInput showIcon defaultValue={new DS.Time(22, 0)} />
+        </DS.VStack>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Without icon</span>
+          <DS.TimeInput showIcon={false} />
+          <DS.TimeInput showIcon={false} defaultValue={new DS.Time(22, 0)} />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Sizes: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -165,15 +190,45 @@ export const Sizes: Story = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: Sizes (from components/TimeInput/TimeInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes />
+      <DS.HStack gap={24}>
+        <DS.VStack gap={16}>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Default (36px)</span>
+            <DS.TimeInput size='default' />
+          </DS.VStack>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Medium (32px)</span>
+            <DS.TimeInput size='medium' />
+          </DS.VStack>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Small (24px)</span>
+            <DS.TimeInput size='small' />
+          </DS.VStack>
+        </DS.VStack>
+        <DS.VStack gap={16}>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Default filled</span>
+            <DS.TimeInput size='default' defaultValue={new DS.Time(22, 0)} />
+          </DS.VStack>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Medium filled</span>
+            <DS.TimeInput size='medium' defaultValue={new DS.Time(22, 0)} />
+          </DS.VStack>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Small filled</span>
+            <DS.TimeInput size='small' defaultValue={new DS.Time(22, 0)} />
+          </DS.VStack>
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Filled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16}>
@@ -191,15 +246,29 @@ export const Filled: Story = () => (
         </DateFormatProvider>
       </VStack>
     </div>
+    {/* DS: Filled (from components/TimeInput/TimeInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Filled />
+      <DS.VStack gap={16}>
+        <DS.DateFormatProvider order='day-first' hourCycle={24}>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>24-hour</span>
+            <DS.TimeInput defaultValue={new DS.Time(22, 0)} />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+        <DS.DateFormatProvider order='day-first' hourCycle={12}>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>12-hour</span>
+            <DS.TimeInput defaultValue={new DS.Time(22, 0)} />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Granularity: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -221,11 +290,29 @@ export const Granularity: Story = () => (
         </DateFormatProvider>
       </HStack>
     </div>
+    {/* DS: Granularity (from components/TimeInput/TimeInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Granularity />
+      <DS.HStack gap={24}>
+        <DS.DateFormatProvider order='day-first' hourCycle={12}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>12-hour format</span>
+            <DS.TimeInput placeholder='hour' granularity='hour' />
+            <DS.TimeInput placeholder='hour:min' granularity='minute' />
+            <DS.TimeInput placeholder='hour:min:sec' granularity='second' />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+        <DS.DateFormatProvider order='day-first' hourCycle={24}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>24-hour format</span>
+            <DS.TimeInput placeholder='hour' granularity='hour' />
+            <DS.TimeInput placeholder='hour:min' granularity='minute' />
+            <DS.TimeInput placeholder='hour:min:sec' granularity='second' />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -233,7 +320,7 @@ export const Granularity: Story = () => (
  * task, so the lab half renders without it for now.
  */
 export const TimeDropdownSteps: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -285,17 +372,37 @@ export const TimeDropdownSteps: Story = () => (
         </DateFormatProvider>
       </HStack>
     </div>
+    {/* DS: TimeDropdownSteps (from components/TimeInput/TimeInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.TimeDropdownSteps />
+      <div style={{ minHeight: 360, paddingBottom: 280 }}>
+        <DS.HStack gap={24}>
+          <DS.DateFormatProvider order='day-first' hourCycle={12}>
+            <DS.VStack gap={12}>
+              <span className='sb-annotation'>12-hour format</span>
+              <DS.TimeInput placeholder='Every 15 min' showTimeDropdown timeStep={15} />
+              <DS.TimeInput placeholder='Every 30 min' showTimeDropdown timeStep={30} />
+              <DS.TimeInput placeholder='Every 60 min' showTimeDropdown timeStep={60} />
+            </DS.VStack>
+          </DS.DateFormatProvider>
+          <DS.DateFormatProvider order='day-first' hourCycle={24}>
+            <DS.VStack gap={12}>
+              <span className='sb-annotation'>24-hour format</span>
+              <DS.TimeInput placeholder='Every 15 min' showTimeDropdown timeStep={15} />
+              <DS.TimeInput placeholder='Every 30 min' showTimeDropdown timeStep={30} />
+              <DS.TimeInput placeholder='Every 60 min' showTimeDropdown timeStep={60} />
+            </DS.VStack>
+          </DS.DateFormatProvider>
+        </DS.HStack>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 TimeDropdownSteps.decorators = [withDropdownRoom];
 TimeDropdownSteps.parameters = { layout: 'padded' };
 
 export const ReadOnly: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -317,10 +424,40 @@ export const ReadOnly: Story = () => (
         </DateFormatProvider>
       </HStack>
     </div>
+    {/* DS: ReadOnly (from components/TimeInput/TimeInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.ReadOnly />
+      <DS.HStack gap={24}>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Locale</span>
+          <DS.TimeInput
+            readOnly
+            defaultValue={new DS.Time(22, 0)}
+            data-testid='time-input-read-only'
+          />
+        </DS.VStack>
+        <DS.DateFormatProvider order='day-first' hourCycle={12}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>12-hour</span>
+            <DS.TimeInput
+              readOnly
+              defaultValue={new DS.Time(22, 0)}
+              data-testid='time-input-read-only-12h'
+            />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+        <DS.DateFormatProvider order='day-first' hourCycle={24}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>24-hour</span>
+            <DS.TimeInput
+              readOnly
+              defaultValue={new DS.Time(22, 0)}
+              data-testid='time-input-read-only-24h'
+            />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 ReadOnly.parameters = { layout: 'padded' };

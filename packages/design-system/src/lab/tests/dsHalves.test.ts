@@ -31,19 +31,6 @@ const NOT_CONVERTED = new Set([
   'components/RemoteShell/RemoteShell.stories.tsx',
   'components/Selection/Selection.stories.tsx',
   'components/Textarea/Textarea.stories.tsx',
-  'components/TimeInput/TimeInput.stories.tsx',
-  'components/Timeline/Timeline.stories.tsx',
-  'components/Toast/Toast.stories.tsx',
-  'components/ToggleButton/ToggleButton.stories.tsx',
-  'components/Tooltip/Tooltip.stories.tsx',
-  'components/Tour/Tour.stories.tsx',
-  'components/Tree/Tree.stories.tsx',
-  'components/TreeView/TreeView.stories.tsx',
-  'components/UserMessage/UserMessage.stories.tsx',
-  'components/UtilityPage/UtilityPage.stories.tsx',
-  'components/WallyAssistant/WallyAssistant.stories.tsx',
-  'components/WallyIcon/WallyIcon.stories.tsx',
-  'components/WallySkeleton/WallySkeleton.stories.tsx',
 ]);
 
 const files = labStoryFiles().map(file => ({ file, key: relative(LAB, file) }));

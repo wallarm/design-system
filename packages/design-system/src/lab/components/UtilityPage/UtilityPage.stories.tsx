@@ -1,8 +1,7 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { VStack } from '../../../components/Stack';
-import * as DsStories from '../../../components/UtilityPage/UtilityPage.stories';
 import { ArrowRight } from '../../../icons';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import { UtilityPage, type UtilityPageProps } from './index';
 
@@ -27,17 +26,11 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version; the controls reach both.
-const Ds = DsStories as unknown as Record<
-  Exclude<keyof typeof DsStories, 'default'>,
-  FC<UtilityPageProps>
->;
-
 const label = 'text-xs text-text-secondary p-8';
 
 /** The 404 page, lab above and DS below. */
 export const Error404: StoryFn<UtilityPageProps> = args => (
-  <VStack gap={0}>
+  <DS.VStack gap={0}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <UtilityPage {...args} data-testid='utility-page'>
@@ -46,18 +39,27 @@ export const Error404: StoryFn<UtilityPageProps> = args => (
         </Button>
       </UtilityPage>
     </div>
+    {/* DS: Error404 (from components/UtilityPage/UtilityPage.stories.tsx) with args */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.Error404 {...args} />
+      <DS.UtilityPage {...args}>
+        <DS.Button variant='primary' color='brand' size='large'>
+          Take me home
+        </DS.Button>
+      </DS.UtilityPage>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
-Error404.args = DsStories.Error404.args;
+Error404.args = {
+  title: '404',
+  subtitle: 'Page not found.',
+  description: 'Check the link or head back home.',
+};
 
 /** The 403 page, lab above and DS below. */
 export const Error403: StoryFn<UtilityPageProps> = args => (
-  <VStack gap={0}>
+  <DS.VStack gap={0}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <UtilityPage {...args}>
@@ -66,18 +68,28 @@ export const Error403: StoryFn<UtilityPageProps> = args => (
         </Button>
       </UtilityPage>
     </div>
+    {/* DS: Error403 (from components/UtilityPage/UtilityPage.stories.tsx) with args */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.Error403 {...args} />
+      <DS.UtilityPage {...args}>
+        <DS.Button variant='primary' color='brand' size='large'>
+          Take me home
+        </DS.Button>
+      </DS.UtilityPage>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
-Error403.args = DsStories.Error403.args;
+Error403.args = {
+  title: '403',
+  subtitle: 'No access.',
+  description:
+    "Your role doesn't include this page. If you think it should, your admin can fix that.",
+};
 
 /** The 500 page with its secondary way out, lab above and DS below. */
 export const Error500: StoryFn<UtilityPageProps> = args => (
-  <VStack gap={0}>
+  <DS.VStack gap={0}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <UtilityPage {...args} data-testid='utility-page'>
@@ -89,18 +101,31 @@ export const Error500: StoryFn<UtilityPageProps> = args => (
         </Button>
       </UtilityPage>
     </div>
+    {/* DS: Error500 (from components/UtilityPage/UtilityPage.stories.tsx) with args */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.Error500 {...args} />
+      <DS.UtilityPage {...args}>
+        <DS.Button variant='primary' color='brand' size='large'>
+          Take me home
+        </DS.Button>
+        <DS.Button variant='secondary' color='neutral' size='large'>
+          Still broken? Check status <ArrowRight />
+        </DS.Button>
+      </DS.UtilityPage>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
-Error500.args = DsStories.Error500.args;
+Error500.args = {
+  title: '500',
+  subtitle: 'Something broke.',
+  description:
+    'On our side, not yours. Your protection is still running \u2014 the console just hiccuped.',
+};
 
 /** The offline page, lab above and DS below. */
 export const Offline: StoryFn<UtilityPageProps> = args => (
-  <VStack gap={0}>
+  <DS.VStack gap={0}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <UtilityPage {...args}>
@@ -109,11 +134,21 @@ export const Offline: StoryFn<UtilityPageProps> = args => (
         </Button>
       </UtilityPage>
     </div>
+    {/* DS: Offline (from components/UtilityPage/UtilityPage.stories.tsx) with args */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.Offline {...args} />
+      <DS.UtilityPage {...args}>
+        <DS.Button variant='primary' color='brand' size='large'>
+          Try again
+        </DS.Button>
+      </DS.UtilityPage>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
-Offline.args = DsStories.Offline.args;
+Offline.args = {
+  title: 'Offline',
+  subtitle: 'Something broke.',
+  description:
+    "Your protection isn't affected \u2014 it runs outside this tab. We'll reconnect automatically.",
+};

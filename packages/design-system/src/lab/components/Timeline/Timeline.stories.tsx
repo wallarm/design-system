@@ -1,8 +1,7 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { HStack, VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
-import * as DsStories from '../../../components/Timeline/Timeline.stories';
+import * as DS from '../../../index';
 import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';
 import {
   Timeline,
@@ -40,9 +39,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 const steps = [1, 2, 3, 4, 5];
 
@@ -57,21 +53,53 @@ const renderStep = (step: number) => (
 
 /** The rail on its own, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Timeline data-testid='timeline'>{steps.map(renderStep)}</Timeline>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/Timeline/Timeline.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Timeline data-testid='timeline'>
+        <DS.TimelineItem>
+          <DS.TimelineConnector>
+            <DS.TimelineIndicator>1</DS.TimelineIndicator>
+            <DS.TimelineSeparator />
+          </DS.TimelineConnector>
+        </DS.TimelineItem>
+        <DS.TimelineItem>
+          <DS.TimelineConnector>
+            <DS.TimelineIndicator>2</DS.TimelineIndicator>
+            <DS.TimelineSeparator />
+          </DS.TimelineConnector>
+        </DS.TimelineItem>
+        <DS.TimelineItem>
+          <DS.TimelineConnector>
+            <DS.TimelineIndicator>3</DS.TimelineIndicator>
+            <DS.TimelineSeparator />
+          </DS.TimelineConnector>
+        </DS.TimelineItem>
+        <DS.TimelineItem>
+          <DS.TimelineConnector>
+            <DS.TimelineIndicator>4</DS.TimelineIndicator>
+            <DS.TimelineSeparator />
+          </DS.TimelineConnector>
+        </DS.TimelineItem>
+        <DS.TimelineItem>
+          <DS.TimelineConnector>
+            <DS.TimelineIndicator>5</DS.TimelineIndicator>
+            <DS.TimelineSeparator />
+          </DS.TimelineConnector>
+        </DS.TimelineItem>
+      </DS.Timeline>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Content beside the rail. */
 export const WithContent: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab' className='max-w-[360px]'>
       <p className={label}>Lab</p>
       <Timeline>
@@ -111,16 +139,54 @@ export const WithContent: StoryFn<typeof meta> = () => (
         </TimelineItem>
       </Timeline>
     </div>
-    <div data-testid='ark'>
+    {/* DS: WithContent (from components/Timeline/Timeline.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithContent />
+      <div className='max-w-[360px]'>
+        <DS.Timeline>
+          <DS.TimelineItem>
+            <DS.TimelineConnector>
+              <DS.TimelineIndicator>1</DS.TimelineIndicator>
+              <DS.TimelineSeparator />
+            </DS.TimelineConnector>
+            <DS.TimelineContent>
+              <DS.TimelineTitle>Order placed</DS.TimelineTitle>
+              <DS.TimelineDescription>The order was placed by the customer.</DS.TimelineDescription>
+            </DS.TimelineContent>
+          </DS.TimelineItem>
+          <DS.TimelineItem>
+            <DS.TimelineConnector>
+              <DS.TimelineIndicator>2</DS.TimelineIndicator>
+              <DS.TimelineSeparator />
+            </DS.TimelineConnector>
+            <DS.TimelineContent>
+              <DS.TimelineTitle>Order confirmed</DS.TimelineTitle>
+              <DS.TimelineDescription>Payment received, order confirmed.</DS.TimelineDescription>
+            </DS.TimelineContent>
+          </DS.TimelineItem>
+          <DS.TimelineItem>
+            <DS.TimelineConnector>
+              <DS.TimelineIndicator>3</DS.TimelineIndicator>
+              <DS.TimelineSeparator />
+            </DS.TimelineConnector>
+            <DS.TimelineContent>
+              <DS.TimelineTitle>Order shipped</DS.TimelineTitle>
+              <DS.TimelineDescription>
+                The package left the warehouse and is on its way. This step has the longest
+                description of the three, to show the connecting line stretching to match a taller
+                row.
+              </DS.TimelineDescription>
+            </DS.TimelineContent>
+          </DS.TimelineItem>
+        </DS.Timeline>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The actor of an entry, composed in `TimelineContent` with the lab Avatar. */
 export const WithAgent: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab' className='max-w-[360px]'>
       <p className={label}>Lab</p>
       <Timeline data-testid='timeline'>
@@ -180,16 +246,74 @@ export const WithAgent: StoryFn<typeof meta> = () => (
         </TimelineItem>
       </Timeline>
     </div>
-    <div data-testid='ark'>
+    {/* DS: WithAgent (from components/Timeline/Timeline.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithAgent />
+      <div className='max-w-[360px]'>
+        <DS.Timeline data-testid='timeline'>
+          <DS.TimelineItem>
+            <DS.TimelineConnector>
+              <DS.TimelineIndicator>1</DS.TimelineIndicator>
+              <DS.TimelineSeparator />
+            </DS.TimelineConnector>
+            <DS.TimelineContent>
+              <DS.TimelineTitle>Rule proposed</DS.TimelineTitle>
+              <DS.HStack gap={4}>
+                <DS.TimelineDescription>Proposed by</DS.TimelineDescription>
+                <DS.AgentItem agent='trim' data-testid='timeline-agent'>
+                  <DS.AvatarContent>
+                    <DS.AvatarName>Trim</DS.AvatarName>
+                  </DS.AvatarContent>
+                </DS.AgentItem>
+              </DS.HStack>
+            </DS.TimelineContent>
+          </DS.TimelineItem>
+          <DS.TimelineItem>
+            <DS.TimelineConnector>
+              <DS.TimelineIndicator>2</DS.TimelineIndicator>
+              <DS.TimelineSeparator />
+            </DS.TimelineConnector>
+            <DS.TimelineContent>
+              <DS.TimelineTitle>Rule approved</DS.TimelineTitle>
+              <DS.HStack gap={4}>
+                <DS.TimelineDescription>Approved by</DS.TimelineDescription>
+                <DS.Avatar size='sm' data-testid='timeline-person'>
+                  <DS.AvatarFallback name='Artem Miskevich' />
+                  <DS.AvatarContent>
+                    <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+                  </DS.AvatarContent>
+                </DS.Avatar>
+              </DS.HStack>
+            </DS.TimelineContent>
+          </DS.TimelineItem>
+          <DS.TimelineItem>
+            <DS.TimelineConnector>
+              <DS.TimelineIndicator>3</DS.TimelineIndicator>
+              <DS.TimelineSeparator />
+            </DS.TimelineConnector>
+            <DS.TimelineContent>
+              <DS.TimelineTitle>Rule applied</DS.TimelineTitle>
+              <DS.HStack gap={4}>
+                <DS.Text size='xs' color='secondary'>
+                  Verified by
+                </DS.Text>
+                <DS.AgentItem agent='radar' size={16} data-testid='timeline-agent-xs'>
+                  <DS.AvatarContent>
+                    <DS.AvatarName>Radar</DS.AvatarName>
+                  </DS.AvatarContent>
+                </DS.AgentItem>
+              </DS.HStack>
+            </DS.TimelineContent>
+          </DS.TimelineItem>
+        </DS.Timeline>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Content with no rail at all. */
 export const WithoutConnector: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Timeline>
@@ -217,9 +341,33 @@ export const WithoutConnector: StoryFn<typeof meta> = () => (
         </TimelineItem>
       </Timeline>
     </div>
-    <div data-testid='ark'>
+    {/* DS: WithoutConnector (from components/Timeline/Timeline.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithoutConnector />
+      <DS.Timeline>
+        <DS.TimelineItem>
+          <DS.TimelineContent>
+            <DS.TimelineTitle>Order placed</DS.TimelineTitle>
+            <DS.TimelineDescription>The order was placed by the customer.</DS.TimelineDescription>
+          </DS.TimelineContent>
+        </DS.TimelineItem>
+        <DS.TimelineItem>
+          <DS.TimelineContent>
+            <DS.TimelineTitle>Order confirmed</DS.TimelineTitle>
+            <DS.TimelineDescription>Payment received, order confirmed.</DS.TimelineDescription>
+          </DS.TimelineContent>
+        </DS.TimelineItem>
+        <DS.TimelineItem>
+          <DS.TimelineContent>
+            <DS.TimelineTitle>Order shipped</DS.TimelineTitle>
+            <DS.TimelineDescription>
+              The package left the warehouse and is on its way. This step has the longest
+              description of the three, to show the connecting line stretching to match a taller
+              row.
+            </DS.TimelineDescription>
+          </DS.TimelineContent>
+        </DS.TimelineItem>
+      </DS.Timeline>
     </div>
-  </VStack>
+  </DS.VStack>
 );
