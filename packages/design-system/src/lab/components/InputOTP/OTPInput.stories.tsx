@@ -1,12 +1,9 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import {
-  OTPInput as DsOTPInput,
-  type OTPInputProps as DsOTPInputProps,
-} from '../../../components/InputOTP/OTPInput';
-import * as ArkStories from '../../../components/InputOTP/OTPInput.stories';
+import type { OTPInputProps as DsOTPInputProps } from '../../../components/InputOTP/OTPInput';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Field, FieldLabel } from '../Field';
 import { OTPInput, type OTPInputProps } from './index';
 
@@ -61,8 +58,6 @@ const toDs = ({
   ...(defaultValue === undefined ? {} : { defaultValue: defaultValue.split('') }),
 });
 
-const { error: dsErrorArgType, ...dsArgTypes } = ArkStories.default.argTypes;
-
 const meta = {
   title: 'Behaviors/Components/OTPInput',
   component: OTPInput,
@@ -71,23 +66,40 @@ const meta = {
     docs: { description: { component: DESCRIPTION } },
   },
   args: {
-    ...toLab(ArkStories.default.args),
+    // The DS meta's args (components/InputOTP/OTPInput.stories.tsx), in the lab names.
+    ...toLab({
+      type: 'alphanumeric',
+      count: 6,
+      groupSize: 2,
+      separator: '\u2014',
+      placeholder: '',
+      error: false,
+      disabled: false,
+      mask: false,
+      otp: false,
+    }),
     readOnly: false,
     onValueChange: fn(),
     onValueCommit: fn(),
   },
-  argTypes: { ...dsArgTypes, invalid: dsErrorArgType, readOnly: { control: 'boolean' } },
+  // The DS meta's argTypes, `error` as `invalid`.
+  argTypes: {
+    type: { control: 'select', options: ['numeric', 'alphanumeric', 'alphabetic'] },
+    count: { control: { type: 'number', min: 1, max: 12 } },
+    groupSize: { control: { type: 'number', min: 0, max: 6 } },
+    separator: { control: { type: 'text' } },
+    placeholder: { control: { type: 'text' } },
+    disabled: { control: 'boolean' },
+    mask: { control: 'boolean' },
+    otp: { control: 'boolean' },
+    invalid: { control: 'boolean' },
+    readOnly: { control: 'boolean' },
+  },
 } satisfies Meta<typeof OTPInput>;
 
 export default meta;
 
 type Story = StoryFn<SharedArgs>;
-
-// The DS StoryFn story and the WithField render, as components next to the lab version.
-const DsBasic = ArkStories.Basic as unknown as FC<Partial<DsOTPInputProps>>;
-const DsWithField = ArkStories.WithField.render as unknown as FC<Partial<DsOTPInputProps>>;
-// The DS StoryObj stories' args.
-const dsArgs = (story: { args?: Partial<DsOTPInputProps> }) => story.args ?? {};
 
 const label = 'text-xs text-text-secondary mb-8';
 
@@ -99,7 +111,7 @@ export const Basic: Story = args => (
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsBasic {...toDs(args)} />
+      <DS.OTPInput {...toDs(args)} />
     </div>
   </VStack>
 );
@@ -108,11 +120,11 @@ export const Disabled: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <OTPInput {...args} {...toLab(dsArgs(ArkStories.Disabled))} data-testid='lab-otp-input' />
+      <OTPInput {...args} {...toLab({ disabled: true })} data-testid='lab-otp-input' />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsOTPInput {...toDs(args)} {...dsArgs(ArkStories.Disabled)} />
+      <DS.OTPInput {...toDs(args)} disabled />
     </div>
   </VStack>
 );
@@ -121,11 +133,11 @@ export const WithError: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <OTPInput {...args} {...toLab(dsArgs(ArkStories.WithError))} data-testid='lab-otp-input' />
+      <OTPInput {...args} {...toLab({ error: true })} data-testid='lab-otp-input' />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsOTPInput {...toDs(args)} {...dsArgs(ArkStories.WithError)} />
+      <DS.OTPInput {...toDs(args)} error />
     </div>
   </VStack>
 );
@@ -134,11 +146,11 @@ export const Numeric: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <OTPInput {...args} {...toLab(dsArgs(ArkStories.Numeric))} data-testid='lab-otp-input' />
+      <OTPInput {...args} {...toLab({ type: 'numeric', otp: true })} data-testid='lab-otp-input' />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsOTPInput {...toDs(args)} {...dsArgs(ArkStories.Numeric)} />
+      <DS.OTPInput {...toDs(args)} type='numeric' otp />
     </div>
   </VStack>
 );
@@ -147,11 +159,20 @@ export const Masked: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <OTPInput {...args} {...toLab(dsArgs(ArkStories.Masked))} data-testid='lab-otp-input' />
+      <OTPInput
+        {...args}
+        {...toLab({ mask: true, defaultValue: ['1', '2', '3', '4', '5', '6'], type: 'numeric' })}
+        data-testid='lab-otp-input'
+      />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsOTPInput {...toDs(args)} {...dsArgs(ArkStories.Masked)} />
+      <DS.OTPInput
+        {...toDs(args)}
+        mask
+        defaultValue={['1', '2', '3', '4', '5', '6']}
+        type='numeric'
+      />
     </div>
   </VStack>
 );
@@ -168,7 +189,10 @@ export const WithField: Story = args => (
     </div>
     <div data-testid='ds' className='w-320'>
       <p className={label}>DS</p>
-      <DsWithField {...toDs(args)} />
+      <DS.Field required>
+        <DS.FieldLabel>Label</DS.FieldLabel>
+        <DS.OTPInput {...toDs(args)} />
+      </DS.Field>
     </div>
   </VStack>
 );

@@ -1,9 +1,8 @@
-import type { ComponentProps, FC } from 'react';
+import type { ComponentProps } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { Input as DsInput } from '../../../components/Input/Input';
-import * as DsInputStories from '../../../components/Input/Input.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Input, type InputProps } from './index';
 
 const DESCRIPTION = [
@@ -33,7 +32,7 @@ export default meta;
 
 type Story = StoryFn<InputProps>;
 
-type DsArgs = ComponentProps<typeof DsInput>;
+type DsArgs = ComponentProps<typeof DS.Input>;
 // The lab args for the DS half: `invalid` → `error`.
 const toDs = ({ invalid, ...rest }: InputProps): DsArgs => ({
   ...rest,
@@ -45,16 +44,6 @@ const toLab = ({ error, ...rest }: DsArgs = {}): InputProps => ({
   ...(error == null ? {} : { invalid: error }),
 });
 
-// The DS StoryFn stories, rendered as components next to the lab version, with the same args.
-const DsStories = DsInputStories as unknown as Record<'Sizes', FC<DsArgs>>;
-// The DS StoryObj stories' args.
-const {
-  Basic: DsBasic,
-  Disabled: DsDisabled,
-  WithValue: DsWithValue,
-  WithError: DsWithError,
-} = DsInputStories;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: Story = args => (
@@ -65,13 +54,13 @@ export const Basic: Story = args => (
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...toDs(args)} {...DsBasic.args} />
+      <DS.Input {...toDs(args)} data-testid='input' />
     </div>
   </VStack>
 );
 
 export const Sizes: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={16} align='start'>
@@ -80,11 +69,16 @@ export const Sizes: Story = args => (
         <Input {...args} size='small' />
       </HStack>
     </div>
+    {/* DS: Sizes (from components/Input/Input.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Sizes {...toDs(args)} />
+      <DS.HStack gap={16} align='start'>
+        <DS.Input {...toDs(args)} size='default' />
+        <DS.Input {...toDs(args)} size='medium' />
+        <DS.Input {...toDs(args)} size='small' />
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The pseudo-states addon draws `:focus-visible` on both halves. */
@@ -96,21 +90,21 @@ export const Focused: Story = args => (
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...toDs(args)} />
+      <DS.Input {...toDs(args)} />
     </div>
   </VStack>
 );
-Focused.parameters = DsInputStories.Focused.parameters;
+Focused.parameters = { pseudo: { focusVisible: true } };
 
 export const Disabled: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <Input {...args} {...toLab(DsDisabled.args)} />
+      <Input {...args} {...toLab({ disabled: true })} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...toDs(args)} {...DsDisabled.args} />
+      <DS.Input {...toDs(args)} disabled />
     </div>
   </VStack>
 );
@@ -119,11 +113,11 @@ export const WithValue: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <Input {...args} {...toLab(DsWithValue.args)} />
+      <Input {...args} {...toLab({ value: 'Some value...' })} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...toDs(args)} {...DsWithValue.args} />
+      <DS.Input {...toDs(args)} value='Some value...' />
     </div>
   </VStack>
 );
@@ -132,11 +126,11 @@ export const WithError: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <Input {...args} {...toLab(DsWithError.args)} />
+      <Input {...args} {...toLab({ error: true })} />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsInput {...toDs(args)} {...DsWithError.args} />
+      <DS.Input {...toDs(args)} error />
     </div>
   </VStack>
 );

@@ -1,13 +1,13 @@
-import { type ChangeEvent, type ComponentProps, type FC, useState } from 'react';
+import { type ChangeEvent, type ComponentProps, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import * as DSField from '../../../components/Field';
 import {
   PasswordComplexity,
   type PasswordComplexityItem,
 } from '../../../components/PasswordComplexity/PasswordComplexity';
 import { passwordValidators } from '../../../components/PasswordComplexity/validators';
-import { PasswordInput as DsPasswordInput } from '../../../components/PasswordInput/PasswordInput';
-import * as DsPasswordInputStories from '../../../components/PasswordInput/PasswordInput.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Field, FieldAction, FieldError, FieldIndicator, FieldLabel } from '../Field';
 import { PasswordInput, type PasswordInputProps } from './index';
 
@@ -34,7 +34,7 @@ export default meta;
 
 type Story = StoryFn<PasswordInputProps>;
 
-type DsArgs = ComponentProps<typeof DsPasswordInput>;
+type DsArgs = ComponentProps<typeof DS.PasswordInput>;
 // The lab args for the DS half: `invalid` → `error`.
 const toDs = ({ invalid, ...rest }: PasswordInputProps): DsArgs => ({
   ...rest,
@@ -45,14 +45,6 @@ const toLab = ({ error, ...rest }: DsArgs = {}): PasswordInputProps => ({
   ...(rest as PasswordInputProps),
   ...(error == null ? {} : { invalid: error }),
 });
-
-// The DS StoryFn stories, rendered as components next to the lab version.
-const DsStories = DsPasswordInputStories as unknown as Record<
-  'WithField' | 'WithError' | 'WithRequirements' | 'Sizes',
-  FC<DsArgs>
->;
-// The DS StoryObj stories' args.
-const { Basic: DsBasic, Disabled: DsDisabled } = DsPasswordInputStories;
 
 const label = 'text-xs text-text-secondary mb-8';
 
@@ -81,17 +73,17 @@ export const Basic: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <PasswordInput {...args} {...toLab(DsBasic.args)} data-testid='password' />
+      <PasswordInput {...args} {...toLab({ placeholder: 'Enter' })} data-testid='password' />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsPasswordInput {...toDs(args)} {...DsBasic.args} />
+      <DS.PasswordInput {...toDs(args)} placeholder='Enter' />
     </div>
   </VStack>
 );
 
 export const WithField: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Field required data-testid='field'>
@@ -103,15 +95,23 @@ export const WithField: Story = () => (
         <PasswordInput placeholder='Enter' />
       </Field>
     </div>
+    {/* DS: WithField (from components/PasswordInput/PasswordInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.WithField />
+      <DS.Field required>
+        <DS.FieldLabel>
+          Password
+          <DSField.FieldIndicator />
+          <DSField.FieldAction type='muted'>Forgot password?</DSField.FieldAction>
+        </DS.FieldLabel>
+        <DS.PasswordInput placeholder='Enter' />
+      </DS.Field>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithError: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Field required data-testid='field'>
@@ -123,11 +123,19 @@ export const WithError: Story = () => (
         <FieldError>Password is incorrect</FieldError>
       </Field>
     </div>
+    {/* DS: WithError (from components/PasswordInput/PasswordInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.WithError />
+      <DS.Field required>
+        <DS.FieldLabel>
+          Password
+          <DSField.FieldIndicator />
+        </DS.FieldLabel>
+        <DS.PasswordInput placeholder='Enter' error />
+        <DS.FieldError>Password is incorrect</DS.FieldError>
+      </DS.Field>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithRequirements: Story = () => {
@@ -137,9 +145,44 @@ export const WithRequirements: Story = () => {
     setPassword(event.target.value);
   const handleConfirmChange = (event: ChangeEvent<HTMLInputElement>) =>
     setConfirmPassword(event.target.value);
+  // DS: WithRequirements (from components/PasswordInput/PasswordInput.stories.tsx)
+  const [dsPassword, setDsPassword] = useState('');
+  const [dsConfirmPassword, setDsConfirmPassword] = useState('');
+  const items: DS.PasswordComplexityItem[] = [
+    {
+      id: 'length',
+      label: 'At least 8 characters',
+      met: DS.passwordValidators.minLength(8)(dsPassword),
+    },
+    {
+      id: 'uppercase',
+      label: 'One uppercase letter (A\u2013Z)',
+      met: DS.passwordValidators.hasUppercase(dsPassword),
+    },
+    {
+      id: 'lowercase',
+      label: 'One lowercase letter (a\u2013z)',
+      met: DS.passwordValidators.hasLowercase(dsPassword),
+    },
+    {
+      id: 'number',
+      label: 'One number (0\u20139)',
+      met: DS.passwordValidators.hasNumber(dsPassword),
+    },
+    {
+      id: 'symbol',
+      label: 'One symbol (e.g. ! ? @ #)',
+      met: DS.passwordValidators.hasSymbol(dsPassword),
+    },
+    {
+      id: 'match',
+      label: 'Both passwords match',
+      met: DS.passwordValidators.passwordsMatch(dsPassword, dsConfirmPassword),
+    },
+  ];
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={16} className='w-[320px]'>
@@ -167,9 +210,29 @@ export const WithRequirements: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <DsStories.WithRequirements />
+        <DS.VStack gap={16} className='w-[320px]'>
+          <DS.Field>
+            <DS.FieldLabel>New password</DS.FieldLabel>
+            <DS.PasswordInput
+              placeholder='New password...'
+              value={dsPassword}
+              onChange={e => setDsPassword(e.target.value)}
+            />
+          </DS.Field>
+          <DS.VStack gap={6}>
+            <DS.Field>
+              <DS.FieldLabel>Confirm password</DS.FieldLabel>
+              <DS.PasswordInput
+                placeholder='Confirm password...'
+                value={dsConfirmPassword}
+                onChange={e => setDsConfirmPassword(e.target.value)}
+              />
+            </DS.Field>
+            <DS.PasswordComplexity items={items} />
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -177,17 +240,21 @@ export const Disabled: Story = args => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <PasswordInput {...args} {...toLab(DsDisabled.args)} data-testid='password' />
+      <PasswordInput
+        {...args}
+        {...toLab({ placeholder: 'Enter', disabled: true })}
+        data-testid='password'
+      />
     </div>
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsPasswordInput {...toDs(args)} {...DsDisabled.args} />
+      <DS.PasswordInput {...toDs(args)} placeholder='Enter' disabled />
     </div>
   </VStack>
 );
 
 export const Sizes: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={16} align='start'>
@@ -196,9 +263,14 @@ export const Sizes: Story = () => (
         <PasswordInput placeholder='Small' size='small' />
       </HStack>
     </div>
+    {/* DS: Sizes (from components/PasswordInput/PasswordInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DsStories.Sizes />
+      <DS.HStack gap={16} align='start'>
+        <DS.PasswordInput placeholder='Default' size='default' />
+        <DS.PasswordInput placeholder='Medium' size='medium' />
+        <DS.PasswordInput placeholder='Small' size='small' />
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

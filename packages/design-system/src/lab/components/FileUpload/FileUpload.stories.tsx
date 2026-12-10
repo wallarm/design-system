@@ -1,11 +1,12 @@
-import { type FC, type FormEvent, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
+import * as DSField from '../../../components/Field';
 import type { FileUploadProps as DsFileUploadProps } from '../../../components/FileUpload';
-import * as DsFileUploadStories from '../../../components/FileUpload/FileUpload.stories';
 import { formatFileSize } from '../../../components/FileUpload/lib';
 import { VStack } from '../../../components/Stack';
 import { Download } from '../../../icons';
+import * as DS from '../../../index';
 import { Field, FieldDescription, FieldError, FieldIndicator, FieldLabel } from '../Field';
 import {
   FileUpload,
@@ -78,12 +79,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<FileUploadProps>;
-
-// The DS stories, rendered as components next to the lab version, with the same args.
-const DsStories = DsFileUploadStories as unknown as Record<
-  Exclude<keyof typeof DsFileUploadStories, 'default'>,
-  FC<DsFileUploadProps>
->;
 // The lab args for the DS half (file-upload-api #1): `invalid` → `error`; the DS callbacks have
 // other shapes.
 const toDs = ({
@@ -101,7 +96,7 @@ const label = 'text-xs text-text-secondary mb-8';
 const half = 'w-360';
 
 export const Basic: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload data-testid='file-upload' {...args}>
@@ -110,15 +105,27 @@ export const Basic: Story = args => (
         <FileUploadItemGroup>{renderRow}</FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: Basic (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Basic {...toDs(args)} />
+      <DS.FileUpload data-testid='file-upload' {...toDs(args)}>
+        <DS.FileUploadDropzone data-analytics-id='FILE_UPLOAD_DROPZONE' />
+        <DS.FileUploadError />
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem file={file}>
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const ButtonTrigger: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload data-testid='file-upload' {...args}>
@@ -127,16 +134,28 @@ export const ButtonTrigger: Story = args => (
         <FileUploadItemGroup>{renderRow}</FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: ButtonTrigger (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.ButtonTrigger {...toDs(args)} />
+      <DS.FileUpload data-testid='file-upload' {...toDs(args)}>
+        <DS.FileUploadTrigger />
+        <DS.FileUploadError />
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem file={file}>
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The lab Field: the label opens the picker and names the Dropzone. */
 export const InField: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Field required data-testid='field'>
@@ -154,15 +173,41 @@ export const InField: Story = args => (
         </FileUpload>
       </Field>
     </div>
+    {/* DS: InField (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.InField {...toDs(args)} />
+      <DS.Field required data-testid='field'>
+        <DS.FieldLabel>
+          WASM module
+          <DSField.FieldIndicator />
+        </DS.FieldLabel>
+        <DS.FieldDescription>
+          Exports memory, spe_alloc, spe_free, spe_init, spe_on_phase · up to 32 MB
+        </DS.FieldDescription>
+        <DS.FileUpload
+          data-testid='file-upload'
+          accept='.wasm'
+          maxFileSize={32 * MB}
+          {...toDs(args)}
+        >
+          <DS.FileUploadDropzone>Choose a .wasm module or drop it here</DS.FileUploadDropzone>
+          <DS.FileUploadError />
+          <DS.FileUploadItemGroup>
+            {file => (
+              <DS.FileUploadItem file={file}>
+                <DS.FileUploadItemReplaceTrigger />
+                <DS.FileUploadItemDeleteTrigger />
+              </DS.FileUploadItem>
+            )}
+          </DS.FileUploadItemGroup>
+        </DS.FileUpload>
+      </DS.Field>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Multiple: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload
@@ -176,15 +221,32 @@ export const Multiple: Story = args => (
         <FileUploadItemGroup>{renderRow}</FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: Multiple (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Multiple {...toDs(args)} />
+      <DS.FileUpload
+        data-testid='file-upload'
+        {...toDs(args)}
+        maxFiles={5}
+        defaultValue={[sample('rules.lua'), sample('headers.lua')]}
+      >
+        <DS.FileUploadDropzone />
+        <DS.FileUploadError />
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem file={file}>
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const SingleFileChosen: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload data-testid='file-upload' {...args} defaultValue={[sample('policy.wasm')]}>
@@ -193,15 +255,31 @@ export const SingleFileChosen: Story = args => (
         <FileUploadItemGroup>{renderRow}</FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: SingleFileChosen (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.SingleFileChosen {...toDs(args)} />
+      <DS.FileUpload
+        data-testid='file-upload'
+        {...toDs(args)}
+        defaultValue={[sample('policy.wasm')]}
+      >
+        <DS.FileUploadDropzone />
+        <DS.FileUploadError />
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem file={file}>
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithDescription: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload data-testid='file-upload' {...args} defaultValue={[sample('policy.wasm')]}>
@@ -209,16 +287,34 @@ export const WithDescription: Story = args => (
         <FileUploadItemGroup>{renderDescribedRow}</FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: WithDescription (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.WithDescription {...toDs(args)} />
+      <DS.FileUpload
+        data-testid='file-upload'
+        {...toDs(args)}
+        defaultValue={[sample('policy.wasm')]}
+      >
+        <DS.FileUploadDropzone />
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem
+              file={file}
+              description={`${formatFileSize(file.size)} · uploads when you save`}
+            >
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A loading row locks the Dropzone, the Trigger and the Field label; its Delete stays enabled. */
 export const Uploading: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload
@@ -236,16 +332,37 @@ export const Uploading: Story = args => (
         </FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: Uploading (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Uploading {...toDs(args)} />
+      <DS.FileUpload
+        data-testid='file-upload'
+        {...toDs(args)}
+        maxFiles={5}
+        defaultValue={[sample('rules.lua')]}
+      >
+        <DS.FileUploadDropzone />
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem file={file}>
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+        <DS.FileUploadItemGroup>
+          <DS.FileUploadItem file={{ name: 'headers.lua' }} loading>
+            <DS.FileUploadItemDeleteTrigger />
+          </DS.FileUploadItem>
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A partly rejected pick leaves only the accepted files in the hidden input (U4, not copied). */
 export const Validation: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload data-testid='file-upload' {...args} accept='.so,.dylib' maxFileSize={32 * 1024}>
@@ -254,15 +371,32 @@ export const Validation: Story = args => (
         <FileUploadItemGroup>{renderRow}</FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: Validation (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Validation {...toDs(args)} />
+      <DS.FileUpload
+        data-testid='file-upload'
+        {...toDs(args)}
+        accept='.so,.dylib'
+        maxFileSize={32 * 1024}
+      >
+        <DS.FileUploadDropzone />
+        <DS.FileUploadError />
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem file={file}>
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <div className='flex flex-col gap-16'>
@@ -274,15 +408,30 @@ export const Disabled: Story = args => (
         </FileUpload>
       </div>
     </div>
+    {/* DS: Disabled (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.Disabled {...toDs(args)} />
+      <div className='flex flex-col gap-16'>
+        <DS.FileUpload data-testid='file-upload' {...toDs(args)} disabled>
+          <DS.FileUploadDropzone />
+        </DS.FileUpload>
+        <DS.FileUpload {...toDs(args)} disabled defaultValue={[sample('policy.wasm')]}>
+          <DS.FileUploadItemGroup>
+            {file => (
+              <DS.FileUploadItem file={file}>
+                <DS.FileUploadItemReplaceTrigger />
+                <DS.FileUploadItemDeleteTrigger />
+              </DS.FileUploadItem>
+            )}
+          </DS.FileUploadItemGroup>
+        </DS.FileUpload>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const ReadOnly: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload
@@ -295,15 +444,34 @@ export const ReadOnly: Story = args => (
         <FileUploadItemGroup>{renderReadOnlyRow}</FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: ReadOnly (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.ReadOnly {...toDs(args)} />
+      <DS.FileUpload
+        data-testid='file-upload'
+        {...toDs(args)}
+        readOnly
+        defaultValue={[sample('policy.wasm')]}
+      >
+        <DS.FileUploadDropzone />
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem file={file}>
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemAction aria-label={`Download ${file.name}`}>
+                <Download />
+              </DS.FileUploadItemAction>
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const StoredFile: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUploadItemGroup data-testid='stored'>
@@ -318,16 +486,27 @@ export const StoredFile: Story = () => (
         </FileUploadItem>
       </FileUploadItemGroup>
     </div>
+    {/* DS: StoredFile (from components/FileUpload/FileUpload.stories.tsx) */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.StoredFile />
+      <DS.FileUploadItemGroup data-testid='stored'>
+        <DS.FileUploadItem
+          file={{ name: 'policy.wasm', size: 48 * 1024 }}
+          description='48 KB · attached'
+        >
+          <DS.FileUploadItemAction aria-label='Download policy.wasm'>
+            <Download />
+          </DS.FileUploadItemAction>
+          <DS.FileUploadItemDeleteTrigger aria-label='Detach artifact' />
+        </DS.FileUploadItem>
+      </DS.FileUploadItemGroup>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The first hover on the truncated name opens the full name (the DS one ignores it, U7). */
 export const LongFileName: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <FileUpload
@@ -340,11 +519,27 @@ export const LongFileName: Story = args => (
         <FileUploadItemGroup>{renderRow}</FileUploadItemGroup>
       </FileUpload>
     </div>
+    {/* DS: LongFileName (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)} */}
     <div data-testid='ds' className={half}>
       <p className={label}>DS</p>
-      <DsStories.LongFileName {...toDs(args)} />
+      <DS.FileUpload
+        data-testid='file-upload'
+        {...toDs(args)}
+        defaultValue={[
+          sample('flow-policy-artifact-for-the-production-edge-cluster-eu-central-1.wasm'),
+        ]}
+      >
+        <DS.FileUploadItemGroup>
+          {file => (
+            <DS.FileUploadItem file={file}>
+              <DS.FileUploadItemReplaceTrigger />
+              <DS.FileUploadItemDeleteTrigger />
+            </DS.FileUploadItem>
+          )}
+        </DS.FileUploadItemGroup>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const FormSubmission: Story = args => {
@@ -357,9 +552,19 @@ export const FormSubmission: Story = args => {
     );
   };
   const handleValueChange = () => setSubmitted('');
+  // DS: FormSubmission (from components/FileUpload/FileUpload.stories.tsx) with {...toDs(args)}
+  const [dsSubmitted, setDsSubmitted] = useState<string>('');
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const file = new FormData(event.currentTarget).get('artifact');
+    setDsSubmitted(
+      file instanceof File && file.name ? `${file.name} (${formatFileSize(file.size)})` : 'nothing',
+    );
+  };
+  const handleDsSubmitted = () => setDsSubmitted('');
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className={half}>
         <p className={label}>Lab</p>
         <form onSubmit={handleSubmit} noValidate className='flex flex-col gap-12'>
@@ -391,8 +596,40 @@ export const FormSubmission: Story = args => {
       </div>
       <div data-testid='ds' className={half}>
         <p className={label}>DS</p>
-        <DsStories.FormSubmission {...toDs(args)} />
+        <form onSubmit={onSubmit} noValidate className='flex flex-col gap-12'>
+          <DS.Field required invalid={dsSubmitted === 'nothing'}>
+            <DS.FieldLabel>
+              Artifact
+              <DSField.FieldIndicator />
+            </DS.FieldLabel>
+            <DS.FileUpload
+              data-testid='file-upload'
+              name='artifact'
+              {...toDs(args)}
+              onValueChange={handleDsSubmitted}
+            >
+              <DS.FileUploadTrigger />
+              <DS.FileUploadItemGroup>
+                {file => (
+                  <DS.FileUploadItem file={file}>
+                    <DS.FileUploadItemReplaceTrigger />
+                    <DS.FileUploadItemDeleteTrigger />
+                  </DS.FileUploadItem>
+                )}
+              </DS.FileUploadItemGroup>
+            </DS.FileUpload>
+            {dsSubmitted === 'nothing' ? <DS.FieldError>Attach a file</DS.FieldError> : null}
+          </DS.Field>
+          <DS.Button type='submit' variant='outline' color='neutral' data-testid='submit'>
+            Save
+          </DS.Button>
+          {dsSubmitted && dsSubmitted !== 'nothing' ? (
+            <p className='sb-annotation' data-testid='submitted'>
+              Submitted: {dsSubmitted}
+            </p>
+          ) : null}
+        </form>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
