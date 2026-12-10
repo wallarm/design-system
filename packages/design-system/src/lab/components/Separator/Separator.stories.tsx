@@ -1,9 +1,8 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Heading } from '../../../components/Heading';
-import * as DsStories from '../../../components/Separator/Separator.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { Separator } from './index';
 
 const DESCRIPTION = [
@@ -22,14 +21,11 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** Both orientations, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -45,9 +41,21 @@ export const Basic: StoryFn<typeof meta> = () => (
         </HStack>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/Separator/Separator.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.VStack>
+        <DS.Heading>Separator examples</DS.Heading>
+        <DS.Text>Wallarm Design System component library.</DS.Text>
+        <DS.Separator spacing={16} />
+        <DS.HStack gap={0}>
+          <DS.Text>Blog</DS.Text>
+          <DS.Separator decorative orientation='vertical' spacing={16} />
+          <DS.Text>Docs</DS.Text>
+          <DS.Separator decorative orientation='vertical' spacing={16} />
+          <DS.Text>Source</DS.Text>
+        </DS.HStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

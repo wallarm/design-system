@@ -1,7 +1,6 @@
-import { type FC, type FormEvent, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { HStack, VStack } from '../../../components/Stack';
-import * as ArkStories from '../../../components/Switch/Switch.stories';
 import { Info } from '../../../icons';
 import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -31,9 +30,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
 
 const label = 'text-xs text-text-secondary mb-8';
 const info = (
@@ -66,7 +62,7 @@ export const Basic: Story = () => (
 );
 
 export const Checked: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Switch checked data-testid='switch'>
@@ -74,15 +70,19 @@ export const Checked: Story = () => (
         <SwitchLabel>Enable notifications</SwitchLabel>
       </Switch>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Checked />
+    {/* DS: Checked (from components/Switch/Switch.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Switch checked>
+        <DS.SwitchControl />
+        <DS.SwitchLabel>Enable notifications</DS.SwitchLabel>
+      </DS.Switch>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -96,15 +96,25 @@ export const Disabled: Story = () => (
         </Switch>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Disabled />
+    {/* DS: Disabled (from components/Switch/Switch.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack>
+        <DS.Switch disabled>
+          <DS.SwitchControl />
+          <DS.SwitchLabel>Enable notifications</DS.SwitchLabel>
+        </DS.Switch>
+        <DS.Switch checked disabled>
+          <DS.SwitchControl />
+          <DS.SwitchLabel>Enable notifications</DS.SwitchLabel>
+        </DS.Switch>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithDescription: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Switch data-testid='switch'>
@@ -113,15 +123,22 @@ export const WithDescription: Story = () => (
         <SwitchDescription>Receive notifications about updates and new features.</SwitchDescription>
       </Switch>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithDescription />
+    {/* DS: WithDescription (from components/Switch/Switch.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Switch>
+        <DS.SwitchControl />
+        <DS.SwitchLabel>Enable notifications</DS.SwitchLabel>
+        <DS.SwitchDescription>
+          Receive notifications about updates and new features.
+        </DS.SwitchDescription>
+      </DS.Switch>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Multiple: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start'>
@@ -144,15 +161,60 @@ export const Multiple: Story = () => (
         </Switch>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Multiple />
+    {/* DS: Multiple (from components/Switch/Switch.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack align='start'>
+        <DS.Switch>
+          <DS.SwitchControl />
+          <DS.SwitchLabel>
+            Email notifications{' '}
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.SwitchLabel>
+          <DS.SwitchDescription>
+            Receive email notifications about important updates.
+          </DS.SwitchDescription>
+        </DS.Switch>
+        <DS.Switch checked>
+          <DS.SwitchControl />
+          <DS.SwitchLabel>
+            Push notifications{' '}
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.SwitchLabel>
+          <DS.SwitchDescription>Get push notifications on your mobile device.</DS.SwitchDescription>
+        </DS.Switch>
+        <DS.Switch>
+          <DS.SwitchControl />
+          <DS.SwitchLabel>
+            SMS notifications{' '}
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.SwitchLabel>
+          <DS.SwitchDescription>
+            Receive SMS notifications for critical alerts.
+          </DS.SwitchDescription>
+        </DS.Switch>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const AccessibilityMode: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -166,11 +228,21 @@ export const AccessibilityMode: Story = () => (
         </Switch>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.AccessibilityMode />
+    {/* DS: AccessibilityMode (from components/Switch/Switch.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack>
+        <DS.Switch a11yMode>
+          <DS.SwitchControl />
+          <DS.SwitchLabel>Enable notifications</DS.SwitchLabel>
+        </DS.Switch>
+        <DS.Switch a11yMode checked>
+          <DS.SwitchControl />
+          <DS.SwitchLabel>Enable notifications</DS.SwitchLabel>
+        </DS.Switch>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Lab only: a form with a vetoed change (turning off needs a confirm), submit and reset. */

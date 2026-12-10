@@ -1,4 +1,4 @@
-import { type FC, type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useRef, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
 import {
@@ -12,9 +12,9 @@ import {
   DrawerTrigger,
 } from '../../../components/Drawer';
 import { HStack, VStack } from '../../../components/Stack';
-import * as ArkStories from '../../../components/Stepper/Stepper.stories';
 import { Text } from '../../../components/Text';
 import { Lock } from '../../../icons';
+import * as DS from '../../../index';
 import {
   Stepper,
   StepperContent,
@@ -63,12 +63,6 @@ const meta = {
 
 export default meta;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<
-  Exclude<keyof typeof ArkStories, 'default'>,
-  FC<Partial<StepperProps>>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 const POLICY_STEPS = ['General', 'Rules', 'Scope', 'Review'] as const;
@@ -95,7 +89,7 @@ const bodyPlaceholder = (text: string) => (
 );
 
 export const Basic: StoryFn<StepperProps> = ({ count, ...args }) => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Stepper data-testid='stepper' defaultStep={0} {...args} count={count}>
@@ -104,11 +98,29 @@ export const Basic: StoryFn<StepperProps> = ({ count, ...args }) => (
         </StepperList>
       </Stepper>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic {...args} count={count} />
+    {/* DS: Basic (from components/Stepper/Stepper.stories.tsx) with {...args} count={count} */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Stepper
+        data-testid='stepper'
+        defaultStep={0}
+        {...(args as DS.StepperProps)}
+        count={count}
+      >
+        <DS.StepperList aria-label='Create policy steps'>
+          {basicTitles(count).map((title, i) => (
+            <DS.StepperItem key={title} index={i}>
+              <DS.StepperTrigger>
+                <DS.StepperIndicator />
+                <DS.StepperTitle>{title}</DS.StepperTitle>
+              </DS.StepperTrigger>
+              <DS.StepperSeparator />
+            </DS.StepperItem>
+          ))}
+        </DS.StepperList>
+      </DS.Stepper>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 Basic.args = { count: POLICY_STEPS.length };
 
@@ -157,8 +169,17 @@ const renderStepType = ({ type, status }: (typeof STEP_TYPES)[number]) => (
   </VStack>
 );
 
+const DS_TYPED_STEPS: { title: string; status?: DS.StepperItemStatus }[] = [
+  { title: 'General', status: 'completed' },
+  { title: 'Rules', status: 'danger' },
+  { title: 'Scope', status: 'danger' },
+  { title: 'Review', status: 'upcoming' },
+];
+
+const SINGLE_STEP_CLASSES = 'p-0';
+
 export const StepTypes: StoryFn<StepperProps> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24}>
@@ -172,11 +193,49 @@ export const StepTypes: StoryFn<StepperProps> = () => (
         </HStack>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.StepTypes />
+    {/* DS: StepTypes (from components/Stepper/Stepper.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={24}>
+        <DS.Stepper data-testid='stepper' count={DS_TYPED_STEPS.length} step={2}>
+          <DS.StepperList aria-label='Create policy steps'>
+            {DS_TYPED_STEPS.map(({ title, status }, i) => (
+              <DS.StepperItem key={title} index={i} status={status}>
+                <DS.StepperTrigger>
+                  <DS.StepperIndicator />
+                  <DS.StepperTitle>{title}</DS.StepperTitle>
+                </DS.StepperTrigger>
+                <DS.StepperSeparator />
+              </DS.StepperItem>
+            ))}
+          </DS.StepperList>
+        </DS.Stepper>
+        <DS.HStack gap={32} align='center'>
+          {STEP_TYPES.map(({ type, status }) => (
+            <DS.VStack key={type} gap={4} align='start'>
+              {/* A lone step is always current, so the non-active types sit at index 1 of 2. */}
+              <DS.Stepper
+                data-testid={`stepper-type-${type}`}
+                count={type === 'active' ? 1 : 2}
+                step={0}
+              >
+                <DS.StepperList className={SINGLE_STEP_CLASSES} aria-label={`${type} step`}>
+                  <DS.StepperItem index={type === 'active' ? 0 : 1} status={status}>
+                    <DS.StepperTrigger>
+                      <DS.StepperIndicator />
+                      <DS.StepperTitle>Step</DS.StepperTitle>
+                    </DS.StepperTrigger>
+                    <DS.StepperSeparator />
+                  </DS.StepperItem>
+                </DS.StepperList>
+              </DS.Stepper>
+              <span className='sb-annotation'>{type}</span>
+            </DS.VStack>
+          ))}
+        </DS.HStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const DESCRIBED_STEPS: { title: string; description?: string; status?: StepperItemStatus }[] = [
@@ -200,8 +259,16 @@ const renderDescribedStep = (
   </StepperItem>
 );
 
+const DS_DESCRIBED_STEPS: { title: string; description?: string; status?: DS.StepperItemStatus }[] =
+  [
+    { title: 'General', status: 'completed' },
+    { title: 'Rules', description: 'Request · Lua · HMAC auth' },
+    { title: 'Scope', description: 'Optional' },
+    { title: 'Review' },
+  ];
+
 export const WithDescription: StoryFn<StepperProps> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Stepper data-testid='stepper' count={DESCRIBED_STEPS.length} defaultStep={1}>
@@ -210,11 +277,25 @@ export const WithDescription: StoryFn<StepperProps> = () => (
         </StepperList>
       </Stepper>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithDescription />
+    {/* DS: WithDescription (from components/Stepper/Stepper.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Stepper data-testid='stepper' count={DS_DESCRIBED_STEPS.length} defaultStep={1}>
+        <DS.StepperList aria-label='Create policy steps'>
+          {DS_DESCRIBED_STEPS.map(({ title, description, status }, i) => (
+            <DS.StepperItem key={title} index={i} status={status}>
+              <DS.StepperTrigger>
+                <DS.StepperIndicator />
+                <DS.StepperTitle>{title}</DS.StepperTitle>
+                {description && <DS.StepperDescription>{description}</DS.StepperDescription>}
+              </DS.StepperTrigger>
+              <DS.StepperSeparator />
+            </DS.StepperItem>
+          ))}
+        </DS.StepperList>
+      </DS.Stepper>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -233,8 +314,10 @@ export const FullWidth: StoryFn<StepperProps> = () => (
 
 export const Navigation: StoryFn<StepperProps> = () => {
   const [step, setStep] = useState(0);
+  // DS: Navigation (from components/Stepper/Stepper.stories.tsx)
+  const [dsStep, setDsStep] = useState(0);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={16}>
@@ -253,11 +336,33 @@ export const Navigation: StoryFn<StepperProps> = () => {
           </span>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Navigation />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16}>
+          <DS.Stepper
+            data-testid='stepper'
+            count={POLICY_STEPS.length}
+            step={dsStep}
+            onStepChange={details => setDsStep(details.step)}
+          >
+            <DS.StepperList aria-label='Create policy steps'>
+              {POLICY_STEPS.map((title, i) => (
+                <DS.StepperItem key={title} index={i}>
+                  <DS.StepperTrigger>
+                    <DS.StepperIndicator />
+                    <DS.StepperTitle>{title}</DS.StepperTitle>
+                  </DS.StepperTrigger>
+                  <DS.StepperSeparator />
+                </DS.StepperItem>
+              ))}
+            </DS.StepperList>
+          </DS.Stepper>
+          <span className='sb-annotation' data-testid='stepper-readout'>
+            Current step: {POLICY_STEPS[dsStep]}
+          </span>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -294,6 +399,48 @@ const useFooterFocus = (step: number) => {
   };
 };
 
+const useDsPolicyFlow = () => {
+  const [step, setStep] = useState(0);
+  const [statuses, setStatuses] = useState<DS.StepperItemStatus[]>(
+    POLICY_STEPS.map(() => 'upcoming'),
+  );
+  // The page owns the status: mark the step being left, here as completed (Rules as danger).
+  const goTo = (next: number) => {
+    setStatuses(prev => prev.map((s, i) => (i === step ? (i === 1 ? 'danger' : 'completed') : s)));
+    setStep(next);
+  };
+  return { step, statuses, goTo };
+};
+
+const useDsFooterFocus = (step: number) => {
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const focusSubmit = useRef(false);
+  const submitRef = useCallback((node: HTMLButtonElement | null) => {
+    if (node && focusSubmit.current) {
+      focusSubmit.current = false;
+      node.focus();
+    }
+  }, []);
+  return {
+    nextRef,
+    submitRef,
+    onBackClick: () => {
+      if (step === 1) nextRef.current?.focus();
+    },
+    onNextClick: () => {
+      focusSubmit.current = step === POLICY_STEPS.length - 2;
+    },
+  };
+};
+
+const BodyPlaceholder = ({ label }: { label: string }) => (
+  <div className='flex h-200 w-full items-center justify-center rounded-12 bg-bg-surface-5'>
+    <DS.Text size='sm' color='secondary'>
+      {label}
+    </DS.Text>
+  </div>
+);
+
 export const InDrawer: StoryFn<StepperProps> = () => {
   const { step, statuses, goTo } = usePolicyFlow();
   const { nextRef, submitRef, onBackClick, onNextClick } = useFooterFocus(step);
@@ -317,8 +464,22 @@ export const InDrawer: StoryFn<StepperProps> = () => {
       {bodyPlaceholder(`${title} fields`)}
     </StepperContent>
   );
+  // DS: InDrawer (from components/Stepper/Stepper.stories.tsx)
+  const { step: dsStep, statuses: dsStatuses, goTo: dsGoTo } = useDsPolicyFlow();
+  const {
+    nextRef: dsNextRef,
+    submitRef: dsSubmitRef,
+    onBackClick: dsOnBackClick,
+    onNextClick: dsOnNextClick,
+  } = useDsFooterFocus(dsStep);
+  const [dsSubmitted, setDsSubmitted] = useState(0);
+  const dsLast = dsStep === POLICY_STEPS.length - 1;
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    setDsSubmitted(n => n + 1);
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Drawer data-testid='lab-drawer' width={640}>
@@ -383,16 +544,88 @@ export const InDrawer: StoryFn<StepperProps> = () => {
           </DrawerContent>
         </Drawer>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.InDrawer />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Drawer data-testid='drawer' width={640}>
+          <DS.DrawerTrigger asChild>
+            <DS.Button variant='outline' color='neutral' data-testid='drawer-open'>
+              Create policy
+            </DS.Button>
+          </DS.DrawerTrigger>
+          <DS.DrawerContent>
+            <DS.DrawerHeader>
+              <DS.DrawerTitle>Create policy</DS.DrawerTitle>
+            </DS.DrawerHeader>
+            <form onSubmit={onSubmit} className='flex min-h-0 flex-1 flex-col'>
+              <DS.Stepper
+                data-testid='stepper'
+                count={POLICY_STEPS.length}
+                step={dsStep}
+                onStepChange={details => dsGoTo(details.step)}
+                className='flex min-h-0 flex-1 flex-col'
+              >
+                <DS.StepperList aria-label='Create policy steps'>
+                  {POLICY_STEPS.map((title, i) => (
+                    <DS.StepperItem key={title} index={i} status={dsStatuses[i]}>
+                      <DS.StepperTrigger>
+                        <DS.StepperIndicator />
+                        <DS.StepperTitle>{title}</DS.StepperTitle>
+                      </DS.StepperTrigger>
+                      <DS.StepperSeparator />
+                    </DS.StepperItem>
+                  ))}
+                </DS.StepperList>
+                <DS.DrawerBody>
+                  {POLICY_STEPS.map((title, i) => (
+                    <DS.StepperContent key={title} index={i} className='py-16'>
+                      <BodyPlaceholder label={`${title} fields`} />
+                    </DS.StepperContent>
+                  ))}
+                  <span className='sb-annotation' data-testid='stepper-submitted'>
+                    Submitted: {dsSubmitted}
+                  </span>
+                </DS.DrawerBody>
+                <DS.DrawerFooter>
+                  {dsStep > 0 && (
+                    <DS.DrawerFooterControls placement='left'>
+                      <DS.StepperPrevTrigger asChild onClick={dsOnBackClick}>
+                        <DS.Button variant='outline' color='neutral' size='large'>
+                          Back
+                        </DS.Button>
+                      </DS.StepperPrevTrigger>
+                    </DS.DrawerFooterControls>
+                  )}
+                  <DS.DrawerFooterControls placement='right'>
+                    {dsLast ? (
+                      <DS.Button
+                        ref={dsSubmitRef}
+                        type='submit'
+                        variant='primary'
+                        color='brand'
+                        size='large'
+                      >
+                        Create policy
+                      </DS.Button>
+                    ) : (
+                      <DS.StepperNextTrigger asChild onClick={dsOnNextClick}>
+                        <DS.Button ref={dsNextRef} variant='primary' color='brand' size='large'>
+                          Next: {POLICY_STEPS[dsStep + 1]}
+                        </DS.Button>
+                      </DS.StepperNextTrigger>
+                    )}
+                  </DS.DrawerFooterControls>
+                </DS.DrawerFooter>
+              </DS.Stepper>
+            </form>
+          </DS.DrawerContent>
+        </DS.Drawer>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const LongLabel: StoryFn<StepperProps> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Stepper data-testid='stepper' count={3} defaultStep={0}>
@@ -426,11 +659,41 @@ export const LongLabel: StoryFn<StepperProps> = () => (
         </StepperList>
       </Stepper>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.LongLabel />
+    {/* DS: LongLabel (from components/Stepper/Stepper.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Stepper data-testid='stepper' count={3} defaultStep={0}>
+        <DS.StepperList aria-label='Create policy steps'>
+          <DS.StepperItem index={0}>
+            <DS.StepperTrigger>
+              <DS.StepperIndicator />
+              <DS.StepperTitle>General</DS.StepperTitle>
+            </DS.StepperTrigger>
+            <DS.StepperSeparator />
+          </DS.StepperItem>
+          <DS.StepperItem index={1} data-testid='stepper-long'>
+            <DS.StepperTrigger>
+              <DS.StepperIndicator />
+              <DS.StepperTitle>
+                Rules applied to every request that matches the selected application and path
+              </DS.StepperTitle>
+              <DS.StepperDescription>
+                Request · Lua · HMAC auth · Response headers · Rate limit · Custom blocking page
+              </DS.StepperDescription>
+            </DS.StepperTrigger>
+            <DS.StepperSeparator />
+          </DS.StepperItem>
+          <DS.StepperItem index={2}>
+            <DS.StepperTrigger>
+              <DS.StepperIndicator />
+              <DS.StepperTitle>Review</DS.StepperTitle>
+            </DS.StepperTrigger>
+            <DS.StepperSeparator />
+          </DS.StepperItem>
+        </DS.StepperList>
+      </DS.Stepper>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const SIX_STEPS = ['General', 'Conditions', 'Actions', 'Notifications', 'Schedule', 'Review'];
@@ -451,8 +714,24 @@ const sixSteps = (testId: string) => (
   </Stepper>
 );
 
+const SixStepStepper = ({ testId }: { testId: string }) => (
+  <DS.Stepper data-testid={testId} count={SIX_STEPS.length} defaultStep={2}>
+    <DS.StepperList aria-label='Create trigger steps'>
+      {SIX_STEPS.map((title, i) => (
+        <DS.StepperItem key={title} index={i} status={i < 2 ? 'completed' : 'upcoming'}>
+          <DS.StepperTrigger>
+            <DS.StepperIndicator />
+            <DS.StepperTitle>{title}</DS.StepperTitle>
+          </DS.StepperTrigger>
+          <DS.StepperSeparator />
+        </DS.StepperItem>
+      ))}
+    </DS.StepperList>
+  </DS.Stepper>
+);
+
 export const SixSteps: StoryFn<StepperProps> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24}>
@@ -460,11 +739,17 @@ export const SixSteps: StoryFn<StepperProps> = () => (
         <div className='w-640'>{sixSteps('stepper-narrow')}</div>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.SixSteps />
+    {/* DS: SixSteps (from components/Stepper/Stepper.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={24}>
+        <SixStepStepper testId='stepper' />
+        <div className='w-640'>
+          <SixStepStepper testId='stepper-narrow' />
+        </div>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const preventSubmit = (event: FormEvent) => event.preventDefault();
@@ -487,8 +772,17 @@ export const WithFooter: StoryFn<StepperProps> = () => {
       {bodyPlaceholder(`${title} fields`)}
     </StepperContent>
   );
+  // DS: WithFooter (from components/Stepper/Stepper.stories.tsx)
+  const { step: dsStep, statuses: dsStatuses, goTo: dsGoTo } = useDsPolicyFlow();
+  const {
+    nextRef: dsNextRef,
+    submitRef: dsSubmitRef,
+    onBackClick: dsOnBackClick,
+    onNextClick: dsOnNextClick,
+  } = useDsFooterFocus(dsStep);
+  const dsLast = dsStep === POLICY_STEPS.length - 1;
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <form
@@ -539,11 +833,69 @@ export const WithFooter: StoryFn<StepperProps> = () => {
           </Stepper>
         </form>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithFooter />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <form
+          onSubmit={event => event.preventDefault()}
+          className='flex w-640 flex-col overflow-hidden rounded-12 border-1 border-border-primary-light'
+        >
+          <DS.Stepper
+            data-testid='stepper'
+            count={POLICY_STEPS.length}
+            step={dsStep}
+            onStepChange={details => dsGoTo(details.step)}
+          >
+            <DS.StepperList aria-label='Create policy steps'>
+              {POLICY_STEPS.map((title, i) => (
+                <DS.StepperItem key={title} index={i} status={dsStatuses[i]}>
+                  <DS.StepperTrigger>
+                    <DS.StepperIndicator />
+                    <DS.StepperTitle>{title}</DS.StepperTitle>
+                  </DS.StepperTrigger>
+                  <DS.StepperSeparator />
+                </DS.StepperItem>
+              ))}
+            </DS.StepperList>
+            {POLICY_STEPS.map((title, i) => (
+              <DS.StepperContent key={title} index={i} className='px-24 py-16'>
+                <BodyPlaceholder label={`${title} fields`} />
+              </DS.StepperContent>
+            ))}
+            <DS.DrawerFooter>
+              {dsStep > 0 && (
+                <DS.DrawerFooterControls placement='left'>
+                  <DS.StepperPrevTrigger asChild data-testid='stepper-back' onClick={dsOnBackClick}>
+                    <DS.Button variant='outline' color='neutral' size='large'>
+                      Back
+                    </DS.Button>
+                  </DS.StepperPrevTrigger>
+                </DS.DrawerFooterControls>
+              )}
+              <DS.DrawerFooterControls placement='right'>
+                {dsLast ? (
+                  <DS.Button
+                    ref={dsSubmitRef}
+                    type='submit'
+                    variant='primary'
+                    color='brand'
+                    size='large'
+                    data-testid='stepper-submit'
+                  >
+                    Create policy
+                  </DS.Button>
+                ) : (
+                  <DS.StepperNextTrigger asChild data-testid='stepper-next' onClick={dsOnNextClick}>
+                    <DS.Button ref={dsNextRef} variant='primary' color='brand' size='large'>
+                      Next: {POLICY_STEPS[dsStep + 1]}
+                    </DS.Button>
+                  </DS.StepperNextTrigger>
+                )}
+              </DS.DrawerFooterControls>
+            </DS.DrawerFooter>
+          </DS.Stepper>
+        </form>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -558,7 +910,7 @@ const renderLockedStep = (title: string, index: number) => (
 );
 
 export const CustomIndicator: StoryFn<StepperProps> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Stepper data-testid='stepper' count={3} defaultStep={0}>
@@ -567,11 +919,26 @@ export const CustomIndicator: StoryFn<StepperProps> = () => (
         </StepperList>
       </Stepper>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.CustomIndicator />
+    {/* DS: CustomIndicator (from components/Stepper/Stepper.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Stepper data-testid='stepper' count={3} defaultStep={0}>
+        <DS.StepperList aria-label='Create policy steps'>
+          {['General', 'Rules', 'Billing'].map((title, i) => (
+            <DS.StepperItem key={title} index={i}>
+              <DS.StepperTrigger>
+                <DS.StepperIndicator>
+                  {i === 2 ? <Lock size='sm' /> : undefined}
+                </DS.StepperIndicator>
+                <DS.StepperTitle>{title}</DS.StepperTitle>
+              </DS.StepperTrigger>
+              <DS.StepperSeparator />
+            </DS.StepperItem>
+          ))}
+        </DS.StepperList>
+      </DS.Stepper>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const ANALYTICS_STEPS = POLICY_STEPS.map((title, i) => ({
@@ -599,7 +966,7 @@ const renderAnalyticsStep = (
 );
 
 export const AnalyticsAndTestIds: StoryFn<StepperProps> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Stepper data-testid='stepper' count={POLICY_STEPS.length} defaultStep={1}>
@@ -618,9 +985,53 @@ export const AnalyticsAndTestIds: StoryFn<StepperProps> = () => (
         </HStack>
       </Stepper>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.AnalyticsAndTestIds />
+    {/* DS: AnalyticsAndTestIds (from components/Stepper/Stepper.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16}>
+        <DS.Stepper data-testid='stepper' count={POLICY_STEPS.length} defaultStep={1}>
+          <DS.StepperList aria-label='Create policy steps'>
+            {ANALYTICS_STEPS.map(({ title, analyticsId, analyticsProps, testId }, i) => (
+              <DS.StepperItem key={title} index={i}>
+                <DS.StepperTrigger
+                  data-analytics-id={analyticsId}
+                  data-analytics-props={analyticsProps}
+                  {...(testId === 'step-review' && { 'data-testid': testId })}
+                >
+                  <DS.StepperIndicator />
+                  <DS.StepperTitle>{title}</DS.StepperTitle>
+                </DS.StepperTrigger>
+                <DS.StepperSeparator />
+              </DS.StepperItem>
+            ))}
+          </DS.StepperList>
+          <DS.HStack gap={8} className='px-24 py-16'>
+            <DS.StepperPrevTrigger asChild data-analytics-id='POLICY_STEP_BACK'>
+              <DS.Button variant='outline' color='neutral'>
+                Back
+              </DS.Button>
+            </DS.StepperPrevTrigger>
+            <DS.StepperNextTrigger asChild data-analytics-id='POLICY_STEP_NEXT'>
+              <DS.Button>Next</DS.Button>
+            </DS.StepperNextTrigger>
+          </DS.HStack>
+        </DS.Stepper>
+        <DS.VStack gap={4} align='start'>
+          <span className='sb-annotation'>
+            {'<div> data-testid="stepper" · <ol> data-testid="stepper--list"'}
+          </span>
+          {ANALYTICS_STEPS.map(({ title, analyticsId, analyticsProps, testId }) => (
+            <span key={title} className='sb-annotation'>
+              {`<button> data-testid="${testId}" data-analytics-id="${analyticsId}" data-analytics-props='${analyticsProps}'`}
+            </span>
+          ))}
+          <span className='sb-annotation'>
+            {
+              '<button> data-testid="stepper--prev-trigger" data-analytics-id="POLICY_STEP_BACK" · <button> data-testid="stepper--next-trigger" data-analytics-id="POLICY_STEP_NEXT"'
+            }
+          </span>
+        </DS.VStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

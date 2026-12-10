@@ -41,7 +41,7 @@ const BARREL = path.join(SRC, 'index.ts');
 
 const MARKER = /DS: (\w+) \(from (components\/[^)]+?\.stories\.tsx)\)(?: with (.+?))?(?= \*\/|$)/gm;
 /** Names the codemod gives; a lab name like these never counts as a collision. */
-const GENERATED = /^(ds|Ds|DS|setDs|handleDs)[A-Z0-9_]/;
+const GENERATED = /^(ds|Ds|DS|setDs|handleDs|useDs)[A-Z0-9_]/;
 
 type Fn = ArrowFunction | FunctionExpression | FunctionDeclaration;
 interface Edit {
@@ -138,6 +138,8 @@ const cap = (name: string) => name[0]?.toUpperCase() + name.slice(1);
 const dsName = (name: string) => {
   if (/^set[A-Z]/.test(name)) return `setDs${name.slice(3)}`;
   if (/^handle[A-Z]/.test(name)) return `handleDs${name.slice(6)}`;
+  // A hook keeps its `use` prefix, or React Compiler and the rules of hooks stop seeing it.
+  if (/^use[A-Z]/.test(name)) return `useDs${name.slice(3)}`;
   if (/^[A-Z0-9_]+$/.test(name)) return `DS_${name}`;
   return /^[A-Z]/.test(name) ? `Ds${name}` : `ds${cap(name)}`;
 };

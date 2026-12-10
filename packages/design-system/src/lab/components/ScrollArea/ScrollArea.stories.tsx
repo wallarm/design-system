@@ -1,6 +1,6 @@
 import type { FC, PropsWithChildren } from 'react';
 import { useRef } from 'react';
-import { useVirtualizer as dsUseVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer as useDsVirtualizer } from '@tanstack/react-virtual';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { VirtualItem } from '@wallarm-org/behaviors';
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
@@ -188,7 +188,7 @@ export const Virtualized: StoryFn<typeof meta> = () => {
   const { items, size, virtualizer } = useVirtualizer({ count, estimate, overscan: 8 });
   // DS: Virtualized (from components/ScrollArea/ScrollArea.stories.tsx)
   const scrollRef = useRef<HTMLDivElement>(null);
-  const dsVirtualizer = dsUseVirtualizer({
+  const dsVirtualizer = useDsVirtualizer({
     count: 10_000,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 44,

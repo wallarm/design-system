@@ -484,7 +484,7 @@ const useAvatarUpload = (initial?: string) => {
   return { src: preview ?? stored, files, setFiles, remove };
 };
 
-const dsUseAvatarUpload = (initial?: string) => {
+const useDsAvatarUpload = (initial?: string) => {
   const [stored, setStored] = useState(initial);
   const [files, setFiles] = useState<File[]>([]);
   const preview = DS.useFilePreviewUrl(files[0]);
@@ -498,7 +498,7 @@ const dsUseAvatarUpload = (initial?: string) => {
 export const ClickToUpload: StoryFn = () => {
   const { src, files, setFiles } = useAvatarUpload();
   // DS: ClickToUpload (from components/Avatar/Avatar.stories.tsx)
-  const { src: dsSrc, files: dsFiles, setFiles: setDsFiles } = dsUseAvatarUpload();
+  const { src: dsSrc, files: dsFiles, setFiles: setDsFiles } = useDsAvatarUpload();
   return (
     <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>
@@ -553,7 +553,7 @@ export const WithActions: StoryFn = () => {
     files: dsFiles,
     setFiles: setDsFiles,
     remove: dsRemove,
-  } = dsUseAvatarUpload(PHOTO);
+  } = useDsAvatarUpload(PHOTO);
   return (
     <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>

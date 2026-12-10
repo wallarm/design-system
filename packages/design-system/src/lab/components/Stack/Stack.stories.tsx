@@ -1,7 +1,7 @@
-import type { FC } from 'react';
+import type { ReactNode } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Flex } from '../../../components/Flex';
-import * as DsStories from '../../../components/Stack/Stack.stories';
+import * as DS from '../../../index';
 import { HStack, Stack, VStack } from './index';
 
 const DESCRIPTION = [
@@ -20,9 +20,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 // The DS story's `Box`, as a class: the lab story renders the same `div`.
 const box =
@@ -30,9 +27,15 @@ const box =
 
 const WRAP_KEYS = Array.from({ length: 40 }, (_, index) => `${index + 1}`);
 
+const Box = ({ children }: { children: ReactNode }) => (
+  <div className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'>
+    {children}
+  </div>
+);
+
 /** A column with the default gap: lab above, DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Stack gap={4}>
@@ -41,16 +44,21 @@ export const Basic: StoryFn<typeof meta> = () => (
         <div className={box}>C</div>
       </Stack>
     </div>
+    {/* DS: Basic (from components/Stack/Stack.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Stack gap={4}>
+        <Box>A</Box>
+        <Box>B</Box>
+        <Box>C</Box>
+      </DS.Stack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `VStack` and `HStack` (`align='center'`): lab above, DS below. */
 export const Direction: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex direction='column' gap={8}>
@@ -73,16 +81,34 @@ export const Direction: StoryFn<typeof meta> = () => (
         </Flex>
       </Flex>
     </div>
+    {/* DS: Direction (from components/Stack/Stack.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Direction />
+      <DS.Flex direction='column' gap={8}>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>VStack</p>
+          <DS.VStack gap={4}>
+            <Box>1</Box>
+            <Box>2</Box>
+            <Box>3</Box>
+          </DS.VStack>
+        </DS.Flex>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>HStack</p>
+          <DS.HStack gap={4}>
+            <Box>1</Box>
+            <Box>2</Box>
+            <Box>3</Box>
+          </DS.HStack>
+        </DS.Flex>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `align` start, center and end in a column: lab above, DS below. */
 export const Alignment: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex direction='column' gap={8}>
@@ -114,16 +140,42 @@ export const Alignment: StoryFn<typeof meta> = () => (
         </Flex>
       </Flex>
     </div>
+    {/* DS: Alignment (from components/Stack/Stack.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Alignment />
+      <DS.Flex direction='column' gap={8}>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>align start</p>
+          <DS.VStack align='start'>
+            <Box>A</Box>
+            <Box>B</Box>
+            <Box>C</Box>
+          </DS.VStack>
+        </DS.Flex>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>align center</p>
+          <DS.VStack align='center'>
+            <Box>A</Box>
+            <Box>B</Box>
+            <Box>C</Box>
+          </DS.VStack>
+        </DS.Flex>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>align end</p>
+          <DS.VStack align='end'>
+            <Box>A</Box>
+            <Box>B</Box>
+            <Box>C</Box>
+          </DS.VStack>
+        </DS.Flex>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `gap` 2, 4 and 8 from the spacing scale: lab above, DS below. */
 export const Spacing: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex direction='column' gap={8}>
@@ -155,16 +207,42 @@ export const Spacing: StoryFn<typeof meta> = () => (
         </Flex>
       </Flex>
     </div>
+    {/* DS: Spacing (from components/Stack/Stack.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Spacing />
+      <DS.Flex direction='column' gap={8}>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>gap 2</p>
+          <DS.VStack gap={2}>
+            <Box>A</Box>
+            <Box>B</Box>
+            <Box>C</Box>
+          </DS.VStack>
+        </DS.Flex>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>gap 4</p>
+          <DS.VStack gap={4}>
+            <Box>A</Box>
+            <Box>B</Box>
+            <Box>C</Box>
+          </DS.VStack>
+        </DS.Flex>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>gap 8</p>
+          <DS.VStack gap={8}>
+            <Box>A</Box>
+            <Box>B</Box>
+            <Box>C</Box>
+          </DS.VStack>
+        </DS.Flex>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A wrapping row of 40 boxes: lab above, DS below. */
 export const Wrap: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex direction='column'>
@@ -178,16 +256,25 @@ export const Wrap: StoryFn<typeof meta> = () => (
         </HStack>
       </Flex>
     </div>
+    {/* DS: Wrap (from components/Stack/Stack.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Wrap />
+      <DS.Flex direction='column'>
+        <p className='sb-annotation'>wrap</p>
+        <DS.HStack gap={2} wrap='wrap'>
+          {new Array(40).fill(null).map((_, index) => {
+            const key = `${index + 1}`;
+            return <Box key={key}>{key}</Box>;
+          })}
+        </DS.HStack>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `fullWidth`, `flexGrow` and `flexShrink={false}` against a fixed parent: lab above, DS below. */
 export const FlexBehavior: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex direction='column' gap={8}>
@@ -236,9 +323,51 @@ export const FlexBehavior: StoryFn<typeof meta> = () => (
         </Flex>
       </Flex>
     </div>
+    {/* DS: FlexBehavior (from components/Stack/Stack.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.FlexBehavior />
+      <DS.Flex direction='column' gap={8}>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>default</p>
+          <DS.HStack gap={4}>
+            <Box>A</Box>
+            <Box>B</Box>
+            <Box>C</Box>
+          </DS.HStack>
+        </DS.Flex>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>fullWidth</p>
+          <DS.HStack gap={4} fullWidth>
+            <Box>A</Box>
+            <Box>B</Box>
+            <Box>C</Box>
+          </DS.HStack>
+        </DS.Flex>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>flexGrow</p>
+          <DS.HStack>
+            <DS.VStack gap={4} flexGrow>
+              <Box>A</Box>
+              <Box>B</Box>
+            </DS.VStack>
+            <DS.VStack gap={4}>
+              <Box>C</Box>
+            </DS.VStack>
+          </DS.HStack>
+        </DS.Flex>
+        <DS.Flex direction='column'>
+          <p className='sb-annotation'>flexShrink false</p>
+          <div className='w-48 overflow-hidden border border-gray-300 rounded'>
+            <DS.HStack gap={4} flexShrink={false}>
+              <Box>A</Box>
+              <Box>B</Box>
+              <Box>C</Box>
+              <Box>D</Box>
+              <Box>E</Box>
+            </DS.HStack>
+          </div>
+        </DS.Flex>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );

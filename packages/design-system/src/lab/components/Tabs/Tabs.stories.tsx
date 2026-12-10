@@ -1,4 +1,4 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
 import {
@@ -9,8 +9,8 @@ import {
 } from '../../../components/DropdownMenu';
 import { NumericBadge } from '../../../components/NumericBadge';
 import { VStack } from '../../../components/Stack';
-import * as ArkStories from '../../../components/Tabs/Tabs.stories';
 import { CircleDashed, Earth, Ellipsis, LayoutDashboard, Search } from '../../../icons';
+import * as DS from '../../../index';
 import {
   Tabs,
   TabsButton,
@@ -41,13 +41,10 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-600' data-testid='lab'>
       <p className={label}>Lab</p>
       <Tabs defaultValue='1' data-testid='tabs'>
@@ -61,15 +58,27 @@ export const Basic: Story = () => (
         <TabsContent value='3'>Content for Tab 3</TabsContent>
       </Tabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic />
+    {/* DS: Basic (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-600'>
+        <DS.Tabs defaultValue='1' data-testid='tabs'>
+          <DS.TabsList>
+            <DS.TabsTrigger value='1'>Tab 1</DS.TabsTrigger>
+            <DS.TabsTrigger value='2'>Tab 2</DS.TabsTrigger>
+            <DS.TabsTrigger value='3'>Tab 3</DS.TabsTrigger>
+          </DS.TabsList>
+          <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+          <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+          <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+        </DS.Tabs>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Variants: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-600' data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={32}>
@@ -95,15 +104,39 @@ export const Variants: Story = () => (
         </Tabs>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Variants />
+    {/* DS: Variants (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-600'>
+        <DS.VStack gap={32}>
+          <DS.Tabs defaultValue='1'>
+            <DS.TabsList>
+              <DS.TabsTrigger value='1'>Tab 1 (Default)</DS.TabsTrigger>
+              <DS.TabsTrigger value='2'>Tab 2 (Default)</DS.TabsTrigger>
+              <DS.TabsTrigger value='3'>Tab 3 (Default)</DS.TabsTrigger>
+            </DS.TabsList>
+            <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+            <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+            <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+          </DS.Tabs>
+          <DS.Tabs defaultValue='1' variant='grayscale'>
+            <DS.TabsList>
+              <DS.TabsTrigger value='1'>Tab 1 (Grayscale)</DS.TabsTrigger>
+              <DS.TabsTrigger value='2'>Tab 2 (Grayscale)</DS.TabsTrigger>
+              <DS.TabsTrigger value='3'>Tab 3 (Grayscale)</DS.TabsTrigger>
+            </DS.TabsList>
+            <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+            <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+            <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+          </DS.Tabs>
+        </DS.VStack>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Icons: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-600' data-testid='lab'>
       <p className={label}>Lab</p>
       <Tabs defaultValue='1'>
@@ -127,15 +160,37 @@ export const Icons: Story = () => (
         <TabsContent value='3'>Content for Tab 3</TabsContent>
       </Tabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Icons />
+    {/* DS: Icons (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-600'>
+        <DS.Tabs defaultValue='1'>
+          <DS.TabsList>
+            <DS.TabsTrigger value='1'>
+              <CircleDashed />
+              Tab 1
+            </DS.TabsTrigger>
+            <DS.TabsTrigger value='2'>
+              Tab 2
+              <CircleDashed />
+            </DS.TabsTrigger>
+            <DS.TabsTrigger value='3'>
+              <CircleDashed />
+              Tab 3
+              <CircleDashed />
+            </DS.TabsTrigger>
+          </DS.TabsList>
+          <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+          <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+          <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+        </DS.Tabs>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const IconsOnly: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-600' data-testid='lab'>
       <p className={label}>Lab</p>
       <Tabs defaultValue='1'>
@@ -155,15 +210,33 @@ export const IconsOnly: Story = () => (
         <TabsContent value='3'>Content for Tab 3</TabsContent>
       </Tabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.IconsOnly />
+    {/* DS: IconsOnly (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-600'>
+        <DS.Tabs defaultValue='1'>
+          <DS.TabsList>
+            <DS.TabsTrigger value='1'>
+              <LayoutDashboard />
+            </DS.TabsTrigger>
+            <DS.TabsTrigger value='2'>
+              <Search />
+            </DS.TabsTrigger>
+            <DS.TabsTrigger value='3'>
+              <Earth />
+            </DS.TabsTrigger>
+          </DS.TabsList>
+          <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+          <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+          <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+        </DS.Tabs>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Badge: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-600' data-testid='lab'>
       <p className={label}>Lab</p>
       <Tabs defaultValue='1'>
@@ -187,15 +260,37 @@ export const Badge: Story = () => (
         <TabsContent value='3'>Content for Tab 3</TabsContent>
       </Tabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Badge />
+    {/* DS: Badge (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-600'>
+        <DS.Tabs defaultValue='1'>
+          <DS.TabsList>
+            <DS.TabsTrigger value='1'>
+              <CircleDashed />
+              Tab 1<DS.NumericBadge>2 </DS.NumericBadge>
+            </DS.TabsTrigger>
+            <DS.TabsTrigger value='2'>
+              Tab 2<DS.NumericBadge>2 </DS.NumericBadge>
+            </DS.TabsTrigger>
+            <DS.TabsTrigger value='3'>
+              <CircleDashed />
+              Tab 3
+              <CircleDashed />
+              <DS.NumericBadge>2 </DS.NumericBadge>
+            </DS.TabsTrigger>
+          </DS.TabsList>
+          <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+          <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+          <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+        </DS.Tabs>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Sizes: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-600' data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={32}>
@@ -221,17 +316,41 @@ export const Sizes: Story = () => (
         </Tabs>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Sizes />
+    {/* DS: Sizes (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-600'>
+        <DS.VStack gap={32}>
+          <DS.Tabs defaultValue='1' size='medium'>
+            <DS.TabsList>
+              <DS.TabsTrigger value='1'>Tab 1</DS.TabsTrigger>
+              <DS.TabsTrigger value='2'>Tab 2</DS.TabsTrigger>
+              <DS.TabsTrigger value='3'>Tab 3</DS.TabsTrigger>
+            </DS.TabsList>
+            <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+            <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+            <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+          </DS.Tabs>
+          <DS.Tabs defaultValue='1' size='small'>
+            <DS.TabsList>
+              <DS.TabsTrigger value='1'>Tab 1</DS.TabsTrigger>
+              <DS.TabsTrigger value='2'>Tab 2</DS.TabsTrigger>
+              <DS.TabsTrigger value='3'>Tab 3</DS.TabsTrigger>
+            </DS.TabsList>
+            <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+            <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+            <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+          </DS.Tabs>
+        </DS.VStack>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const TWENTY = Array.from({ length: 20 }, (_, index) => String(index + 1));
 
 export const Scrollable: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-400' data-testid='lab'>
       <p className={label}>Lab</p>
       <Tabs defaultValue='1'>
@@ -249,11 +368,33 @@ export const Scrollable: Story = () => (
         ))}
       </Tabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Scrollable />
+    {/* DS: Scrollable (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-400'>
+        <DS.Tabs defaultValue='1'>
+          <DS.TabsList>
+            {new Array(20).fill(null).map((_, index) => {
+              const key = index + 1;
+              return (
+                <DS.TabsTrigger key={key} value={String(key)}>
+                  Tab {key}
+                </DS.TabsTrigger>
+              );
+            })}
+          </DS.TabsList>
+          {new Array(20).fill(null).map((_, index) => {
+            const key = index + 1;
+            return (
+              <DS.TabsContent key={key} value={String(key)}>
+                Content for Tab {key}
+              </DS.TabsContent>
+            );
+          })}
+        </DS.Tabs>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Controlled: Story = () => {
@@ -265,9 +406,11 @@ export const Controlled: Story = () => {
     if (locked) details.cancel();
     else setValue(next);
   };
+  // DS: Controlled (from components/Tabs/Tabs.stories.tsx)
+  const [dsValue, setDsValue] = useState('1');
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab — selected: {value ?? 'none'}</p>
         <label className='flex gap-8 mb-8 text-sm'>
@@ -290,16 +433,25 @@ export const Controlled: Story = () => {
           <TabsContent value='3'>Content for Tab 3</TabsContent>
         </Tabs>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Controlled />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Tabs value={dsValue} onChange={setDsValue}>
+          <DS.TabsList>
+            <DS.TabsTrigger value='1'>Tab 1</DS.TabsTrigger>
+            <DS.TabsTrigger value='2'>Tab 2</DS.TabsTrigger>
+            <DS.TabsTrigger value='3'>Tab 3</DS.TabsTrigger>
+          </DS.TabsList>
+          <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+          <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+          <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+        </DS.Tabs>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const Disabled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Tabs defaultValue='1'>
@@ -317,15 +469,29 @@ export const Disabled: Story = () => (
         <TabsContent value='4'>Content for Tab 4</TabsContent>
       </Tabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Disabled />
+    {/* DS: Disabled (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Tabs defaultValue='1'>
+        <DS.TabsList>
+          <DS.TabsTrigger value='1'>Tab 1</DS.TabsTrigger>
+          <DS.TabsTrigger value='2' disabled>
+            Tab 2 (Disabled)
+          </DS.TabsTrigger>
+          <DS.TabsTrigger value='3'>Tab 3</DS.TabsTrigger>
+          <DS.TabsTrigger value='4'>Tab 4</DS.TabsTrigger>
+        </DS.TabsList>
+        <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+        <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+        <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+        <DS.TabsContent value='4'>Content for Tab 4</DS.TabsContent>
+      </DS.Tabs>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithSeparator: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-600' data-testid='lab'>
       <p className={label}>Lab</p>
       <Tabs defaultValue='1'>
@@ -352,15 +518,40 @@ export const WithSeparator: Story = () => (
         <TabsContent value='3'>Content for Tab 3</TabsContent>
       </Tabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithSeparator />
+    {/* DS: WithSeparator (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-600'>
+        <DS.Tabs defaultValue='1'>
+          <DS.TabsList>
+            <DS.TabsTrigger value='1'>Tab 1</DS.TabsTrigger>
+            <DS.TabsTrigger value='2'>Tab 2</DS.TabsTrigger>
+            <DS.TabsTrigger value='3'>Tab 3</DS.TabsTrigger>
+            <DS.TabsSeparator />
+            <DS.DropdownMenu>
+              <DS.DropdownMenuTrigger asChild>
+                <DS.TabsButton>
+                  <Ellipsis />
+                  More
+                </DS.TabsButton>
+              </DS.DropdownMenuTrigger>
+              <DS.DropdownMenuContent>
+                <DS.DropdownMenuItem>Action 1</DS.DropdownMenuItem>
+                <DS.DropdownMenuItem>Action 2</DS.DropdownMenuItem>
+              </DS.DropdownMenuContent>
+            </DS.DropdownMenu>
+          </DS.TabsList>
+          <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+          <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+          <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+        </DS.Tabs>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithLineActions: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='w-600' data-testid='lab'>
       <p className={label}>Lab</p>
       <Tabs defaultValue='1'>
@@ -405,9 +596,52 @@ export const WithLineActions: Story = () => (
         <TabsContent value='3'>Content for Tab 3</TabsContent>
       </Tabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithLineActions />
+    {/* DS: WithLineActions (from components/Tabs/Tabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-600'>
+        <DS.Tabs defaultValue='1'>
+          <DS.TabsList>
+            <DS.TabsTrigger value='1'>Tab 1</DS.TabsTrigger>
+            <DS.TabsTrigger value='2'>Tab 2</DS.TabsTrigger>
+            <DS.TabsTrigger value='3'>Tab 3</DS.TabsTrigger>
+            <DS.TabsSeparator />
+            <DS.DropdownMenu>
+              <DS.DropdownMenuTrigger asChild>
+                <DS.TabsButton>
+                  <Ellipsis />
+                  More
+                </DS.TabsButton>
+              </DS.DropdownMenuTrigger>
+              <DS.DropdownMenuContent>
+                <DS.DropdownMenuItem>Action 1</DS.DropdownMenuItem>
+                <DS.DropdownMenuItem>Action 2</DS.DropdownMenuItem>
+              </DS.DropdownMenuContent>
+            </DS.DropdownMenu>
+            <DS.TabsLineActions>
+              <DS.Button variant='ghost' color='neutral' size='medium'>
+                <CircleDashed />
+              </DS.Button>
+              <DS.TabsSeparator mx={8} />
+              <DS.DropdownMenu>
+                <DS.DropdownMenuTrigger asChild>
+                  <DS.Button variant='secondary' color='brand' size='medium'>
+                    <CircleDashed />
+                    Button
+                  </DS.Button>
+                </DS.DropdownMenuTrigger>
+                <DS.DropdownMenuContent>
+                  <DS.DropdownMenuItem>Action 1</DS.DropdownMenuItem>
+                  <DS.DropdownMenuItem>Action 2</DS.DropdownMenuItem>
+                </DS.DropdownMenuContent>
+              </DS.DropdownMenu>
+            </DS.TabsLineActions>
+          </DS.TabsList>
+          <DS.TabsContent value='1'>Content for Tab 1</DS.TabsContent>
+          <DS.TabsContent value='2'>Content for Tab 2</DS.TabsContent>
+          <DS.TabsContent value='3'>Content for Tab 3</DS.TabsContent>
+        </DS.Tabs>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );

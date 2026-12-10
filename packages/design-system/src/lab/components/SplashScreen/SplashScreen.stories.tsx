@@ -1,9 +1,8 @@
-import { type FC, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { SplashScreen as DsSplashScreen } from '../../../components/SplashScreen';
-import * as DsStories from '../../../components/SplashScreen/SplashScreen.stories';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { AnimatedBackground } from '../AnimatedBackground';
 import { Button } from '../Button';
 import { Input } from '../Input';
@@ -26,25 +25,23 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 const card = { width: 480, height: 600, borderRadius: 12 };
 const measured = { width: 480, borderRadius: 12 };
 
 /** The splash as it looks while the app boots, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='center'>
+  <DS.VStack gap={32} align='center'>
     <div data-testid='lab' className='flex h-200 w-400 flex-col'>
       <p className={label}>Lab</p>
       <SplashScreen data-testid='splash' />
     </div>
-    <div data-testid='ark' className='flex h-200 w-400 flex-col'>
+    {/* DS: Basic (from components/SplashScreen/SplashScreen.stories.tsx) */}
+    <div data-testid='ds' className='flex h-200 w-400 flex-col'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.SplashScreen />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Flipping `visible` fades the splash out and unmounts it; both versions follow one switch. */
@@ -56,8 +53,9 @@ export const Toggle: StoryFn<typeof meta> = () => {
       <div data-testid='lab' className='flex h-200 w-400 items-center justify-center'>
         <SplashScreen visible={visible} data-testid='splash' />
       </div>
-      <div data-testid='ark' className='flex h-200 w-400 items-center justify-center'>
-        <DsSplashScreen visible={visible} />
+      {/* DS half by hand: the SplashScreen of components/SplashScreen, on the same switch */}
+      <div data-testid='ds' className='flex h-200 w-400 items-center justify-center'>
+        <DS.SplashScreen visible={visible} />
       </div>
       <Button type='button' onClick={handleToggle} data-testid='splash-toggle'>
         {visible ? 'Hide' : 'Show'}

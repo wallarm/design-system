@@ -1,7 +1,7 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as ArkStories from '../../../components/Slider/Slider.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import {
   Slider,
@@ -38,19 +38,14 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<SliderProps>;
-
-// The Ark stories, rendered as components next to the lab version, with the same args in the
-// DS names (`toArk`).
-type ArkArgs = Omit<SliderProps, 'invalid' | 'onValueCommit'> & { error?: boolean };
-const Ark = ArkStories as unknown as Record<
-  Exclude<keyof typeof ArkStories, 'default'>,
-  FC<ArkArgs>
->;
-// The lab args for the Ark half: `invalid` → `error`; `onValueCommit` stays with the lab half.
-const toArk = ({ invalid, onValueCommit: _commit, ...rest }: SliderProps): ArkArgs => ({
-  ...rest,
-  ...(invalid === undefined ? {} : { error: invalid }),
-});
+// The lab args in the DS names, for the DS half: `invalid` → `error`; `onValueCommit` stays with
+// the lab half. The lab `onValueChange` also takes the change details, which the DS one never
+// passes.
+const toDs = ({ invalid, onValueCommit: _commit, ...rest }: SliderProps) =>
+  ({
+    ...rest,
+    ...(invalid === undefined ? {} : { error: invalid }),
+  }) as DS.SliderProps;
 
 const label = 'text-xs text-text-secondary mb-8';
 const half = 'w-380';
@@ -69,7 +64,7 @@ const LEVELS = [
 ];
 
 export const Basic: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} data-testid='slider'>
@@ -78,15 +73,20 @@ export const Basic: Story = args => (
         </SliderControl>
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.Basic {...toArk(args)} />
+    {/* DS: Basic (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)}>
+        <DS.SliderControl>
+          <DS.SliderThumb aria-label='Value' />
+        </DS.SliderControl>
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Range: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} defaultValue={[20, 80]}>
@@ -96,15 +96,21 @@ export const Range: Story = args => (
         </SliderControl>
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.Range {...toArk(args)} />
+    {/* DS: Range (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)} defaultValue={[20, 80]}>
+        <DS.SliderControl>
+          <DS.SliderThumb index={0} />
+          <DS.SliderThumb index={1} />
+        </DS.SliderControl>
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Ticks: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} step={25} defaultValue={[50]}>
@@ -114,15 +120,29 @@ export const Ticks: Story = args => (
         </SliderControl>
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.Ticks {...toArk(args)} />
+    {/* DS: Ticks (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)} step={25} defaultValue={[50]}>
+        <DS.SliderControl>
+          <DS.SliderThumb aria-label='Volume' />
+          <DS.SliderMarks
+            marks={[
+              { value: 0, label: '0' },
+              { value: 25, label: '25' },
+              { value: 50, label: '50' },
+              { value: 75, label: '75' },
+              { value: 100, label: '100' },
+            ]}
+          />
+        </DS.SliderControl>
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const TicksWithoutSnapping: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} step={1} defaultValue={[40]}>
@@ -132,15 +152,29 @@ export const TicksWithoutSnapping: Story = args => (
         </SliderControl>
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.TicksWithoutSnapping {...toArk(args)} />
+    {/* DS: TicksWithoutSnapping (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)} step={1} defaultValue={[40]}>
+        <DS.SliderControl>
+          <DS.SliderThumb aria-label='Volume' />
+          <DS.SliderMarks
+            marks={[
+              { value: 0, label: '0' },
+              { value: 25, label: '25' },
+              { value: 50, label: '50' },
+              { value: 75, label: '75' },
+              { value: 100, label: '100' },
+            ]}
+          />
+        </DS.SliderControl>
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Labeled: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} min={0} max={100} step={50} defaultValue={[50]}>
@@ -150,15 +184,27 @@ export const Labeled: Story = args => (
         </SliderControl>
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.Labeled {...toArk(args)} />
+    {/* DS: Labeled (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)} min={0} max={100} step={50} defaultValue={[50]}>
+        <DS.SliderControl>
+          <DS.SliderThumb aria-label='Risk level' />
+          <DS.SliderMarks
+            marks={[
+              { value: 0, label: 'Low' },
+              { value: 50, label: 'Medium' },
+              { value: 100, label: 'High' },
+            ]}
+          />
+        </DS.SliderControl>
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithTooltip: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args}>
@@ -167,15 +213,20 @@ export const WithTooltip: Story = args => (
         </SliderControl>
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.WithTooltip {...toArk(args)} />
+    {/* DS: WithTooltip (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)}>
+        <DS.SliderControl>
+          <DS.SliderThumb aria-label='Value' tooltip />
+        </DS.SliderControl>
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithInput: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} data-testid='slider-with-input'>
@@ -185,15 +236,21 @@ export const WithInput: Story = args => (
         <SliderInput />
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.WithInput {...toArk(args)} />
+    {/* DS: WithInput (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)} data-testid='slider-with-input'>
+        <DS.SliderControl>
+          <DS.SliderThumb aria-label='Value' />
+        </DS.SliderControl>
+        <DS.SliderInput />
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const RangeWithInput: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} defaultValue={[20, 80]} data-testid='slider-range-with-input'>
@@ -205,15 +262,23 @@ export const RangeWithInput: Story = args => (
         <SliderInput index={1} />
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.RangeWithInput {...toArk(args)} />
+    {/* DS: RangeWithInput (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)} defaultValue={[20, 80]} data-testid='slider-range-with-input'>
+        <DS.SliderInput index={0} />
+        <DS.SliderControl>
+          <DS.SliderThumb index={0} />
+          <DS.SliderThumb index={1} />
+        </DS.SliderControl>
+        <DS.SliderInput index={1} />
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} disabled>
@@ -222,15 +287,20 @@ export const Disabled: Story = args => (
         </SliderControl>
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.Disabled {...toArk(args)} />
+    {/* DS: Disabled (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)} disabled>
+        <DS.SliderControl>
+          <DS.SliderThumb aria-label='Value' />
+        </DS.SliderControl>
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const InField: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Field>
@@ -243,15 +313,24 @@ export const InField: Story = args => (
         <FieldDescription>Approximate — fine-tune the exact value later.</FieldDescription>
       </Field>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.InField {...toArk(args)} />
+    {/* DS: InField (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Field>
+        <DS.FieldLabel>Risk threshold</DS.FieldLabel>
+        <DS.Slider {...toDs(args)}>
+          <DS.SliderControl>
+            <DS.SliderThumb />
+          </DS.SliderControl>
+        </DS.Slider>
+        <DS.FieldDescription>Approximate — fine-tune the exact value later.</DS.FieldDescription>
+      </DS.Field>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const FieldWithError: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Field invalid>
@@ -264,17 +343,28 @@ export const FieldWithError: Story = args => (
         <FieldError>Enter a value between 0 and 100.</FieldError>
       </Field>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.FieldWithError {...toArk(args)} />
+    {/* DS: FieldWithError (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Field invalid>
+        <DS.FieldLabel>Risk threshold</DS.FieldLabel>
+        <DS.Slider {...toDs(args)}>
+          <DS.SliderControl>
+            <DS.SliderThumb />
+          </DS.SliderControl>
+        </DS.Slider>
+        <DS.FieldError>Enter a value between 0 and 100.</DS.FieldError>
+      </DS.Field>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const FieldWithValue: Story = args => {
   const [value, setValue] = useState([40]);
+  // DS: FieldWithValue (from components/Slider/Slider.stories.tsx) with {...toDs(args)}
+  const [dsValue, setDsValue] = useState([40]);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className={half}>
         <p className={label}>Lab</p>
         <Field>
@@ -289,18 +379,30 @@ export const FieldWithValue: Story = args => {
           </Slider>
         </Field>
       </div>
-      <div data-testid='ark' className={half}>
-        <p className={label}>Ark</p>
-        <Ark.FieldWithValue {...toArk(args)} />
+      <div data-testid='ds' className={half}>
+        <p className={label}>DS</p>
+        <DS.Field>
+          <div className='flex w-full items-center justify-between'>
+            <DS.FieldLabel>Risk threshold</DS.FieldLabel>
+            <span className='text-sm font-medium text-text-primary tabular-nums'>{dsValue[0]}</span>
+          </div>
+          <DS.Slider {...toDs(args)} value={dsValue} onValueChange={setDsValue}>
+            <DS.SliderControl>
+              <DS.SliderThumb />
+            </DS.SliderControl>
+          </DS.Slider>
+        </DS.Field>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const RangeFieldWithValue: Story = args => {
   const [value, setValue] = useState([20, 80]);
+  // DS: RangeFieldWithValue (from components/Slider/Slider.stories.tsx) with {...toDs(args)}
+  const [dsValue, setDsValue] = useState([20, 80]);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className={half}>
         <p className={label}>Lab</p>
         <Field>
@@ -318,16 +420,29 @@ export const RangeFieldWithValue: Story = args => {
           </Slider>
         </Field>
       </div>
-      <div data-testid='ark' className={half}>
-        <p className={label}>Ark</p>
-        <Ark.RangeFieldWithValue {...toArk(args)} />
+      <div data-testid='ds' className={half}>
+        <p className={label}>DS</p>
+        <DS.Field>
+          <div className='flex w-full items-center justify-between'>
+            <DS.FieldLabel>Risk range</DS.FieldLabel>
+            <span className='text-sm font-medium text-text-primary tabular-nums'>
+              {dsValue.join(', ')}
+            </span>
+          </div>
+          <DS.Slider {...toDs(args)} value={dsValue} onValueChange={setDsValue}>
+            <DS.SliderControl>
+              <DS.SliderThumb index={0} />
+              <DS.SliderThumb index={1} />
+            </DS.SliderControl>
+          </DS.Slider>
+        </DS.Field>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const WithValueReadout: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className={half}>
       <p className={label}>Lab</p>
       <Slider {...args} defaultValue={[60]}>
@@ -337,9 +452,15 @@ export const WithValueReadout: Story = args => (
         <SliderValue className='w-32 shrink-0 text-right font-medium' />
       </Slider>
     </div>
-    <div data-testid='ark' className={half}>
-      <p className={label}>Ark</p>
-      <Ark.WithValueReadout {...toArk(args)} />
+    {/* DS: WithValueReadout (from components/Slider/Slider.stories.tsx) with {...toDs(args)} */}
+    <div data-testid='ds' className={half}>
+      <p className={label}>DS</p>
+      <DS.Slider {...toDs(args)} defaultValue={[60]}>
+        <DS.SliderControl>
+          <DS.SliderThumb aria-label='Volume' />
+        </DS.SliderControl>
+        <DS.SliderValue className='w-32 shrink-0 text-right font-medium' />
+      </DS.Slider>
     </div>
-  </VStack>
+  </DS.VStack>
 );
