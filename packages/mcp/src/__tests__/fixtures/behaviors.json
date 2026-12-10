@@ -781,7 +781,7 @@
     },
     {
       "name": "layers",
-      "file": "src/behaviors/layers.ts",
+      "file": "src/behaviors/popups-and-layers/layers.ts",
       "summary": "Only `bindPersistentLayer`, `persistentLayers` and `keep` are UI SDK's (`platform/layers.ts`); the rest is the kernel's own, after Zag's dismissable layers. Every open overlay is a layer on one stack, shared by every copy of this package on the page. Layers nest through a logical parent, not the DOM, so a popup portaled elsewhere still counts as inside the one that opened it. Escape, outside presses and outside focus go to the right layer, the way Ark's (Zag's) dismissable layers send them.",
       "exports": [
         {
