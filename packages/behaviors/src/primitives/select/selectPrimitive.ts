@@ -769,6 +769,8 @@ export const select = definePrimitive({
           return;
         }
         store.set({ loads: { ...rest, [value]: status } });
+        // A load the closed select runs on its own (the value's path) is nobody's to hear.
+        if (!store.get().open) return;
         const text = options().loadAnnouncement?.(status, labelFor(value));
         announce(text ?? (status === 'loading' ? 'Loading' : `Couldn’t load ${labelFor(value)}.`));
       },
@@ -1966,7 +1968,9 @@ export const select = definePrimitive({
         return {
           role: inLevel ? 'treeitem' : 'option',
           id: id('item', props.value),
-          'aria-selected': check === 'checked',
+          // A single cascade's treeitem says nothing of being picked, as Zag's (DS FilterCascade):
+          // the trigger names the value. `data-state` still does.
+          'aria-selected': inLevel && !state.multiple ? undefined : check === 'checked',
           'aria-disabled': disabled ? 'true' : undefined,
           'aria-haspopup': branch ? 'menu' : content ? 'dialog' : undefined,
           'aria-expanded': opens ? highlighted && !closed : undefined,
@@ -1986,7 +1990,8 @@ export const select = definePrimitive({
           'data-failed': present(load === 'error'),
         };
       },
-      reads: (state, view) => Object.values(itemReads(state, view)).join(),
+      // `multiple`: whether a treeitem carries `aria-selected`.
+      reads: (state, view) => `${Object.values(itemReads(state, view)).join()},${state.multiple}`,
       on: {
         // Mouse only, as Zag; leaving keeps the highlight (DS `persistFocus`, measured). In a
         // level a leaf keeps its parent highlighted (measured), and only a branch or a content row

@@ -1646,7 +1646,7 @@ describe('select primitive, nested levels', () => {
     // Measured: a picked branch never closes.
     expect(listbox()).toHaveAttribute('data-state', 'open');
     expect(active()).toBe('Europe');
-    expect(treeitem('Europe')).toHaveAttribute('aria-selected', 'true');
+    expect(treeitem('Europe')).toHaveAttribute('data-state', 'checked');
   });
 
   it('multiple: a branch is indeterminate with some leaves, checked with all', async () => {
@@ -1683,7 +1683,7 @@ describe('select primitive, nested levels', () => {
     expect(active()).toBe('Frankfurt');
     expect(treeitem('Europe')).toHaveAttribute('data-highlighted');
     expect(treeitem('Frankfurt')).toHaveAttribute('data-highlighted');
-    expect(treeitem('Frankfurt')).toHaveAttribute('aria-selected', 'true');
+    expect(treeitem('Frankfurt')).toHaveAttribute('data-state', 'checked');
     expect(treeitem('Amsterdam')).not.toHaveAttribute('data-highlighted');
     expect(treeitem('United States')).not.toHaveAttribute('data-highlighted');
   });
@@ -1809,8 +1809,8 @@ describe('select primitive, nested levels', () => {
       </Root>,
     );
     await openRegion();
-    expect(treeitem('United States')).toHaveAttribute('aria-selected', 'true');
-    expect(treeitem('Europe')).toHaveAttribute('aria-selected', 'false');
+    expect(treeitem('United States')).toHaveAttribute('data-state', 'checked');
+    expect(treeitem('Europe')).toHaveAttribute('data-state', 'unchecked');
   });
 
   it('right to left swaps the arrows', async () => {
@@ -2580,10 +2580,10 @@ describe('select primitive, parent option row', () => {
     await click(region());
     // P3: the parent row is checked and the branch row is not; both are on the highlighted path.
     expect(parentRow('United States')).toHaveAttribute('data-state', 'checked');
-    expect(parentRow('United States')).toHaveAttribute('aria-selected', 'true');
+    // A single cascade's treeitems carry no aria-selected, as Zag's: data-state says it.
     expect(parentRow('United States')).toHaveAttribute('data-highlighted');
     expect(treeitem('United States')).toHaveAttribute('data-state', 'unchecked');
-    expect(treeitem('United States')).toHaveAttribute('aria-selected', 'false');
+    expect(treeitem('United States')).not.toHaveAttribute('aria-selected');
     expect(treeitem('United States')).toHaveAttribute('data-highlighted');
   });
 
@@ -2898,7 +2898,7 @@ describe('select primitive, content level', () => {
     await click(button('Set'));
     expect(onValueChange).not.toHaveBeenCalled();
     expect(listbox()).not.toBe(null);
-    expect(treeitem('Custom range')).toHaveAttribute('aria-selected', 'true');
+    expect(treeitem('Custom range')).toHaveAttribute('data-state', 'checked');
     await click(button('Apply'));
     expect(lastValue(onValueChange)).toEqual([['custom']]);
     expect(onValueChange.mock.lastCall?.[1].reason).toBe('action');
