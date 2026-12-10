@@ -66,6 +66,17 @@ export const ACCEPTED: Record<string, string> = {
       'Calendar/Single Readonly/rest',
     ],
   ),
+  ...each(
+    'the vertical IpList "+N addresses" is a button, not an href-less link with no tab stop (ip-api #1)',
+    [
+      'Attribute/Composition/open',
+      'Attribute/Composition/rest',
+      'Attribute/With Actions/open',
+      'Attribute/With Actions/rest',
+      'Ip/Vertical Multiple/open',
+      'Ip/Vertical Multiple/rest',
+    ],
+  ),
   ...each('controlled with no handler: the twin keeps its state, the DS input flips', [
     'Checkbox/Checked/keys',
     'Checkbox/Indeterminate/keys',
@@ -118,7 +129,11 @@ export const ACCEPTED: Record<string, string> = {
     'Drawer/Resizable With Overflow List/open',
     'Drawer/Resizable/open',
   ]),
-  ...each('a Switch is a switch, not a checkbox', [
+  ...each('a Switch is a switch, not a checkbox (switch-api #4)', [
+    'ChatInput/With Settings/open',
+    'ChatPermissions/All On/open',
+    'ChatPermissions/Analytics/open',
+    'ChatPermissions/Some Off/open',
     'Field/Basic/open',
     'Field/Basic/rest',
     'Field/Switches/rest',
@@ -149,6 +164,14 @@ export const ACCEPTED: Record<string, string> = {
       'Command/Scrollable/open',
       'Command/Sub List/open',
     ],
+  ),
+  ...each(
+    'the header search opens the lab Command: a named dialog with a combobox and named groups, row 0 highlighted (command-api S5: SM-B1, SM-B7)',
+    ['AppShell/Basic/open', 'AppShell/With Tan Stack Router/open'],
+  ),
+  ...each(
+    'as AppShell/Basic/open (command-api S5), and the inert page keeps the Wally chat log, a live region, reachable; Ark hid it with its body child (command-api S4, R147)',
+    ['AppShell/With Aside/open'],
   ),
   ...each('the lab story names the group, and what shows only an icon', [
     'SegmentedControl/Badge/rest',
@@ -182,10 +205,6 @@ export const ACCEPTED: Record<string, string> = {
     'Tabs/With Separator/open',
     'Tabs/With Separator/rest',
   ]),
-  ...each('the lab story names its icon-only tooltip trigger (the DS one has no accessible name)', [
-    'Kbd/With Tooltip/open',
-    'Kbd/With Tooltip/rest',
-  ]),
   ...each('the lab story names the group and adds a checkbox that cancels the change', [
     'SegmentedControl/Controlled/rest',
     'SegmentedTabs/Controlled/rest',
@@ -199,6 +218,25 @@ export const ACCEPTED: Record<string, string> = {
     'Select/With Select Input/open',
     'Select/With Select Input/rest',
   ]),
+  ...each('a separator in the listbox is presentational, not a role=separator (select-api #8)', [
+    'FilterDropdown/With Search/open',
+    'Select/With Separator/open',
+  ]),
+  ...each("an item's checkbox is named by the item's content (selection-api #1)", [
+    'Selection/Bulk Actions/rest',
+    'Selection/Compound Bulk Bar/rest',
+    'Selection/Default/rest',
+    'Selection/Empty And Partial/rest',
+    'Selection/Grid/rest',
+    'Selection/Range Selection/rest',
+    'Selection/With Disabled/rest',
+    'Selection/With Select All/rest',
+    'Selection/Without Bulk Bar/rest',
+  ]),
+  ...each(
+    "an item's checkbox is named by the item's content (selection-api #1); the drawer's resize handle is named \"Resize\" (drawer-api #11)",
+    ['Selection/Inside Drawer/open'],
+  ),
   ...each('the lab story has one named menu button, not a button in a button', [
     'Textarea/With Footer/rest',
   ]),
@@ -232,6 +270,10 @@ export const ACCEPTED: Record<string, string> = {
     'Tour/Beacon Triggered/open',
     'Tour/Wait For Input/open',
   ]),
+  ...each(
+    'a collapsible header button states aria-expanded and a closed item content is hidden (tree-outline-api #1, #2)',
+    ['Tree/Collapsible/open', 'Tree/Collapsible/rest'],
+  ),
   ...each('the lab story names the tree; a closed branch has no empty group', [
     'TreeView/Basic/open',
     'TreeView/Basic/rest',

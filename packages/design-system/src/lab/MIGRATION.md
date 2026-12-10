@@ -448,6 +448,7 @@ behaviors group has them, with `CheckboxGroupInput`). New, additive: `Checkbox` 
 | `switch-api` #1 | `onCheckedChange={({ checked }) => …}` → `(checked, details)` | transform `lab-callback-value-first` | 53 `<Switch` / 45 files |
 | `switch-api` #2 | `SwitchControl` → `SwitchIndicator`; `a11yMode` → `<SwitchIndicator variant='icons'>`; `SwitchContext` / `SwitchContextValue` removed | yes: rename the import and the JSX; report `SwitchContext`, `a11yMode` | `<SwitchControl` 53 / 45 files; `a11yMode` 0 |
 | `switch-api` #3 | `ids`, `label`, `dir`, `getRootNode` and label `asChild` gone; `ref` lands on the `<input>` | report | 0 known |
+| `switch-api` #4 | the input gains `role="switch"` (DS's Ark input was a plain checkbox to AT); `getByRole('checkbox')` locators / ARIA snapshots of switches → `getByRole('switch')` / `switch "…"` | report: grep `getByRole('checkbox'` near Switch | 0 known |
 
 Not breaking: the keyed type names `SwitchCheckedChangeDetails` / `SwitchCheckedChangeReason`
 (`'press' | 'reset'`) are new (DS exported no details type; the lab's unkeyed `SwitchChangeDetails`
