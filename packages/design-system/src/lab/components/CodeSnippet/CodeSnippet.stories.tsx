@@ -1,8 +1,9 @@
-import { type FC, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/CodeSnippet/CodeSnippet.stories';
+import * as DSCodeSnippet from '../../../components/CodeSnippet';
 import { VStack } from '../../../components/Stack';
 import { Info, Skull, TriangleAlert } from '../../../icons';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import {
   Drawer,
@@ -48,8 +49,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const label = 'text-xs text-text-secondary mb-8';
 
 const side = (lab: ReactNode, ds: ReactNode) => (
@@ -91,37 +90,54 @@ const jsonCode = `{
  * The block with no adapter in scope — mono type on a tinted surface, and the plain
  * fallback rather than an absence of highlighting to fix.
  */
-export const Default: Story = () =>
-  side(
+export const Default: Story = () => {
+  // DS: Default (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetRoot code={bashCode} language='text'>
       <CodeSnippetContent>
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.Default />,
+    <DSCodeSnippet.CodeSnippetRoot code={bashCode} language='text'>
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
+};
 
 /**
  * `CodeSnippetLineNumbers` is a sibling of the code inside `CodeSnippetContent`, so the
  * gutter is something you compose in rather than a prop you switch on.
  */
-export const WithLineNumbers: Story = () =>
-  side(
+export const WithLineNumbers: Story = () => {
+  // DS: WithLineNumbers (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetRoot code={sampleCode} language='text'>
       <CodeSnippetContent>
         <CodeSnippetLineNumbers />
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.WithLineNumbers />,
+    <DSCodeSnippet.CodeSnippetRoot code={sampleCode} language='text'>
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
+};
 
 /**
  * The three sizes. `sm` is the default at 12px; `md` and `lg` step the code to 14 and
  * 16px for a block meant to be read from further away.
  */
-export const Sizes: Story = () =>
-  side(
+export const Sizes: Story = () => {
+  // DS: Sizes (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <VStack gap={16}>
       <VStack align='start' gap={4}>
         <span className='sb-annotation'>sm (default)</span>
@@ -150,8 +166,34 @@ export const Sizes: Story = () =>
         </CodeSnippetRoot>
       </VStack>
     </VStack>,
-    <Ds.Sizes />,
+    <DS.VStack gap={16}>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>sm (default)</span>
+        <DSCodeSnippet.CodeSnippetRoot code={bashCode} language='text' size='sm'>
+          <DSCodeSnippet.CodeSnippetContent>
+            <DSCodeSnippet.CodeSnippetCode />
+          </DSCodeSnippet.CodeSnippetContent>
+        </DSCodeSnippet.CodeSnippetRoot>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>md</span>
+        <DSCodeSnippet.CodeSnippetRoot code={bashCode} language='text' size='md'>
+          <DSCodeSnippet.CodeSnippetContent>
+            <DSCodeSnippet.CodeSnippetCode />
+          </DSCodeSnippet.CodeSnippetContent>
+        </DSCodeSnippet.CodeSnippetRoot>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>lg</span>
+        <DSCodeSnippet.CodeSnippetRoot code={bashCode} language='text' size='lg'>
+          <DSCodeSnippet.CodeSnippetContent>
+            <DSCodeSnippet.CodeSnippetCode />
+          </DSCodeSnippet.CodeSnippetContent>
+        </DSCodeSnippet.CodeSnippetRoot>
+      </DS.VStack>
+    </DS.VStack>,
   );
+};
 
 /**
  * `lines`, keyed by line number, tints a line and hangs a prefix off it — here a
@@ -159,6 +201,14 @@ export const Sizes: Story = () =>
  */
 export const LineAnnotations: Story = () => {
   const httpCode = `Host: inventory.example.com
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+AppleWebKit/537.36
+Accept: application/json, text/plain, */*
+Accept-Language: en-US,en;q=0.9
+Connection: keep-alive
+Cache-Control: no-cache`;
+  // DS: LineAnnotations (from components/CodeSnippet/CodeSnippet.stories.tsx)
+  const dsHttpCode = `Host: inventory.example.com
 User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
 AppleWebKit/537.36
 Accept: application/json, text/plain, */*
@@ -211,7 +261,50 @@ Cache-Control: no-cache`;
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.LineAnnotations />,
+    <DSCodeSnippet.CodeSnippetRoot
+      code={dsHttpCode}
+      language='text'
+      lines={{
+        3: {
+          color: 'danger',
+          prefix: (
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Skull />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Tooltip</DS.TooltipContent>
+            </DS.Tooltip>
+          ),
+        },
+        5: {
+          color: 'warning',
+          prefix: (
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <TriangleAlert />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Tooltip</DS.TooltipContent>
+            </DS.Tooltip>
+          ),
+        },
+        7: {
+          color: 'info',
+          prefix: (
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Tooltip</DS.TooltipContent>
+            </DS.Tooltip>
+          ),
+        },
+      }}
+    >
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
 };
 
@@ -221,6 +314,15 @@ Cache-Control: no-cache`;
  */
 export const LineColors: Story = () => {
   const colorsCode = `Line 1: Default (no color)
+Line 2: Danger color
+Line 3: Warning color
+Line 4: Info color
+Line 5: Success color
+Line 6: Brand color
+Line 7: AI color
+Line 8: Neutral color`;
+  // DS: LineColors (from components/CodeSnippet/CodeSnippet.stories.tsx)
+  const dsColorsCode = `Line 1: Default (no color)
 Line 2: Danger color
 Line 3: Warning color
 Line 4: Info color
@@ -248,7 +350,24 @@ Line 8: Neutral color`;
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.LineColors />,
+    <DSCodeSnippet.CodeSnippetRoot
+      code={dsColorsCode}
+      language='text'
+      lines={{
+        2: { color: 'danger' },
+        3: { color: 'warning' },
+        4: { color: 'info' },
+        5: { color: 'success' },
+        6: { color: 'brand' },
+        7: { color: 'ai' },
+        8: { color: 'neutral' },
+      }}
+    >
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
 };
 
@@ -259,6 +378,15 @@ Line 8: Neutral color`;
  */
 export const LineRanges: Story = () => {
   const httpCode = `GET /api/v2/users HTTP/1.1
+Host: inventory.example.com
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+Accept: application/json, text/plain, */*
+Accept-Language: en-US,en;q=0.9
+Connection: keep-alive
+X-Forwarded-For: 192.168.1.100
+Cache-Control: no-cache`;
+  // DS: LineRanges (from components/CodeSnippet/CodeSnippet.stories.tsx)
+  const dsHttpCode = `GET /api/v2/users HTTP/1.1
 Host: inventory.example.com
 User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
 Accept: application/json, text/plain, */*
@@ -287,7 +415,25 @@ Cache-Control: no-cache`;
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.LineRanges />,
+    <DSCodeSnippet.CodeSnippetRoot
+      code={dsHttpCode}
+      language='text'
+      lines={{
+        4: {
+          color: 'danger',
+          ranges: [{ start: 8, end: 24 }],
+        },
+        7: {
+          color: 'info',
+          ranges: [{ start: 17, end: 30 }],
+        },
+      }}
+    >
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
 };
 
@@ -297,6 +443,14 @@ Cache-Control: no-cache`;
  */
 export const TextStyles: Story = () => {
   const stylesCode = `Line 1: Default (regular)
+Line 2: Medium weight
+Line 3: Italic style
+Line 4: Danger with italic override
+Line 5: Neutral (default italic)
+Line 6: Custom className
+Line 7: Custom inline style`;
+  // DS: TextStyles (from components/CodeSnippet/CodeSnippet.stories.tsx)
+  const dsStylesCode = `Line 1: Default (regular)
 Line 2: Medium weight
 Line 3: Italic style
 Line 4: Danger with italic override
@@ -322,7 +476,23 @@ Line 7: Custom inline style`;
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.TextStyles />,
+    <DSCodeSnippet.CodeSnippetRoot
+      code={dsStylesCode}
+      language='text'
+      lines={{
+        2: { textStyle: 'medium' },
+        3: { textStyle: 'italic' },
+        4: { color: 'danger', textStyle: 'italic' },
+        5: { color: 'neutral' },
+        6: { className: 'underline' },
+        7: { style: { textDecoration: 'line-through' } },
+      }}
+    >
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
 };
 
@@ -332,6 +502,13 @@ Line 7: Custom inline style`;
  */
 export const LineWithPrefix: Story = () => {
   const diffCode = `const greeting = "Hello";
+console.log("old message");
+console.log("new message");
+console.log("another new line");
+
+export default greeting;`;
+  // DS: LineWithPrefix (from components/CodeSnippet/CodeSnippet.stories.tsx)
+  const dsDiffCode = `const greeting = "Hello";
 console.log("old message");
 console.log("new message");
 console.log("another new line");
@@ -353,7 +530,20 @@ export default greeting;`;
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.LineWithPrefix />,
+    <DSCodeSnippet.CodeSnippetRoot
+      code={dsDiffCode}
+      language='text'
+      lines={{
+        2: { color: 'danger', prefix: '-' },
+        3: { color: 'success', prefix: '+' },
+        4: { color: 'success', prefix: '+' },
+      }}
+    >
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
 };
 
@@ -366,6 +556,18 @@ export const LineWrapping: Story = () => {
 console.log(veryLongVariableName);`;
 
   const httpCode = `GET /api/v2/users?page=1&limit=20&filter=active&sort=name&order=asc&include=profile,settings HTTP/1.1
+Host: api.wallarm.com
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0
+Content-Type: application/json
+Accept: application/json
+
+{
+  "filter": { "status": "active", "role": "admin" }
+}`;
+  // DS: LineWrapping (from components/CodeSnippet/CodeSnippet.stories.tsx)
+  const dsLongCode = `const veryLongVariableName = "This is a very long string that will demonstrate line wrapping behavior when the content exceeds the container width";
+console.log(veryLongVariableName);`;
+  const dsHttpCode = `GET /api/v2/users?page=1&limit=20&filter=active&sort=name&order=asc&include=profile,settings HTTP/1.1
 Host: api.wallarm.com
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0
 Content-Type: application/json
@@ -469,7 +671,98 @@ Accept: application/json
         </div>
       </VStack>
     </VStack>,
-    <Ds.LineWrapping />,
+    <DS.VStack gap={16}>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>Without wrapping</span>
+        <div style={{ maxWidth: '600px' }}>
+          <DSCodeSnippet.CodeSnippetRoot code={dsLongCode} language='text'>
+            <DSCodeSnippet.CodeSnippetContent>
+              <DSCodeSnippet.CodeSnippetLineNumbers />
+              <DSCodeSnippet.CodeSnippetCode />
+            </DSCodeSnippet.CodeSnippetContent>
+          </DSCodeSnippet.CodeSnippetRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>With wrapping</span>
+        <div style={{ maxWidth: '600px' }}>
+          <DSCodeSnippet.CodeSnippetRoot code={dsLongCode} language='text' wrapLines>
+            <DSCodeSnippet.CodeSnippetContent>
+              <DSCodeSnippet.CodeSnippetLineNumbers />
+              <DSCodeSnippet.CodeSnippetCode />
+            </DSCodeSnippet.CodeSnippetContent>
+          </DSCodeSnippet.CodeSnippetRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>Without wrapping, with annotations</span>
+        <div style={{ maxWidth: '600px' }}>
+          <DSCodeSnippet.CodeSnippetRoot
+            code={dsLongCode}
+            language='text'
+            lines={{
+              1: { color: 'danger', prefix: '-' },
+              2: { color: 'success', prefix: '+' },
+            }}
+          >
+            <DSCodeSnippet.CodeSnippetContent>
+              <DSCodeSnippet.CodeSnippetLineNumbers />
+              <DSCodeSnippet.CodeSnippetCode />
+            </DSCodeSnippet.CodeSnippetContent>
+          </DSCodeSnippet.CodeSnippetRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>Wrapping with annotations</span>
+        <div style={{ maxWidth: '600px' }}>
+          <DSCodeSnippet.CodeSnippetRoot
+            code={dsLongCode}
+            language='text'
+            wrapLines
+            lines={{
+              1: { color: 'danger', prefix: '-' },
+              2: { color: 'success', prefix: '+' },
+            }}
+          >
+            <DSCodeSnippet.CodeSnippetContent>
+              <DSCodeSnippet.CodeSnippetLineNumbers />
+              <DSCodeSnippet.CodeSnippetCode />
+            </DSCodeSnippet.CodeSnippetContent>
+          </DSCodeSnippet.CodeSnippetRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>Folds without wrapping</span>
+        <div style={{ maxWidth: '600px' }}>
+          <DSCodeSnippet.CodeSnippetRoot
+            code={dsHttpCode}
+            language='text'
+            folds={DSCodeSnippet.getHttpFolds(dsHttpCode, { headers: { defaultCollapsed: true } })}
+          >
+            <DSCodeSnippet.CodeSnippetContent>
+              <DSCodeSnippet.CodeSnippetLineNumbers />
+              <DSCodeSnippet.CodeSnippetCode />
+            </DSCodeSnippet.CodeSnippetContent>
+          </DSCodeSnippet.CodeSnippetRoot>
+        </div>
+      </DS.VStack>
+      <DS.VStack align='start' gap={4}>
+        <span className='sb-annotation'>Folds with wrapping</span>
+        <div style={{ maxWidth: '600px' }}>
+          <DSCodeSnippet.CodeSnippetRoot
+            code={dsHttpCode}
+            language='text'
+            wrapLines
+            folds={DSCodeSnippet.getHttpFolds(dsHttpCode, { headers: { defaultCollapsed: true } })}
+          >
+            <DSCodeSnippet.CodeSnippetContent>
+              <DSCodeSnippet.CodeSnippetLineNumbers />
+              <DSCodeSnippet.CodeSnippetCode />
+            </DSCodeSnippet.CodeSnippetContent>
+          </DSCodeSnippet.CodeSnippetRoot>
+        </div>
+      </DS.VStack>
+    </DS.VStack>,
   );
 };
 
@@ -510,8 +803,10 @@ export { processData, fetchUserData, DataProcessor };`;
  * Given a fixed height inside a narrow column, the block scrolls in both directions
  * rather than pushing its container around.
  */
-export const WithBothScrolls: Story = () =>
-  side(
+export const WithBothScrolls: Story = () => {
+  // DS: WithBothScrolls (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <div style={{ maxWidth: '500px', maxHeight: '300px', background: 'white' }}>
       <CodeSnippetRoot
         code={longScrollCode}
@@ -530,30 +825,58 @@ export const WithBothScrolls: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </div>,
-    <Ds.WithBothScrolls />,
+    <div style={{ maxWidth: '500px', maxHeight: '300px', background: 'white' }}>
+      <DSCodeSnippet.CodeSnippetRoot
+        code={longScrollCode}
+        language='text'
+        lines={{
+          2: { color: 'warning', prefix: <TriangleAlert /> },
+          3: { color: 'info' },
+          13: { color: 'danger', prefix: <Skull /> },
+          20: { color: 'success', prefix: '+' },
+        }}
+        style={{ height: '280px' }}
+      >
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </div>,
   );
+};
 
 /**
  * `startingLineNumber` renumbers the gutter, for a fragment lifted out of a longer file.
  */
-export const CustomStartingLine: Story = () =>
-  side(
+export const CustomStartingLine: Story = () => {
+  // DS: CustomStartingLine (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetRoot code={sampleCode} language='text' startingLineNumber={97}>
       <CodeSnippetContent>
         <CodeSnippetLineNumbers />
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.CustomStartingLine />,
+    <DSCodeSnippet.CodeSnippetRoot code={sampleCode} language='text' startingLineNumber={97}>
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
+};
 
 /**
  * Shiki, supplied through `CodeSnippetAdapterProvider`, uses VS Code-style grammars.
  * The adapter lazily initializes its supported languages and github-light theme with
  * the Oniguruma WASM engine on the first highlight call.
  */
-export const JSONWithShiki: Story = () =>
-  side(
+export const JSONWithShiki: Story = () => {
+  // DS: JSONWithShiki (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
       <CodeSnippetRoot code={jsonCode} language='json'>
         <CodeSnippetContent>
@@ -562,8 +885,16 @@ export const JSONWithShiki: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </CodeSnippetAdapterProvider>,
-    <Ds.JSONWithShiki />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadShikiAdapter}>
+      <DSCodeSnippet.CodeSnippetRoot code={jsonCode} language='json'>
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 const typescriptCode = `type User = {
     id: number;
@@ -593,8 +924,10 @@ export { fetchUser, users };`;
  * TypeScript highlighted with Prism. Its loader emits only the Prism adapter's
  * dependencies; unused Shiki and highlight.js loaders are discarded by the consumer.
  */
-export const TypescriptWithPrism: Story = () =>
-  side(
+export const TypescriptWithPrism: Story = () => {
+  // DS: TypescriptWithPrism (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadPrismAdapter}>
       <CodeSnippetRoot code={typescriptCode} language='typescript'>
         <CodeSnippetContent>
@@ -603,8 +936,16 @@ export const TypescriptWithPrism: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </CodeSnippetAdapterProvider>,
-    <Ds.TypescriptWithPrism />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadPrismAdapter}>
+      <DSCodeSnippet.CodeSnippetRoot code={typescriptCode} language='typescript'>
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 const curlCode = `curl -X POST "https://api.wallarm.com/v2/node" \\
   -H "Authorization: Bearer $WALLARM_API_TOKEN" \\
@@ -619,8 +960,10 @@ const curlCode = `curl -X POST "https://api.wallarm.com/v2/node" \\
  * A multi-line `curl` under Prism, where the continuation backslashes and the quoted JSON
  * body are the parts a highlighter usually gets wrong.
  */
-export const BashWithPrism: Story = () =>
-  side(
+export const BashWithPrism: Story = () => {
+  // DS: BashWithPrism (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadPrismAdapter}>
       <CodeSnippetRoot code={curlCode} language='bash'>
         <CodeSnippetContent>
@@ -629,8 +972,16 @@ export const BashWithPrism: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </CodeSnippetAdapterProvider>,
-    <Ds.BashWithPrism />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadPrismAdapter}>
+      <DSCodeSnippet.CodeSnippetRoot code={curlCode} language='bash'>
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 const htmlCode = `<!DOCTYPE html>
 <html lang="en">
@@ -661,8 +1012,10 @@ const htmlCode = `<!DOCTYPE html>
  * HTML highlighted with highlight.js. The adapter loads the library lazily and
  * exposes the languages listed by its getSupportedLanguages() method.
  */
-export const HTMLWithHighlightJs: Story = () =>
-  side(
+export const HTMLWithHighlightJs: Story = () => {
+  // DS: HTMLWithHighlightJs (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadHighlightJsAdapter}>
       <CodeSnippetRoot code={htmlCode} language='html'>
         <CodeSnippetContent>
@@ -671,8 +1024,16 @@ export const HTMLWithHighlightJs: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </CodeSnippetAdapterProvider>,
-    <Ds.HTMLWithHighlightJs />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadHighlightJsAdapter}>
+      <DSCodeSnippet.CodeSnippetRoot code={htmlCode} language='html'>
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 const httpRequestCode = `GET /api/v2/users?page=1&limit=20 HTTP/1.1
 Host: api.wallarm.com
@@ -686,8 +1047,10 @@ Cache-Control: no-cache`;
  * `language='http'` is a grammar in its own right — method, path and version on the first
  * line, then header names told apart from their values.
  */
-export const HTTPRequestWithPrism: Story = () =>
-  side(
+export const HTTPRequestWithPrism: Story = () => {
+  // DS: HTTPRequestWithPrism (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadPrismAdapter}>
       <CodeSnippetRoot code={httpRequestCode} language='http'>
         <CodeSnippetContent>
@@ -696,8 +1059,16 @@ export const HTTPRequestWithPrism: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </CodeSnippetAdapterProvider>,
-    <Ds.HTTPRequestWithPrism />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadPrismAdapter}>
+      <DSCodeSnippet.CodeSnippetRoot code={httpRequestCode} language='http'>
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 const httpResponseCode = `HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
@@ -716,8 +1087,10 @@ Cache-Control: no-store
  * The response side, where the JSON body after the headers is highlighted as JSON rather
  * than as more header text.
  */
-export const HTTPResponseWithShiki: Story = () =>
-  side(
+export const HTTPResponseWithShiki: Story = () => {
+  // DS: HTTPResponseWithShiki (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
       <CodeSnippetRoot code={httpResponseCode} language='http'>
         <CodeSnippetContent>
@@ -726,15 +1099,25 @@ export const HTTPResponseWithShiki: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </CodeSnippetAdapterProvider>,
-    <Ds.HTTPResponseWithShiki />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadShikiAdapter}>
+      <DSCodeSnippet.CodeSnippetRoot code={httpResponseCode} language='http'>
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 /**
  * `CodeSnippetHeader` with a `CodeSnippetTitle` names the file the code came from, as a
  * bar above the block rather than a caption on it.
  */
-export const WithHeader: Story = () =>
-  side(
+export const WithHeader: Story = () => {
+  // DS: WithHeader (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetRoot code={bashCode} language='text'>
       <CodeSnippetHeader>
         <CodeSnippetTitle>install.sh</CodeSnippetTitle>
@@ -743,8 +1126,16 @@ export const WithHeader: Story = () =>
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.WithHeader />,
+    <DSCodeSnippet.CodeSnippetRoot code={bashCode} language='text'>
+      <DSCodeSnippet.CodeSnippetHeader>
+        <DSCodeSnippet.CodeSnippetTitle>install.sh</DSCodeSnippet.CodeSnippetTitle>
+      </DSCodeSnippet.CodeSnippetHeader>
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
+};
 
 const packageManagerCodes: Record<string, string> = {
   npm: 'npx wasd-new@latest add code-snippet inline-code-snippet button',
@@ -760,6 +1151,9 @@ const packageManagerCodes: Record<string, string> = {
 export const WithTabsAndActions: Story = () => {
   const [tab, setTab] = useState('npm');
   const code = packageManagerCodes[tab] ?? '';
+  // DS: WithTabsAndActions (from components/CodeSnippet/CodeSnippet.stories.tsx)
+  const [dsTab, setDsTab] = useState('npm');
+  const dsCode = packageManagerCodes[dsTab] ?? '';
 
   return side(
     <div style={{ width: '320px' }}>
@@ -782,7 +1176,26 @@ export const WithTabsAndActions: Story = () => {
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </div>,
-    <Ds.WithTabsAndActions />,
+    <div style={{ width: '320px' }}>
+      <DSCodeSnippet.CodeSnippetRoot code={dsCode} language='text'>
+        <DSCodeSnippet.CodeSnippetHeader>
+          <DSCodeSnippet.CodeSnippetTabs value={dsTab} onValueChange={setDsTab}>
+            <DSCodeSnippet.CodeSnippetTab value='npm'>npm</DSCodeSnippet.CodeSnippetTab>
+            <DSCodeSnippet.CodeSnippetTab value='pnpm'>pnpm</DSCodeSnippet.CodeSnippetTab>
+            <DSCodeSnippet.CodeSnippetTab value='yarn'>yarn</DSCodeSnippet.CodeSnippetTab>
+            <DSCodeSnippet.CodeSnippetTab value='bun'>bun</DSCodeSnippet.CodeSnippetTab>
+          </DSCodeSnippet.CodeSnippetTabs>
+          <DSCodeSnippet.CodeSnippetActions>
+            <DSCodeSnippet.CodeSnippetFullscreenButton />
+            <DSCodeSnippet.CodeSnippetWrapButton />
+            <DSCodeSnippet.CodeSnippetCopyButton />
+          </DSCodeSnippet.CodeSnippetActions>
+        </DSCodeSnippet.CodeSnippetHeader>
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </div>,
   );
 };
 
@@ -790,8 +1203,10 @@ export const WithTabsAndActions: Story = () => {
  * With no header to hold them, `CodeSnippetActions` floats over the top-right of the code
  * — the shape for a block whose only affordance is copy.
  */
-export const WithFloatingActions: Story = () =>
-  side(
+export const WithFloatingActions: Story = () => {
+  // DS: WithFloatingActions (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <div style={{ width: '320px' }}>
       <CodeSnippetRoot code={sampleCode} language='text'>
         <CodeSnippetActions>
@@ -804,8 +1219,20 @@ export const WithFloatingActions: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </div>,
-    <Ds.WithFloatingActions />,
+    <div style={{ width: '320px' }}>
+      <DSCodeSnippet.CodeSnippetRoot code={sampleCode} language='text'>
+        <DSCodeSnippet.CodeSnippetActions>
+          <DSCodeSnippet.CodeSnippetWrapButton />
+          <DSCodeSnippet.CodeSnippetCopyButton />
+        </DSCodeSnippet.CodeSnippetActions>
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </div>,
   );
+};
 
 const showMoreCode = `Host: inventory.example.com
 User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
@@ -844,8 +1271,10 @@ X-Request-ID: abc-def-ghi`;
  * least three lines, so the middle snippet stays open; the third passes props to the real
  * button by rendering `CodeSnippetShowMoreButton` in place of the automatic one.
  */
-export const ShowMore: Story = () =>
-  side(
+export const ShowMore: Story = () => {
+  // DS: ShowMore (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '500px' }}>
       <div>
         <p className='sb-annotation mb-8'>12 lines, clipped at 7 — 5 hidden</p>
@@ -883,8 +1312,45 @@ export const ShowMore: Story = () =>
         </CodeSnippetRoot>
       </div>
     </div>,
-    <Ds.ShowMore />,
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '500px' }}>
+      <div>
+        <p className='sb-annotation mb-8'>12 lines, clipped at 7 — 5 hidden</p>
+        <DSCodeSnippet.CodeSnippetRoot
+          code={showMoreCode}
+          language='text'
+          maxLines={7}
+          data-testid='show-more-clipped'
+        >
+          <DSCodeSnippet.CodeSnippetContent>
+            <DSCodeSnippet.CodeSnippetCode />
+          </DSCodeSnippet.CodeSnippetContent>
+        </DSCodeSnippet.CodeSnippetRoot>
+      </div>
+      <div>
+        <p className='sb-annotation mb-8'>9 lines, clipped at 7 — 2 hidden, no button</p>
+        <DSCodeSnippet.CodeSnippetRoot
+          code={showMoreThresholdCode}
+          language='text'
+          maxLines={7}
+          data-testid='show-more-threshold'
+        >
+          <DSCodeSnippet.CodeSnippetContent>
+            <DSCodeSnippet.CodeSnippetCode />
+          </DSCodeSnippet.CodeSnippetContent>
+        </DSCodeSnippet.CodeSnippetRoot>
+      </div>
+      <div>
+        <p className='sb-annotation mb-8'>the button rendered by hand</p>
+        <DSCodeSnippet.CodeSnippetRoot code={showMoreCode} language='text' maxLines={7}>
+          <DSCodeSnippet.CodeSnippetContent>
+            <DSCodeSnippet.CodeSnippetCode />
+          </DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetShowMoreButton data-analytics-id='CODE_SHOW_MORE' />
+        </DSCodeSnippet.CodeSnippetRoot>
+      </div>
+    </div>,
   );
+};
 
 // --- Folding stories ---
 
@@ -939,8 +1405,10 @@ Cache-Control: private, max-age=0
  * `getHttpFolds` reads an HTTP message and returns its fold regions, so the reader opens
  * the headers or the body rather than scrolling past both.
  */
-export const HTTPRequestWithFolding: Story = () =>
-  side(
+export const HTTPRequestWithFolding: Story = () => {
+  // DS: HTTPRequestWithFolding (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetRoot
       code={foldableRequestCode}
       language='text'
@@ -951,14 +1419,26 @@ export const HTTPRequestWithFolding: Story = () =>
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.HTTPRequestWithFolding />,
+    <DSCodeSnippet.CodeSnippetRoot
+      code={foldableRequestCode}
+      language='text'
+      folds={DSCodeSnippet.getHttpFolds(foldableRequestCode)}
+    >
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
+};
 
 /**
  * The same helper on a response, where the body is usually the half worth folding away.
  */
-export const HTTPResponseWithFolding: Story = () =>
-  side(
+export const HTTPResponseWithFolding: Story = () => {
+  // DS: HTTPResponseWithFolding (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetRoot
       code={foldableResponseCode}
       language='text'
@@ -969,15 +1449,27 @@ export const HTTPResponseWithFolding: Story = () =>
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.HTTPResponseWithFolding />,
+    <DSCodeSnippet.CodeSnippetRoot
+      code={foldableResponseCode}
+      language='text'
+      folds={DSCodeSnippet.getHttpFolds(foldableResponseCode)}
+    >
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
+};
 
 /**
  * Folds over coloured lines: a collapsed fold takes its colours and prefixes with it, and
  * hands them back on expand.
  */
-export const WithFoldingExpanded: Story = () =>
-  side(
+export const WithFoldingExpanded: Story = () => {
+  // DS: WithFoldingExpanded (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetRoot
       code={foldableRequestCode}
       language='text'
@@ -994,15 +1486,33 @@ export const WithFoldingExpanded: Story = () =>
         <CodeSnippetCode />
       </CodeSnippetContent>
     </CodeSnippetRoot>,
-    <Ds.WithFoldingExpanded />,
+    <DSCodeSnippet.CodeSnippetRoot
+      code={foldableRequestCode}
+      language='text'
+      folds={DSCodeSnippet.getHttpFolds(foldableRequestCode)}
+      lines={{
+        3: { color: 'warning' },
+        4: { color: 'danger', ranges: [{ start: 14, end: 42, color: 'danger' }] },
+        10: { color: 'info' },
+        11: { color: 'info' },
+      }}
+    >
+      <DSCodeSnippet.CodeSnippetContent>
+        <DSCodeSnippet.CodeSnippetLineNumbers />
+        <DSCodeSnippet.CodeSnippetCode />
+      </DSCodeSnippet.CodeSnippetContent>
+    </DSCodeSnippet.CodeSnippetRoot>,
   );
+};
 
 /**
  * Folds, `maxLines` and `startingLineNumber` together — fold line numbers are absolute, so
  * `getHttpFolds` has to be given the same offset the gutter uses.
  */
-export const WithFoldingAndShowMore: Story = () =>
-  side(
+export const WithFoldingAndShowMore: Story = () => {
+  // DS: WithFoldingAndShowMore (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
       <CodeSnippetRoot
         code={foldableResponseCode}
@@ -1017,15 +1527,31 @@ export const WithFoldingAndShowMore: Story = () =>
         </CodeSnippetContent>
       </CodeSnippetRoot>
     </CodeSnippetAdapterProvider>,
-    <Ds.WithFoldingAndShowMore />,
+    <DSCodeSnippet.CodeSnippetAdapterProvider adapter={DSCodeSnippet.loadShikiAdapter}>
+      <DSCodeSnippet.CodeSnippetRoot
+        code={foldableResponseCode}
+        language='http'
+        startingLineNumber={100}
+        maxLines={6}
+        folds={DSCodeSnippet.getHttpFolds(foldableResponseCode, { startingLineNumber: 100 })}
+      >
+        <DSCodeSnippet.CodeSnippetContent>
+          <DSCodeSnippet.CodeSnippetLineNumbers />
+          <DSCodeSnippet.CodeSnippetCode />
+        </DSCodeSnippet.CodeSnippetContent>
+      </DSCodeSnippet.CodeSnippetRoot>
+    </DSCodeSnippet.CodeSnippetAdapterProvider>,
   );
+};
 
 /**
  * Fullscreen opened from a modal `Drawer` stacks above it as a nested layer: its buttons stay
  * clickable, and Escape or a backdrop click leaves fullscreen while the drawer stays open.
  */
-export const FullscreenInsideDrawer: Story = () =>
-  side(
+export const FullscreenInsideDrawer: Story = () => {
+  // DS: FullscreenInsideDrawer (from components/CodeSnippet/CodeSnippet.stories.tsx)
+
+  return side(
     <Drawer>
       <DrawerTrigger asChild>
         <Button variant='outline' color='neutral'>
@@ -1052,5 +1578,31 @@ export const FullscreenInsideDrawer: Story = () =>
         </DrawerBody>
       </DrawerContent>
     </Drawer>,
-    <Ds.FullscreenInsideDrawer />,
+    <DS.Drawer>
+      <DS.DrawerTrigger asChild>
+        <DS.Button variant='outline' color='neutral'>
+          Open Drawer
+        </DS.Button>
+      </DS.DrawerTrigger>
+      <DS.DrawerContent>
+        <DS.DrawerHeader>
+          <DS.DrawerTitle>Request</DS.DrawerTitle>
+        </DS.DrawerHeader>
+        <DS.DrawerBody>
+          <DSCodeSnippet.CodeSnippetRoot code={jsonCode} language='json'>
+            <DSCodeSnippet.CodeSnippetHeader>
+              <DSCodeSnippet.CodeSnippetTitle>package.json</DSCodeSnippet.CodeSnippetTitle>
+              <DSCodeSnippet.CodeSnippetActions>
+                <DSCodeSnippet.CodeSnippetFullscreenButton />
+                <DSCodeSnippet.CodeSnippetCopyButton />
+              </DSCodeSnippet.CodeSnippetActions>
+            </DSCodeSnippet.CodeSnippetHeader>
+            <DSCodeSnippet.CodeSnippetContent>
+              <DSCodeSnippet.CodeSnippetCode />
+            </DSCodeSnippet.CodeSnippetContent>
+          </DSCodeSnippet.CodeSnippetRoot>
+        </DS.DrawerBody>
+      </DS.DrawerContent>
+    </DS.Drawer>,
   );
+};

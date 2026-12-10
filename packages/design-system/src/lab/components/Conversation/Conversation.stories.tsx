@@ -1,7 +1,7 @@
-import { type FC, Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Conversation/Conversation.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { AssistantMessage, AssistantMessageContent } from '../AssistantMessage';
 import {
   Chat,
@@ -41,9 +41,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 const TOPICS = ['/api/login', '/api/orders', '/graphql', '/api/users', '/checkout', '/search'];
@@ -81,9 +78,20 @@ export const Default: StoryFn<typeof meta> = () => {
     ]);
     setValue('');
   };
+  // DS: Default (from components/Conversation/Conversation.stories.tsx)
+  const [dsTurns, setDsTurns] = useState(HISTORY);
+  const [dsValue, setDsValue] = useState('');
+  const dsLastId = dsTurns[dsTurns.length - 1]?.id;
+  const handleDsSubmit = (question: string) => {
+    setDsTurns(previous => [
+      ...previous,
+      { id: `u${previous.length}`, question, answer: ANSWER.slice(0, 2) },
+    ]);
+    setDsValue('');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -127,9 +135,50 @@ export const Default: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Default />
+        <div className='h-640 w-480'>
+          <DS.Chat data-testid='chat'>
+            <DS.ChatHeader>
+              <DS.ChatHeaderTitle />
+            </DS.ChatHeader>
+            <DS.Conversation autoScrollKey={dsLastId}>
+              <DS.ConversationContent>
+                {dsTurns.map((turn, index) => (
+                  <Fragment key={turn.id}>
+                    <DS.UserMessage data-testid={`conversation--user-message-${index}`}>
+                      <DS.UserMessageBubble>{turn.question}</DS.UserMessageBubble>
+                      <DS.MessageActions>
+                        <DS.MessageTimestamp dateTime='2026-10-21T09:41:00Z'>
+                          2m ago
+                        </DS.MessageTimestamp>
+                      </DS.MessageActions>
+                    </DS.UserMessage>
+                    <DS.AssistantMessage data-testid={`conversation--assistant-message-${index}`}>
+                      <DS.AssistantMessageContent>
+                        {turn.answer.map(paragraph => (
+                          <p key={paragraph}>{paragraph}</p>
+                        ))}
+                      </DS.AssistantMessageContent>
+                      <DS.MessageActions visible>
+                        <DS.MessageTimestamp dateTime='2026-10-21T09:42:00Z'>
+                          1m ago
+                        </DS.MessageTimestamp>
+                      </DS.MessageActions>
+                    </DS.AssistantMessage>
+                  </Fragment>
+                ))}
+              </DS.ConversationContent>
+              <DS.ConversationScrollButton />
+            </DS.Conversation>
+            <DS.ChatFooter>
+              <DS.ChatInput value={dsValue} onValueChange={setDsValue} onSubmit={handleDsSubmit}>
+                <DS.ChatInputTextarea />
+                <DS.ChatInputSubmit />
+              </DS.ChatInput>
+            </DS.ChatFooter>
+          </DS.Chat>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -140,9 +189,14 @@ export const Empty: StoryFn<typeof meta> = () => {
   const handleSubmit = () => {
     setValue('');
   };
+  // DS: Empty (from components/Conversation/Conversation.stories.tsx)
+  const [dsValue, setDsValue] = useState('');
+  const handleDsSubmit = () => {
+    setDsValue('');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -176,9 +230,36 @@ export const Empty: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Empty />
+        <div className='h-640 w-480'>
+          <DS.Chat data-testid='chat' background='strong'>
+            <DS.ChatHeader>
+              <DS.ChatHeaderTitle />
+            </DS.ChatHeader>
+            <DS.Conversation>
+              <DS.ConversationContent>
+                <DS.ConversationEmptyState>
+                  <DS.ChatSuggestions placement='greeting' label='Suggestions'>
+                    <DS.ChatSuggestion data-testid='chat--suggestion-0'>
+                      Why was this request blocked?
+                    </DS.ChatSuggestion>
+                    <DS.ChatSuggestion data-testid='chat--suggestion-1'>
+                      Show top attacked endpoints
+                    </DS.ChatSuggestion>
+                  </DS.ChatSuggestions>
+                </DS.ConversationEmptyState>
+              </DS.ConversationContent>
+              <DS.ConversationScrollButton />
+            </DS.Conversation>
+            <DS.ChatFooter>
+              <DS.ChatInput value={dsValue} onValueChange={setDsValue} onSubmit={handleDsSubmit}>
+                <DS.ChatInputTextarea />
+                <DS.ChatInputSubmit />
+              </DS.ChatInput>
+            </DS.ChatFooter>
+          </DS.Chat>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -195,9 +276,17 @@ export const Streaming: StoryFn<typeof meta> = () => {
     const timer = setInterval(() => setCount(value => value + 1), 600);
     return () => clearInterval(timer);
   }, [streaming]);
+  // DS: Streaming (from components/Conversation/Conversation.stories.tsx)
+  const [dsCount, setDsCount] = useState(1);
+  const dsStreaming = dsCount < ANSWER.length;
+  useEffect(() => {
+    if (!dsStreaming) return;
+    const timer = setInterval(() => setDsCount(value => value + 1), 600);
+    return () => clearInterval(timer);
+  }, [dsStreaming]);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -245,9 +334,54 @@ export const Streaming: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Streaming />
+        <div className='h-640 w-480'>
+          <DS.Chat data-testid='chat'>
+            <DS.ChatHeader>
+              <DS.ChatHeaderTitle />
+            </DS.ChatHeader>
+            <DS.Conversation>
+              <DS.ConversationContent aria-busy={dsStreaming}>
+                {HISTORY.map((turn, index) => (
+                  <Fragment key={turn.id}>
+                    <DS.UserMessage data-testid={`conversation--user-message-${index}`}>
+                      <DS.UserMessageBubble>{turn.question}</DS.UserMessageBubble>
+                      <DS.MessageActions>
+                        <DS.MessageTimestamp dateTime='2026-10-21T09:41:00Z'>
+                          2m ago
+                        </DS.MessageTimestamp>
+                      </DS.MessageActions>
+                    </DS.UserMessage>
+                    <DS.AssistantMessage data-testid={`conversation--assistant-message-${index}`}>
+                      <DS.AssistantMessageContent>
+                        {turn.answer.map(paragraph => (
+                          <p key={paragraph}>{paragraph}</p>
+                        ))}
+                      </DS.AssistantMessageContent>
+                      <DS.MessageActions visible>
+                        <DS.MessageTimestamp dateTime='2026-10-21T09:42:00Z'>
+                          1m ago
+                        </DS.MessageTimestamp>
+                      </DS.MessageActions>
+                    </DS.AssistantMessage>
+                  </Fragment>
+                ))}
+                <DS.AssistantMessage
+                  data-testid='conversation--streaming-message'
+                  aria-busy={dsStreaming}
+                >
+                  <DS.AssistantMessageContent>
+                    {ANSWER.slice(0, dsCount).map(paragraph => (
+                      <p key={paragraph}>{paragraph}</p>
+                    ))}
+                  </DS.AssistantMessageContent>
+                </DS.AssistantMessage>
+              </DS.ConversationContent>
+              <DS.ConversationScrollButton />
+            </DS.Conversation>
+          </DS.Chat>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -257,7 +391,7 @@ export const Streaming: StoryFn<typeof meta> = () => {
  * Lab above, DS below.
  */
 export const Analytics: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-640 w-480'>
@@ -293,9 +427,45 @@ export const Analytics: StoryFn<typeof meta> = () => (
         </Chat>
       </div>
     </div>
+    {/* DS: Analytics (from components/Conversation/Conversation.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Analytics />
+      <div className='h-640 w-480'>
+        <DS.Chat data-testid='chat'>
+          <DS.ChatHeader>
+            <DS.ChatHeaderTitle />
+          </DS.ChatHeader>
+          <DS.Conversation>
+            <DS.ConversationContent>
+              {HISTORY.map((turn, index) => (
+                <Fragment key={turn.id}>
+                  <DS.UserMessage data-testid={`conversation--user-message-${index}`}>
+                    <DS.UserMessageBubble>{turn.question}</DS.UserMessageBubble>
+                    <DS.MessageActions>
+                      <DS.MessageTimestamp dateTime='2026-10-21T09:41:00Z'>
+                        2m ago
+                      </DS.MessageTimestamp>
+                    </DS.MessageActions>
+                  </DS.UserMessage>
+                  <DS.AssistantMessage data-testid={`conversation--assistant-message-${index}`}>
+                    <DS.AssistantMessageContent>
+                      {turn.answer.map(paragraph => (
+                        <p key={paragraph}>{paragraph}</p>
+                      ))}
+                    </DS.AssistantMessageContent>
+                    <DS.MessageActions visible>
+                      <DS.MessageTimestamp dateTime='2026-10-21T09:42:00Z'>
+                        1m ago
+                      </DS.MessageTimestamp>
+                    </DS.MessageActions>
+                  </DS.AssistantMessage>
+                </Fragment>
+              ))}
+            </DS.ConversationContent>
+            <DS.ConversationScrollButton data-analytics-id='WALLY_SCROLL_TO_LATEST' />
+          </DS.Conversation>
+        </DS.Chat>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );

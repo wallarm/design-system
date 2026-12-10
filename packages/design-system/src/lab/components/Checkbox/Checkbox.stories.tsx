@@ -1,9 +1,9 @@
-import { type FC, type FormEvent, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { groupChecked, toggleAll } from '@wallarm-org/behaviors';
-import * as ArkStories from '../../../components/Checkbox/Checkbox.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { Info } from '../../../icons';
+import * as DS from '../../../index';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
@@ -36,9 +36,6 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 const terms = 'By clicking this checkbox, you agree to the terms and conditions.';
 const FRAMEWORKS = ['react', 'solid', 'vue', 'svelte'];
@@ -59,7 +56,7 @@ const info = (
 );
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Checkbox data-testid='checkbox'>
@@ -67,15 +64,19 @@ export const Basic: Story = () => (
         <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
       </Checkbox>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic />
+    {/* DS: Basic (from components/Checkbox/Checkbox.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Checkbox data-testid='checkbox'>
+        <DS.CheckboxIndicator />
+        <DS.CheckboxLabel>Accept terms and conditions</DS.CheckboxLabel>
+      </DS.Checkbox>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Checked: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Checkbox checked data-testid='checkbox'>
@@ -83,15 +84,19 @@ export const Checked: Story = () => (
         <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
       </Checkbox>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Checked />
+    {/* DS: Checked (from components/Checkbox/Checkbox.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Checkbox checked>
+        <DS.CheckboxIndicator />
+        <DS.CheckboxLabel>Accept terms and conditions</DS.CheckboxLabel>
+      </DS.Checkbox>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Indeterminate: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Checkbox checked='indeterminate' data-testid='checkbox'>
@@ -99,15 +104,19 @@ export const Indeterminate: Story = () => (
         <CheckboxLabel>Accept terms and conditions</CheckboxLabel>
       </Checkbox>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Indeterminate />
+    {/* DS: Indeterminate (from components/Checkbox/Checkbox.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Checkbox checked='indeterminate'>
+        <DS.CheckboxIndicator />
+        <DS.CheckboxLabel>Accept terms and conditions</DS.CheckboxLabel>
+      </DS.Checkbox>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -125,15 +134,29 @@ export const Disabled: Story = () => (
         </Checkbox>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Disabled />
+    {/* DS: Disabled (from components/Checkbox/Checkbox.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack>
+        <DS.Checkbox disabled>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Accept terms and conditions</DS.CheckboxLabel>
+        </DS.Checkbox>
+        <DS.Checkbox checked disabled>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Accept terms and conditions</DS.CheckboxLabel>
+        </DS.Checkbox>
+        <DS.Checkbox checked='indeterminate' disabled>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Accept terms and conditions</DS.CheckboxLabel>
+        </DS.Checkbox>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithDescription: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Checkbox data-testid='checkbox'>
@@ -145,15 +168,30 @@ export const WithDescription: Story = () => (
         <CheckboxDescription>{terms}</CheckboxDescription>
       </Checkbox>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithDescription />
+    {/* DS: WithDescription (from components/Checkbox/Checkbox.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Checkbox>
+        <DS.CheckboxIndicator />
+        <DS.CheckboxLabel>
+          Accept terms and conditions
+          <DS.Tooltip>
+            <DS.TooltipTrigger>
+              <Info />
+            </DS.TooltipTrigger>
+            <DS.TooltipContent>Additional information</DS.TooltipContent>
+          </DS.Tooltip>
+        </DS.CheckboxLabel>
+        <DS.CheckboxDescription>
+          By clicking this checkbox, you agree to the terms and conditions.
+        </DS.CheckboxDescription>
+      </DS.Checkbox>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Group: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <CheckboxGroup name='framework' defaultValue={['vue']} data-testid='group'>
@@ -165,15 +203,33 @@ export const Group: Story = () => (
         ))}
       </CheckboxGroup>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Group />
+    {/* DS: Group (from components/Checkbox/Checkbox.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.CheckboxGroup name='framework' defaultValue={['vue']}>
+        <DS.Checkbox value='react'>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>React</DS.CheckboxLabel>
+        </DS.Checkbox>
+        <DS.Checkbox value='solid'>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Solid</DS.CheckboxLabel>
+        </DS.Checkbox>
+        <DS.Checkbox value='vue'>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Vue</DS.CheckboxLabel>
+        </DS.Checkbox>
+        <DS.Checkbox value='svelte'>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Svelte</DS.CheckboxLabel>
+        </DS.Checkbox>
+      </DS.CheckboxGroup>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Card: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <CheckboxGroup
@@ -198,15 +254,60 @@ export const Card: Story = () => (
         ))}
       </CheckboxGroup>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Card />
+    {/* DS: Card (from components/Checkbox/Checkbox.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.CheckboxGroup variant='card' name='framework' defaultValue={['vue', 'angular']}>
+        <DS.Checkbox value='react'>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>React</DS.CheckboxLabel>
+          <DS.CheckboxDescription>
+            By clicking this checkbox, you agree to the terms and conditions.
+          </DS.CheckboxDescription>
+        </DS.Checkbox>
+        <DS.Checkbox value='solid'>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>
+            Solid
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.CheckboxLabel>
+          <DS.CheckboxDescription>
+            By clicking this checkbox, you agree to the terms and conditions.
+          </DS.CheckboxDescription>
+        </DS.Checkbox>
+        <DS.Checkbox value='vue'>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Vue</DS.CheckboxLabel>
+          <DS.CheckboxDescription>
+            By clicking this checkbox, you agree to the terms and conditions.
+          </DS.CheckboxDescription>
+        </DS.Checkbox>
+        <DS.Checkbox value='svelte' disabled>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Svelte</DS.CheckboxLabel>
+          <DS.CheckboxDescription>
+            By clicking this checkbox, you agree to the terms and conditions.
+          </DS.CheckboxDescription>
+        </DS.Checkbox>
+        <DS.Checkbox value='angular' disabled>
+          <DS.CheckboxIndicator />
+          <DS.CheckboxLabel>Angular</DS.CheckboxLabel>
+          <DS.CheckboxDescription>
+            By clicking this checkbox, you agree to the terms and conditions.
+          </DS.CheckboxDescription>
+        </DS.Checkbox>
+      </DS.CheckboxGroup>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const FormField: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack align='start' gap={40}>
@@ -241,11 +342,73 @@ export const FormField: Story = () => (
         </Field>
       </HStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.FormField />
+    {/* DS: FormField (from components/Checkbox/Checkbox.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HStack align='start' gap={40}>
+        <DS.Field>
+          <DS.FieldLabel>
+            Label{' '}
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.FieldLabel>
+          <DS.FieldDescription>This is an input description.</DS.FieldDescription>
+          <DS.CheckboxGroup name='framework' defaultValue={['vue']}>
+            <DS.Checkbox value='react'>
+              <DS.CheckboxIndicator />
+              <DS.CheckboxLabel>React</DS.CheckboxLabel>
+            </DS.Checkbox>
+            <DS.Checkbox value='solid'>
+              <DS.CheckboxIndicator />
+              <DS.CheckboxLabel>Solid</DS.CheckboxLabel>
+            </DS.Checkbox>
+            <DS.Checkbox value='vue'>
+              <DS.CheckboxIndicator />
+              <DS.CheckboxLabel>Vue</DS.CheckboxLabel>
+            </DS.Checkbox>
+            <DS.Checkbox value='svelte'>
+              <DS.CheckboxIndicator />
+              <DS.CheckboxLabel>Svelte</DS.CheckboxLabel>
+            </DS.Checkbox>
+          </DS.CheckboxGroup>
+        </DS.Field>
+        <DS.Field>
+          <DS.FieldLabel>
+            Label
+            <DS.Tooltip>
+              <DS.TooltipTrigger>
+                <Info />
+              </DS.TooltipTrigger>
+              <DS.TooltipContent>Additional information</DS.TooltipContent>
+            </DS.Tooltip>
+          </DS.FieldLabel>
+          <DS.FieldDescription>This is an input description.</DS.FieldDescription>
+          <DS.CheckboxGroup variant='card' name='framework' defaultValue={['vue']}>
+            <DS.Checkbox value='react'>
+              <DS.CheckboxIndicator />
+              <DS.CheckboxLabel>React</DS.CheckboxLabel>
+            </DS.Checkbox>
+            <DS.Checkbox value='solid'>
+              <DS.CheckboxIndicator />
+              <DS.CheckboxLabel>Solid</DS.CheckboxLabel>
+            </DS.Checkbox>
+            <DS.Checkbox value='vue'>
+              <DS.CheckboxIndicator />
+              <DS.CheckboxLabel>Vue</DS.CheckboxLabel>
+            </DS.Checkbox>
+            <DS.Checkbox value='svelte'>
+              <DS.CheckboxIndicator />
+              <DS.CheckboxLabel>Svelte</DS.CheckboxLabel>
+            </DS.Checkbox>
+          </DS.CheckboxGroup>
+        </DS.Field>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Lab only: a parent "select all" over a controlled group (`groupChecked` / `toggleAll`). */

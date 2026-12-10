@@ -1,10 +1,11 @@
-import { type FC, type MouseEvent, useState } from 'react';
+import { type MouseEvent, useState } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Badge } from '../../../components/Badge';
-import * as DsStories from '../../../components/Card/Card.stories';
+import * as DSCodeSnippet from '../../../components/CodeSnippet';
 import { HStack, VStack } from '../../../components/Stack';
 import { CircleDashed } from '../../../icons';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import {
   CodeSnippetActions,
@@ -38,9 +39,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** The full stack with a handler: the footer button and the card are two targets (`data-last-click`). */
@@ -56,9 +54,15 @@ export const Basic: StoryFn<typeof meta> = () => {
     onButtonClick(e);
     setLastClick('button');
   };
+  // DS: Basic (from components/Card/Card.stories.tsx)
+  const [dsLastClick, setDsLastClick] = useState<'card' | 'button' | 'none'>('none');
+  const handleDsClick = (e: MouseEvent<HTMLButtonElement>) => {
+    onButtonClick(e);
+    setDsLastClick('button');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Card data-testid='card' onClick={handleCardClick} data-last-click={lastClick}>
@@ -78,15 +82,35 @@ export const Basic: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Basic />
+        <DS.Card
+          data-testid='card'
+          onClick={e => {
+            onCardClick(e);
+            setDsLastClick('card');
+          }}
+          data-last-click={dsLastClick}
+        >
+          <DS.CardHeader>
+            <DS.CardTitle>Card title</DS.CardTitle>
+            <DS.Badge size='medium' type='solid' color='slate'>
+              Badge
+            </DS.Badge>
+          </DS.CardHeader>
+          <DS.CardContent>Card description</DS.CardContent>
+          <DS.CardFooter>
+            <DS.Button variant='secondary' color='neutral' onClick={handleDsClick}>
+              Button
+            </DS.Button>
+          </DS.CardFooter>
+        </DS.Card>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** `primary` and `secondary`, each plain, with a handler, and disabled. */
 export const Variants: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24} align='center'>
@@ -152,16 +176,108 @@ export const Variants: StoryFn<typeof meta> = () => (
         </HStack>
       </VStack>
     </div>
+    {/* DS: Variants (from components/Card/Card.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Variants />
+      <DS.VStack gap={24} align='center'>
+        <DS.HStack gap={16} align='center'>
+          <DS.Card color='primary'>
+            <DS.CardHeader>
+              <DS.CardTitle>Primary card</DS.CardTitle>
+              <DS.Badge size='medium' type='solid' color='slate'>
+                Badge
+              </DS.Badge>
+            </DS.CardHeader>
+            <DS.CardContent>This is a primary card variant</DS.CardContent>
+            <DS.CardFooter>
+              <DS.Button variant='secondary' size='small' color='neutral'>
+                Button
+              </DS.Button>
+            </DS.CardFooter>
+          </DS.Card>
+          <DS.Card color='secondary'>
+            <DS.CardHeader>
+              <DS.CardTitle>Secondary card</DS.CardTitle>
+              <DS.Badge size='medium' type='solid' color='slate'>
+                Badge
+              </DS.Badge>
+            </DS.CardHeader>
+            <DS.CardContent>This is a secondary card variant</DS.CardContent>
+            <DS.CardFooter>
+              <DS.Button variant='secondary' size='small' color='neutral'>
+                Button
+              </DS.Button>
+            </DS.CardFooter>
+          </DS.Card>
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <DS.Card color='primary' onClick={onCardClick}>
+            <DS.CardHeader>
+              <DS.CardTitle>Primary card</DS.CardTitle>
+              <DS.Badge size='medium' type='solid' color='slate'>
+                Badge
+              </DS.Badge>
+            </DS.CardHeader>
+            <DS.CardContent>This is a primary card variant with onClick event</DS.CardContent>
+            <DS.CardFooter>
+              <DS.Button variant='secondary' size='small' color='neutral'>
+                Button
+              </DS.Button>
+            </DS.CardFooter>
+          </DS.Card>
+          <DS.Card color='secondary' onClick={onCardClick}>
+            <DS.CardHeader>
+              <DS.CardTitle>Secondary card</DS.CardTitle>
+              <DS.Badge size='medium' type='solid' color='slate'>
+                Badge
+              </DS.Badge>
+            </DS.CardHeader>
+            <DS.CardContent>This is a secondary card variant with onClick event</DS.CardContent>
+            <DS.CardFooter>
+              <DS.Button variant='secondary' size='small' color='neutral'>
+                Button
+              </DS.Button>
+            </DS.CardFooter>
+          </DS.Card>
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <DS.Card data-testid='disabled-card' color='primary' disabled onClick={onCardClick}>
+            <DS.CardHeader>
+              <DS.CardTitle>Primary card</DS.CardTitle>
+              <DS.Badge size='medium' type='solid' color='slate'>
+                Badge
+              </DS.Badge>
+            </DS.CardHeader>
+            <DS.CardContent>This is a disabled primary card variant</DS.CardContent>
+            <DS.CardFooter>
+              <DS.Button variant='secondary' size='small' color='neutral'>
+                Button
+              </DS.Button>
+            </DS.CardFooter>
+          </DS.Card>
+          <DS.Card data-testid='disabled-card' color='secondary' disabled onClick={onCardClick}>
+            <DS.CardHeader>
+              <DS.CardTitle>Secondary card</DS.CardTitle>
+              <DS.Badge size='medium' type='solid' color='slate'>
+                Badge
+              </DS.Badge>
+            </DS.CardHeader>
+            <DS.CardContent>This is a disabled secondary card variant</DS.CardContent>
+            <DS.CardFooter>
+              <DS.Button variant='secondary' size='small' color='neutral'>
+                Button
+              </DS.Button>
+            </DS.CardFooter>
+          </DS.Card>
+        </DS.HStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Wrapping copy, a CodeSnippet, a Field, a titled icon and a header alone. */
 export const VariousContent: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={16}>
@@ -243,9 +359,86 @@ export const VariousContent: StoryFn<typeof meta> = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: VariousContent (from components/Card/Card.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.VariousContent />
+      <DS.HStack gap={16}>
+        <DS.VStack gap={16} align='stretch'>
+          <DS.Card data-testid='card'>
+            <DS.CardHeader>
+              <DS.CardTitle>Card title</DS.CardTitle>
+              <DS.Badge size='medium' type='solid' color='slate'>
+                Badge
+              </DS.Badge>
+            </DS.CardHeader>
+            <DS.CardContent>
+              Card description Very long! Even if it goes to the second line, it won't break
+              anything. It works perfectly! Can you see? Amazing yeah?
+            </DS.CardContent>
+            <DS.CardFooter>
+              <DS.Button variant='secondary' size='small' color='neutral'>
+                Button
+              </DS.Button>
+            </DS.CardFooter>
+          </DS.Card>
+          <DS.Card>
+            <DS.CardHeader>
+              <DS.CardTitle>Card title</DS.CardTitle>
+            </DS.CardHeader>
+            <DS.CardContent>
+              <DSCodeSnippet.CodeSnippetRoot
+                code='npx wasd-new@latest add code-snippet'
+                language='bash'
+              >
+                <DSCodeSnippet.CodeSnippetActions>
+                  <DSCodeSnippet.CodeSnippetCopyButton />
+                </DSCodeSnippet.CodeSnippetActions>
+                <DSCodeSnippet.CodeSnippetContent>
+                  <DSCodeSnippet.CodeSnippetCode />
+                </DSCodeSnippet.CodeSnippetContent>
+              </DSCodeSnippet.CodeSnippetRoot>
+            </DS.CardContent>
+            <DS.CardFooter>
+              <DS.Button variant='secondary' size='small' color='neutral'>
+                Button
+              </DS.Button>
+            </DS.CardFooter>
+          </DS.Card>
+        </DS.VStack>
+        <DS.Card>
+          <DS.CardHeader>
+            <DS.CardTitle>Card title</DS.CardTitle>
+            <DS.Badge size='medium' type='solid' color='slate'>
+              Badge
+            </DS.Badge>
+          </DS.CardHeader>
+          <DS.CardContent>
+            <DS.Field>
+              <DS.FieldLabel>Label</DS.FieldLabel>
+              <DS.Input placeholder='Placeholder' />
+              <DS.FieldDescription>Input description</DS.FieldDescription>
+            </DS.Field>
+          </DS.CardContent>
+          <DS.CardFooter>
+            <DS.Button variant='secondary' size='small' color='neutral'>
+              Button
+            </DS.Button>
+          </DS.CardFooter>
+        </DS.Card>
+        <DS.VStack gap={16}>
+          <DS.Card>
+            <DS.CardHeader>
+              <DS.CardTitle icon={<CircleDashed />}>Card title</DS.CardTitle>
+            </DS.CardHeader>
+            <DS.CardContent>Card description.</DS.CardContent>
+          </DS.Card>
+          <DS.Card>
+            <DS.CardHeader>
+              <DS.CardTitle icon={<CircleDashed />}>Card title</DS.CardTitle>
+            </DS.CardHeader>
+          </DS.Card>
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

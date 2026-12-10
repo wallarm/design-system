@@ -1,7 +1,6 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
-import * as ArkStories from '../../../components/ChainOfThought/ChainOfThought.stories';
 import { VStack } from '../../../components/Stack';
 import {
   Bot,
@@ -14,6 +13,7 @@ import {
   Search,
   Wrench,
 } from '../../../icons';
+import * as DS from '../../../index';
 import { ChainOfThought, ChainOfThoughtStep } from './index';
 
 const DESCRIPTION = [
@@ -31,13 +31,10 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The DS stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <ChainOfThought data-testid='cot'>
@@ -47,16 +44,22 @@ export const Basic: Story = () => (
         <ChainOfThoughtStep icon={<FileText />} label='Read the policy for api.example.com' />
       </ChainOfThought>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/ChainOfThought/ChainOfThought.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Basic />
+      <DS.ChainOfThought data-testid='cot'>
+        <DS.ChainOfThoughtStep icon={<Brain />} label='Thought for 5s' />
+        <DS.ChainOfThoughtStep icon={<Search />} label='Searched for blocked requests' />
+        <DS.ChainOfThoughtStep icon={<Database />} label='Queried attack events' />
+        <DS.ChainOfThoughtStep icon={<FileText />} label='Read the policy for api.example.com' />
+      </DS.ChainOfThought>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Steps with children toggle open; a nested chain can hold its own collapsible steps. */
 export const Nested: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <ChainOfThought data-testid='cot'>
@@ -84,11 +87,39 @@ export const Nested: Story = () => (
         </ChainOfThoughtStep>
       </ChainOfThought>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Nested (from components/ChainOfThought/ChainOfThought.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Nested />
+      <DS.ChainOfThought data-testid='cot'>
+        <DS.ChainOfThoughtStep icon={<Brain />} label='Thought for 5s' />
+        <DS.ChainOfThoughtStep
+          icon={<Bot />}
+          label='Ran the triage subagent'
+          defaultOpen
+          data-testid='cot-subagent'
+        >
+          <DS.ChainOfThought>
+            <DS.ChainOfThoughtStep icon={<Search />} label='Searched for ABC' />
+            <DS.ChainOfThoughtStep
+              icon={<Wrench />}
+              label='Called get_attacks'
+              data-testid='cot-tool'
+            >
+              <p>Returned 42 attacks over the last 24 hours.</p>
+            </DS.ChainOfThoughtStep>
+            <DS.ChainOfThoughtStep icon={<ListChecks />} label='Made a plan' />
+          </DS.ChainOfThought>
+        </DS.ChainOfThoughtStep>
+        <DS.ChainOfThoughtStep
+          icon={<FilePlus />}
+          label='Created a rule draft'
+          data-testid='cot-collapsed'
+        >
+          <p>Draft rule blocks SQL injection on /api/v1/login.</p>
+        </DS.ChainOfThoughtStep>
+      </DS.ChainOfThought>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const HISTORY_STEPS = [
@@ -114,8 +145,14 @@ export const Streaming: Story = () => {
   const handleClick = () => {
     setCount(count + 1);
   };
+  // DS: Streaming (from components/ChainOfThought/ChainOfThought.stories.tsx)
+  const [dsCount, setDsCount] = useState(1);
+  const dsFinished = dsCount > STREAMING_STEPS.length;
+  const handleDsClick = () => {
+    setDsCount(dsCount + 1);
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='flex flex-col gap-12'>
         <p className={label}>Lab</p>
         <ChainOfThought data-testid='cot'>
@@ -147,19 +184,50 @@ export const Streaming: Story = () => {
           </Button>
         </div>
       </div>
-      <div data-testid='ark'>
+      <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ark.Streaming />
+        <div className='flex flex-col gap-12'>
+          <DS.ChainOfThought data-testid='cot'>
+            {HISTORY_STEPS.map(step => (
+              <DS.ChainOfThoughtStep key={step.label} icon={step.icon} label={step.label} />
+            ))}
+            {STREAMING_STEPS.slice(0, dsCount).map((step, i) => {
+              const running = i === dsCount - 1;
+              return (
+                <DS.ChainOfThoughtStep
+                  key={step.done}
+                  icon={step.icon}
+                  label={running ? step.label : step.done}
+                  status={running ? 'running' : 'done'}
+                />
+              );
+            })}
+          </DS.ChainOfThought>
+          <div>
+            <DS.Button
+              variant='secondary'
+              color='neutral'
+              size='small'
+              disabled={dsFinished}
+              onClick={handleDsClick}
+              data-testid='next-step'
+            >
+              {dsCount === STREAMING_STEPS.length ? 'Finish' : 'Next step'}
+            </DS.Button>
+          </div>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** `open` + `onOpenChange` drive the step from outside. */
 export const Controlled: Story = () => {
   const [open, setOpen] = useState(false);
+  // DS: Controlled (from components/ChainOfThought/ChainOfThought.stories.tsx)
+  const [dsOpen, setDsOpen] = useState(false);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='flex flex-col gap-12'>
         <p className={label}>Lab</p>
         <ChainOfThought data-testid='cot'>
@@ -174,17 +242,29 @@ export const Controlled: Story = () => {
         </ChainOfThought>
         <code className='text-xs text-text-secondary'>open: {String(open)}</code>
       </div>
-      <div data-testid='ark'>
+      <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ark.Controlled />
+        <div className='flex flex-col gap-12'>
+          <DS.ChainOfThought data-testid='cot'>
+            <DS.ChainOfThoughtStep
+              icon={<Brain />}
+              label='Thought for 5s'
+              open={dsOpen}
+              onOpenChange={setDsOpen}
+            >
+              <p>Reasoning goes here.</p>
+            </DS.ChainOfThoughtStep>
+          </DS.ChainOfThought>
+          <code className='text-xs text-text-secondary'>open: {String(dsOpen)}</code>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** `data-analytics-*` on a collapsible step lands on the row `<button>`, not the `<li>`. */
 export const Analytics: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <ChainOfThought data-testid='cot'>
@@ -198,9 +278,19 @@ export const Analytics: Story = () => (
         </ChainOfThoughtStep>
       </ChainOfThought>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Analytics (from components/ChainOfThought/ChainOfThought.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Analytics />
+      <DS.ChainOfThought data-testid='cot'>
+        <DS.ChainOfThoughtStep
+          icon={<Brain />}
+          label='Thought for 5s'
+          data-analytics-id='COT_STEP_TOGGLE'
+          data-analytics-props='{"type":"thinking"}'
+        >
+          <p>Reasoning goes here.</p>
+        </DS.ChainOfThoughtStep>
+      </DS.ChainOfThought>
     </div>
-  </VStack>
+  </DS.VStack>
 );

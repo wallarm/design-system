@@ -1,7 +1,7 @@
-import type { FC, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Country/Country.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Country, type CountryCode, CountryFlag, CountryName, type CountryProps } from './index';
 
 const DESCRIPTION = [
@@ -24,10 +24,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof Country>;
-
-const Ds = DsStories as unknown as Record<'FlagOnly' | 'NameOnly' | 'Sizes' | 'Examples', FC> & {
-  Basic: FC<Pick<CountryProps, 'code' | 'size'>>;
-};
 const label = 'text-xs text-text-secondary mb-8';
 
 const side = (lab: ReactNode, ds: ReactNode) => (
@@ -46,18 +42,26 @@ const side = (lab: ReactNode, ds: ReactNode) => (
 const EXAMPLES: CountryCode[] = ['US', 'GB', 'DE', 'FR', 'JP', 'RU', 'CN', 'BR', 'AU', 'CA'];
 
 /** Flag then name; `code` on the root reaches both through context. */
-export const Basic: Story = args =>
-  side(
+export const Basic: Story = args => {
+  // DS: Basic (from components/Country/Country.stories.tsx) with code={args.code} size={args.size}
+
+  return side(
     <Country code={args.code} size={args.size}>
       <CountryFlag />
       <CountryName />
     </Country>,
-    <Ds.Basic code={args.code} size={args.size} />,
+    <DS.Country code={args.code} size={args.size}>
+      <DS.CountryFlag />
+      <DS.CountryName />
+    </DS.Country>,
   );
+};
 
 /** `small` (16px flag, `xs` type) and `medium` (20px, `sm`). */
-export const Sizes: Story = () =>
-  side(
+export const Sizes: Story = () => {
+  // DS: Sizes (from components/Country/Country.stories.tsx)
+
+  return side(
     <HStack align='center' gap={16}>
       <Country code='US' size='small'>
         <CountryFlag />
@@ -68,12 +72,24 @@ export const Sizes: Story = () =>
         <CountryName />
       </Country>
     </HStack>,
-    <Ds.Sizes />,
+    <DS.HStack align='center' gap={16}>
+      <DS.Country code='US' size='small'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='US' size='medium'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+    </DS.HStack>,
   );
+};
 
 /** The flag on its own. */
-export const FlagOnly: Story = () =>
-  side(
+export const FlagOnly: Story = () => {
+  // DS: FlagOnly (from components/Country/Country.stories.tsx)
+
+  return side(
     <HStack gap={8}>
       {EXAMPLES.slice(0, 5).map(code => (
         <Country key={code} code={code}>
@@ -81,12 +97,31 @@ export const FlagOnly: Story = () =>
         </Country>
       ))}
     </HStack>,
-    <Ds.FlagOnly />,
+    <DS.HStack gap={8}>
+      <DS.Country code='US'>
+        <DS.CountryFlag />
+      </DS.Country>
+      <DS.Country code='GB'>
+        <DS.CountryFlag />
+      </DS.Country>
+      <DS.Country code='DE'>
+        <DS.CountryFlag />
+      </DS.Country>
+      <DS.Country code='FR'>
+        <DS.CountryFlag />
+      </DS.Country>
+      <DS.Country code='JP'>
+        <DS.CountryFlag />
+      </DS.Country>
+    </DS.HStack>,
   );
+};
 
 /** The name on its own. */
-export const NameOnly: Story = () =>
-  side(
+export const NameOnly: Story = () => {
+  // DS: NameOnly (from components/Country/Country.stories.tsx)
+
+  return side(
     <VStack gap={4}>
       {EXAMPLES.slice(0, 3).map(code => (
         <Country key={code} code={code}>
@@ -94,12 +129,25 @@ export const NameOnly: Story = () =>
         </Country>
       ))}
     </VStack>,
-    <Ds.NameOnly />,
+    <DS.VStack gap={4}>
+      <DS.Country code='US'>
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='GB'>
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='DE'>
+        <DS.CountryName />
+      </DS.Country>
+    </DS.VStack>,
   );
+};
 
 /** Ten countries: every flag cropped to the same circle. */
-export const Examples: Story = () =>
-  side(
+export const Examples: Story = () => {
+  // DS: Examples (from components/Country/Country.stories.tsx)
+
+  return side(
     <VStack gap={8}>
       {EXAMPLES.map(code => (
         <Country key={code} code={code}>
@@ -108,5 +156,47 @@ export const Examples: Story = () =>
         </Country>
       ))}
     </VStack>,
-    <Ds.Examples />,
+    <DS.VStack gap={8}>
+      <DS.Country code='US'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='GB'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='DE'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='FR'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='JP'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='RU'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='CN'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='BR'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='AU'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+      <DS.Country code='CA'>
+        <DS.CountryFlag />
+        <DS.CountryName />
+      </DS.Country>
+    </DS.VStack>,
   );
+};
