@@ -1,8 +1,7 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/InputGroup/InputGroup.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { ArrowUp, Info, Search, Settings2 } from '../../../icons';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { Textarea } from '../Textarea';
@@ -24,14 +23,11 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** An icon on each side and text addons, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={12}>
@@ -55,16 +51,36 @@ export const Basic: StoryFn<typeof meta> = () => (
         </InputGroup>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/InputGroup/InputGroup.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.VStack gap={12}>
+        <DS.InputGroup data-testid='input-group'>
+          <DS.InputGroupAddon>
+            <Search />
+          </DS.InputGroupAddon>
+          <DS.Input placeholder='Enter' data-testid='input-group-input' />
+          <DS.InputGroupAddon align='inline-end'>
+            <Info />
+          </DS.InputGroupAddon>
+        </DS.InputGroup>
+        <DS.InputGroup>
+          <DS.InputGroupAddon variant='outline'>
+            <DS.InputGroupText>https://</DS.InputGroupText>
+          </DS.InputGroupAddon>
+          <DS.Input placeholder='Enter' value='wallarm/user-settings' />
+          <DS.InputGroupAddon variant='outline' align='inline-end'>
+            <DS.InputGroupText>.com</DS.InputGroupText>
+          </DS.InputGroupAddon>
+        </DS.InputGroup>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A disabled field dims the whole group. */
 export const Disabled: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={12}>
@@ -88,16 +104,36 @@ export const Disabled: StoryFn<typeof meta> = () => (
         </InputGroup>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Disabled (from components/InputGroup/InputGroup.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Disabled />
+      <DS.VStack gap={12}>
+        <DS.InputGroup>
+          <DS.InputGroupAddon>
+            <Search />
+          </DS.InputGroupAddon>
+          <DS.Input placeholder='Enter' disabled />
+          <DS.InputGroupAddon align='inline-end'>
+            <Info />
+          </DS.InputGroupAddon>
+        </DS.InputGroup>
+        <DS.InputGroup>
+          <DS.InputGroupAddon>
+            <DS.InputGroupText>https://</DS.InputGroupText>
+          </DS.InputGroupAddon>
+          <DS.Input placeholder='Enter' value='wallarm/user-settings' disabled />
+          <DS.InputGroupAddon align='inline-end'>
+            <DS.InputGroupText>.com</DS.InputGroupText>
+          </DS.InputGroupAddon>
+        </DS.InputGroup>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The group draws the error border. */
 export const WithError: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={12}>
@@ -121,16 +157,36 @@ export const WithError: StoryFn<typeof meta> = () => (
         </InputGroup>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: WithError (from components/InputGroup/InputGroup.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithError />
+      <DS.VStack gap={12}>
+        <DS.InputGroup>
+          <DS.InputGroupAddon>
+            <Search />
+          </DS.InputGroupAddon>
+          <DS.Input placeholder='Enter' error />
+          <DS.InputGroupAddon align='inline-end'>
+            <Info />
+          </DS.InputGroupAddon>
+        </DS.InputGroup>
+        <DS.InputGroup>
+          <DS.InputGroupAddon>
+            <DS.InputGroupText>https://</DS.InputGroupText>
+          </DS.InputGroupAddon>
+          <DS.Input placeholder='Enter' value='wallarm/user-settings' error />
+          <DS.InputGroupAddon align='inline-end'>
+            <DS.InputGroupText>.com</DS.InputGroupText>
+          </DS.InputGroupAddon>
+        </DS.InputGroup>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A textarea in the group, the composer shape. */
 export const WithTextarea: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' style={{ width: 480 }}>
       <p className={label}>Lab</p>
       <VStack gap={12}>
@@ -162,9 +218,39 @@ export const WithTextarea: StoryFn<typeof meta> = () => (
         </InputGroup>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: WithTextarea (from components/InputGroup/InputGroup.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithTextarea />
+      <div style={{ width: 480 }}>
+        <DS.VStack gap={12}>
+          <DS.InputGroup>
+            <DS.Textarea minRows={1} maxRows={5} placeholder='Type a message...' />
+          </DS.InputGroup>
+          <DS.InputGroup>
+            <DS.Textarea minRows={1} maxRows={5} placeholder='Type a message...' />
+            <DS.InputGroupAddon align='block-end'>
+              <DS.HStack fullWidth align='center' justify='end'>
+                <DS.Button variant='primary' color='brand' size='small'>
+                  <ArrowUp />
+                </DS.Button>
+              </DS.HStack>
+            </DS.InputGroupAddon>
+          </DS.InputGroup>
+          <DS.InputGroup>
+            <DS.Textarea minRows={1} maxRows={5} placeholder='Type a message...' />
+            <DS.InputGroupAddon align='block-end'>
+              <DS.HStack fullWidth align='center' justify='between'>
+                <DS.Button variant='secondary' size='small' color='neutral'>
+                  <Settings2 />
+                </DS.Button>
+                <DS.Button variant='primary' color='brand' size='small'>
+                  <ArrowUp />
+                </DS.Button>
+              </DS.HStack>
+            </DS.InputGroupAddon>
+          </DS.InputGroup>
+        </DS.VStack>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );

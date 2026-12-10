@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/List/List.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { List, ListIcon, ListItem } from './index';
 
 const DESCRIPTION = [
@@ -21,14 +20,11 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** Unordered, no marker, 4px between items. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <List data-testid='lab-list'>
@@ -37,16 +33,21 @@ export const Basic: StoryFn<typeof meta> = () => (
         <ListItem>Third item</ListItem>
       </List>
     </div>
+    {/* DS: Basic (from components/List/List.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.List>
+        <DS.ListItem>First item</DS.ListItem>
+        <DS.ListItem>Second item</DS.ListItem>
+        <DS.ListItem>Third item</DS.ListItem>
+      </DS.List>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `variant='ordered'` renders an `ol`; `marker='decimal'` draws the numbers. */
 export const Ordered: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <List variant='ordered' marker='decimal'>
@@ -55,16 +56,21 @@ export const Ordered: StoryFn<typeof meta> = () => (
         <ListItem>Third step</ListItem>
       </List>
     </div>
+    {/* DS: Ordered (from components/List/List.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Ordered />
+      <DS.List variant='ordered' marker='decimal'>
+        <DS.ListItem>First step</DS.ListItem>
+        <DS.ListItem>Second step</DS.ListItem>
+        <DS.ListItem>Third step</DS.ListItem>
+      </DS.List>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `marker='disc'` turns the bullets on and indents by 24px. */
 export const WithDisc: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <List marker='disc'>
@@ -73,16 +79,21 @@ export const WithDisc: StoryFn<typeof meta> = () => (
         <ListItem>Cherries</ListItem>
       </List>
     </div>
+    {/* DS: WithDisc (from components/List/List.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithDisc />
+      <DS.List marker='disc'>
+        <DS.ListItem>Apples</DS.ListItem>
+        <DS.ListItem>Bananas</DS.ListItem>
+        <DS.ListItem>Cherries</DS.ListItem>
+      </DS.List>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `ListIcon` in place of the marker, coloured by what the row says. */
 export const WithIcons: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <List>
@@ -100,16 +111,30 @@ export const WithIcons: StoryFn<typeof meta> = () => (
         </ListItem>
       </List>
     </div>
+    {/* DS: WithIcons (from components/List/List.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithIcons />
+      <DS.List>
+        <DS.ListItem>
+          <DS.ListIcon className='text-text-success'>&#10003;</DS.ListIcon>
+          Completed task
+        </DS.ListItem>
+        <DS.ListItem>
+          <DS.ListIcon className='text-text-warning'>&#9888;</DS.ListIcon>
+          Pending review
+        </DS.ListItem>
+        <DS.ListItem>
+          <DS.ListIcon className='text-text-danger'>&#10007;</DS.ListIcon>
+          Failed check
+        </DS.ListItem>
+      </DS.List>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Three of the seven spacing steps; the gap sits between items only. */
 export const Spacing: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='flex gap-48'>
@@ -139,9 +164,35 @@ export const Spacing: StoryFn<typeof meta> = () => (
         </div>
       </div>
     </div>
+    {/* DS: Spacing (from components/List/List.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Spacing />
+      <div className='flex gap-48'>
+        <div>
+          <p className='sb-annotation mb-8'>spacing=0</p>
+          <DS.List spacing={0}>
+            <DS.ListItem>Item A</DS.ListItem>
+            <DS.ListItem>Item B</DS.ListItem>
+            <DS.ListItem>Item C</DS.ListItem>
+          </DS.List>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>spacing=8</p>
+          <DS.List spacing={8}>
+            <DS.ListItem>Item A</DS.ListItem>
+            <DS.ListItem>Item B</DS.ListItem>
+            <DS.ListItem>Item C</DS.ListItem>
+          </DS.List>
+        </div>
+        <div>
+          <p className='sb-annotation mb-8'>spacing=16</p>
+          <DS.List spacing={16}>
+            <DS.ListItem>Item A</DS.ListItem>
+            <DS.ListItem>Item B</DS.ListItem>
+            <DS.ListItem>Item C</DS.ListItem>
+          </DS.List>
+        </div>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );

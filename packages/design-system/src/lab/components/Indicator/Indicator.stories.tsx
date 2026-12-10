@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Indicator/Indicator.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Indicator } from './index';
 
 const colors = ['info', 'brand', 'danger', 'warning', 'success', 'ai'] as const;
@@ -26,28 +25,26 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** The default dot, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = ({ ...args }) => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Indicator {...args} data-testid='lab-indicator' />
     </div>
+    {/* DS: Basic (from components/Indicator/Indicator.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Indicator />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Both sizes against every colour, lab above and DS below. */
 export const AllVariants: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16} align='start'>
@@ -68,9 +65,26 @@ export const AllVariants: StoryFn<typeof meta> = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: AllVariants (from components/Indicator/Indicator.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AllVariants />
+      <DS.VStack gap={16} align='start'>
+        <DS.HStack gap={24} align='center'>
+          <span className='sb-annotation w-32 text-center'>sm</span>
+          <span className='sb-annotation w-32 text-center'>md</span>
+        </DS.HStack>
+        {colors.map(color => (
+          <DS.HStack key={color} gap={24} align='center'>
+            <div className='flex w-32 justify-center'>
+              <DS.Indicator size='sm' color={color} />
+            </div>
+            <div className='flex w-32 justify-center'>
+              <DS.Indicator size='md' color={color} />
+            </div>
+            <span className='sb-annotation'>{color}</span>
+          </DS.HStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

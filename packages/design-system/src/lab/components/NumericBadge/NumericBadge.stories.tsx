@@ -1,8 +1,8 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/NumericBadge/NumericBadge.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { Check } from '../../../icons';
+import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
 import { NumericBadge } from './index';
 
@@ -45,28 +45,26 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** The default count, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = args => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <NumericBadge {...args}>1</NumericBadge>
     </div>
+    {/* DS: Basic (from components/NumericBadge/NumericBadge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.NumericBadge>1</DS.NumericBadge>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Both heights, lab above and DS below. */
 export const Sizes: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={8} align='start'>
@@ -78,16 +76,24 @@ export const Sizes: StoryFn<typeof meta> = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: Sizes (from components/NumericBadge/NumericBadge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes />
+      <DS.VStack gap={8} align='start'>
+        {(['small', 'default'] as const).map(size => (
+          <DS.HStack key={size} gap={12} align='center'>
+            <span className='sb-annotation w-96 text-right'>{size}</span>
+            <DS.NumericBadge size={size}>1</DS.NumericBadge>
+          </DS.HStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Every supported Type × Color combination in Medium and Small, lab above and DS below. */
 export const Types: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={8} align='start'>
@@ -113,16 +119,35 @@ export const Types: StoryFn<typeof meta> = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: Types (from components/NumericBadge/NumericBadge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Types />
+      <DS.VStack gap={8} align='start'>
+        {combinations.map(({ type, color }) => (
+          <DS.HStack key={`${type}-${color}`} gap={12} align='center'>
+            <span className='sb-annotation w-256 whitespace-nowrap text-right'>
+              {type} / {color}
+            </span>
+            <div
+              className={`inline-flex items-center gap-12 p-8 ${color === 'neutral-alt' ? 'bg-component-tooltip-bg' : ''}`}
+            >
+              <DS.NumericBadge type={type} color={color} size='default'>
+                1
+              </DS.NumericBadge>
+              <DS.NumericBadge type={type} color={color} size='small'>
+                1
+              </DS.NumericBadge>
+            </div>
+          </DS.HStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Numbers, short glyphs and icons at both heights, lab above and DS below. */
 export const Content: StoryFn<typeof meta> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16} align='start'>
@@ -158,20 +183,59 @@ export const Content: StoryFn<typeof meta> = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: Content (from components/NumericBadge/NumericBadge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Content />
+      <DS.VStack gap={16} align='start'>
+        {(['default', 'small'] as const).map(size => (
+          <DS.HStack key={size} gap={12} align='center'>
+            <span className='sb-annotation w-96 text-right'>{size}</span>
+            <DS.NumericBadge data-testid='numeric-badge' size={size}>
+              1
+            </DS.NumericBadge>
+            <DS.NumericBadge data-testid='numeric-badge' size={size}>
+              99
+            </DS.NumericBadge>
+            <DS.NumericBadge
+              data-testid='numeric-badge'
+              size={size}
+              color='danger'
+              aria-label='Needs attention'
+            >
+              !
+            </DS.NumericBadge>
+            <DS.NumericBadge
+              data-testid='numeric-badge'
+              size={size}
+              color='info'
+              aria-label='Unknown'
+            >
+              ?
+            </DS.NumericBadge>
+            <DS.NumericBadge
+              data-testid='numeric-badge'
+              size={size}
+              color='success'
+              aria-label='Completed'
+            >
+              <Check />
+            </DS.NumericBadge>
+          </DS.HStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Native buttons for every appearance; Tab, Enter and Space work. Lab above, DS below. */
 export const Clickable: StoryFn<typeof meta> = () => {
   const [activations, setActivations] = useState(0);
   const handleClick = () => setActivations(count => count + 1);
+  // DS: Clickable (from components/NumericBadge/NumericBadge.stories.tsx)
+  const [dsActivations, setDsActivations] = useState(0);
 
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={12} align='start'>
@@ -194,8 +258,29 @@ export const Clickable: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Clickable />
+        <DS.VStack gap={12} align='start'>
+          {combinations.map(({ type, color }) => (
+            <DS.HStack key={`${type}-${color}`} gap={12} align='center'>
+              <span className='sb-annotation w-256 whitespace-nowrap text-right'>
+                {type} / {color}
+              </span>
+              <div className={color === 'neutral-alt' ? 'bg-component-tooltip-bg p-8' : 'p-8'}>
+                <DS.NumericBadge
+                  asChild
+                  type={type}
+                  color={color}
+                  onClick={() => setDsActivations(count => count + 1)}
+                >
+                  <button type='button' aria-label={`${type} ${color}`}>
+                    1
+                  </button>
+                </DS.NumericBadge>
+              </div>
+            </DS.HStack>
+          ))}
+          <output aria-label='Activations'>{dsActivations}</output>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

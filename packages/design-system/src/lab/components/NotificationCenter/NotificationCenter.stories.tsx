@@ -1,10 +1,14 @@
-import { type FC, Fragment, type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 // The DS AppShell files: a layout, a header row and an ambient layer, no Ark (its twin is pending).
 import { AppShell } from '../../../components/AppShell/AppShell';
 import { AppShellHeader } from '../../../components/AppShell/AppShellHeader';
+import {
+  WallarmLogo as DsWallarmLogo,
+  QuickHelpDropdown,
+} from '../../../components/AppShell/story-content';
 import { WallarmLogo } from '../../../components/AppShell/story-content/_storyWallarmLogo';
-import * as DsStories from '../../../components/NotificationCenter/NotificationCenter.stories';
+import * as DSTopHeader from '../../../components/TopHeader';
 import {
   Activity,
   Book,
@@ -17,6 +21,7 @@ import {
   SquareArrowOutUpRight,
   TriangleAlert,
 } from '../../../icons';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import { ChatTrigger } from '../Chat';
 import {
@@ -99,9 +104,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 const MINUTE = 60_000;
@@ -157,7 +159,7 @@ const QUICK_HELP: {
  * each action button.
  */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <div className='flex h-[720px] justify-end'>
@@ -279,18 +281,136 @@ export const Basic: StoryFn<typeof meta> = () => (
         </NotificationCenter>
       </div>
     </div>
+    {/* DS: Basic (from components/NotificationCenter/NotificationCenter.stories.tsx) */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <div className='flex h-[720px] justify-end'>
+        <DS.NotificationCenter data-testid='notification-center'>
+          <DS.NotificationCenterTrigger count={5} data-analytics-id='notifications-open' />
+          <DS.NotificationCenterContent>
+            <DS.NotificationCenterHeader>
+              <DS.NotificationCenterTitle />
+              <DS.NotificationCenterHeaderActions>
+                <DS.NotificationCenterHeaderAction data-analytics-id='notifications-mark-all-read'>
+                  Mark all as read
+                </DS.NotificationCenterHeaderAction>
+                <DS.NotificationCenterHeaderAction asChild aria-label='Notification settings'>
+                  <a href='#notification-settings'>
+                    <Settings />
+                  </a>
+                </DS.NotificationCenterHeaderAction>
+              </DS.NotificationCenterHeaderActions>
+            </DS.NotificationCenterHeader>
+            <DS.NotificationCenterTabs defaultValue='new'>
+              <DS.NotificationCenterTabsList>
+                <DS.TabsTrigger value='new'>
+                  New <DS.NumericBadge size='small'>5</DS.NumericBadge>
+                </DS.TabsTrigger>
+                <DS.TabsTrigger value='read'>Read</DS.TabsTrigger>
+              </DS.NotificationCenterTabsList>
+              <DS.TabsContent value='new'>
+                <DS.NotificationCenterBody>
+                  <DS.NotificationCenterList>
+                    <DS.NotificationCenterItem unread data-testid='notification-center--item-patch'>
+                      <DS.NotificationCenterItemTitle data-analytics-id='notification-open'>
+                        Apply a virtual patch to api.example.com?
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(3)} />
+                      <DS.NotificationCenterItemDescription>
+                        Wally drafted a patch for the SQL injection on POST /v1/orders. It blocks
+                        the payload without touching the code.
+                      </DS.NotificationCenterItemDescription>
+                      <DS.NotificationCenterItemActions>
+                        <DS.Button size='small' data-analytics-id='notification-patch-approve'>
+                          Approve
+                        </DS.Button>
+                        <DS.Button
+                          size='small'
+                          variant='outline'
+                          color='neutral'
+                          data-analytics-id='notification-patch-reject'
+                        >
+                          Reject
+                        </DS.Button>
+                      </DS.NotificationCenterItemActions>
+                    </DS.NotificationCenterItem>
+                    <DS.NotificationCenterItem unread>
+                      <DS.NotificationCenterItemTitle data-analytics-id='notification-open'>
+                        New attack detected on api.example.com
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(9)} />
+                      <DS.NotificationCenterItemDescription>
+                        214 SQL injection attempts from 12 IPs in the last 10 minutes.
+                      </DS.NotificationCenterItemDescription>
+                      <DS.NotificationCenterItemActions>
+                        <DS.Button size='small' data-analytics-id='notification-view-attacks'>
+                          View attacks
+                        </DS.Button>
+                      </DS.NotificationCenterItemActions>
+                    </DS.NotificationCenterItem>
+                    <DS.NotificationCenterItem unread>
+                      <DS.NotificationCenterItemTitle data-analytics-id='notification-open'>
+                        Node wallarm-node-3 is offline
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(22)} />
+                      <DS.NotificationCenterItemDescription>
+                        No heartbeat for 15 minutes. Traffic fails over to wallarm-node-1.
+                      </DS.NotificationCenterItemDescription>
+                    </DS.NotificationCenterItem>
+                    <DS.NotificationCenterItem unread>
+                      <DS.NotificationCenterItemTitle data-analytics-id='notification-open'>
+                        Filtering rules updated
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(60)} />
+                      <DS.NotificationCenterItemDescription>
+                        All nodes picked up the latest rule set. Nothing to do.
+                      </DS.NotificationCenterItemDescription>
+                    </DS.NotificationCenterItem>
+                    <DS.NotificationCenterItem unread>
+                      <DS.NotificationCenterItemTitle data-analytics-id='notification-open'>
+                        Weekly API discovery report is ready
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(120)} />
+                      <DS.NotificationCenterItemDescription>
+                        38 new endpoints this week, 5 of them handling sensitive data.
+                      </DS.NotificationCenterItemDescription>
+                      <DS.NotificationCenterItemActions>
+                        <DS.Button size='small' data-analytics-id='notification-view-report'>
+                          View report
+                        </DS.Button>
+                      </DS.NotificationCenterItemActions>
+                    </DS.NotificationCenterItem>
+                  </DS.NotificationCenterList>
+                </DS.NotificationCenterBody>
+              </DS.TabsContent>
+              <DS.TabsContent value='read'>
+                <DS.NotificationCenterBody>
+                  <DS.NotificationCenterList>
+                    <DS.NotificationCenterItem>
+                      <DS.NotificationCenterItemTitle>
+                        Node wallarm-node-2 is back online
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(60 * 24)} />
+                      <DS.NotificationCenterItemDescription>
+                        The node reconnected and is filtering traffic again.
+                      </DS.NotificationCenterItemDescription>
+                    </DS.NotificationCenterItem>
+                  </DS.NotificationCenterList>
+                </DS.NotificationCenterBody>
+              </DS.TabsContent>
+            </DS.NotificationCenterTabs>
+          </DS.NotificationCenterContent>
+        </DS.NotificationCenter>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
  * Read items drop the dot and show their age; the tab opens on Read here through `defaultValue`.
  */
 export const ReadTab: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <div className='flex h-[720px] justify-end'>
@@ -362,11 +482,79 @@ export const ReadTab: StoryFn<typeof meta> = () => (
         </NotificationCenter>
       </div>
     </div>
+    {/* DS: ReadTab (from components/NotificationCenter/NotificationCenter.stories.tsx) */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.ReadTab />
+      <div className='flex h-[720px] justify-end'>
+        <DS.NotificationCenter data-testid='notification-center'>
+          <DS.NotificationCenterTrigger />
+          <DS.NotificationCenterContent>
+            <DS.NotificationCenterHeader>
+              <DS.NotificationCenterTitle />
+              <DS.NotificationCenterHeaderActions>
+                <DS.NotificationCenterHeaderAction disabled>
+                  Mark all as read
+                </DS.NotificationCenterHeaderAction>
+                <DS.NotificationCenterHeaderAction asChild aria-label='Notification settings'>
+                  <a href='#notification-settings'>
+                    <Settings />
+                  </a>
+                </DS.NotificationCenterHeaderAction>
+              </DS.NotificationCenterHeaderActions>
+            </DS.NotificationCenterHeader>
+            <DS.NotificationCenterTabs defaultValue='read'>
+              <DS.NotificationCenterTabsList>
+                <DS.TabsTrigger value='new'>New</DS.TabsTrigger>
+                <DS.TabsTrigger value='read'>Read</DS.TabsTrigger>
+              </DS.NotificationCenterTabsList>
+              <DS.TabsContent value='read'>
+                <DS.NotificationCenterBody>
+                  <DS.NotificationCenterList>
+                    <DS.NotificationCenterItem>
+                      <DS.NotificationCenterItemTitle>
+                        Apply a virtual patch to api.example.com?
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(60 * 24)} />
+                      <DS.NotificationCenterItemDescription>
+                        Approved. The patch is live on all nodes.
+                      </DS.NotificationCenterItemDescription>
+                    </DS.NotificationCenterItem>
+                    <DS.NotificationCenterItem>
+                      <DS.NotificationCenterItemTitle>
+                        New attack detected on api.example.com
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(60 * 24 * 2)} />
+                      <DS.NotificationCenterItemDescription>
+                        214 SQL injection attempts from 12 IPs in the last 10 minutes.
+                      </DS.NotificationCenterItemDescription>
+                    </DS.NotificationCenterItem>
+                    <DS.NotificationCenterItem>
+                      <DS.NotificationCenterItemTitle>
+                        Node wallarm-node-3 is offline
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(60 * 24 * 3)} />
+                      <DS.NotificationCenterItemDescription>
+                        No heartbeat for 15 minutes. Traffic fails over to wallarm-node-1.
+                      </DS.NotificationCenterItemDescription>
+                    </DS.NotificationCenterItem>
+                    <DS.NotificationCenterItem>
+                      <DS.NotificationCenterItemTitle>
+                        Weekly API discovery report is ready
+                      </DS.NotificationCenterItemTitle>
+                      <DS.NotificationCenterItemTime value={minutesAgo(60 * 24 * 7)} />
+                      <DS.NotificationCenterItemDescription>
+                        38 new endpoints this week, 5 of them handling sensitive data.
+                      </DS.NotificationCenterItemDescription>
+                    </DS.NotificationCenterItem>
+                  </DS.NotificationCenterList>
+                </DS.NotificationCenterBody>
+              </DS.TabsContent>
+            </DS.NotificationCenterTabs>
+          </DS.NotificationCenterContent>
+        </DS.NotificationCenter>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -374,7 +562,7 @@ export const ReadTab: StoryFn<typeof meta> = () => (
  * by the app when nothing is unread.
  */
 export const Empty: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <div className='flex h-[400px] justify-end'>
@@ -432,18 +620,72 @@ export const Empty: StoryFn<typeof meta> = () => (
         </NotificationCenter>
       </div>
     </div>
+    {/* DS: Empty (from components/NotificationCenter/NotificationCenter.stories.tsx) */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.Empty />
+      <div className='flex h-[400px] justify-end'>
+        <DS.NotificationCenter data-testid='notification-center'>
+          <DS.NotificationCenterTrigger />
+          <DS.NotificationCenterContent>
+            <DS.NotificationCenterHeader>
+              <DS.NotificationCenterTitle />
+              <DS.NotificationCenterHeaderActions>
+                <DS.NotificationCenterHeaderAction disabled>
+                  Mark all as read
+                </DS.NotificationCenterHeaderAction>
+                <DS.NotificationCenterHeaderAction asChild aria-label='Notification settings'>
+                  <a href='#notification-settings'>
+                    <Settings />
+                  </a>
+                </DS.NotificationCenterHeaderAction>
+              </DS.NotificationCenterHeaderActions>
+            </DS.NotificationCenterHeader>
+            <DS.NotificationCenterTabs defaultValue='new'>
+              <DS.NotificationCenterTabsList>
+                <DS.TabsTrigger value='new'>New</DS.TabsTrigger>
+                <DS.TabsTrigger value='read'>Read</DS.TabsTrigger>
+              </DS.NotificationCenterTabsList>
+              <DS.TabsContent value='new'>
+                <DS.NotificationCenterBody>
+                  <DS.NotificationCenterEmpty>
+                    <DS.EmptyStateIllustration>
+                      <CheckCheck size='lg' />
+                    </DS.EmptyStateIllustration>
+                    <DS.EmptyStateMessage>
+                      <DS.EmptyStateTitle>You're all caught up</DS.EmptyStateTitle>
+                      <DS.EmptyStateDescription>No new notifications.</DS.EmptyStateDescription>
+                    </DS.EmptyStateMessage>
+                  </DS.NotificationCenterEmpty>
+                </DS.NotificationCenterBody>
+              </DS.TabsContent>
+              <DS.TabsContent value='read'>
+                <DS.NotificationCenterBody>
+                  <DS.NotificationCenterEmpty>
+                    <DS.EmptyStateIllustration>
+                      <History size='lg' />
+                    </DS.EmptyStateIllustration>
+                    <DS.EmptyStateMessage>
+                      <DS.EmptyStateTitle>Nothing read yet</DS.EmptyStateTitle>
+                      <DS.EmptyStateDescription>
+                        Notifications you've read will show up here.
+                      </DS.EmptyStateDescription>
+                    </DS.EmptyStateMessage>
+                  </DS.NotificationCenterEmpty>
+                </DS.NotificationCenterBody>
+              </DS.TabsContent>
+            </DS.NotificationCenterTabs>
+          </DS.NotificationCenterContent>
+        </DS.NotificationCenter>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
  * While the inbox loads, the body shows placeholder rows and the bell has no badge yet.
  */
 export const Loading: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <div className='flex h-[400px] justify-end'>
@@ -460,11 +702,24 @@ export const Loading: StoryFn<typeof meta> = () => (
         </NotificationCenter>
       </div>
     </div>
+    {/* DS: Loading (from components/NotificationCenter/NotificationCenter.stories.tsx) */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.Loading />
+      <div className='flex h-[400px] justify-end'>
+        <DS.NotificationCenter data-testid='notification-center'>
+          <DS.NotificationCenterTrigger />
+          <DS.NotificationCenterContent>
+            <DS.NotificationCenterHeader>
+              <DS.NotificationCenterTitle />
+            </DS.NotificationCenterHeader>
+            <DS.NotificationCenterBody>
+              <DS.NotificationCenterSkeleton />
+            </DS.NotificationCenterBody>
+          </DS.NotificationCenterContent>
+        </DS.NotificationCenter>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -472,7 +727,7 @@ export const Loading: StoryFn<typeof meta> = () => (
  * body sits straight under the header.
  */
 export const ErrorState: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <div className='flex h-[400px] justify-end'>
@@ -504,18 +759,50 @@ export const ErrorState: StoryFn<typeof meta> = () => (
         </NotificationCenter>
       </div>
     </div>
+    {/* DS: ErrorState (from components/NotificationCenter/NotificationCenter.stories.tsx) */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.ErrorState />
+      <div className='flex h-[400px] justify-end'>
+        <DS.NotificationCenter data-testid='notification-center'>
+          <DS.NotificationCenterTrigger />
+          <DS.NotificationCenterContent>
+            <DS.NotificationCenterHeader>
+              <DS.NotificationCenterTitle />
+            </DS.NotificationCenterHeader>
+            <DS.NotificationCenterBody>
+              <DS.NotificationCenterEmpty>
+                <DS.EmptyStateIllustration>
+                  <TriangleAlert size='lg' />
+                </DS.EmptyStateIllustration>
+                <DS.EmptyStateMessage>
+                  <DS.EmptyStateTitle>Couldn't load notifications</DS.EmptyStateTitle>
+                  <DS.EmptyStateDescription>
+                    Something went wrong. Refresh the page or try again later.
+                  </DS.EmptyStateDescription>
+                </DS.EmptyStateMessage>
+                <DS.EmptyStateActions>
+                  <DS.Button
+                    variant='outline'
+                    color='neutral'
+                    data-analytics-id='notifications-retry'
+                  >
+                    Try again
+                  </DS.Button>
+                </DS.EmptyStateActions>
+              </DS.NotificationCenterEmpty>
+            </DS.NotificationCenterBody>
+          </DS.NotificationCenterContent>
+        </DS.NotificationCenter>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
  * Past 640px the list scrolls inside the body while the header and tabs stay put.
  */
 export const ManyItems: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <div className='flex h-[720px] justify-end'>
@@ -557,11 +844,51 @@ export const ManyItems: StoryFn<typeof meta> = () => (
         </NotificationCenter>
       </div>
     </div>
+    {/* DS: ManyItems (from components/NotificationCenter/NotificationCenter.stories.tsx) */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.ManyItems />
+      <div className='flex h-[720px] justify-end'>
+        <DS.NotificationCenter data-testid='notification-center'>
+          <DS.NotificationCenterTrigger count={MANY_NOTIFICATIONS.length} />
+          <DS.NotificationCenterContent>
+            <DS.NotificationCenterHeader>
+              <DS.NotificationCenterTitle />
+              <DS.NotificationCenterHeaderActions>
+                <DS.NotificationCenterHeaderAction>
+                  Mark all as read
+                </DS.NotificationCenterHeaderAction>
+              </DS.NotificationCenterHeaderActions>
+            </DS.NotificationCenterHeader>
+            <DS.NotificationCenterTabs defaultValue='new'>
+              <DS.NotificationCenterTabsList>
+                <DS.TabsTrigger value='new'>
+                  New <DS.NumericBadge size='small'>{MANY_NOTIFICATIONS.length}</DS.NumericBadge>
+                </DS.TabsTrigger>
+                <DS.TabsTrigger value='read'>Read</DS.TabsTrigger>
+              </DS.NotificationCenterTabsList>
+              <DS.TabsContent value='new'>
+                <DS.NotificationCenterBody>
+                  <DS.NotificationCenterList>
+                    {MANY_NOTIFICATIONS.map(notification => (
+                      <DS.NotificationCenterItem key={notification.id} unread>
+                        <DS.NotificationCenterItemTitle>
+                          {notification.title}
+                        </DS.NotificationCenterItemTitle>
+                        <DS.NotificationCenterItemTime value={notification.createdAt} />
+                        <DS.NotificationCenterItemDescription>
+                          {notification.description}
+                        </DS.NotificationCenterItemDescription>
+                      </DS.NotificationCenterItem>
+                    ))}
+                  </DS.NotificationCenterList>
+                </DS.NotificationCenterBody>
+              </DS.TabsContent>
+            </DS.NotificationCenterTabs>
+          </DS.NotificationCenterContent>
+        </DS.NotificationCenter>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -570,7 +897,7 @@ export const ManyItems: StoryFn<typeof meta> = () => (
  * holds the DS AppShell files (no Ark), the lab ChatTrigger and a lab Quick help menu.
  */
 export const InTopHeader: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-full'>
       <p className={label}>Lab</p>
       <AppShell ambient={false} className='h-[720px]'>
@@ -693,11 +1020,96 @@ export const InTopHeader: StoryFn<typeof meta> = () => (
         </AppShellHeader>
       </AppShell>
     </div>
+    {/* DS: InTopHeader (from components/NotificationCenter/NotificationCenter.stories.tsx) */}
     <div data-testid='ds' className='w-full'>
       <p className={label}>DS</p>
-      <Ds.InTopHeader />
+      <DS.AppShell ambient={false} className='h-[720px]'>
+        <DS.AppShellHeader>
+          <DS.TopHeader>
+            <DS.TopHeaderLogo href='/'>
+              <DsWallarmLogo />
+            </DS.TopHeaderLogo>
+            <DS.TopHeaderActions>
+              <DS.Button variant='ghost' size='small' color='neutral'>
+                Tenant Name
+              </DS.Button>
+              <DSTopHeader.TopHeaderSeparator />
+              <DS.ChatTrigger />
+              <DS.NotificationCenter data-testid='notification-center'>
+                <DS.NotificationCenterTrigger count={2} />
+                <DS.NotificationCenterContent>
+                  <DS.NotificationCenterHeader>
+                    <DS.NotificationCenterTitle />
+                    <DS.NotificationCenterHeaderActions>
+                      <DS.NotificationCenterHeaderAction>
+                        Mark all as read
+                      </DS.NotificationCenterHeaderAction>
+                      <DS.NotificationCenterHeaderAction asChild aria-label='Notification settings'>
+                        <a href='#notification-settings'>
+                          <Settings />
+                        </a>
+                      </DS.NotificationCenterHeaderAction>
+                    </DS.NotificationCenterHeaderActions>
+                  </DS.NotificationCenterHeader>
+                  <DS.NotificationCenterTabs defaultValue='new'>
+                    <DS.NotificationCenterTabsList>
+                      <DS.TabsTrigger value='new'>
+                        New <DS.NumericBadge size='small'>2</DS.NumericBadge>
+                      </DS.TabsTrigger>
+                      <DS.TabsTrigger value='read'>Read</DS.TabsTrigger>
+                    </DS.NotificationCenterTabsList>
+                    <DS.TabsContent value='new'>
+                      <DS.NotificationCenterBody>
+                        <DS.NotificationCenterList>
+                          <DS.NotificationCenterItem unread>
+                            <DS.NotificationCenterItemTitle>
+                              New attack detected on api.example.com
+                            </DS.NotificationCenterItemTitle>
+                            <DS.NotificationCenterItemTime value={minutesAgo(3)} />
+                            <DS.NotificationCenterItemDescription>
+                              214 SQL injection attempts from 12 IPs in the last 10 minutes.
+                            </DS.NotificationCenterItemDescription>
+                            <DS.NotificationCenterItemActions>
+                              <DS.Button size='small'>View attacks</DS.Button>
+                            </DS.NotificationCenterItemActions>
+                          </DS.NotificationCenterItem>
+                          <DS.NotificationCenterItem unread>
+                            <DS.NotificationCenterItemTitle>
+                              Node wallarm-node-3 is offline
+                            </DS.NotificationCenterItemTitle>
+                            <DS.NotificationCenterItemTime value={minutesAgo(22)} />
+                            <DS.NotificationCenterItemDescription>
+                              No heartbeat for 15 minutes. Traffic fails over to wallarm-node-1.
+                            </DS.NotificationCenterItemDescription>
+                          </DS.NotificationCenterItem>
+                        </DS.NotificationCenterList>
+                      </DS.NotificationCenterBody>
+                    </DS.TabsContent>
+                    <DS.TabsContent value='read'>
+                      <DS.NotificationCenterBody>
+                        <DS.NotificationCenterList>
+                          <DS.NotificationCenterItem>
+                            <DS.NotificationCenterItemTitle>
+                              Weekly API discovery report is ready
+                            </DS.NotificationCenterItemTitle>
+                            <DS.NotificationCenterItemTime value={minutesAgo(60 * 24 * 7)} />
+                            <DS.NotificationCenterItemDescription>
+                              38 new endpoints this week, 5 of them handling sensitive data.
+                            </DS.NotificationCenterItemDescription>
+                          </DS.NotificationCenterItem>
+                        </DS.NotificationCenterList>
+                      </DS.NotificationCenterBody>
+                    </DS.TabsContent>
+                  </DS.NotificationCenterTabs>
+                </DS.NotificationCenterContent>
+              </DS.NotificationCenter>
+              <QuickHelpDropdown />
+            </DS.TopHeaderActions>
+          </DS.TopHeader>
+        </DS.AppShellHeader>
+      </DS.AppShell>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 InTopHeader.parameters = { layout: 'fullscreen' };
@@ -711,9 +1123,14 @@ export const Controlled: StoryFn<typeof meta> = () => {
 
   const handleMarkAllRead = () => setUnread(false);
   const handleItemClick = () => setUnread(false);
+  // DS: Controlled (from components/NotificationCenter/NotificationCenter.stories.tsx)
+  const [dsOpen, setDsOpen] = useState(false);
+  const [dsUnread, setDsUnread] = useState(true);
+  const handleDsMarkAllRead = () => setDsUnread(false);
+  const handleDsItemClick = () => setDsUnread(false);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-full'>
         <p className={label}>Lab</p>
         <div className='flex h-[400px] justify-end'>
@@ -747,8 +1164,42 @@ export const Controlled: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds' className='w-full'>
         <p className={label}>DS</p>
-        <Ds.Controlled />
+        <div className='flex h-[400px] justify-end'>
+          <DS.NotificationCenter
+            data-testid='notification-center'
+            open={dsOpen}
+            onOpenChange={setDsOpen}
+          >
+            <DS.NotificationCenterTrigger count={dsUnread ? 1 : 0} />
+            <DS.NotificationCenterContent>
+              <DS.NotificationCenterHeader>
+                <DS.NotificationCenterTitle />
+                <DS.NotificationCenterHeaderActions>
+                  <DS.NotificationCenterHeaderAction
+                    disabled={!dsUnread}
+                    onClick={handleDsMarkAllRead}
+                  >
+                    Mark all as read
+                  </DS.NotificationCenterHeaderAction>
+                </DS.NotificationCenterHeaderActions>
+              </DS.NotificationCenterHeader>
+              <DS.NotificationCenterBody>
+                <DS.NotificationCenterList>
+                  <DS.NotificationCenterItem unread={dsUnread}>
+                    <DS.NotificationCenterItemTitle onClick={handleDsItemClick}>
+                      Weekly API discovery report is ready
+                    </DS.NotificationCenterItemTitle>
+                    <DS.NotificationCenterItemTime value={minutesAgo(120)} />
+                    <DS.NotificationCenterItemDescription>
+                      38 new endpoints this week, 5 of them handling sensitive data.
+                    </DS.NotificationCenterItemDescription>
+                  </DS.NotificationCenterItem>
+                </DS.NotificationCenterList>
+              </DS.NotificationCenterBody>
+            </DS.NotificationCenterContent>
+          </DS.NotificationCenter>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
