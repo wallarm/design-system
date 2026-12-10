@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Button/Button.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { Button } from './index';
 
@@ -22,28 +21,26 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** One button with nothing set, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Button data-testid='button'>Button</Button>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/Button/Button.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Button data-testid='button'>Button</DS.Button>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Every designed variant and color, disabled and loading. */
 export const States: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -68,14 +65,114 @@ export const States: StoryFn<typeof meta> = () => (
         ))}
       </VStack>
     </div>
-    <div data-testid='ark'>
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <VStack>
-        <Ds.Disabled />
-        <Ds.Loading />
-      </VStack>
+      <DS.VStack>
+        {/* DS: Disabled (from components/Button/Button.stories.tsx) */}
+        <DS.VStack>
+          <span className='sb-annotation'>Brand</span>
+          <DS.HStack>
+            <DS.Button variant='primary' color='brand' disabled>
+              Primary
+            </DS.Button>
+            <DS.Button variant='ghost' color='brand' disabled>
+              Ghost
+            </DS.Button>
+            <DS.Button variant='secondary' color='brand' disabled>
+              Secondary
+            </DS.Button>
+          </DS.HStack>
+          <span className='sb-annotation'>Neutral</span>
+          <DS.HStack>
+            <DS.Button variant='outline' color='neutral' disabled>
+              Outline
+            </DS.Button>
+            <DS.Button variant='ghost' color='neutral' disabled>
+              Ghost
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' disabled>
+              Secondary
+            </DS.Button>
+          </DS.HStack>
+          <span className='sb-annotation'>Neutral Alt</span>
+          <DS.HStack className='rounded-8 bg-component-toast-bg p-8'>
+            <DS.Button variant='ghost' color='neutral-alt' disabled>
+              Ghost
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral-alt' disabled>
+              Secondary
+            </DS.Button>
+          </DS.HStack>
+          <span className='sb-annotation'>Destructive</span>
+          <DS.HStack>
+            <DS.Button variant='primary' color='destructive' disabled>
+              Primary
+            </DS.Button>
+            <DS.Button variant='outline' color='destructive' disabled>
+              Outline
+            </DS.Button>
+            <DS.Button variant='ghost' color='destructive' disabled>
+              Ghost
+            </DS.Button>
+            <DS.Button variant='secondary' color='destructive' disabled>
+              Secondary
+            </DS.Button>
+          </DS.HStack>
+        </DS.VStack>
+        {/* DS: Loading (from components/Button/Button.stories.tsx) */}
+        <DS.VStack>
+          <span className='sb-annotation'>Brand</span>
+          <DS.HStack>
+            <DS.Button variant='primary' color='brand' loading>
+              Primary
+            </DS.Button>
+            <DS.Button variant='ghost' color='brand' loading>
+              Ghost
+            </DS.Button>
+            <DS.Button variant='secondary' color='brand' loading>
+              Secondary
+            </DS.Button>
+          </DS.HStack>
+          <span className='sb-annotation'>Neutral</span>
+          <DS.HStack>
+            <DS.Button variant='outline' color='neutral' loading>
+              Outline
+            </DS.Button>
+            <DS.Button variant='ghost' color='neutral' loading>
+              Ghost
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' loading>
+              Secondary
+            </DS.Button>
+          </DS.HStack>
+          <span className='sb-annotation'>Neutral Alt</span>
+          <DS.HStack className='rounded-8 bg-component-toast-bg p-8'>
+            <DS.Button variant='ghost' color='neutral-alt' loading>
+              Ghost
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral-alt' loading>
+              Secondary
+            </DS.Button>
+          </DS.HStack>
+          <span className='sb-annotation'>Destructive</span>
+          <DS.HStack>
+            <DS.Button variant='primary' color='destructive' loading>
+              Primary
+            </DS.Button>
+            <DS.Button variant='outline' color='destructive' loading>
+              Outline
+            </DS.Button>
+            <DS.Button variant='ghost' color='destructive' loading>
+              Ghost
+            </DS.Button>
+            <DS.Button variant='secondary' color='destructive' loading>
+              Secondary
+            </DS.Button>
+          </DS.HStack>
+        </DS.VStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -95,7 +192,7 @@ export const FocusableWhenDisabled: StoryFn<typeof meta> = () => (
 
 /** `asChild` on a link: it stays a link (the DS `as="a"` too). */
 export const LinkAsButton: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Button asChild>
@@ -104,9 +201,14 @@ export const LinkAsButton: StoryFn<typeof meta> = () => (
         </a>
       </Button>
     </div>
-    <div data-testid='ark'>
+    {/* DS: LinkAsButton (from components/Button/Button.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.LinkAsButton />
+      <DS.Button asChild>
+        <a href='https://google.com' target='_blank' rel='noopener noreferrer'>
+          Button as link
+        </a>
+      </DS.Button>
     </div>
-  </VStack>
+  </DS.VStack>
 );

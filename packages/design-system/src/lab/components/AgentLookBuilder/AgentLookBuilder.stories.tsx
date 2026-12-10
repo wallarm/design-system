@@ -1,8 +1,10 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/AgentLookBuilder/AgentLookBuilder.stories';
+import * as DSAgentLookBuilder from '../../../components/AgentLookBuilder';
 import { HStack, VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { AgentAvatar } from '../AgentAvatar';
 import { AgentGlyph } from '../AgentGlyph';
 import { Button } from '../Button';
@@ -75,10 +77,48 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
+
+const DS_FIRST_LOOK: DS.AgentLook = {
+  v: 1,
+  shape: 'mochi',
+  color: 'lavender',
+  eyes: 'oval',
+  prop: 'sprout',
+};
+
+const DS_PROP_POOL = DSAgentLookBuilder.AGENT_PROPS.filter(p => p.id !== 'none').map(p => p.id);
+
+const dsShapes = dsCreateListCollection({
+  items: DSAgentLookBuilder.AGENT_SHAPES.map(s => ({ value: s.id, label: s.name })),
+});
+
+const dsColors = dsCreateListCollection({
+  items: DSAgentLookBuilder.AGENT_COLORS.filter(c => !c.brand).map(c => ({
+    value: c.id,
+    label: c.name,
+  })),
+});
+
+const dsEyes = dsCreateListCollection({
+  items: DSAgentLookBuilder.AGENT_EYES.map(e => ({ value: e.id, label: e.name })),
+});
+
+const dsProps = dsCreateListCollection({
+  items: DSAgentLookBuilder.AGENT_PROPS.map(p => ({
+    value: p.id,
+    label: p.glyph ? p.name : `${p.name} (3D only)`,
+  })),
+});
+
+const DS_ISSUE_TEXT: Record<DSAgentLookBuilder.LookIssueCode, string> = {
+  'coral-not-wally': 'Coral belongs to Wally.',
+  'dots-look-alike': 'Too close to an existing character.',
+  'reads-as-wally': 'A dome with antennae reads as a second Wally.',
+  'glyph-twin':
+    'Another agent has the same shape and colour: as glyphs they are hard to tell apart.',
+  'sky-teal-same-shape': 'Sky and teal on the same shape are hard to tell apart.',
+};
 
 /**
  * Any look from the kit, as the 72 px live character of the team card and the 24 and 20 px glyphs, with the
@@ -100,9 +140,26 @@ export const AnyLook: StoryFn = () => {
     setLook(defaultLook(`random-${draws}`, [], PROP_POOL));
     setDraws(draws + 1);
   };
+  // DS: AnyLook (from components/AgentLookBuilder/AgentLookBuilder.stories.tsx)
+  DSAgentLookBuilder.enableAgentLookLibrary();
+  const [dsLook, setDsLook] = useState<DS.AgentLook>(DS_FIRST_LOOK);
+  const [dsDraws, setDsDraws] = useState(0);
+  const dsIssues = DSAgentLookBuilder.lookIssues(dsLook, { isWally: false, others: [] });
+  const handleDsShape = ({ value }: { value: string[] }) =>
+    setDsLook({ ...dsLook, shape: value[0] as DS.AgentLook['shape'] });
+  const handleDsColor = ({ value }: { value: string[] }) =>
+    setDsLook({ ...dsLook, color: value[0] as DS.AgentLook['color'] });
+  const handleDsEyes = ({ value }: { value: string[] }) =>
+    setDsLook({ ...dsLook, eyes: value[0] as DS.AgentLook['eyes'] });
+  const handleDsProp = ({ value }: { value: string[] }) =>
+    setDsLook({ ...dsLook, prop: value[0] as DS.AgentLook['prop'] });
+  const handleDsRandom = () => {
+    setDsLook(DS.defaultLook(`random-${dsDraws}`, [], DS_PROP_POOL));
+    setDsDraws(dsDraws + 1);
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={24} align='start' data-testid='any-look'>
@@ -204,9 +261,110 @@ export const AnyLook: StoryFn = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.AnyLook />
+        <DS.VStack gap={24} align='start' data-testid='any-look'>
+          <DS.HStack gap={24} align='end'>
+            <DS.AgentAvatar
+              look={dsLook}
+              size={72}
+              seed='builder'
+              live
+              data-testid='any-look--avatar'
+            />
+            <DS.AgentGlyph look={dsLook} size={24} data-testid='any-look--glyph-24' />
+            <DS.AgentGlyph look={dsLook} size={20} data-testid='any-look--glyph-20' />
+          </DS.HStack>
+          <DS.HStack gap={12} align='start'>
+            <DS.Select
+              collection={dsShapes}
+              value={[dsLook.shape]}
+              onValueChange={handleDsShape}
+              data-testid='any-look--shape'
+            >
+              <DS.SelectButton aria-label='Shape' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsShapes.items.map(item => (
+                    <DS.SelectOption key={item.value} item={item}>
+                      <DS.SelectOptionText>{item.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select
+              collection={dsColors}
+              value={[dsLook.color]}
+              onValueChange={handleDsColor}
+              data-testid='any-look--color'
+            >
+              <DS.SelectButton aria-label='Colour' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsColors.items.map(item => (
+                    <DS.SelectOption key={item.value} item={item}>
+                      <DS.SelectOptionText>{item.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select
+              collection={dsEyes}
+              value={[dsLook.eyes]}
+              onValueChange={handleDsEyes}
+              data-testid='any-look--eyes'
+            >
+              <DS.SelectButton aria-label='Eyes' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsEyes.items.map(item => (
+                    <DS.SelectOption key={item.value} item={item}>
+                      <DS.SelectOptionText>{item.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select
+              collection={dsProps}
+              value={[dsLook.prop]}
+              onValueChange={handleDsProp}
+              data-testid='any-look--prop'
+            >
+              <DS.SelectButton aria-label='Prop' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsProps.items.map(item => (
+                    <DS.SelectOption key={item.value} item={item}>
+                      <DS.SelectOptionText>{item.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Button
+              variant='outline'
+              color='neutral'
+              onClick={handleDsRandom}
+              data-testid='any-look--random'
+            >
+              Random
+            </DS.Button>
+          </DS.HStack>
+          <DS.VStack gap={4} align='start' data-testid='any-look--issues'>
+            {dsIssues.map(issue => (
+              <DS.Text key={issue.code} size='sm' color='danger'>
+                {DS_ISSUE_TEXT[issue.code]}
+              </DS.Text>
+            ))}
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -219,9 +377,17 @@ export const Library: StoryFn = () => {
   enableAgentLookLibrary();
   const groups = [...new Set(AGENT_COLORS.filter(c => !c.brand).map(c => c.group))];
   const firstColors = groups.map(g => AGENT_COLORS.find(c => c.group === g)?.id ?? 'cobalt');
+  // DS: Library (from components/AgentLookBuilder/AgentLookBuilder.stories.tsx)
+  DSAgentLookBuilder.enableAgentLookLibrary();
+  const dsGroups = [
+    ...new Set(DSAgentLookBuilder.AGENT_COLORS.filter(c => !c.brand).map(c => c.group)),
+  ];
+  const dsFirstColors = dsGroups.map(
+    g => DSAgentLookBuilder.AGENT_COLORS.find(c => c.group === g)?.id ?? 'cobalt',
+  );
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={12} align='start' data-testid='library'>
@@ -251,8 +417,31 @@ export const Library: StoryFn = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Library />
+        <DS.VStack gap={12} align='start' data-testid='library'>
+          {DSAgentLookBuilder.AGENT_SHAPES.map(s => (
+            <DS.HStack key={s.id} gap={12} align='center'>
+              <div className='w-80'>
+                <DS.Text size='sm'>{s.name}</DS.Text>
+              </div>
+              {dsFirstColors.map(color => (
+                <DS.AgentAvatar
+                  key={color}
+                  look={{ v: 1, shape: s.id, color, eyes: 'oval', prop: 'none' }}
+                  size={48}
+                  seed={`${s.id}-${color}`}
+                  data-testid={`library--${s.id}-${color}`}
+                />
+              ))}
+              <DS.AgentAvatar
+                look={{ v: 1, shape: s.id, color: 'sky', eyes: 'oval', prop: 'magnifier' }}
+                size={48}
+                seed={`${s.id}-magnifier`}
+                data-testid={`library--${s.id}-magnifier`}
+              />
+            </DS.HStack>
+          ))}
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

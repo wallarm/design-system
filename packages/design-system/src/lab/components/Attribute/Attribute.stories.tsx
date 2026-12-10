@@ -1,14 +1,17 @@
-import { type FC, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { dateParts, monthNames, timeParts } from '@wallarm-org/behaviors';
-import * as DsStories from '../../../components/Attribute/Attribute.stories';
+import * as DSAttribute from '../../../components/Attribute';
 import { Badge } from '../../../components/Badge';
 import { Code } from '../../../components/Code';
+import * as DSCodeSnippet from '../../../components/CodeSnippet';
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
+import * as DSOverflowList from '../../../components/OverflowList';
 import { VStack } from '../../../components/Stack';
 import { Tag } from '../../../components/Tag';
 import { Text } from '../../../components/Text';
 import { Calendar as CalendarIcon, ChevronDown, Clock, Copy, Filter } from '../../../icons';
+import * as DS from '../../../index';
 import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';
 import { Button } from '../Button';
 import { CalendarBody, CalendarContent, CalendarGrids, CalendarTrigger } from '../Calendar';
@@ -69,8 +72,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<AttributeProps>;
-
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const label = 'text-xs text-text-secondary mb-8';
 
 const side = (lab: ReactNode, ds: ReactNode) => (
@@ -361,8 +362,10 @@ const renderNameEdit = (name: string, setName: (value: unknown) => void) => (
   </InlineEdit>
 );
 
-export const Default: Story = () =>
-  side(
+export const Default: Story = () => {
+  // DS: Default (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
     <div className='w-[400px]'>
       <Attribute>
         <AttributeLabel>Request ID</AttributeLabel>
@@ -371,11 +374,21 @@ export const Default: Story = () =>
         </AttributeValue>
       </Attribute>
     </div>,
-    <Ds.Default />,
+    <div className='w-[400px]'>
+      <DS.Attribute>
+        <DS.AttributeLabel>Request ID</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>abc-123-def-456</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
   );
+};
 
-export const WithDescription: Story = () =>
-  side(
+export const WithDescription: Story = () => {
+  // DS: WithDescription (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
     <div className='w-[400px]'>
       <Attribute>
         <AttributeLabel>
@@ -389,12 +402,27 @@ export const WithDescription: Story = () =>
         </AttributeValue>
       </Attribute>
     </div>,
-    <Ds.WithDescription />,
+    <div className='w-[400px]'>
+      <DS.Attribute>
+        <DS.AttributeLabel>
+          Created at
+          <DS.AttributeLabelDescription>
+            The time when the request was first received
+          </DS.AttributeLabelDescription>
+        </DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>April 9, 2026, 14:32</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
   );
+};
 
 /** Hover or focus the info icon: the lab Tooltip opens. */
-export const WithInfo: Story = () =>
-  side(
+export const WithInfo: Story = () => {
+  // DS: WithInfo (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
     <div className='w-[400px] flex flex-col gap-16'>
       <Attribute data-testid='info'>
         <AttributeLabel>
@@ -419,11 +447,37 @@ export const WithInfo: Story = () =>
         </AttributeValue>
       </Attribute>
     </div>,
-    <Ds.WithInfo />,
+    <div className='w-[400px] flex flex-col gap-16'>
+      <DS.Attribute>
+        <DS.AttributeLabel>
+          Request ID
+          <DS.AttributeLabelInfo>
+            Unique identifier assigned to each incoming request
+          </DS.AttributeLabelInfo>
+        </DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>abc-123-def-456</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>
+          <DS.AttributeLabelInfo>
+            Unique identifier assigned to each incoming request
+          </DS.AttributeLabelInfo>
+          Request ID
+        </DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>abc-123-def-456</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
   );
+};
 
-export const WithLink: Story = () =>
-  side(
+export const WithLink: Story = () => {
+  // DS: WithLink (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
     <div className='w-[400px]'>
       <Attribute>
         <AttributeLabel>
@@ -437,20 +491,422 @@ export const WithLink: Story = () =>
         </AttributeValue>
       </Attribute>
     </div>,
-    <Ds.WithLink />,
+    <div className='w-[400px]'>
+      <DS.Attribute>
+        <DS.AttributeLabel>
+          Source
+          <DS.Link href='#' size='md'>
+            View docs
+          </DS.Link>
+        </DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>API Gateway</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
   );
+};
 
-export const Empty: Story = () => side(renderEmpty('vertical'), <Ds.Empty />);
+export const Empty: Story = () => {
+  // DS: Empty (from components/Attribute/Attribute.stories.tsx)
 
-export const Loading: Story = () => side(renderLoading('vertical'), <Ds.Loading />);
+  return side(
+    renderEmpty('vertical'),
+    <div className='w-[400px] flex flex-col gap-16'>
+      <DS.Attribute>
+        <DS.AttributeLabel>
+          Region
+          <DS.AttributeLabelDescription>Manual composition</DS.AttributeLabelDescription>
+        </DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+      <DS.Attribute isEmpty>
+        <DS.AttributeLabel>Region</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>This text is replaced by the em-dash placeholder</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute isEmpty>
+        <DS.AttributeLabel>
+          Owner
+          <DSAttribute.AttributeEmptyDescription>
+            Not yet assigned
+          </DSAttribute.AttributeEmptyDescription>
+        </DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+      <DS.Attribute isEmpty>
+        <DS.AttributeLabel>
+          SSO provider
+          <DSAttribute.AttributeEmptyDescription>
+            Not connected —{' '}
+            <DS.Link href='#' size='md'>
+              set up integration
+            </DS.Link>
+          </DSAttribute.AttributeEmptyDescription>
+        </DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+    </div>,
+  );
+};
 
-export const Composition: Story = () => side(renderComposition(false), <Ds.Composition />);
+export const Loading: Story = () => {
+  // DS: Loading (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
+    renderLoading('vertical'),
+    <div className='w-[400px] flex flex-col gap-16'>
+      <DS.Attribute loading>
+        <DS.AttributeLabel>Created at</DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+      <DS.Attribute loading>
+        <DS.AttributeLabel>Status</DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+    </div>,
+  );
+};
+
+export const Composition: Story = () => {
+  // DS: Composition (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
+    renderComposition(false),
+    <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
+      <DS.Attribute>
+        <DS.AttributeLabel>Status</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Badge color='red' variant='dotted'>
+            Blocked
+          </DS.Badge>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>First seen</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Attack type</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DSOverflowList.OverflowList
+            className='gap-4'
+            items={['XSS', 'BOLA', 'SQL Injection', 'Scanner', 'CSRF', 'XXE', 'RCE', 'LFI', 'IDOR']}
+            itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+          />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Sessions</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>3 sessions</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Users</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DSOverflowList.OverflowList
+            className='gap-4'
+            items={[
+              'artem@acme.com',
+              'uxd@acme.com',
+              'ops@acme.com',
+              'security@acme.com',
+              'admin@acme.com',
+            ]}
+            itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+          />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>IPs</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.IpList>
+            <DS.Ip>
+              <DS.IpCountry code='US' />
+              <DS.IpAddress>142.198.167.52</DS.IpAddress>
+              <DS.IpProvider>Azure</DS.IpProvider>
+            </DS.Ip>
+            <DS.Ip>
+              <DS.IpCountry code='US' />
+              <DS.IpAddress>34.74.73.20</DS.IpAddress>
+              <DS.IpProvider>AWS</DS.IpProvider>
+            </DS.Ip>
+            <DS.Ip>
+              <DS.IpCountry code='DE' />
+              <DS.IpAddress>34.74.73.20</DS.IpAddress>
+              <DS.IpProvider>GCP</DS.IpProvider>
+            </DS.Ip>
+            <DS.Ip>
+              <DS.IpCountry code='NL' />
+              <DS.IpAddress>10.0.0.1</DS.IpAddress>
+            </DS.Ip>
+            <DS.Ip>
+              <DS.IpCountry code='JP' />
+              <DS.IpAddress>192.168.1.1</DS.IpAddress>
+            </DS.Ip>
+          </DS.IpList>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Source IP</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Ip>
+            <DS.IpCountry code='US' />
+            <DS.IpAddress>142.198.167.52</DS.IpAddress>
+            <DS.IpProvider>Azure</DS.IpProvider>
+          </DS.Ip>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Created at</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.FormatDateTime value='2026-04-02T14:03:00Z' format='datetime' />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Documentation</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Link href='#' size='md'>
+            View full report
+          </DS.Link>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Payload (inline)</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DSCodeSnippet.InlineCodeSnippet code='{ "action": "login", "user_id": 42 }' size='sm' />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Payload (code)</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Code size='s'>{'{ "action": "login", "user_id": 42 }'}</DS.Code>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
+  );
+};
+
+const dsRenderActionsItems = () => (
+  <DS.AttributeActionsContent>
+    <DS.AttributeActionsItem
+      onSelect={() => {
+        /* story mock */
+      }}
+    >
+      <Filter />
+      Investigate by this value
+    </DS.AttributeActionsItem>
+    <DS.AttributeActionsItem
+      onSelect={() => {
+        /* story mock */
+      }}
+    >
+      <Copy />
+      Copy value
+    </DS.AttributeActionsItem>
+  </DS.AttributeActionsContent>
+);
 
 /** Click a value: the lab DropdownMenu opens with its actions. */
-export const WithActions: Story = () => side(renderComposition(true), <Ds.WithActions />);
+export const WithActions: Story = () => {
+  // DS: WithActions (from components/Attribute/Attribute.stories.tsx)
 
-export const Horizontal: Story = () =>
-  side(
+  return side(
+    renderComposition(true),
+    <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
+      <DS.Attribute>
+        <DS.AttributeLabel>Status</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions data-testid='attribute-with-actions'>
+            <DS.AttributeActionsTarget>
+              <DS.Badge color='red' variant='dotted'>
+                Blocked
+              </DS.Badge>
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>First seen</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DS.FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Attack type</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DSOverflowList.OverflowList
+                className='gap-4'
+                items={[
+                  'XSS',
+                  'BOLA',
+                  'SQL Injection',
+                  'Scanner',
+                  'CSRF',
+                  'XXE',
+                  'RCE',
+                  'LFI',
+                  'IDOR',
+                ]}
+                itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+              />
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Sessions</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DS.Text size='sm'>3 sessions</DS.Text>
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Users</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DSOverflowList.OverflowList
+                className='gap-4'
+                items={[
+                  'artem@acme.com',
+                  'uxd@acme.com',
+                  'ops@acme.com',
+                  'security@acme.com',
+                  'admin@acme.com',
+                ]}
+                itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+              />
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>IPs</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DS.IpList>
+                <DS.Ip>
+                  <DS.IpCountry code='US' />
+                  <DS.IpAddress>142.198.167.52</DS.IpAddress>
+                  <DS.IpProvider>Azure</DS.IpProvider>
+                </DS.Ip>
+                <DS.Ip>
+                  <DS.IpCountry code='US' />
+                  <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                  <DS.IpProvider>AWS</DS.IpProvider>
+                </DS.Ip>
+                <DS.Ip>
+                  <DS.IpCountry code='DE' />
+                  <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                  <DS.IpProvider>GCP</DS.IpProvider>
+                </DS.Ip>
+                <DS.Ip>
+                  <DS.IpCountry code='NL' />
+                  <DS.IpAddress>10.0.0.1</DS.IpAddress>
+                </DS.Ip>
+                <DS.Ip>
+                  <DS.IpCountry code='JP' />
+                  <DS.IpAddress>192.168.1.1</DS.IpAddress>
+                </DS.Ip>
+              </DS.IpList>
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Source IP</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DS.Ip>
+                <DS.IpCountry code='US' />
+                <DS.IpAddress>142.198.167.52</DS.IpAddress>
+                <DS.IpProvider>Azure</DS.IpProvider>
+              </DS.Ip>
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Created at</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DS.FormatDateTime value='2026-04-02T14:03:00Z' format='datetime' />
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Documentation</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DS.Link href='#' size='md'>
+                View full report
+              </DS.Link>
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Payload (inline)</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DSCodeSnippet.InlineCodeSnippet
+                code='{ "action": "login", "user_id": 42 }'
+                size='sm'
+              />
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute>
+        <DS.AttributeLabel>Payload (code)</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DS.Code size='s'>{'{ "action": "login", "user_id": 42 }'}</DS.Code>
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
+  );
+};
+
+export const Horizontal: Story = () => {
+  // DS: Horizontal (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
     <div className='w-[400px]'>
       <Attribute orientation='horizontal'>
         <AttributeLabel>Status</AttributeLabel>
@@ -461,11 +917,23 @@ export const Horizontal: Story = () =>
         </AttributeValue>
       </Attribute>
     </div>,
-    <Ds.Horizontal />,
+    <div className='w-[400px]'>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel>Status</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Badge color='red' variant='dotted'>
+            Blocked
+          </DS.Badge>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
   );
+};
 
-export const HorizontalTruncation: Story = () =>
-  side(
+export const HorizontalTruncation: Story = () => {
+  // DS: HorizontalTruncation (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
     <div className='w-[500px] flex flex-col gap-8'>
       <Attribute orientation='horizontal'>
         <AttributeLabel width={256}>Short</AttributeLabel>
@@ -490,11 +958,37 @@ export const HorizontalTruncation: Story = () =>
         </AttributeValue>
       </Attribute>
     </div>,
-    <Ds.HorizontalTruncation />,
+    <div className='w-[500px] flex flex-col gap-8'>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel width={256}>Short</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>Fits in 256px label cell</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel width={256}>
+          This label text is much longer than 256 pixels and must be truncated
+        </DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>Value</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel>Users</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm' truncate>
+            artem@acme.com, uxd@acme.com, ops@acme.com, security@acme.com, admin@acme.com
+          </DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
   );
+};
 
-export const HorizontalComposition: Story = () =>
-  side(
+export const HorizontalComposition: Story = () => {
+  // DS: HorizontalComposition (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
     <div className='grid grid-cols-2 gap-x-8 gap-y-6 w-[874px]'>
       {HORIZONTAL_COMPOSITION.map(([name, value]) => (
         <Attribute key={name} orientation='horizontal'>
@@ -509,11 +1003,91 @@ export const HorizontalComposition: Story = () =>
         </Attribute>
       </div>
     </div>,
-    <Ds.HorizontalComposition />,
+    <div className='grid grid-cols-2 gap-x-8 gap-y-6 w-[874px]'>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel>Status</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Badge color='red' variant='dotted'>
+            Blocked
+          </DS.Badge>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel>First seen</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel>Attack type</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DSOverflowList.OverflowList
+            className='gap-4'
+            items={['XSS', 'BOLA', 'SQL Injection', 'Scanner', 'CSRF', 'XXE', 'RCE', 'LFI', 'IDOR']}
+            itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+          />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel>Last seen</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.FormatDateTime value='2025-04-02T14:03:00Z' format='date' />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel>Sessions</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>3 sessions</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel>Users</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DSOverflowList.OverflowList
+            className='gap-4'
+            items={[
+              'artem@acme.com',
+              'uxd@acme.com',
+              'ops@acme.com',
+              'security@acme.com',
+              'admin@acme.com',
+            ]}
+            itemRenderer={item => <DS.Tag key={item}>{item}</DS.Tag>}
+          />
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <div className='col-span-2'>
+        <DS.Attribute orientation='horizontal'>
+          <DS.AttributeLabel>IPs</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.IpList type='horizontal'>
+              <DS.Ip>
+                <DS.IpCountry code='US' />
+                <DS.IpAddress>142.198.167.52</DS.IpAddress>
+                <DS.IpProvider>Azure</DS.IpProvider>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='US' />
+                <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                <DS.IpProvider>AWS</DS.IpProvider>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='DE' />
+                <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                <DS.IpProvider>GCP</DS.IpProvider>
+              </DS.Ip>
+            </DS.IpList>
+          </DS.AttributeValue>
+        </DS.Attribute>
+      </div>
+    </div>,
   );
+};
 
-export const AgentValue: Story = () =>
-  side(
+export const AgentValue: Story = () => {
+  // DS: AgentValue (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
     <div className='w-[400px] flex flex-col gap-16'>
       <Attribute data-testid='attr-run-by'>
         <AttributeLabel>Run by</AttributeLabel>
@@ -547,29 +1121,271 @@ export const AgentValue: Story = () =>
         </AttributeValue>
       </Attribute>
     </div>,
-    <Ds.AgentValue />,
+    <div className='w-[400px] flex flex-col gap-16'>
+      <DS.Attribute data-testid='attr-run-by'>
+        <DS.AttributeLabel>Run by</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AgentItem agent='radar' data-testid='attr-run-by-agent'>
+            <DS.AvatarContent>
+              <DS.AvatarName>Radar</DS.AvatarName>
+            </DS.AvatarContent>
+          </DS.AgentItem>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal' data-testid='attr-proposed-by'>
+        <DS.AttributeLabel>Proposed by</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AgentItem agent='tune' data-testid='attr-proposed-by-agent'>
+            <DS.AvatarContent>
+              <DS.AvatarName>Tune</DS.AvatarName>
+            </DS.AvatarContent>
+          </DS.AgentItem>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal' data-testid='attr-approved-by'>
+        <DS.AttributeLabel>Approved by</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Avatar size='sm' data-testid='attr-approved-by-person'>
+            <DS.AvatarFallback name='Artem Miskevich' />
+            <DS.AvatarContent>
+              <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+            </DS.AvatarContent>
+          </DS.Avatar>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>,
   );
+};
 
-export const HorizontalLoading: Story = () =>
-  side(renderLoading('horizontal'), <Ds.HorizontalLoading />);
+export const HorizontalLoading: Story = () => {
+  // DS: HorizontalLoading (from components/Attribute/Attribute.stories.tsx)
 
-export const HorizontalEmpty: Story = () => side(renderEmpty('horizontal'), <Ds.HorizontalEmpty />);
+  return side(
+    renderLoading('horizontal'),
+    <div className='w-[400px] flex flex-col gap-8'>
+      <DS.Attribute orientation='horizontal' loading>
+        <DS.AttributeLabel>Created at</DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal' loading>
+        <DS.AttributeLabel>Status</DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+    </div>,
+  );
+};
+
+export const HorizontalEmpty: Story = () => {
+  // DS: HorizontalEmpty (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
+    renderEmpty('horizontal'),
+    <div className='w-[400px] flex flex-col gap-8'>
+      <DS.Attribute orientation='horizontal'>
+        <DS.AttributeLabel width={160}>
+          Region
+          <DS.AttributeLabelDescription>Manual composition</DS.AttributeLabelDescription>
+        </DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal' isEmpty>
+        <DS.AttributeLabel width={160}>Region</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>This text is replaced by the em-dash placeholder</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal' isEmpty>
+        <DS.AttributeLabel width={160}>
+          Owner
+          <DSAttribute.AttributeEmptyDescription>
+            Not yet assigned
+          </DSAttribute.AttributeEmptyDescription>
+        </DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+      <DS.Attribute orientation='horizontal' isEmpty>
+        <DS.AttributeLabel width={160}>
+          SSO provider
+          <DSAttribute.AttributeEmptyDescription>
+            Not connected —{' '}
+            <DS.Link href='#' size='md'>
+              set up integration
+            </DS.Link>
+          </DSAttribute.AttributeEmptyDescription>
+        </DS.AttributeLabel>
+        <DS.AttributeValue />
+      </DS.Attribute>
+    </div>,
+  );
+};
+
+const dsRenderActionsAttributes = (disableNestedInteractive: boolean) => (
+  <>
+    <DS.Attribute orientation='horizontal'>
+      <DS.AttributeLabel>Source IP</DS.AttributeLabel>
+      <DS.AttributeValue>
+        <DS.AttributeActions data-testid='attr-source-ip'>
+          <DS.AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
+            <DS.Text size='sm'>142.198.167.52</DS.Text>
+          </DS.AttributeActionsTarget>
+          {dsRenderActionsItems()}
+        </DS.AttributeActions>
+      </DS.AttributeValue>
+    </DS.Attribute>
+
+    <DS.Attribute orientation='horizontal'>
+      <DS.AttributeLabel>Status</DS.AttributeLabel>
+      <DS.AttributeValue>
+        <DS.AttributeActions data-testid='attr-badge'>
+          <DS.AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
+            <DS.Badge data-testid='attr-badge-value' color='red' variant='dotted'>
+              Blocked
+            </DS.Badge>
+          </DS.AttributeActionsTarget>
+          {dsRenderActionsItems()}
+        </DS.AttributeActions>
+      </DS.AttributeValue>
+    </DS.Attribute>
+
+    <DS.Attribute orientation='horizontal'>
+      <DS.AttributeLabel>IPs</DS.AttributeLabel>
+      <DS.AttributeValue>
+        <DS.AttributeActions data-testid='attr-ip-overflow'>
+          <DS.AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
+            <DS.IpList type='horizontal'>
+              <DS.Ip>
+                <DS.IpCountry code='US' />
+                <DS.IpAddress>142.198.167.52</DS.IpAddress>
+                <DS.IpProvider>Azure</DS.IpProvider>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='US' />
+                <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                <DS.IpProvider>AWS</DS.IpProvider>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='DE' />
+                <DS.IpAddress>34.74.73.20</DS.IpAddress>
+                <DS.IpProvider>GCP</DS.IpProvider>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='NL' />
+                <DS.IpAddress>10.0.0.1</DS.IpAddress>
+              </DS.Ip>
+              <DS.Ip>
+                <DS.IpCountry code='JP' />
+                <DS.IpAddress>192.168.1.1</DS.IpAddress>
+              </DS.Ip>
+            </DS.IpList>
+          </DS.AttributeActionsTarget>
+          {dsRenderActionsItems()}
+        </DS.AttributeActions>
+      </DS.AttributeValue>
+    </DS.Attribute>
+
+    <DS.Attribute orientation='horizontal'>
+      <DS.AttributeLabel>Payload</DS.AttributeLabel>
+      <DS.AttributeValue>
+        <DS.AttributeActions data-testid='attr-code-snippet'>
+          <DS.AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
+            <DSCodeSnippet.InlineCodeSnippet
+              code='{ "action": "login", "user_id": 42 }'
+              size='sm'
+            />
+          </DS.AttributeActionsTarget>
+          {dsRenderActionsItems()}
+        </DS.AttributeActions>
+      </DS.AttributeValue>
+    </DS.Attribute>
+
+    <DS.Attribute orientation='horizontal'>
+      <DS.AttributeLabel>Documentation</DS.AttributeLabel>
+      <DS.AttributeValue>
+        <DS.AttributeActions data-testid='attr-link'>
+          <DS.AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
+            <DS.Link href='#' size='md'>
+              View full report
+            </DS.Link>
+          </DS.AttributeActionsTarget>
+          {dsRenderActionsItems()}
+        </DS.AttributeActions>
+      </DS.AttributeValue>
+    </DS.Attribute>
+
+    <DS.Attribute orientation='horizontal'>
+      <DS.AttributeLabel>Tags</DS.AttributeLabel>
+      <DS.AttributeValue>
+        <DS.AttributeActions data-testid='attr-tags'>
+          <DS.AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
+            <DSOverflowList.OverflowList
+              className='gap-4'
+              items={['production', 'us-east-1', 'critical', 'tier-1', 'public', 'monitored']}
+              itemRenderer={item => (
+                <DS.Tag key={item} data-testid='attr-tag'>
+                  {item}
+                </DS.Tag>
+              )}
+            />
+          </DS.AttributeActionsTarget>
+          {dsRenderActionsItems()}
+        </DS.AttributeActions>
+      </DS.AttributeValue>
+    </DS.Attribute>
+  </>
+);
 
 /** The value keeps its own interactivity; the menu opens from the space around it. */
-export const HorizontalWithActions: Story = () =>
-  side(renderActionsAttributes(false), <Ds.HorizontalWithActions />);
+export const HorizontalWithActions: Story = () => {
+  // DS: HorizontalWithActions (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
+    renderActionsAttributes(false),
+    <div className='w-[400px] flex flex-col gap-8'>{dsRenderActionsAttributes(false)}</div>,
+  );
+};
 HorizontalWithActions.storyName = 'Horizontal With Actions (default — copy on text, menu outside)';
 
 /** `disableNestedInteractive`: a click anywhere on the row opens the menu. */
-export const HorizontalWithActionsMenuOnly: Story = () =>
-  side(renderActionsAttributes(true), <Ds.HorizontalWithActionsMenuOnly />);
+export const HorizontalWithActionsMenuOnly: Story = () => {
+  // DS: HorizontalWithActionsMenuOnly (from components/Attribute/Attribute.stories.tsx)
+
+  return side(
+    renderActionsAttributes(true),
+    <div className='w-[400px] flex flex-col gap-8'>{dsRenderActionsAttributes(true)}</div>,
+  );
+};
 HorizontalWithActionsMenuOnly.storyName =
   'Horizontal With Actions (disableNestedInteractive — menu only)';
+
+function AttributeInlineEditExample({
+  orientation,
+}: {
+  orientation?: DS.AttributeProps['orientation'];
+}) {
+  const [name, setName] = useState('Checkout API');
+  return (
+    <div className='w-[420px]'>
+      <DS.Attribute orientation={orientation} data-testid='attr'>
+        <DS.AttributeLabel>Name</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.InlineEdit value={name} onValueCommit={v => setName(v as string)}>
+            <DS.InlineEditPreview>{name}</DS.InlineEditPreview>
+            <DS.InlineEditControl>
+              <DS.InlineEditInput />
+            </DS.InlineEditControl>
+            <DS.InlineEditError />
+          </DS.InlineEdit>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>
+  );
+}
 
 /** Click "Checkout API", type, press Enter: it commits. */
 export const WithInlineEdit: Story = () => {
   const [name, setName] = useState('Checkout API');
   const handleCommit = (value: unknown) => setName(value as string);
+  // DS: WithInlineEdit (from components/Attribute/Attribute.stories.tsx)
   return side(
     <div className='w-[420px]'>
       <Attribute data-testid='attr'>
@@ -577,13 +1393,14 @@ export const WithInlineEdit: Story = () => {
         <AttributeValue>{renderNameEdit(name, handleCommit)}</AttributeValue>
       </Attribute>
     </div>,
-    <Ds.WithInlineEdit />,
+    <AttributeInlineEditExample />,
   );
 };
 
 export const HorizontalWithInlineEdit: Story = () => {
   const [name, setName] = useState('Checkout API');
   const handleCommit = (value: unknown) => setName(value as string);
+  // DS: HorizontalWithInlineEdit (from components/Attribute/Attribute.stories.tsx)
   return side(
     <div className='w-[420px]'>
       <Attribute orientation='horizontal' data-testid='attr'>
@@ -591,7 +1408,7 @@ export const HorizontalWithInlineEdit: Story = () => {
         <AttributeValue>{renderNameEdit(name, handleCommit)}</AttributeValue>
       </Attribute>
     </div>,
-    <Ds.HorizontalWithInlineEdit />,
+    <AttributeInlineEditExample orientation='horizontal' />,
   );
 };
 
@@ -624,17 +1441,71 @@ const renderMixed = (
   </div>
 );
 
+function AttributeMixedExample({
+  orientation,
+}: {
+  orientation?: DS.AttributeProps['orientation'];
+}) {
+  const [name, setName] = useState('Checkout API');
+  return (
+    <div
+      className={
+        orientation === 'horizontal'
+          ? 'w-[420px] flex flex-col gap-8'
+          : 'w-[420px] flex flex-col gap-16'
+      }
+    >
+      <DS.Attribute orientation={orientation} data-testid='attr-plain'>
+        <DS.AttributeLabel>Request ID</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.Text size='sm'>abc-123-def-456</DS.Text>
+        </DS.AttributeValue>
+      </DS.Attribute>
+
+      <DS.Attribute orientation={orientation} data-testid='attr-actions'>
+        <DS.AttributeLabel>Source IP</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.AttributeActions>
+            <DS.AttributeActionsTarget>
+              <DS.Text size='sm'>142.198.167.52</DS.Text>
+            </DS.AttributeActionsTarget>
+            {dsRenderActionsItems()}
+          </DS.AttributeActions>
+        </DS.AttributeValue>
+      </DS.Attribute>
+
+      <DS.Attribute orientation={orientation} data-testid='attr-inline-edit'>
+        <DS.AttributeLabel>Name</DS.AttributeLabel>
+        <DS.AttributeValue>
+          <DS.InlineEdit value={name} onValueCommit={v => setName(v as string)}>
+            <DS.InlineEditPreview>{name}</DS.InlineEditPreview>
+            <DS.InlineEditControl>
+              <DS.InlineEditInput />
+            </DS.InlineEditControl>
+            <DS.InlineEditError />
+          </DS.InlineEdit>
+        </DS.AttributeValue>
+      </DS.Attribute>
+    </div>
+  );
+}
+
 export const Mixed: Story = () => {
   const [name, setName] = useState('Checkout API');
   const handleCommit = (value: unknown) => setName(value as string);
-  return side(renderMixed('vertical', name, handleCommit), <Ds.Mixed />);
+  // DS: Mixed (from components/Attribute/Attribute.stories.tsx)
+  return side(renderMixed('vertical', name, handleCommit), <AttributeMixedExample />);
 };
 Mixed.storyName = 'Mixed (plain + Actions + InlineEdit)';
 
 export const HorizontalMixed: Story = () => {
   const [name, setName] = useState('Checkout API');
   const handleCommit = (value: unknown) => setName(value as string);
-  return side(renderMixed('horizontal', name, handleCommit), <Ds.HorizontalMixed />);
+  // DS: HorizontalMixed (from components/Attribute/Attribute.stories.tsx)
+  return side(
+    renderMixed('horizontal', name, handleCommit),
+    <AttributeMixedExample orientation='horizontal' />,
+  );
 };
 HorizontalMixed.storyName = 'Horizontal Mixed (plain + Actions + InlineEdit)';
 
