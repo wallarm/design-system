@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { closedToFields, fieldRoots, holdRoot } from '../../behaviors/fieldRoot';
-import { findControl } from '../../behaviors/formControl';
+import { closedToFields, fieldRoots, holdRoot } from '../../behaviors/fields-and-forms/fieldRoot';
+import { findControl } from '../../behaviors/fields-and-forms/formControl';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { type Ids, slotId } from '../../kernel/ids';
 import { mounted } from '../../kernel/mounted';

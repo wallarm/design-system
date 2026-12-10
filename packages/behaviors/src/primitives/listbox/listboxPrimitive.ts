@@ -1,11 +1,19 @@
 import {
+  createRovingFocus,
+  type RovingDatum,
+  type RovingFocus,
+} from '../../behaviors/focus-and-keys/rovingFocus';
+import {
   createListPaging,
   type ListPaging,
   type ListPagingOptions,
-} from '../../behaviors/listPaging';
-import type { ListStatus } from '../../behaviors/loadMore';
-import { createRovingFocus, type RovingDatum, type RovingFocus } from '../../behaviors/rovingFocus';
-import { createSelection, type Selection, type SelectionReason } from '../../behaviors/selection';
+} from '../../behaviors/lists/listPaging';
+import type { ListStatus } from '../../behaviors/lists/loadMore';
+import {
+  createSelection,
+  type Selection,
+  type SelectionReason,
+} from '../../behaviors/selection/selection';
 import {
   createListboxEngine,
   type Listbox,

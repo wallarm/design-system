@@ -6,8 +6,12 @@
 // backdrop's opacity following the sheet; no scroll-snap driver, keyboard inset, outlets, theme
 // color, edge-swipe guard or stacked push-back.
 // ponytail: one ease curve, not the iOS spring; port `motion/machine.ts` when the feel matters.
-import { bindDrag, isDragPress } from '../../behaviors/drag';
-import { chooseSnapTarget, createVelocityTracker, rubberBand } from '../../behaviors/gesture';
+import { bindDrag, isDragPress } from '../../behaviors/drag-and-drop/drag';
+import {
+  chooseSnapTarget,
+  createVelocityTracker,
+  rubberBand,
+} from '../../behaviors/motion/gesture';
 import {
   findSnapIndex,
   type ResolvedSnapPoint,

@@ -2,8 +2,8 @@
 // agent action.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
-import { createPreview, type PreviewReason } from '../behaviors/preview';
-import { createRovingFocus } from '../behaviors/rovingFocus';
+import { createRovingFocus } from '../behaviors/focus-and-keys/rovingFocus';
+import { createPreview, type PreviewReason } from '../behaviors/moving-and-resizing/preview';
 import { createChange } from '../kernel/createChange';
 import { definePrimitive, slotProps } from '../kernel/definePrimitive';
 import type { ChangeDetails } from '../kernel/types';

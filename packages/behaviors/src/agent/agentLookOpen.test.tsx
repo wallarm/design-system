@@ -10,7 +10,7 @@
 // so in its place a closed select inside an open modal Dialog (R292).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { isLooking } from '../behaviors/looking';
+import { isLooking } from '../behaviors/core/looking';
 import { createChange } from '../kernel/createChange';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { ChangeDetails } from '../kernel/types';

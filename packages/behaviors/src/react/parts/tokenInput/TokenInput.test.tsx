@@ -9,7 +9,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
-import { setAnnouncer } from '../../../behaviors/announce';
+import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { createController } from '../../../kernel/controller';
 import { fromText } from '../../../primitives/tokenInput/tokenInputModel';
 import type { TokenInputApi } from '../../../primitives/tokenInput/tokenInputPrimitive';

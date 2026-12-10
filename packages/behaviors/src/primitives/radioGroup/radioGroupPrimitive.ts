@@ -1,10 +1,11 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The radio group is ours (Zag's native radios); its toolbar membership (`scope`) is UI SDK 2d80edd8's.
-import { labelInput } from '../../behaviors/checked';
-import { createRovingFocus } from '../../behaviors/rovingFocus';
-import type { RovingScope } from '../../behaviors/rovingScope';
-import { createSelection } from '../../behaviors/selection';
-import { bindSelectionIndicator } from '../../behaviors/selectionIndicator';
+
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
+import type { RovingScope } from '../../behaviors/focus-and-keys/rovingScope';
+import { bindSelectionIndicator } from '../../behaviors/lists/selectionIndicator';
+import { labelInput } from '../../behaviors/selection/checked';
+import { createSelection } from '../../behaviors/selection/selection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { clickForKey } from '../../kernel/source';

@@ -1,21 +1,30 @@
 import { DEV, devWarn } from '#dev';
-import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
+import { createReturnFocus } from '../../behaviors/focus-and-keys/returnFocus';
+import { initialApple } from '../../behaviors/focus-and-keys/shortcut';
+import {
+  bindSlotShortcut,
+  partPropsChanged,
+  shortcutAttr,
+} from '../../behaviors/focus-and-keys/shortcuts';
+import {
+  focusInto,
+  initialFocus,
+  isFocusable,
+  tabbables,
+} from '../../behaviors/focus-and-keys/tabbable';
+import { createDismissal, type DismissOptions } from '../../behaviors/popups-and-layers/dismissal';
 import {
   escapeLayer,
   type Layer,
   type LayerDismissReason,
   layerOf,
   pushLayer,
-} from '../../behaviors/layers';
+} from '../../behaviors/popups-and-layers/layers';
 import {
   autoPosition,
   type PositionOptions,
   type VirtualReference,
-} from '../../behaviors/position';
-import { createReturnFocus } from '../../behaviors/returnFocus';
-import { initialApple } from '../../behaviors/shortcut';
-import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
-import { focusInto, initialFocus, isFocusable, tabbables } from '../../behaviors/tabbable';
+} from '../../behaviors/popups-and-layers/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';

@@ -1,19 +1,19 @@
 import { DEV } from '#dev';
-import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
+import { insideActiveTrap, trapFocus } from '../../behaviors/focus-and-keys/focusTrap';
+import { createReturnFocus } from '../../behaviors/focus-and-keys/returnFocus';
 import {
   escapeLayer,
   type Layer,
   type LayerDismissReason,
   pushLayer,
-} from '../../behaviors/layers';
+} from '../../behaviors/popups-and-layers/layers';
 import {
   autoPosition,
   type Placement,
   type PositionOptions,
   type ReferenceRect,
   resolvePlacement,
-} from '../../behaviors/position';
-import { createReturnFocus } from '../../behaviors/returnFocus';
+} from '../../behaviors/popups-and-layers/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';

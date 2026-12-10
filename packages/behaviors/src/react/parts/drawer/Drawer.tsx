@@ -1,5 +1,5 @@
 import type { JSX, ReactElement } from 'react';
-import type { Layer } from '../../../behaviors/layers';
+import type { Layer } from '../../../behaviors/popups-and-layers/layers';
 import {
   type DrawerApi,
   type DrawerOptions,

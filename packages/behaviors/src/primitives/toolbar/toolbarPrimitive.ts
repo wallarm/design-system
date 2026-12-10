@@ -1,9 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The `link`, `input` and `group` slots, the text fields' arrows (`fieldKeeps`, `placeCaret`), the
 // Shift guard and the member scope (`scope`, `scopeIn`) are UI SDK's toolbar.ts; the rest is ours.
-import { fieldKeeps, placeCaret } from '../../behaviors/fieldKeeps';
-import { createRovingFocus } from '../../behaviors/rovingFocus';
-import { createRovingScope, disabledScope } from '../../behaviors/rovingScope';
+import { fieldKeeps, placeCaret } from '../../behaviors/focus-and-keys/fieldKeeps';
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
+import { createRovingScope, disabledScope } from '../../behaviors/focus-and-keys/rovingScope';
 import { stepFor } from '../../collections/collection';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { SlotEventContext, SlotView } from '../../kernel/types';

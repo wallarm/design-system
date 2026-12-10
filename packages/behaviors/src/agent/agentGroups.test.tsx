@@ -11,7 +11,7 @@ import { type ReactNode, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render } from '@testing-library/react';
-import type { CheckedState } from '../behaviors/checked';
+import type { CheckedState } from '../behaviors/selection/checked';
 import type { ChangeDetails } from '../kernel/types';
 import * as Accordion from '../react/parts/accordion/Accordion';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';

@@ -4,26 +4,35 @@
 // the trigger payload and the `window-blur` / `anchor-hidden` closes are from UI SDK c0159a7b
 // (`components/menu/menu.ts`, `foundation/popups/popup-behavior.ts`).
 
-import { type ActionDetails, announcePending, isPromise, runAction } from '../../behaviors/action';
-import { bindHold } from '../../behaviors/hold';
+import {
+  type ActionDetails,
+  announcePending,
+  isPromise,
+  runAction,
+} from '../../behaviors/core/action';
+import { createReturnFocus } from '../../behaviors/focus-and-keys/returnFocus';
+import { initialApple } from '../../behaviors/focus-and-keys/shortcut';
+import {
+  bindSlotShortcut,
+  partPropsChanged,
+  shortcutAttr,
+} from '../../behaviors/focus-and-keys/shortcuts';
+import { focusInto } from '../../behaviors/focus-and-keys/tabbable';
+import { scrollToItem } from '../../behaviors/lists/scrollToItem';
+import { bindHold } from '../../behaviors/moving-and-resizing/hold';
 import {
   escapeLayer,
   type Layer,
   type LayerDismissReason,
   pushLayer,
-} from '../../behaviors/layers';
-import { inertOutside, lockScroll } from '../../behaviors/modal';
+} from '../../behaviors/popups-and-layers/layers';
+import { inertOutside, lockScroll } from '../../behaviors/popups-and-layers/modal';
 import {
   autoPosition,
   type PositionOptions,
   type VirtualReference,
-} from '../../behaviors/position';
-import { createReturnFocus } from '../../behaviors/returnFocus';
-import { createSafeArea } from '../../behaviors/safeArea';
-import { scrollToItem } from '../../behaviors/scrollToItem';
-import { initialApple } from '../../behaviors/shortcut';
-import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
-import { focusInto } from '../../behaviors/tabbable';
+} from '../../behaviors/popups-and-layers/position';
+import { createSafeArea } from '../../behaviors/popups-and-layers/safeArea';
 import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
 import { changeDetails } from '../../kernel/changeDetails';
 import { createChange } from '../../kernel/createChange';

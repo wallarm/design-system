@@ -14,10 +14,10 @@
 // and a polite announcement (R266, R267).
 
 import { DEV, devWarn } from '#dev';
-import { actionErrors } from '../behaviors/action';
-import { announce as say } from '../behaviors/announce';
-import { withoutFocus } from '../behaviors/looking';
-import { inertByModal } from '../behaviors/modal';
+import { actionErrors } from '../behaviors/core/action';
+import { withoutFocus } from '../behaviors/core/looking';
+import { announce as say } from '../behaviors/platform/announce';
+import { inertByModal } from '../behaviors/popups-and-layers/modal';
 import { closest } from '../kernel/closest';
 import type { Instance } from '../kernel/definePrimitive';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';

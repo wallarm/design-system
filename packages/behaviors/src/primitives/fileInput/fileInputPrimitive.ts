@@ -1,14 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 
-import {
-  dragStatus,
-  type FileRejection,
-  type FileRules,
-  parseAccept,
-  pastedFiles,
-  pastesText,
-  validateFiles,
-} from '../../behaviors/files';
 // A file input: the files a user picked, dropped or pasted, as its value. UI SDK's mechanics (a
 // hidden `input type=file` that opens the picker and holds what a form submits, written through
 // `DataTransfer`) with Zag's results (R73): the slots' attributes, single mode replacing, the
@@ -18,7 +9,16 @@ import {
 // `list` / `item` / `item-remove` parts (`file-input-api.ts` `removeItem`, `itemKeydown`). Not
 // ported: folder reading, change announcements, a page-wide `target` and the document drop guard
 // (the DS twin keeps its own).
-import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
+import { VISUALLY_HIDDEN } from '../../behaviors/fields-and-forms/formControl';
+import {
+  dragStatus,
+  type FileRejection,
+  type FileRules,
+  parseAccept,
+  pastedFiles,
+  pastesText,
+  validateFiles,
+} from '../../behaviors/platform/files';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { notify } from '../../kernel/dispatch';

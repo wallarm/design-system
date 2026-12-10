@@ -4,7 +4,12 @@
 // Porting note: the action half of `components/button/button.ts`, for a button the page renders
 // itself; `ButtonRoot` (the `button` primitive) is the whole part.
 import { type MouseEvent, useEffect, useLayoutEffect, useState } from 'react';
-import { type ActionDetails, actionErrors, announcePending, runAction } from '../behaviors/action';
+import {
+  type ActionDetails,
+  actionErrors,
+  announcePending,
+  runAction,
+} from '../behaviors/core/action';
 import { changeSource } from '../kernel/source';
 import { box } from './usePrimitive';
 

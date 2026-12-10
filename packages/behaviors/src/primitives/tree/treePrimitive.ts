@@ -6,15 +6,15 @@
 // `expandOnPress`, `pendingAnnouncement`, the `announcement` option (ours says English) and the
 // expand/collapse announcements.
 import { DEV, devWarn } from '#dev';
-import { announcePending, isPromise, runAction } from '../../behaviors/action';
-import { announce } from '../../behaviors/announce';
-import { createDisclosure, type DisclosureReason } from '../../behaviors/disclosure';
-import { createLazyChildren } from '../../behaviors/lazyChildren';
-import { createListPaging, type ListPagingOptions } from '../../behaviors/listPaging';
-import type { ListStatus } from '../../behaviors/loadMore';
-import { createRovingFocus, type RovingDatum } from '../../behaviors/rovingFocus';
-import { createSelection } from '../../behaviors/selection';
-import { createTreeNavigation } from '../../behaviors/treeNavigation';
+import { announcePending, isPromise, runAction } from '../../behaviors/core/action';
+import { createRovingFocus, type RovingDatum } from '../../behaviors/focus-and-keys/rovingFocus';
+import { createListPaging, type ListPagingOptions } from '../../behaviors/lists/listPaging';
+import type { ListStatus } from '../../behaviors/lists/loadMore';
+import { createDisclosure, type DisclosureReason } from '../../behaviors/motion/disclosure';
+import { announce } from '../../behaviors/platform/announce';
+import { createSelection } from '../../behaviors/selection/selection';
+import { createLazyChildren } from '../../behaviors/trees/lazyChildren';
+import { createTreeNavigation } from '../../behaviors/trees/treeNavigation';
 import {
   type TreeCheckedState,
   type TreeCheckStrategy,

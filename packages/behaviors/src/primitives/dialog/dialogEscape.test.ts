@@ -2,7 +2,7 @@
 // `packages/core/test/dialog-escape-outside.test.ts` (139307b4, 26349672) on our `mount`, plus ours:
 // `escapeWithFocusOutside` (the DS twins' Ark parity) and an inner handler that takes Escape first.
 import { afterEach, expect, it, rs } from '@rstest/core';
-import { createShortcuts } from '../../behaviors/shortcuts';
+import { createShortcuts } from '../../behaviors/focus-and-keys/shortcuts';
 import { mount } from '../../testing/mount';
 import { dialog } from './dialogPrimitive';
 

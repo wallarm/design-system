@@ -1,10 +1,15 @@
 import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { ActionDetails } from '../../../behaviors/action';
-import { setAnnouncer } from '../../../behaviors/announce';
-import { insideActiveTrap } from '../../../behaviors/focusTrap';
-import { holdExiting, insideExiting, pushLayer, topLayer } from '../../../behaviors/layers';
+import type { ActionDetails } from '../../../behaviors/core/action';
+import { insideActiveTrap } from '../../../behaviors/focus-and-keys/focusTrap';
+import { setAnnouncer } from '../../../behaviors/platform/announce';
+import {
+  holdExiting,
+  insideExiting,
+  pushLayer,
+  topLayer,
+} from '../../../behaviors/popups-and-layers/layers';
 import { createController } from '../../../kernel/controller';
 import { withSource } from '../../../kernel/source';
 import type { ChangeDetails } from '../../../kernel/types';

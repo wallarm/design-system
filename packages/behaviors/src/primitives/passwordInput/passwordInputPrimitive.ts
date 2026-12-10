@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { afterReset, watchFieldsets } from '../../behaviors/form';
+import { afterReset, watchFieldsets } from '../../behaviors/fields-and-forms/form';
 import {
   focusFromSurroundings,
   initialText,
@@ -7,7 +7,7 @@ import {
   type TextFieldOptions,
   type TextState,
   textFieldApi,
-} from '../../behaviors/textField';
+} from '../../behaviors/fields-and-forms/textField';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';

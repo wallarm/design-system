@@ -6,8 +6,8 @@
 // and Shift by `largeStep`, a hold repeats after 300 ms every 50 ms, and the caret keeps its place
 // across a reformat. Not ported: the scrub area and cursor, the controller, `restore` (bfcache) and
 // the per-platform `inputMode`.
-import { watchFieldsets } from '../../behaviors/form';
-import { holdToRepeat } from '../../behaviors/repeat';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
+import { holdToRepeat } from '../../behaviors/moving-and-resizing/repeat';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { createCommit, notify } from '../../kernel/dispatch';

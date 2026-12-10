@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, rs } from '@rstest/core';
-import { pushLayer } from '../behaviors/layers';
+import { pushLayer } from '../behaviors/popups-and-layers/layers';
 import { leaked, trackLeaks } from './leaks';
 
 let track: ReturnType<typeof trackLeaks>;

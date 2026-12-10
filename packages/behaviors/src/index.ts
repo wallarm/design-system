@@ -1,19 +1,166 @@
 /** Framework-agnostic core: kernel, behaviors, collections, text. The React adapter is `./react`. */
-export { type ActionDetails, runAction } from './behaviors/action';
+
 export {
-  type AnnouncePriority,
-  announce,
-  prepareAnnouncements,
-  setAnnouncer,
-} from './behaviors/announce';
+  type Connect,
+  type ConnectDraft,
+  type ConnectMessage,
+  type ConnectOptions,
+  type ConnectReason,
+  connectMessage,
+  createConnect,
+} from './behaviors/canvas/connect';
 export {
-  type Area,
-  type AreaAxis,
-  type AreaOptions,
-  type AreaReason,
-  type AreaValue,
-  createArea,
-} from './behaviors/area';
+  type CanvasRect,
+  createViewport,
+  type Viewport,
+  type ViewportOptions,
+  type ViewportPadding,
+  type ViewportReason,
+} from './behaviors/canvas/viewport';
+export { type ActionDetails, runAction } from './behaviors/core/action';
+export { type AutoScrollOptions, createAutoScroll } from './behaviors/drag-and-drop/autoScroll';
+export { bindDragPreview, type DragPreview } from './behaviors/drag-and-drop/bindDragPreview';
+export {
+  type BindDragOptions,
+  bindDrag,
+  createDragSession,
+  type DragSession,
+  dragThreshold,
+  isDrag,
+  type PointerSample,
+} from './behaviors/drag-and-drop/drag';
+export {
+  createDragPreview,
+  type DragPreviewOptions,
+  type FlyingDragPreview,
+  reducedMotion,
+} from './behaviors/drag-and-drop/dragPreview';
+export {
+  createReorder,
+  type Reorder,
+  type ReorderDraft,
+  type ReorderMessage,
+  type ReorderOptions,
+  type ReorderOrientation,
+  type ReorderReason,
+  reorderMessage,
+} from './behaviors/drag-and-drop/reorder';
+export {
+  createTransfer,
+  type Transfer,
+  type TransferDraft,
+  type TransferLists,
+  type TransferMessage,
+  type TransferOptions,
+  type TransferReason,
+  transferMessage,
+} from './behaviors/drag-and-drop/transfer';
+export {
+  createTreeReorder,
+  subtreeEnd,
+  type TreePlace,
+  type TreeReorder,
+  type TreeReorderDraft,
+  type TreeReorderMessage,
+  type TreeReorderOptions,
+  type TreeReorderReason,
+  type TreeReorderRow,
+  treeReorderMessage,
+} from './behaviors/drag-and-drop/treeReorder';
+export {
+  afterReset,
+  hideOnLeave,
+  setComponentValidity,
+  watchFieldsets,
+} from './behaviors/fields-and-forms/form';
+export {
+  focusFromSurroundings,
+  initialText,
+  syncText,
+  type TextFieldOptions,
+  type TextState,
+  textFieldApi,
+  textFields,
+} from './behaviors/fields-and-forms/textField';
+export { pageDocument, type ValueSource, watchValue } from './behaviors/fields-and-forms/value';
+export {
+  type FieldCaret,
+  fieldKeeps,
+  fieldKeepsKey,
+  placeCaret,
+} from './behaviors/focus-and-keys/fieldKeeps';
+export {
+  createFocusRecovery,
+  type FocusRecovery,
+  type FocusRecoveryOptions,
+  type LostFocus,
+} from './behaviors/focus-and-keys/focusRecovery';
+export {
+  insideActiveTrap,
+  type TrapFocusOptions,
+  trapFocus,
+} from './behaviors/focus-and-keys/focusTrap';
+export {
+  createGridFocus,
+  type GridCell,
+  type GridFocus,
+  type GridFocusOptions,
+  type GridFocusReason,
+} from './behaviors/focus-and-keys/gridFocus';
+export { focusLost, keepFocus, keepFocusInside } from './behaviors/focus-and-keys/keepFocus';
+export {
+  createReturnFocus,
+  type ReturnFocus,
+  type ReturnFocusOptions,
+} from './behaviors/focus-and-keys/returnFocus';
+export {
+  createRovingFocus,
+  type RovingDatum,
+  type RovingFocus,
+  type RovingFocusMoveContext,
+  type RovingFocusOptions,
+  type RovingItem,
+} from './behaviors/focus-and-keys/rovingFocus';
+export {
+  createRovingScope,
+  disabledScope,
+  type RovingScope,
+  type RovingScopeOptions,
+} from './behaviors/focus-and-keys/rovingScope';
+export {
+  ariaKeyshortcuts,
+  bindShortcut,
+  formatShortcut,
+  isApple,
+  matchesKey,
+  matchesShortcut,
+} from './behaviors/focus-and-keys/shortcut';
+export {
+  createShortcuts,
+  registerShortcut,
+  type ShortcutHandler,
+  type ShortcutInfo,
+  type ShortcutKeys,
+  type ShortcutOptions,
+  type Shortcuts,
+  shortcuts,
+} from './behaviors/focus-and-keys/shortcuts';
+export {
+  nearestInDirection,
+  type SpatialRect,
+  spatialMove,
+} from './behaviors/focus-and-keys/spatial';
+export {
+  bindTabStop,
+  focusables,
+  initialFocus,
+  isFocusable,
+  isTabbable,
+  nextTabbable,
+  positiveTabStops,
+  radioGroup as tabRadioGroup,
+  tabbables,
+} from './behaviors/focus-and-keys/tabbable';
 export {
   type AsyncOptions,
   type AsyncOptionsContext,
@@ -22,26 +169,165 @@ export {
   type AsyncOptionsState,
   type AsyncOptionsStatus,
   createAsyncOptions,
-} from './behaviors/asyncOptions';
-export { type AutoScrollOptions, createAutoScroll } from './behaviors/autoScroll';
-export { bindDragPreview, type DragPreview } from './behaviors/bindDragPreview';
+} from './behaviors/lists/asyncOptions';
+export { bindIndicator, type IndicatorOptions } from './behaviors/lists/indicator';
 export {
-  type CellBounds,
-  type CellRange,
-  type CellRangeOptions,
-  type CellRangeReason,
-  type CellRangeSelection,
-  cellRangeMessage,
-  cellsToText,
-  createCellRange,
-  textToCells,
-} from './behaviors/cellRange';
+  createInlineEdit,
+  type InlineEdit,
+  type InlineEditOptions,
+  type InlineEditReason,
+  type InlineEditSubmitOn,
+} from './behaviors/lists/inlineEdit';
 export {
-  type CheckedState,
-  groupChecked,
-  nextChecked,
-  toggleAll,
-} from './behaviors/checked';
+  createListbox,
+  type ListboxBehavior,
+  type ListboxBehaviorOptions,
+  type ListboxOption,
+} from './behaviors/lists/listbox';
+export {
+  createLoadMore,
+  type ListStatus,
+  type LoadMore,
+  type LoadMoreOptions,
+} from './behaviors/lists/loadMore';
+export {
+  type BindOverflowFitOptions,
+  bindOverflowFit,
+  type ItemsThatFitInput,
+  itemsThatFit,
+  type OverflowFrom,
+} from './behaviors/lists/overflowFit';
+export {
+  bindScrollPicker,
+  type ScrollPickerOptions,
+  type ScrollPickerSelectDetails,
+} from './behaviors/lists/scrollPicker';
+export {
+  createStickToBottom,
+  type StickToBottom,
+  type StickToBottomOptions,
+  type StickToBottomState,
+} from './behaviors/lists/stickToBottom';
+export {
+  createSwipeActions,
+  type SwipeActions,
+  type SwipeActionsOptions,
+  type SwipeDraft,
+  type SwipeOpen,
+  type SwipeSide,
+} from './behaviors/lists/swipeActions';
+export {
+  createVirtualizer,
+  type VirtualAlign,
+  type VirtualItem,
+  type Virtualizer,
+  type VirtualizerConnectOptions,
+  type VirtualizerOptions,
+} from './behaviors/lists/virtualizer';
+export {
+  createDisclosure,
+  type Disclosure,
+  type DisclosureOptions,
+  type DisclosureReason,
+} from './behaviors/motion/disclosure';
+export { createFlip, type Flip, type FlipOptions } from './behaviors/motion/flip';
+export {
+  createVelocityTracker,
+  projectDistance,
+  rubberBand,
+  type SpringSolver,
+  sectorOf,
+  solveSpring,
+  type VelocityTracker,
+  type VelocityTrackerOptions,
+} from './behaviors/motion/gesture';
+export { paintStyle } from './behaviors/motion/paintStyle';
+export { bindFindable, bindPanel, hiddenAttrs, type PanelBinding } from './behaviors/motion/panel';
+export {
+  animateIn,
+  animateOut,
+  animateOutTogether,
+  animates,
+  settled,
+  whenExitEnds,
+  whenFinished,
+} from './behaviors/motion/presence';
+export {
+  type Area,
+  type AreaAxis,
+  type AreaOptions,
+  type AreaReason,
+  type AreaValue,
+  createArea,
+} from './behaviors/moving-and-resizing/area';
+export {
+  type BindHoldOptions,
+  bindHold,
+  type HoldDetails,
+  type HoldEndDetails,
+  type HoldInput,
+} from './behaviors/moving-and-resizing/hold';
+export {
+  createMove,
+  type MoveDraft,
+  type MoveMessage,
+  type MoveOptions,
+  type MovePoint,
+  type MoveReason,
+  moveMessage,
+  type SnapGuide,
+} from './behaviors/moving-and-resizing/move';
+export {
+  createPreview,
+  type Preview,
+  type PreviewOptions,
+  type PreviewReason,
+} from './behaviors/moving-and-resizing/preview';
+export {
+  type BindRepeatOptions,
+  bindRepeat,
+  holdToRepeat,
+  type RepeatDetails,
+  type RepeatEndDetails,
+} from './behaviors/moving-and-resizing/repeat';
+export {
+  createResize,
+  type Resize,
+  type ResizeBox,
+  type ResizeDraft,
+  type ResizeHandle,
+  type ResizeLimits,
+  type ResizeMessage,
+  type ResizeOptions,
+  type ResizeReason,
+  resizeBox,
+  resizeCursors,
+  resizeMessage,
+} from './behaviors/moving-and-resizing/resize';
+export {
+  bindSizeHandle,
+  type SizeHandleOptions,
+  type SizeHandleReason,
+} from './behaviors/moving-and-resizing/sizeHandle';
+export {
+  createSpans,
+  isSpanFree,
+  type Span,
+  type SpanAction,
+  type Spans,
+  type SpansDraft,
+  type SpansMessage,
+  type SpansOptions,
+  type SpansReason,
+  spansMessage,
+  stackSpans,
+} from './behaviors/moving-and-resizing/spans';
+export {
+  type AnnouncePriority,
+  announce,
+  prepareAnnouncements,
+  setAnnouncer,
+} from './behaviors/platform/announce';
 export {
   type ColorScheme,
   type ColorSchemeOptions,
@@ -51,52 +337,7 @@ export {
   colorSchemeOf,
   createColorScheme,
   type SystemColorScheme,
-} from './behaviors/colorScheme';
-export {
-  type Connect,
-  type ConnectDraft,
-  type ConnectMessage,
-  type ConnectOptions,
-  type ConnectReason,
-  connectMessage,
-  createConnect,
-} from './behaviors/connect';
-export { type Copy, type CopyOptions, copyText, createCopy } from './behaviors/copy';
-export { type Countdown, createCountdown } from './behaviors/countdown';
-export {
-  createDisclosure,
-  type Disclosure,
-  type DisclosureOptions,
-  type DisclosureReason,
-} from './behaviors/disclosure';
-export {
-  createDismissal,
-  type DismissAttemptDetails,
-  type DismissAttemptReason,
-  type DismissOptions,
-  type DismissRules,
-} from './behaviors/dismissal';
-export {
-  type BindDragOptions,
-  bindDrag,
-  createDragSession,
-  type DragSession,
-  dragThreshold,
-  isDrag,
-  type PointerSample,
-} from './behaviors/drag';
-export {
-  createDragPreview,
-  type DragPreviewOptions,
-  type FlyingDragPreview,
-  reducedMotion,
-} from './behaviors/dragPreview';
-export {
-  type FieldCaret,
-  fieldKeeps,
-  fieldKeepsKey,
-  placeCaret,
-} from './behaviors/fieldKeeps';
+} from './behaviors/platform/colorScheme';
 export {
   acceptsFile,
   dragStatus,
@@ -109,66 +350,46 @@ export {
   pastesText,
   relativePath,
   validateFiles,
-} from './behaviors/files';
-export { createFlip, type Flip, type FlipOptions } from './behaviors/flip';
+} from './behaviors/platform/files';
 export {
-  createFocusRecovery,
-  type FocusRecovery,
-  type FocusRecoveryOptions,
-  type LostFocus,
-} from './behaviors/focusRecovery';
+  createPointerKind,
+  type PointerHover,
+  type PointerKind,
+  type PointerKindOptions,
+  type PointerKindState,
+  type PointerKindStore,
+  type PointerPrecision,
+  pointerKindOf,
+} from './behaviors/platform/pointerKind';
 export {
-  insideActiveTrap,
-  type TrapFocusOptions,
-  trapFocus,
-} from './behaviors/focusTrap';
+  createPreference,
+  type Preference,
+  type PreferenceLike,
+  type PreferenceOptions,
+  type PreferenceStore,
+  preferencesScript,
+} from './behaviors/platform/preference';
 export {
-  afterReset,
-  hideOnLeave,
-  setComponentValidity,
-  watchFieldsets,
-} from './behaviors/form';
+  type CookieStorageOptions,
+  createCookieStorage,
+  createLocalStorage,
+  createSessionStorage,
+  type StorageScriptOptions,
+  type ValueStorage,
+} from './behaviors/platform/storage';
 export {
-  formatGaugeValue,
-  type GaugeLabelDetails,
-  type GaugeOptions,
-  type GaugeSettings,
-  type NumberFormat,
-} from './behaviors/gauge';
+  bindAvoidKeyboard,
+  bindViewport,
+  type ViewportState,
+} from './behaviors/platform/visualViewport';
+export { type Countdown, createCountdown } from './behaviors/popups-and-layers/countdown';
 export {
-  createVelocityTracker,
-  projectDistance,
-  rubberBand,
-  type SpringSolver,
-  sectorOf,
-  solveSpring,
-  type VelocityTracker,
-  type VelocityTrackerOptions,
-} from './behaviors/gesture';
-export {
-  createGridFocus,
-  type GridCell,
-  type GridFocus,
-  type GridFocusOptions,
-  type GridFocusReason,
-} from './behaviors/gridFocus';
-export {
-  type BindHoldOptions,
-  bindHold,
-  type HoldDetails,
-  type HoldEndDetails,
-  type HoldInput,
-} from './behaviors/hold';
-export { bindIndicator, type IndicatorOptions } from './behaviors/indicator';
-export {
-  createInlineEdit,
-  type InlineEdit,
-  type InlineEditOptions,
-  type InlineEditReason,
-  type InlineEditSubmitOn,
-} from './behaviors/inlineEdit';
-export { focusLost, keepFocus, keepFocusInside } from './behaviors/keepFocus';
-export { createLasso, type Lasso, type LassoDraft, type LassoOptions } from './behaviors/lasso';
+  createDismissal,
+  type DismissAttemptDetails,
+  type DismissAttemptReason,
+  type DismissOptions,
+  type DismissRules,
+} from './behaviors/popups-and-layers/dismissal';
 export {
   activeLayers,
   bindPersistentLayer,
@@ -187,25 +408,7 @@ export {
   pushLayer,
   subscribeLayers,
   topLayer,
-} from './behaviors/layers';
-export {
-  createLazyChildren,
-  type LazyChildren,
-  type LazyChildrenOptions,
-  type LoadStatus,
-} from './behaviors/lazyChildren';
-export {
-  createListbox,
-  type ListboxBehavior,
-  type ListboxBehaviorOptions,
-  type ListboxOption,
-} from './behaviors/listbox';
-export {
-  createLoadMore,
-  type ListStatus,
-  type LoadMore,
-  type LoadMoreOptions,
-} from './behaviors/loadMore';
+} from './behaviors/popups-and-layers/layers';
 export {
   afterPaint,
   guardRule,
@@ -215,42 +418,13 @@ export {
   measureScrollerEarly,
   scrollLockStyles,
   touchOwner,
-} from './behaviors/modal';
-export {
-  createMove,
-  type MoveDraft,
-  type MoveMessage,
-  type MoveOptions,
-  type MovePoint,
-  type MoveReason,
-  moveMessage,
-  type SnapGuide,
-} from './behaviors/move';
-export {
-  type BindOverflowFitOptions,
-  bindOverflowFit,
-  type ItemsThatFitInput,
-  itemsThatFit,
-  type OverflowFrom,
-} from './behaviors/overflowFit';
+} from './behaviors/popups-and-layers/modal';
 export {
   createOverlays,
   type OverlayEntry,
   type Overlays,
   overlays,
-} from './behaviors/overlays';
-export { paintStyle } from './behaviors/paintStyle';
-export { bindFindable, bindPanel, hiddenAttrs, type PanelBinding } from './behaviors/panel';
-export {
-  createPointerKind,
-  type PointerHover,
-  type PointerKind,
-  type PointerKindOptions,
-  type PointerKindState,
-  type PointerKindStore,
-  type PointerPrecision,
-  pointerKindOf,
-} from './behaviors/pointerKind';
+} from './behaviors/popups-and-layers/overlays';
 export {
   autoPosition,
   type InlineSide,
@@ -260,217 +434,57 @@ export {
   resolvePlacement,
   type Side,
   type VirtualReference,
-} from './behaviors/position';
+} from './behaviors/popups-and-layers/position';
+export { createSafeArea, type SafeArea } from './behaviors/popups-and-layers/safeArea';
 export {
-  createPreference,
-  type Preference,
-  type PreferenceLike,
-  type PreferenceOptions,
-  type PreferenceStore,
-  preferencesScript,
-} from './behaviors/preference';
+  type CellBounds,
+  type CellRange,
+  type CellRangeOptions,
+  type CellRangeReason,
+  type CellRangeSelection,
+  cellRangeMessage,
+  cellsToText,
+  createCellRange,
+  textToCells,
+} from './behaviors/selection/cellRange';
 export {
-  animateIn,
-  animateOut,
-  animateOutTogether,
-  animates,
-  settled,
-  whenExitEnds,
-  whenFinished,
-} from './behaviors/presence';
+  type CheckedState,
+  groupChecked,
+  nextChecked,
+  toggleAll,
+} from './behaviors/selection/checked';
+export { type Copy, type CopyOptions, copyText, createCopy } from './behaviors/selection/copy';
 export {
-  createPreview,
-  type Preview,
-  type PreviewOptions,
-  type PreviewReason,
-} from './behaviors/preview';
-export {
-  createReorder,
-  type Reorder,
-  type ReorderDraft,
-  type ReorderMessage,
-  type ReorderOptions,
-  type ReorderOrientation,
-  type ReorderReason,
-  reorderMessage,
-} from './behaviors/reorder';
-export {
-  type BindRepeatOptions,
-  bindRepeat,
-  holdToRepeat,
-  type RepeatDetails,
-  type RepeatEndDetails,
-} from './behaviors/repeat';
-export {
-  createResize,
-  type Resize,
-  type ResizeBox,
-  type ResizeDraft,
-  type ResizeHandle,
-  type ResizeLimits,
-  type ResizeMessage,
-  type ResizeOptions,
-  type ResizeReason,
-  resizeBox,
-  resizeCursors,
-  resizeMessage,
-} from './behaviors/resize';
-export {
-  createReturnFocus,
-  type ReturnFocus,
-  type ReturnFocusOptions,
-} from './behaviors/returnFocus';
-export {
-  createRovingFocus,
-  type RovingDatum,
-  type RovingFocus,
-  type RovingFocusMoveContext,
-  type RovingFocusOptions,
-  type RovingItem,
-} from './behaviors/rovingFocus';
-export {
-  createRovingScope,
-  disabledScope,
-  type RovingScope,
-  type RovingScopeOptions,
-} from './behaviors/rovingScope';
-export { createSafeArea, type SafeArea } from './behaviors/safeArea';
-export {
-  bindScrollPicker,
-  type ScrollPickerOptions,
-  type ScrollPickerSelectDetails,
-} from './behaviors/scrollPicker';
+  createLasso,
+  type Lasso,
+  type LassoDraft,
+  type LassoOptions,
+} from './behaviors/selection/lasso';
 export {
   createSelection,
   type Selection,
   type SelectionMode,
   type SelectionOptions,
   type SelectionReason,
-} from './behaviors/selection';
+} from './behaviors/selection/selection';
 export {
-  ariaKeyshortcuts,
-  bindShortcut,
-  formatShortcut,
-  isApple,
-  matchesKey,
-  matchesShortcut,
-} from './behaviors/shortcut';
+  formatGaugeValue,
+  type GaugeLabelDetails,
+  type GaugeOptions,
+  type GaugeSettings,
+  type NumberFormat,
+} from './behaviors/text-and-numbers/gauge';
 export {
-  createShortcuts,
-  registerShortcut,
-  type ShortcutHandler,
-  type ShortcutInfo,
-  type ShortcutKeys,
-  type ShortcutOptions,
-  type Shortcuts,
-  shortcuts,
-} from './behaviors/shortcuts';
-export {
-  bindSizeHandle,
-  type SizeHandleOptions,
-  type SizeHandleReason,
-} from './behaviors/sizeHandle';
-export {
-  createSpans,
-  isSpanFree,
-  type Span,
-  type SpanAction,
-  type Spans,
-  type SpansDraft,
-  type SpansMessage,
-  type SpansOptions,
-  type SpansReason,
-  spansMessage,
-  stackSpans,
-} from './behaviors/spans';
-export { nearestInDirection, type SpatialRect, spatialMove } from './behaviors/spatial';
-export {
-  createStickToBottom,
-  type StickToBottom,
-  type StickToBottomOptions,
-  type StickToBottomState,
-} from './behaviors/stickToBottom';
-export {
-  type CookieStorageOptions,
-  createCookieStorage,
-  createLocalStorage,
-  createSessionStorage,
-  type StorageScriptOptions,
-  type ValueStorage,
-} from './behaviors/storage';
-export {
-  createSwipeActions,
-  type SwipeActions,
-  type SwipeActionsOptions,
-  type SwipeDraft,
-  type SwipeOpen,
-  type SwipeSide,
-} from './behaviors/swipeActions';
-export {
-  bindTabStop,
-  focusables,
-  initialFocus,
-  isFocusable,
-  isTabbable,
-  nextTabbable,
-  positiveTabStops,
-  radioGroup as tabRadioGroup,
-  tabbables,
-} from './behaviors/tabbable';
-export {
-  focusFromSurroundings,
-  initialText,
-  syncText,
-  type TextFieldOptions,
-  type TextState,
-  textFieldApi,
-  textFields,
-} from './behaviors/textField';
-export {
-  createTransfer,
-  type Transfer,
-  type TransferDraft,
-  type TransferLists,
-  type TransferMessage,
-  type TransferOptions,
-  type TransferReason,
-  transferMessage,
-} from './behaviors/transfer';
+  createLazyChildren,
+  type LazyChildren,
+  type LazyChildrenOptions,
+  type LoadStatus,
+} from './behaviors/trees/lazyChildren';
 export {
   createTreeNavigation,
   type TreeNavigation,
   type TreeNavigationOptions,
-} from './behaviors/treeNavigation';
-export {
-  createTreeReorder,
-  subtreeEnd,
-  type TreePlace,
-  type TreeReorder,
-  type TreeReorderDraft,
-  type TreeReorderMessage,
-  type TreeReorderOptions,
-  type TreeReorderReason,
-  type TreeReorderRow,
-  treeReorderMessage,
-} from './behaviors/treeReorder';
-export { pageDocument, type ValueSource, watchValue } from './behaviors/value';
-export {
-  type CanvasRect,
-  createViewport,
-  type Viewport,
-  type ViewportOptions,
-  type ViewportPadding,
-  type ViewportReason,
-} from './behaviors/viewport';
-export {
-  createVirtualizer,
-  type VirtualAlign,
-  type VirtualItem,
-  type Virtualizer,
-  type VirtualizerConnectOptions,
-  type VirtualizerOptions,
-} from './behaviors/virtualizer';
-export { bindAvoidKeyboard, bindViewport, type ViewportState } from './behaviors/visualViewport';
+} from './behaviors/trees/treeNavigation';
 export type { SearchFilter } from './collections/autocompleteCore';
 export {
   inOrder,

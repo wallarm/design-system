@@ -6,7 +6,7 @@
 import type { ChangeEvent, ComponentProps } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { setAnnouncer } from '../behaviors/announce';
+import { setAnnouncer } from '../behaviors/platform/announce';
 import { createController } from '../kernel/controller';
 import { createChange } from '../kernel/createChange';
 import { definePrimitive } from '../kernel/definePrimitive';

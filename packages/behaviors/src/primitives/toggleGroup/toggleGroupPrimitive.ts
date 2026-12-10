@@ -1,8 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { watchFieldsets } from '../../behaviors/form';
-import { createRovingFocus } from '../../behaviors/rovingFocus';
-import type { RovingScope } from '../../behaviors/rovingScope';
-import { createSelection } from '../../behaviors/selection';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
+import type { RovingScope } from '../../behaviors/focus-and-keys/rovingScope';
+import { createSelection } from '../../behaviors/selection/selection';
 import { itemIconPart } from '../../collections/itemIcon';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';

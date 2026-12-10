@@ -4,8 +4,7 @@
 // props off the DOM); the group's Escape-clear is `clearOnEscape`, which a group inside a popup
 // turns off so one Escape closes the popup; `input-source`'s input tracking is `createChange`'s,
 // and the group calls `trackInput` for its own presses.
-import { watchFieldsets } from '../../behaviors/form';
-import { isApple } from '../../behaviors/shortcut';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
 import {
   focusFromSurroundings,
   initialText,
@@ -14,8 +13,9 @@ import {
   type TextState,
   textFieldApi,
   textFields,
-} from '../../behaviors/textField';
-import { watchValue } from '../../behaviors/value';
+} from '../../behaviors/fields-and-forms/textField';
+import { watchValue } from '../../behaviors/fields-and-forms/value';
+import { isApple } from '../../behaviors/focus-and-keys/shortcut';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';

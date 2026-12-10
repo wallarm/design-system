@@ -4,10 +4,18 @@ import {
   actionErrors,
   announcePending,
   runAction,
-} from '../../behaviors/action';
-import { createDismissal, type DismissOptions } from '../../behaviors/dismissal';
-import { insideActiveTrap, trapFocus } from '../../behaviors/focusTrap';
-import { activeElement } from '../../behaviors/keepFocus';
+} from '../../behaviors/core/action';
+import { insideActiveTrap, trapFocus } from '../../behaviors/focus-and-keys/focusTrap';
+import { activeElement } from '../../behaviors/focus-and-keys/keepFocus';
+import { createReturnFocus } from '../../behaviors/focus-and-keys/returnFocus';
+import { initialApple } from '../../behaviors/focus-and-keys/shortcut';
+import {
+  bindSlotShortcut,
+  partPropsChanged,
+  shortcutAttr,
+} from '../../behaviors/focus-and-keys/shortcuts';
+import { focusInto, initialFocus, isTabbable } from '../../behaviors/focus-and-keys/tabbable';
+import { createDismissal, type DismissOptions } from '../../behaviors/popups-and-layers/dismissal';
 import {
   escapeLayer,
   holdExiting,
@@ -16,12 +24,8 @@ import {
   type LayerDismissReason,
   layerOf,
   pushLayer,
-} from '../../behaviors/layers';
-import { inertOutside, lockScroll } from '../../behaviors/modal';
-import { createReturnFocus } from '../../behaviors/returnFocus';
-import { initialApple } from '../../behaviors/shortcut';
-import { bindSlotShortcut, partPropsChanged, shortcutAttr } from '../../behaviors/shortcuts';
-import { focusInto, initialFocus, isTabbable } from '../../behaviors/tabbable';
+} from '../../behaviors/popups-and-layers/layers';
+import { inertOutside, lockScroll } from '../../behaviors/popups-and-layers/modal';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';

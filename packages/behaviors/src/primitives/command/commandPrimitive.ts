@@ -7,13 +7,14 @@
 // ponytail: keyboard, ARIA, highlight, query and paging only. UI SDK's filter/ranking (ours is
 // `filter: false`: DS filters in the consumer), data `items`, pages, pending commands and the
 // controller are skipped; add each when a consumer needs it.
+
+import { runsShortcut, shortcuts } from '../../behaviors/focus-and-keys/shortcuts';
 import {
   createListPaging,
   type ListPaging,
   type ListPagingOptions,
-} from '../../behaviors/listPaging';
-import type { ListStatus } from '../../behaviors/loadMore';
-import { runsShortcut, shortcuts } from '../../behaviors/shortcuts';
+} from '../../behaviors/lists/listPaging';
+import type { ListStatus } from '../../behaviors/lists/loadMore';
 import { createListboxEngine, type Listbox, noFiltering } from '../../collections/listboxEngine';
 import { announceResults, type ListAnnouncement } from '../../collections/listboxSearch';
 import { createChange } from '../../kernel/createChange';

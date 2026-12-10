@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { watchFieldsets } from '../../behaviors/form';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeOptions } from '../../kernel/reasons';

@@ -4,7 +4,7 @@
 // Ours: our kernel has no part registry by key, so the group keeps its own
 // (`Entry`), and a part's new props arrive through its slot's `update`, not
 // `onProps`. `em`, `vw` and `vh` are measured with the space.
-import { bindDrag } from '../../behaviors/drag';
+import { bindDrag } from '../../behaviors/drag-and-drop/drag';
 import { documentOrder, isAfter } from '../../kernel/order';
 import type { PrimitiveContext } from '../../kernel/types';
 import type { State } from './resizableApi';

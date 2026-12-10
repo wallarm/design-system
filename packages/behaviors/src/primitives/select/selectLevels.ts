@@ -1,6 +1,6 @@
 // The select's items as a tree: each value's node and root-first path, and the checkboxes a
 // multiple select shows on branches. Flat items are the zero-depth case: every path is `[value]`.
-import type { LoadStatus } from '../../behaviors/lazyChildren';
+import type { LoadStatus } from '../../behaviors/trees/lazyChildren';
 import { treeCheckedStates } from '../../collections/treeChecked';
 import { createTreeCollection } from '../../collections/treeCollection';
 import type { PathNode } from '../../text/pathSearch';

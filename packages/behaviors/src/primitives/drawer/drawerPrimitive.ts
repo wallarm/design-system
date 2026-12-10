@@ -6,9 +6,9 @@
 // no `modalAbove`, `driver`, `physics`, `themeColor` or `preventEdgeSwipe`; and a resize handle with
 // a `size` triad, from the lab Drawer's width primitive, so a side panel can be dragged wider.
 
-import { createDismissal } from '../../behaviors/dismissal';
-import { bindDrag } from '../../behaviors/drag';
-import type { Layer } from '../../behaviors/layers';
+import { bindDrag } from '../../behaviors/drag-and-drop/drag';
+import { createDismissal } from '../../behaviors/popups-and-layers/dismissal';
+import type { Layer } from '../../behaviors/popups-and-layers/layers';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { createCommit } from '../../kernel/dispatch';

@@ -4,7 +4,7 @@
 import { type ComponentProps, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { setAnnouncer } from '../../../behaviors/announce';
+import { setAnnouncer } from '../../../behaviors/platform/announce';
 import type { PathNode } from '../../../text/pathSearch';
 import {
   Content,

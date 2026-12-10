@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import type { ComponentProps } from 'react';
-import type { CheckedState } from '../../../behaviors/checked';
+import type { CheckedState } from '../../../behaviors/selection/checked';
 import type { ChangeDetails } from '../../../kernel/types';
 import {
   type CheckboxReason,

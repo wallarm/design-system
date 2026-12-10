@@ -2,7 +2,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { guardRule } from './behaviors/modal';
+import { guardRule } from './behaviors/popups-and-layers/modal';
 
 const compact = (css: string) =>
   css

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { createAgent } from '../../../agent';
-import { groupChecked, toggleAll } from '../../../behaviors/checked';
+import { groupChecked, toggleAll } from '../../../behaviors/selection/checked';
 import {
   createCheckboxController,
   createCheckboxGroupController,

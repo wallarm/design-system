@@ -4,7 +4,7 @@
 // `timerKey` (type or duration) change restarts a countdown at the full duration (Zag). A loading
 // toast, or a time left that is non-finite or above the setTimeout limit, never arms a timeout (R1).
 // `hold` is UI SDK c0159a7b's `setHeld`: a toast whose Action is pending stops on its own.
-import { type Countdown, createCountdown } from '../../behaviors/countdown';
+import { type Countdown, createCountdown } from '../../behaviors/popups-and-layers/countdown';
 
 /** @experimental */
 export type ToastPauseReason = 'item-hover' | 'focus-in' | 'page-hide' | (string & {});

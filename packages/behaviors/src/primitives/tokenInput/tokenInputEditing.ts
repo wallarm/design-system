@@ -5,7 +5,7 @@
 // reads it back. Everything that would touch a token, every deletion, new
 // lines, paste, drop, cut and undo are cancelled and applied to the value, so
 // one keystroke removes one token in every engine and the history is ours.
-import { isApple } from '../../behaviors/shortcut';
+import { isApple } from '../../behaviors/focus-and-keys/shortcut';
 import { isRTL } from '../../kernel/env';
 import { isComposing } from '../../kernel/events';
 import type { TextRange, Token } from '../../text/textEditor';

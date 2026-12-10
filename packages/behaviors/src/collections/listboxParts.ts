@@ -10,7 +10,7 @@
 // Parts the listbox components share: item registration, groups and their
 // labels, separators, the empty and status messages of a filtered list, and the
 // list inside a popup.
-import type { AsyncOptionsStatus } from '../behaviors/asyncOptions';
+import type { AsyncOptionsStatus } from '../behaviors/lists/asyncOptions';
 import { slotProps } from '../kernel/definePrimitive';
 import type { SlotDefinition, Store } from '../kernel/types';
 import { type ListNameState, listName } from './fieldName';

@@ -3,7 +3,7 @@ import {
   createStickToBottom,
   type StickToBottomOptions,
   type StickToBottomState,
-} from '../behaviors/stickToBottom';
+} from '../behaviors/lists/stickToBottom';
 import { box } from './usePrimitive';
 
 /**

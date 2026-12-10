@@ -5,7 +5,7 @@
 // argument. The cases after `static markup` are ours: the editor's DOM, a Backspace on a token,
 // the agent's checked value and where analytics attributes land.
 import { afterEach, beforeAll, describe, expect, test } from '@rstest/core';
-import { setAnnouncer } from '../../behaviors/announce';
+import { setAnnouncer } from '../../behaviors/platform/announce';
 import { type Mounted, mount } from '../../testing/mount';
 import type { Token } from '../../text/textEditor';
 import {

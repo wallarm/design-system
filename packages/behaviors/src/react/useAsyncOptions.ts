@@ -6,7 +6,7 @@ import {
   type AsyncOptionsOptions,
   type AsyncOptionsState,
   createAsyncOptions,
-} from '../behaviors/asyncOptions';
+} from '../behaviors/lists/asyncOptions';
 import { box } from './usePrimitive';
 
 /**

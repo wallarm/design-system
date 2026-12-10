@@ -1,6 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import type { ComponentProps } from 'react';
-import { formatGaugeValue } from '../../../behaviors/gauge';
+import { formatGaugeValue } from '../../../behaviors/text-and-numbers/gauge';
 import { progress } from '../../../primitives/progress/progressPrimitive';
 import { createParts } from '../../createParts';
 

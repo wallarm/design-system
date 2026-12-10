@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { watchFieldsets } from '../../behaviors/form';
-import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
-import { createRovingFocus } from '../../behaviors/rovingFocus';
+import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
+import { VISUALLY_HIDDEN } from '../../behaviors/fields-and-forms/formControl';
+import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';

@@ -1,5 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { afterReset, onValidityChange } from '../../behaviors/form';
+import { afterReset, onValidityChange } from '../../behaviors/fields-and-forms/form';
 
 /**
  * The browser's validity flags, as `ValidityState` names them.

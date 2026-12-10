@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { layerCount, pushLayer, topLayer } from '../../../behaviors/layers';
+import { layerCount, pushLayer, topLayer } from '../../../behaviors/popups-and-layers/layers';
 import { createController } from '../../../kernel/controller';
 import type { PopoverApi } from '../../../primitives/popover/popoverPrimitive';
 import { patternProblems } from '../../../testing';

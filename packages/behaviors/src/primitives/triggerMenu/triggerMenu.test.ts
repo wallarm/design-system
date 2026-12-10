@@ -7,7 +7,7 @@
 // its slot's `bind` (upstream `bind(instance.part(…))`), state is `store.get()`, and the api's
 // writes are positional (R337). The last describe is ours: `after`, arguments and the agent.
 import { afterEach, beforeEach, describe, expect, rstest, test } from '@rstest/core';
-import { setAnnouncer } from '../../behaviors/announce';
+import { setAnnouncer } from '../../behaviors/platform/announce';
 import type { SlotDefinition } from '../../kernel/types';
 import type { EditorChange, TextEditorAdapter, TokenInsert } from '../../text/textEditor';
 import {

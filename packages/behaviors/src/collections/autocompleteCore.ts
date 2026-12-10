@@ -13,9 +13,10 @@
 // Autocomplete adds a popup, forms and inline completion on top, and Command
 // adds running commands and pages. Combobox stays apart, since it owns a
 // selected value.
-import type { AsyncOptionsStatus } from '../behaviors/asyncOptions';
-import { createLoadMore } from '../behaviors/loadMore';
-import { isApple } from '../behaviors/shortcut';
+
+import { isApple } from '../behaviors/focus-and-keys/shortcut';
+import type { AsyncOptionsStatus } from '../behaviors/lists/asyncOptions';
+import { createLoadMore } from '../behaviors/lists/loadMore';
 import { slotProps } from '../kernel/definePrimitive';
 import type { PrimitiveContext, SlotDefinition, Store } from '../kernel/types';
 import { fuzzyFilter } from '../text/fuzzy';

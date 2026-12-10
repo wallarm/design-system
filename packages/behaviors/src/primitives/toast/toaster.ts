@@ -2,7 +2,7 @@
 // The toast queue: data only, no time or focus. A region runs timers for the toasts it shows.
 // Zag store semantics (the DS oracle): `create` with a present id merges in place, `update` on a
 // missing id creates (O7), `dismiss` closes and removes after REMOVE_DELAY.
-import { overlays } from '../../behaviors/overlays';
+import { overlays } from '../../behaviors/popups-and-layers/overlays';
 
 /** @stable */
 export interface ToastRecord<C = unknown> {

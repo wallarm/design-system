@@ -8,11 +8,11 @@
 // element (two Actions share the slot's attributes, as the dialog's Close parts do), the error goes
 // to `onActionError`, and there is no toaster-level action (the DS `actions` is ReactNode).
 
-import type { ActionDetails } from '../../behaviors/action';
-import { actionErrors, announcePending, runAction } from '../../behaviors/action';
-import { insideActiveTrap } from '../../behaviors/focusTrap';
-import { bindPersistentLayer } from '../../behaviors/layers';
-import { overlays } from '../../behaviors/overlays';
+import type { ActionDetails } from '../../behaviors/core/action';
+import { actionErrors, announcePending, runAction } from '../../behaviors/core/action';
+import { insideActiveTrap } from '../../behaviors/focus-and-keys/focusTrap';
+import { bindPersistentLayer } from '../../behaviors/popups-and-layers/layers';
+import { overlays } from '../../behaviors/popups-and-layers/overlays';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { changeSource } from '../../kernel/source';
 import type { Store } from '../../kernel/types';

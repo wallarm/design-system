@@ -6,7 +6,7 @@ import { type ComponentProps, useState } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { setAnnouncer } from '../../../behaviors/announce';
+import { setAnnouncer } from '../../../behaviors/platform/announce';
 import type { ISODate } from '../../../date/plainDate';
 import type { CalendarApi, CalendarValue } from '../../../primitives/calendar/calendarPrimitive';
 import {

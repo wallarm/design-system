@@ -1,7 +1,13 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { type CheckedState, groupChecked, labelInput, nextChecked } from '../../behaviors/checked';
-import { VISUALLY_HIDDEN } from '../../behaviors/formControl';
-import { createSelection } from '../../behaviors/selection';
+
+import { VISUALLY_HIDDEN } from '../../behaviors/fields-and-forms/formControl';
+import {
+  type CheckedState,
+  groupChecked,
+  labelInput,
+  nextChecked,
+} from '../../behaviors/selection/checked';
+import { createSelection } from '../../behaviors/selection/selection';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';

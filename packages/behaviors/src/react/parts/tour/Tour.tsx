@@ -1,4 +1,4 @@
-import type { Layer } from '../../../behaviors/layers';
+import type { Layer } from '../../../behaviors/popups-and-layers/layers';
 import { type TourApi, type TourState, tour } from '../../../primitives/tour/tourPrimitive';
 import { createParts, type PartProps } from '../../createParts';
 import { LayerParentContext, useLayerParent } from '../../LayerParentContext';

@@ -1,8 +1,8 @@
 import { type ComponentProps, type ReactNode, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { insideActiveTrap, trapFocus } from '../../../behaviors/focusTrap';
-import { type Layer, pushLayer, topLayer } from '../../../behaviors/layers';
+import { insideActiveTrap, trapFocus } from '../../../behaviors/focus-and-keys/focusTrap';
+import { type Layer, pushLayer, topLayer } from '../../../behaviors/popups-and-layers/layers';
 import type {
   TourOpenChange,
   TourStepChange,
