@@ -1,18 +1,19 @@
-import type { FC } from 'react';
+import { useId } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { AgentAvatar } from '../../../components/AgentAvatar';
 import { Attribute, AttributeLabel, AttributeValue } from '../../../components/Attribute';
 import { Badge } from '../../../components/Badge';
 import { FormatDateTime } from '../../../components/FormatDateTime';
-import * as ArkStories from '../../../components/HoverCard/HoverCard.stories';
 import { Link } from '../../../components/Link';
+import * as DSOverflowTooltip from '../../../components/OverflowTooltip';
 import { Separator } from '../../../components/Separator';
 import { Skeleton } from '../../../components/Skeleton';
 import { HStack, VStack } from '../../../components/Stack';
 import { Table, type TableColumnDef } from '../../../components/Table';
 import { Tag } from '../../../components/Tag';
 import { Zap } from '../../../icons';
+import * as DS from '../../../index';
 import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';
 import {
   OverflowTooltip,
@@ -57,16 +58,13 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 // Relative to the story's load, as in the DS stories.
 const WEEK_AGO = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
 export const Agent: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-agent-card'>
@@ -122,18 +120,72 @@ export const Agent: Story = () => (
         </HoverCardContent>
       </HoverCard>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Agent />
+    {/* DS: Agent (from components/HoverCard/HoverCard.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HoverCard data-testid='agent-card'>
+        <DS.AgentItem agent='radar' size={24}>
+          <DS.AvatarContent>
+            <DS.AvatarName>
+              <DS.HoverCardTrigger data-testid='agent-card--trigger'>
+                <span tabIndex={0}>Radar</span>
+              </DS.HoverCardTrigger>
+            </DS.AvatarName>
+          </DS.AvatarContent>
+        </DS.AgentItem>
+        <DS.HoverCardContent>
+          <DS.HoverCardHeader>
+            <DS.AgentAvatar agent='radar' size={56} state='working' live seed='radar' />
+            <DS.HoverCardTitle variant='agent'>Radar</DS.HoverCardTitle>
+            <DS.Badge variant='dotted' type='secondary' color='blue'>
+              Working
+            </DS.Badge>
+            <DS.HoverCardDescription>Anomaly Investigation Agent</DS.HoverCardDescription>
+          </DS.HoverCardHeader>
+          <DS.Separator spacing={6} />
+          <DS.Attribute orientation='horizontal' data-testid='agent-card--runs'>
+            <DS.AttributeLabel>Runs</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.HStack gap={4} wrap='wrap' className='min-w-0'>
+                <DS.Tag>
+                  <Zap />
+                  On attack spikes
+                </DS.Tag>
+              </DS.HStack>
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.Attribute orientation='horizontal' data-testid='agent-card--latest-run'>
+            <DS.AttributeLabel>Latest run</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.Link href='#' size='md'>
+                Run at 00:00
+              </DS.Link>
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.Attribute orientation='horizontal' data-testid='agent-card--approvals'>
+            <DS.AttributeLabel>Approvals</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.Link href='#' size='md'>
+                5 pending
+              </DS.Link>
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.HoverCardAction asChild>
+            <a href='/agents/radar'>View agent</a>
+          </DS.HoverCardAction>
+        </DS.HoverCardContent>
+      </DS.HoverCard>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const User: Story = () => {
   const handleOpenUser = fn();
+  // DS: User (from components/HoverCard/HoverCard.stories.tsx)
+  const handleDsOpenUser = fn();
 
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <HoverCard data-testid='lab-user-card'>
@@ -178,16 +230,56 @@ export const User: Story = () => {
           </HoverCardContent>
         </HoverCard>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.User />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.HoverCard data-testid='user-card'>
+          <DS.Avatar size='md'>
+            <DS.AvatarFallback name='Artem Miskevich' />
+            <DS.AvatarContent>
+              <DS.AvatarName>
+                <DS.HoverCardTrigger data-testid='user-card--trigger'>
+                  <span tabIndex={0}>Artem Miskevich</span>
+                </DS.HoverCardTrigger>
+              </DS.AvatarName>
+            </DS.AvatarContent>
+          </DS.Avatar>
+          <DS.HoverCardContent>
+            <DS.HoverCardHeader>
+              <DS.Avatar size='xl'>
+                <DS.AvatarFallback name='Artem Miskevich' />
+              </DS.Avatar>
+              <DS.HoverCardTitle>Artem Miskevich</DS.HoverCardTitle>
+              <DS.Badge variant='dotted' type='secondary' color='green'>
+                Active
+              </DS.Badge>
+              <DS.HoverCardDescription>amiskevich@wallarm.com</DS.HoverCardDescription>
+            </DS.HoverCardHeader>
+            <DS.Separator spacing={6} />
+            <DS.Attribute orientation='horizontal' data-testid='user-card--roles'>
+              <DS.AttributeLabel>Roles</DS.AttributeLabel>
+              <DS.AttributeValue>
+                <DS.HStack gap={4} wrap='wrap' className='min-w-0'>
+                  <DS.Tag>Admin</DS.Tag>
+                  <DS.Tag>temp-role</DS.Tag>
+                </DS.HStack>
+              </DS.AttributeValue>
+            </DS.Attribute>
+            <DS.Attribute orientation='horizontal' data-testid='user-card--last-active'>
+              <DS.AttributeLabel>Last active</DS.AttributeLabel>
+              <DS.AttributeValue>
+                <DS.FormatDateTime value={WEEK_AGO} format='relative' />
+              </DS.AttributeValue>
+            </DS.Attribute>
+            <DS.HoverCardAction onClick={handleDsOpenUser}>View user</DS.HoverCardAction>
+          </DS.HoverCardContent>
+        </DS.HoverCard>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const WithoutAction: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-lens-card'>
@@ -225,15 +317,49 @@ export const WithoutAction: Story = () => (
         </HoverCardContent>
       </HoverCard>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithoutAction />
+    {/* DS: WithoutAction (from components/HoverCard/HoverCard.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HoverCard data-testid='lens-card'>
+        <DS.AgentItem agent='lens' size={24}>
+          <DS.AvatarContent>
+            <DS.AvatarName>
+              <DS.HoverCardTrigger data-testid='lens-card--trigger'>
+                <span tabIndex={0}>Lens</span>
+              </DS.HoverCardTrigger>
+            </DS.AvatarName>
+          </DS.AvatarContent>
+        </DS.AgentItem>
+        <DS.HoverCardContent>
+          <DS.HoverCardHeader>
+            <DS.AgentAvatar agent='lens' size={56} state='idle' live seed='lens' />
+            <DS.HoverCardTitle variant='agent'>Lens</DS.HoverCardTitle>
+            <DS.Badge variant='dotted' type='secondary' color='green'>
+              On duty
+            </DS.Badge>
+            <DS.HoverCardDescription>API Inventory Reviewer</DS.HoverCardDescription>
+          </DS.HoverCardHeader>
+          <DS.Separator spacing={6} />
+          <DS.Attribute orientation='horizontal' data-testid='lens-card--runs'>
+            <DS.AttributeLabel>Runs</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.HStack gap={4} wrap='wrap' className='min-w-0'>
+                <DS.Tag>Every day at 09:00</DS.Tag>
+              </DS.HStack>
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.Attribute orientation='horizontal' isEmpty data-testid='lens-card--latest-run'>
+            <DS.AttributeLabel>Latest run</DS.AttributeLabel>
+            <DS.AttributeValue />
+          </DS.Attribute>
+        </DS.HoverCardContent>
+      </DS.HoverCard>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Loading: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-loading-card'>
@@ -271,15 +397,49 @@ export const Loading: Story = () => (
         </HoverCardContent>
       </HoverCard>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Loading />
+    {/* DS: Loading (from components/HoverCard/HoverCard.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HoverCard data-testid='loading-card'>
+        <DS.Avatar size='md'>
+          <DS.AvatarFallback name='Artem Miskevich' />
+          <DS.AvatarContent>
+            <DS.AvatarName>
+              <DS.HoverCardTrigger data-testid='loading-card--trigger'>
+                <span tabIndex={0}>Artem Miskevich</span>
+              </DS.HoverCardTrigger>
+            </DS.AvatarName>
+          </DS.AvatarContent>
+        </DS.Avatar>
+        <DS.HoverCardContent>
+          <DS.HoverCardHeader>
+            <DS.Skeleton width='56px' height='56px' rounded={16} />
+            <DS.HoverCardTitle>Artem Miskevich</DS.HoverCardTitle>
+            <DS.HoverCardDescription>
+              <DS.Skeleton width='160px' height='16px' />
+            </DS.HoverCardDescription>
+          </DS.HoverCardHeader>
+          <DS.Separator spacing={6} />
+          <DS.Attribute orientation='horizontal'>
+            <DS.AttributeLabel>Roles</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.Skeleton width='100%' height='16px' />
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.Attribute orientation='horizontal'>
+            <DS.AttributeLabel>Last active</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.Skeleton width='100%' height='16px' />
+            </DS.AttributeValue>
+          </DS.Attribute>
+        </DS.HoverCardContent>
+      </DS.HoverCard>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Unavailable: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-unavailable-card'>
@@ -304,11 +464,32 @@ export const Unavailable: Story = () => (
         </HoverCardContent>
       </HoverCard>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Unavailable />
+    {/* DS: Unavailable (from components/HoverCard/HoverCard.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HoverCard data-testid='unavailable-card'>
+        <DS.Avatar size='md'>
+          <DS.AvatarFallback />
+          <DS.AvatarContent>
+            <DS.AvatarName>
+              <DS.HoverCardTrigger data-testid='unavailable-card--trigger'>
+                <span tabIndex={0}>Former Employee</span>
+              </DS.HoverCardTrigger>
+            </DS.AvatarName>
+          </DS.AvatarContent>
+        </DS.Avatar>
+        <DS.HoverCardContent>
+          <DS.HoverCardHeader>
+            <DS.Avatar size='xl'>
+              <DS.AvatarFallback />
+            </DS.Avatar>
+            <DS.HoverCardTitle>Former Employee</DS.HoverCardTitle>
+            <DS.HoverCardDescription>No longer available</DS.HoverCardDescription>
+          </DS.HoverCardHeader>
+        </DS.HoverCardContent>
+      </DS.HoverCard>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const LONG_ROLES = [
@@ -322,7 +503,7 @@ const LONG_ROLES = [
 const renderRole = (role: string) => <Tag key={role}>{role}</Tag>;
 
 export const LongValues: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-long-card'>
@@ -381,11 +562,68 @@ export const LongValues: Story = () => (
         </HoverCardContent>
       </HoverCard>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.LongValues />
+    {/* DS: LongValues (from components/HoverCard/HoverCard.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HoverCard data-testid='long-card'>
+        <DS.Avatar size='md'>
+          <DS.AvatarFallback name='Konstantin Aleksandrovich Konstantinopolsky' />
+          <DS.AvatarContent>
+            <DS.AvatarName>
+              <DS.HoverCardTrigger data-testid='long-card--trigger'>
+                <span tabIndex={0}>Konstantin Aleksandrovich Konstantinopolsky</span>
+              </DS.HoverCardTrigger>
+            </DS.AvatarName>
+          </DS.AvatarContent>
+        </DS.Avatar>
+        <DS.HoverCardContent>
+          <DS.HoverCardHeader>
+            <DS.Avatar size='xl'>
+              <DS.AvatarFallback name='Konstantin Aleksandrovich Konstantinopolsky' />
+            </DS.Avatar>
+            <DS.HoverCardTitle>Konstantin Aleksandrovich Konstantinopolsky</DS.HoverCardTitle>
+            <DS.Badge variant='dotted' type='secondary' color='w-orange'>
+              Invite expired
+            </DS.Badge>
+            <DS.HoverCardDescription>
+              konstantin.aleksandrovich.konstantinopolsky@security-operations.example.com
+            </DS.HoverCardDescription>
+          </DS.HoverCardHeader>
+          <DS.Separator spacing={6} />
+          <DS.Attribute orientation='horizontal' data-testid='long-card--roles'>
+            <DS.AttributeLabel>Roles</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.HStack gap={4} wrap='wrap' className='min-w-0'>
+                {LONG_ROLES.map(role => (
+                  <DS.Tag key={role}>{role}</DS.Tag>
+                ))}
+              </DS.HStack>
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.Attribute orientation='horizontal' data-testid='long-card--team'>
+            <DS.AttributeLabel>Team</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.OverflowTooltip>
+                <DSOverflowTooltip.OverflowTooltipTrigger>
+                  <span className='truncate'>Security Operations Center, EMEA night shift</span>
+                </DSOverflowTooltip.OverflowTooltipTrigger>
+                <DS.OverflowTooltipContent>
+                  Security Operations Center, EMEA night shift
+                </DS.OverflowTooltipContent>
+              </DS.OverflowTooltip>
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.Attribute orientation='horizontal' data-testid='long-card--last-active'>
+            <DS.AttributeLabel>Last active</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.FormatDateTime value={WEEK_AGO} format='relative' />
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.HoverCardAction>View user</DS.HoverCardAction>
+        </DS.HoverCardContent>
+      </DS.HoverCard>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 interface UserRow {
@@ -468,9 +706,68 @@ export const InTable: Story = () => {
     { accessorKey: 'email', header: 'Email', size: 240 },
     { accessorKey: 'role', header: 'Role', size: 160 },
   ];
+  // DS: InTable (from components/HoverCard/HoverCard.stories.tsx)
+  const handleDsOpenUser = fn();
+  const dsGetRowId = (user: UserRow) => user.id;
+  const dsColumns: DS.TableColumnDef<UserRow>[] = [
+    {
+      accessorKey: 'name',
+      header: 'Name',
+      size: 240,
+      cell: ({ row }) => (
+        <span>
+          <DS.HoverCard data-testid={`user-card-${row.id}`}>
+            <DS.Avatar size='sm' data-testid={`user-row-${row.id}`}>
+              <DS.AvatarFallback name={row.original.name} />
+              <DS.AvatarContent>
+                <DS.AvatarName>
+                  <DS.HoverCardTrigger data-testid={`user-card-${row.id}--trigger`}>
+                    <span tabIndex={0}>{row.original.name}</span>
+                  </DS.HoverCardTrigger>
+                </DS.AvatarName>
+              </DS.AvatarContent>
+            </DS.Avatar>
+            <DS.HoverCardContent>
+              <DS.HoverCardHeader>
+                <DS.Avatar size='xl'>
+                  <DS.AvatarFallback name={row.original.name} />
+                </DS.Avatar>
+                <DS.HoverCardTitle>{row.original.name}</DS.HoverCardTitle>
+                <DS.Badge variant='dotted' type='secondary' color='green'>
+                  Active
+                </DS.Badge>
+                <DS.HoverCardDescription>{row.original.email}</DS.HoverCardDescription>
+              </DS.HoverCardHeader>
+              <DS.Separator spacing={6} />
+              <DS.Attribute orientation='horizontal' data-testid={`user-card-${row.id}--roles`}>
+                <DS.AttributeLabel>Roles</DS.AttributeLabel>
+                <DS.AttributeValue>
+                  <DS.HStack gap={4} wrap='wrap' className='min-w-0'>
+                    <DS.Tag>{row.original.role}</DS.Tag>
+                  </DS.HStack>
+                </DS.AttributeValue>
+              </DS.Attribute>
+              <DS.Attribute
+                orientation='horizontal'
+                data-testid={`user-card-${row.id}--last-active`}
+              >
+                <DS.AttributeLabel>Last active</DS.AttributeLabel>
+                <DS.AttributeValue>
+                  <DS.FormatDateTime value={WEEK_AGO} format='relative' />
+                </DS.AttributeValue>
+              </DS.Attribute>
+              <DS.HoverCardAction onClick={handleDsOpenUser}>View user</DS.HoverCardAction>
+            </DS.HoverCardContent>
+          </DS.HoverCard>
+        </span>
+      ),
+    },
+    { accessorKey: 'email', header: 'Email', size: 240 },
+    { accessorKey: 'role', header: 'Role', size: 160 },
+  ];
 
   return (
-    <VStack gap={32} align='stretch'>
+    <DS.VStack gap={32} align='stretch'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Table
@@ -481,11 +778,17 @@ export const InTable: Story = () => {
           data-testid='lab-users-table'
         />
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.InTable />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Table
+          aria-label='Users'
+          data={USERS}
+          columns={dsColumns}
+          getRowId={dsGetRowId}
+          data-testid='users-table'
+        />
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -496,9 +799,12 @@ export const InTable: Story = () => {
  */
 export const WithTooltip: Story = () => {
   const handleOpenUser = fn();
+  // DS: WithTooltip (from components/HoverCard/HoverCard.stories.tsx)
+  const triggerId = useId();
+  const handleDsOpenUser = fn();
 
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <HoverCard data-testid='lab-tooltip-card'>
@@ -525,16 +831,38 @@ export const WithTooltip: Story = () => {
           </HoverCardContent>
         </HoverCard>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithTooltip />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.HoverCard data-testid='tooltip-card' ids={{ trigger: triggerId }}>
+          <DS.Tooltip data-testid='tooltip-card-tooltip' ids={{ trigger: triggerId }}>
+            <DS.HoverCardTrigger data-testid='tooltip-card--trigger'>
+              <DS.TooltipTrigger asChild>
+                <span tabIndex={0}>Artem Miskevich</span>
+              </DS.TooltipTrigger>
+            </DS.HoverCardTrigger>
+            <DS.TooltipContent>Signed in 5 minutes ago</DS.TooltipContent>
+          </DS.Tooltip>
+          <DS.HoverCardContent>
+            <DS.HoverCardHeader>
+              <DS.Avatar size='xl'>
+                <DS.AvatarFallback name='Artem Miskevich' />
+              </DS.Avatar>
+              <DS.HoverCardTitle>Artem Miskevich</DS.HoverCardTitle>
+              <DS.Badge variant='dotted' type='secondary' color='green'>
+                Active
+              </DS.Badge>
+              <DS.HoverCardDescription>amiskevich@wallarm.com</DS.HoverCardDescription>
+            </DS.HoverCardHeader>
+            <DS.HoverCardAction onClick={handleDsOpenUser}>View user</DS.HoverCardAction>
+          </DS.HoverCardContent>
+        </DS.HoverCard>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const Analytics: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HoverCard data-testid='lab-analytics-card'>
@@ -573,9 +901,44 @@ export const Analytics: Story = () => (
         </HoverCardContent>
       </HoverCard>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Analytics />
+    {/* DS: Analytics (from components/HoverCard/HoverCard.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HoverCard data-testid='analytics-card'>
+        <DS.AgentItem agent='radar' size={24}>
+          <DS.AvatarContent>
+            <DS.AvatarName>
+              <DS.HoverCardTrigger data-testid='analytics-card--trigger'>
+                <span tabIndex={0} data-analytics-id='history.agent'>
+                  Radar
+                </span>
+              </DS.HoverCardTrigger>
+            </DS.AvatarName>
+          </DS.AvatarContent>
+        </DS.AgentItem>
+        <DS.HoverCardContent>
+          <DS.HoverCardHeader>
+            <DS.AgentAvatar agent='radar' size={56} state='working' live seed='radar' />
+            <DS.HoverCardTitle variant='agent'>Radar</DS.HoverCardTitle>
+            <DS.Badge variant='dotted' type='secondary' color='blue'>
+              Working
+            </DS.Badge>
+            <DS.HoverCardDescription>Anomaly Investigation Agent</DS.HoverCardDescription>
+          </DS.HoverCardHeader>
+          <DS.Separator spacing={6} />
+          <DS.Attribute orientation='horizontal' data-testid='analytics-card--latest-run'>
+            <DS.AttributeLabel>Latest run</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.Link href='#' size='md' data-analytics-id='agent-card.latest-run'>
+                Run at 00:00
+              </DS.Link>
+            </DS.AttributeValue>
+          </DS.Attribute>
+          <DS.HoverCardAction asChild data-analytics-id='agent-card.view'>
+            <a href='/agents/radar'>View agent</a>
+          </DS.HoverCardAction>
+        </DS.HoverCardContent>
+      </DS.HoverCard>
     </div>
-  </VStack>
+  </DS.VStack>
 );

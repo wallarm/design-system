@@ -1,9 +1,9 @@
-import type { FC } from 'react';
+import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/Card';
-import * as DsStories from '../../../components/EmptyState/EmptyState.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { ScanLine, Shapes, Zap } from '../../../icons';
+import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
 import { Button } from '../Button';
 import { Field, FieldLabel } from '../Field';
@@ -55,17 +55,11 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version; the controls reach both.
-const Ds = DsStories as unknown as Record<
-  Exclude<keyof typeof DsStories, 'default'>,
-  FC<EmptyStateProps>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** The full page-level form, lab above and DS below. */
 export const CollectionEmpty: StoryFn<EmptyStateProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <EmptyState {...args} data-testid='empty-state'>
@@ -89,17 +83,39 @@ export const CollectionEmpty: StoryFn<EmptyStateProps> = args => (
         <EmptyStateLink href='#'>Link</EmptyStateLink>
       </EmptyState>
     </div>
+    {/* DS: CollectionEmpty (from components/EmptyState/EmptyState.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.CollectionEmpty {...args} />
+      <DS.EmptyState {...args}>
+        <DS.EmptyStateIllustration>
+          <Shapes />
+        </DS.EmptyStateIllustration>
+        <DS.EmptyStateMessage>
+          <DS.EmptyStateTitle>Title text goes here</DS.EmptyStateTitle>
+          <DS.EmptyStateDescription>
+            Description text explains what happened and what the user can do next.
+            <br />
+            One to two sentences maximum.
+          </DS.EmptyStateDescription>
+        </DS.EmptyStateMessage>
+        <DS.EmptyStateActions>
+          <DS.Button size='medium'>Reset filters</DS.Button>
+          <DS.Button size='medium' variant='outline' color='neutral'>
+            Refresh
+          </DS.Button>
+        </DS.EmptyStateActions>
+        <DS.EmptyStateLink href='#'>Link</DS.EmptyStateLink>
+      </DS.EmptyState>
     </div>
-  </VStack>
+  </DS.VStack>
 );
-CollectionEmpty.args = DsStories.CollectionEmpty.args;
+CollectionEmpty.args = {
+  type: 'collection-empty',
+};
 
 /** The page-level "no filter matches" state, lab above and DS below. */
 export const NoFilterResults: StoryFn<EmptyStateProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <EmptyState {...args} data-testid='empty-state'>
@@ -117,17 +133,35 @@ export const NoFilterResults: StoryFn<EmptyStateProps> = args => (
         </EmptyStateActions>
       </EmptyState>
     </div>
+    {/* DS: NoFilterResults (from components/EmptyState/EmptyState.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.NoFilterResults {...args} />
+      <DS.EmptyState {...args}>
+        <DS.EmptyStateIllustration>
+          <Zap />
+        </DS.EmptyStateIllustration>
+        <DS.EmptyStateMessage>
+          <DS.EmptyStateTitle>No attacks found</DS.EmptyStateTitle>
+          <DS.EmptyStateDescription>
+            Try to apply different filter or reset it.
+          </DS.EmptyStateDescription>
+        </DS.EmptyStateMessage>
+        <DS.EmptyStateActions>
+          <DS.Button size='medium' variant='outline' color='neutral'>
+            Refresh
+          </DS.Button>
+        </DS.EmptyStateActions>
+      </DS.EmptyState>
     </div>
-  </VStack>
+  </DS.VStack>
 );
-NoFilterResults.args = DsStories.NoFilterResults.args;
+NoFilterResults.args = {
+  type: 'collection-empty',
+};
 
 /** The compact state at its spec default, lab above and DS below. */
 export const Minimal: StoryFn<EmptyStateProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <EmptyState {...args} data-testid='empty-state'>
@@ -137,19 +171,29 @@ export const Minimal: StoryFn<EmptyStateProps> = args => (
         </EmptyStateMessage>
       </EmptyState>
     </div>
+    {/* DS: Minimal (from components/EmptyState/EmptyState.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Minimal {...args} />
+      <DS.EmptyState {...args}>
+        <DS.EmptyStateMessage>
+          <DS.EmptyStateTitle>No results</DS.EmptyStateTitle>
+          <DS.EmptyStateDescription>Short description</DS.EmptyStateDescription>
+        </DS.EmptyStateMessage>
+      </DS.EmptyState>
     </div>
-  </VStack>
+  </DS.VStack>
 );
-Minimal.args = DsStories.Minimal.args;
+Minimal.args = {
+  type: 'no-results',
+};
 
 const emptyCollection = createListCollection({ items: [] });
 
+const dsEmptyCollection = dsCreateListCollection({ items: [] });
+
 /** The compact form in a chart card and an empty select, lab above and DS below. */
 export const NoResultsExamples: StoryFn<EmptyStateProps> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={32} align='start'>
@@ -178,18 +222,47 @@ export const NoResultsExamples: StoryFn<EmptyStateProps> = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: NoResultsExamples (from components/EmptyState/EmptyState.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.NoResultsExamples />
+      <DS.HStack gap={32} align='start'>
+        {/* In a chart card */}
+        <DS.Card className='w-[340px]'>
+          <DS.CardHeader>
+            <DS.CardTitle>Bar chart</DS.CardTitle>
+          </DS.CardHeader>
+          <DS.CardContent className='flex items-center justify-center py-48'>
+            <DS.EmptyState type='no-results'>
+              <DS.EmptyStateMessage>
+                <DS.EmptyStateDescription>
+                  No data found for selected period
+                </DS.EmptyStateDescription>
+              </DS.EmptyStateMessage>
+            </DS.EmptyState>
+          </DS.CardContent>
+        </DS.Card>
+        {/* In a select dropdown */}
+        <DS.VStack gap={4} className='w-[260px]'>
+          <DS.Field>
+            <DS.FieldLabel>Label</DS.FieldLabel>
+            <DS.Select collection={dsEmptyCollection}>
+              <DS.SelectButton placeholder='Select' />
+              <DS.SelectPositioner className='w-[260px]'>
+                <DS.SelectContent />
+              </DS.SelectPositioner>
+            </DS.Select>
+          </DS.Field>
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const SURFACES = ['bg-bg-surface-1', 'bg-bg-light-primary'] as const;
 
 /** The medallion on the card and page surfaces, lab above and DS below. */
 export const Medallion: StoryFn<EmptyStateProps> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={0} className='w-[330px] overflow-hidden rounded-16 border border-border-primary'>
@@ -202,9 +275,21 @@ export const Medallion: StoryFn<EmptyStateProps> = () => (
         ))}
       </HStack>
     </div>
+    {/* DS: Medallion (from components/EmptyState/EmptyState.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Medallion />
+      <DS.HStack
+        gap={0}
+        className='w-[330px] overflow-hidden rounded-16 border border-border-primary'
+      >
+        {(['bg-bg-surface-1', 'bg-bg-light-primary'] as const).map(surface => (
+          <div key={surface} className={DS.cn('flex flex-1 justify-center py-28', surface)}>
+            <DS.EmptyStateIllustration>
+              <ScanLine />
+            </DS.EmptyStateIllustration>
+          </div>
+        ))}
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

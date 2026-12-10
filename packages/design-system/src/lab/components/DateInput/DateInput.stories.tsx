@@ -1,9 +1,10 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
 import { todayDate } from '@wallarm-org/behaviors';
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
-import * as DsDateInputStories from '../../../components/DateInput/DateInput.stories';
+import * as DSField from '../../../components/Field';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Field, FieldAction, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { DateInput } from './index';
 
@@ -48,12 +49,6 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The DS stories, rendered as components below the lab version.
-const Ds = DsDateInputStories as unknown as Record<
-  Exclude<keyof typeof DsDateInputStories, 'default'>,
-  FC
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 // DS `dropdownRoom` (an inline-style decorator) as Tailwind classes.
@@ -67,22 +62,25 @@ const SAMPLE_DATE = '2026-01-01';
 const SAMPLE_DATE_TIME = '2026-01-01T22:00';
 
 export const Basic: Story = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DateInput {...args} />
     </div>
+    {/* DS: Basic (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <div style={{ minHeight: 360, paddingBottom: 280 }}>
+        <DS.DateInput />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 Basic.decorators = [withDropdownRoom];
 Basic.parameters = { layout: 'padded' };
 
 export const WithIcon: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -96,15 +94,27 @@ export const WithIcon: Story = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: WithIcon (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithIcon />
+      <DS.HStack gap={24}>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Without icon</span>
+          <DS.DateInput showIcon={false} />
+        </DS.VStack>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>With icon</span>
+          <DS.DateInput />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
+const sampleDate = new DS.CalendarDate(2026, 1, 1);
+
 export const States: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -125,15 +135,32 @@ export const States: Story = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: States (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.States />
+      <DS.HStack gap={24}>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Default</span>
+          <DS.DateInput />
+          <DS.DateInput defaultValue={sampleDate} />
+        </DS.VStack>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Disabled</span>
+          <DS.DateInput disabled />
+          <DS.DateInput disabled defaultValue={sampleDate} />
+        </DS.VStack>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Error</span>
+          <DS.DateInput error />
+          <DS.DateInput error defaultValue={sampleDate} />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Sizes: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -167,15 +194,47 @@ export const Sizes: Story = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: Sizes (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes />
+      <DS.HStack gap={24}>
+        <DS.VStack gap={16}>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Default (36px)</span>
+            <DS.DateInput size='default' />
+          </DS.VStack>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Medium (32px)</span>
+            <DS.DateInput size='medium' />
+          </DS.VStack>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Small (24px)</span>
+            <DS.DateInput size='small' />
+          </DS.VStack>
+        </DS.VStack>
+        <DS.VStack gap={16}>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Default filled</span>
+            <DS.DateInput size='default' defaultValue={sampleDate} />
+          </DS.VStack>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Medium filled</span>
+            <DS.DateInput size='medium' defaultValue={sampleDate} />
+          </DS.VStack>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Small filled</span>
+            <DS.DateInput size='small' defaultValue={sampleDate} />
+          </DS.VStack>
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
+const sampleDateTime = new DS.CalendarDateTime(2026, 1, 1, 22, 0);
+
 export const Filled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16}>
@@ -201,15 +260,37 @@ export const Filled: Story = () => (
         </VStack>
       </VStack>
     </div>
+    {/* DS: Filled (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Filled />
+      <DS.VStack gap={16}>
+        <DS.VStack gap={4}>
+          <span className='sb-annotation'>Date</span>
+          <DS.DateInput defaultValue={sampleDate} />
+        </DS.VStack>
+        <DS.DateFormatProvider order='day-first' hourCycle={24}>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Date + time (24h)</span>
+            <DS.DateInput granularity='minute' defaultValue={sampleDateTime} />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+        <DS.DateFormatProvider order='day-first' hourCycle={12}>
+          <DS.VStack gap={4}>
+            <span className='sb-annotation'>Date + time (12h)</span>
+            <DS.DateInput granularity='minute' defaultValue={sampleDateTime} />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+        <DS.VStack gap={4}>
+          <span className='sb-annotation'>Without icon</span>
+          <DS.DateInput showIcon={false} defaultValue={sampleDate} />
+        </DS.VStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Granularity: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -233,11 +314,31 @@ export const Granularity: Story = () => (
         </DateFormatProvider>
       </HStack>
     </div>
+    {/* DS: Granularity (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Granularity />
+      <DS.HStack gap={24}>
+        <DS.DateFormatProvider order='day-first' hourCycle={12}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>12-hour format</span>
+            <DS.DateInput placeholder='day' granularity='day' />
+            <DS.DateInput placeholder='hour' granularity='hour' />
+            <DS.DateInput placeholder='minute' granularity='minute' />
+            <DS.DateInput placeholder='second' granularity='second' />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+        <DS.DateFormatProvider order='day-first' hourCycle={24}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>24-hour format</span>
+            <DS.DateInput placeholder='day' granularity='day' />
+            <DS.DateInput placeholder='hour' granularity='hour' />
+            <DS.DateInput placeholder='minute' granularity='minute' />
+            <DS.DateInput placeholder='second' granularity='second' />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithFieldComponents: Story = () => {
@@ -253,9 +354,17 @@ export const WithFieldComponents: Story = () => {
   const handleErrorValueChange = (next: string | null) => {
     setErrorValue(next);
   };
+  // DS: WithFieldComponents (from components/DateInput/DateInput.stories.tsx)
+  const [dsValue, setDsValue] = useState<DS.CalendarDate | null>(null);
+  const [dsErrorValue, setDsErrorValue] = useState<DS.CalendarDate | null>(
+    DS.today(DS.getLocalTimeZone()),
+  );
+  const handleDsSetNow = () => {
+    setDsValue(DS.today(DS.getLocalTimeZone()));
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={24}>
@@ -281,14 +390,36 @@ export const WithFieldComponents: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.WithFieldComponents />
+        <DS.VStack gap={24}>
+          <DS.Field>
+            <DS.FieldLabel>
+              Label
+              <DSField.FieldAction onClick={handleDsSetNow}>Set now</DSField.FieldAction>
+            </DS.FieldLabel>
+            <DS.DateInput
+              placeholder='Select a date'
+              value={dsValue}
+              onChange={v => setDsValue(v as DS.CalendarDate | null)}
+            />
+            <DS.FieldDescription>This is an input description.</DS.FieldDescription>
+          </DS.Field>
+          <DS.Field invalid>
+            <DS.FieldLabel>Label</DS.FieldLabel>
+            <DS.DateInput
+              error
+              value={dsErrorValue}
+              onChange={v => setDsErrorValue(v as DS.CalendarDate | null)}
+            />
+            <DS.FieldError>An error message.</DS.FieldError>
+          </DS.Field>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const DateOrderComparison: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={32}>
@@ -310,16 +441,34 @@ export const DateOrderComparison: Story = () => (
         </DateFormatProvider>
       </HStack>
     </div>
+    {/* DS: DateOrderComparison (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.DateOrderComparison />
+      <DS.HStack gap={32}>
+        <DS.DateFormatProvider order='day-first' hourCycle={24}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>Day first — DD MMM YYYY</span>
+            <DS.DateInput />
+            <DS.DateInput defaultValue={sampleDate} />
+            <DS.DateInput granularity='minute' defaultValue={sampleDateTime} />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+        <DS.DateFormatProvider order='month-first' hourCycle={24}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>Month first — MMM DD YYYY</span>
+            <DS.DateInput />
+            <DS.DateInput defaultValue={sampleDate} />
+            <DS.DateInput granularity='minute' defaultValue={sampleDateTime} />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 DateOrderComparison.parameters = { layout: 'padded' };
 
 export const HourCycleByContext: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={32}>
@@ -339,16 +488,32 @@ export const HourCycleByContext: Story = () => (
         </DateFormatProvider>
       </HStack>
     </div>
+    {/* DS: HourCycleByContext (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.HourCycleByContext />
+      <DS.HStack gap={32}>
+        <DS.DateFormatProvider order='day-first' hourCycle={12}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>12-hour (AM/PM)</span>
+            <DS.DateInput granularity='minute' defaultValue={sampleDateTime} />
+            <DS.DateInput granularity='second' defaultValue={sampleDateTime} />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+        <DS.DateFormatProvider order='day-first' hourCycle={24}>
+          <DS.VStack gap={12}>
+            <span className='sb-annotation'>24-hour</span>
+            <DS.DateInput granularity='minute' defaultValue={sampleDateTime} />
+            <DS.DateInput granularity='second' defaultValue={sampleDateTime} />
+          </DS.VStack>
+        </DS.DateFormatProvider>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 HourCycleByContext.parameters = { layout: 'padded' };
 
 export const ReadOnly: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -367,10 +532,25 @@ export const ReadOnly: Story = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: ReadOnly (from components/DateInput/DateInput.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.ReadOnly />
+      <DS.HStack gap={24}>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Date</span>
+          <DS.DateInput readOnly defaultValue={sampleDate} data-testid='date-input-read-only' />
+        </DS.VStack>
+        <DS.VStack gap={12}>
+          <span className='sb-annotation'>Date + time</span>
+          <DS.DateInput
+            readOnly
+            granularity='minute'
+            defaultValue={sampleDateTime}
+            data-testid='date-input-read-only-datetime'
+          />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 ReadOnly.parameters = { layout: 'padded' };

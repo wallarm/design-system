@@ -1,7 +1,6 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
-import * as DsStories from '../../../components/ImageCropper/ImageCropper.stories';
 import {
   LANDSCAPE,
   PORTRAIT,
@@ -9,6 +8,7 @@ import {
   WIDE_BANDS,
 } from '../../../components/ImageCropper/stories/fixtures';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { FileUpload, FileUploadError, FileUploadTrigger, useFilePreviewUrl } from '../FileUpload';
 import { Slider, SliderControl, SliderThumb } from '../Slider';
 import {
@@ -60,14 +60,147 @@ export default meta;
 
 type Story = StoryFn<ImageCropperProps>;
 
-// The DS stories, rendered as components below the lab version, with the DS meta args.
-type DsArgs = { outputSize: { width: number; height: number }; minZoom?: number; maxZoom?: number };
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC<DsArgs>>;
 const DS_OUTPUT = { width: 256, height: 256 };
 
 const label = 'text-xs text-text-secondary mb-8';
 const OPEN_ERROR = 'This image could not be opened. Choose another file.';
 const EXPORT_ERROR = 'The image could not be exported. Try a local image file.';
+
+interface ExampleProps extends DS.ImageCropperProps {
+  source?: string;
+  compact?: boolean;
+  upload?: boolean;
+  geometry?: boolean;
+}
+
+const Example = ({
+  source = PORTRAIT,
+  compact = false,
+  upload = false,
+  geometry = false,
+  ...args
+}: ExampleProps) => {
+  const [files, setFiles] = useState<File[]>([]);
+  const [result, setResult] = useState<File | null>(null);
+  const [error, setError] = useState('');
+  const [alternate, setAlternate] = useState(false);
+  const src = DS.useFilePreviewUrl(files[0]);
+  const resultUrl = DS.useFilePreviewUrl(result);
+
+  return (
+    <div className='flex w-[304px] max-w-[calc(100vw-32px)] flex-col gap-24'>
+      <DS.ImageCropper
+        {...args}
+        data-testid='cropper'
+        className='flex flex-col items-center gap-24'
+      >
+        <DS.ImageCropperViewport
+          className={compact || geometry ? 'w-[100px] rounded-[32px]' : 'w-[280px] rounded-12'}
+        >
+          <DS.ImageCropperImage
+            src={alternate ? TALL_BANDS : (src ?? source)}
+            alt='Image to crop'
+            onLoad={() => setError('')}
+            onError={() => setError('This image could not be opened. Choose another file.')}
+          />
+          <DS.ImageCropperSelection aria-label='Crop image'>
+            <DS.ImageCropperGrid />
+          </DS.ImageCropperSelection>
+        </DS.ImageCropperViewport>
+        <DS.ImageCropperContext>
+          {api => (
+            <>
+              <DS.Slider
+                data-testid='cropper-zoom'
+                className='w-full'
+                value={[api.zoom]}
+                min={args.minZoom ?? 1}
+                max={args.maxZoom ?? 4}
+                step={0.1}
+                disabled={!api.ready}
+                onValueChange={([value]) => {
+                  if (value !== undefined) api.setZoom(value);
+                }}
+              >
+                <DS.SliderControl>
+                  <DS.SliderThumb aria-label='Zoom image' />
+                </DS.SliderControl>
+              </DS.Slider>
+              <div className='flex items-center gap-8'>
+                <DS.Button
+                  data-testid='cropper-save'
+                  disabled={!api.ready}
+                  onClick={async () => {
+                    try {
+                      const blob = await api.getCroppedImage();
+                      if (blob) {
+                        setResult(new File([blob], 'cropped-image.png', { type: blob.type }));
+                        setError('');
+                      } else {
+                        setError('The image could not be exported. Try a local image file.');
+                      }
+                    } catch {
+                      setError('The image could not be exported. Try a local image file.');
+                    }
+                  }}
+                >
+                  Save image
+                </DS.Button>
+                <DS.Button variant='secondary' color='neutral' onClick={() => api.reset()}>
+                  Reset
+                </DS.Button>
+              </div>
+            </>
+          )}
+        </DS.ImageCropperContext>
+      </DS.ImageCropper>
+      {upload && (
+        <DS.FileUpload
+          value={files}
+          onValueChange={next => {
+            setFiles(next);
+            setResult(null);
+          }}
+          accept='image/png,image/jpeg,image/webp'
+          maxFileSize={10 * 1024 * 1024}
+          data-testid='cropper-upload'
+        >
+          <DS.FileUploadTrigger variant='secondary' color='neutral'>
+            Select file
+          </DS.FileUploadTrigger>
+          <DS.FileUploadError />
+        </DS.FileUpload>
+      )}
+      {geometry && (
+        <DS.Button data-testid='cropper-replace' onClick={() => setAlternate(value => !value)}>
+          Switch source orientation
+        </DS.Button>
+      )}
+      {error && (
+        <p role='alert' className='text-sm text-text-danger'>
+          {error}
+        </p>
+      )}
+      {resultUrl && (
+        <div className='flex flex-col items-center gap-8'>
+          <img
+            data-testid='cropper-result'
+            src={resultUrl}
+            alt='Saved crop'
+            className='max-h-[200px] max-w-full object-contain'
+          />
+          <a
+            href={resultUrl}
+            download='cropped-image.png'
+            className='text-sm text-text-link-default'
+          >
+            Download {args.outputSize.width} × {args.outputSize.height}
+          </a>
+        </div>
+      )}
+    </div>
+  );
+};
 
 /** A small rounded preview like the avatar design; the saved square is 256 × 256 pixels. */
 export const Avatar: Story = args => {
@@ -105,7 +238,7 @@ export const Avatar: Story = args => {
   };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex w-[304px] max-w-[calc(100vw-32px)] flex-col gap-24'>
@@ -177,11 +310,12 @@ export const Avatar: Story = args => {
           )}
         </div>
       </div>
+      {/* DS: Avatar (from components/ImageCropper/ImageCropper.stories.tsx) with outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} */}
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Avatar outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} />
+        <Example outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} compact />
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -221,7 +355,7 @@ export const Landscape: Story = args => {
   };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex w-[304px] max-w-[calc(100vw-32px)] flex-col gap-24'>
@@ -293,11 +427,17 @@ export const Landscape: Story = args => {
           )}
         </div>
       </div>
+      {/* DS: Landscape (from components/ImageCropper/ImageCropper.stories.tsx) with outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} */}
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Landscape outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} />
+        <Example
+          minZoom={args.minZoom}
+          maxZoom={args.maxZoom}
+          source={LANDSCAPE}
+          outputSize={{ width: 320, height: 180 }}
+        />
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -344,7 +484,7 @@ export const WithFileUpload: Story = args => {
   };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex w-[304px] max-w-[calc(100vw-32px)] flex-col gap-24'>
@@ -428,11 +568,12 @@ export const WithFileUpload: Story = args => {
           )}
         </div>
       </div>
+      {/* DS: WithFileUpload (from components/ImageCropper/ImageCropper.stories.tsx) with outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} */}
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.WithFileUpload outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} />
+        <Example outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} upload />
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -478,9 +619,13 @@ export const Controlled: Story = args => {
     setZoom(1.5);
   };
   const handleToggleLock = () => setLocked(value => !value);
+  // DS: Controlled (from components/ImageCropper/ImageCropper.stories.tsx) with outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom}
+  const [dsZoom, setDsZoom] = useState(1.5);
+  const [dsLocked, setDsLocked] = useState(false);
+  const handleDsLocked = () => setDsLocked(value => !value);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex flex-col items-center gap-16'>
@@ -564,9 +709,27 @@ export const Controlled: Story = args => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Controlled outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} />
+        <div className='flex flex-col items-center gap-16'>
+          <Example
+            outputSize={DS_OUTPUT}
+            minZoom={args.minZoom}
+            maxZoom={args.maxZoom}
+            zoom={dsZoom}
+            onZoomChange={value => {
+              if (!dsLocked) setDsZoom(value);
+            }}
+          />
+          <DS.Button
+            variant='secondary'
+            color='neutral'
+            data-testid='cropper-lock-zoom'
+            onClick={handleDsLocked}
+          >
+            {dsLocked ? 'Unlock zoom' : 'Lock zoom'}
+          </DS.Button>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -609,7 +772,7 @@ export const Geometry: Story = args => {
   const handleSwitchSource = () => setAlternate(value => !value);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex w-[304px] max-w-[calc(100vw-32px)] flex-col gap-24'>
@@ -684,10 +847,17 @@ export const Geometry: Story = args => {
           )}
         </div>
       </div>
+      {/* DS: Geometry (from components/ImageCropper/ImageCropper.stories.tsx) with outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} */}
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Geometry outputSize={DS_OUTPUT} minZoom={args.minZoom} maxZoom={args.maxZoom} />
+        <Example
+          minZoom={args.minZoom}
+          maxZoom={args.maxZoom}
+          source={WIDE_BANDS}
+          outputSize={{ width: 64, height: 64 }}
+          geometry
+        />
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

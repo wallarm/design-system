@@ -658,8 +658,35 @@ const half = (
     }
     if (name !== argsName) continue;
     const parent = id.getParent();
-    if (Node.isJsxSpreadAttribute(parent)) {
-      argEdits.push({ start: parent.getStart(), end: parent.getEnd(), text: callText(restCall) });
+    // `{...args}` or `{...(args as Props)}`
+    let top: Node = id;
+    while (
+      Node.isAsExpression(top.getParent()) ||
+      Node.isParenthesizedExpression(top.getParent()) ||
+      Node.isSatisfiesExpression(top.getParent())
+    ) {
+      top = top.getParent() as Node;
+    }
+    const spread = top.getParent();
+    if (Node.isJsxSpreadAttribute(spread)) {
+      const only = restCall.length === 1 && restCall[0]?.kind === 'spread' ? restCall[0].expr : '';
+      if (top !== id && only) {
+        argEdits.push({ start: id.getStart(), end: id.getEnd(), text: only });
+        continue;
+      }
+      // A prop the element sets again after the spread wins: the spread leaves it out.
+      const element = spread.getParent()?.getParent();
+      const attrs =
+        Node.isJsxSelfClosingElement(element) || Node.isJsxOpeningElement(element)
+          ? element.getAttributes()
+          : [];
+      const later = new Set(
+        attrs
+          .slice(attrs.indexOf(spread as never) + 1)
+          .flatMap(a => (Node.isJsxAttribute(a) ? [a.getNameNode().getText()] : [])),
+      );
+      const kept = restCall.filter(a => a.kind === 'spread' || !later.has(a.name));
+      argEdits.push({ start: spread.getStart(), end: spread.getEnd(), text: callText(kept) });
     } else if (Node.isPropertyAccessExpression(parent) && parent.getExpression() === id) {
       const value = callValue(restCall, parent.getName());
       if (
