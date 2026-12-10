@@ -1137,6 +1137,15 @@ describe('select primitive, forms, clear and value text', () => {
     expect(formValue(theForm())).toEqual(['react']);
   });
 
+  it('a click on the hidden select is cancelled, so a label never opens the native picker', () => {
+    render(<Fixture field={<HiddenSelect />} />);
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    act(() => {
+      hiddenSelect().dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it('fieldset disabled disables the trigger', async () => {
     render(
       <fieldset>

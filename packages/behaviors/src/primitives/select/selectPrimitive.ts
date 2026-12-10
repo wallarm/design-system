@@ -1738,6 +1738,11 @@ export const select = definePrimitive({
       bindHiddenSelect: el => {
         const onFocus = () => trigger?.focus({ preventScroll: true });
         el.addEventListener('focus', onFocus);
+        // A field label points at this select, and Chrome opens its native picker on the label's
+        // click (Zag's too). Nobody clicks the hidden select itself, so cancel every click: the
+        // label still focuses it, and the focus goes on to the trigger.
+        const onClick = (event: Event) => event.preventDefault();
+        el.addEventListener('click', onClick);
         const { form } = el;
         // No `defaultPrevented` check, as Zag: the listeners' order decides it, so it says nothing.
         const onReset = (event: Event) => setValue(initial, 'reset', event, initialCustom);
@@ -1747,6 +1752,7 @@ export const select = definePrimitive({
         );
         return () => {
           el.removeEventListener('focus', onFocus);
+          el.removeEventListener('click', onClick);
           form?.removeEventListener('reset', onReset);
           unwatchFieldsets();
           store.set({ fieldsetDisabled: false });
