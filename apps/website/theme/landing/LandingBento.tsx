@@ -4,7 +4,16 @@ import { type ReactNode, useState } from 'react';
 import { BrowserOnly, withBase } from '@rspress/core/runtime';
 import { Link } from '@rspress/core/theme-original';
 import { Badge } from '@wallarm-org/design-system/Badge';
+import {
+  BarList,
+  BarListBar,
+  BarListItem,
+  BarListLabel,
+  BarListPercent,
+  BarListValue,
+} from '@wallarm-org/design-system/BarList';
 import { Button } from '@wallarm-org/design-system/Button';
+import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   CodeSnippetCode,
   CodeSnippetContent,
@@ -14,19 +23,6 @@ import { HttpMethod } from '@wallarm-org/design-system/HttpMethod';
 import { FileText } from '@wallarm-org/design-system/icons/FileText';
 import { Logo } from '@wallarm-org/design-system/Logo';
 import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@wallarm-org/design-system/SegmentedControl';
-import {
-  BarList,
-  BarListBar,
-  BarListItem,
-  BarListLabel,
-  BarListPercent,
-  BarListValue,
-  Chart,
-  ChartHeader,
-  ChartTitle,
   LegendDot,
   PieChart,
   PieChartCenter,
@@ -37,7 +33,11 @@ import {
   PieChartLegendItem,
   PieChartLegendPercent,
   PieChartLegendValue,
-} from '@wallarm-org/design-system/SimpleCharts';
+} from '@wallarm-org/design-system/PieChart';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@wallarm-org/design-system/SegmentedControl';
 import { Switch, SwitchControl, SwitchLabel } from '@wallarm-org/design-system/Switch';
 import { FILL_APP_SHELL, FULLSCREEN_FRAME, LoadedStory } from '../components/StoryPreview';
 import { TEMPLATES } from '../components/TemplateGallery';
@@ -372,9 +372,7 @@ function ChartGallery() {
       <ChartThumb width={560} scale={0.64}>
         <LoadedStory
           load={() =>
-            import(
-              '../../../../packages/design-system/src/components/SimpleCharts/AreaChart/AreaChart.stories'
-            )
+            import('../../../../packages/design-system/src/components/AreaChart/AreaChart.stories')
           }
           name='Default'
         />
@@ -476,7 +474,7 @@ export function LandingBento() {
           <Card
             className='col-span-12 lg:col-span-4'
             title='Charts that read at a glance'
-            href='/components/simple-charts'
+            href='/components/#charts'
           >
             {live(() => (
               <ChartGallery />

@@ -24,7 +24,7 @@
         "type": "custom-link",
         "label": "Visual",
         "collapsible": true,
-        "collapsed": false,
+        "collapsed": true,
         "items": [
           {
             "type": "custom-link",
@@ -57,7 +57,7 @@
         "type": "custom-link",
         "label": "Verbal",
         "collapsible": true,
-        "collapsed": false,
+        "collapsed": true,
         "items": [
           {
             "type": "custom-link",
@@ -123,6 +123,11 @@
         "type": "custom-link",
         "label": "Focus",
         "link": "/foundations/focus"
+      },
+      {
+        "type": "custom-link",
+        "label": "Code",
+        "link": "/foundations/code"
       },
       {
         "type": "custom-link",

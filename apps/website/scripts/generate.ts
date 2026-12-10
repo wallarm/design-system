@@ -2,7 +2,9 @@ import type { DesignSystemMetadata, GuidelinesMetadata } from '@wallarm-org/mcp-
 import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renderCodePage } from './codePage';
 import { writeDocsSidebar } from './docsSidebar';
+import { foundationVisuals } from './foundationVisuals';
 import { findNewComponents } from './newComponents';
 import {
   componentPageResolver,
@@ -98,6 +100,7 @@ writeFileSync(
 for (const dir of ['foundations', 'get-started', 'public'])
   mkdirSync(path.join(docs, dir), { recursive: true });
 writeFileSync(path.join(docs, 'foundations/tokens.mdx'), renderTokensPage(metadata.tokens));
+writeFileSync(path.join(docs, 'foundations/code.mdx'), renderCodePage(metadata.tokens));
 writeFileSync(
   path.join(docs, 'get-started/changelog.md'),
   renderChangelogPage(readFileSync(path.join(ds, 'CHANGELOG.md'), 'utf8')),
@@ -122,7 +125,9 @@ for (const g of guidelines)
     renderGuidelinePage(
       g,
       link,
-      g.kind === 'foundation' ? {} : { storyImportBase: storyBase(STORY_DIRS[g.kind]) },
+      g.kind === 'foundation'
+        ? { visuals: foundationVisuals(g.slug, metadata.tokens) }
+        : { storyImportBase: storyBase(STORY_DIRS[g.kind]) },
     ),
   );
 const patterns = guidelines.filter(g => g.kind === 'pattern');
@@ -141,7 +146,7 @@ writeFileSync(
   path.join(docs, 'foundations/index.mdx'),
   renderSectionIndex(
     'Foundations',
-    'What everything else stands on. Brand says how Wallarm looks, sounds and moves. Foundations hold the tokens and rules every component is built from: spacing, color, typography, radius, elevation, layering, focus and icons.',
+    'What everything else stands on. Brand says how Wallarm looks, sounds and moves. Foundations hold the tokens and rules every component is built from: spacing, color, typography, radius, elevation, layering, focus, code and icons.',
     {
       body: [
         'The base everything else is built on. Read it before you build a component or a screen.',
@@ -157,7 +162,7 @@ writeFileSync(
 );
 writeFileSync(
   path.join(docs, 'foundations/_section.json'),
-  renderGuidelinesMeta(foundations, { before: [OVERVIEW, 'tokens'], after: ['icons'] }),
+  renderGuidelinesMeta(foundations, { before: [OVERVIEW, 'tokens'], after: ['code', 'icons'] }),
 );
 copyFileSync(metadataPath, path.join(docs, 'public/components.json'));
 // The agents' showcase pages are standalone HTML kept with Storybook's assets; the site shows the same files.

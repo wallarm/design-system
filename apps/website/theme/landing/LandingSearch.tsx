@@ -1,4 +1,4 @@
-// The design system's SearchModal over Rspress's full-text index. Trigger: an icon with the shortcut beside it.
+// The design system's Command over Rspress's full-text index. Trigger: an icon with the shortcut beside it.
 import { useEffect, useState } from 'react';
 import {
   type DefaultMatchResult,
@@ -8,20 +8,20 @@ import {
   useLinkNavigate,
 } from '@rspress/core/theme-original';
 import { Button } from '@wallarm-org/design-system/Button';
+import {
+  Command,
+  CommandBody,
+  CommandContent,
+  CommandEmpty,
+  CommandFooter,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandTrigger,
+} from '@wallarm-org/design-system/Command';
 import { Search as SearchIcon } from '@wallarm-org/design-system/icons';
 import { Kbd } from '@wallarm-org/design-system/Kbd';
-import {
-  SearchModal,
-  SearchModalBody,
-  SearchModalContent,
-  SearchModalEmpty,
-  SearchModalFooter,
-  SearchModalGroup,
-  SearchModalGroupLabel,
-  SearchModalInput,
-  SearchModalItem,
-  SearchModalTrigger,
-} from '@wallarm-org/design-system/SearchModal';
 import { Text } from '@wallarm-org/design-system/Text';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-system/Tooltip';
 import nav from '../../docs/_nav.json';
@@ -81,44 +81,44 @@ function Results({ query, search }: { query: string; search: SearchFn | null }) 
 
   if (!query) {
     return (
-      <SearchModalGroup>
-        <SearchModalGroupLabel>
+      <CommandGroup>
+        <CommandGroupLabel>
           <Text size='xs' color='secondary' weight='medium'>
             Sections
           </Text>
-        </SearchModalGroupLabel>
+        </CommandGroupLabel>
         {nav.map(({ text, link }) => (
-          <SearchModalItem key={link} onSelect={() => navigate(link)}>
+          <CommandItem key={link} onSelect={() => navigate(link)}>
             <SectionIcon link={link} />
             <Text size='sm'>{text}</Text>
-          </SearchModalItem>
+          </CommandItem>
         ))}
-      </SearchModalGroup>
+      </CommandGroup>
     );
   }
 
   const pages = byPage(result);
   if (!pages.length) {
     return (
-      <SearchModalGroup>
-        <SearchModalEmpty>
+      <CommandGroup>
+        <CommandEmpty>
           <Text size='sm' color='secondary'>
             {initialized ? `No results for “${query}”` : 'Loading the search index…'}
           </Text>
-        </SearchModalEmpty>
-      </SearchModalGroup>
+        </CommandEmpty>
+      </CommandGroup>
     );
   }
 
   return pages.map(([page, items]) => (
-    <SearchModalGroup key={page}>
-      <SearchModalGroupLabel>
+    <CommandGroup key={page}>
+      <CommandGroupLabel>
         <Text size='xs' color='secondary' weight='medium'>
           {page}
         </Text>
-      </SearchModalGroupLabel>
+      </CommandGroupLabel>
       {items.map(item => (
-        <SearchModalItem key={`${item.link}-${item.type}`} onSelect={() => navigate(item.link)}>
+        <CommandItem key={`${item.link}-${item.type}`} onSelect={() => navigate(item.link)}>
           <SectionIcon link={item.link} />
           <span className='flex min-w-0 flex-col'>
             <Text size='sm' truncate>
@@ -130,14 +130,14 @@ function Results({ query, search }: { query: string; search: SearchFn | null }) 
               </Text>
             )}
           </span>
-        </SearchModalItem>
+        </CommandItem>
       ))}
-    </SearchModalGroup>
+    </CommandGroup>
   ));
 }
 
 // Replaces the Rspress search (and the empty-state Sections that SearchSections patched into it)
-// with the DS SearchModal over Rspress's own full-text index. SearchModal binds Cmd/Ctrl+K itself.
+// with the DS Command over Rspress's own full-text index. Command binds Cmd/Ctrl+K itself.
 export function LandingSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -156,28 +156,28 @@ export function LandingSearch() {
   }, []);
 
   return (
-    <SearchModal open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
+    <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
       {wanted && <SearchIndex onReady={fn => setSearch(() => fn)} />}
       <Tooltip>
         <TooltipTrigger asChild>
-          <SearchModalTrigger asChild>
+          <CommandTrigger asChild>
             <Button variant='ghost' color='neutral' size='medium' aria-label='Search'>
               <SearchIcon />
               <span className='max-md:hidden'>
                 <Kbd size='xsmall'>{modKey}K</Kbd>
               </span>
             </Button>
-          </SearchModalTrigger>
+          </CommandTrigger>
         </TooltipTrigger>
         <TooltipContent>Search</TooltipContent>
       </Tooltip>
-      <SearchModalContent>
-        <SearchModalInput placeholder='Search the docs' />
-        <SearchModalBody>
+      <CommandContent>
+        <CommandInput placeholder='Search the docs' />
+        <CommandBody>
           <Results query={query} search={search} />
-        </SearchModalBody>
-        <SearchModalFooter />
-      </SearchModalContent>
-    </SearchModal>
+        </CommandBody>
+        <CommandFooter />
+      </CommandContent>
+    </Command>
   );
 }

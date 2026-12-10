@@ -16,6 +16,7 @@ const CATEGORY_ORDER = [
   'Charts',
   'Status Indication',
   'Messaging',
+  'Loading',
   'Overlay',
   'Navigation',
   'Layout',
@@ -23,9 +24,14 @@ const CATEGORY_ORDER = [
   'AI',
   'AI Characters',
   'Typography',
-  'Loading',
   'Primitives',
 ];
+
+// The order inside a group, where Storybook sets one (the same `storySort`); `*` is everything
+// not named, by the alphabet. Chart goes last: it is the card the charts sit in, not a chart.
+const ITEM_ORDER: Record<string, string[]> = {
+  Charts: ['BarList', 'PieChart', 'LineChart', 'HorizontalBarStack', 'Metric', '*', 'Chart'],
+};
 
 const GITHUB_COMPONENTS =
   'https://github.com/wallarm/design-system/tree/main/packages/design-system/src/components';
@@ -361,7 +367,18 @@ const byCategory = (components: ComponentMetadata[]): [string, ComponentMetadata
   };
   return [...groups]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([cat, list]) => [cat, list.sort((a, b) => a.name.localeCompare(b.name))]);
+    .map(([cat, list]) => {
+      const order = ITEM_ORDER[cat];
+      const place = (name: string): number => {
+        if (!order) return 0;
+        const i = order.indexOf(name);
+        return i === -1 ? order.indexOf('*') : i;
+      };
+      return [
+        cat,
+        list.sort((a, b) => place(a.name) - place(b.name) || a.name.localeCompare(b.name)),
+      ];
+    });
 };
 
 /** A section's landing page (theme SectionOverview); it goes first in the section's page list
@@ -406,13 +423,28 @@ export const titleCase = (kebab: string): string =>
     .map(w => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ');
 
+// The foundation page that explains a token category, by the category's prefix.
+const TOKEN_GUIDES: [prefix: string, title: string, page: string][] = [
+  ['colors', 'Color', 'color'],
+  ['semantic', 'Color', 'color'],
+  ['spacing', 'Spacing', 'spacing'],
+  ['typography', 'Typography', 'typography'],
+  ['radius', 'Radius and elevation', 'radius-elevation'],
+  ['shadow', 'Radius and elevation', 'radius-elevation'],
+  ['focus', 'Focus', 'focus'],
+  ['icon', 'Icons', 'icons'],
+];
+
 export function renderTokensPage(tokens: TokenCategory[]): string {
   const out = [
     '---\ntitle: "Tokens"\ndescription: "Wallarm design system tokens: color palettes, semantic light and dark colors, spacing, typography, radius, shadow, blur, focus and icon sizes, with their values."\n---',
     '# Tokens',
+    'Every token of the system with its value: the index. Each group links to the page that says how to use it. Click a name or a value to copy it.',
   ];
   for (const cat of tokens) {
     out.push(`## ${titleCase(cat.name)}`);
+    const guide = TOKEN_GUIDES.find(([prefix]) => cat.name.startsWith(prefix));
+    if (guide) out.push(`How to use: [${guide[1]}](./${guide[2]}).`);
     if (cat.name.includes('syntax')) out.push('Code-managed mapping — do not override.');
     const rows = cat.tokens.map(t => `| ${escapeCell(t.name)} | ${escapeCell(t.value)} |`);
     const table = ['| Token | Value |', '| --- | --- |', ...rows].join('\n');
@@ -566,13 +598,32 @@ export const relatedCards = (markdown: string): string =>
       : section;
   });
 
+// A site block is MDX already: it is cut out before the guideline's Markdown is escaped.
+const VISUAL_MARK = '\u0000';
+const escapeVisuals = (markdown: string, clean: (text: string) => string): string =>
+  markdown
+    .split(VISUAL_MARK)
+    .map((part, i) => (i % 2 ? part : clean(part)))
+    .join('');
+
 export function renderGuidelinePage(
   g: Guideline,
   link: (name: string) => string | undefined,
-  opts: { storyImportBase?: string } = {},
+  opts: { storyImportBase?: string; visuals?: { before: string; mdx: string }[] } = {},
 ): string {
   const base = opts.storyImportBase;
-  const escaped = escapeMarkdown(rewriteGuidelineLinks(g.markdown.trim(), g.slug));
+  // The site's own blocks (scripts/foundationVisuals.ts) go in front of the lines they name.
+  const withVisuals = (opts.visuals ?? []).reduce((markdown, visual) => {
+    const at = markdown.split('\n').indexOf(visual.before);
+    if (at === -1) throw new Error(`${g.slug}: no line "${visual.before}" to put a visual before`);
+    return markdown.replace(
+      `\n${visual.before}\n`,
+      `\n${VISUAL_MARK}${visual.mdx}${VISUAL_MARK}\n\n${visual.before}\n`,
+    );
+  }, g.markdown.trim());
+  const escaped = escapeVisuals(withVisuals, text =>
+    escapeMarkdown(rewriteGuidelineLinks(text, g.slug)),
+  );
   const embedded = base
     ? titleExamples(embedStories(escaped, `${pageName(g)}.stories.tsx`, base))
     : escaped;
@@ -638,7 +689,6 @@ const TEMPLATES_LEAD = [
     '- Ask for the closest template as the main start, plus two alternatives. You compare three real starts instead of accepting the first idea.',
     '- The [MCP server](/ai/mcp) gives an assistant every template with its code, so "start from the closest template" is something it can actually do.',
   ].join('\n'),
-  '## All templates',
 ];
 
 /**
@@ -649,9 +699,12 @@ export const renderTemplatesIndex = (): string =>
   [
     `---\ntitle: "Templates"\ndescription: ${JSON.stringify('Whole product screens built from Wallarm design system components. Pick the closest one, try it live, switch its states and copy the code.')}\npageType: doc-wide\noutline: false\n---`,
     '# Templates',
-    ...TEMPLATES_LEAD,
-    '<SectionOverview />\n',
-  ].join('\n\n');
+    TEMPLATES_LEAD[0],
+    '<SectionOverview />',
+    ...TEMPLATES_LEAD.slice(1),
+  ]
+    .join('\n\n')
+    .concat('\n');
 
 const PATTERNS_INTRO =
   'How the components combine into product screens: layouts, tables, drawers, forms, filters and feedback, with the rules behind them.';
@@ -679,7 +732,6 @@ const PATTERNS_LEAD = [
     '- Through the [MCP server](/ai/mcp) an assistant reads the matching pattern before it composes a screen.',
     '- Patterns and [templates](/templates/) work as a pair: a template is the whole screen to start from, patterns keep each part right as the screen changes.',
   ].join('\n'),
-  '## All patterns',
 ];
 
 /**
@@ -690,9 +742,12 @@ export const renderPatternsIndex = (): string =>
   [
     `---\ntitle: "Patterns"\ndescription: ${JSON.stringify(PATTERNS_INTRO)}\npageType: doc-wide\noutline: false\n---`,
     '# Patterns',
-    ...PATTERNS_LEAD,
-    '<SectionOverview />\n',
-  ].join('\n\n');
+    PATTERNS_LEAD[0],
+    '<SectionOverview />',
+    ...PATTERNS_LEAD.slice(1),
+  ]
+    .join('\n\n')
+    .concat('\n');
 
 /**
  * A section's overview page: the theme's SectionOverview renders a card per page of the section's

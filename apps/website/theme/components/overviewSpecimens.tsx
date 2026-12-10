@@ -175,6 +175,26 @@ export const SPECIMENS: Record<string, ReactNode> = {
       </span>
     </span>
   ),
+  // A block of code: a column of line numbers, indented lines, one line marked.
+  '/foundations/code': (
+    <span className={cn('flex w-[168px] flex-col gap-8 rounded-8 px-12 py-12', INK)}>
+      {[
+        { cls: 'w-72' },
+        { cls: 'ml-12 w-96', marked: true },
+        { cls: 'ml-12 w-56' },
+        { cls: 'w-24' },
+      ].map((line, index) => (
+        <span
+          // biome-ignore lint/suspicious/noArrayIndexKey: four fixed lines.
+          key={index}
+          className='flex items-center gap-8'
+        >
+          <span className='size-2 rounded-full bg-border-strong-primary' />
+          <span className={cn(line.cls, line.marked ? LINE_PRIMARY : LINE)} />
+        </span>
+      ))}
+    </span>
+  ),
   '/foundations/icons': (
     <span className='flex items-center gap-8 text-text-secondary'>
       {[Shapes, Target, Layers].map((Icon, index) => (

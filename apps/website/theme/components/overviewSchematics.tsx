@@ -744,18 +744,212 @@ const DATA_DISPLAY: Record<string, ReactNode> = {
       ))}
     </span>
   ),
-  '/components/simple-charts': (
+};
+
+/*
+ * The Charts family. A plot is drawn with outlines and tinted shapes like everything else; a
+ * curve is a clipped strip, so the drawings stay token-colored and free of inline SVG.
+ */
+const PLOT = 'relative h-[72px] w-[176px] border-b border-l border-border-strong-primary';
+const CURVE = 'absolute inset-0 bg-border-strong-primary';
+const CURVE_PRIMARY = 'absolute inset-0 bg-text-secondary';
+/** A legend entry: a dot and its label. */
+function Key({ w, primary }: { w: string; primary?: boolean }) {
+  return (
+    <span className='flex items-center gap-4'>
+      <span
+        className={cn(
+          'size-6 shrink-0 rounded-full',
+          primary ? PRIMARY : 'border border-border-strong-primary',
+        )}
+      />
+      <Ln w={w} tone={primary ? 'primary' : undefined} />
+    </span>
+  );
+}
+
+const CHARTS: Record<string, ReactNode> = {
+  '/components/area-chart': (
+    <span className={PLOT}>
+      <span
+        className={cn(
+          'absolute inset-0 [clip-path:polygon(0px_44px,36px_30px,70px_36px,106px_14px,140px_22px,176px_8px,176px_72px,0px_72px)]',
+          TINT,
+        )}
+      />
+      <span
+        className={cn(
+          'absolute inset-0 [clip-path:polygon(0px_60px,36px_52px,70px_56px,106px_40px,140px_46px,176px_34px,176px_72px,0px_72px)]',
+          TINT,
+        )}
+      />
+      <span
+        className={cn(
+          CURVE_PRIMARY,
+          '[clip-path:polygon(0px_44px,36px_30px,70px_36px,106px_14px,140px_22px,176px_8px,176px_9.5px,140px_23.5px,106px_15.5px,70px_37.5px,36px_31.5px,0px_45.5px)]',
+        )}
+      />
+      <span
+        className={cn(
+          CURVE,
+          '[clip-path:polygon(0px_60px,36px_52px,70px_56px,106px_40px,140px_46px,176px_34px,176px_35.5px,140px_47.5px,106px_41.5px,70px_57.5px,36px_53.5px,0px_61.5px)]',
+        )}
+      />
+    </span>
+  ),
+  '/components/bar-chart': (
+    <span className='flex flex-col gap-8'>
+      <span className='flex gap-12 pl-40'>
+        <Key w='w-24' primary />
+        <Key w='w-16' />
+      </span>
+      {[
+        { label: 'w-24', first: 'w-[72px]', second: 'w-40' },
+        { label: 'w-32', first: 'w-48', second: 'w-24' },
+        { label: 'w-16', first: 'w-32', second: 'w-32' },
+        { label: 'w-24', first: 'w-16', second: 'w-12' },
+      ].map((row, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing, rows never move
+        <span key={index} className='flex items-center gap-8'>
+          <span className='flex w-32 justify-end'>
+            <Ln w={row.label} />
+          </span>
+          <span className='flex'>
+            <span className={cn('h-12 rounded-l-2 border-r-0', PRIMARY, row.first)} />
+            <span className={cn('h-12 rounded-r-2', INK, row.second)} />
+          </span>
+        </span>
+      ))}
+    </span>
+  ),
+  '/components/bar-list': (
+    <span className='flex w-[184px] flex-col gap-6'>
+      {[
+        { bar: 'w-full', box: PRIMARY, tone: 'primary' as const },
+        { bar: 'w-[72%]', box: INK },
+        { bar: 'w-[48%]', box: INK },
+        { bar: 'w-[24%]', box: INK },
+      ].map(row => (
+        <span key={row.bar} className='flex items-center gap-8'>
+          <span className='relative flex h-20 min-w-0 flex-1 items-center'>
+            <span className={cn('absolute inset-y-0 left-0 rounded-4', row.box, row.bar)} />
+            <span className='relative pl-8'>
+              <Ln w='w-32' tone={row.tone} />
+            </span>
+          </span>
+          <Ln w='w-16' tone='faint' />
+        </span>
+      ))}
+    </span>
+  ),
+  '/components/chart': (
+    <span className={cn('flex h-[112px] w-[192px] flex-col rounded-8', INK)}>
+      <span className='flex h-28 shrink-0 items-center justify-between px-12'>
+        <Ln w='w-64' tone='primary' />
+        <span className='flex gap-4'>
+          <span className='size-12 rounded-4 border border-border-strong-primary' />
+          <span className='size-12 rounded-4 border border-border-strong-primary' />
+        </span>
+      </span>
+      <span className={cn('mx-12 mb-12 flex flex-1 items-center justify-center rounded-4', DASHED)}>
+        <Ln w='w-40' tone='faint' />
+      </span>
+    </span>
+  ),
+  '/components/column-chart': (
     <span className='flex h-[88px] items-end gap-8 border-b border-border-strong-primary px-8'>
       {[
-        { height: 'h-24', box: INK },
-        { height: 'h-48', box: INK },
-        { height: 'h-36', box: INK },
-        { height: 'h-[72px]', box: PRIMARY },
-        { height: 'h-40', box: INK },
-        { height: 'h-[56px]', box: INK },
-      ].map(bar => (
-        <span key={bar.height} className={cn('w-16 rounded-t-2 border-b-0', bar.box, bar.height)} />
+        { top: 'h-8', bottom: 'h-16' },
+        { top: 'h-16', bottom: 'h-32' },
+        { top: 'h-12', bottom: 'h-24' },
+        { top: 'h-24', bottom: 'h-48' },
+        { top: 'h-12', bottom: 'h-28' },
+        { top: 'h-20', bottom: 'h-36' },
+      ].map((column, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing, columns never move
+        <span key={index} className='flex w-16 flex-col'>
+          <span className={cn('rounded-t-2 border-b-0', PRIMARY, column.top)} />
+          <span className={cn('border-b-0', INK, column.bottom)} />
+        </span>
       ))}
+    </span>
+  ),
+  '/components/funnel': (
+    <span className='flex w-[192px] flex-col gap-8'>
+      <span className='flex'>
+        {['w-32', 'w-24', 'w-16'].map(line => (
+          <span key={line} className='flex flex-1 flex-col gap-4'>
+            <Ln w='w-16' tone='faint' />
+            <Ln w={line} tone='primary' />
+          </span>
+        ))}
+      </span>
+      <span className='flex h-[64px] items-center'>
+        <span className={cn('h-full flex-1 rounded-l-4 border-r-0', PRIMARY)} />
+        <span className={cn('h-40 flex-1 border-r-0', INK)} />
+        <span className={cn('h-16 flex-1 rounded-r-4', INK)} />
+      </span>
+    </span>
+  ),
+  '/components/horizontal-bar-stack': (
+    <span className='flex w-[184px] flex-col gap-12'>
+      <Ln w='w-48' tone='primary' />
+      <span className='flex h-12'>
+        <span className={cn('w-[52%] rounded-l-4 border-r-0', PRIMARY)} />
+        <span className={cn('w-[30%] border-r-0', INK)} />
+        <span className={cn('flex-1 rounded-r-4', INK, TINT)} />
+      </span>
+      <span className='flex gap-12'>
+        <Key w='w-32' primary />
+        <Key w='w-24' />
+        <Key w='w-16' />
+      </span>
+    </span>
+  ),
+  '/components/line-chart': (
+    <span className={PLOT}>
+      <span
+        className={cn(
+          CURVE,
+          '[clip-path:polygon(0px_62px,30px_56px,58px_60px,88px_44px,118px_50px,146px_36px,176px_42px,176px_43.5px,146px_37.5px,118px_51.5px,88px_45.5px,58px_61.5px,30px_57.5px,0px_63.5px)]',
+        )}
+      />
+      <span
+        className={cn(
+          CURVE_PRIMARY,
+          '[clip-path:polygon(0px_52px,30px_40px,58px_46px,88px_22px,118px_30px,146px_10px,176px_16px,176px_17.5px,146px_11.5px,118px_31.5px,88px_23.5px,58px_47.5px,30px_41.5px,0px_53.5px)]',
+        )}
+      />
+      <span className='absolute top-0 bottom-0 left-[88px] border-l border-dashed border-text-secondary' />
+      <span className={cn('absolute top-[19px] left-[85px] size-8 rounded-full', PRIMARY)} />
+    </span>
+  ),
+  '/components/metric': (
+    <span className='flex w-[160px] flex-col gap-12'>
+      <Ln w='w-48' tone='faint' />
+      <span className='flex items-center gap-8'>
+        <span className={cn('h-16 w-[72px] rounded-4', PRIMARY)} />
+        <span className={cn('flex h-16 items-center gap-4 rounded-full px-6', PRIMARY)}>
+          <ArrowUp size='xs' />
+          <Ln w='w-12' tone='primary' />
+        </span>
+      </span>
+      <Ln w='w-[88px]' />
+    </span>
+  ),
+  '/components/pie-chart': (
+    <span className='flex items-center gap-16'>
+      <span className='relative flex size-[80px] shrink-0 items-center justify-center rounded-full border border-border-strong-primary bg-bg-surface-1'>
+        <span className='absolute inset-0 rounded-full bg-[conic-gradient(var(--color-states-primary-pressed)_0_38%,transparent_0)]' />
+        <span className='absolute top-0 left-1/2 h-1/2 border-l border-text-secondary' />
+        <span className='absolute top-1/2 left-1/2 h-1/2 origin-top rotate-[-43deg] border-l border-text-secondary' />
+        <span className={cn('relative size-40 rounded-full', INK)} />
+      </span>
+      <span className='flex flex-col gap-8'>
+        <Key w='w-40' primary />
+        <Key w='w-32' />
+        <Key w='w-24' />
+      </span>
     </span>
   ),
 };
@@ -1109,7 +1303,7 @@ const NAVIGATION: Record<string, ReactNode> = {
       </span>
     </span>
   ),
-  '/components/search-modal': (
+  '/components/command': (
     <span className={cn('flex w-[192px] flex-col rounded-8', INK)}>
       <span className='flex h-28 items-center gap-8 border-b border-border-primary px-8 text-text-secondary'>
         <Search size='xs' />
@@ -1674,6 +1868,7 @@ const TYPE_LOADING_PRIMITIVES: Record<string, ReactNode> = {
 export const SCHEMATICS: Record<string, ReactNode> = {
   ...INPUTS,
   ...DATA_DISPLAY,
+  ...CHARTS,
   ...STATUS_AND_MESSAGES,
   ...OVERLAYS,
   ...NAVIGATION,

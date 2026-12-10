@@ -18,7 +18,7 @@ ones are replaced, not restyled, wherever a component of ours exists:
 
 | On the page | Component |
 |---|---|
-| Header, search | `SiteHeader`, `SearchModal` |
+| Header, search | `SiteHeader`, `Command` |
 | Left navigation | `NavPanel` parts, `SearchInput`, `Badge` |
 | Right outline | `TableOfContents` |
 | Buttons, menus | `Button`, `SplitButton`, `DropdownMenu` |
@@ -76,6 +76,9 @@ and smooth corners, the title in Medium (18px), the description cut to two lines
 compact: as many a row as fit at 240px or wider, four at most, 16px apart. Hover darkens
 the hairline and the panel a step. No arrow, no colored border, no shadow. A group of cards has a
 24px heading, a step under the page title.
+
+On an overview with a longer story (Patterns, Templates) the cards come first, right under the
+line that says what the section is. The reasons and how-to sections follow under one rule.
 
 A card may carry a picture of what the page is about. The picture stands on a gray panel set 8px
 in from the card's edge, ruled as a drafting sheet (`.overview-sheet`). A page with nothing to
@@ -242,6 +245,47 @@ second icon inside a section.
   `ArrowRight`, as on the landing page; not a chevron). No rule above the pair. Hover darkens the hairline and moves the arrow 2px the way the link leads. Never
   the stock Rspress pair.
 - No "Edit this page".
+
+## Foundation pages
+
+A foundation page is its guideline (`packages/design-system/src/guidelines/foundations/*.md`,
+written for a reader choosing a token and for agents) plus blocks the site adds for the eye
+(`scripts/foundationVisuals.ts`). The guideline is never rewritten for the site; a block names
+the guideline line it goes in front of. Color is the model:
+
+- Palette (`ColorScales`): a grid, a row a hue and a column a step, on the checkered canvas. A click
+  copies the token. The first group shows; the rest fold under a ghost `Button`.
+- Roles (`ColorRoles`): one frame a family (surfaces, text, status, borders, states): a live
+  example on the canvas, then a row a role with its light and dark chip (20px, a gray
+  outline), the class as inline code (a click copies it) and what it is for in primary text. The chip colors are resolved from the token metadata when the
+  page is generated, never read from the live theme.
+- Do and don't (`ColorPairs`): the same pair as on a component page, three a page at most, for
+  the rules that are easier to see than to read.
+- Type (`TypeFaces`, `TypeSpecimens`, `TypePairs`): the two faces as large samples on the canvas;
+  then the scale as rows, each the real component at its real size, its words saying what the
+  style is for, beside it the code to write (inline code, a click copies it) and size over line
+  height in mono.
+- Space (`SpacingScale`, `SpacingUse`, `SpacingPairs`): the scale as bars at their real size,
+  grouped by the guideline's ranges; then the spacing a component owns as a drawing with the
+  space tinted (info tint, the label inside the space it measures) over a row a distance.
+- Radius and elevation (`RadiusScale`, `ShadowScale`, `SurfaceRecipes`, `RadiusPairs`): the
+  steps as tiles on the canvas over rows of class, value and used-by; a surface (our word for a
+  material) as a recipe card: the surface on the canvas, its name, what is built this way, its
+  classes as inline code.
+- Layering (`LayerStack`, `LayerPairs`): the z-order as plates pulled apart with the z-index on
+  each, over a row a layer, highest first.
+- Focus (`FocusRings`, `FocusPairs`): the ring on real controls, one per ring color, over a row
+  a ring.
+- Icons (`IconSizes`): the sizes side by side, the real icon at each. The page is written by
+  hand; a test holds the sizes to the tokens.
+- Code (`CodeForms`, `ColorRoles` with the `syntax` and `lines` examples, `CodePairs`): the page
+  has no guideline; `scripts/codePage.ts` writes it. The four ways code appears as one example
+  over a row a component; the syntax colors and the line colors on the real `CodeSnippet`, over
+  a row a role with its light and dark chip. A test holds the rows to the tokens.
+- Tokens is the index: a lead, a link under each group to the page that explains it, names and
+  values as inline code, a 20px swatch with a gray outline.
+- The pairs of every foundation page share one markup (`FoundationPairs`).
+- A block's heading never repeats a heading of the guideline: the anchors would collide.
 
 ## Whole-screen states
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Copyable } from '@wallarm-org/design-system/Copyable';
+import { InlineCodeSnippet } from '@wallarm-org/design-system/CodeSnippet';
 import { Table, type TableColumnDef } from '@wallarm-org/design-system/Table';
 
 export interface Token {
@@ -35,17 +35,9 @@ export const swatchColor = (category: string, { name, value }: Token): string =>
   return alpha ? `color-mix(in oklab, ${alpha[1]} ${alpha[2]}, transparent)` : value;
 };
 
+/** A name or a value as inline code: a click copies it. */
 function CopyCell({ text }: { text: string }) {
-  return (
-    <Copyable text={text} tooltip>
-      <button
-        type='button'
-        className='cursor-pointer rounded-4 bg-transparent px-4 py-2 text-left font-mono text-xs text-text-primary hover:bg-states-primary-hover'
-      >
-        {text}
-      </button>
-    </Copyable>
-  );
+  return <InlineCodeSnippet code={text} size='sm' className='max-w-full truncate' />;
 }
 
 const columns = (category: string): TableColumnDef<Token>[] => {
@@ -75,7 +67,7 @@ const columns = (category: string): TableColumnDef<Token>[] => {
         isColorToken(row.original.name, row.original.value) ? (
           <span
             data-slot='token-swatch'
-            className='inline-block size-24 rounded-4 border border-border-primary-light'
+            className='inline-block size-20 rounded-6 border border-border-primary align-middle'
             style={{ background: swatchColor(category, row.original) }}
           />
         ) : null,

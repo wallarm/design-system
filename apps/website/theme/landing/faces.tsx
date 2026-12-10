@@ -34,6 +34,7 @@ import {
   DEFAULT_RANGE_PRESETS,
 } from '@wallarm-org/design-system/Calendar';
 import { ChainOfThought, ChainOfThoughtStep } from '@wallarm-org/design-system/ChainOfThought';
+import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   CodeSnippetAdapterProvider,
   CodeSnippetCode,
@@ -44,6 +45,7 @@ import {
   loadPrismAdapter,
 } from '@wallarm-org/design-system/CodeSnippet';
 import { Field, FieldDescription, FieldLabel } from '@wallarm-org/design-system/Field';
+import { Funnel, FunnelStep } from '@wallarm-org/design-system/Funnel';
 import { Input } from '@wallarm-org/design-system/Input';
 import { Brain } from '@wallarm-org/design-system/icons/Brain';
 import { ChevronDown } from '@wallarm-org/design-system/icons/ChevronDown';
@@ -51,7 +53,21 @@ import { FilePlus } from '@wallarm-org/design-system/icons/FilePlus';
 import { ListChecks } from '@wallarm-org/design-system/icons/ListChecks';
 import { Search } from '@wallarm-org/design-system/icons/Search';
 import { Wrench } from '@wallarm-org/design-system/icons/Wrench';
+import {
+  LineChartHoverPopover,
+  LineChartHoverPopoverRow,
+  LineChartHoverPopoverTimestamp,
+} from '@wallarm-org/design-system/LineChart';
 import { Logo } from '@wallarm-org/design-system/Logo';
+import {
+  Metric,
+  MetricCaption,
+  MetricDelta,
+  MetricHeader,
+  MetricSparkline,
+  type MetricSparklinePoint,
+  MetricValue,
+} from '@wallarm-org/design-system/Metric';
 import { PasswordComplexity } from '@wallarm-org/design-system/PasswordComplexity';
 import { PasswordInput } from '@wallarm-org/design-system/PasswordInput';
 import {
@@ -65,23 +81,6 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@wallarm-org/design-system/SegmentedControl';
-import {
-  Chart,
-  ChartHeader,
-  ChartTitle,
-  Funnel,
-  FunnelStep,
-  LineChartHoverPopover,
-  LineChartHoverPopoverRow,
-  LineChartHoverPopoverTimestamp,
-  Metric,
-  MetricCaption,
-  MetricDelta,
-  MetricHeader,
-  MetricSparkline,
-  type MetricSparklinePoint,
-  MetricValue,
-} from '@wallarm-org/design-system/SimpleCharts';
 import {
   Slider,
   SliderControl,
@@ -1008,10 +1007,7 @@ const COMPONENT_FACES: Face[] = [
       'Two or three series that add up to a whole',
       'Not for exact values: use a Table',
     ],
-    () =>
-      import(
-        '../../../../packages/design-system/src/components/SimpleCharts/AreaChart/AreaChart.stories'
-      ),
+    () => import('../../../../packages/design-system/src/components/AreaChart/AreaChart.stories'),
     'Default',
     { bare: true },
   ),
@@ -1076,10 +1072,7 @@ const COMPONENT_FACES: Face[] = [
     'BarList',
     'Ranked rows with a bar behind each. The honest answer to "top five what?"',
     ['Top endpoints, hosts, attack types', 'Comparing a handful of named things'],
-    () =>
-      import(
-        '../../../../packages/design-system/src/components/SimpleCharts/BarList/BarList.stories'
-      ),
+    () => import('../../../../packages/design-system/src/components/BarList/BarList.stories'),
     'Default',
     { bare: true },
   ),
@@ -1106,10 +1099,7 @@ const COMPONENT_FACES: Face[] = [
     'LineChart',
     'How a number moves over time. A few lines at most, each with a name.',
     ['Latency, requests, error rate', 'Spotting the moment something changed'],
-    () =>
-      import(
-        '../../../../packages/design-system/src/components/SimpleCharts/LineChart/LineChart.stories'
-      ),
+    () => import('../../../../packages/design-system/src/components/LineChart/LineChart.stories'),
     'DefaultMulti',
     { bare: true },
   ),
@@ -1118,10 +1108,7 @@ const COMPONENT_FACES: Face[] = [
     'LineChart range',
     'A stretch of the line called out: the spike, when it began and when it ended.',
     ['Anomalies and incidents on a trend', 'An attack window against the usual level'],
-    () =>
-      import(
-        '../../../../packages/design-system/src/components/SimpleCharts/LineChart/LineChart.stories'
-      ),
+    () => import('../../../../packages/design-system/src/components/LineChart/LineChart.stories'),
     'HighlightedRange',
     {
       bare: true,
@@ -1151,7 +1138,7 @@ const COMPONENT_FACES: Face[] = [
     ['Severity or status breakdown of one number', 'When a pie would be too much chart'],
     () =>
       import(
-        '../../../../packages/design-system/src/components/SimpleCharts/HorizontalBarStack/HorizontalBarStack.stories'
+        '../../../../packages/design-system/src/components/HorizontalBarStack/HorizontalBarStack.stories'
       ),
     'Default',
     { bare: true },
@@ -1161,10 +1148,7 @@ const COMPONENT_FACES: Face[] = [
     'PieChart',
     'Parts of a whole. Past five slices, reach for a BarList.',
     ['Shares that add up to 100%', 'Two to five slices, no more'],
-    () =>
-      import(
-        '../../../../packages/design-system/src/components/SimpleCharts/PieChart/PieChart.stories'
-      ),
+    () => import('../../../../packages/design-system/src/components/PieChart/PieChart.stories'),
     'Default',
     { bare: true },
   ),
@@ -1173,10 +1157,7 @@ const COMPONENT_FACES: Face[] = [
     'BarChart',
     'Named rows, each split into parts. Long labels welcome.',
     ['Attack types by severity', 'Categories with names too long for columns'],
-    () =>
-      import(
-        '../../../../packages/design-system/src/components/SimpleCharts/BarChart/BarChart.stories'
-      ),
+    () => import('../../../../packages/design-system/src/components/BarChart/BarChart.stories'),
     'Default',
     { bare: true },
   ),
@@ -1185,10 +1166,7 @@ const COMPONENT_FACES: Face[] = [
     'LineChart + Metric',
     'The headline number on top, the story of how it got there below.',
     ['Dashboard cards that need both', 'One KPI and its trend'],
-    () =>
-      import(
-        '../../../../packages/design-system/src/components/SimpleCharts/LineChart/LineChart.stories'
-      ),
+    () => import('../../../../packages/design-system/src/components/LineChart/LineChart.stories'),
     'WithMetric',
     { bare: true },
   ),
@@ -1210,9 +1188,7 @@ const COMPONENT_FACES: Face[] = [
     'Counts per period, side by side. Time goes left to right, as it should.',
     ['Findings or events per day', 'Comparing periods at a glance'],
     () =>
-      import(
-        '../../../../packages/design-system/src/components/SimpleCharts/ColumnChart/ColumnChart.stories'
-      ),
+      import('../../../../packages/design-system/src/components/ColumnChart/ColumnChart.stories'),
     'Default',
     {
       bare: true,

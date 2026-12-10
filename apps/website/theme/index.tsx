@@ -99,7 +99,7 @@ export function Nav() {
 }
 
 // Stock Search plus the section shortcuts (see SearchSectionsHost). Not on screen while the site
-// header carries the design system's SearchModal; kept for the stock dialog and its tests.
+// header carries the design system's Command; kept for the stock dialog and its tests.
 export function Search() {
   return (
     <>
