@@ -29,7 +29,7 @@ import {
   deriveProduct as dsDeriveProduct,
   productLandingPath as dsProductLandingPath,
   railModeFor as dsRailModeFor,
-  useStoryProductNavigation as dsUseStoryProductNavigation,
+  useStoryProductNavigation as useDsStoryProductNavigation,
 } from '../../../components/AppShell/story-content';
 import { useTheme } from '../../../components/ThemeProvider';
 import * as DSTopHeader from '../../../components/TopHeader';
@@ -279,7 +279,7 @@ const DsShell = ({
   simulateProductLoading = false,
   aside = false,
 }: ShellProps) => {
-  const { activeProduct, goToProduct } = dsUseStoryProductNavigation();
+  const { activeProduct, goToProduct } = useDsStoryProductNavigation();
 
   const [sidebarMode, setSidebarMode] = useState<DsSidebarMode>('adaptive');
   const [asideOpen, setAsideOpen] = useState(true);
@@ -542,7 +542,7 @@ const RevealFlowShell = () => {
 };
 
 const DsRevealFlowShell = () => {
-  const { activeProduct, goToProduct } = dsUseStoryProductNavigation();
+  const { activeProduct, goToProduct } = useDsStoryProductNavigation();
 
   const [splashDone, setSplashDone] = useState(false);
   const [sidebarMode, setSidebarMode] = useState<DsSidebarMode>('adaptive');
@@ -765,7 +765,7 @@ const LoginFlowShell = () => {
 };
 
 const DsLoginFlowShell = () => {
-  const { activeProduct, goToProduct } = dsUseStoryProductNavigation();
+  const { activeProduct, goToProduct } = useDsStoryProductNavigation();
 
   const [splashVisible, setSplashVisible] = useState(true);
   const [showShell, setShowShell] = useState(false);

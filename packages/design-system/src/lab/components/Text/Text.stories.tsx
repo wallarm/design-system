@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { VStack } from '../../../components/Stack';
-import * as DsStories from '../../../components/Text/Text.stories';
+import * as DS from '../../../index';
 import { Text } from './index';
 
 const DESCRIPTION = [
@@ -20,9 +19,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** Size / leading in px, measured from the rendered component. */
@@ -36,21 +32,22 @@ const SIZES = [
 
 /** The default step, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Text data-testid='lab-text'>Default body text</Text>
     </div>
+    {/* DS: Basic (from components/Text/Text.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Text>Default body text</DS.Text>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The size ramp, lab above and DS below. */
 export const Sizes: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24} align='start'>
@@ -66,16 +63,26 @@ export const Sizes: StoryFn<typeof meta> = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: Sizes (from components/Text/Text.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes />
+      <DS.VStack gap={24} align='start'>
+        {SIZES.map(({ size, metrics }) => (
+          <DS.VStack key={size} gap={4} align='start'>
+            <DS.Text size='xs' color='secondary'>
+              size=&apos;{size}&apos; · {metrics}
+            </DS.Text>
+            <DS.Text size={size}>The quick brown fox jumps over the lazy dog</DS.Text>
+          </DS.VStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** All four weights at one size, lab above and DS below. */
 export const Weights: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start'>
@@ -93,16 +100,30 @@ export const Weights: StoryFn<typeof meta> = () => (
         </Text>
       </VStack>
     </div>
+    {/* DS: Weights (from components/Text/Text.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Weights />
+      <DS.VStack align='start'>
+        <DS.Text size='lg' weight='light'>
+          Light Weight Body Text
+        </DS.Text>
+        <DS.Text size='lg' weight='regular'>
+          Regular Weight Body Text
+        </DS.Text>
+        <DS.Text size='lg' weight='medium'>
+          Medium Weight Body Text
+        </DS.Text>
+        <DS.Text size='lg' weight='bold'>
+          Bold Weight Body Text
+        </DS.Text>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The de-emphasis ladder, lab above and DS below. */
 export const Colors: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start'>
@@ -113,25 +134,35 @@ export const Colors: StoryFn<typeof meta> = () => (
         <Text color='tertiary-alt'>Tertiary alt color text</Text>
       </VStack>
     </div>
+    {/* DS: Colors (from components/Text/Text.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Colors />
+      <DS.VStack align='start'>
+        <DS.Text color='primary'>Primary color text</DS.Text>
+        <DS.Text color='primary-alt'>Primary alt color text</DS.Text>
+        <DS.Text color='secondary'>Secondary color text</DS.Text>
+        <DS.Text color='secondary-alt'>Secondary alt color text</DS.Text>
+        <DS.Text color='tertiary-alt'>Tertiary alt color text</DS.Text>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `asChild` on a `span`, lab above and DS below. */
 export const AsChild: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Text size='lg' weight='medium' asChild>
         <span data-testid='lab-as-child'>Custom Span Element with AsChild</span>
       </Text>
     </div>
+    {/* DS: AsChild (from components/Text/Text.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AsChild />
+      <DS.Text size='lg' weight='medium' asChild>
+        <span>Custom Span Element with AsChild</span>
+      </DS.Text>
     </div>
-  </VStack>
+  </DS.VStack>
 );

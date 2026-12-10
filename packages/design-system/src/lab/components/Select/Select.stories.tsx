@@ -1,14 +1,15 @@
-import { type FC, Fragment, useState } from 'react';
+import { Fragment, useState } from 'react';
+import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { AsyncOptionsLoad, ListHighlightDetails, PathNode } from '@wallarm-org/behaviors';
 import { useAsyncOptions, useVirtualizer } from '@wallarm-org/behaviors/react';
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
-import * as FilterCascadeStories from '../../../components/FilterCascade/FilterCascade.stories';
-import * as ArkStories from '../../../components/Select/Select.stories';
+import * as DSFilterCascade from '../../../components/FilterCascade';
 import { HStack, VStack } from '../../../components/Stack';
 import { Tag } from '../../../components/Tag';
 import { LayoutGrid, LayoutTemplate, Pen, Search, SquareArrowOutUpRight } from '../../../icons';
+import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
 import { Field, FieldContent, FieldLabel, FieldSet } from '../Field';
 import { Input } from '../Input';
@@ -91,14 +92,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-const Cascade = FilterCascadeStories as unknown as Record<
-  Exclude<keyof typeof FilterCascadeStories, 'default'>,
-  FC
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 // The DS story data, verbatim.
@@ -131,6 +124,38 @@ const skillsWithoutIcons: SelectDataItem[] = skills.map(({ icon, ...skill }) => 
 
 const manySkills = ['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript'];
 
+const dsSkills: DS.SelectDataItem[] = [
+  { label: 'React', value: 'react', icon: LayoutGrid, category: 'Frontend' },
+  { label: 'Vue', value: 'vue', icon: LayoutTemplate, category: 'Frontend' },
+  { label: 'Angular', value: 'angular', icon: Search, category: 'Frontend' },
+  { label: 'Node.js', value: 'nodejs', icon: Pen, category: 'Backend' },
+  { label: 'Python', value: 'python', icon: LayoutGrid, category: 'Backend' },
+  { label: 'Java', value: 'java', icon: LayoutGrid, category: 'Backend' },
+  {
+    label: 'TypeScript',
+    value: 'typescript',
+    icon: LayoutGrid,
+    category: 'Language',
+    description: 'Language',
+  },
+  {
+    label: 'JavaScript',
+    value: 'javascript',
+    icon: LayoutGrid,
+    category: 'Language',
+    description: 'Language',
+  },
+  { label: 'SQL', value: 'sql', icon: LayoutGrid, category: 'Database' },
+  {
+    label: 'MongoDB',
+    value: 'mongodb',
+    icon: LayoutGrid,
+    category: 'Database',
+  },
+];
+
+const dsSkillsWithoutIcons: DS.SelectDataItem[] = dsSkills.map(({ icon, ...skill }) => skill);
+
 /**
  * The minimum composition: a trigger, a `SelectPositioner`, and `SelectContent` holding the
  * options.
@@ -140,9 +165,14 @@ export const Basic: Story = () => {
     items: skillsWithoutIcons,
     isItemDisabled: item => item.value === 'angular',
   });
+  // DS: Basic (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+    isItemDisabled: item => item.value === 'angular',
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -162,20 +192,38 @@ export const Basic: Story = () => {
           </Select>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Basic />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.Select collection={dsCollection} data-testid='select'>
+            <DS.SelectButton />
+            <DS.SelectPositioner>
+              <DS.SelectContent>
+                {dsCollection.items.map(skill => (
+                  <DS.SelectOption key={skill.value} item={skill}>
+                    <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                    <DS.SelectOptionIndicator />
+                  </DS.SelectOption>
+                ))}
+              </DS.SelectContent>
+            </DS.SelectPositioner>
+          </DS.Select>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** The same height scale as the other fields. */
 export const Sizes: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
+  // DS: Sizes (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={16} align='stretch'>
@@ -268,20 +316,107 @@ export const Sizes: Story = () => {
           </HStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Sizes />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16} align='stretch'>
+          <DS.HStack gap={16} align='start'>
+            <DS.Select collection={dsCollection}>
+              <DS.SelectButton size='default' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select collection={dsCollection}>
+              <DS.SelectButton size='medium' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select collection={dsCollection}>
+              <DS.SelectButton size='small' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </DS.HStack>
+          <DS.HStack gap={16} align='start'>
+            <DS.Select collection={dsCollection}>
+              <DS.SelectInput size='default' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select collection={dsCollection}>
+              <DS.SelectInput size='medium' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select collection={dsCollection}>
+              <DS.SelectInput size='small' />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </DS.HStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** The trigger is yours to shape: variants and colors, then disabled, then loading. */
 export const DifferentButtons: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
+  // DS: DifferentButtons (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-800'>
@@ -504,11 +639,215 @@ export const DifferentButtons: Story = () => {
           </VStack>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.DifferentButtons />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-800'>
+          <DS.VStack gap={16}>
+            <DS.HStack gap={8}>
+              <DS.Select collection={dsCollection}>
+                <DS.SelectButton placeholder='Default' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection}>
+                <DS.SelectButton variant='ghost' placeholder='Ghost + Neutral' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection}>
+                <DS.SelectButton variant='ghost' color='brand' placeholder='Ghost + Brand' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection}>
+                <DS.SelectButton variant='secondary' placeholder='Secondary + Neutral' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection}>
+                <DS.SelectButton variant='secondary' color='brand' placeholder='Ghost + Brand' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+            </DS.HStack>
+            <DS.HStack gap={8}>
+              <DS.Select collection={dsCollection} disabled>
+                <DS.SelectButton placeholder='Default' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection} disabled>
+                <DS.SelectButton variant='ghost' placeholder='Ghost + Neutral' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection} disabled>
+                <DS.SelectButton variant='ghost' color='brand' placeholder='Ghost + Brand' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection} disabled>
+                <DS.SelectButton variant='secondary' placeholder='Secondary + Neutral' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection} disabled>
+                <DS.SelectButton variant='secondary' color='brand' placeholder='Ghost + Brand' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+            </DS.HStack>
+            <DS.HStack gap={8}>
+              <DS.Select collection={dsCollection} loading>
+                <DS.SelectButton placeholder='Default' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection} loading>
+                <DS.SelectButton variant='ghost' placeholder='Ghost + Neutral' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection} loading>
+                <DS.SelectButton variant='ghost' color='brand' placeholder='Ghost + Brand' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection} loading>
+                <DS.SelectButton variant='secondary' placeholder='Secondary + Neutral' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+              <DS.Select collection={dsCollection} loading>
+                <DS.SelectButton variant='secondary' color='brand' placeholder='Ghost + Brand' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsCollection.items.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+            </DS.HStack>
+          </DS.VStack>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -518,9 +857,13 @@ export const DifferentButtons: Story = () => {
  */
 export const Multiple: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
+  // DS: Multiple (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack>
@@ -573,20 +916,84 @@ export const Multiple: Story = () => {
           </div>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Multiple />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack>
+          <div className='w-400'>
+            <DS.Select
+              collection={dsCollection}
+              multiple
+              defaultValue={['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript']}
+            >
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </div>
+          <div className='w-400'>
+            <DS.Select
+              collection={dsCollection}
+              multiple
+              invalid
+              defaultValue={['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript']}
+            >
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </div>
+          <div className='w-400'>
+            <DS.Select
+              collection={dsCollection}
+              multiple
+              disabled
+              defaultValue={['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript']}
+            >
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </div>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** Icons carry the option's identity into the chips. */
 export const MultipleWithIcons: Story = () => {
   const collection = createListCollection({ items: skills });
+  // DS: MultipleWithIcons (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkills,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack>
@@ -642,11 +1049,83 @@ export const MultipleWithIcons: Story = () => {
           </div>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.MultipleWithIcons />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack>
+          <div className='w-400'>
+            <DS.Select
+              collection={dsCollection}
+              multiple
+              defaultValue={['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript']}
+            >
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => {
+                    const { icon: Icon } = skill;
+                    return (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        {Icon && <Icon />}
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    );
+                  })}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </div>
+          <div className='w-400'>
+            <DS.Select
+              collection={dsCollection}
+              multiple
+              invalid
+              defaultValue={['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript']}
+            >
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => {
+                    const { icon: Icon } = skill;
+                    return (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        {Icon && <Icon />}
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    );
+                  })}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </div>
+          <div className='w-400'>
+            <DS.Select
+              collection={dsCollection}
+              multiple
+              disabled
+              defaultValue={['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript']}
+            >
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => {
+                    const { icon: Icon } = skill;
+                    return (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        {Icon && <Icon />}
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    );
+                  })}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </div>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -656,9 +1135,14 @@ export const Grouped: Story = () => {
     items: skillsWithoutIcons,
     groupBy: item => item.category ?? '',
   });
+  // DS: Grouped (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+    groupBy: item => item.category ?? '',
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select collection={collection}>
@@ -683,20 +1167,44 @@ export const Grouped: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Grouped />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Select collection={dsCollection}>
+          <DS.SelectButton />
+          <DS.SelectPositioner>
+            <DS.SelectContent>
+              {dsCollection.group().map(([category, group], index) => (
+                <DS.SelectGroup key={category}>
+                  <DS.SelectGroupLabel>
+                    {category}
+                    {index === 0 && <DS.SelectClearTrigger>Clear all</DS.SelectClearTrigger>}
+                  </DS.SelectGroupLabel>
+                  {group.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectGroup>
+              ))}
+            </DS.SelectContent>
+          </DS.SelectPositioner>
+        </DS.Select>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** The whole control is out, trigger included. */
 export const Disabled: Story = () => {
   const collection = createListCollection({ items: skills });
+  // DS: Disabled (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkills,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select collection={collection} disabled>
@@ -713,20 +1221,36 @@ export const Disabled: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Disabled />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Select collection={dsCollection} disabled>
+          <DS.SelectButton />
+          <DS.SelectPositioner>
+            <DS.SelectContent>
+              {dsCollection.items.map(skill => (
+                <DS.SelectOption key={skill.value} item={skill}>
+                  <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                  <DS.SelectOptionIndicator />
+                </DS.SelectOption>
+              ))}
+            </DS.SelectContent>
+          </DS.SelectPositioner>
+        </DS.Select>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** `loading` on the root: a spinner in the trigger, which still opens. */
 export const Loading: Story = () => {
   const collection = createListCollection({ items: skills });
+  // DS: Loading (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkills,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select collection={collection} loading>
@@ -743,20 +1267,36 @@ export const Loading: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Loading />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Select collection={dsCollection} loading>
+          <DS.SelectButton />
+          <DS.SelectPositioner>
+            <DS.SelectContent>
+              {dsCollection.items.map(skill => (
+                <DS.SelectOption key={skill.value} item={skill}>
+                  <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                  <DS.SelectOptionIndicator />
+                </DS.SelectOption>
+              ))}
+            </DS.SelectContent>
+          </DS.SelectPositioner>
+        </DS.Select>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** `SelectInput`: a field-shaped trigger, plain, invalid and disabled. */
 export const WithSelectInput: Story = () => {
   const collection = createListCollection({ items: skills });
+  // DS: WithSelectInput (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkills,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -805,20 +1345,66 @@ export const WithSelectInput: Story = () => {
           </VStack>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithSelectInput />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.VStack align='stretch'>
+            <DS.Select collection={dsCollection}>
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select collection={dsCollection} invalid>
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+            <DS.Select collection={dsCollection} disabled>
+              <DS.SelectInput />
+              <DS.SelectPositioner>
+                <DS.SelectContent>
+                  {dsCollection.items.map(skill => (
+                    <DS.SelectOption key={skill.value} item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                  ))}
+                </DS.SelectContent>
+              </DS.SelectPositioner>
+            </DS.Select>
+          </DS.VStack>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** `SelectSeparator` after the fourth option. */
 export const WithSeparator: Story = () => {
   const collection = createListCollection({ items: skills });
+  // DS: WithSeparator (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkills,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -841,20 +1427,41 @@ export const WithSeparator: Story = () => {
           </Select>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithSeparator />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.Select collection={dsCollection}>
+            <DS.SelectButton />
+            <DS.SelectPositioner>
+              <DS.SelectContent>
+                {dsCollection.items.map((skill, index) => (
+                  <Fragment key={skill.value}>
+                    <DS.SelectOption item={skill}>
+                      <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                      <DS.SelectOptionIndicator />
+                    </DS.SelectOption>
+                    {index === 3 && <DS.SelectSeparator />}
+                  </Fragment>
+                ))}
+              </DS.SelectContent>
+            </DS.SelectPositioner>
+          </DS.Select>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** An icon in each option. */
 export const WithIcons: Story = () => {
   const collection = createListCollection({ items: skills });
+  // DS: WithIcons (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkills,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -874,11 +1481,26 @@ export const WithIcons: Story = () => {
           </Select>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithIcons />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.Select collection={dsCollection}>
+            <DS.SelectButton />
+            <DS.SelectPositioner>
+              <DS.SelectContent>
+                {dsCollection.items.map(({ icon: Icon, ...skill }) => (
+                  <DS.SelectOption key={skill.value} item={skill}>
+                    {Icon && <Icon />}
+                    <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                    <DS.SelectOptionIndicator />
+                  </DS.SelectOption>
+                ))}
+              </DS.SelectContent>
+            </DS.SelectPositioner>
+          </DS.Select>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -891,12 +1513,25 @@ const agents: SelectDataItem[] = [
   { label: 'Bard', value: 'bard', leading: <AgentGlyph agent='bard' size={20} /> },
 ];
 
+const dsAgents: DS.SelectDataItem[] = [
+  { label: 'Radar', value: 'radar', leading: <DS.AgentGlyph agent='radar' size={20} /> },
+  { label: 'Sift', value: 'sift', leading: <DS.AgentGlyph agent='sift' size={20} /> },
+  { label: 'Tune', value: 'tune', leading: <DS.AgentGlyph agent='tune' size={20} /> },
+  { label: 'Trim', value: 'trim', leading: <DS.AgentGlyph agent='trim' size={20} /> },
+  { label: 'Lens', value: 'lens', leading: <DS.AgentGlyph agent='lens' size={20} /> },
+  { label: 'Bard', value: 'bard', leading: <DS.AgentGlyph agent='bard' size={20} /> },
+];
+
 /** An agent's `AgentGlyph` as the item's `leading`, in the option and the trigger. */
 export const WithAgents: Story = () => {
   const collection = createListCollection({ items: agents });
+  // DS: WithAgents (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsAgents,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -916,11 +1551,26 @@ export const WithAgents: Story = () => {
           </Select>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithAgents />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.Select collection={dsCollection} defaultValue={['radar']} data-testid='agent-select'>
+            <DS.SelectButton />
+            <DS.SelectPositioner>
+              <DS.SelectContent>
+                {dsCollection.items.map(agent => (
+                  <DS.SelectOption key={agent.value} item={agent}>
+                    {agent.leading}
+                    <DS.SelectOptionText>{agent.label}</DS.SelectOptionText>
+                    <DS.SelectOptionIndicator />
+                  </DS.SelectOption>
+                ))}
+              </DS.SelectContent>
+            </DS.SelectPositioner>
+          </DS.Select>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -933,9 +1583,14 @@ export const WithFooter: Story = () => {
     items: skillsWithoutIcons,
     groupBy: item => item.category ?? '',
   });
+  // DS: WithFooter (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+    groupBy: item => item.category ?? '',
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -984,11 +1639,54 @@ export const WithFooter: Story = () => {
           </Select>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithFooter />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.Select collection={dsCollection}>
+            <DS.SelectButton />
+            <DS.SelectPositioner>
+              <DS.SelectContent>
+                {dsCollection.group().map(([category, group], index) => (
+                  <DS.SelectGroup key={category}>
+                    <DS.SelectGroupLabel>
+                      {category}
+                      {index === 0 && <DS.SelectClearTrigger>Clear all</DS.SelectClearTrigger>}
+                    </DS.SelectGroupLabel>
+                    {group.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        {skill.description && (
+                          <DS.SelectOptionDescription>
+                            {skill.description}
+                          </DS.SelectOptionDescription>
+                        )}
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectGroup>
+                ))}
+              </DS.SelectContent>
+              <DS.SelectFooter>
+                <DS.HStack justify='between'>
+                  <DS.Button variant='ghost' color='neutral' size='small'>
+                    <SquareArrowOutUpRight />
+                    See all
+                  </DS.Button>
+                  <DS.HStack justify='end'>
+                    <DS.Button variant='ghost' color='neutral' size='small'>
+                      Cancel
+                    </DS.Button>
+                    <DS.Button variant='primary' color='brand' size='small'>
+                      Apply
+                    </DS.Button>
+                  </DS.HStack>
+                </DS.HStack>
+              </DS.SelectFooter>
+            </DS.SelectPositioner>
+          </DS.Select>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1001,9 +1699,20 @@ export const WithSearch: Story = () => {
   });
 
   const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
+  // DS: WithSearch (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+    groupBy: item => item.category ?? '',
+    itemToString: item => item.label,
+  });
+  const {
+    searchValue: dsSearchValue,
+    onSearchChange: dsOnSearchChange,
+    filteredCollection: dsFilteredCollection,
+  } = DS.useSelectSearch(dsCollection);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -1060,11 +1769,61 @@ export const WithSearch: Story = () => {
           </Select>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithSearch />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.Select collection={dsFilteredCollection} data-testid='select-with-search'>
+            <DS.SelectButton />
+            <DS.SelectPositioner>
+              <DS.SelectHeader>
+                <DS.SelectSearchInput value={dsSearchValue} onChange={dsOnSearchChange} />
+              </DS.SelectHeader>
+              <DS.SelectContent>
+                {dsFilteredCollection.size === 0 ? (
+                  <DS.SelectEmptyState description={`No results for "${dsSearchValue}"`} />
+                ) : (
+                  dsFilteredCollection.group().map(([category, group], index) => (
+                    <DS.SelectGroup key={category}>
+                      <DS.SelectGroupLabel>
+                        {category}
+                        {index === 0 && <DS.SelectClearTrigger>Clear all</DS.SelectClearTrigger>}
+                      </DS.SelectGroupLabel>
+                      {group.map(skill => (
+                        <DS.SelectOption key={skill.value} item={skill}>
+                          <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                          {skill.description && (
+                            <DS.SelectOptionDescription>
+                              {skill.description}
+                            </DS.SelectOptionDescription>
+                          )}
+                          <DS.SelectOptionIndicator />
+                        </DS.SelectOption>
+                      ))}
+                    </DS.SelectGroup>
+                  ))
+                )}
+              </DS.SelectContent>
+              <DS.SelectFooter>
+                <DS.HStack justify='between'>
+                  <DS.Button variant='ghost' color='neutral' size='small'>
+                    <SquareArrowOutUpRight />
+                    See all
+                  </DS.Button>
+                  <DS.HStack justify='end'>
+                    <DS.Button variant='ghost' color='neutral' size='small'>
+                      Cancel
+                    </DS.Button>
+                    <DS.Button variant='primary' color='brand' size='small'>
+                      Apply
+                    </DS.Button>
+                  </DS.HStack>
+                </DS.HStack>
+              </DS.SelectFooter>
+            </DS.SelectPositioner>
+          </DS.Select>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1076,9 +1835,13 @@ export const WithSearch: Story = () => {
  */
 export const WithFormField: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
+  // DS: WithFormField (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -1161,20 +1924,103 @@ export const WithFormField: Story = () => {
           </FieldSet>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithFormField />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.FieldSet>
+            <DS.Field>
+              <DS.FieldLabel>Single with SelectInput</DS.FieldLabel>
+              <DS.FieldContent>
+                <DS.Select collection={dsCollection}>
+                  <DS.SelectInput />
+                  <DS.SelectPositioner>
+                    <DS.SelectContent>
+                      {dsCollection.items.map(skill => (
+                        <DS.SelectOption key={skill.value} item={skill}>
+                          <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                          <DS.SelectOptionIndicator />
+                        </DS.SelectOption>
+                      ))}
+                    </DS.SelectContent>
+                  </DS.SelectPositioner>
+                </DS.Select>
+              </DS.FieldContent>
+            </DS.Field>
+            <DS.Field>
+              <DS.FieldLabel>Single with SelectButton</DS.FieldLabel>
+              <DS.FieldContent>
+                <DS.Select collection={dsCollection} defaultValue={['react']}>
+                  <DS.SelectButton />
+                  <DS.SelectPositioner>
+                    <DS.SelectContent>
+                      {dsCollection.items.map(skill => (
+                        <DS.SelectOption key={skill.value} item={skill}>
+                          <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                          <DS.SelectOptionIndicator />
+                        </DS.SelectOption>
+                      ))}
+                    </DS.SelectContent>
+                  </DS.SelectPositioner>
+                </DS.Select>
+              </DS.FieldContent>
+            </DS.Field>
+            <DS.Field>
+              <DS.FieldLabel>Multiple with SelectInput</DS.FieldLabel>
+              <DS.FieldContent>
+                <DS.Select collection={dsCollection} multiple defaultValue={['react', 'vue']}>
+                  <DS.SelectInput />
+                  <DS.SelectPositioner>
+                    <DS.SelectContent>
+                      {dsCollection.items.map(skill => (
+                        <DS.SelectOption key={skill.value} item={skill}>
+                          <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                          <DS.SelectOptionIndicator />
+                        </DS.SelectOption>
+                      ))}
+                    </DS.SelectContent>
+                  </DS.SelectPositioner>
+                </DS.Select>
+              </DS.FieldContent>
+            </DS.Field>
+            <DS.Field>
+              <DS.FieldLabel>Multiple with SelectButton</DS.FieldLabel>
+              <DS.FieldContent>
+                <DS.Select
+                  collection={dsCollection}
+                  multiple
+                  defaultValue={['react', 'vue', 'angular']}
+                >
+                  <DS.SelectButton />
+                  <DS.SelectPositioner>
+                    <DS.SelectContent>
+                      {dsCollection.items.map(skill => (
+                        <DS.SelectOption key={skill.value} item={skill}>
+                          <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                          <DS.SelectOptionIndicator />
+                        </DS.SelectOption>
+                      ))}
+                    </DS.SelectContent>
+                  </DS.SelectPositioner>
+                </DS.Select>
+              </DS.FieldContent>
+            </DS.Field>
+          </DS.FieldSet>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** Options drawn as tags; the trigger folds the chips into "+N". */
 export const WithTags: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
+  // DS: WithTags (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -1192,11 +2038,28 @@ export const WithTags: Story = () => {
           </Select>
         </div>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithTags />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <div className='w-300'>
+          <DS.Select
+            collection={dsCollection}
+            multiple
+            defaultValue={['react', 'vue', 'angular', 'nodejs', 'python', 'java', 'typescript']}
+          >
+            <DS.SelectInput />
+            <DS.SelectPositioner>
+              <DS.SelectContent>
+                {dsCollection.items.map(skill => (
+                  <DS.SelectOption key={skill.value} item={skill}>
+                    <DS.Tag>{skill.label}</DS.Tag>
+                  </DS.SelectOption>
+                ))}
+              </DS.SelectContent>
+            </DS.SelectPositioner>
+          </DS.Select>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1221,6 +2084,26 @@ const regions: SelectDataItem[] = [
   { value: 'sg', label: 'Singapore' },
 ];
 
+const dsRegions = DS.createFilterCascadeCollection([
+  {
+    value: 'eu',
+    label: 'Europe',
+    children: [
+      { value: 'fra', label: 'Frankfurt' },
+      { value: 'ams', label: 'Amsterdam' },
+    ],
+  },
+  {
+    value: 'us',
+    label: 'United States',
+    children: [
+      { value: 'iad', label: 'North Virginia' },
+      { value: 'sfo', label: 'San Francisco' },
+    ],
+  },
+  { value: 'sg', label: 'Singapore' },
+]);
+
 /**
  * Items with `children` and `SelectLevels`: one panel per open level. FilterCascade's Default
  * lets a branch be picked (it has no `parentLabel`); here a branch only opens its level, and
@@ -1230,7 +2113,7 @@ export const Nested: Story = () => {
   const collection = createListCollection({ items: regions });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select collection={collection} data-testid='region'>
@@ -1240,11 +2123,15 @@ export const Nested: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
+      {/* DS: Default (from components/FilterCascade/FilterCascade.stories.tsx) */}
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.Default />
+        <DS.FilterCascade label='Region' collection={dsRegions} data-testid='filter-cascade'>
+          <DSFilterCascade.FilterCascadeTrigger />
+          <DSFilterCascade.FilterCascadeContent />
+        </DS.FilterCascade>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1257,7 +2144,7 @@ export const NestedMultiple: Story = () => {
   const collection = createListCollection({ items: regions });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select collection={collection} multiple data-testid='region'>
@@ -1267,11 +2154,15 @@ export const NestedMultiple: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
+      {/* DS: Default (from components/FilterCascade/FilterCascade.stories.tsx) */}
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.Default />
+        <DS.FilterCascade label='Region' collection={dsRegions} data-testid='filter-cascade'>
+          <DSFilterCascade.FilterCascadeTrigger />
+          <DSFilterCascade.FilterCascadeContent />
+        </DS.FilterCascade>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1359,6 +2250,113 @@ const renderScopeLevel = (level: SelectLevelData) =>
     </>
   );
 
+type Kind = 'organization' | 'deployment' | 'application';
+
+interface DsScope {
+  kind: Kind;
+  uid: string;
+  name: string;
+  policies?: number;
+}
+
+const dsOrganizationOnly: DsScope = { kind: 'organization', uid: 'org', name: 'Organization only' };
+
+const deploymentNames = [
+  'Production US',
+  'Production EU',
+  'Staging US',
+  'Staging EU',
+  'Sandbox',
+  'QA',
+  'Load test',
+  'Canary',
+];
+
+const dsDeployments: DsScope[] = deploymentNames.map((name, index) => ({
+  kind: 'deployment',
+  uid: name.toLowerCase().replace(/ /g, '-'),
+  name,
+  policies: index % 3 === 0 ? index + 2 : 0,
+}));
+
+const DOT: Record<Kind, string> = {
+  organization: 'bg-badge-violet-strong',
+  deployment: 'bg-badge-sky-strong',
+  application: 'bg-badge-teal-strong',
+};
+
+const Dot = ({ kind }: { kind: Kind }) => (
+  <span aria-hidden className={`inline-block size-6 shrink-0 rounded-full ${DOT[kind]}`} />
+);
+
+const dsPolicies = (count?: number) =>
+  count === undefined
+    ? undefined
+    : count === 0
+      ? 'No policies'
+      : `${count} ${count === 1 ? 'policy' : 'policies'}`;
+
+const scopeAccessors = {
+  getValue: (scope: DsScope) => scope.uid,
+  getLabel: (scope: DsScope) => scope.name,
+  hasChildren: (scope: DsScope) => scope.kind === 'deployment',
+  getIcon: (scope: DsScope) => <Dot kind={scope.kind} />,
+  getDescription: (scope: DsScope) => dsPolicies(scope.policies),
+};
+
+const dsScopes = DS.createFilterCascadeCollection<DsScope>(
+  [dsOrganizationOnly, ...dsDeployments],
+  scopeAccessors,
+);
+
+const dsApplicationsOf = (deployment: DsScope): DsScope[] =>
+  ['api', 'checkout', 'mobile-gateway'].map((name, index) => ({
+    kind: 'application',
+    uid: `${deployment.uid}-${name}`,
+    name,
+    policies: index === 0 ? 2 : 0,
+  }));
+
+const dsLoadApplications = (deployment: DsScope) =>
+  new Promise<DsScope[]>(resolve => setTimeout(() => resolve(dsApplicationsOf(deployment)), 400));
+
+const ScopeMenu = ({ withToggle = true }: { withToggle?: boolean }) => {
+  const [showOrganization, setShowOrganization] = useState(true);
+  return (
+    <DSFilterCascade.FilterCascadeContent>
+      <DSFilterCascade.FilterCascadeSearch placeholder='Search' />
+      <DS.FilterCascadeLevels>
+        {level =>
+          level.depth === 0 ? (
+            <>
+              <DS.FilterCascadeItems filter={item => item.node.value === dsOrganizationOnly.uid} />
+              <DS.FilterCascadeGroupLabel>Deployments</DS.FilterCascadeGroupLabel>
+              <DS.FilterCascadeItems filter={item => item.node.value !== dsOrganizationOnly.uid} />
+            </>
+          ) : (
+            <>
+              <DS.FilterCascadeParentItem />
+              <DS.FilterCascadeGroupLabel>Applications</DS.FilterCascadeGroupLabel>
+              <DS.FilterCascadeItems />
+            </>
+          )
+        }
+      </DS.FilterCascadeLevels>
+      {withToggle && (
+        <DS.FilterCascadeSection>
+          <DS.FilterCascadeCheckboxItem
+            icon={<Dot kind='organization' />}
+            checked={showOrganization}
+            onCheckedChange={setShowOrganization}
+          >
+            Show organization policies
+          </DS.FilterCascadeCheckboxItem>
+        </DS.FilterCascadeSection>
+      )}
+    </DSFilterCascade.FilterCascadeContent>
+  );
+};
+
 /**
  * `useSelectSearch` on nested items: with a query the top panel lists the matches at every depth,
  * each with where it sits («Production US»). FilterCascade's ScopeFilter loads its applications
@@ -1370,9 +2368,11 @@ export const NestedSearch: Story = () => {
   const [value, setValue] = useState<Array<string | object>>([]);
 
   const handleValueChange = (next: Array<string | object>) => setValue(next);
+  // DS: ScopeFilter (from components/FilterCascade/FilterCascade.stories.tsx)
+  const [dsValue, setDsValue] = useState<string[]>([]);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex flex-col gap-12'>
@@ -1393,11 +2393,27 @@ export const NestedSearch: Story = () => {
           <code className='text-xs text-text-secondary'>value: {JSON.stringify(value)}</code>
         </div>
       </div>
-      <div data-testid='ark'>
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.ScopeFilter />
+        <div className='flex flex-col gap-12'>
+          <DS.FilterCascade
+            label='Scope'
+            collection={dsScopes}
+            loadChildren={dsLoadApplications}
+            parentLabel='Deployment level'
+            value={dsValue}
+            onValueChange={details => setDsValue(details.value)}
+            data-testid='filter-cascade-scope'
+          >
+            <DSFilterCascade.FilterCascadeTrigger>
+              <DSFilterCascade.FilterCascadeClear data-analytics-id='SCOPE_CLEAR' />
+            </DSFilterCascade.FilterCascadeTrigger>
+            <ScopeMenu />
+          </DS.FilterCascade>
+          <code className='text-xs text-text-secondary'>value: {JSON.stringify(dsValue)}</code>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1412,7 +2428,7 @@ export const NestedParentSelection: Story = () => {
   const handleValueChange = (next: Array<string | object>) => setValue(next);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex flex-col gap-12'>
@@ -1432,11 +2448,15 @@ export const NestedParentSelection: Story = () => {
           <code className='text-xs text-text-secondary'>value: {JSON.stringify(value)}</code>
         </div>
       </div>
-      <div data-testid='ark'>
+      {/* DS: Default (from components/FilterCascade/FilterCascade.stories.tsx) */}
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.Default />
+        <DS.FilterCascade label='Region' collection={dsRegions} data-testid='filter-cascade'>
+          <DSFilterCascade.FilterCascadeTrigger />
+          <DSFilterCascade.FilterCascadeContent />
+        </DS.FilterCascade>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1452,9 +2472,11 @@ export const ScopeFilter: Story = () => {
   const [showOrganization, setShowOrganization] = useState(true);
 
   const handleValueChange = (next: Array<string | object>) => setValue(next);
+  // DS: ScopeFilter (from components/FilterCascade/FilterCascade.stories.tsx)
+  const [dsValue, setDsValue] = useState<string[]>([]);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex flex-col gap-12'>
@@ -1496,11 +2518,27 @@ export const ScopeFilter: Story = () => {
           <code className='text-xs text-text-secondary'>value: {JSON.stringify(value)}</code>
         </div>
       </div>
-      <div data-testid='ark'>
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.ScopeFilter />
+        <div className='flex flex-col gap-12'>
+          <DS.FilterCascade
+            label='Scope'
+            collection={dsScopes}
+            loadChildren={dsLoadApplications}
+            parentLabel='Deployment level'
+            value={dsValue}
+            onValueChange={details => setDsValue(details.value)}
+            data-testid='filter-cascade-scope'
+          >
+            <DSFilterCascade.FilterCascadeTrigger>
+              <DSFilterCascade.FilterCascadeClear data-analytics-id='SCOPE_CLEAR' />
+            </DSFilterCascade.FilterCascadeTrigger>
+            <ScopeMenu />
+          </DS.FilterCascade>
+          <code className='text-xs text-text-secondary'>value: {JSON.stringify(dsValue)}</code>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1512,12 +2550,17 @@ const loadPickedApplication = async (): Promise<Scope[]> => [
   scopeItem('application', 'checkout', 'checkout-api'),
 ];
 
+const longCollection = DS.createFilterCascadeCollection<DsScope>(
+  [{ kind: 'deployment', uid: 'eu1', name: 'production-eu-central-1-cluster' }],
+  scopeAccessors,
+);
+
 /**
  * A picked application under a lazy deployment: the engine loads the picked path on mount, so the
  * value text names it. `valueMode='path'`: a deep lazy value needs its path to load.
  */
 export const Picked: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Select
@@ -1533,11 +2576,23 @@ export const Picked: Story = () => (
         </SelectPositioner>
       </Select>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Picked (from components/FilterCascade/FilterCascade.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>Ark (FilterCascade)</p>
-      <Cascade.Picked />
+      <DS.FilterCascade
+        label='Scope'
+        collection={longCollection}
+        loadChildren={async (): Promise<DsScope[]> => [
+          { kind: 'application', uid: 'checkout', name: 'checkout-api' },
+        ]}
+        defaultValue={['eu1', 'checkout']}
+        data-testid='filter-cascade-picked'
+      >
+        <DSFilterCascade.FilterCascadeTrigger />
+        <DSFilterCascade.FilterCascadeContent />
+      </DS.FilterCascade>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The deployment itself, picked through «Deployment level»: reopening highlights that row. */
@@ -1545,7 +2600,7 @@ export const ParentPicked: Story = () => {
   const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select
@@ -1572,11 +2627,22 @@ export const ParentPicked: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
+      {/* DS: ParentPicked (from components/FilterCascade/FilterCascade.stories.tsx) */}
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.ParentPicked />
+        <DS.FilterCascade
+          label='Scope'
+          collection={dsScopes}
+          loadChildren={dsLoadApplications}
+          parentLabel='Deployment level'
+          defaultValue={['staging-us']}
+          data-testid='filter-cascade-parent'
+        >
+          <DSFilterCascade.FilterCascadeTrigger />
+          <ScopeMenu withToggle={false} />
+        </DS.FilterCascade>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1588,7 +2654,7 @@ export const LoadError: Story = () => {
   const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(lazyScopes);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select
@@ -1614,11 +2680,21 @@ export const LoadError: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
+      {/* DS: LoadError (from components/FilterCascade/FilterCascade.stories.tsx) */}
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.LoadError />
+        <DS.FilterCascade
+          label='Scope'
+          collection={dsScopes}
+          loadChildren={() => Promise.reject(new Error('Unavailable'))}
+          parentLabel='Deployment level'
+          data-testid='filter-cascade-error'
+        >
+          <DSFilterCascade.FilterCascadeTrigger />
+          <ScopeMenu withToggle={false} />
+        </DS.FilterCascade>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1627,7 +2703,7 @@ export const NestedDisabled: Story = () => {
   const collection = createListCollection({ items: regions });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select
@@ -1643,11 +2719,21 @@ export const NestedDisabled: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
+      {/* DS: Disabled (from components/FilterCascade/FilterCascade.stories.tsx) */}
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.Disabled />
+        <DS.FilterCascade
+          label='Region'
+          collection={dsRegions}
+          defaultValue={['eu', 'fra']}
+          disabled
+          data-testid='filter-cascade-disabled'
+        >
+          <DSFilterCascade.FilterCascadeTrigger />
+          <DSFilterCascade.FilterCascadeContent />
+        </DS.FilterCascade>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1707,9 +2793,14 @@ export const ApplyFlat: Story = () => {
     items: skillsWithoutIcons,
     groupBy: item => item.category ?? '',
   });
+  // DS: WithFooter (from components/Select/Select.stories.tsx)
+  const dsCollection = dsCreateListCollection({
+    items: dsSkillsWithoutIcons,
+    groupBy: item => item.category ?? '',
+  });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='w-300'>
@@ -1740,11 +2831,54 @@ export const ApplyFlat: Story = () => {
           </Select>
         </div>
       </div>
-      <div data-testid='ark'>
+      <div data-testid='ds'>
         <p className={label}>Ark (WithFooter)</p>
-        <Ark.WithFooter />
+        <div className='w-300'>
+          <DS.Select collection={dsCollection}>
+            <DS.SelectButton />
+            <DS.SelectPositioner>
+              <DS.SelectContent>
+                {dsCollection.group().map(([category, group], index) => (
+                  <DS.SelectGroup key={category}>
+                    <DS.SelectGroupLabel>
+                      {category}
+                      {index === 0 && <DS.SelectClearTrigger>Clear all</DS.SelectClearTrigger>}
+                    </DS.SelectGroupLabel>
+                    {group.map(skill => (
+                      <DS.SelectOption key={skill.value} item={skill}>
+                        <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                        {skill.description && (
+                          <DS.SelectOptionDescription>
+                            {skill.description}
+                          </DS.SelectOptionDescription>
+                        )}
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectGroup>
+                ))}
+              </DS.SelectContent>
+              <DS.SelectFooter>
+                <DS.HStack justify='between'>
+                  <DS.Button variant='ghost' color='neutral' size='small'>
+                    <SquareArrowOutUpRight />
+                    See all
+                  </DS.Button>
+                  <DS.HStack justify='end'>
+                    <DS.Button variant='ghost' color='neutral' size='small'>
+                      Cancel
+                    </DS.Button>
+                    <DS.Button variant='primary' color='brand' size='small'>
+                      Apply
+                    </DS.Button>
+                  </DS.HStack>
+                </DS.HStack>
+              </DS.SelectFooter>
+            </DS.SelectPositioner>
+          </DS.Select>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -1753,7 +2887,7 @@ export const ApplyNested: Story = () => {
   const collection = createListCollection({ items: regions });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select collection={collection} data-testid='region'>
@@ -1772,11 +2906,15 @@ export const ApplyNested: Story = () => {
           </SelectPositioner>
         </Select>
       </div>
-      <div data-testid='ark'>
+      {/* DS: Default (from components/FilterCascade/FilterCascade.stories.tsx) */}
+      <div data-testid='ds'>
         <p className={label}>Ark (FilterCascade)</p>
-        <Cascade.Default />
+        <DS.FilterCascade label='Region' collection={dsRegions} data-testid='filter-cascade'>
+          <DSFilterCascade.FilterCascadeTrigger />
+          <DSFilterCascade.FilterCascadeContent />
+        </DS.FilterCascade>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 

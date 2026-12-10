@@ -1,9 +1,9 @@
-import { type FC, Fragment } from 'react';
+import { Fragment } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { NumericBadge } from '../../../components/NumericBadge';
-import * as DsStories from '../../../components/SplitButton/SplitButton.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { ChevronDown, CircleDashed } from '../../../icons';
+import * as DS from '../../../index';
 import { Button, type ButtonProps } from '../Button';
 import {
   DropdownMenu,
@@ -29,9 +29,6 @@ const meta = {
 } satisfies Meta<typeof SplitButton>;
 
 export default meta;
-
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 
 const label = 'text-xs text-text-secondary mb-8';
 
@@ -62,7 +59,7 @@ const CONTENT_PAIRS: Pair[] = [
 
 /** The two halves, lab above and DS below; the group strips their facing corners. */
 export const Default: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <SplitButton data-testid='split-button'>
@@ -74,16 +71,24 @@ export const Default: StoryFn<typeof meta> = () => (
         </Button>
       </SplitButton>
     </div>
+    {/* DS: Default (from components/SplitButton/SplitButton.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Default />
+      <DS.SplitButton data-testid='split-button'>
+        <DS.Button variant='primary' color='brand'>
+          Button
+        </DS.Button>
+        <DS.Button variant='primary' color='brand'>
+          <ChevronDown />
+        </DS.Button>
+      </DS.SplitButton>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Every sanctioned pairing, lab above and DS below. */
 export const Variants: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -117,16 +122,110 @@ export const Variants: StoryFn<typeof meta> = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: Variants (from components/SplitButton/SplitButton.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Variants />
+      <DS.VStack>
+        <span className='sb-annotation'>Primary / Brand</span>
+        <DS.HStack>
+          <DS.SplitButton>
+            <DS.Button variant='primary' color='brand'>
+              Button
+            </DS.Button>
+            <DS.Button variant='primary' color='brand'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Outline / Neutral</span>
+        <DS.HStack>
+          <DS.SplitButton>
+            <DS.Button variant='outline' color='neutral'>
+              Button
+            </DS.Button>
+            <DS.Button variant='outline' color='neutral'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Secondary / Neutral</span>
+        <DS.HStack>
+          <DS.SplitButton>
+            <DS.Button variant='secondary' color='neutral'>
+              Button
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Ghost / Neutral</span>
+        <DS.HStack>
+          <DS.SplitButton>
+            <DS.Button variant='ghost' color='neutral'>
+              Button
+            </DS.Button>
+            <DS.Button variant='ghost' color='neutral'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Secondary / Brand</span>
+        <DS.HStack>
+          <DS.SplitButton>
+            <DS.Button variant='secondary' color='brand'>
+              Button
+            </DS.Button>
+            <DS.Button variant='secondary' color='brand'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Ghost / Brand</span>
+        <DS.HStack>
+          <DS.SplitButton>
+            <DS.Button variant='ghost' color='brand'>
+              Button
+            </DS.Button>
+            <DS.Button variant='ghost' color='brand'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation sb-annotation-alt'>Ghost / Neutral Alt</span>
+        <div className='flex flex-col gap-16 rounded-lg bg-component-tooltip-bg p-8'>
+          <DS.HStack>
+            <DS.SplitButton>
+              <DS.Button variant='ghost' color='neutral-alt'>
+                Button
+              </DS.Button>
+              <DS.Button variant='ghost' color='neutral-alt'>
+                <ChevronDown />
+              </DS.Button>
+            </DS.SplitButton>
+          </DS.HStack>
+        </div>
+        <span className='sb-annotation sb-annotation-alt'>Secondary / Neutral Alt</span>
+        <div className='flex flex-col gap-16 rounded-lg bg-component-tooltip-bg p-8'>
+          <DS.HStack>
+            <DS.SplitButton>
+              <DS.Button variant='secondary' color='neutral-alt'>
+                Button
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral-alt'>
+                <ChevronDown />
+              </DS.Button>
+            </DS.SplitButton>
+          </DS.HStack>
+        </div>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Both halves take the same `size`, lab above and DS below. */
 export const Sizes: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack align='end' justify='center'>
@@ -142,16 +241,42 @@ export const Sizes: StoryFn<typeof meta> = () => (
         ))}
       </HStack>
     </div>
+    {/* DS: Sizes (from components/SplitButton/SplitButton.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes />
+      <DS.HStack align='end' justify='center'>
+        <DS.SplitButton>
+          <DS.Button variant='primary' color='brand' size='small'>
+            Small
+          </DS.Button>
+          <DS.Button variant='primary' color='brand' size='small'>
+            <ChevronDown />
+          </DS.Button>
+        </DS.SplitButton>
+        <DS.SplitButton>
+          <DS.Button variant='primary' color='brand' size='medium'>
+            Medium
+          </DS.Button>
+          <DS.Button variant='primary' color='brand' size='medium'>
+            <ChevronDown />
+          </DS.Button>
+        </DS.SplitButton>
+        <DS.SplitButton>
+          <DS.Button variant='primary' color='brand' size='large'>
+            Large
+          </DS.Button>
+          <DS.Button variant='primary' color='brand' size='large'>
+            <ChevronDown />
+          </DS.Button>
+        </DS.SplitButton>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Text, icon-and-text, badge and icon-only leading halves, lab above and DS below. */
 export const Content: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -215,11 +340,130 @@ export const Content: StoryFn<typeof meta> = () => (
         </HStack>
       </VStack>
     </div>
+    {/* DS: Content (from components/SplitButton/SplitButton.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Content />
+      <DS.VStack>
+        <span className='sb-annotation'>Text only</span>
+        <DS.HStack align='end'>
+          <DS.SplitButton>
+            <DS.Button variant='primary' color='brand' size='large'>
+              Large
+            </DS.Button>
+            <DS.Button variant='primary' color='brand' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+          <DS.SplitButton>
+            <DS.Button variant='outline' color='neutral' size='large'>
+              Large
+            </DS.Button>
+            <DS.Button variant='outline' color='neutral' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+          <DS.SplitButton>
+            <DS.Button variant='secondary' color='neutral' size='large'>
+              Large
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Icon + Text</span>
+        <DS.HStack align='end'>
+          <DS.SplitButton>
+            <DS.Button variant='primary' color='brand' size='large'>
+              <CircleDashed />
+              Large
+            </DS.Button>
+            <DS.Button variant='primary' color='brand' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+          <DS.SplitButton>
+            <DS.Button variant='outline' color='neutral' size='large'>
+              <CircleDashed />
+              Large
+            </DS.Button>
+            <DS.Button variant='outline' color='neutral' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+          <DS.SplitButton>
+            <DS.Button variant='secondary' color='neutral' size='large'>
+              <CircleDashed />
+              Large
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Icon + Text + Badge</span>
+        <DS.HStack align='end'>
+          <DS.SplitButton>
+            <DS.Button variant='primary' color='brand' size='large'>
+              <CircleDashed />
+              Large
+              <DS.NumericBadge type='outline'>1</DS.NumericBadge>
+            </DS.Button>
+            <DS.Button variant='primary' color='brand' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+          <DS.SplitButton>
+            <DS.Button variant='outline' color='neutral' size='large'>
+              <CircleDashed />
+              Large
+              <DS.NumericBadge type='outline'>1</DS.NumericBadge>
+            </DS.Button>
+            <DS.Button variant='outline' color='neutral' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+          <DS.SplitButton>
+            <DS.Button variant='secondary' color='neutral' size='large'>
+              <CircleDashed />
+              Large
+              <DS.NumericBadge type='outline'>1</DS.NumericBadge>
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Icon only</span>
+        <DS.HStack align='end'>
+          <DS.SplitButton>
+            <DS.Button variant='primary' color='brand' size='large'>
+              <CircleDashed />
+            </DS.Button>
+            <DS.Button variant='primary' color='brand' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+          <DS.SplitButton>
+            <DS.Button variant='outline' color='neutral' size='large'>
+              <CircleDashed />
+            </DS.Button>
+            <DS.Button variant='outline' color='neutral' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+          <DS.SplitButton>
+            <DS.Button variant='secondary' color='neutral' size='large'>
+              <CircleDashed />
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' size='large'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.SplitButton>
+        </DS.HStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -227,7 +471,7 @@ export const Content: StoryFn<typeof meta> = () => (
  * lab DropdownMenu. Lab above, DS below; both menus start closed.
  */
 export const WithDropdownMenu: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DropdownMenu>
@@ -248,9 +492,26 @@ export const WithDropdownMenu: StoryFn<typeof meta> = () => (
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
+    {/* DS: WithDropdownMenu (from components/SplitButton/SplitButton.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithDropdownMenu />
+      <DS.DropdownMenu>
+        <DS.SplitButton data-testid='split-button-dropdown'>
+          <DS.Button variant='primary' color='brand'>
+            Save
+          </DS.Button>
+          <DS.DropdownMenuTrigger asChild>
+            <DS.Button variant='primary' color='brand'>
+              <ChevronDown />
+            </DS.Button>
+          </DS.DropdownMenuTrigger>
+        </DS.SplitButton>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuItem value='draft'>Save as draft</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem value='publish'>Save and publish</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem value='template'>Save as template</DS.DropdownMenuItem>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
     </div>
-  </VStack>
+  </DS.VStack>
 );

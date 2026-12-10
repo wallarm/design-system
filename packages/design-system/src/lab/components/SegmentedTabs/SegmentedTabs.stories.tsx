@@ -1,4 +1,4 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   DropdownMenu,
@@ -7,9 +7,9 @@ import {
   DropdownMenuTrigger,
 } from '../../../components/DropdownMenu';
 import { NumericBadge } from '../../../components/NumericBadge';
-import * as ArkStories from '../../../components/SegmentedTabs/SegmentedTabs.stories';
 import { VStack } from '../../../components/Stack';
 import { CircleDashed, Ellipsis } from '../../../icons';
+import * as DS from '../../../index';
 import {
   SegmentedTabs,
   SegmentedTabsButton,
@@ -47,13 +47,10 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <SegmentedTabs defaultValue='react' data-testid='segmented-tabs'>
@@ -69,15 +66,27 @@ export const Basic: Story = () => (
         <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
       </SegmentedTabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic />
+    {/* DS: Basic (from components/SegmentedTabs/SegmentedTabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.SegmentedTabs defaultValue='react' data-testid='segmented-tabs'>
+        <DS.SegmentedTabsList>
+          <DS.SegmentedTabsTrigger value='react'>React</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='vue'>Vue</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='solid'>Solid</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='svelte'>Svelte</DS.SegmentedTabsTrigger>
+        </DS.SegmentedTabsList>
+        <DS.SegmentedTabsContent value='react'>React Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+      </DS.SegmentedTabs>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <SegmentedTabs defaultValue='react'>
@@ -95,15 +104,29 @@ export const Disabled: Story = () => (
         <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
       </SegmentedTabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Disabled />
+    {/* DS: Disabled (from components/SegmentedTabs/SegmentedTabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.SegmentedTabs defaultValue='react'>
+        <DS.SegmentedTabsList>
+          <DS.SegmentedTabsTrigger value='react' disabled>
+            React
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='vue'>Vue</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='solid'>Solid</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='svelte'>Svelte</DS.SegmentedTabsTrigger>
+        </DS.SegmentedTabsList>
+        <DS.SegmentedTabsContent value='react'>React Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+      </DS.SegmentedTabs>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithNumericBadge: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <SegmentedTabs defaultValue='react'>
@@ -122,15 +145,30 @@ export const WithNumericBadge: Story = () => (
         <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
       </SegmentedTabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithNumericBadge />
+    {/* DS: WithNumericBadge (from components/SegmentedTabs/SegmentedTabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.SegmentedTabs defaultValue='react'>
+        <DS.SegmentedTabsList>
+          <DS.SegmentedTabsTrigger value='react'>React</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='vue'>
+            Vue
+            <DS.NumericBadge>1</DS.NumericBadge>
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='solid'>Solid</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='svelte'>Svelte</DS.SegmentedTabsTrigger>
+        </DS.SegmentedTabsList>
+        <DS.SegmentedTabsContent value='react'>React Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+      </DS.SegmentedTabs>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithIcons: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <SegmentedTabs defaultValue='react'>
@@ -158,15 +196,39 @@ export const WithIcons: Story = () => (
         <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
       </SegmentedTabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithIcons />
+    {/* DS: WithIcons (from components/SegmentedTabs/SegmentedTabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.SegmentedTabs defaultValue='react'>
+        <DS.SegmentedTabsList>
+          <DS.SegmentedTabsTrigger value='react'>
+            <CircleDashed />
+            React
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='vue'>
+            <CircleDashed />
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='solid'>
+            <CircleDashed />
+            Solid
+            <DS.NumericBadge>1</DS.NumericBadge>
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='svelte'>
+            <CircleDashed />
+            <DS.NumericBadge>1</DS.NumericBadge>
+          </DS.SegmentedTabsTrigger>
+        </DS.SegmentedTabsList>
+        <DS.SegmentedTabsContent value='react'>React Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+      </DS.SegmentedTabs>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithContextAction: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <SegmentedTabs defaultValue='react'>
@@ -227,15 +289,72 @@ export const WithContextAction: Story = () => (
         <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
       </SegmentedTabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithContextAction />
+    {/* DS: WithContextAction (from components/SegmentedTabs/SegmentedTabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.SegmentedTabs defaultValue='react'>
+        <DS.SegmentedTabsList>
+          <DS.SegmentedTabsTrigger value='react'>
+            React
+            <DS.DropdownMenu>
+              <DS.DropdownMenuTrigger asChild>
+                <DS.SegmentedTabsTriggerButton />
+              </DS.DropdownMenuTrigger>
+              <DS.DropdownMenuContent>
+                <DS.DropdownMenuItem>Action 1</DS.DropdownMenuItem>
+                <DS.DropdownMenuItem>Action 2</DS.DropdownMenuItem>
+              </DS.DropdownMenuContent>
+            </DS.DropdownMenu>
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='vue'>
+            Vue
+            <DS.NumericBadge>1</DS.NumericBadge>
+            <DS.DropdownMenu>
+              <DS.DropdownMenuTrigger asChild>
+                <DS.SegmentedTabsTriggerButton />
+              </DS.DropdownMenuTrigger>
+              <DS.DropdownMenuContent>
+                <DS.DropdownMenuItem>Action 1</DS.DropdownMenuItem>
+                <DS.DropdownMenuItem>Action 2</DS.DropdownMenuItem>
+              </DS.DropdownMenuContent>
+            </DS.DropdownMenu>
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='solid'>
+            Solid
+            <DS.DropdownMenu>
+              <DS.DropdownMenuTrigger asChild>
+                <DS.SegmentedTabsTriggerButton />
+              </DS.DropdownMenuTrigger>
+              <DS.DropdownMenuContent>
+                <DS.DropdownMenuItem>Action 1</DS.DropdownMenuItem>
+                <DS.DropdownMenuItem>Action 2</DS.DropdownMenuItem>
+              </DS.DropdownMenuContent>
+            </DS.DropdownMenu>
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='svelte'>
+            Svelte
+            <DS.DropdownMenu>
+              <DS.DropdownMenuTrigger asChild>
+                <DS.SegmentedTabsTriggerButton />
+              </DS.DropdownMenuTrigger>
+              <DS.DropdownMenuContent>
+                <DS.DropdownMenuItem>Action 1</DS.DropdownMenuItem>
+                <DS.DropdownMenuItem>Action 2</DS.DropdownMenuItem>
+              </DS.DropdownMenuContent>
+            </DS.DropdownMenu>
+          </DS.SegmentedTabsTrigger>
+        </DS.SegmentedTabsList>
+        <DS.SegmentedTabsContent value='react'>React Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+      </DS.SegmentedTabs>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithSeparator: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <SegmentedTabs defaultValue='react'>
@@ -266,15 +385,42 @@ export const WithSeparator: Story = () => (
         <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
       </SegmentedTabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithSeparator />
+    {/* DS: WithSeparator (from components/SegmentedTabs/SegmentedTabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.SegmentedTabs defaultValue='react'>
+        <DS.SegmentedTabsList>
+          <DS.SegmentedTabsTrigger value='react'>React</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='vue'>
+            Vue
+            <DS.NumericBadge>1</DS.NumericBadge>
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='svelte'>Svelte</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsSeparator />
+          <DS.DropdownMenu>
+            <DS.DropdownMenuTrigger asChild>
+              <DS.SegmentedTabsButton>
+                <Ellipsis />
+                More
+              </DS.SegmentedTabsButton>
+            </DS.DropdownMenuTrigger>
+            <DS.DropdownMenuContent>
+              <DS.DropdownMenuItem>Action 1</DS.DropdownMenuItem>
+              <DS.DropdownMenuItem>Action 2</DS.DropdownMenuItem>
+            </DS.DropdownMenuContent>
+          </DS.DropdownMenu>
+        </DS.SegmentedTabsList>
+        <DS.SegmentedTabsContent value='react'>React Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+      </DS.SegmentedTabs>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithIndicator: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <SegmentedTabs defaultValue='all'>
@@ -294,15 +440,31 @@ export const WithIndicator: Story = () => (
         <SegmentedTabsContent value='custom'>Custom View Content</SegmentedTabsContent>
       </SegmentedTabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithIndicator />
+    {/* DS: WithIndicator (from components/SegmentedTabs/SegmentedTabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.SegmentedTabs defaultValue='all'>
+        <DS.SegmentedTabsList>
+          <DS.SegmentedTabsTrigger value='all'>All Attacks</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='critical' indicator>
+            Critical
+          </DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='api'>API Abuse</DS.SegmentedTabsTrigger>
+          <DS.SegmentedTabsTrigger value='custom' indicator>
+            Custom View
+          </DS.SegmentedTabsTrigger>
+        </DS.SegmentedTabsList>
+        <DS.SegmentedTabsContent value='all'>All Attacks Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='critical'>Critical Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='api'>API Abuse Content</DS.SegmentedTabsContent>
+        <DS.SegmentedTabsContent value='custom'>Custom View Content</DS.SegmentedTabsContent>
+      </DS.SegmentedTabs>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const FullWidth: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div className='min-w-800' data-testid='lab'>
       <p className={label}>Lab</p>
       <SegmentedTabs defaultValue='react' fullWidth>
@@ -318,11 +480,25 @@ export const FullWidth: Story = () => (
         <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
       </SegmentedTabs>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.FullWidth />
+    {/* DS: FullWidth (from components/SegmentedTabs/SegmentedTabs.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='min-w-800'>
+        <DS.SegmentedTabs defaultValue='react' fullWidth>
+          <DS.SegmentedTabsList>
+            <DS.SegmentedTabsTrigger value='react'>React</DS.SegmentedTabsTrigger>
+            <DS.SegmentedTabsTrigger value='vue'>Vue</DS.SegmentedTabsTrigger>
+            <DS.SegmentedTabsTrigger value='solid'>Solid</DS.SegmentedTabsTrigger>
+            <DS.SegmentedTabsTrigger value='svelte'>Svelte</DS.SegmentedTabsTrigger>
+          </DS.SegmentedTabsList>
+          <DS.SegmentedTabsContent value='react'>React Content</DS.SegmentedTabsContent>
+          <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
+          <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
+          <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+        </DS.SegmentedTabs>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Controlled: Story = () => {
@@ -334,9 +510,11 @@ export const Controlled: Story = () => {
     if (locked) details.cancel();
     else setValue(next);
   };
+  // DS: Controlled (from components/SegmentedTabs/SegmentedTabs.stories.tsx)
+  const [dsValue, setDsValue] = useState<string>('vue');
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab — selected: {value ?? 'none'}</p>
         <label className='flex gap-8 mb-8 text-sm'>
@@ -361,10 +539,21 @@ export const Controlled: Story = () => {
           <SegmentedTabsContent value='svelte'>Svelte Content</SegmentedTabsContent>
         </SegmentedTabs>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Controlled />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.SegmentedTabs value={dsValue} onChange={setDsValue}>
+          <DS.SegmentedTabsList>
+            <DS.SegmentedTabsTrigger value='react'>React</DS.SegmentedTabsTrigger>
+            <DS.SegmentedTabsTrigger value='vue'>Vue</DS.SegmentedTabsTrigger>
+            <DS.SegmentedTabsTrigger value='solid'>Solid</DS.SegmentedTabsTrigger>
+            <DS.SegmentedTabsTrigger value='svelte'>Svelte</DS.SegmentedTabsTrigger>
+          </DS.SegmentedTabsList>
+          <DS.SegmentedTabsContent value='react'>React Content</DS.SegmentedTabsContent>
+          <DS.SegmentedTabsContent value='vue'>Vue Content</DS.SegmentedTabsContent>
+          <DS.SegmentedTabsContent value='solid'>Solid Content</DS.SegmentedTabsContent>
+          <DS.SegmentedTabsContent value='svelte'>Svelte Content</DS.SegmentedTabsContent>
+        </DS.SegmentedTabs>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
