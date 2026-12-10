@@ -63,7 +63,7 @@ import {
   stopExit,
   trackPresence,
   whileOpen,
-} from '../overlay';
+} from '../overlay/overlay';
 import type { TriggerMatch, TriggerRule } from './triggerMatch';
 import { createTriggerMenuKeyboard } from './triggerMenuKeyboard';
 import { argumentOf, createTriggerLevels, type TriggerLevel } from './triggerMenuLevels';

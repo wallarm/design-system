@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { Portal } from '../react/Portal';
-import * as Accordion from '../react/parts/accordion/Accordion';
+import { Portal } from '../../react/Portal';
+import * as Accordion from '../../react/parts/accordion/Accordion';
 import {
   Content,
   Positioner,
   Root,
   Trigger,
   usePopoverState,
-} from '../react/parts/popover/Popover';
-import type { PopoverApi } from './popover/popoverPrimitive';
+} from '../../react/parts/popover/Popover';
+import type { PopoverApi } from '../popover/popoverPrimitive';
 
 interface Running {
   animation: Animation;

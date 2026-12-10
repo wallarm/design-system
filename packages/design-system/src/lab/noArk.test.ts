@@ -143,7 +143,12 @@ describe('arkReach', () => {
 
 describe('no-Ark gate', () => {
   it('no lab or behaviors module reaches Ark, Zag, @tanstack/react-virtual or a date library', () => {
-    const hits = arkReach([...sources(join(SRC, 'lab')), ...sources(BEHAVIORS)]);
+    const lab = sources(join(SRC, 'lab'));
+    const behaviors = sources(BEHAVIORS);
+    // A moved root would pass on no sources.
+    expect(lab.length).toBeGreaterThanOrEqual(900);
+    expect(behaviors.length).toBeGreaterThanOrEqual(300);
+    const hits = arkReach([...lab, ...behaviors]);
     expect(hits.map(h => h.chain.join('\n  -> '))).toEqual([]);
   });
 });

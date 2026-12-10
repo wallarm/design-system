@@ -83,7 +83,7 @@ import {
   stopExit,
   trackPresence,
   whileOpen,
-} from '../overlay';
+} from '../overlay/overlay';
 
 /**
  * Why the text changed. Arrow keys fill in the highlighted suggestion with

@@ -27,7 +27,7 @@ import {
   trackPresence,
   whileOpen,
   whileOpenFor,
-} from '../overlay';
+} from '../overlay/overlay';
 import { proxyTab } from '../popover/popoverPrimitive';
 
 /** @experimental */
