@@ -8,7 +8,7 @@ order: 55
 
 # Complex drawer
 
-A complex drawer is a wide [Detail drawer](./detail-drawer.md) for something that happened many times: an attack, an incident, an API session. The header summarises it, Overview shows attributes and charts, and a records tab splits into a list and a detail.
+A wide side panel for something that happened many times: an attack, an incident, an API session. The header sums it up, Overview shows its attributes and charts, and a second tab holds the list of records with the picked one beside it. It builds on the [Detail drawer](./detail-drawer.md).
 
 ## When to use
 

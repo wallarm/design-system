@@ -39,7 +39,6 @@ import {
   PieChartLegendValue,
 } from '@wallarm-org/design-system/SimpleCharts';
 import { Switch, SwitchControl, SwitchLabel } from '@wallarm-org/design-system/Switch';
-import { UserMessage, UserMessageBubble } from '@wallarm-org/design-system/UserMessage';
 import { FILL_APP_SHELL, FULLSCREEN_FRAME, LoadedStory } from '../components/StoryPreview';
 import { TEMPLATES } from '../components/TemplateGallery';
 import { LandingBoard } from './LandingBoard';
@@ -52,6 +51,7 @@ import {
   ComponentSpecimens,
   CreditTicker,
   Doors,
+  InsideHeading,
   InstallBlock,
 } from './LandingSections';
 import { LandingStatement } from './LandingStatement';
@@ -73,7 +73,7 @@ function Card({ className = '', title, text, href, anchor, children }: CardProps
   return (
     <div
       data-anchor={anchor}
-      className={`flex flex-col justify-between gap-24 overflow-hidden rounded-24 border border-border-primary-light bg-bg-light-primary p-32 max-sm:p-24 ${children ? '' : 'justify-end'} ${className}`}
+      className={`flex flex-col justify-between gap-24 overflow-hidden landing-round border border-border-primary-light bg-bg-light-primary p-32 max-sm:p-24 ${children ? '' : 'justify-end'} ${className}`}
     >
       {children && (
         <div className='rp-not-doc flex min-h-0 flex-1 items-center justify-center'>{children}</div>
@@ -82,7 +82,7 @@ function Card({ className = '', title, text, href, anchor, children }: CardProps
         <span className='font-sans-display text-2xl font-medium tracking-tight text-text-primary'>
           {title}
         </span>
-        {text && <span className='max-w-[440px] text-base text-text-secondary'>{text}</span>}
+        {text && <span className='max-w-[440px] text-base text-text-primary'>{text}</span>}
         {href && <CardLink href={href}>Explore</CardLink>}
       </div>
     </div>
@@ -205,41 +205,67 @@ function AgentFiles() {
 const GENERATED_SPEC = `{
   "component": "Card",
   "children": [
-    { "component": "Heading", "text": { "path": "/attack/title" } },
-    { "component": "Badge", "color": "rose",
-      "text": { "path": "/attack/requests" } },
-    { "component": "HttpMethod", "method": { "path": "/attack/method" } },
-    { "component": "Button", "label": "Block for 1 hour",
-      "action": "block" }
+    { "component": "Heading",
+      "text": "/attack/title" },
+    { "component": "Badge",
+      "color": "rose" },
+    { "component": "HttpMethod",
+      "method": "POST" },
+    { "component": "Button",
+      "label": "Block for 1 hour" }
   ]
 }`;
 
+/** The facts of the attack the reply lists, one ruled row each. */
+const GENERATED_FACTS: { label: string; value: string; method?: 'POST' }[] = [
+  { label: 'endpoint', value: '/api/v1/login', method: 'POST' },
+  { label: 'source', value: '203.0.113.7' },
+  { label: 'window', value: 'last 10 minutes' },
+];
+
 /**
- * Generative UI in one exchange, both sides of it: on the left the chat, a request in words and
- * the interface that came back; on the right what the agent actually sent, in the dark of a
- * terminal. The chat sits on a white panel, where the message bubble has the contrast it is
- * designed for.
+ * Generative UI in one exchange, both sides of it: on the left a white panel with the request in
+ * words as its title bar and the interface that came back filling the rest; on the right what the
+ * agent actually sent, in the dark of a terminal. A picture of the idea, not a working exchange:
+ * the spec is a sketch, and nothing here takes a pointer, a focus or a scroll.
  */
 function GeneratedReply() {
   return (
-    <div className='grid w-full grid-cols-2 items-stretch gap-12 max-md:grid-cols-1'>
-      <div className='flex flex-col gap-12 rounded-16 border border-border-primary-light bg-bg-surface-1 p-16'>
-        <UserMessage>
-          <UserMessageBubble>Block the IP behind the login attack</UserMessageBubble>
-        </UserMessage>
-        <div className='flex flex-col gap-12 rounded-12 border border-border-primary-light p-12'>
+    <div
+      inert
+      className='landing-still pointer-events-none grid w-full grid-cols-2 items-stretch gap-12 max-md:grid-cols-1'
+    >
+      <div className='flex flex-col overflow-hidden rounded-16 border border-border-primary-light bg-bg-surface-1'>
+        {/* The request, as the title bar of the panel: what was asked, in words. */}
+        <div className='flex items-baseline gap-12 border-b border-border-primary-light px-16 py-12'>
+          <span className='font-mono text-xs text-text-secondary'>prompt</span>
+          <span className='min-w-0 text-sm text-text-primary'>
+            Block the IP behind the login attack
+          </span>
+        </div>
+        {/* The answer fills the panel: a title, the facts as ruled rows, the actions at the foot. */}
+        <div className='flex flex-1 flex-col gap-12 p-16'>
           <div className='flex flex-wrap items-center gap-8'>
-            <span className='text-sm font-medium text-text-primary'>Credential stuffing</span>
+            <span className='text-base font-medium text-text-primary'>Credential stuffing</span>
             <Badge type='secondary' color='rose'>
               3,400 requests
             </Badge>
           </div>
-          <div className='flex items-center gap-8'>
-            <HttpMethod method='POST' />
-            <span className='font-mono text-xs text-text-primary'>/api/v1/login</span>
+          <div className='flex flex-col'>
+            {GENERATED_FACTS.map(fact => (
+              <div
+                key={fact.label}
+                className='flex items-center justify-between gap-12 border-t border-border-primary-light py-8 first:border-t-0'
+              >
+                <span className='font-mono text-xs text-text-secondary'>{fact.label}</span>
+                <span className='flex min-w-0 items-center gap-8 font-mono text-xs text-text-primary'>
+                  {fact.method && <HttpMethod method={fact.method} />}
+                  <span className='truncate'>{fact.value}</span>
+                </span>
+              </div>
+            ))}
           </div>
-          <span className='font-mono text-xs text-text-secondary'>from 203.0.113.7</span>
-          <div className='flex gap-8'>
+          <div className='mt-auto flex gap-8 pt-4'>
             <Button size='small'>Block for 1 hour</Button>
             <Button size='small' variant='secondary' color='neutral'>
               Dismiss
@@ -259,8 +285,8 @@ function GeneratedReply() {
 }
 
 /**
- * A template seen through the card: the first screen of the gallery, live but still, drawn at
- * under half its size. It starts at the card's padding and runs off the right edge and the
+ * A template seen through the card: the first screen of the gallery in a browser window, a still
+ * picture (no pointer, no focus, no animation), drawn at under half its size. It starts at the card's padding and runs off the right edge and the
  * bottom of its area, where it fades out.
  */
 function TemplatePeek() {
@@ -270,11 +296,27 @@ function TemplatePeek() {
   return (
     <div
       inert
-      className='landing-peek pointer-events-none -mr-32 min-h-[220px] w-[calc(100%+32px)] self-stretch overflow-hidden max-sm:-mr-24 max-sm:w-[calc(100%+24px)]'
+      className='landing-peek @container pointer-events-none -mr-32 min-h-[220px] w-[calc(100%+32px)] self-stretch overflow-hidden max-sm:-mr-24 max-sm:w-[calc(100%+24px)]'
     >
-      <div className='h-[900px] w-[1440px] overflow-hidden rounded-tl-[28px] border-t border-l border-border-primary bg-bg-page-bg [contain:layout_paint] [zoom:0.42]'>
-        <div className={`${FULLSCREEN_FRAME} ${FILL_APP_SHELL} size-full`}>
-          <LoadedStory load={template.load} name={story} />
+      <div className='flex h-[900px] w-[1440px] flex-col overflow-hidden rounded-tl-[28px] border-t border-l border-border-primary bg-bg-page-bg [contain:layout_paint] [zoom:0.42]'>
+        {/* The window's title bar: three quiet dots and an address, drawn at the frame's scale. The
+            address sits a little right of the middle of the part of the window the card shows
+            (119cqw is half of that width at this zoom), never over the dots. */}
+        <div className='relative flex h-[56px] shrink-0 items-center border-b border-border-primary-light bg-bg-light-primary px-[28px]'>
+          <div className='flex gap-[12px]'>
+            <span className='size-[18px] rounded-full bg-border-primary' />
+            <span className='size-[18px] rounded-full bg-border-primary' />
+            <span className='size-[18px] rounded-full bg-border-primary' />
+          </div>
+          <div className='absolute left-[max(130px,calc(119cqw-160px))] flex h-[36px] w-[440px] items-center justify-center rounded-[12px] bg-states-primary-hover px-[20px] font-mono text-[20px] text-text-secondary'>
+            localhost:3000/dashboard
+          </div>
+        </div>
+        {/* Air between the bar and the page's title. */}
+        <div className='min-h-0 flex-1 pt-[12px]'>
+          <div className={`${FULLSCREEN_FRAME} ${FILL_APP_SHELL} size-full`}>
+            <LoadedStory load={template.load} name={story} />
+          </div>
         </div>
       </div>
     </div>
@@ -339,7 +381,7 @@ function ChartGallery() {
       </ChartThumb>
       <div className='flex items-start gap-8'>
         <ChartThumb width={400} scale={0.44}>
-          <Chart>
+          <Chart className='min-h-[205px]'>
             <ChartHeader>
               <ChartTitle>Status codes</ChartTitle>
             </ChartHeader>
@@ -371,7 +413,7 @@ function ChartGallery() {
           </Chart>
         </ChartThumb>
         <ChartThumb width={400} scale={0.44}>
-          <Chart>
+          <Chart className='min-h-[205px]'>
             <ChartHeader>
               <ChartTitle>Top 5 endpoints</ChartTitle>
             </ChartHeader>
@@ -409,18 +451,20 @@ const live = (node: () => ReactNode) => <BrowserOnly fallback={null}>{node}</Bro
 
 export function LandingBento() {
   // The page as a story, each part answering the question the one before it raises:
-  // who is it for (doors) -> what is it (statement) -> what is inside -> how an agent uses it
-  // -> a breath (the board) -> who made it (the ticker) -> start.
+  // who is it for (doors) -> what is it (statement) -> a breath (the board) -> what is inside
+  // -> who made it (the ticker) -> how an agent uses it -> start.
   return (
     <div className='mx-auto flex w-full max-w-[1344px] flex-col gap-16 px-48 pb-32 max-sm:px-16'>
       <div className='grid grid-cols-12 gap-16'>
         <Doors />
         <LandingStatement />
+        {/* A breath after the statement: the board says the same things, lighter. */}
+        <LandingBoard />
+        <InsideHeading />
 
-        <div className='col-span-12 mt-32 grid grid-cols-12 gap-16 lg:auto-rows-[minmax(224px,auto)]'>
+        <div className='col-span-12 grid grid-cols-12 gap-16 lg:auto-rows-[minmax(224px,auto)]'>
           <Card
             className='col-span-7 min-h-[420px] max-lg:col-span-12'
-            anchor='What is inside'
             title='Over 110 components'
             href='/components/'
           >
@@ -442,7 +486,7 @@ export function LandingBento() {
               the footer, drawn as an outline with its construction lines. */}
           <div
             data-theme='dark'
-            className='landing-nameplate col-span-12 min-h-[224px] rounded-24 lg:col-span-4'
+            className='landing-nameplate col-span-12 min-h-[224px] landing-round lg:col-span-4'
           >
             <div className='landing-nameplate-clip'>
               <span aria-hidden className='landing-nameplate-note top-24 left-24'>
@@ -488,12 +532,16 @@ export function LandingBento() {
           ))}
         </div>
 
+        {/* The strip is a break between the two halves: what is inside, then how an agent uses it. */}
+        <div className='col-span-12'>
+          <CreditTicker />
+        </div>
         <AgentsHeading />
         <Card
           className='col-span-7 min-h-[420px] max-lg:col-span-12'
           title='Generative UI'
           text='The agent names components and points at your data. The app draws the interface.'
-          href='/ai/generative-ui-playground'
+          href='/playground/'
         >
           <GeneratedReply />
         </Card>
@@ -516,11 +564,7 @@ export function LandingBento() {
           <AgentFiles />
         </Card>
         <InstallBlock className='col-span-12 lg:col-span-8' />
-
-        {/* A breath between the two halves of the page: the board says the same things, lighter. */}
-        <LandingBoard />
       </div>
-      <CreditTicker />
       <Closing />
     </div>
   );

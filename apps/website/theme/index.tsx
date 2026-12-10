@@ -20,6 +20,7 @@ import { NavBrand } from './NavBrand';
 import { SearchSectionsHost } from './SearchSections';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
+import { SiteErrorBoundary } from './UtilityPages';
 
 export * from '@rspress/core/theme-original';
 // The home page: the landing (theme/landing). ./HomeHero.tsx is the previous hero, kept for
@@ -47,7 +48,9 @@ export function Root({ children }: RootProps) {
   return (
     <ThemeProvider>
       <ThemeSync />
-      <DateFormatProvider order='day-first'>{children}</DateFormatProvider>
+      <DateFormatProvider order='day-first'>
+        <SiteErrorBoundary>{children}</SiteErrorBoundary>
+      </DateFormatProvider>
       <BrowserOnly fallback={null}>{() => <Toaster />}</BrowserOnly>
     </ThemeProvider>
   );
@@ -59,12 +62,22 @@ export function Outline() {
   return <DocsOutline />;
 }
 
+// A whole-screen state (404) replaces the site frame: no header above it, no footer under it.
 export function Layout(props: Parameters<typeof OriginalLayout>[0]) {
-  return <OriginalLayout {...props} navTitle={<NavBrand />} bottom={<SiteFooter />} />;
+  const { pageType } = usePage().page;
+  return (
+    <OriginalLayout
+      {...props}
+      navTitle={<NavBrand />}
+      bottom={pageType === '404' ? null : <SiteFooter />}
+    />
+  );
 }
 
 export { Sidebar } from './DocsSidebar';
 export { LlmsContainer } from './PageActions';
+export { DocFooter } from './PageNeighbors';
+export { NotFoundLayout } from './UtilityPages';
 
 // Rspress's map of Markdown elements to components, with inline code and tables drawn by the
 // design system.
@@ -78,10 +91,11 @@ export function getCustomMDXComponent() {
   };
 }
 
-// One header for the whole site. The home page mounts its own floating copy (LandingHero).
+// One header for the whole site. The home page mounts its own floating copy (LandingHero); a
+// whole-screen state has none.
 export function Nav() {
   const { pageType } = usePage().page;
-  return pageType === 'home' ? null : <SiteHeader />;
+  return pageType === 'home' || pageType === '404' ? null : <SiteHeader />;
 }
 
 // Stock Search plus the section shortcuts (see SearchSectionsHost). Not on screen while the site

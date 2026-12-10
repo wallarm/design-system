@@ -971,10 +971,11 @@ function IntroCard() {
         <span className='font-mono text-xs text-text-secondary'>v{import.meta.env.DS_VERSION}</span>
       </div>
       <div className='flex flex-col gap-16'>
-        <span className='font-sans-display text-[52px] leading-[56px] font-medium tracking-[-0.03em] text-text-primary'>
-          One system for humans and their agents.
+        <span className='font-sans-display text-[44px] leading-[48px] font-medium tracking-[-0.03em] text-text-primary'>
+          <span className='block whitespace-nowrap'>One system for humans.</span>
+          <span className='block whitespace-nowrap text-text-brand'>And their agents.</span>
         </span>
-        <span className='text-lg text-text-secondary'>110 components. Zero excuses.</span>
+        <span className='text-lg text-text-primary'>AI-native. Your agent already speaks it.</span>
       </div>
       <div className='flex items-center justify-between font-mono text-xs text-text-secondary uppercase'>
         <span>Drag to spin</span>

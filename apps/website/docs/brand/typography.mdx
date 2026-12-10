@@ -1,9 +1,9 @@
 ---
-title: "Typography"
+title: "Typeface"
 description: "The Geist family in the Wallarm brand: what each face is for, the two weights we use and the rules that keep text calm and exact."
 ---
 
-# Typography
+# Typeface
 
 One family, three faces: Geist for reading, Geist Mono for exact things, Geist Pixel for a rare display accent.
 
@@ -15,11 +15,13 @@ Switch the face and the weight. The line is editable.
 
 ## The faces
 
-| Face | Token | Use it for |
-|---|---|---|
-| Geist | `font-sans` | Everything people read: headings, body, labels, slides. |
-| Geist Mono | `font-mono` | Code, tokens, endpoints, IP addresses, hashes, numbers in tables. |
-| Geist Pixel | `font-pixel` | Display accents: a counter, a letter board, a poster. Never body text or UI. |
+| Face | Use it for |
+|---|---|
+| Geist | Everything people read: headings, body, labels, slides. |
+| Geist Mono | Exact things: code, tokens, endpoints, IP addresses, hashes, numbers in tables. |
+| Geist Pixel | Display accents outside the product: a counter, a letter board, a poster. Never body text. |
+
+In the product, Geist Pixel appears only where a component already sets it; do not apply it yourself. The classes, components and props that set each face are in [Typography in Foundations](/foundations/typography).
 
 Geist is open source, so the same family works in the product, on the website, in decks and in documents. If Geist is not available (email, a shared document), use the system sans-serif.
 
@@ -27,11 +29,14 @@ Geist is open source, so the same family works in the product, on the website, i
 
 - Regular, 400, for running text.
 - Medium, 450, for headings and emphasis.
-- Nothing heavier. No bold, no semibold, in the product, on this site or in a deck.
 
-Emphasis comes from size, space and position first, and from Medium second.
+These two are the weights of this site: its pages use nothing heavier, and emphasis comes from size, space and position first, and from Medium second.
+
+This is a rule for the site, not for the design system. Which weights the product has, and where, is in [Typography in Foundations](/foundations/typography).
 
 ## Scale for pages and slides
+
+This scale is for what sits around the product: this site, documents and decks, where text is read at length and lines get more air. Product screens use their own, denser scale.
 
 | Role | Size / line | Weight |
 |---|---|---|
@@ -43,7 +48,7 @@ Emphasis comes from size, space and position first, and from Medium second.
 | Body | 14 / 24 | Regular |
 | Code | 12 / 20 | Regular, mono |
 
-The product scale, with every text style and token, is in [Typography in Foundations](/foundations/typography).
+Do not carry these sizes into a product screen. The product scale, with every size, weight and component, is in [Typography in Foundations](/foundations/typography).
 
 ## Rules
 
@@ -54,9 +59,11 @@ The product scale, with every text style and token, is in [Typography in Foundat
 - Numbers in columns use tabular figures so digits line up.
 - Tighten tracking slightly on display sizes; leave body text alone.
 
+How each of these is done in code is in [Typography in Foundations](/foundations/typography).
+
 ## Do not
 
-- Do not use bold.
+- Do not use bold on this site.
 - Do not set whole paragraphs in mono or in pixel.
 - Do not use all caps for more than a short label.
 - Do not mix in another typeface for effect.

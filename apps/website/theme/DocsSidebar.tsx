@@ -1,7 +1,6 @@
 import { type CSSProperties, useState } from 'react';
 import { usePage, useSidebar, withBase } from '@rspress/core/runtime';
 import { useLinkNavigate } from '@rspress/core/theme-original';
-import { Badge } from '@wallarm-org/design-system/Badge';
 import {
   NavPanelGroup,
   NavPanelGroupContent,
@@ -11,6 +10,7 @@ import {
 } from '@wallarm-org/design-system/NavPanel';
 import { SearchInput } from '@wallarm-org/design-system/SearchInput';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+import { PageTag, pageTagOf } from './PageTag';
 
 // The shapes of Rspress's sidebar data this site produces (see the generated _meta.json files).
 interface Entry {
@@ -45,20 +45,6 @@ function narrow(entries: Entry[], needle: string): Entry[] {
   });
 }
 
-function Tag({ tag }: { tag?: string }) {
-  if (!tag) return null;
-  return (
-    <Badge
-      size='small'
-      type='secondary'
-      color='blue'
-      className='pointer-events-none absolute top-1/2 right-8 -translate-y-1/2 font-mono lowercase'
-    >
-      {tag}
-    </Badge>
-  );
-}
-
 function Entries({ entries, route, top }: { entries: Entry[]; route: string; top: boolean }) {
   const navigate = useLinkNavigate();
   return entries.map(entry => {
@@ -91,6 +77,7 @@ is 2px taller than the label at the top, exactly the gap between rows, so it nev
     if (!entry.link) return null;
     const Item = top ? NavPanelItem : NavPanelGroupItem;
     const { link } = entry;
+    const tag = pageTagOf(link, entry.tag);
     return (
       // A plain anchor with client-side navigation: the items' `asChild` cannot take a Link (it
       // hands Slot two children).
@@ -98,7 +85,7 @@ is 2px taller than the label at the top, exactly the gap between rows, so it nev
         <Item
           href={withBase(link)}
           active={sameRoute(link, route)}
-          className={entry.tag ? 'pr-48' : undefined}
+          className={tag ? 'pr-48' : undefined}
           onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
             event.preventDefault();
@@ -108,7 +95,12 @@ is 2px taller than the label at the top, exactly the gap between rows, so it nev
           {entry.text}
         </Item>
         {/* Beside the link, not inside it: the item wraps its label in a paragraph. */}
-        <Tag tag={entry.tag} />
+        {tag && (
+          <PageTag
+            tag={tag}
+            className='pointer-events-none absolute top-1/2 right-8 -translate-y-1/2'
+          />
+        )}
       </div>
     );
   });

@@ -8,18 +8,18 @@ order: 60
 
 # AI assistant
 
-Wally, the security assistant, as a full page in the console and as a panel docked beside a product page. The AI parts are dumb: the app feeds them messages, steps, approvals and run state from its own agent runtime, and the screen composes them inside the console frame.
+Wally, the security assistant, in two places: as a full page, and as a panel next to a product page. The screen only draws the conversation. Your app supplies the messages, the steps, the approvals and the run state.
 
 ## What it shows
 
-- The console frame from [Application layout](../patterns/app-layout.md): `AppShell` with a top header and rail, the chat filling `AppShellRemote`, or docked in `AppShellAside` and toggled by `ChatTrigger`.
-- A turn: `UserMessage`, then `AssistantMessage` with a `ChainOfThought` of tool steps and metrics, a markdown answer with a table, and a visible `MessageActions` row.
-- Human in the loop: a pending `ApprovalCard` docked above the composer; Allow or Reject resolves it in place, and the confirmation follows.
-- Stick-to-bottom: `Conversation` and `ConversationScrollButton` keep the latest message in view; on a wide page the message column and footer are centered to a reading width.
-- Run state: `aria-busy` on the log, a shimmering running step, a streaming markdown tail, and Stop in place of Send.
-- The composer: `ChatInput` with `ChatPermissions` for tool access and a context chip for the record the analyst picked.
-- The docked variant keeps a full [Resource list page](../patterns/resource-list-page.md) next to the chat: toolbar search and status tabs, and an [Entity table](../patterns/entity-table.md) whose master-cell row menu has "Ask Wally" to attach the row to the chat.
-- The empty landing: `ConversationEmptyState` with the live Wally character and suggested prompts that fill the composer.
+- The console frame from [Application layout](../patterns/app-layout.md). The chat fills the page (`AppShellRemote`) or sits in the side panel (`AppShellAside`), opened by `ChatTrigger`.
+- One turn of a conversation: the question (`UserMessage`), then the answer (`AssistantMessage`) with its steps (`ChainOfThought`), a text answer with a table, and the actions under it (`MessageActions`).
+- Asking a person first: an `ApprovalCard` waits above the input. Allow or Reject settles it in place.
+- The newest message stays in view (`Conversation`, `ConversationScrollButton`). On a wide page the messages keep a comfortable reading width.
+- A reply in progress: the running step shimmers, the answer streams in, and Stop takes the place of Send.
+- The input (`ChatInput`): which tools Wally may use (`ChatPermissions`) and a chip with the record the analyst picked.
+- The panel variant keeps a whole [Resource list page](../patterns/resource-list-page.md) beside the chat. The row menu of its [Entity table](../patterns/entity-table.md) has "Ask Wally", which attaches the row to the chat.
+- Before the first message: `ConversationEmptyState` with the Wally character and prompts to start from.
 
 ## Examples
 

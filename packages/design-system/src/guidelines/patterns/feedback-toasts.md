@@ -8,7 +8,7 @@ order: 40
 
 # Feedback toasts
 
-A toast reports the result of the user's last action, then leaves on its own.
+A short message that tells the user how their last action went, then leaves on its own.
 
 ## When to use
 

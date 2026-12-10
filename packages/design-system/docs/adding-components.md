@@ -478,6 +478,14 @@ gap-8                 (not gap-2)
 
 Token values use a 4px grid: `4`, `8`, `12`, `16`, `20`, `24`, `32`, `36`, `40`.
 
+## Docs-site page
+
+The component's page on the docs site is generated from its stories. Until its guide
+(`<Name>.guide.md`, beside the stories) is written, the page keeps a plain layout and is marked
+`wip`. You do not have to write the guide: the design-system owner picks the page up, writes it
+and checks it against the other pages. The page does need its overview card schematic, see
+`.claude/rules/website-pages.md`.
+
 ## Checklist
 
 Before submitting a PR, make sure:

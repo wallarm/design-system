@@ -3,6 +3,7 @@
 // the block it becomes one of them, "You". People are set in Geist, the agent in Geist Pixel; each
 // has a hue of the palette and the agent wears the brand accent. Copy is placeholder.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { HEADLINE } from './LandingSections';
 
 type Stage = 'rest' | 'armed' | 'in';
 /** Which way the arrow points: up or down, left or right. The tag sits on the opposite side. */
@@ -227,21 +228,21 @@ export function LandingStatement() {
       data-anchor='What it is'
       className='relative col-span-12 flex flex-col gap-24 px-32 py-[152px] max-sm:px-8 max-sm:py-64'
     >
-      <p className='m-0 font-sans-display text-6xl leading-[1.05] font-medium tracking-tight text-text-primary max-md:text-4xl'>
+      <p className={HEADLINE}>
         <Line guest={ARTEM} index={0} stage={stage}>
           Prototype in minutes.
         </Line>
         <Line guest={ILYA} index={1} stage={stage}>
           Build with agents.
         </Line>
-        <Line guest={SERGEI} index={2} stage={stage} className='text-text-secondary'>
+        <Line guest={SERGEI} index={2} stage={stage} className='text-text-brand'>
           Ship it secure.
         </Line>
       </p>
-      <p className='m-0 text-lg text-text-secondary'>
-        <Line guest={WALLY} index={3} stage={stage} className='max-w-[560px]'>
-          One system for designers, engineers and agents. The React components, tokens and AI
-          tooling behind every Wallarm product, from the first sketch to production.
+      <p className='m-0 text-2xl leading-[32px] text-text-primary max-md:text-lg max-md:leading-[28px]'>
+        <Line guest={WALLY} index={3} stage={stage} className='max-w-[720px]'>
+          One system for designers, product people, engineers and agents. The React components,
+          tokens and AI tooling behind every Wallarm product, from the first sketch to production.
         </Line>
       </p>
       <div

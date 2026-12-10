@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useDark, usePage, withBase } from '@rspress/core/runtime';
-import { Link, useThemeState } from '@rspress/core/theme-original';
+import { useThemeState } from '@rspress/core/theme-original';
 import { Button } from '@wallarm-org/design-system/Button';
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-sys
 import { cn } from '@wallarm-org/design-system/utils/cn';
 import nav from '../docs/_nav.json';
 import { LandingSearch } from './landing/LandingSearch';
+import { NavTab } from './NavTab';
 import { SiteFeedback } from './SiteFeedback';
 import { onSoundChange, play, setSoundEnabled, soundEnabled } from './sound';
 import { STORYBOOK_URL } from './storybookRedirect';
@@ -83,7 +84,7 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
       className={cn(
         // One height on every page (the layout's --rp-nav-height), so the header does not shift
         // between the home page and the rest.
-        'z-60 flex h-(--rp-nav-height) items-center gap-48 px-48 whitespace-nowrap max-lg:gap-32 max-lg:px-24 max-sm:px-16',
+        'z-60 flex h-(--rp-nav-height) items-center gap-48 px-48 whitespace-nowrap max-xl:gap-32 max-xl:px-32 max-lg:px-24 max-sm:px-16',
         floating
           ? 'landing-header landing-fade fixed inset-x-0 top-0 [animation-delay:500ms]'
           : 'sticky top-0 border-b border-border-primary-light bg-bg-page-bg',
@@ -94,20 +95,11 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
         <Logo type='full' size='md' aria-hidden='true' />
         <span className='sr-only'>Wallarm Design System, home</span>
       </a>
-      <nav className='flex items-center gap-32 text-[15px] max-lg:gap-24 max-md:hidden'>
+      {/* Six tabs need about 1000px beside the logo and the buttons: below that they fold into the menu. */}
+      <nav className='flex items-center gap-32 text-[15px] max-xl:gap-24 max-lg:hidden'>
         {nav.map(({ text, link, activeMatch }) => {
           const current = !floating && new RegExp(activeMatch).test(routePath);
-          return (
-            <Link
-              key={link}
-              href={withBase(link)}
-              aria-current={current ? 'page' : undefined}
-              // Every tab looks the same, current or not: medium, primary text.
-              className='font-medium text-text-primary'
-            >
-              {text}
-            </Link>
-          );
+          return <NavTab key={link} href={withBase(link)} text={text} current={current} />;
         })}
       </nav>
       <div className='ml-auto flex items-center gap-4'>
@@ -127,7 +119,7 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
           <TooltipContent>{themeLabel}</TooltipContent>
         </Tooltip>
         {home && <SoundToggle />}
-        <span className='flex items-center gap-4 max-md:hidden'>
+        <span className='flex items-center gap-4 max-lg:hidden'>
           <Tooltip>
             <TooltipTrigger asChild>
               {/* A link inside the button hides its one icon from the button's own icon-only check,
@@ -162,8 +154,8 @@ export function SiteHeader({ floating = false }: SiteHeaderProps) {
         </span>
         {/* Last on the right, after the icon buttons. */}
         <SiteFeedback />
-        {/* Phones: the sections and the two outside links fold into a menu. */}
-        <span className='md:hidden'>
+        {/* Phones and tablets: the sections and the two outside links fold into a menu. */}
+        <span className='lg:hidden'>
           <DropdownMenu positioning={{ placement: 'bottom-end' }}>
             <DropdownMenuTrigger asChild>
               <Button variant='ghost' color='neutral' size='medium' aria-label='Menu'>

@@ -11,6 +11,17 @@
       "port": 6006
     },
     {
+      "name": "storybook-lab-pr558",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "-C",
+        "/Users/artem/Documents/work-projects/design-system-behaviors",
+        "--filter=@wallarm-org/design-system",
+        "storybook:lab"
+      ],
+      "port": 6007
+    },
+    {
       "name": "website",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [

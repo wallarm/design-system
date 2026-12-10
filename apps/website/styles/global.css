@@ -195,6 +195,26 @@ body .rp-sidebar-item--active:hover {
 }
 
 /* ---- Landing (theme/landing) ----------------------------------------------------------------- */
+/* One corner for every card of the landing, the hero frame, the boards and the footer. Where the
+   browser can draw a smoothed corner (a squircle, the curve eases into the straight side instead
+   of meeting it at a point) the radius is a little larger: a smoothed corner reads tighter than a
+   round one of the same radius. */
+:root {
+    --landing-radius: 16px;
+}
+@supports (corner-shape: squircle) {
+    :root {
+        --landing-radius: 20px;
+    }
+}
+.landing-round {
+    border-radius: var(--landing-radius);
+    corner-shape: squircle;
+}
+.landing-smooth {
+    corner-shape: squircle;
+}
+
 /* The header floats over the first screen and gets a page-coloured backdrop as the first screen
    turns into a card (--landing-p 0..1, set on the header's wrapper by LandingHero). */
 .landing-header {
@@ -536,6 +556,30 @@ body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(strong, b) {
     font-weight: var(--font-weight-medium);
 }
 
+/* Measure: running text never runs wider than 720px, about 100 characters a line at 14px, however
+   wide the page is. Overview pages are wide for their cards; their paragraphs and lists keep
+   the reading width. Figures (cards, tables, code, previews) are not text and stay wide. */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(p, ul, ol, blockquote) {
+    max-width: 720px;
+}
+
+/* A link in running text is the design system's Link (type default, weight regular): the link
+   color, the weight and the line of the text around it, and an underline that shows only under
+   the pointer. Rspress's own link is medium, with no underline at all. */
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(a.rp-link) {
+    color: var(--color-text-link-default);
+    font-weight: inherit;
+    line-height: inherit;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    transition: color 150ms, text-decoration-color 150ms;
+}
+
+body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(a.rp-link):hover {
+    color: var(--color-text-link-hover);
+    text-decoration-color: currentColor;
+}
+
 /* Headings: 32 / 28 / 20 / 16, medium, with line heights tight enough to read as one line of a
    title rather than a paragraph. */
 body .rp-doc :not(:where(.rp-not-doc, .rp-not-doc *)):where(h1) {
@@ -632,12 +676,66 @@ body
         .rp-callout,
         [data-slot='doc-table'],
         [data-slot='story-preview'],
+        [data-slot='do-dont'],
         [data-slot='brand-logos'],
         [data-slot='brand-motion'],
         [data-slot='brand-swatches'],
         [data-slot='brand-type']
     ) {
     margin-block: 24px;
+}
+
+/* The tabs under a component page's title: a clear step under the links, then the panel. */
+body .rp-doc [data-slot='page-tabs'] {
+    margin-block: 24px;
+}
+
+/* The first heading of a panel sits right under the tabs: no section gap, no rule above it. */
+body .rp-doc [data-slot='page-tabs'] + :where(h2) {
+    margin-top: 32px;
+}
+
+body .rp-doc [data-slot='page-tabs'] + :where(h2)::before {
+    content: none;
+}
+
+/* The tabs are flush with the page's left edge: they line up with the title above them. */
+body .rp-doc [data-slot='page-tabs'] [data-part='list'] {
+    padding-inline: 0;
+}
+
+/* About follows the opening canvas as its caption: no rule and no section gap between them. */
+body .rp-doc [data-slot='page-tabs'] + [data-slot='story-preview'] + :where(h2) {
+    margin-top: 40px;
+}
+
+body .rp-doc [data-slot='page-tabs'] + [data-slot='story-preview'] + :where(h2)::before {
+    content: none;
+}
+
+/* About follows the opening canvas as its caption: no rule and no section gap between them. */
+body .rp-doc [data-slot='page-tabs'] + [data-slot='story-preview'] + :where(h2) {
+    margin-top: 40px;
+}
+
+body .rp-doc [data-slot='page-tabs'] + [data-slot='story-preview'] + :where(h2)::before {
+    content: none;
+}
+
+/* Best practices on a component page: Do / Don't rows in one frame, a line between rows. A
+   figure, like a table. */
+body .rp-doc .practices {
+    margin-block: 24px;
+    border: 1px solid var(--color-border-primary-light);
+    border-radius: 12px;
+}
+
+body .rp-doc .practices > [data-slot='practice'] + [data-slot='practice'] {
+    border-top: 1px solid var(--color-border-primary-light);
+}
+
+body .rp-doc [data-slot='practice'] :where(p) {
+    margin: 0;
 }
 
 body .rp-doc [data-slot='component-list'] {
@@ -648,6 +746,32 @@ body .rp-doc [data-slot='component-list'] {
    clear step. */
 body .rp-doc [data-slot='page-actions'] {
     margin-block: 0 24px;
+}
+
+/* On a component page the Source and Storybook links share the row with the actions: 16px after
+   the button, and a line as tall as the button, so the letters of both stand on one baseline. */
+body .rp-doc [data-slot='page-actions']:has(+ [data-slot='page-links']) {
+    float: left;
+    margin: 0 16px 0 0;
+}
+
+/* A block of its own beside the button: on a narrow screen it steps under the button whole
+   instead of breaking in two. */
+body .rp-doc [data-slot='page-links'] {
+    display: flow-root;
+    margin-block: 0 24px;
+}
+
+body .rp-doc [data-slot='page-links'] > p {
+    height: 32px;
+    margin: 0;
+    line-height: 32px;
+    white-space: nowrap;
+}
+
+/* No dot between the links: 16px of air sets them apart, the same step as after the button. */
+body .rp-doc [data-slot='page-links'] > p > a + a {
+    margin-left: 12px;
 }
 
 /* A rule between sections carries its own air; the heading after it does not add more. */
@@ -726,18 +850,19 @@ body .rp-code-button-group__icon {
     color: var(--color-text-secondary);
 }
 
-/* The artboard a live component sits on: a wide, barely-there dot grid that fills the frame, so
-   the frame reads as a canvas holding the component rather than an empty box. One dot every
-   32px, centred so the grid is even at every edge. */
+/* The artboard a live component sits on: the checkerboard of a transparent layer, so the frame
+   reads as "nothing here but the component" and the component's own surface, edge and shadow
+   show against it. Squares of 12px, barely a step off the page color; they follow the theme. */
 .doc-canvas {
+    --doc-canvas-check: color-mix(in oklab, var(--color-text-secondary) 6%, transparent);
     background-color: var(--color-bg-page-bg);
-    background-image: radial-gradient(
-        circle,
-        color-mix(in oklab, var(--color-text-secondary) 22%, transparent) 1px,
-        transparent 1.5px
+    background-image: conic-gradient(
+        var(--doc-canvas-check) 25%,
+        transparent 0 50%,
+        var(--doc-canvas-check) 0 75%,
+        transparent 0
     );
-    background-size: 32px 32px;
-    background-position: center;
+    background-size: 24px 24px;
 }
 
 /* ---- Callouts -------------------------------------------------------------------------------
@@ -872,121 +997,6 @@ body .rp-sidebar-menu .rp-sidebar-menu__right__text {
 html.rp-dark .site-footer-card {
     background: var(--color-bg-surface-2);
     box-shadow: inset 0 0 0 1px var(--color-border-primary-light);
-}
-
-/* The address of the site as the last thing on the page: set as wide as the card, cut by its
-   bottom edge, with a slow light moving through the letters. The letters are a thin film of white, not a
-   solid color, so the dots behind them show through and the two read as one surface. */
-.site-footer-card {
-    overflow: hidden;
-    container-type: inline-size;
-}
-
-.site-footer-wordmark {
-    height: 10.8cqw;
-    margin-top: 16px;
-    user-select: none;
-}
-
-.site-footer-wordmark span {
-    display: block;
-    font-size: 15.5cqw;
-    font-weight: var(--font-weight-medium);
-    line-height: 1;
-    letter-spacing: -0.04em;
-    white-space: nowrap;
-    text-align: center;
-    color: transparent;
-    background: linear-gradient(
-        100deg,
-        rgb(255 255 255 / 10%) 0%,
-        rgb(255 255 255 / 10%) 20%,
-        rgb(255 255 255 / 15%) 35%,
-        rgb(255 255 255 / 26%) 50%,
-        rgb(255 255 255 / 15%) 65%,
-        rgb(255 255 255 / 10%) 80%,
-        rgb(255 255 255 / 10%) 100%
-    );
-    background-size: 400% 100%;
-    background-clip: text;
-    animation: site-footer-light 28s linear infinite;
-}
-
-@keyframes site-footer-light {
-    from {
-        background-position: 100% 0;
-    }
-    to {
-        background-position: -33.333% 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .site-footer-wordmark span {
-        animation: none;
-        background-position: 50% 0;
-    }
-}
-
-/* Behind everything on the footer card, after the first screen of cloudflare.com: a fine grid of
-   dots that is barely there across the card and catches a soft light rising from the bottom
-   edge, behind the wordmark. Gray, like the rest of the card. */
-.site-footer-card {
-    position: relative;
-    isolation: isolate;
-}
-
-.site-footer-dots {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-}
-
-.site-footer-dots::before,
-.site-footer-dots::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-}
-
-.site-footer-dots::before {
-    background: radial-gradient(
-        ellipse 55% 70% at 50% 100%,
-        rgb(255 255 255 / 8%) 0%,
-        rgb(255 255 255 / 3%) 40%,
-        transparent 72%
-    );
-    animation: site-footer-glow 9s ease-in-out infinite alternate;
-}
-
-.site-footer-dots::after {
-    background-image: radial-gradient(circle, rgb(255 255 255 / 40%) 0.6px, transparent 1.1px);
-    background-size: 8px 8px;
-    background-position: center bottom;
-    mask-image:
-        radial-gradient(
-            ellipse 62% 85% at 50% 100%,
-            rgb(0 0 0 / 50%) 0%,
-            rgb(0 0 0 / 18%) 45%,
-            transparent 78%
-        ),
-        linear-gradient(rgb(0 0 0 / 5%), rgb(0 0 0 / 5%));
-}
-
-@keyframes site-footer-glow {
-    from {
-        opacity: 0.6;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .site-footer-dots::before {
-        animation: none;
-    }
 }
 
 /* Landing statement: the guests' cursors never sit quite still. They sway and bob on two clocks
@@ -1151,6 +1161,81 @@ html.rp-dark .landing-nameplate {
     mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
 
+/* The drafting sheet at the top of an overview card, under the specimen of its page: the paper of
+   the landing at a fixed size, drawn coarser than there so it stays quiet behind a small picture, a heavy line every 48px and a fine one every 12px, measured from
+   the middle so the specimen stands centered on it. It fades out toward the words below. */
+.overview-sheet {
+    --minor: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent);
+    --major: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+
+    position: relative;
+    isolation: isolate;
+}
+
+.overview-sheet::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+        linear-gradient(var(--major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--major) 1px, transparent 1px),
+        linear-gradient(var(--minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--minor) 1px, transparent 1px);
+    background-position: center;
+    background-size:
+        48px 48px,
+        48px 48px,
+        12px 12px,
+        12px 12px;
+    content: '';
+    mask-image: linear-gradient(#000 40%, transparent);
+}
+
+/* The drafting sheet in the corner of a door card: the same paper as under the components, at a
+   fixed size. A heavy line every 24px, a fine one every 6px, laid so that the 72px mark (16px
+   from the top, 32px from the right) fills three heavy cells by three. Four dashed guides run
+   along the sides of the mark and off the sheet. All of it fades out before the title and links. */
+.landing-door-sheet {
+    --minor: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent);
+    --major: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+    --guide: color-mix(in srgb, var(--color-text-primary) 28%, transparent);
+    --dash-x: repeating-linear-gradient(90deg, var(--guide) 0 4px, transparent 4px 8px);
+    --dash-y: repeating-linear-gradient(var(--guide) 0 4px, transparent 4px 8px);
+
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 384px;
+    height: 144px;
+    pointer-events: none;
+    background-image:
+        var(--dash-x), var(--dash-x), var(--dash-y), var(--dash-y),
+        linear-gradient(var(--major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--major) 1px, transparent 1px),
+        linear-gradient(var(--minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--minor) 1px, transparent 1px);
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat;
+    background-position:
+        0 16px,
+        0 88px,
+        280px 0,
+        352px 0,
+        16px 16px,
+        16px 16px,
+        4px 4px,
+        4px 4px;
+    background-size:
+        100% 1px,
+        100% 1px,
+        1px 100%,
+        1px 100%,
+        24px 24px,
+        24px 24px,
+        6px 6px,
+        6px 6px;
+    mask-image: radial-gradient(100% 100% at 100% 0, #000 40%, transparent 100%);
+}
+
 /* Landing bento: the light drafting sheet under the components. The grid of the nameplate in the
    colors of the page, measured from the sheet: a heavy line every twelfth of its width (--m), a
    fine one every quarter of that. Each of the four columns is three heavy cells wide, each row
@@ -1217,28 +1302,6 @@ html.rp-dark .landing-nameplate {
     }
 }
 
-/* Landing: the grid of the closing card. The light sheet's grid, strongest in the top right
-   corner and gone under the headline. */
-.landing-closing-sheet {
-    --minor: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
-    --major: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
-
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(var(--major) 1px, transparent 1px),
-        linear-gradient(90deg, var(--major) 1px, transparent 1px),
-        linear-gradient(var(--minor) 1px, transparent 1px),
-        linear-gradient(90deg, var(--minor) 1px, transparent 1px);
-    background-position: right top;
-    background-size:
-        64px 64px,
-        64px 64px,
-        16px 16px,
-        16px 16px;
-    mask-image: linear-gradient(200deg, #000 10%, transparent 70%);
-}
-
 /* The template in the Templates card: a still picture that fades out at the bottom. */
 .landing-peek {
     mask-image: linear-gradient(#000 55%, transparent);
@@ -1259,9 +1322,78 @@ html.rp-dark .landing-nameplate {
 /* A still picture: no entrance, no hover transition, whatever the charts inside would do. */
 .landing-charts *,
 .landing-charts *::before,
-.landing-charts *::after {
+.landing-charts *::after,
+.landing-sheet-cell *,
+.landing-sheet-cell *::before,
+.landing-sheet-cell *::after,
+.landing-still *,
+.landing-still *::before,
+.landing-still *::after {
     animation: none !important;
     transition: none !important;
+}
+
+/* Code on the landing: the black of the nameplate and the footer, not the snippet's own dark
+   surface, so every black block on the page is one black. The snippet inside is see-through. */
+.landing-code {
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--color-neutral-950);
+}
+
+.landing-code [data-slot='code-snippet'] {
+    height: 100%;
+    border-color: transparent;
+    background: transparent;
+}
+
+/* The snippet's own header is drawn for its bluish dark surface. On this neutral black its parts
+   take neutral values: a white hairline under the tabs, a white line under the current tab, and
+   no plate behind the copy button. */
+.landing-code [data-slot='code-snippet-header'] {
+    border-color: color-mix(in srgb, var(--color-white) 12%, transparent);
+}
+
+.landing-code [data-slot='code-snippet-actions'] {
+    background: transparent;
+}
+
+.landing-code [data-slot='code-snippet-header'] [data-part='indicator'] {
+    background: var(--color-white);
+}
+
+html.rp-dark .landing-code {
+    box-shadow: inset 0 0 0 1px var(--color-border-primary-light);
+}
+
+/* The credit ticker: a black strip in both themes, like the nameplate. */
+.landing-ticker {
+    background: var(--color-neutral-950);
+}
+
+html.rp-dark .landing-ticker {
+    background: var(--color-bg-surface-2);
+    box-shadow:
+        inset 0 1px 0 var(--color-border-primary-light),
+        inset 0 -1px 0 var(--color-border-primary-light);
+}
+
+/* The block cursor of the command line: solid while a key is being hit, blinking while it waits. */
+.landing-ticker-cursor {
+    flex: none;
+    width: 1ch;
+    height: 20px;
+    background: #fff;
+}
+
+.landing-ticker-cursor[data-blink='true'] {
+    animation: landing-ticker-blink 1s steps(1) infinite;
+}
+
+@keyframes landing-ticker-blink {
+    50% {
+        opacity: 0;
+    }
 }
 
 .landing-tokens-row {
@@ -1298,7 +1430,8 @@ html.rp-dark .landing-nameplate {
     --board-pad: 32px;
     position: relative;
     padding: var(--board-pad);
-    border-radius: 24px;
+    border-radius: var(--landing-radius);
+    corner-shape: squircle;
     background: var(--color-neutral-950);
     box-shadow: inset 0 0 0 1px var(--color-neutral-800);
 }
@@ -1548,4 +1681,60 @@ html.rp-dark .landing-nameplate {
     .landing-board-cell {
         border-radius: 2px;
     }
+}
+
+/* Header tabs (theme/NavTab.tsx).
+   The word and, over it, the cells of the hover run: zeros and ones in mono that land one by one
+   as letters. The current section wears four crop marks, as on a drawing. */
+.site-tab-word {
+    position: relative;
+    display: inline-block;
+    line-height: 24px;
+}
+.site-tab-fx {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: none;
+    align-items: baseline;
+    line-height: 24px;
+    white-space: nowrap;
+}
+.site-tab-word[data-decoding] > .site-tab-label {
+    visibility: hidden;
+}
+.site-tab-word[data-decoding] > .site-tab-fx {
+    display: flex;
+}
+.site-tab-fx > span {
+    display: block;
+    flex: none;
+    text-align: center;
+}
+.site-tab-fx > [data-bit] {
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+    font-weight: var(--font-weight-normal);
+    color: var(--color-text-secondary);
+}
+.site-tab-fx > [data-strut] {
+    width: 0;
+    visibility: hidden;
+}
+[aria-current='page'] > .site-tab-word::before {
+    position: absolute;
+    inset: -4px -10px;
+    pointer-events: none;
+    content: '';
+    --tick: linear-gradient(var(--color-text-secondary), var(--color-text-secondary));
+    background:
+        var(--tick) left top / 7px 1px,
+        var(--tick) left top / 1px 7px,
+        var(--tick) right top / 7px 1px,
+        var(--tick) right top / 1px 7px,
+        var(--tick) left bottom / 7px 1px,
+        var(--tick) left bottom / 1px 7px,
+        var(--tick) right bottom / 7px 1px,
+        var(--tick) right bottom / 1px 7px;
+    background-repeat: no-repeat;
 }

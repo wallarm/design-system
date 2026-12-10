@@ -27,7 +27,7 @@ export const UtilityPage: FC<UtilityPageProps> = ({
     data-slot='utility-page'
     className={cn('min-h-screen w-full bg-component-app-shell-bg', className)}
   >
-    <div className='flex w-[482px] flex-col items-center gap-32 rounded-12 border-1 border-border-primary-light bg-bg-surface-1 px-48 pt-32 pb-80'>
+    <div className='flex w-[482px] max-w-[calc(100vw-32px)] max-sm:px-24 flex-col items-center gap-32 rounded-12 border-1 border-border-primary-light bg-bg-surface-1 px-48 pt-32 pb-80'>
       <Logo type='full' size='md' className='self-start mb-32' />
 
       <div className='w-full flex flex-col items-start'>

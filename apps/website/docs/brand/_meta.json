@@ -1,43 +1,134 @@
 [
-  { "type": "custom-link", "label": "Overview", "link": "/brand/" },
   {
     "type": "custom-link",
-    "label": "Identity",
-    "collapsible": true,
-    "collapsed": false,
-    "items": [{ "type": "custom-link", "label": "Principles", "link": "/brand/principles" }]
+    "label": "Overview",
+    "link": "/foundations/"
   },
   {
     "type": "custom-link",
-    "label": "Visual",
+    "label": "Brand",
     "collapsible": true,
     "collapsed": false,
     "items": [
-      { "type": "custom-link", "label": "Logo", "link": "/brand/logo" },
-      { "type": "custom-link", "label": "Color", "link": "/brand/color" },
-      { "type": "custom-link", "label": "Typography", "link": "/brand/typography" },
-      { "type": "custom-link", "label": "Graphic elements", "link": "/brand/graphic-elements" },
-      { "type": "custom-link", "label": "Motion", "link": "/brand/motion" }
+      {
+        "type": "custom-link",
+        "label": "About",
+        "link": "/brand/"
+      },
+      {
+        "type": "custom-link",
+        "label": "Principles",
+        "link": "/brand/principles"
+      },
+      {
+        "type": "custom-link",
+        "label": "Visual",
+        "collapsible": true,
+        "collapsed": false,
+        "items": [
+          {
+            "type": "custom-link",
+            "label": "Logo",
+            "link": "/brand/logo"
+          },
+          {
+            "type": "custom-link",
+            "label": "Palette",
+            "link": "/brand/color"
+          },
+          {
+            "type": "custom-link",
+            "label": "Typeface",
+            "link": "/brand/typography"
+          },
+          {
+            "type": "custom-link",
+            "label": "Graphic elements",
+            "link": "/brand/graphic-elements"
+          },
+          {
+            "type": "custom-link",
+            "label": "Motion",
+            "link": "/brand/motion"
+          }
+        ]
+      },
+      {
+        "type": "custom-link",
+        "label": "Verbal",
+        "collapsible": true,
+        "collapsed": false,
+        "items": [
+          {
+            "type": "custom-link",
+            "label": "Voice and tone",
+            "link": "/brand/voice-and-tone"
+          },
+          {
+            "type": "custom-link",
+            "label": "Writing style",
+            "link": "/brand/writing-style"
+          },
+          {
+            "type": "custom-link",
+            "label": "Naming and glossary",
+            "link": "/brand/naming"
+          }
+        ]
+      },
+      {
+        "type": "custom-link",
+        "label": "Brand for agents",
+        "link": "/brand/for-agents"
+      }
     ]
   },
   {
     "type": "custom-link",
-    "label": "Verbal",
+    "label": "Foundations",
     "collapsible": true,
     "collapsed": false,
     "items": [
-      { "type": "custom-link", "label": "Voice and tone", "link": "/brand/voice-and-tone" },
-      { "type": "custom-link", "label": "Writing style", "link": "/brand/writing-style" },
-      { "type": "custom-link", "label": "Naming and glossary", "link": "/brand/naming" }
-    ]
-  },
-  {
-    "type": "custom-link",
-    "label": "Use",
-    "collapsible": true,
-    "collapsed": false,
-    "items": [
-      { "type": "custom-link", "label": "Brand for agents", "link": "/brand/for-agents" }
+      {
+        "type": "custom-link",
+        "label": "Tokens",
+        "link": "/foundations/tokens"
+      },
+      {
+        "type": "custom-link",
+        "label": "Spacing",
+        "link": "/foundations/spacing"
+      },
+      {
+        "type": "custom-link",
+        "label": "Color",
+        "link": "/foundations/color"
+      },
+      {
+        "type": "custom-link",
+        "label": "Typography",
+        "link": "/foundations/typography"
+      },
+      {
+        "type": "custom-link",
+        "label": "Radius and elevation",
+        "link": "/foundations/radius-elevation"
+      },
+      {
+        "type": "custom-link",
+        "label": "Layering",
+        "link": "/foundations/layering"
+      },
+      {
+        "type": "custom-link",
+        "label": "Focus",
+        "link": "/foundations/focus"
+      },
+      {
+        "type": "custom-link",
+        "label": "Icons",
+        "link": "/foundations/icons"
+      }
     ]
   }
 ]

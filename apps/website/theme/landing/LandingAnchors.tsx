@@ -86,7 +86,7 @@ export function LandingAnchors() {
     <nav
       aria-label='Sections of this page'
       data-slot='landing-anchors'
-      className='fixed bottom-40 left-40 z-40 rounded-full bg-bg-surface-1 p-[5px] max-md:hidden'
+      className='fixed bottom-40 left-40 z-40 rounded-full bg-bg-surface-1/50 p-[5px] backdrop-blur-md max-md:hidden'
     >
       <div className='relative flex flex-col gap-[14px]'>
         {names.map((name, i) => (

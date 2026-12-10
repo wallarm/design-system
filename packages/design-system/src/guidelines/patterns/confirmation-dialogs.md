@@ -8,7 +8,7 @@ order: 30
 
 # Confirmation dialogs
 
-A confirmation dialog asks one question about one action, then runs that action or cancels it. Compose it from `Dialog` parts. There is no `ConfirmDialog`, `AlertDialog`, `useConfirm` or `UnsavedChangesDialog`.
+A small dialog that asks one question before an action that is hard to take back, then runs the action or cancels it. Build it from `Dialog` parts. There is no `ConfirmDialog`, `AlertDialog`, `useConfirm` or `UnsavedChangesDialog`.
 
 ## When to use
 
@@ -119,8 +119,8 @@ UnsavedChanges
 
 ## Related
 
-- [Action-result toasts](feedback-toasts.md): the toast after a confirmed action.
-- [Entity detail drawer](detail-drawer.md): opens delete and state-change dialogs from its Actions menu.
+- [Feedback toasts](feedback-toasts.md): the toast after a confirmed action.
+- [Detail drawer](detail-drawer.md): opens delete and state-change dialogs from its Actions menu.
 - [Create and edit forms](create-edit-forms.md): forms that need the unsaved-changes guard.
 - [Layering](../foundations/layering.md): nesting a `Dialog` inside a `Drawer`.
 - [Spacing](../foundations/spacing.md) and [Typography](../foundations/typography.md): the dialog's built-in padding and text styles.

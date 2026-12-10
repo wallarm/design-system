@@ -8,7 +8,7 @@ order: 90
 
 # Empty states
 
-An empty state is `EmptyState` placed where the content would be. The header around it stays.
+What a screen shows when there is nothing to show. `EmptyState` takes the place of the content; the header around it stays.
 
 ## When to use
 

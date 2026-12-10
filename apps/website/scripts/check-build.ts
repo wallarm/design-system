@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import nav from '../docs/_nav.json';
-import { DOCS_SECTIONS } from './docsSidebar';
+import { DOCS_SECTIONS, FOUNDATIONS_SECTIONS } from './docsSidebar';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(root, process.env.DOCS_OUT_DIR ?? 'doc_build');
@@ -96,10 +96,10 @@ for (const file of guidelineMd) {
 
 // Every section opens on an overview: a card per page of its sidebar, all of them resolving.
 // Sections are the nav tabs that point at a directory (Playground is a single page) plus the
-// sections folded under the Docs tab.
+// sections that share the Docs and the Foundations tabs.
 const sections = new Set([
   ...nav.map(n => n.link).filter(link => link.startsWith('/') && link.endsWith('/')),
-  ...DOCS_SECTIONS.map(({ dir }) => `/${dir}/`),
+  ...[...DOCS_SECTIONS, ...FOUNDATIONS_SECTIONS].map(({ dir }) => `/${dir}/`),
 ]);
 for (const link of sections) {
   const file = `${link.slice(1)}index.md`;

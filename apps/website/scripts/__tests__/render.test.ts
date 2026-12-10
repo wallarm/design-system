@@ -233,6 +233,15 @@ describe('renderComponentsMeta', () => {
     expect(items.find(i => i.label === 'Input')?.tag).toBe('new');
   });
 
+  it('marks a page without a guide wip, also when it is new', () => {
+    const out = renderComponentsMeta([button, input], {
+      newComponents: new Set(['Input']),
+      drafts: new Set(['Input']),
+    });
+    expect(out).toContain('"tag": "wip"');
+    expect(out).not.toContain('"tag": "new"');
+  });
+
   it('starts with the overview page', () => {
     expect(JSON.parse(renderComponentsMeta([button], none))[0]).toEqual(OVERVIEW);
   });
@@ -324,12 +333,14 @@ describe('templateCards', () => {
 });
 
 describe('renderTemplatesIndex', () => {
-  it('is a wide page without the outline, keeping the sidebar, holding the gallery', () => {
+  it('is a wide page without the outline, keeping the sidebar, with a lead and a card per template', () => {
     const page = renderTemplatesIndex();
     expect(page).toMatch(
       /^---\ntitle: "Templates"\n[\s\S]*pageType: doc-wide\noutline: false\n---/,
     );
-    expect(page).toContain('<TemplateGallery />');
+    expect(page).toContain('A template is a whole product screen');
+    expect(page).toContain('<SectionOverview />');
+    expect(page).not.toContain('<TemplateGallery />');
   });
 });
 
@@ -338,6 +349,13 @@ describe('renderSectionIndex', () => {
     const page = renderSectionIndex('Patterns', 'How the components combine.');
     expect(page).toBe(
       '---\ntitle: "Patterns"\ndescription: "How the components combine."\npageType: doc-wide\noutline: false\n---\n\n# Patterns\n\nHow the components combine.\n\n<SectionOverview />\n',
+    );
+  });
+
+  it('keeps the description in the metadata only when the lead is off', () => {
+    const page = renderSectionIndex('Components', 'Every component.', { lead: false });
+    expect(page).toBe(
+      '---\ntitle: "Components"\ndescription: "Every component."\npageType: doc-wide\noutline: false\n---\n\n# Components\n\n<SectionOverview />\n',
     );
   });
 });

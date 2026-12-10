@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Header tabs lab</title>
+<meta name="claude:search" content="A lab page for comparing hover animations and active states of a site header's navigation tabs. Hover each sample row to see letter scramble, pixel font swap, roll, typing, brackets and underline effects, click a tab to move the active state, and combine one hover with one active state in a live mixed header at the top. Light and dark themes, neutral drafting look.">
+<style>
+@font-face{font-family:'Geist';src:url('fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url('fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Pixel';src:url('fonts/GeistPixel-Square.woff2') format('woff2');font-display:swap}
+:root{
+  --bg:#fff;--panel:#f8fafc;--ink:#020618;--ink2:#62748e;--line:#e2e8f0;--line2:#cad5e2;
+  --tint:rgb(98 116 142 / 16%);--orange:#ff441c;--speed:1;
+  --sans:'Geist',ui-sans-serif,system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,Menlo,monospace;--pixel:'Geist Pixel','Geist',sans-serif;
+}
+:root[data-theme=dark]{--bg:#020618;--panel:#0f172b;--ink:#f8fafc;--ink2:#90a1b9;--line:rgb(255 255 255 / 10%);--line2:rgb(255 255 255 / 20%);--tint:rgb(241 245 249 / 16%)}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink);font:400 14px/24px var(--sans);-webkit-font-smoothing:antialiased}
+body{margin:0;padding:0 32px 96px}
+h1,h2,h3,p{margin:0;font-weight:450}
+p{font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer}
+.page{max-width:1120px;margin:0 auto}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:48px 0 24px}
+h1{font-size:32px;line-height:40px;letter-spacing:-.02em}
+.lead{color:var(--ink);max-width:640px;margin-top:8px}
+.ghost{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent}
+.ghost:hover{background:var(--panel);border-color:var(--line2)}
+
+/* The mixer */
+.mixer{position:sticky;top:0;z-index:5;background:var(--bg);padding:16px 0;border-bottom:1px solid var(--line)}
+.pick{display:flex;align-items:baseline;gap:12px;margin-top:12px;flex-wrap:wrap}
+.pick > span{width:56px;flex:none;font:400 12px/24px var(--mono);color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.chip{height:24px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:transparent;font-size:13px;line-height:22px}
+.chip:hover{border-color:var(--line2);background:var(--panel)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.readout{display:flex;align-items:center;gap:12px;margin-top:12px;font:400 12px/24px var(--mono);color:var(--ink2)}
+
+/* A sample header */
+.strip{display:flex;align-items:center;gap:48px;height:64px;padding:0 24px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.strip .mark{width:20px;height:20px;border:1px dashed var(--ink2);border-radius:5px;background:var(--tint);flex:none}
+nav{display:flex;align-items:center;gap:32px;height:100%;font-size:15px;white-space:nowrap}
+.tab{position:relative;display:inline-flex;align-items:baseline;color:var(--ink);text-decoration:none;isolation:isolate;outline:none}
+.tab:focus-visible .word{outline:2px solid var(--ink2);outline-offset:4px;border-radius:2px}
+.word{position:relative;display:inline-block;line-height:24px}
+.label{display:inline-block}
+.fx{position:absolute;left:0;top:0;display:none;align-items:baseline;line-height:24px;white-space:nowrap}
+.word.run .label{visibility:hidden}
+.word.run .fx{display:flex}
+.strut{width:0;visibility:hidden;flex:none}
+.ch{display:block;flex:none;text-align:center;white-space:pre}
+.ch.mono{font-family:var(--mono);font-size:.87em;color:var(--ink2)}
+.ch.pixel{font-family:var(--pixel)}
+.ch.dim{color:var(--ink2)}
+.ch.off{visibility:hidden}
+.ch.caret{box-shadow:2px 0 0 var(--ink)}
+.ch.roll{clip-path:inset(0 0 50% 0);height:48px}
+.ch.roll .col{display:block;transition:transform calc(.42s / var(--speed)) cubic-bezier(.2,.9,.2,1)}
+.ch.roll .col span{display:block;height:24px}
+.ch.roll.go .col{transform:translateY(-24px)}
+
+/* Hover decorations that need no script */
+.tab i{position:absolute;pointer-events:none;font-style:normal}
+.hb{top:0;font:400 13px/24px var(--mono);color:var(--ink2);opacity:0;transition:opacity calc(.16s / var(--speed)),transform calc(.22s / var(--speed)) cubic-bezier(.2,.9,.2,1)}
+.hb.l{left:-11px;transform:translateX(7px)}
+.hb.r{right:-11px;transform:translateX(-7px)}
+[data-hover=brackets] .tab:is(:hover,:focus-visible) .hb{opacity:1;transform:none}
+.ul{left:0;right:0;bottom:-3px;height:1px;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 7px);transform:scaleX(0);transform-origin:left;transition:transform calc(.28s / var(--speed)) cubic-bezier(.2,.9,.2,1)}
+[data-hover=dash] .tab:is(:hover,:focus-visible) .ul{transform:scaleX(1)}
+.wipe{inset:-1px -6px;z-index:-1;border-radius:4px;background:var(--tint);transform:scaleX(0);transform-origin:left;transition:transform calc(.24s / var(--speed)) cubic-bezier(.2,.9,.2,1)}
+[data-hover=wipe] .tab:is(:hover,:focus-visible) .wipe{transform:scaleX(1)}
+
+/* Active states */
+[data-active=ink] .tab{color:var(--ink2)}
+[data-active=ink] .tab:hover,[data-active=ink] .tab[aria-current]{color:var(--ink)}
+[data-active=pixel] .tab[aria-current] .word{font-family:var(--pixel)}
+[data-active=brackets] .tab[aria-current] .word,[data-active=path] .tab[aria-current] .word{font-family:var(--mono);font-size:13.5px}
+[data-active=brackets] .tab[aria-current]::before{content:'[';font:400 13.5px var(--mono);color:var(--ink2)}
+[data-active=brackets] .tab[aria-current]::after{content:']';font:400 13.5px var(--mono);color:var(--ink2)}
+[data-active=path] .tab[aria-current] .label{text-transform:lowercase}
+[data-active=path] .tab[aria-current]::before{content:'/';font:400 13.5px var(--mono);color:var(--ink2)}
+[data-active=caret] .tab[aria-current]::after{content:'';align-self:center;width:7px;height:15px;margin-left:4px;background:var(--ink);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+[data-active=dot] .tab[aria-current]::before{content:'';align-self:center;width:5px;height:5px;margin-right:7px;border-radius:50%;background:var(--orange)}
+.word::before,.word::after{content:none;position:absolute;pointer-events:none}
+[data-active=dashed] .tab[aria-current] .word::before{content:'';inset:-4px -10px;z-index:-1;border:1px dashed var(--ink2);border-radius:7px;background:var(--tint)}
+[data-active=pill] .tab[aria-current] .word::before{content:'';inset:-4px -12px;z-index:-1;border-radius:99px;background:var(--tint)}
+[data-active=line] .tab[aria-current] .word::after{content:'';left:0;right:0;bottom:-19px;height:2px;background:var(--ink)}
+[data-active=ticks] .tab[aria-current] .word::before{content:'';inset:-5px -10px;
+  background:
+   linear-gradient(var(--ink),var(--ink)) left top/7px 1px,linear-gradient(var(--ink),var(--ink)) left top/1px 7px,
+   linear-gradient(var(--ink),var(--ink)) right top/7px 1px,linear-gradient(var(--ink),var(--ink)) right top/1px 7px,
+   linear-gradient(var(--ink),var(--ink)) left bottom/7px 1px,linear-gradient(var(--ink),var(--ink)) left bottom/1px 7px,
+   linear-gradient(var(--ink),var(--ink)) right bottom/7px 1px,linear-gradient(var(--ink),var(--ink)) right bottom/1px 7px;
+  background-repeat:no-repeat}
+
+/* The gallery */
+h2{font-size:24px;line-height:32px;letter-spacing:-.01em;margin:64px 0 4px}
+.sub{color:var(--ink2);margin-bottom:24px}
+.rows{display:grid;gap:16px}
+.row{display:grid;grid-template-columns:220px 1fr auto;align-items:center;gap:24px}
+.row h3{font-size:16px;line-height:24px}
+.row p{font-size:13px;line-height:20px;color:var(--ink2)}
+.row .num{font:400 12px/16px var(--mono);color:var(--ink2)}
+.row[data-on=true] .strip{border-color:var(--ink)}
+@media (max-width:900px){.row{grid-template-columns:1fr;gap:8px}.row .ghost{justify-self:start}.strip{gap:24px;padding:0 16px;overflow-x:auto}nav{gap:20px}.mixer{position:static}body{padding:0 16px 64px}}
+@media (max-height:760px){.mixer{position:static}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div>
+      <h1>Header tabs lab</h1>
+      <p class="lead">Hover the rows, click a tab to move the active state. Pick one hover and one active state: the header at the top shows them together.</p>
+    </div>
+    <button class="ghost" id="theme" type="button">Dark</button>
+  </div>
+
+  <section class="mixer" aria-label="Your mix">
+    <div class="strip" id="mix"></div>
+    <div class="pick"><span>hover</span><div class="chips" id="hoverChips"></div></div>
+    <div class="pick"><span>active</span><div class="chips" id="activeChips"></div></div>
+    <div class="pick"><span>speed</span><div class="chips" id="speedChips"></div></div>
+    <div class="readout"><span id="readout"></span><button class="ghost" id="copy" type="button">Copy my pick</button></div>
+  </section>
+
+  <h2>Hover</h2>
+  <p class="sub">What a tab does under the pointer. Shown without an active state, so nothing else moves.</p>
+  <div class="rows" id="hoverRows"></div>
+
+  <h2>Active</h2>
+  <p class="sub">How the current section is marked. Click another tab to move it.</p>
+  <div class="rows" id="activeRows"></div>
+</div>
+
+<script>
+const TABS = ['Docs', 'Foundations', 'Components', 'Patterns', 'Templates', 'Playground'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const SYMBOLS = '!<>-_\\/[]{}=+*^?#$%&01';
+
+const HOVERS = [
+  { id: 'scramble-mono', name: 'Decode, mono', note: 'Letters run through Geist Mono symbols and settle left to right.', run: t => scramble(t, { cls: 'mono', glyphs: SYMBOLS }) },
+  { id: 'scramble-pixel', name: 'Decode, pixel', note: 'The same run in Geist Pixel letters; each one lands in the text face.', run: t => scramble(t, { cls: 'pixel', glyphs: LETTERS }) },
+  { id: 'scramble-sans', name: 'Shuffle', note: 'Letters shuffle in the text face itself. The quietest of the three.', run: t => scramble(t, { cls: 'dim', glyphs: LETTERS, fixed: true }) },
+  { id: 'binary', name: 'Binary', note: 'Zeros and ones in mono, then the word.', run: t => scramble(t, { cls: 'mono', glyphs: '01', stagger: 55 }) },
+  { id: 'burst', name: 'Burst', note: 'Every letter scrambles at once and all settle together in random order.', run: t => scramble(t, { cls: 'mono', glyphs: SYMBOLS, random: true }) },
+  { id: 'pixel-swap', name: 'Pixel wave', note: 'The word turns into Geist Pixel letter by letter and stays so while hovered.', run: pixelIn, out: pixelOut },
+  { id: 'roll', name: 'Roll', note: 'Each letter rolls up into itself, one after another.', run: roll },
+  { id: 'type', name: 'Retype', note: 'The word is typed again behind a caret.', run: retype },
+  { id: 'brackets', name: 'Brackets', note: 'Mono brackets close in on the word.' },
+  { id: 'dash', name: 'Dashed rule', note: 'A dashed line draws under the word, as on the drafting sheets.' },
+  { id: 'wipe', name: 'Wipe', note: 'A light fill wipes in behind the word.' },
+  { id: 'none', name: 'None', note: 'No hover effect.', hidden: true },
+];
+const ACTIVES = [
+  { id: 'pixel', name: 'Pixel', note: 'The current section is set in Geist Pixel.' },
+  { id: 'path', name: 'Path', note: 'Mono, lowercase, behind a slash: a route.' },
+  { id: 'brackets', name: 'Brackets', note: 'Mono inside square brackets.' },
+  { id: 'caret', name: 'Caret', note: 'A terminal caret blinks after the word.' },
+  { id: 'dashed', name: 'Dashed box', note: 'A dashed outline with a light fill, the door mark of the landing page.' },
+  { id: 'ticks', name: 'Crop marks', note: 'Four corner ticks, as on a drawing.' },
+  { id: 'dot', name: 'Dot', note: 'One small orange dot before the word.' },
+  { id: 'line', name: 'Rule', note: 'A line on the lower edge of the header.' },
+  { id: 'pill', name: 'Pill', note: 'A light pill behind the word.' },
+  { id: 'ink', name: 'Ink', note: 'The others step back to gray; nothing is added.' },
+  { id: 'none', name: 'None', note: 'No mark.', hidden: true },
+];
+const SPEEDS = [['Slow', 0.6], ['Normal', 1], ['Fast', 1.6]];
+
+const state = { hover: 'scramble-mono', active: 'pixel', current: 1, speed: 1 };
+const strips = [];
+const ctx = document.createElement('canvas').getContext('2d');
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const pick = s => s[Math.floor(Math.random() * s.length)];
+
+/* One sample header. `hover` and `active` are fixed for a gallery row and follow the state for the mix. */
+function makeStrip(node, hover, active) {
+  node.classList.add('strip');
+  node.append(el('span', 'mark'));
+  const nav = el('nav');
+  TABS.forEach((text, i) => {
+    const tab = el('a', 'tab');
+    tab.href = '#';
+    tab.dataset.i = i;
+    const word = el('span', 'word');
+    word.append(el('span', 'label', text), el('span', 'fx'));
+    tab.append(word, el('i', 'hb l', '['), el('i', 'hb r', ']'), el('i', 'ul'), el('i', 'wipe'));
+    const enter = () => { const h = HOVERS.find(x => x.id === node.dataset.hover); if (h && h.run) h.run(tab); };
+    const leave = () => { const h = HOVERS.find(x => x.id === node.dataset.hover); if (h && h.out) h.out(tab); };
+    tab.addEventListener('pointerenter', enter);
+    tab.addEventListener('pointerleave', leave);
+    tab.addEventListener('focus', () => { if (tab.matches(':focus-visible')) enter(); });
+    tab.addEventListener('blur', leave);
+    tab.addEventListener('click', e => { e.preventDefault(); state.current = i; render(); });
+    nav.append(tab);
+  });
+  node.append(nav);
+  strips.push({ node, hover, active });
+}
+
+/* The letters of a tab as it is drawn now, with the width of each. */
+function measure(tab) {
+  const label = tab.querySelector('.label');
+  const cs = getComputedStyle(label);
+  let text = label.textContent;
+  if (cs.textTransform === 'lowercase') text = text.toLowerCase();
+  if (cs.textTransform === 'uppercase') text = text.toUpperCase();
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  let widths = [...text].map(c => ctx.measureText(c).width);
+  const total = label.getBoundingClientRect().width;
+  const k = total / widths.reduce((a, b) => a + b, 0);
+  widths = widths.map(w => w * k);
+  return { text, widths, total };
+}
+function stop(tab) {
+  cancelAnimationFrame(tab._raf);
+  (tab._timers || []).forEach(clearTimeout);
+  tab._timers = [];
+  tab._mode = null;
+  tab.querySelector('.word').classList.remove('run');
+  tab.querySelector('.fx').textContent = '';
+}
+function open(tab, build) {
+  stop(tab);
+  const m = measure(tab);
+  const fx = tab.querySelector('.fx');
+  fx.append(el('span', 'strut', 'x'));
+  const spans = [...m.text].map((c, i) => { const s = el('span', 'ch'); s.style.width = m.widths[i] + 'px'; build(s, c, i); fx.append(s); return s; });
+  tab.querySelector('.word').classList.add('run');
+  return { ...m, spans };
+}
+const later = (tab, fn, ms) => tab._timers.push(setTimeout(fn, ms / state.speed));
+
+function scramble(tab, { cls, glyphs, fixed, random, stagger = 42, lead = 170 }) {
+  const { text, widths, total, spans } = open(tab, s => { s.className = 'ch ' + cls; });
+  const n = text.length;
+  const order = [...Array(n).keys()];
+  if (random) order.sort(() => Math.random() - 0.5);
+  const at = Array(n);
+  order.forEach((index, place) => { at[index] = lead + place * (random ? 26 : stagger); });
+  const done = Array(n).fill(false);
+  const start = performance.now();
+  let lastTick = -1;
+  const frame = now => {
+    const t = (now - start) * state.speed;
+    const tick = Math.floor(t / 48);
+    let left = total, open = 0;
+    for (let i = 0; i < n; i++) { if (t >= at[i]) left -= widths[i]; else open++; }
+    const cell = open ? left / open : 0;
+    for (let i = 0; i < n; i++) {
+      const s = spans[i];
+      if (t >= at[i]) {
+        if (!done[i]) { done[i] = true; s.className = 'ch'; s.textContent = text[i]; s.style.width = widths[i] + 'px'; }
+      } else {
+        if (!fixed && !random) s.style.width = cell + 'px';
+        if (tick !== lastTick) s.textContent = pick(glyphs);
+      }
+    }
+    lastTick = tick;
+    if (open) tab._raf = requestAnimationFrame(frame); else stop(tab);
+  };
+  tab._raf = requestAnimationFrame(frame);
+}
+function pixelIn(tab) {
+  const { spans } = open(tab, (s, c) => { s.textContent = c; });
+  tab._mode = 'pixel';
+  tab._spans = spans;
+  spans.forEach((s, i) => later(tab, () => s.classList.add('pixel'), i * 30));
+}
+function pixelOut(tab) {
+  if (tab._mode !== 'pixel') return;
+  (tab._timers || []).forEach(clearTimeout);
+  tab._timers = [];
+  const spans = tab._spans;
+  spans.forEach((s, i) => later(tab, () => s.classList.remove('pixel'), i * 30));
+  later(tab, () => stop(tab), spans.length * 30 + 40);
+}
+function roll(tab) {
+  const { spans } = open(tab, (s, c, i) => {
+    s.className = 'ch roll';
+    const col = el('span', 'col');
+    col.style.transitionDelay = (i * 26) / state.speed + 'ms';
+    col.append(el('span', '', c), el('span', '', c));
+    s.append(col);
+  });
+  later(tab, () => spans.forEach(s => s.classList.add('go')), 20);
+  later(tab, () => stop(tab), spans.length * 26 + 480);
+}
+function retype(tab) {
+  const { spans } = open(tab, (s, c) => { s.textContent = c; s.className = 'ch off'; });
+  spans.forEach((s, i) => later(tab, () => {
+    spans.forEach(x => x.classList.remove('caret'));
+    s.classList.remove('off');
+    s.classList.add('caret');
+  }, 60 + i * 48));
+  later(tab, () => stop(tab), 60 + spans.length * 48 + 260);
+}
+
+function chips(host, items, key, label) {
+  items.forEach(([text, value]) => {
+    const b = el('button', 'chip', text);
+    b.type = 'button';
+    b.dataset.value = value;
+    b.addEventListener('click', () => { state[key] = value; render(); });
+    host.append(b);
+  });
+  host.setAttribute('aria-label', label);
+}
+function rows(host, list, key) {
+  list.filter(x => !x.hidden).forEach((item, index) => {
+    const row = el('div', 'row');
+    row.dataset.id = item.id;
+    const text = el('div');
+    text.append(el('div', 'num', String(index + 1).padStart(2, '0')), el('h3', '', item.name), el('p', '', item.note));
+    const strip = el('div');
+    makeStrip(strip, key === 'hover' ? item.id : 'none', key === 'active' ? item.id : 'none');
+    const use = el('button', 'ghost', 'Use');
+    use.type = 'button';
+    use.addEventListener('click', () => { state[key] = item.id; render(); });
+    row.append(text, strip, use);
+    host.append(row);
+  });
+}
+function render() {
+  document.documentElement.style.setProperty('--speed', state.speed);
+  strips.forEach(({ node, hover, active }) => {
+    node.dataset.hover = hover ?? state.hover;
+    node.dataset.active = active ?? state.active;
+    node.querySelectorAll('.tab').forEach((tab, i) => {
+      if (i === state.current) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
+  });
+  for (const [id, key] of [['hoverChips', 'hover'], ['activeChips', 'active'], ['speedChips', 'speed']]) {
+    document.querySelectorAll(`#${id} .chip`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === String(state[key]))));
+  }
+  document.querySelectorAll('#hoverRows .row').forEach(r => { r.dataset.on = r.dataset.id === state.hover; });
+  document.querySelectorAll('#activeRows .row').forEach(r => { r.dataset.on = r.dataset.id === state.active; });
+  document.getElementById('readout').textContent = summary();
+}
+const nameOf = (list, id) => list.find(x => x.id === id).name;
+const summary = () => `hover: ${nameOf(HOVERS, state.hover)} · active: ${nameOf(ACTIVES, state.active)} · speed: ${SPEEDS.find(s => s[1] === state.speed)[0]}`;
+
+makeStrip(document.getElementById('mix'));
+chips(document.getElementById('hoverChips'), HOVERS.map(h => [h.name, h.id]), 'hover', 'Hover effect');
+chips(document.getElementById('activeChips'), ACTIVES.map(a => [a.name, a.id]), 'active', 'Active state');
+chips(document.getElementById('speedChips'), SPEEDS, 'speed', 'Speed');
+document.querySelectorAll('#speedChips .chip').forEach(b => b.addEventListener('click', () => { state.speed = Number(b.dataset.value); render(); }));
+rows(document.getElementById('hoverRows'), HOVERS, 'hover');
+rows(document.getElementById('activeRows'), ACTIVES, 'active');
+
+const root = document.documentElement;
+const themeButton = document.getElementById('theme');
+const setTheme = dark => { root.dataset.theme = dark ? 'dark' : 'light'; themeButton.textContent = dark ? 'Light' : 'Dark'; };
+setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+themeButton.addEventListener('click', () => setTheme(root.dataset.theme !== 'dark'));
+
+const copy = document.getElementById('copy');
+copy.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(summary()); copy.textContent = 'Copied'; }
+  catch { copy.textContent = 'Select the line to copy'; }
+  setTimeout(() => { copy.textContent = 'Copy my pick'; }, 1500);
+});
+render();
+</script>
+</body>
+</html>

@@ -22,6 +22,8 @@ export interface StoryPreviewProps {
   hideCode?: boolean;
   /** Full-bleed frame for pattern stories: no padding; a page fills it, anything else is centred. */
   fullscreen?: boolean;
+  /** The page's opening preview: a tall canvas with the component in the middle. */
+  hero?: boolean;
   /** The fenced code block of the story source. */
   children: ReactNode;
 }
@@ -89,7 +91,7 @@ function Live({
   );
 }
 
-function Preview({ load, name, hideCode = false, fullscreen, children }: StoryPreviewProps) {
+function Preview({ load, name, hideCode = false, fullscreen, hero, children }: StoryPreviewProps) {
   const [view, setView] = useState('preview');
 
   return (
@@ -116,8 +118,9 @@ function Preview({ load, name, hideCode = false, fullscreen, children }: StoryPr
       ) : (
         <div
           className={cn(
-            'rp-not-doc flex min-h-120 rounded-12 border border-border-primary-light',
-            // A component sits on a dotted artboard; a whole page (fullscreen) fills its frame.
+            'rp-not-doc flex rounded-12 border border-border-primary-light',
+            hero ? 'min-h-[320px]' : 'min-h-120',
+            // A component sits on a checkered artboard; a whole page (fullscreen) fills its frame.
             fullscreen ? 'overflow-hidden' : 'doc-canvas items-center justify-center p-24',
           )}
         >

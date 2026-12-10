@@ -25,6 +25,7 @@ export default defineConfig({
         '!./src/**/*.spec.*',
         '!./src/**/*.e2e.*',
         '!./src/**/*.stories.*',
+        '!./src/**/*.guide.*', // docs-site guides: Do / Don't instances beside <Name>.guide.md
         '!./src/**/*.figma.*', // Figma Code Connect bindings (read from source by `figma connect`)
         '!./src/**/__tests__/**',
         '!./src/**/stories/**', // story-only fixtures and mock providers

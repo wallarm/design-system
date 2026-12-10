@@ -8,7 +8,7 @@ order: 50
 
 # Detail drawer
 
-A detail drawer is a `Drawer` with no footer. It shows one entity as `Attribute` rows, titled sections and an optional nested `Table`.
+A side panel that shows one item without leaving the list: its attributes, a few titled sections and, when needed, a small table. It is for reading, not for forms, so it has no footer. Built from `Drawer` and `Attribute` rows.
 
 ## When to use
 
@@ -148,5 +148,5 @@ OldVersion
 
 - [Complex drawer](./complex-drawer.md) for events with charts, [Entity table](./entity-table.md), [Resource list page](./resource-list-page.md)
 - [Create and edit forms](./create-edit-forms.md), [Confirmation dialogs](./confirmation-dialogs.md)
-- [Action-result toasts](./feedback-toasts.md), [Empty states](./empty-states.md)
+- [Feedback toasts](./feedback-toasts.md), [Empty states](./empty-states.md)
 - [Spacing](../foundations/spacing.md), [Layering](../foundations/layering.md)

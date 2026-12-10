@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@wallarm-org/design-system/Dialog';
-import { MessageSquare } from '@wallarm-org/design-system/icons/MessageSquare';
+import { MessageSquareText } from '@wallarm-org/design-system/icons/MessageSquareText';
 import { Tag, TagClose } from '@wallarm-org/design-system/Tag';
 import { Textarea } from '@wallarm-org/design-system/Textarea';
 import { useToast } from '@wallarm-org/design-system/Toast';
@@ -117,7 +117,7 @@ export function SiteFeedback() {
             aria-label='Give feedback'
             onClick={show}
           >
-            <MessageSquare />
+            <MessageSquareText />
           </Button>
         </TooltipTrigger>
         <TooltipContent>Give feedback</TooltipContent>

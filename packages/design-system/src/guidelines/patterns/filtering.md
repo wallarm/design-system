@@ -8,7 +8,7 @@ order: 90
 
 # Filtering
 
-Pick the control by the shape of the values; every filter applies on pick.
+How to narrow a list. The kind of value decides the control: a search box for text, tabs for one status, a dropdown for a flat list, a cascade for a tree, a query builder when there are more than four attributes. Every filter applies as soon as a value is picked, with no Apply button.
 
 ## When to use
 

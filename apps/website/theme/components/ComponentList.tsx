@@ -19,8 +19,8 @@ export interface ComponentListProps {
 }
 
 /**
- * The components a guideline page uses, as a wrapping row of inline code snippets (linked where
- * the component has a page). A long list folds: the first few show, a ghost button reveals the
+ * The components a guideline page uses: a small label with their number, and under it a wrapping
+ * row of inline code snippets (linked where the component has a page). A long list folds: the first few show, a ghost button reveals the
  * rest in place.
  */
 export function ComponentList({ items, shown = 8, children }: ComponentListProps) {
@@ -30,36 +30,39 @@ export function ComponentList({ items, shown = 8, children }: ComponentListProps
   const hidden = items.length - shown;
   const visible = open || hidden <= 0 ? items : items.slice(0, shown);
   return (
-    <div
-      className='rp-not-doc flex flex-wrap items-center gap-x-6 gap-y-8'
-      data-slot='component-list'
-    >
-      <span className='mr-2 text-sm font-medium text-text-primary'>Components</span>
-      {visible.map(({ name, href }) =>
-        href ? (
-          <Link key={name} href={withBase(href)} className='inline-flex rounded-6 no-underline'>
-            <InlineCodeSnippet
-              code={name}
-              size='sm'
-              copyable={false}
-              className='transition-colors hover:bg-states-primary-hover'
-            />
-          </Link>
-        ) : (
-          <InlineCodeSnippet key={name} code={name} size='sm' copyable={false} />
-        ),
-      )}
-      {hidden > 0 && (
-        <Button
-          variant='ghost'
-          color='neutral'
-          size='small'
-          aria-expanded={open}
-          onClick={() => setOpen(v => !v)}
-        >
-          {open ? 'Show less' : `+${hidden} more`}
-        </Button>
-      )}
+    <div className='rp-not-doc flex flex-col gap-8' data-slot='component-list'>
+      {/* A small label on its own line, then the chips: the list reads as a block of its own,
+          not as a sentence that ran into the title. */}
+      <span className='font-mono text-xs text-text-secondary'>
+        Built with {items.length} {items.length === 1 ? 'component' : 'components'}
+      </span>
+      <div className='flex flex-wrap items-center gap-x-6 gap-y-8'>
+        {visible.map(({ name, href }) =>
+          href ? (
+            <Link key={name} href={withBase(href)} className='inline-flex rounded-6 no-underline'>
+              <InlineCodeSnippet
+                code={name}
+                size='sm'
+                copyable={false}
+                className='transition-colors hover:bg-states-primary-hover'
+              />
+            </Link>
+          ) : (
+            <InlineCodeSnippet key={name} code={name} size='sm' copyable={false} />
+          ),
+        )}
+        {hidden > 0 && (
+          <Button
+            variant='ghost'
+            color='neutral'
+            size='small'
+            aria-expanded={open}
+            onClick={() => setOpen(v => !v)}
+          >
+            {open ? 'Show less' : `+${hidden} more`}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

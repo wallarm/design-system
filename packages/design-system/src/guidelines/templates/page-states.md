@@ -8,14 +8,14 @@ order: 80
 
 # Page states
 
-One API tokens list page in every state it goes through. The header, toolbar and columns never change between stories, so the only difference is the state itself.
+One list page, API tokens, in every state it can be in. The header, the toolbar and the columns stay the same in each example, so the only thing that changes is the state.
 
 ## What it shows
 
-- The [Resource list page](../patterns/resource-list-page.md) frame, with one story per list state.
-- An [Entity table](../patterns/entity-table.md) of API tokens with the row menu in the master cell.
-- Loading, first use, no results and a failed list from [Empty states](../patterns/empty-states.md); the failed list is the same composition as the Patterns/Error states `Default` story.
-- Two states no pattern covers: read-only access (a disabled create action with a tooltip, no row menu, an info `Alert`) and partial failure (a warning `Alert` over the rows that did load).
+- The [Resource list page](../patterns/resource-list-page.md) frame, one example per state.
+- An [Entity table](../patterns/entity-table.md) of API tokens with a row menu.
+- Loading, first use, no results and a failed load, all from [Empty states](../patterns/empty-states.md). The failed list is the same composition as the Patterns/Error states `Default` story.
+- Two states no pattern covers yet. Read-only access: the create button is disabled with a tooltip, rows have no menu, and an info `Alert` says why. Partial failure: a warning `Alert` above the rows that did load.
 - A "Copy token ID" toast from [Feedback toasts](../patterns/feedback-toasts.md).
 
 ## Examples

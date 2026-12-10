@@ -649,7 +649,7 @@ function Stage() {
                   <span className='font-sans-display text-3xl font-medium tracking-tight text-text-primary'>
                     {face.title}
                   </span>
-                  <span className='max-w-[360px] text-base text-text-secondary'>{face.note}</span>
+                  <span className='max-w-[360px] text-base text-text-primary'>{face.note}</span>
                   {/* Only where the sheet is tall enough to hold it. */}
                   <div className='landing-when mt-8 flex-col gap-4'>
                     <span className='font-mono text-xs text-text-secondary uppercase'>
@@ -745,7 +745,7 @@ export function LandingHero() {
       const frame = frameRef.current;
       if (frame) {
         frame.style.inset = `${top.toFixed(1)}px ${side.toFixed(1)}px ${bottom.toFixed(1)}px`;
-        frame.style.borderRadius = `${(p * 24).toFixed(1)}px`;
+        frame.style.borderRadius = `calc(var(--landing-radius) * ${p.toFixed(3)})`;
       }
       // The outline of a bento card comes in as the screen becomes one.
       if (outlineRef.current) outlineRef.current.style.opacity = p.toFixed(3);
@@ -785,7 +785,7 @@ export function LandingHero() {
           data-anchor='Top'
           className='sticky top-0 h-svh w-full overflow-hidden'
         >
-          <div ref={frameRef} className='absolute inset-0 overflow-hidden'>
+          <div ref={frameRef} className='landing-smooth absolute inset-0 overflow-hidden'>
             {/* Always the size of the whole screen, whatever the frame around it does. */}
             <div
               ref={canvasRef}
@@ -801,7 +801,7 @@ export function LandingHero() {
             <div
               ref={outlineRef}
               aria-hidden='true'
-              className='pointer-events-none absolute inset-0 rounded-[inherit] border border-border-primary-light opacity-0'
+              className='landing-smooth pointer-events-none absolute inset-0 rounded-[inherit] border border-border-primary-light opacity-0'
             />
           </div>
         </section>

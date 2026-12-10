@@ -8,7 +8,7 @@ order: 20
 
 # Entity table
 
-One `Table` with a fixed cell vocabulary, a row menu in the master cell and a bulk bar.
+The table that lists items of one kind: users, rules, tokens. Every cell comes from a fixed set, the row's actions sit in a menu in its first cell, and a bar appears when rows are selected. One `Table`.
 
 ## When to use
 

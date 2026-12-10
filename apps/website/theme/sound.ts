@@ -219,7 +219,7 @@ export function whoosh(strength = 1, direction = 1) {
 }
 
 const FLAP_PEAK = 0.5; // of the master volume, at strength 1
-const FLAP_GAP = 0.018; // seconds: flaps that land closer together than this are heard as one
+const FLAP_GAP = 0.04; // seconds: flaps that land closer together than this are heard as one
 let clack: AudioBuffer | null = null;
 let lastFlap = 0;
 

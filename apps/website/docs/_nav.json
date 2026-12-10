@@ -1,18 +1,23 @@
 [
   {
-    "text": "Brand",
-    "link": "/brand/",
-    "activeMatch": "^/brand/"
-  },
-  {
     "text": "Docs",
     "link": "/get-started/",
-    "activeMatch": "^/(get-started|guides|foundations|patterns)/|^/ai/(?!generative-ui-playground)"
+    "activeMatch": "^/(get-started|guides|ai)/"
+  },
+  {
+    "text": "Foundations",
+    "link": "/foundations/",
+    "activeMatch": "^/(foundations|brand)/"
   },
   {
     "text": "Components",
     "link": "/components/",
     "activeMatch": "^/components/"
+  },
+  {
+    "text": "Patterns",
+    "link": "/patterns/",
+    "activeMatch": "^/patterns/"
   },
   {
     "text": "Templates",
@@ -21,7 +26,7 @@
   },
   {
     "text": "Playground",
-    "link": "/ai/generative-ui-playground",
-    "activeMatch": "^/ai/generative-ui-playground"
+    "link": "/playground/",
+    "activeMatch": "^/playground/"
   }
 ]

@@ -6,13 +6,17 @@ import { writeDocsSidebar } from './docsSidebar';
 import { findNewComponents } from './newComponents';
 import {
   componentPageResolver,
+  type GuideOptions,
+  guideExports,
   kebab,
   OVERVIEW,
+  parseGuide,
   renderChangelogPage,
   renderComponentPage,
   renderComponentsMeta,
   renderGuidelinePage,
   renderGuidelinesMeta,
+  renderPatternsIndex,
   renderSectionIndex,
   renderShowcasePage,
   renderTemplatesIndex,
@@ -38,14 +42,39 @@ const storyImportBase = path.relative(outDir, componentsSrc).split(path.sep).joi
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
+const pageLink = componentPageResolver(metadata.components);
+// A component's guide sits beside its stories: <Name>.guide.md, with the Do / Don't instances in
+// <Name>.guide.tsx.
+const readGuide = (name: string, storyFile: string | undefined): GuideOptions | undefined => {
+  if (!storyFile) return undefined;
+  const dir = path.dirname(storyFile);
+  const md = path.join(componentsSrc, dir, `${name}.guide.md`);
+  if (!existsSync(md)) return undefined;
+  const tsx = path.join(componentsSrc, dir, `${name}.guide.tsx`);
+  return {
+    guide: parseGuide(readFileSync(md, 'utf8')),
+    link: pageLink,
+    ...(existsSync(tsx) && {
+      module: {
+        path: `${storyImportBase}/${dir}/${name}.guide.tsx`,
+        exports: guideExports(readFileSync(tsx, 'utf8')),
+      },
+    }),
+  };
+};
+
 let pages = 0;
+// Components whose page has no guide yet: the page keeps the plain layout and wears `wip`.
+const drafts = new Set<string>();
 for (const c of metadata.components) {
   const storyFile = c.examples[0]?.storyFile;
   const hasSubcomponents =
     !!storyFile &&
     /\bsubcomponents\s*:/.test(readFileSync(path.join(componentsSrc, storyFile), 'utf8'));
-  const page = renderComponentPage(c, { storyImportBase, hasSubcomponents });
+  const guide = readGuide(c.name, storyFile);
+  const page = renderComponentPage(c, { storyImportBase, hasSubcomponents, guide });
   if (!page) continue;
+  if (!guide) drafts.add(c.name);
   writeFileSync(path.join(outDir, `${kebab(c.name)}.mdx`), page);
   pages++;
 }
@@ -55,13 +84,14 @@ const newComponents = findNewComponents(
 );
 writeFileSync(
   path.join(outDir, '_meta.json'),
-  renderComponentsMeta(metadata.components, { newComponents }),
+  renderComponentsMeta(metadata.components, { newComponents, drafts }),
 );
 writeFileSync(
   path.join(outDir, 'index.mdx'),
   renderSectionIndex(
     'Components',
     'Every component by category, with live examples, usage and props.',
+    { lead: false },
   ),
 );
 
@@ -97,15 +127,9 @@ for (const g of guidelines)
   );
 const patterns = guidelines.filter(g => g.kind === 'pattern');
 const templates = guidelines.filter(g => g.kind === 'template');
+writeFileSync(path.join(docs, 'patterns/index.mdx'), renderPatternsIndex());
 writeFileSync(
-  path.join(docs, 'patterns/index.mdx'),
-  renderSectionIndex(
-    'Patterns',
-    'How the components combine into product screens: layouts, tables, drawers, forms, filters and feedback, with the rules behind them.',
-  ),
-);
-writeFileSync(
-  path.join(docs, 'patterns/_section.json'),
+  path.join(docs, 'patterns/_meta.json'),
   renderGuidelinesMeta(patterns, { before: [OVERVIEW] }),
 );
 writeFileSync(path.join(docs, 'templates/index.mdx'), renderTemplatesIndex());
@@ -117,7 +141,18 @@ writeFileSync(
   path.join(docs, 'foundations/index.mdx'),
   renderSectionIndex(
     'Foundations',
-    'The tokens and rules every component is built on: spacing, color, typography, radius, elevation, layering, focus and icons.',
+    'What everything else stands on. Brand says how Wallarm looks, sounds and moves. Foundations hold the tokens and rules every component is built from: spacing, color, typography, radius, elevation, layering, focus and icons.',
+    {
+      body: [
+        'The base everything else is built on. Read it before you build a component or a screen.',
+        [
+          '- Brand: how Wallarm looks, sounds and moves.',
+          '- Tokens: the named values for color, spacing, type and radius. Use a token, never a raw value.',
+          '- Rules: how to space, layer, raise and focus things, so every screen matches the next.',
+          '- Icons: one set, drawn on one grid.',
+        ].join('\n'),
+      ],
+    },
   ),
 );
 writeFileSync(
@@ -146,5 +181,5 @@ for (const g of [...patterns, ...templates]) {
 writeDocsSidebar(docs);
 
 process.stdout.write(
-  `docs: generated ${pages} component pages, ${newComponents.size} marked new, ${guidelines.length} guidelines\n`,
+  `docs: generated ${pages} component pages, ${newComponents.size} marked new, ${drafts.size} without a guide (wip), ${guidelines.length} guidelines\n`,
 );

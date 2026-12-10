@@ -8,7 +8,7 @@ order: 10
 
 # Resource list page
 
-A resource list page is `Page` with a header, a filter toolbar and one `Table`. All parts import from `@wallarm-org/design-system`.
+The page that lists items of one kind: a header with the main action, a toolbar with search and filters, and one table. Built from `Page` and `Table`; all parts import from `@wallarm-org/design-system`.
 
 ## When to use
 

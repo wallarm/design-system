@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMdUrl } from '@rspress/core/theme-original';
 import { Button } from '@wallarm-org/design-system/Button';
 import {
@@ -14,6 +14,7 @@ import { Copy } from '@wallarm-org/design-system/icons/Copy';
 import { Link as LinkIcon } from '@wallarm-org/design-system/icons/Link';
 import { SplitButton } from '@wallarm-org/design-system/SplitButton';
 import { useToast } from '@wallarm-org/design-system/Toast';
+import { BrandMark } from './brandMarks';
 
 /**
  * The actions under a page title: copy the page as Markdown, or open it elsewhere. Same behavior
@@ -24,6 +25,7 @@ export function LlmsContainer() {
   const { pathname } = useMdUrl();
   const [copied, setCopied] = useState(false);
   const toast = useToast();
+  const buttons = useRef<HTMLDivElement>(null);
   if (!pathname) return null;
 
   const markdownUrl = () => new URL(pathname, window.location.origin).toString();
@@ -34,7 +36,7 @@ export function LlmsContainer() {
       const response = await fetch(pathname);
       // The .md twin of a page exists only in a built site, not under the dev server.
       if (!response.ok) {
-        toast.create({ title: 'Markdown is available in the built site only', type: 'info' });
+        toast.create({ title: 'Markdown is available in the built site only', type: 'default' });
         return;
       }
       await navigator.clipboard.writeText(await response.text());
@@ -47,7 +49,7 @@ export function LlmsContainer() {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(markdownUrl());
-      toast.create({ title: 'Markdown link copied', type: 'success' });
+      toast.create({ title: 'Markdown link copied', type: 'default' });
     } catch {
       toast.create({ title: 'Could not copy the link', type: 'error' });
     }
@@ -56,35 +58,48 @@ export function LlmsContainer() {
 
   return (
     <div className='rp-not-doc flex' data-slot='page-actions'>
-      <DropdownMenu positioning={{ placement: 'bottom-end' }}>
-        <SplitButton>
-          <Button variant='outline' color='neutral' size='small' onClick={copyMarkdown}>
+      {/* The menu hangs from the whole pair, not from the small arrow: its left edge meets the
+          left edge of "Copy Markdown". */}
+      <DropdownMenu
+        positioning={{
+          placement: 'bottom-start',
+          gutter: 4,
+          overflowPadding: 4,
+          getAnchorRect: () => buttons.current?.getBoundingClientRect() ?? null,
+        }}
+      >
+        <SplitButton ref={buttons}>
+          <Button variant='outline' color='neutral' size='medium' onClick={copyMarkdown}>
             {copied ? <Check /> : <Copy />}
             Copy Markdown
           </Button>
           <DropdownMenuTrigger asChild>
-            <Button variant='outline' color='neutral' size='small' aria-label='More page actions'>
+            <Button variant='outline' color='neutral' size='medium' aria-label='More page actions'>
               <ChevronDown />
             </Button>
           </DropdownMenuTrigger>
         </SplitButton>
-        <DropdownMenuContent>
+        <DropdownMenuContent className='min-w-[240px]'>
           <DropdownMenuItem onSelect={copyLink}>
             <LinkIcon />
             Copy Markdown link
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => open(markdownUrl())}>
+            <ArrowUpRight />
+            Open as Markdown
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() =>
               open(`https://chatgpt.com/?${new URLSearchParams({ hints: 'search', q: ask() })}`)
             }
           >
-            <ArrowUpRight />
+            <BrandMark name='chatgpt' />
             Open in ChatGPT
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => open(`https://claude.ai/new?${new URLSearchParams({ q: ask() })}`)}
           >
-            <ArrowUpRight />
+            <BrandMark name='claude' />
             Open in Claude
           </DropdownMenuItem>
         </DropdownMenuContent>

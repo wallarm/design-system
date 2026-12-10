@@ -310,7 +310,7 @@ export function LandingBoard() {
       ref={root}
       data-slot='landing-board'
       data-anchor='In a few words'
-      className='landing-board rp-not-doc relative col-span-12 pt-64 max-sm:pt-32'
+      className='landing-board rp-not-doc relative col-span-12'
     >
       {/* The line itself, for anyone who does not see the cells. */}
       <p className='sr-only' aria-live='off'>

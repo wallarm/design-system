@@ -8,7 +8,7 @@ import {
   useLinkNavigate,
 } from '@rspress/core/theme-original';
 import { Button } from '@wallarm-org/design-system/Button';
-import { ArrowUpRight, FileText, Search as SearchIcon } from '@wallarm-org/design-system/icons';
+import { Search as SearchIcon } from '@wallarm-org/design-system/icons';
 import { Kbd } from '@wallarm-org/design-system/Kbd';
 import {
   SearchModal,
@@ -25,6 +25,7 @@ import {
 import { Text } from '@wallarm-org/design-system/Text';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-system/Tooltip';
 import nav from '../../docs/_nav.json';
+import { SectionIcon } from '../SectionIcon';
 
 const LIMIT = 30;
 
@@ -88,7 +89,7 @@ function Results({ query, search }: { query: string; search: SearchFn | null }) 
         </SearchModalGroupLabel>
         {nav.map(({ text, link }) => (
           <SearchModalItem key={link} onSelect={() => navigate(link)}>
-            {/^https?:/.test(link) ? <ArrowUpRight /> : <FileText />}
+            <SectionIcon link={link} />
             <Text size='sm'>{text}</Text>
           </SearchModalItem>
         ))}
@@ -118,7 +119,7 @@ function Results({ query, search }: { query: string; search: SearchFn | null }) 
       </SearchModalGroupLabel>
       {items.map(item => (
         <SearchModalItem key={`${item.link}-${item.type}`} onSelect={() => navigate(item.link)}>
-          <FileText />
+          <SectionIcon link={item.link} />
           <span className='flex min-w-0 flex-col'>
             <Text size='sm' truncate>
               {item.type === 'title' ? item.title : item.header}

@@ -8,17 +8,17 @@ order: 50
 
 # Rule editor
 
-A custom rules page whose "Create rule" button opens a create drawer: four steps take the user from where the rule applies to what it does, with a review before anything is saved.
+A list of custom rules with a "Create rule" button. The button opens a drawer with four steps: where the rule applies, what it looks for, what it does, and a review before anything is saved.
 
 ## What it shows
 
-- A [Resource list page](../patterns/resource-list-page.md) behind the drawer, with `HttpMethod`, `InlineCodeSnippet` and `Badge` cells.
-- A four-step `Stepper` drawer from [Create and edit forms](../patterns/create-edit-forms.md).
-- Scope: `Input`, a `Select` for the host and a `CheckboxGroup` of methods.
-- Condition: a `CodeEditor` with YAML highlighting, shown again as a read-only `CodeSnippet` on review.
-- Action: `RadioGroup variant='card'` for block or monitor.
-- Review: `Attribute` rows and a section as in the [Detail drawer](../patterns/detail-drawer.md).
-- Errors after a submit attempt and a toast after create, from [Feedback toasts](../patterns/feedback-toasts.md).
+- A [Resource list page](../patterns/resource-list-page.md) behind the drawer, with the method, a code value and a badge in its cells.
+- A four-step drawer (`Stepper`) from [Create and edit forms](../patterns/create-edit-forms.md).
+- Scope: a name (`Input`), a host (`Select`) and the methods (`CheckboxGroup`).
+- Condition: a `CodeEditor` with YAML highlighting. On review the same code is read-only (`CodeSnippet`).
+- Action: block or monitor, picked as cards (`RadioGroup variant='card'`).
+- Review: the choices as `Attribute` rows, laid out like a [Detail drawer](../patterns/detail-drawer.md).
+- Errors show after the first try to submit. A toast confirms the new rule ([Feedback toasts](../patterns/feedback-toasts.md)).
 
 ## Examples
 

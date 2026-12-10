@@ -8,7 +8,7 @@ order: 70
 
 # Settings page
 
-A 640px column of sections. Each row saves itself and a toast confirms it. No Save button.
+A page of settings in one narrow column, 640px wide, split into sections. Each row saves itself and a toast confirms it. There is no Save button.
 
 ## When to use
 
