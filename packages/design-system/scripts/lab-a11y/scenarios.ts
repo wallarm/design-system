@@ -287,8 +287,16 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
       before: Frame;
       frames: Frame[];
     }
-    const record = (page: Page): Promise<Recording> =>
-      page.evaluate(async () => {
+    const record = async (page: Page): Promise<Recording> => {
+      // tsx (esbuild keepNames) wraps the named helpers below in `__name()`, which the page lacks.
+      await page.evaluate('window.__name = f => f');
+      return page.evaluate(async () => {
+        // lab:a11y stills every transition; the slide is what these scenarios measure.
+        for (const style of document.querySelectorAll('style'))
+          style.textContent = (style.textContent ?? '').replace(
+            /^\* \{ animation-duration: 0s !important; transition-duration: 0s !important; \}$/m,
+            '',
+          );
         const lab = document.querySelector('[data-testid="lab"]') ?? document;
         const find = <T extends HTMLElement>(selector: string) => {
           const element = lab.querySelector<T>(selector);
@@ -338,6 +346,7 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
         });
         return { before, frames };
       });
+    };
     const settled = ({ before, frames }: Recording) => frames.at(-1) ?? before;
     const between = (r: Recording) => {
       const from = r.before.remoteBox.width;
@@ -536,8 +545,10 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
     const button = (page: Page) => page.getByTestId('lab').getByTestId('chat--scroll-button');
     const distance = (page: Page) =>
       log(page).evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight);
-    const record = (page: Page) =>
-      page.addInitScript(
+    const record = async (page: Page) => {
+      // tsx (esbuild keepNames) wraps the named `tick` below in `__name()`, which the page lacks.
+      await page.addInitScript('window.__name = f => f');
+      await page.addInitScript(
         ({ sel, btn }) => {
           const frames: number[][] = [];
           Object.assign(window, { __frames: frames });
@@ -555,6 +566,7 @@ export const BROWSER_SCENARIOS: Record<string, Record<string, Scenario>> = {
         },
         { sel: SEL, btn: BTN },
       );
+    };
     const stats = (page: Page, fromPinned = false) =>
       page.evaluate(pinned => {
         const all = (window as unknown as { __frames: number[][] }).__frames;
