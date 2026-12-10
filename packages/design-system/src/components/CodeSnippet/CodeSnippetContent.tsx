@@ -22,6 +22,7 @@ import { CodeSnippetHighlights } from './internal/CodeSnippetHighlights';
 import { ColorStickColumn } from './internal/ColorStickColumn';
 import { FoldColumn } from './internal/FoldColumn';
 import { PrefixColumn } from './internal/PrefixColumn';
+import { VirtualizedCodeContainer } from './internal/VirtualizedCodeContainer';
 import { SIZE_LINE_HEIGHT_CLASSES } from './lib/lineStyles';
 
 export type CodeSnippetContentProps = HTMLAttributes<HTMLDivElement> & {
@@ -32,17 +33,30 @@ export type CodeSnippetContentProps = HTMLAttributes<HTMLDivElement> & {
    * @default false
    */
   nativeScroll?: boolean;
+  /**
+   * Enable virtual scrolling for large code blocks.
+   * When true, only lines in the viewport (plus overscan) are rendered to the DOM,
+   * significantly improving performance for code blocks with hundreds or thousands of lines.
+   *
+   * The component must have a bounded height (e.g. `className="h-[400px]"` or a flex
+   * parent that constrains it) so the scroll container knows its viewport size.
+   *
+   * Virtualized mode uses native browser scrolling rather than the custom ScrollArea.
+   * @default false
+   */
+  virtualized?: boolean;
 };
 
 export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
   className,
   children,
   nativeScroll = false,
+  virtualized = false,
   ...props
 }) => {
   const testId = useTestId('content');
   const context = useCodeSnippet();
-  const { wrapLines, lines, visibleDisplayItems, folds, size } = context;
+  const { wrapLines, lines, visibleDisplayItems, folds, size, isFullscreen } = context;
 
   const hasFolds = folds.length > 0;
   const hasHighlights = Array.from(lines.values()).some(config => config.color != null);
@@ -119,6 +133,29 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
       </div>
     </div>
   );
+
+  // Virtualized mode uses native scrolling — the outer div itself is the scroll
+  // container. This avoids the CSS height chain issue where `max-height` on the
+  // outer div doesn't propagate through the ScrollArea's `height: 100%` chain
+  // (Root → Viewport → Content), which would prevent Ark UI from detecting overflow.
+  if (virtualized) {
+    return (
+      <div
+        data-slot='code-snippet-content'
+        data-testid={testId}
+        className={cn(
+          'min-h-0 overflow-auto overscroll-none',
+          className,
+          // In fullscreen the flex parent (fixed inset-16, flex-col) constrains
+          // height, so override any consumer max-height and fill remaining space.
+          isFullscreen && 'flex-1 max-h-[none]',
+        )}
+        {...props}
+      >
+        <VirtualizedCodeContainer>{innerContent}</VirtualizedCodeContainer>
+      </div>
+    );
+  }
 
   if (nativeScroll) {
     return (
