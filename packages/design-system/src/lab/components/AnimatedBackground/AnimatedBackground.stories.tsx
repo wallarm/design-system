@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/AnimatedBackground/AnimatedBackground.stories';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/Card';
+import * as DS from '../../../index';
 import { AnimatedBackground } from './index';
 
 const DESCRIPTION = [
@@ -21,9 +20,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'px-24 py-8 text-xs text-text-secondary';
 // `contain: paint` makes the box the containing block of the fixed game HUD inside it.
 const half = 'relative h-screen w-screen overflow-hidden [contain:paint]';
@@ -40,7 +36,8 @@ export const Pixel: StoryFn<typeof meta> = () => (
     <div data-testid='ds'>
       <p className={label}>DS</p>
       <div className={half}>
-        <Ds.Pixel />
+        {/* DS: Pixel (from components/AnimatedBackground/AnimatedBackground.stories.tsx) */}
+        <DS.AnimatedBackground className='h-screen w-screen' />
       </div>
     </div>
   </div>
@@ -74,7 +71,23 @@ export const PixelWithCard: StoryFn<typeof meta> = () => (
     <div data-testid='ds'>
       <p className={label}>DS</p>
       <div className={half}>
-        <Ds.PixelWithCard />
+        {/* DS: PixelWithCard (from components/AnimatedBackground/AnimatedBackground.stories.tsx) */}
+        <DS.AnimatedBackground
+          className='h-screen w-screen'
+          game
+          excludeCardSize={{ width: 300, height: 200 }}
+        >
+          <DS.Card className='w-[300px] h-[200px]'>
+            <DS.CardHeader>
+              <DS.CardTitle>Sign In</DS.CardTitle>
+            </DS.CardHeader>
+            <DS.CardContent>
+              <p className='text-sm text-text-secondary'>
+                Decorative background renders behind interactive content.
+              </p>
+            </DS.CardContent>
+          </DS.Card>
+        </DS.AnimatedBackground>
       </div>
     </div>
   </div>
@@ -96,7 +109,8 @@ export const Blur: StoryFn<typeof meta> = () => (
     <div data-testid='ds'>
       <p className={label}>DS</p>
       <div className={half}>
-        <Ds.Blur />
+        {/* DS: Blur (from components/AnimatedBackground/AnimatedBackground.stories.tsx) */}
+        <DS.AnimatedBackground variant='blur' className='h-screen w-screen' />
       </div>
     </div>
   </div>
@@ -129,7 +143,19 @@ export const BlurWithCard: StoryFn<typeof meta> = () => (
     <div data-testid='ds'>
       <p className={label}>DS</p>
       <div className={half}>
-        <Ds.BlurWithCard />
+        {/* DS: BlurWithCard (from components/AnimatedBackground/AnimatedBackground.stories.tsx) */}
+        <DS.AnimatedBackground variant='blur' className='h-screen w-screen'>
+          <DS.Card className='w-[300px] h-[200px]'>
+            <DS.CardHeader>
+              <DS.CardTitle>Wally Chat</DS.CardTitle>
+            </DS.CardHeader>
+            <DS.CardContent>
+              <p className='text-sm text-text-secondary'>
+                Liquid gradient background renders behind chat content.
+              </p>
+            </DS.CardContent>
+          </DS.Card>
+        </DS.AnimatedBackground>
       </div>
     </div>
   </div>

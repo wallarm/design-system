@@ -1,10 +1,11 @@
-import { type FC, Fragment } from 'react';
+import { Fragment } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Badge/Badge.stories';
+import type * as DSBadge from '../../../components/Badge';
 import { BadgeColorEnum, BadgeTypeEnum } from '../../../components/Badge/constants';
 import { badgeColorsMuted } from '../../../components/Badge/generateBadgeVariants';
 import { HStack, VStack } from '../../../components/Stack';
 import { Check, CircleCheck, Info, PenTool, X } from '../../../icons';
+import * as DS from '../../../index';
 import { Badge, type BadgeColor, type BadgeType } from './index';
 
 const isMutedSupported = (type: BadgeType, color: BadgeColor): boolean =>
@@ -28,42 +29,41 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** The default chip. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Badge>Badge</Badge>
     </div>
+    {/* DS: Basic (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Badge>Badge</DS.Badge>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A leading dot in the current colour. */
 export const Dotted: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Badge variant='dotted'>Badge</Badge>
     </div>
+    {/* DS: Dotted (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Dotted />
+      <DS.Badge variant='dotted'>Badge</DS.Badge>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `small`, `medium` and `large`. */
 export const Sizes: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack align='center' gap={8}>
@@ -72,16 +72,21 @@ export const Sizes: StoryFn<typeof meta> = () => (
         <Badge size='large'>Large</Badge>
       </HStack>
     </div>
+    {/* DS: Sizes (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes />
+      <DS.HStack align='center' gap={8}>
+        <DS.Badge size='small'>Small</DS.Badge>
+        <DS.Badge size='medium'>Medium</DS.Badge>
+        <DS.Badge size='large'>Large</DS.Badge>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The emphasis ladder from `solid` down to `text`. */
 export const Types: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={8}>
@@ -92,16 +97,23 @@ export const Types: StoryFn<typeof meta> = () => (
         <Badge type='text-color'>Text Color</Badge>
       </HStack>
     </div>
+    {/* DS: Types (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Types />
+      <DS.HStack gap={8}>
+        <DS.Badge type='solid'>Solid</DS.Badge>
+        <DS.Badge type='secondary'>Secondary</DS.Badge>
+        <DS.Badge type='outline'>Outline</DS.Badge>
+        <DS.Badge type='text'>Text</DS.Badge>
+        <DS.Badge type='text-color'>Text Color</DS.Badge>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The default and the code typeface. */
 export const TextVariants: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={8}>
@@ -109,16 +121,20 @@ export const TextVariants: StoryFn<typeof meta> = () => (
         <Badge textVariant='code'>Code Text</Badge>
       </HStack>
     </div>
+    {/* DS: TextVariants (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.TextVariants />
+      <DS.HStack gap={8}>
+        <DS.Badge textVariant='default'>Default Text</DS.Badge>
+        <DS.Badge textVariant='code'>Code Text</DS.Badge>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** An icon before the label. */
 export const WithIconsLeft: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={8}>
@@ -144,16 +160,38 @@ export const WithIconsLeft: StoryFn<typeof meta> = () => (
         </Badge>
       </HStack>
     </div>
+    {/* DS: WithIconsLeft (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithIconsLeft />
+      <DS.HStack gap={8}>
+        <DS.Badge>
+          <Check size='sm' />
+          Success
+        </DS.Badge>
+        <DS.Badge>
+          <X size='sm' />
+          Error
+        </DS.Badge>
+        <DS.Badge>
+          <Info size='sm' />
+          Info
+        </DS.Badge>
+        <DS.Badge>
+          <CircleCheck size='sm' />
+          Verified
+        </DS.Badge>
+        <DS.Badge>
+          <Check size='sm' />
+          Complete
+        </DS.Badge>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** An icon after the label. */
 export const WithIconsRight: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={8}>
@@ -179,16 +217,38 @@ export const WithIconsRight: StoryFn<typeof meta> = () => (
         </Badge>
       </HStack>
     </div>
+    {/* DS: WithIconsRight (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithIconsRight />
+      <DS.HStack gap={8}>
+        <DS.Badge>
+          Success
+          <Check size='sm' />
+        </DS.Badge>
+        <DS.Badge>
+          Error
+          <X size='sm' />
+        </DS.Badge>
+        <DS.Badge>
+          Info
+          <Info size='sm' />
+        </DS.Badge>
+        <DS.Badge>
+          Verified
+          <CircleCheck size='sm' />
+        </DS.Badge>
+        <DS.Badge>
+          Complete
+          <Check size='sm' />
+        </DS.Badge>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** No label: the icon-only square. */
 export const IconsOnly: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={8}>
@@ -209,16 +269,36 @@ export const IconsOnly: StoryFn<typeof meta> = () => (
         </Badge>
       </HStack>
     </div>
+    {/* DS: IconsOnly (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.IconsOnly />
+      <DS.HStack gap={8}>
+        <DS.Badge>
+          <Check size='sm' />
+        </DS.Badge>
+        <DS.Badge>
+          <X size='sm' />
+        </DS.Badge>
+        <DS.Badge>
+          <Info size='sm' />
+        </DS.Badge>
+        <DS.Badge>
+          <CircleCheck size='sm' />
+        </DS.Badge>
+        <DS.Badge>
+          <Check size='sm' />
+        </DS.Badge>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
+
+const dsIsMutedSupported = (type: DSBadge.BadgeType, color: DSBadge.BadgeColor): boolean =>
+  type === 'solid' || (type === 'outline' && color === 'slate');
 
 /** `muted` on the types that support it. */
 export const MutedVariants: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <table className='w-full'>
@@ -248,16 +328,42 @@ export const MutedVariants: StoryFn<typeof meta> = () => (
         </tbody>
       </table>
     </div>
+    {/* DS: MutedVariants (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.MutedVariants />
+      <table className='w-full'>
+        <thead>
+          <tr>
+            {Object.keys(BadgeTypeEnum).map(type => (
+              <th key={type} className='sb-annotation p-8 text-left'>
+                {type}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {badgeColorsMuted.map(color => (
+            <tr key={color}>
+              {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                <td key={type} className='p-8'>
+                  {dsIsMutedSupported(type, color) ? (
+                    <DS.Badge type={type} color={color} muted>
+                      {capitalize(color)}
+                    </DS.Badge>
+                  ) : null}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A muted outline keeps its neutral label and border inside a coloured message. */
 export const MutedOutline: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div
@@ -269,16 +375,24 @@ export const MutedOutline: StoryFn<typeof meta> = () => (
         </Badge>
       </div>
     </div>
+    {/* DS: MutedOutline (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.MutedOutline />
+      <div
+        className='rounded-8 bg-bg-light-danger p-16 text-text-danger'
+        data-testid='muted-outline-host'
+      >
+        <DS.Badge data-testid='muted-outline' type='outline' color='slate' muted>
+          Muted outline
+        </DS.Badge>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The full palette: 21 colours by 5 types. */
 export const ColorVariants: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <table className='w-full'>
@@ -306,16 +420,40 @@ export const ColorVariants: StoryFn<typeof meta> = () => (
         </tbody>
       </table>
     </div>
+    {/* DS: ColorVariants (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.ColorVariants />
+      <table className='w-full'>
+        <thead>
+          <tr>
+            {Object.keys(BadgeTypeEnum).map(type => (
+              <th key={type} className='sb-annotation p-8 text-left'>
+                {type}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(BadgeColorEnum).map(([label, color]) => (
+            <tr key={color}>
+              {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                <td key={type} className='p-8'>
+                  <DS.Badge data-testid='badge' type={type} color={color}>
+                    {label}
+                  </DS.Badge>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** What happens as the content grows: a badge widens, it does not truncate. */
 export const ContentVariants: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <table className='w-full'>
@@ -436,9 +574,117 @@ export const ContentVariants: StoryFn<typeof meta> = () => (
         </tbody>
       </table>
     </div>
+    {/* DS: ContentVariants (from components/Badge/Badge.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.ContentVariants />
+      <table className='w-full'>
+        <thead>
+          <tr>
+            {Object.keys(BadgeTypeEnum).map(type => (
+              <th key={type} className='sb-annotation p-8 text-left'>
+                {type}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(BadgeColorEnum).map(([label, color]) => (
+            <Fragment key={color}>
+              <tr>
+                {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                  <td key={type} className='p-8'>
+                    <DS.Badge data-testid='badge' type={type} color={color}>
+                      {label}
+                    </DS.Badge>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                  <td key={type} className='p-8'>
+                    <DS.Badge data-testid='badge' type={type} color={color}>
+                      {label}
+                      <X />
+                    </DS.Badge>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                  <td key={type} className='p-8'>
+                    <DS.Badge data-testid='badge' type={type} color={color}>
+                      <PenTool />
+                      {label}
+                    </DS.Badge>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                  <td key={type} className='p-8'>
+                    <DS.Badge data-testid='badge' type={type} color={color}>
+                      <PenTool />
+                      {label}
+                      <X />
+                    </DS.Badge>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                  <td key={type} className='p-8'>
+                    <DS.Badge data-testid='badge' type={type} color={color} variant='dotted'>
+                      {label}
+                    </DS.Badge>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                  <td key={type} className='p-8'>
+                    <DS.Badge data-testid='badge' type={type} color={color} variant='dotted'>
+                      {label}
+                      <X />
+                    </DS.Badge>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                  <td key={type} className='p-8'>
+                    <DS.Badge data-testid='badge' type={type} color={color}>
+                      {label}
+                      <Info />
+                    </DS.Badge>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                  <td key={type} className='p-8'>
+                    <DS.Badge data-testid='badge' type={type} color={color}>
+                      <PenTool />
+                    </DS.Badge>
+                  </td>
+                ))}
+              </tr>
+              {badgeColorsMuted.includes(color) && (
+                <tr key={color}>
+                  {Object.values(BadgeTypeEnum).map((type: DSBadge.BadgeType) => (
+                    <td key={type} className='p-8'>
+                      {dsIsMutedSupported(type, color) ? (
+                        <DS.Badge data-testid='badge' type={type} color={color} muted>
+                          {capitalize(color)}
+                        </DS.Badge>
+                      ) : null}
+                    </td>
+                  ))}
+                </tr>
+              )}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
     </div>
-  </VStack>
+  </DS.VStack>
 );

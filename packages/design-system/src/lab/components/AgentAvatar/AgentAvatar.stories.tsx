@@ -1,9 +1,9 @@
-import { createRef, type FC, Fragment, useEffect, useRef, useState } from 'react';
+import { createRef, Fragment, useEffect, useRef, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/AgentAvatar/AgentAvatar.stories';
 import { FrameMeter } from '../../../components/AgentAvatar/stories/FrameMeter';
 import { HStack, VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { CAST } from '../../../lib/agent-characters/data.gen';
 import { defaultLook } from '../../../lib/agent-characters/look';
 import { Button } from '../Button';
@@ -53,35 +53,61 @@ const meta = {
     layout: 'centered',
     docs: { description: { component: DESCRIPTION } },
   },
-  argTypes: DsStories.default.argTypes,
+  argTypes: {
+    agent: {
+      control: 'select',
+      options: CAST.map(p => p.id),
+      description: 'Preset character of a Wallarm agent.',
+    },
+    size: {
+      control: 'select',
+      options: [40, 48, 56, 72, 120, 128],
+      description: 'Set by the place the character sits in.',
+    },
+    state: { control: 'select', options: STATES, description: 'State frame.' },
+    shadow: {
+      control: 'boolean',
+      description: 'Contact shadow: drawer header, empty chat, 96 px and up.',
+    },
+    hasApplications: { control: 'boolean', description: 'The agent’s template has applications.' },
+    coverage: {
+      control: 'inline-radio',
+      options: ['full', 'partial'],
+      description: '`partial` keeps the top of the head in gray felt.',
+    },
+    label: {
+      control: 'text',
+      description: 'Set only when the character stands alone without its name.',
+    },
+    seed: { control: 'text', description: 'The agent’s uid.' },
+    live: { control: 'boolean', description: 'Animated; set by the place the character sits in.' },
+  },
 } satisfies Meta<typeof AgentAvatar>;
 
 export default meta;
-
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC<object>>;
 
 const label = 'text-xs text-text-secondary mb-8';
 
 /** Radar on duty in the agent drawer header, 72 px with the contact shadow; the controls drive both halves. */
 export const Basic: StoryFn<AgentAvatarProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <AgentAvatar data-testid='agent-avatar' {...args} />
     </div>
+    {/* DS: Basic (from components/AgentAvatar/AgentAvatar.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic {...args} />
+      <DS.AgentAvatar data-testid='agent-avatar' {...args} />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 Basic.args = { agent: 'radar', seed: 'radar', size: 72, state: 'idle', shadow: true };
 
 /** The cast of ten on duty at the team-card size, lab above and DS below. */
 export const Cast: StoryFn = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24} align='start' wrap='wrap'>
@@ -96,16 +122,32 @@ export const Cast: StoryFn = () => (
         ))}
       </HStack>
     </div>
+    {/* DS: Cast (from components/AgentAvatar/AgentAvatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Cast />
+      <DS.HStack gap={24} align='start' wrap='wrap'>
+        {CAST.map(p => (
+          <DS.VStack key={p.id} gap={4} align='center' className='w-120 text-center'>
+            <DS.AgentAvatar
+              data-testid={`agent-avatar-${p.id}`}
+              agent={p.id}
+              seed={p.id}
+              size={72}
+            />
+            <DS.Text size='sm'>{p.name}</DS.Text>
+            <DS.Text size='xs' color='secondary'>
+              {p.planned ? `${p.role} · planned` : p.role}
+            </DS.Text>
+          </DS.VStack>
+        ))}
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Beside a name and role, the box centred (left) and the drawing (right), lab above and DS below. */
 export const BesideText: StoryFn = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16}>
@@ -134,16 +176,65 @@ export const BesideText: StoryFn = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: BesideText (from components/AgentAvatar/AgentAvatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.BesideText />
+      <DS.VStack gap={16}>
+        {CAST.map(p => (
+          <DS.HStack key={p.id} gap={48}>
+            {(['box', 'drawing'] as const).map(align => (
+              <DS.HStack key={align} gap={12} className='w-240'>
+                <DS.AgentAvatar
+                  data-testid={`agent-avatar-${p.id}-${align}`}
+                  agent={p.id}
+                  seed={p.id}
+                  size={56}
+                  align={align}
+                />
+                <DS.VStack gap={2}>
+                  <DS.Text size='sm' weight='medium'>
+                    {p.name}
+                  </DS.Text>
+                  <DS.Text size='xs' color='secondary'>
+                    {p.role}
+                  </DS.Text>
+                </DS.VStack>
+              </DS.HStack>
+            ))}
+          </DS.HStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
+
+const DS_STATES: DS.AgentAvatarState[] = [
+  'idle',
+  'working',
+  'needs',
+  'failed',
+  'off',
+  'box',
+  'invite',
+  'hello',
+  'done',
+];
+
+const DS_STATE_LABELS: Record<DS.AgentAvatarState, string> = {
+  idle: 'On duty',
+  working: 'Working',
+  needs: 'Needs you',
+  failed: 'Failed',
+  off: 'Deactivated',
+  box: 'Not set up',
+  invite: 'Inviting',
+  hello: 'Hello',
+  done: 'Done',
+};
 
 /** Every state frame of the cast, lab above and DS below. */
 export const States: StoryFn = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[repeat(10,auto)] items-center gap-x-16 gap-y-8'>
@@ -170,16 +261,39 @@ export const States: StoryFn = () => (
         ))}
       </div>
     </div>
+    {/* DS: States (from components/AgentAvatar/AgentAvatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.States />
+      <div className='grid grid-cols-[repeat(10,auto)] items-center gap-x-16 gap-y-8'>
+        <span />
+        {DS_STATES.map(state => (
+          <DS.Text key={state} size='xs' color='secondary' align='center'>
+            {DS_STATE_LABELS[state]}
+          </DS.Text>
+        ))}
+        {CAST.map(p => (
+          <Fragment key={p.id}>
+            <DS.Text size='sm'>{p.name}</DS.Text>
+            {DS_STATES.map(state => (
+              <DS.AgentAvatar
+                key={state}
+                data-testid={`agent-avatar-${p.id}-${state}`}
+                agent={p.id}
+                seed={p.id}
+                size={72}
+                state={state}
+              />
+            ))}
+          </Fragment>
+        ))}
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Partial coverage keeps the top of the head in gray felt, lab above and DS below. */
 export const PartialCoverage: StoryFn = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24} wrap='wrap'>
@@ -196,11 +310,24 @@ export const PartialCoverage: StoryFn = () => (
         ))}
       </HStack>
     </div>
+    {/* DS: PartialCoverage (from components/AgentAvatar/AgentAvatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.PartialCoverage />
+      <DS.HStack gap={24} wrap='wrap'>
+        {CAST.map(p => (
+          <DS.AgentAvatar
+            key={p.id}
+            data-testid={`agent-avatar-partial-${p.id}`}
+            agent={p.id}
+            seed={p.id}
+            size={72}
+            hasApplications
+            coverage='partial'
+          />
+        ))}
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const CUSTOM_AGENTS = [
@@ -211,7 +338,7 @@ const CUSTOM_AGENTS = [
 
 /** Deterministic looks for agents without a preset, lab above and DS below. */
 export const CustomAgent: StoryFn = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={24}>
@@ -226,11 +353,22 @@ export const CustomAgent: StoryFn = () => (
         ))}
       </HStack>
     </div>
+    {/* DS: CustomAgent (from components/AgentAvatar/AgentAvatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.CustomAgent />
+      <DS.HStack gap={24}>
+        {CUSTOM_AGENTS.map(uid => (
+          <DS.AgentAvatar
+            key={uid}
+            data-testid={`agent-avatar-custom-${uid.slice(0, 8)}`}
+            look={DS.defaultLook(uid)}
+            seed={uid}
+            size={72}
+          />
+        ))}
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 // The presets plus custom agents, as stored looks: 16 in all.
@@ -245,9 +383,20 @@ const TEAM = [
   })),
 ];
 
+const DS_TEAM = [
+  ...CAST.map(p => ({
+    id: p.id,
+    look: { v: 1 as const, shape: p.shape, color: p.color, eyes: p.eyes, prop: p.prop },
+  })),
+  ...Array.from({ length: 16 - CAST.length }, (_, i) => ({
+    id: `custom-${i}`,
+    look: DS.defaultLook(`team-agent-${i}`),
+  })),
+];
+
 /** A full Agent team page, 16 static cards, lab above and DS below. */
 export const Team: StoryFn = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-4 gap-24'>
@@ -262,11 +411,22 @@ export const Team: StoryFn = () => (
         ))}
       </div>
     </div>
+    {/* DS: Team (from components/AgentAvatar/AgentAvatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Team />
+      <div className='grid grid-cols-4 gap-24'>
+        {DS_TEAM.map(m => (
+          <DS.AgentAvatar
+            key={m.id}
+            data-testid={`agent-avatar-team-${m.id}`}
+            look={m.look}
+            seed={m.id}
+            size={72}
+          />
+        ))}
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const LIVE_STATES: AgentAvatarState[] = [
@@ -279,9 +439,19 @@ const LIVE_STATES: AgentAvatarState[] = [
   'invite',
 ];
 
+const DS_LIVE_STATES: DS.AgentAvatarState[] = [
+  'idle',
+  'working',
+  'needs',
+  'failed',
+  'off',
+  'box',
+  'invite',
+];
+
 /** Every persistent state of the cast, live, in one group, lab above and DS below. */
 export const LiveStates: StoryFn = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <AgentAvatarGroup>
@@ -316,11 +486,42 @@ export const LiveStates: StoryFn = () => (
         </div>
       </AgentAvatarGroup>
     </div>
+    {/* DS: LiveStates (from components/AgentAvatar/AgentAvatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.LiveStates />
+      <DS.AgentAvatarGroup>
+        <div className='grid grid-cols-[repeat(8,auto)] items-center gap-x-16 gap-y-8'>
+          <span />
+          {DS_LIVE_STATES.map(state => (
+            <DS.Text key={state} size='xs' color='secondary' align='center'>
+              {DS_STATE_LABELS[state]}
+            </DS.Text>
+          ))}
+          {CAST.map(p => (
+            <Fragment key={p.id}>
+              <DS.VStack gap={0}>
+                <DS.Text size='sm'>{p.name}</DS.Text>
+                <DS.Text size='xs' color='secondary'>
+                  {p.planned ? `${p.role} · planned` : p.role}
+                </DS.Text>
+              </DS.VStack>
+              {DS_LIVE_STATES.map(state => (
+                <DS.AgentAvatar
+                  key={state}
+                  data-testid={`agent-avatar-live-${p.id}-${state}`}
+                  agent={p.id}
+                  seed={`${p.id}-${state}`}
+                  size={72}
+                  state={state}
+                  live
+                />
+              ))}
+            </Fragment>
+          ))}
+        </div>
+      </DS.AgentAvatarGroup>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Hello and Done are one-shots that play in full, then the state shows again; lab above and DS below. */
@@ -330,8 +531,14 @@ export const Beats: StoryFn = () => {
   const sayHello = () => handles.forEach(h => h.current?.play('hello'));
   const finishRun = () => handles.forEach(h => h.current?.play('done'));
   const onBeatEnd = (beat: string) => setEnded(beat);
+  // DS: Beats (from components/AgentAvatar/AgentAvatar.stories.tsx)
+  const [dsHandles] = useState(() => CAST.map(() => createRef<DS.AgentAvatarHandle>()));
+  const [dsEnded, setDsEnded] = useState('');
+  const dsSayHello = () => dsHandles.forEach(h => h.current?.play('hello'));
+  const dsFinishRun = () => dsHandles.forEach(h => h.current?.play('done'));
+  const dsOnBeatEnd = (beat: string) => setDsEnded(beat);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={16} align='center'>
@@ -376,17 +583,57 @@ export const Beats: StoryFn = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Beats />
+        <DS.VStack gap={16} align='center'>
+          <DS.AgentAvatarGroup>
+            <DS.HStack gap={24} wrap='wrap'>
+              {CAST.map((p, i) => (
+                <DS.AgentAvatar
+                  key={p.id}
+                  data-testid={`agent-avatar-beats-${p.id}`}
+                  agent={p.id}
+                  seed={p.id}
+                  size={72}
+                  live
+                  handleRef={dsHandles[i]}
+                  onBeatEnd={dsOnBeatEnd}
+                />
+              ))}
+            </DS.HStack>
+          </DS.AgentAvatarGroup>
+          <DS.HStack gap={8}>
+            <DS.Button
+              data-testid='agent-avatar-beats-hello'
+              variant='outline'
+              size='small'
+              onClick={dsSayHello}
+            >
+              Hello
+            </DS.Button>
+            <DS.Button
+              data-testid='agent-avatar-beats-done'
+              variant='outline'
+              size='small'
+              onClick={dsFinishRun}
+            >
+              Done
+            </DS.Button>
+          </DS.HStack>
+          <span className='sb-annotation' data-testid='agent-avatar-beats-ended'>
+            {dsEnded ? `${dsEnded} ended` : ' '}
+          </span>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** Not set up, inviting, glancing at Set up; lab above and DS below share the one inviter. */
 export const Inviting: StoryFn = () => {
   const cue = useRef<HTMLButtonElement>(null);
+  // DS: Inviting (from components/AgentAvatar/AgentAvatar.stories.tsx)
+  const dsCue = useRef<HTMLButtonElement>(null);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={24} align='center'>
@@ -411,9 +658,27 @@ export const Inviting: StoryFn = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Inviting />
+        <DS.VStack gap={24} align='center'>
+          <DS.HStack gap={24} wrap='wrap'>
+            {CAST.map(p => (
+              <DS.AgentAvatar
+                key={p.id}
+                data-testid={`agent-avatar-invite-${p.id}`}
+                agent={p.id}
+                seed={p.id}
+                size={72}
+                state='invite'
+                live
+                cueRef={dsCue}
+              />
+            ))}
+          </DS.HStack>
+          <DS.Button ref={dsCue} data-testid='agent-avatar-invite-setup' size='small'>
+            Set up
+          </DS.Button>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -421,8 +686,11 @@ export const Inviting: StoryFn = () => {
 export const Activation: StoryFn = () => {
   const [state, setState] = useState<AgentAvatarState>('box');
   const toggle = () => setState(state === 'box' ? 'idle' : 'box');
+  // DS: Activation (from components/AgentAvatar/AgentAvatar.stories.tsx)
+  const [dsState, setDsState] = useState<DS.AgentAvatarState>('box');
+  const dsToggle = () => setDsState(dsState === 'box' ? 'idle' : 'box');
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={16} align='center'>
@@ -446,9 +714,26 @@ export const Activation: StoryFn = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Activation />
+        <DS.VStack gap={16} align='center'>
+          <DS.HStack gap={24} wrap='wrap'>
+            {CAST.map(p => (
+              <DS.AgentAvatar
+                key={p.id}
+                data-testid={`agent-avatar-activation-${p.id}`}
+                agent={p.id}
+                seed={p.id}
+                size={72}
+                live
+                state={dsState}
+              />
+            ))}
+          </DS.HStack>
+          <DS.Button data-testid='agent-avatar-activation-toggle' size='small' onClick={dsToggle}>
+            {dsState === 'box' ? 'Activate' : 'Reset'}
+          </DS.Button>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -460,8 +745,15 @@ export const Coverage: StoryFn = () => {
   const coverAll = () => handles.forEach(h => h.current?.coverAll());
   const onBeatEnd = () => setCoverage('full');
   const reset = () => setCoverage('partial');
+  // DS: Coverage (from components/AgentAvatar/AgentAvatar.stories.tsx)
+  const [dsHandles] = useState(() => CAST.map(() => createRef<DS.AgentAvatarHandle>()));
+  const dsCue = useRef<HTMLButtonElement>(null);
+  const [dsCoverage, setDsCoverage] = useState<'full' | 'partial'>('partial');
+  const dsCoverAll = () => dsHandles.forEach(h => h.current?.coverAll());
+  const dsOnBeatEnd = () => setDsCoverage('full');
+  const dsReset = () => setDsCoverage('partial');
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={16} align='center'>
@@ -504,15 +796,51 @@ export const Coverage: StoryFn = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Coverage />
+        <DS.VStack gap={16} align='center'>
+          <DS.HStack gap={24} wrap='wrap'>
+            {CAST.map((p, i) => (
+              <DS.AgentAvatar
+                key={p.id}
+                data-testid={`agent-avatar-coverage-${p.id}`}
+                agent={p.id}
+                seed={p.id}
+                size={72}
+                live
+                hasApplications
+                coverage={dsCoverage}
+                handleRef={dsHandles[i]}
+                cueRef={dsCue}
+                onBeatEnd={dsOnBeatEnd}
+              />
+            ))}
+          </DS.HStack>
+          <DS.HStack gap={8}>
+            <DS.Button
+              ref={dsCue}
+              data-testid='agent-avatar-coverage-all'
+              size='small'
+              onClick={dsCoverAll}
+            >
+              Cover all applications
+            </DS.Button>
+            <DS.Button
+              data-testid='agent-avatar-coverage-reset'
+              variant='outline'
+              size='small'
+              onClick={dsReset}
+            >
+              Reset
+            </DS.Button>
+          </DS.HStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** Fifteen live agents at 120 px with the engine's frame meter, lab above and DS below (one engine, so twice the agents). */
 export const ManyOnScreen: StoryFn = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16}>
@@ -533,11 +861,28 @@ export const ManyOnScreen: StoryFn = () => (
         </AgentAvatarGroup>
       </VStack>
     </div>
+    {/* DS: ManyOnScreen (from components/AgentAvatar/AgentAvatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.ManyOnScreen />
+      <DS.VStack gap={16}>
+        <FrameMeter />
+        <DS.AgentAvatarGroup>
+          <div className='grid grid-cols-5 gap-16'>
+            {DS_TEAM.slice(0, 15).map(m => (
+              <DS.AgentAvatar
+                key={m.id}
+                data-testid={`agent-avatar-many-${m.id}`}
+                look={m.look}
+                seed={m.id}
+                size={120}
+                live
+              />
+            ))}
+          </div>
+        </DS.AgentAvatarGroup>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** With motion off every live agent shows its static frame; the setting is global, so it stops both halves. */
@@ -549,8 +894,16 @@ export const ReducedMotion: StoryFn = () => {
     return () => setAgentMotion(true);
   }, [off]);
   const toggle = () => setOff(!off);
+  // DS: ReducedMotion (from components/AgentAvatar/AgentAvatar.stories.tsx)
+  const dsMotion = DS.useAgentMotion();
+  const [dsOff, setDsOff] = useState(false);
+  useEffect(() => {
+    DS.setAgentMotion(!dsOff);
+    return () => DS.setAgentMotion(true);
+  }, [dsOff]);
+  const dsToggle = () => setDsOff(!dsOff);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <VStack gap={16} align='center'>
@@ -582,8 +935,33 @@ export const ReducedMotion: StoryFn = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.ReducedMotion />
+        <DS.VStack gap={16} align='center'>
+          <DS.HStack gap={24} wrap='wrap'>
+            {CAST.map((p, i) => (
+              <DS.AgentAvatar
+                key={p.id}
+                data-testid={`agent-avatar-motion-${p.id}`}
+                agent={p.id}
+                seed={p.id}
+                size={72}
+                state={DS_LIVE_STATES[i % 4]}
+                live
+              />
+            ))}
+          </DS.HStack>
+          <DS.Button
+            data-testid='agent-avatar-motion-toggle'
+            variant='outline'
+            size='small'
+            onClick={dsToggle}
+          >
+            {dsOff ? 'Turn motion on' : 'Turn motion off'}
+          </DS.Button>
+          <span className='sb-annotation'>
+            {dsMotion ? 'Motion on' : 'Motion off (static frames)'}
+          </span>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

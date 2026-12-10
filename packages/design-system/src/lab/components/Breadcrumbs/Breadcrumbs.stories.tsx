@@ -1,10 +1,10 @@
-import { type FC, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import * as DsBreadcrumbs from '../../../components/Breadcrumbs';
-import * as DsStories from '../../../components/Breadcrumbs/Breadcrumbs.stories';
 import { VStack } from '../../../components/Stack';
 import { ChevronDown, CircleDashed, Home } from '../../../icons';
+import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
   Breadcrumbs,
@@ -34,9 +34,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const label = 'px-8 pt-8 text-xs text-text-secondary';
 
 const side = (lab: ReactNode, ds: ReactNode) => (
@@ -55,8 +52,10 @@ const side = (lab: ReactNode, ds: ReactNode) => (
 const frame = 'flex items-center justify-center w-full p-8 min-h-[400px]';
 
 /** The plain trail: the root inserts the chevrons and marks the last item current. */
-export const Basic: Story = () =>
-  side(
+export const Basic: Story = () => {
+  // DS: Basic (from components/Breadcrumbs/Breadcrumbs.stories.tsx)
+
+  return side(
     <div className={frame}>
       <Breadcrumbs data-testid='breadcrumbs'>
         <BreadcrumbsItem href='#home'>Home</BreadcrumbsItem>
@@ -64,23 +63,39 @@ export const Basic: Story = () =>
         <BreadcrumbsItem href='#current'>Current Page</BreadcrumbsItem>
       </Breadcrumbs>
     </div>,
-    <Ds.Basic />,
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <DS.Breadcrumbs data-testid='breadcrumbs'>
+        <DS.BreadcrumbsItem href='#home'>Home</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#products'>Products</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#current'>Current Page</DS.BreadcrumbsItem>
+      </DS.Breadcrumbs>
+    </div>,
   );
+};
 
 /** One item, the current page. */
-export const SingleItem: Story = () =>
-  side(
+export const SingleItem: Story = () => {
+  // DS: SingleItem (from components/Breadcrumbs/Breadcrumbs.stories.tsx)
+
+  return side(
     <div className={frame}>
       <Breadcrumbs>
         <BreadcrumbsItem href='#current'>Current Page</BreadcrumbsItem>
       </Breadcrumbs>
     </div>,
-    <Ds.SingleItem />,
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <DS.Breadcrumbs>
+        <DS.BreadcrumbsItem href='#current'>Current Page</DS.BreadcrumbsItem>
+      </DS.Breadcrumbs>
+    </div>,
   );
+};
 
 /** Icons before, after and on both sides of a label. */
-export const WithIcons: Story = () =>
-  side(
+export const WithIcons: Story = () => {
+  // DS: WithIcons (from components/Breadcrumbs/Breadcrumbs.stories.tsx)
+
+  return side(
     <div className={frame}>
       <Breadcrumbs>
         <BreadcrumbsItem href='#home'>
@@ -102,12 +117,35 @@ export const WithIcons: Story = () =>
         </BreadcrumbsItem>
       </Breadcrumbs>
     </div>,
-    <Ds.WithIcons />,
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <DS.Breadcrumbs>
+        <DS.BreadcrumbsItem href='#home'>
+          <Home size='md' />
+          Home
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#category'>
+          <CircleDashed size='md' />
+          Category
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#subcategory'>
+          Subcategory
+          <CircleDashed size='md' />
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem onClick={onCurrentPageClick}>
+          <CircleDashed size='md' />
+          Current Page
+          <CircleDashed size='md' />
+        </DS.BreadcrumbsItem>
+      </DS.Breadcrumbs>
+    </div>,
   );
+};
 
 /** An item that calls a handler instead of following an `href`. */
-export const WithInteractiveItems: Story = () =>
-  side(
+export const WithInteractiveItems: Story = () => {
+  // DS: WithInteractiveItems (from components/Breadcrumbs/Breadcrumbs.stories.tsx)
+
+  return side(
     <div className={frame}>
       <Breadcrumbs>
         <BreadcrumbsItem href='#home'>Home</BreadcrumbsItem>
@@ -119,12 +157,25 @@ export const WithInteractiveItems: Story = () =>
         <BreadcrumbsItem href='#current'>Current Page</BreadcrumbsItem>
       </Breadcrumbs>
     </div>,
-    <Ds.WithInteractiveItems />,
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <DS.Breadcrumbs>
+        <DS.BreadcrumbsItem href='#home'>Home</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem onClick={onCategoryClick}>
+          <CircleDashed size='md' />
+          Category
+          <ChevronDown size='md' />
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#current'>Current Page</DS.BreadcrumbsItem>
+      </DS.Breadcrumbs>
+    </div>,
   );
+};
 
 /** Icons with no text, each named by its own `aria-label`. */
-export const IconsOnly: Story = () =>
-  side(
+export const IconsOnly: Story = () => {
+  // DS: IconsOnly (from components/Breadcrumbs/Breadcrumbs.stories.tsx)
+
+  return side(
     <div className={frame}>
       <Breadcrumbs>
         <BreadcrumbsItem href='#home' aria-label='Home'>
@@ -147,13 +198,38 @@ export const IconsOnly: Story = () =>
         </BreadcrumbsItem>
       </Breadcrumbs>
     </div>,
-    <Ds.IconsOnly />,
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <DS.Breadcrumbs>
+        <DS.BreadcrumbsItem href='#home' aria-label='Home'>
+          <Home size='md' />
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#dashboard' aria-label='Dashboard'>
+          <CircleDashed size='md' />
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#projects' aria-label='Projects'>
+          <CircleDashed size='md' />
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#settings' aria-label='Settings'>
+          <CircleDashed size='md' />
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#security' aria-label='Security'>
+          <CircleDashed size='md' />
+        </DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem aria-label='Current page' onClick={onCurrentPageClick}>
+          <CircleDashed size='md' />
+        </DS.BreadcrumbsItem>
+      </DS.Breadcrumbs>
+    </div>,
   );
+};
 
 /** A long trail folded behind the ellipsis (its tooltip the lab Tooltip); a click expands it. */
 export const WithTruncation: Story = () => {
   const [showAll, setShowAll] = useState(false);
   const handleExpand = () => setShowAll(true);
+  // DS: WithTruncation (from components/Breadcrumbs/Breadcrumbs.stories.tsx)
+  const [dsShowAll, setDsShowAll] = useState(false);
+  const handleDsShowAll = () => setDsShowAll(true);
 
   return side(
     <div className={frame}>
@@ -181,13 +257,39 @@ export const WithTruncation: Story = () => {
         <BreadcrumbsItem href='#current'>Current Page</BreadcrumbsItem>
       </Breadcrumbs>
     </div>,
-    <Ds.WithTruncation />,
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <DS.Breadcrumbs>
+        <DS.BreadcrumbsItem href='#home'>Home</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#level1'>Level 1</DS.BreadcrumbsItem>
+        {!dsShowAll ? (
+          <DS.Tooltip>
+            <DS.TooltipTrigger asChild>
+              <DS.BreadcrumbsEllipsis onClick={handleDsShowAll} />
+            </DS.TooltipTrigger>
+            <DS.TooltipContent>WIP</DS.TooltipContent>
+          </DS.Tooltip>
+        ) : (
+          [
+            <DS.BreadcrumbsItem key='level2' href='#level2'>
+              Level 2
+            </DS.BreadcrumbsItem>,
+            <DS.BreadcrumbsItem key='level3' href='#level3'>
+              Level 3
+            </DS.BreadcrumbsItem>,
+          ]
+        )}
+        <DS.BreadcrumbsItem href='#penultimate'>Penultimate</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#current'>Current Page</DS.BreadcrumbsItem>
+      </DS.Breadcrumbs>
+    </div>,
   );
 };
 
 /** Long labels run on: per-item truncation is not shipped. */
-export const LongBreadcrumbs: Story = () =>
-  side(
+export const LongBreadcrumbs: Story = () => {
+  // DS: LongBreadcrumbs (from components/Breadcrumbs/Breadcrumbs.stories.tsx)
+
+  return side(
     <div className={frame}>
       <Breadcrumbs>
         <BreadcrumbsItem href='#home'>Home</BreadcrumbsItem>
@@ -200,8 +302,20 @@ export const LongBreadcrumbs: Story = () =>
         </BreadcrumbsItem>
       </Breadcrumbs>
     </div>,
-    <Ds.LongBreadcrumbs />,
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <DS.Breadcrumbs>
+        <DS.BreadcrumbsItem href='#home'>Home</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#products'>Products & Services</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#category'>Technology Category</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#subcategory'>Software Development</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem href='#area'>Web Development Tools</DS.BreadcrumbsItem>
+        <DS.BreadcrumbsItem onClick={onCurrentPageClick}>
+          Frontend Frameworks and Libraries
+        </DS.BreadcrumbsItem>
+      </DS.Breadcrumbs>
+    </div>,
   );
+};
 
 const SCOPES: ScopeSwitcherItem[] = [
   { id: 'eu', label: 'EU Cloud', description: 'eu1.api.wallarm.com', href: '#eu' },

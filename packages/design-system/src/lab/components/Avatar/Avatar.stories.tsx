@@ -1,10 +1,10 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as ArkStories from '../../../components/Avatar/Avatar.stories';
 import { Button } from '../../../components/Button';
 import { Loader } from '../../../components/Loader';
 import { HStack, VStack } from '../../../components/Stack';
 import { Activity, RefreshCcw, Trash2 } from '../../../icons';
+import * as DS from '../../../index';
 import { FieldDescription, FieldLabel } from '../Field';
 import { FileUpload, FileUploadError, FileUploadTrigger, useFilePreviewUrl } from '../FileUpload';
 import {
@@ -50,12 +50,6 @@ const meta = {
 
 export default meta;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<
-  Exclude<keyof typeof ArkStories, 'default'>,
-  FC<Partial<AvatarProps>>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 // Deterministic "photo": no network, identical pixels in every run (the DS story's).
@@ -67,7 +61,7 @@ const ACCEPT = 'image/png,image/jpeg,image/webp';
 const MAX_SIZE = 512 * 1024;
 
 export const Basic: StoryFn<AvatarProps> = args => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Avatar data-testid='avatar' {...args}>
@@ -75,11 +69,15 @@ export const Basic: StoryFn<AvatarProps> = args => (
         <AvatarFallback name='Ada Lovelace' />
       </Avatar>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic {...args} />
+    {/* DS: Basic (from components/Avatar/Avatar.stories.tsx) with args */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Avatar data-testid='avatar' {...(args as DS.AvatarProps)}>
+        <DS.AvatarImage src={PHOTO} />
+        <DS.AvatarFallback name='Ada Lovelace' />
+      </DS.Avatar>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const SIZES = ['sm', 'md', 'lg', 'xl'] as const;
@@ -113,18 +111,47 @@ const renderSizeRow = (size: (typeof SIZES)[number]) => (
 );
 
 export const Sizes: StoryFn<AvatarProps> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16} align='start' data-testid='avatar'>
         {SIZES.map(renderSizeRow)}
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Sizes />
+    {/* DS: Sizes (from components/Avatar/Avatar.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16} align='start' data-testid='avatar'>
+        {SIZES.map(size => (
+          <DS.HStack key={size} gap={12} align='center' data-testid={`avatar-${size}`}>
+            <DS.Avatar size={size} data-testid={`avatar-${size}-photo`}>
+              <DS.AvatarImage src={PHOTO} />
+              <DS.AvatarFallback name='Ada Lovelace' />
+            </DS.Avatar>
+            <DS.Avatar size={size} data-testid={`avatar-${size}-initials`}>
+              <DS.AvatarFallback name='Ada Lovelace' />
+            </DS.Avatar>
+            <DS.Avatar size={size} data-testid={`avatar-${size}-icon`}>
+              <DS.AvatarFallback />
+            </DS.Avatar>
+            <DS.HStack gap={12} align='center' data-frame-style='branded'>
+              <DS.Avatar size={size} data-testid={`avatar-${size}-branded-photo`}>
+                <DS.AvatarImage src={PHOTO} />
+                <DS.AvatarFallback name='Ada Lovelace' />
+              </DS.Avatar>
+              <DS.Avatar size={size} data-testid={`avatar-${size}-branded-initials`}>
+                <DS.AvatarFallback name='Ada Lovelace' />
+              </DS.Avatar>
+              <DS.Avatar size={size} data-testid={`avatar-${size}-branded-icon`}>
+                <DS.AvatarFallback />
+              </DS.Avatar>
+            </DS.HStack>
+            <span className='sb-annotation'>{size}</span>
+          </DS.HStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const renderNameSize = (size: 'sm' | 'md') => (
@@ -162,22 +189,57 @@ const renderNameSize = (size: 'sm' | 'md') => (
 );
 
 export const WithName: StoryFn<AvatarProps> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16} align='start' data-testid='avatar'>
         {(['sm', 'md'] as const).map(renderNameSize)}
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithName />
+    {/* DS: WithName (from components/Avatar/Avatar.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16} align='start' data-testid='avatar'>
+        {(['sm', 'md'] as const).map(size => (
+          <DS.VStack key={size} gap={8} align='start' data-testid={`avatar-${size}`}>
+            <DS.Avatar size={size} data-testid={`avatar-${size}-photo`}>
+              <DS.AvatarImage src={PHOTO} />
+              <DS.AvatarFallback name='Artem Miskevich' />
+              <DS.AvatarContent>
+                <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+              </DS.AvatarContent>
+            </DS.Avatar>
+            <DS.Avatar size={size} data-testid={`avatar-${size}-initials`}>
+              <DS.AvatarFallback name='Artem Miskevich' />
+              <DS.AvatarContent>
+                <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+              </DS.AvatarContent>
+            </DS.Avatar>
+            <div data-frame-style='branded'>
+              <DS.Avatar size={size} data-testid={`avatar-${size}-branded`}>
+                <DS.AvatarFallback name='Artem Miskevich' />
+                <DS.AvatarContent>
+                  <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+                </DS.AvatarContent>
+              </DS.Avatar>
+            </div>
+            <div className='w-120'>
+              <DS.Avatar size={size} data-testid={`avatar-${size}-truncated`}>
+                <DS.AvatarFallback name='Maximilian Alexander-Montgomery' />
+                <DS.AvatarContent>
+                  <DS.AvatarName>Maximilian Alexander-Montgomery</DS.AvatarName>
+                </DS.AvatarContent>
+              </DS.Avatar>
+            </div>
+          </DS.VStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithDescription: StoryFn<AvatarProps> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16} align='start' data-testid='avatar'>
@@ -207,11 +269,39 @@ export const WithDescription: StoryFn<AvatarProps> = () => (
         </div>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithDescription />
+    {/* DS: WithDescription (from components/Avatar/Avatar.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16} align='start' data-testid='avatar'>
+        <DS.Avatar data-testid='avatar-photo'>
+          <DS.AvatarImage src={PHOTO} />
+          <DS.AvatarFallback name='Artem Miskevich' />
+          <DS.AvatarContent>
+            <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+            <DS.AvatarDescription>admin@wallarm.com</DS.AvatarDescription>
+          </DS.AvatarContent>
+        </DS.Avatar>
+        <DS.Avatar size='md' data-testid='avatar-md'>
+          <DS.AvatarFallback name='Artem Miskevich' />
+          <DS.AvatarContent>
+            <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+            <DS.AvatarDescription>admin@wallarm.com</DS.AvatarDescription>
+          </DS.AvatarContent>
+        </DS.Avatar>
+        <div className='w-160'>
+          <DS.Avatar data-testid='avatar-truncated'>
+            <DS.AvatarFallback />
+            <DS.AvatarContent>
+              <DS.AvatarName>Maximilian Alexander-Montgomery</DS.AvatarName>
+              <DS.AvatarDescription>
+                maximilian.alexander-montgomery@wallarm.com
+              </DS.AvatarDescription>
+            </DS.AvatarContent>
+          </DS.Avatar>
+        </div>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const renderAgentSize = (size: 20 | 24 | 16) => (
@@ -223,7 +313,7 @@ const renderAgentSize = (size: 20 | 24 | 16) => (
 );
 
 export const Agent: StoryFn<AvatarProps> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16} align='start' data-testid='avatar'>
@@ -249,15 +339,43 @@ export const Agent: StoryFn<AvatarProps> = () => (
         </div>
       </VStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Agent />
+    {/* DS: Agent (from components/Avatar/Avatar.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.VStack gap={16} align='start' data-testid='avatar'>
+        <DS.Avatar size='sm' data-testid='avatar-person'>
+          <DS.AvatarFallback name='Artem Miskevich' />
+          <DS.AvatarContent>
+            <DS.AvatarName>Artem Miskevich</DS.AvatarName>
+          </DS.AvatarContent>
+        </DS.Avatar>
+        {([20, 24, 16] as const).map(size => (
+          <DS.AgentItem key={size} agent='radar' size={size} data-testid={`avatar-agent-${size}`}>
+            <DS.AvatarContent>
+              <DS.AvatarName>Radar</DS.AvatarName>
+            </DS.AvatarContent>
+          </DS.AgentItem>
+        ))}
+        <DS.AgentItem agent='sift' data-testid='avatar-agent-description'>
+          <DS.AvatarContent>
+            <DS.AvatarName>Sift</DS.AvatarName>
+            <DS.AvatarDescription>False Positive Analyzer</DS.AvatarDescription>
+          </DS.AvatarContent>
+        </DS.AgentItem>
+        <div className='w-120'>
+          <DS.AgentItem agent='tune' data-testid='avatar-agent-truncated'>
+            <DS.AvatarContent>
+              <DS.AvatarName>Tune, the policy tuning agent</DS.AvatarName>
+            </DS.AvatarContent>
+          </DS.AgentItem>
+        </div>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Fallback: StoryFn<AvatarProps> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={12} align='center' data-testid='avatar'>
@@ -277,30 +395,49 @@ export const Fallback: StoryFn<AvatarProps> = () => (
         </Avatar>
       </HStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Fallback />
+    {/* DS: Fallback (from components/Avatar/Avatar.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HStack gap={12} align='center' data-testid='avatar'>
+        <DS.Avatar>
+          <DS.AvatarFallback name='Grace Hopper' />
+        </DS.Avatar>
+        <DS.Avatar>
+          <DS.AvatarFallback />
+        </DS.Avatar>
+        <DS.Avatar data-testid='avatar-broken-initials'>
+          <DS.AvatarImage src='/does-not-exist.png' />
+          <DS.AvatarFallback name='Alan Turing' />
+        </DS.Avatar>
+        <DS.Avatar data-testid='avatar-broken-icon'>
+          <DS.AvatarImage src='/does-not-exist.png' />
+          <DS.AvatarFallback />
+        </DS.Avatar>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const CustomIcon: StoryFn<AvatarProps> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Avatar data-testid='avatar'>
         <AvatarFallback icon={Activity} />
       </Avatar>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.CustomIcon />
+    {/* DS: CustomIcon (from components/Avatar/Avatar.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Avatar data-testid='avatar'>
+        <DS.AvatarFallback icon={Activity} />
+      </DS.Avatar>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Branded: StoryFn<AvatarProps> = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={12} align='center' data-frame-style='branded' data-testid='avatar'>
@@ -316,11 +453,23 @@ export const Branded: StoryFn<AvatarProps> = () => (
         </Avatar>
       </HStack>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Branded />
+    {/* DS: Branded (from components/Avatar/Avatar.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.HStack gap={12} align='center' data-frame-style='branded' data-testid='avatar'>
+        <DS.Avatar>
+          <DS.AvatarFallback />
+        </DS.Avatar>
+        <DS.Avatar>
+          <DS.AvatarFallback name='Ada Lovelace' />
+        </DS.Avatar>
+        <DS.Avatar data-testid='avatar-branded-photo'>
+          <DS.AvatarImage src={PHOTO} />
+          <DS.AvatarFallback />
+        </DS.Avatar>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 // The DS story's hook: the stored photo, the picked file and its preview.
@@ -335,10 +484,23 @@ const useAvatarUpload = (initial?: string) => {
   return { src: preview ?? stored, files, setFiles, remove };
 };
 
+const dsUseAvatarUpload = (initial?: string) => {
+  const [stored, setStored] = useState(initial);
+  const [files, setFiles] = useState<File[]>([]);
+  const preview = DS.useFilePreviewUrl(files[0]);
+  const remove = () => {
+    setStored(undefined);
+    setFiles([]);
+  };
+  return { src: preview ?? stored, files, setFiles, remove };
+};
+
 export const ClickToUpload: StoryFn = () => {
   const { src, files, setFiles } = useAvatarUpload();
+  // DS: ClickToUpload (from components/Avatar/Avatar.stories.tsx)
+  const { src: dsSrc, files: dsFiles, setFiles: setDsFiles } = dsUseAvatarUpload();
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <FileUpload
@@ -360,18 +522,40 @@ export const ClickToUpload: StoryFn = () => {
           <FileUploadError />
         </FileUpload>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.ClickToUpload />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.FileUpload
+          data-testid='avatar-upload'
+          accept={ACCEPT}
+          maxFileSize={MAX_SIZE}
+          value={dsFiles}
+          onValueChange={setDsFiles}
+        >
+          <DS.FileUploadTrigger asChild data-analytics-id='AVATAR_CHANGE'>
+            <DS.Avatar as='button' aria-label='Change avatar'>
+              <DS.AvatarImage src={dsSrc} />
+              <DS.AvatarFallback />
+              <DS.AvatarOverlay />
+            </DS.Avatar>
+          </DS.FileUploadTrigger>
+          <DS.FileUploadError />
+        </DS.FileUpload>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const WithActions: StoryFn = () => {
   const { src, files, setFiles, remove } = useAvatarUpload(PHOTO);
+  // DS: WithActions (from components/Avatar/Avatar.stories.tsx)
+  const {
+    src: dsSrc,
+    files: dsFiles,
+    setFiles: setDsFiles,
+    remove: dsRemove,
+  } = dsUseAvatarUpload(PHOTO);
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <FileUpload
@@ -416,16 +600,56 @@ export const WithActions: StoryFn = () => {
           <FileUploadError />
         </FileUpload>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithActions />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.FileUpload
+          data-testid='avatar-upload'
+          accept={ACCEPT}
+          maxFileSize={MAX_SIZE}
+          value={dsFiles}
+          onValueChange={setDsFiles}
+        >
+          <DS.HStack gap={12} align='center' className='w-[480px] justify-between'>
+            <DS.VStack gap={0} align='start'>
+              <DS.FieldLabel>Avatar</DS.FieldLabel>
+              <DS.FieldDescription>PNG, JPEG, or WebP · up to 512 KB</DS.FieldDescription>
+            </DS.VStack>
+            <DS.HStack gap={12} align='center'>
+              {dsSrc && (
+                <DS.Button
+                  variant='ghost'
+                  color='neutral'
+                  size='small'
+                  aria-label='Remove avatar'
+                  data-testid='avatar-remove'
+                  onClick={dsRemove}
+                >
+                  <Trash2 />
+                </DS.Button>
+              )}
+              <DS.FileUploadTrigger
+                variant='ghost'
+                color='neutral'
+                size='small'
+                aria-label='Replace avatar'
+              >
+                <RefreshCcw />
+              </DS.FileUploadTrigger>
+              <DS.Avatar data-testid='avatar'>
+                <DS.AvatarImage src={dsSrc} />
+                <DS.AvatarFallback />
+              </DS.Avatar>
+            </DS.HStack>
+          </DS.HStack>
+          <DS.FileUploadError />
+        </DS.FileUpload>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const Uploading: StoryFn = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <FileUpload data-testid='avatar-upload' accept={ACCEPT}>
@@ -442,11 +666,22 @@ export const Uploading: StoryFn = () => (
         </FileUploadTrigger>
       </FileUpload>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Uploading />
+    {/* DS: Uploading (from components/Avatar/Avatar.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.FileUpload data-testid='avatar-upload' accept={ACCEPT}>
+        <DS.FileUploadTrigger asChild disabled>
+          <DS.Avatar as='button' aria-label='Change avatar' aria-busy>
+            <DS.AvatarImage src={PHOTO} />
+            <DS.AvatarFallback />
+            <DS.AvatarOverlay visible>
+              <DS.Loader size='md' />
+            </DS.AvatarOverlay>
+          </DS.Avatar>
+        </DS.FileUploadTrigger>
+      </DS.FileUpload>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 // A path the probe serves late (playwright `route`); without the probe it 404s and settles to error.

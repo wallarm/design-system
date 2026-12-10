@@ -16,21 +16,6 @@ const LEFTOVER = /\b(?:Ark|Ds|Cascade)\.[A-Z]|data-testid='ark'|from '[^']*\.sto
 
 /** Lab stories files not converted yet, from src/lab. */
 const NOT_CONVERTED = new Set([
-  'components/Accordion/Accordion.stories.tsx',
-  'components/AgentAvatar/AgentAvatar.stories.tsx',
-  'components/AgentGlyph/AgentGlyph.stories.tsx',
-  'components/AgentLookBuilder/AgentLookBuilder.stories.tsx',
-  'components/Alert/Alert.stories.tsx',
-  'components/AnimatedBackground/AnimatedBackground.stories.tsx',
-  'components/ApprovalCard/ApprovalCard.stories.tsx',
-  'components/AppShell/AppShell.stories.tsx',
-  'components/AssistantMessage/AssistantMessage.stories.tsx',
-  'components/Attribute/Attribute.stories.tsx',
-  'components/Avatar/Avatar.stories.tsx',
-  'components/Badge/Badge.stories.tsx',
-  'components/Banner/Banner.stories.tsx',
-  'components/Breadcrumbs/Breadcrumbs.stories.tsx',
-  'components/Button/Button.stories.tsx',
   'components/Calendar/Calendar.stories.tsx',
   'components/Card/Card.stories.tsx',
   'components/ChainOfThought/ChainOfThought.stories.tsx',

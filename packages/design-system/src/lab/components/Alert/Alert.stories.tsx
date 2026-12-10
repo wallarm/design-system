@@ -1,7 +1,7 @@
-import { type FC, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Alert/Alert.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
 import { Button } from '../Button';
 import { Code } from '../Code';
@@ -44,9 +44,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<AlertProps>;
-
-// The DS stories, rendered as components below the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const label = 'text-xs text-text-secondary mb-8';
 
 const side = (lab: ReactNode, ds: ReactNode) => (
@@ -63,8 +60,10 @@ const side = (lab: ReactNode, ds: ReactNode) => (
 );
 
 /** The five colours with the icon each implies. */
-export const AllColors: Story = () =>
-  side(
+export const AllColors: Story = () => {
+  // DS: AllColors (from components/Alert/Alert.stories.tsx)
+
+  return side(
     <div className='flex flex-col gap-16 w-[600px]'>
       <Alert color='primary' data-testid='alert-primary'>
         <AlertIcon />
@@ -104,12 +103,61 @@ export const AllColors: Story = () =>
         </AlertContent>
       </Alert>
     </div>,
-    <Ds.AllColors />,
+    <div className='flex flex-col gap-16 w-[600px]'>
+      <DS.Alert color='primary'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Primary Alert</DS.AlertTitle>
+          <DS.AlertDescription>
+            This is a neutral alert for general information.
+          </DS.AlertDescription>
+        </DS.AlertContent>
+      </DS.Alert>
+      <DS.Alert color='destructive'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Destructive Alert</DS.AlertTitle>
+          <DS.AlertDescription>
+            This alert indicates an error or dangerous action.
+          </DS.AlertDescription>
+        </DS.AlertContent>
+      </DS.Alert>
+      <DS.Alert color='info'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Info Alert</DS.AlertTitle>
+          <DS.AlertDescription>
+            This alert provides informational content to the user.
+          </DS.AlertDescription>
+        </DS.AlertContent>
+      </DS.Alert>
+      <DS.Alert color='warning'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Warning Alert</DS.AlertTitle>
+          <DS.AlertDescription>
+            This alert warns the user about potential issues.
+          </DS.AlertDescription>
+        </DS.AlertContent>
+      </DS.Alert>
+      <DS.Alert color='success'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Success Alert</DS.AlertTitle>
+          <DS.AlertDescription>
+            This alert confirms a successful action or operation.
+          </DS.AlertDescription>
+        </DS.AlertContent>
+      </DS.Alert>
+    </div>,
   );
+};
 
 /** A title on its own is a complete alert. */
-export const TitleOnly: Story = () =>
-  side(
+export const TitleOnly: Story = () => {
+  // DS: TitleOnly (from components/Alert/Alert.stories.tsx)
+
+  return side(
     <div className='flex flex-col gap-16 w-[600px]'>
       <Alert color='primary' data-testid='alert-primary'>
         <AlertIcon />
@@ -124,8 +172,22 @@ export const TitleOnly: Story = () =>
         </AlertContent>
       </Alert>
     </div>,
-    <Ds.TitleOnly />,
+    <div className='flex flex-col gap-16 w-[600px]'>
+      <DS.Alert color='primary'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Alert with title only</DS.AlertTitle>
+        </DS.AlertContent>
+      </DS.Alert>
+      <DS.Alert color='info'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Information message without description</DS.AlertTitle>
+        </DS.AlertContent>
+      </DS.Alert>
+    </div>,
   );
+};
 
 /** `AlertClose` dismisses: each alert here unmounts when its X is pressed. */
 export const WithCloseButton: Story = () => {
@@ -133,6 +195,11 @@ export const WithCloseButton: Story = () => {
   const [showWarning, setShowWarning] = useState(true);
   const hideInfo = () => setShowInfo(false);
   const hideWarning = () => setShowWarning(false);
+  // DS: WithCloseButton (from components/Alert/Alert.stories.tsx)
+  const [dsShowInfo, setDsShowInfo] = useState(true);
+  const [dsShowWarning, setDsShowWarning] = useState(true);
+  const handleDsShowInfo = () => setDsShowInfo(false);
+  const handleDsShowWarning = () => setDsShowWarning(false);
 
   return side(
     <div className='flex flex-col gap-16 w-[600px]'>
@@ -156,13 +223,37 @@ export const WithCloseButton: Story = () => {
         </Alert>
       )}
     </div>,
-    <Ds.WithCloseButton />,
+    <div className='flex flex-col gap-16 w-[600px]'>
+      {dsShowInfo && (
+        <DS.Alert color='info'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Dismissable Alert</DS.AlertTitle>
+            <DS.AlertDescription>
+              This alert can be closed by clicking the X button.
+            </DS.AlertDescription>
+          </DS.AlertContent>
+          <DS.AlertClose onClick={handleDsShowInfo} />
+        </DS.Alert>
+      )}
+      {dsShowWarning && (
+        <DS.Alert color='warning'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>Warning with close</DS.AlertTitle>
+          </DS.AlertContent>
+          <DS.AlertClose onClick={handleDsShowWarning} />
+        </DS.Alert>
+      )}
+    </div>,
   );
 };
 
 /** `AlertControls` as a direct child of `Alert` puts the actions top-right. */
-export const WithControls: Story = () =>
-  side(
+export const WithControls: Story = () => {
+  // DS: WithControls (from components/Alert/Alert.stories.tsx)
+
+  return side(
     <div className='flex flex-col gap-16 w-[600px]'>
       <Alert color='info' data-testid='alert-two-actions'>
         <AlertIcon />
@@ -208,12 +299,61 @@ export const WithControls: Story = () =>
         <AlertClose />
       </Alert>
     </div>,
-    <Ds.WithControls />,
+    <div className='flex flex-col gap-16 w-[600px]'>
+      <DS.Alert color='info'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Alert with Two Action Buttons</DS.AlertTitle>
+          <DS.AlertDescription>
+            This alert has two action buttons on the right side without a close button.
+          </DS.AlertDescription>
+        </DS.AlertContent>
+        <DS.AlertControls>
+          <DS.Button variant='secondary' color='neutral' size='small'>
+            Learn more
+          </DS.Button>
+          <DS.Button variant='secondary' color='neutral' size='small'>
+            Dismiss
+          </DS.Button>
+        </DS.AlertControls>
+      </DS.Alert>
+      <DS.Alert color='info'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Alert with Actions and Close</DS.AlertTitle>
+          <DS.AlertDescription>
+            This alert has action buttons and a close button.
+          </DS.AlertDescription>
+        </DS.AlertContent>
+        <DS.AlertControls>
+          <DS.Button variant='secondary' color='neutral' size='small'>
+            Learn more
+          </DS.Button>
+        </DS.AlertControls>
+        <DS.AlertClose />
+      </DS.Alert>
+      <DS.Alert color='destructive'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Critical Error</DS.AlertTitle>
+          <DS.AlertDescription>An error occurred that requires your attention.</DS.AlertDescription>
+        </DS.AlertContent>
+        <DS.AlertControls>
+          <DS.Button variant='secondary' color='destructive' size='small'>
+            Fix now
+          </DS.Button>
+        </DS.AlertControls>
+        <DS.AlertClose />
+      </DS.Alert>
+    </div>,
   );
+};
 
 /** The same controls nested inside `AlertContent` drop below the text. */
-export const WithBottomActions: Story = () =>
-  side(
+export const WithBottomActions: Story = () => {
+  // DS: WithBottomActions (from components/Alert/Alert.stories.tsx)
+
+  return side(
     <div className='flex flex-col gap-16 w-[600px]'>
       <Alert color='info' data-testid='alert-bottom'>
         <AlertIcon />
@@ -251,14 +391,54 @@ export const WithBottomActions: Story = () =>
         </AlertContent>
       </Alert>
     </div>,
-    <Ds.WithBottomActions />,
+    <div className='flex flex-col gap-16 w-[600px]'>
+      <DS.Alert color='info'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Alert with Bottom Actions</DS.AlertTitle>
+          <DS.AlertDescription>
+            This alert has action buttons at the bottom of the content area.
+          </DS.AlertDescription>
+          <DS.AlertControls>
+            <DS.Button variant='secondary' color='neutral' size='small'>
+              Primary Action
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' size='small'>
+              Secondary
+            </DS.Button>
+          </DS.AlertControls>
+        </DS.AlertContent>
+        <DS.AlertClose />
+      </DS.Alert>
+      <DS.Alert color='destructive'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Destructive Alert with Actions</DS.AlertTitle>
+          <DS.AlertDescription>
+            This error requires immediate action. Please review and take necessary steps.
+          </DS.AlertDescription>
+          <DS.AlertControls>
+            <DS.Button variant='secondary' color='destructive' size='small'>
+              Delete
+            </DS.Button>
+            <DS.Button variant='secondary' color='neutral' size='small'>
+              Cancel
+            </DS.Button>
+          </DS.AlertControls>
+        </DS.AlertContent>
+      </DS.Alert>
+    </div>,
   );
+};
 
 const edge = 'border border-dashed border-border-primary';
 
 /** The alert takes its container's width, clamped between 256 and 980px (or `maxWidth`). */
-export const MinMaxWidth: Story = () =>
-  side(
+export const MinMaxWidth: Story = () => {
+  // DS: MinMaxWidth (from components/Alert/Alert.stories.tsx)
+  const dsEdge = 'border border-dashed border-border-primary';
+
+  return side(
     <div className='flex flex-col gap-24'>
       <div>
         <p className='sb-annotation mb-8'>
@@ -328,8 +508,77 @@ export const MinMaxWidth: Story = () =>
         </div>
       </div>
     </div>,
-    <Ds.MinMaxWidth />,
+    <div className='flex flex-col gap-24'>
+      <div>
+        <p className='sb-annotation mb-8'>
+          200px container — holds its 256px minimum and overflows
+        </p>
+        <div className={`w-[200px] ${dsEdge}`}>
+          <DS.Alert color='info'>
+            <DS.AlertIcon />
+            <DS.AlertContent>
+              <DS.AlertTitle>Short</DS.AlertTitle>
+            </DS.AlertContent>
+          </DS.Alert>
+        </div>
+      </div>
+      <div>
+        <p className='sb-annotation mb-8'>600px container — fills it</p>
+        <div className={`w-[600px] ${dsEdge}`}>
+          <DS.Alert color='warning'>
+            <DS.AlertIcon />
+            <DS.AlertContent>
+              <DS.AlertTitle>
+                This is a very long alert title that demonstrates the maximum width behavior of the
+                component
+              </DS.AlertTitle>
+              <DS.AlertDescription>
+                This is an extended description that shows how the alert handles longer content, and
+                wraps within whatever width the container gives it.
+              </DS.AlertDescription>
+            </DS.AlertContent>
+            <DS.AlertClose />
+          </DS.Alert>
+        </div>
+      </div>
+      <div className='overflow-x-auto'>
+        <p className='sb-annotation mb-8'>1100px container — stops at the 980px ceiling</p>
+        <div className={`w-[1100px] ${dsEdge}`}>
+          <DS.Alert color='primary'>
+            <DS.AlertIcon />
+            <DS.AlertContent>
+              <DS.AlertTitle>
+                Past 980px the alert stops widening and leaves the rest of the container empty
+              </DS.AlertTitle>
+              <DS.AlertDescription>
+                A line of text long enough to reach the ceiling, so the gap on the right is the
+                ceiling rather than the content running out.
+              </DS.AlertDescription>
+            </DS.AlertContent>
+            <DS.AlertClose />
+          </DS.Alert>
+        </div>
+      </div>
+      <div>
+        <p className='sb-annotation mb-8'>600px container — maxWidth 500 brings the ceiling down</p>
+        <div className={`w-[600px] ${dsEdge}`}>
+          <DS.Alert color='success' maxWidth={500}>
+            <DS.AlertIcon />
+            <DS.AlertContent>
+              <DS.AlertTitle>
+                This is a very long alert title that demonstrates the custom maximum width behavior
+              </DS.AlertTitle>
+              <DS.AlertDescription>
+                This alert has a custom maxWidth of 500px set via prop.
+              </DS.AlertDescription>
+            </DS.AlertContent>
+            <DS.AlertClose />
+          </DS.Alert>
+        </div>
+      </div>
+    </div>,
   );
+};
 MinMaxWidth.parameters = { layout: 'padded' };
 
 const LONG_TITLE =
@@ -338,8 +587,14 @@ const LONG_DESCRIPTION =
   'This is a very long description that demonstrates the text truncation feature. The description can be quite lengthy and should be limited to a maximum of 4 lines by default. When the text exceeds this limit, it will be truncated with an ellipsis. This behavior ensures that the alert remains compact and does not take up too much vertical space on the page. Additional text is added here to make sure the truncation is visible.';
 
 /** `lineClamp` truncates; the full string then moves into a tooltip. */
-export const MaxLines: Story = () =>
-  side(
+export const MaxLines: Story = () => {
+  // DS: MaxLines (from components/Alert/Alert.stories.tsx)
+  const longTitle =
+    'This is a very long title that should be truncated after a certain number of lines. It keeps going and going to demonstrate the line clamp functionality. We need even more text to ensure it exceeds the maximum number of lines allowed.';
+  const longDescription =
+    'This is a very long description that demonstrates the text truncation feature. The description can be quite lengthy and should be limited to a maximum of 4 lines by default. When the text exceeds this limit, it will be truncated with an ellipsis. This behavior ensures that the alert remains compact and does not take up too much vertical space on the page. Additional text is added here to make sure the truncation is visible.';
+
+  return side(
     <div className='flex flex-col gap-16 w-600'>
       <div>
         <p className='sb-annotation mb-8'>lineClamp 4</p>
@@ -372,12 +627,46 @@ export const MaxLines: Story = () =>
         </Alert>
       </div>
     </div>,
-    <Ds.MaxLines />,
+    <div className='flex flex-col gap-16 w-600'>
+      <div>
+        <p className='sb-annotation mb-8'>lineClamp 4</p>
+        <DS.Alert color='info'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle lineClamp={4}>{longTitle}</DS.AlertTitle>
+            <DS.AlertDescription lineClamp={4}>{longDescription}</DS.AlertDescription>
+          </DS.AlertContent>
+        </DS.Alert>
+      </div>
+      <div>
+        <p className='sb-annotation mb-8'>lineClamp 2</p>
+        <DS.Alert color='warning'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle lineClamp={2}>{longTitle}</DS.AlertTitle>
+            <DS.AlertDescription lineClamp={2}>{longDescription}</DS.AlertDescription>
+          </DS.AlertContent>
+        </DS.Alert>
+      </div>
+      <div>
+        <p className='sb-annotation mb-8'>no clamp</p>
+        <DS.Alert color='success'>
+          <DS.AlertIcon />
+          <DS.AlertContent>
+            <DS.AlertTitle>{longTitle}</DS.AlertTitle>
+            <DS.AlertDescription>{longDescription}</DS.AlertDescription>
+          </DS.AlertContent>
+        </DS.Alert>
+      </div>
+    </div>,
   );
+};
 
 /** An inline `Code` line inside the content. */
-export const WithCode: Story = () =>
-  side(
+export const WithCode: Story = () => {
+  // DS: WithCode (from components/Alert/Alert.stories.tsx)
+
+  return side(
     <div className='flex flex-col gap-16 w-700'>
       <Alert color='destructive'>
         <AlertIcon />
@@ -407,5 +696,34 @@ export const WithCode: Story = () =>
         <AlertClose />
       </Alert>
     </div>,
-    <Ds.WithCode />,
+    <div className='flex flex-col gap-16 w-700'>
+      <DS.Alert color='destructive'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Message goes here</DS.AlertTitle>
+          <DS.AlertDescription>Description goes here</DS.AlertDescription>
+          <div className='pt-8'>
+            <DS.Code size='s' color='destructive'>
+              Optional code output
+            </DS.Code>
+          </div>
+        </DS.AlertContent>
+      </DS.Alert>
+      <DS.Alert color='destructive'>
+        <DS.AlertIcon />
+        <DS.AlertContent>
+          <DS.AlertTitle>Syntax Error in Configuration</DS.AlertTitle>
+          <DS.AlertDescription>
+            An error occurred while parsing the configuration file.
+          </DS.AlertDescription>
+          <div className='pt-8'>
+            <DS.Code size='s' color='destructive'>
+              Error: Unexpected token at line 42, column 15
+            </DS.Code>
+          </div>
+        </DS.AlertContent>
+        <DS.AlertClose />
+      </DS.Alert>
+    </div>,
   );
+};

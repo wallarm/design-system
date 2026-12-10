@@ -1,10 +1,10 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as ArkStories from '../../../components/Accordion/Accordion.stories';
 import { Button } from '../../../components/Button';
 import { NumericBadge } from '../../../components/NumericBadge';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import {
   Accordion,
   AccordionActions,
@@ -33,9 +33,6 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 const sampleText =
@@ -44,7 +41,7 @@ const longTitleText =
   'A really long title that should truncate gracefully without breaking the layout';
 
 export const Primary: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-440'>
       <p className={label}>Lab</p>
       <Accordion variant='primary' data-testid='accordion-primary'>
@@ -62,15 +59,31 @@ export const Primary: Story = () => (
         </AccordionItem>
       </Accordion>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Primary />
+    {/* DS: Primary (from components/Accordion/Accordion.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-440'>
+        <DS.Accordion variant='primary' data-testid='accordion-primary'>
+          <DS.AccordionItem value='1'>
+            <DS.AccordionTrigger>Title</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+          <DS.AccordionItem value='2'>
+            <DS.AccordionTrigger>Title</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+        </DS.Accordion>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Secondary: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-440'>
       <p className={label}>Lab</p>
       <Accordion variant='secondary' data-testid='accordion-secondary'>
@@ -88,15 +101,31 @@ export const Secondary: Story = () => (
         </AccordionItem>
       </Accordion>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Secondary />
+    {/* DS: Secondary (from components/Accordion/Accordion.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-440'>
+        <DS.Accordion variant='secondary' data-testid='accordion-secondary'>
+          <DS.AccordionItem value='1'>
+            <DS.AccordionTrigger>Title</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+          <DS.AccordionItem value='2'>
+            <DS.AccordionTrigger>Title</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+        </DS.Accordion>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Section: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-440'>
       <p className={label}>Lab</p>
       <Accordion variant='section' defaultValue='1' data-testid='accordion-section'>
@@ -118,15 +147,35 @@ export const Section: Story = () => (
         </AccordionItem>
       </Accordion>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Section />
+    {/* DS: Section (from components/Accordion/Accordion.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-440'>
+        <DS.Accordion variant='section' defaultValue={['1']} data-testid='accordion-section'>
+          <DS.AccordionItem value='1'>
+            <DS.AccordionTrigger>
+              Title <DS.NumericBadge>2</DS.NumericBadge>
+            </DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+          <DS.AccordionItem value='2'>
+            <DS.AccordionTrigger>
+              Title <DS.NumericBadge>2</DS.NumericBadge>
+            </DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+        </DS.Accordion>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const SectionWithActions: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-560'>
       <p className={label}>Lab</p>
       <Accordion variant='section' defaultValue='1' data-testid='accordion-section-actions'>
@@ -164,15 +213,55 @@ export const SectionWithActions: Story = () => (
         </AccordionItem>
       </Accordion>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.SectionWithActions />
+    {/* DS: SectionWithActions (from components/Accordion/Accordion.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-560'>
+        <DS.Accordion
+          variant='section'
+          defaultValue={['1']}
+          data-testid='accordion-section-actions'
+        >
+          <DS.AccordionItem value='1'>
+            <DS.AccordionTrigger>
+              Title <DS.NumericBadge>2</DS.NumericBadge>
+            </DS.AccordionTrigger>
+            <DS.AccordionActions>
+              <DS.Button variant='ghost' size='small'>
+                Delete
+              </DS.Button>
+              <DS.Button variant='outline' size='small'>
+                Edit
+              </DS.Button>
+            </DS.AccordionActions>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+          <DS.AccordionItem value='2'>
+            <DS.AccordionTrigger>
+              Title <DS.NumericBadge>2</DS.NumericBadge>
+            </DS.AccordionTrigger>
+            <DS.AccordionActions>
+              <DS.Button variant='ghost' size='small'>
+                Delete
+              </DS.Button>
+              <DS.Button variant='outline' size='small'>
+                Edit
+              </DS.Button>
+            </DS.AccordionActions>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+        </DS.Accordion>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const LongTitlePrimary: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
       <Accordion variant='primary' data-testid='accordion-long-title-primary'>
@@ -184,15 +273,25 @@ export const LongTitlePrimary: Story = () => (
         </AccordionItem>
       </Accordion>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.LongTitlePrimary />
+    {/* DS: LongTitlePrimary (from components/Accordion/Accordion.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-320'>
+        <DS.Accordion variant='primary' data-testid='accordion-long-title-primary'>
+          <DS.AccordionItem value='1'>
+            <DS.AccordionTrigger>{longTitleText}</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+        </DS.Accordion>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const LongTitleSecondary: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
       <Accordion variant='secondary' data-testid='accordion-long-title-secondary'>
@@ -204,15 +303,25 @@ export const LongTitleSecondary: Story = () => (
         </AccordionItem>
       </Accordion>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.LongTitleSecondary />
+    {/* DS: LongTitleSecondary (from components/Accordion/Accordion.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-320'>
+        <DS.Accordion variant='secondary' data-testid='accordion-long-title-secondary'>
+          <DS.AccordionItem value='1'>
+            <DS.AccordionTrigger>{longTitleText}</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+        </DS.Accordion>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Multiple: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-440'>
       <p className={label}>Lab</p>
       <Accordion
@@ -241,15 +350,42 @@ export const Multiple: Story = () => (
         </AccordionItem>
       </Accordion>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Multiple />
+    {/* DS: Multiple (from components/Accordion/Accordion.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-440'>
+        <DS.Accordion
+          variant='section'
+          multiple
+          defaultValue={['1', '2']}
+          data-testid='accordion-multiple'
+        >
+          <DS.AccordionItem value='1'>
+            <DS.AccordionTrigger>Section A</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+          <DS.AccordionItem value='2'>
+            <DS.AccordionTrigger>Section B</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+          <DS.AccordionItem value='3'>
+            <DS.AccordionTrigger>Section C</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+        </DS.Accordion>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-440'>
       <p className={label}>Lab</p>
       <Accordion variant='primary' data-testid='accordion-disabled'>
@@ -267,11 +403,27 @@ export const Disabled: Story = () => (
         </AccordionItem>
       </Accordion>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Disabled />
+    {/* DS: Disabled (from components/Accordion/Accordion.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <div className='w-440'>
+        <DS.Accordion variant='primary' data-testid='accordion-disabled'>
+          <DS.AccordionItem value='1'>
+            <DS.AccordionTrigger>Available</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+          <DS.AccordionItem value='2' disabled>
+            <DS.AccordionTrigger>Disabled item</DS.AccordionTrigger>
+            <DS.AccordionContent>
+              <DS.Text>{sampleText}</DS.Text>
+            </DS.AccordionContent>
+          </DS.AccordionItem>
+        </DS.Accordion>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Lab only: a controlled single accordion whose change can be vetoed, and `headingLevel={2}`. */
