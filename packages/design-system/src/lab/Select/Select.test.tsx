@@ -2860,8 +2860,7 @@ describe('FilterCascade parity: composed levels', () => {
           ...['filter-cascade', 'filter-cascade-control', 'filter-dropdown-trigger'],
           ...['cascade-select-positioner', 'filter-cascade-content'],
         ],
-        // The lab's treeitems carry aria-selected; Zag's leaves an aria-expanded no leaf has.
-        labOnlyAttrs: { 'select-item': ['aria-selected'] },
+        // Zag's leaves an aria-expanded no leaf has.
         ignoreAttrs: { 'select-item': ['aria-expanded'] },
       }),
     ).toBe('');

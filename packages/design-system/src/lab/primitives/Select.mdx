@@ -261,7 +261,7 @@ In nested levels, Right Arrow on a branch opens its level and highlights its fir
 
 ## Accessibility
 
-Select follows the [WAI-ARIA select-only combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/). `SelectTrigger` is a `combobox` button with `aria-haspopup="listbox"`, `aria-expanded`, and `aria-controls` while the list is open. `SelectContent` is a `listbox` that takes focus; its `aria-activedescendant` names the highlighted item, and it has `aria-multiselectable` with `multiple`. Each `SelectItem` is an `option` with `aria-selected`, and `aria-disabled` when disabled. In levels, each `SelectLevel` is a `group` with `aria-level`, and a branch item has `aria-haspopup` and `aria-expanded`.
+Select follows the [WAI-ARIA select-only combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/). `SelectTrigger` is a `combobox` button with `aria-haspopup="listbox"`, `aria-expanded`, and `aria-controls` while the list is open. `SelectContent` is a `listbox` that takes focus; its `aria-activedescendant` names the highlighted item, and it has `aria-multiselectable` with `multiple`. Each `SelectItem` is an `option` with `aria-selected`, and `aria-disabled` when disabled. In levels, each `SelectLevel` is a `group` with `aria-level`, and its items are `treeitem`s: a branch has `aria-haspopup` and `aria-expanded`, and only with `multiple` do they carry `aria-selected` (a single cascade's trigger names the value, as Zag's).
 
 Name the trigger with `aria-label` or a `<label>`. The list takes the trigger's name.
 

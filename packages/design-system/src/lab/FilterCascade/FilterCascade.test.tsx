@@ -33,11 +33,10 @@ const lab = (name: string) => labStory(Lab[name]);
 const PARITY = {
   ignoreSlots: [
     // Kernel and Zag markup with no look of their own: the hidden select, the positioner, the
-    // level group inside the lab panel, the indicator span, the tooltip trigger wrapper.
+    // indicator span, the tooltip trigger wrapper.
     'select-hidden-select',
     'select-positioner',
     'cascade-select-positioner',
-    'select-level',
     'select-item-indicator',
     'cascade-select-item-indicator',
     'select-indicator',
@@ -51,8 +50,6 @@ const PARITY = {
     // Zag gives a leaf `aria-expanded="false"` (R26) and `data-selected`, which no style reads.
     'filter-cascade-item': ['aria-expanded', 'data-selected'],
   } as Record<string, string[]>,
-  // The kernel's treeitems carry `aria-selected` (Zag's none).
-  labOnlyAttrs: { 'filter-cascade-item': ['aria-selected'] } as Record<string, string[]>,
   labOnlyClasses: { 'filter-cascade-control': OPEN_LOOK },
 };
 
