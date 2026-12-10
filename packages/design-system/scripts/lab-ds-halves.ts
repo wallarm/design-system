@@ -28,7 +28,7 @@ import {
   SyntaxKind,
 } from 'ts-morph';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DS_HALF_SUBSTITUTIONS } from '../src/lab/tests/dsHalvesExemptions';
 
@@ -82,6 +82,7 @@ const parse = (file: string, text = readFileSync(file, 'utf8')) =>
 const cap = (name: string) => name[0]?.toUpperCase() + name.slice(1);
 const dsName = (name: string) => {
   if (/^set[A-Z]/.test(name)) return `setDs${name.slice(3)}`;
+  if (/^handle[A-Z]/.test(name)) return `handleDs${name.slice(6)}`;
   if (/^[A-Z0-9_]+$/.test(name)) return `DS_${name}`;
   return /^[A-Z]/.test(name) ? `Ds${name}` : `ds${cap(name)}`;
 };
@@ -94,7 +95,7 @@ const resolveModule = (from: string, spec: string): string => {
   for (const candidate of [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]) {
     if (existsSync(candidate)) return candidate;
   }
-  return existsSync(base) && statSync(base).isFile() ? base : base;
+  return base;
 };
 
 const specFor = (file: string, module: string) => {
@@ -604,8 +605,12 @@ const half = (
         base = setter.slice(3).startsWith('Ds') ? setter.slice(3) : `Ds${setter.slice(3)}`;
     }
     let handler = `handle${base}`;
-    for (let n = 2; handlerNames.has(handler) || lab.taken.has(handler); n++)
-      handler = `handle${base}${n}`;
+    const used = (name: string) =>
+      handlerNames.has(name) ||
+      lab.taken.has(name) ||
+      locals.has(name) ||
+      [...renames.values()].includes(name);
+    for (let n = 2; used(handler); n++) handler = `handle${base}${n}`;
     handlerNames.add(handler);
     hoistedHandlers.push(`const ${handler} = ${arrowText};`);
     edits.push({ start: arrow.getStart(), end: arrow.getEnd(), text: handler });
@@ -1065,7 +1070,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
   const storyAt = args.indexOf('--story');
   const only = storyAt >= 0 ? args[storyAt + 1] : undefined;
   const files = args
-    .filter((arg, i) => !arg.startsWith('--') && i !== storyAt + 1)
+    .filter((arg, i) => !arg.startsWith('--') && (storyAt < 0 || i !== storyAt + 1))
     .map(arg => path.resolve(arg));
   const targets = files.length > 0 ? files : labStoryFiles();
   if (write) {
