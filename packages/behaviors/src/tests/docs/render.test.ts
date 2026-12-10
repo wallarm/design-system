@@ -43,9 +43,9 @@ describe('docs render', () => {
 
   it('a behavior in a src/behaviors/<slug>/ folder is in the group with that slug', () => {
     const slugs = new Set(BEHAVIOR_GROUPS.map(group => group.slug));
-    const folders = readdirSync(resolve(SRC, 'behaviors'), { withFileTypes: true })
-      .filter(entry => entry.isDirectory())
-      .map(entry => entry.name);
+    const entries = readdirSync(resolve(SRC, 'behaviors'), { withFileTypes: true });
+    expect(entries.filter(entry => !entry.isDirectory()).map(entry => entry.name)).toEqual([]);
+    const folders = entries.map(entry => entry.name);
     expect(folders.filter(folder => !slugs.has(folder))).toEqual([]);
     const misplaced = meta.behaviors.flatMap(b => {
       const slug = /^src\/behaviors\/([^/]+)\//.exec(b.file)?.[1];
