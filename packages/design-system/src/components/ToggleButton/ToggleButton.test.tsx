@@ -52,3 +52,61 @@ describe('Attribute pass-through', () => {
     expect(btn).toHaveAttribute('data-analytics-id', 'TOGGLE_WRAP');
   });
 });
+
+describe('aria-pressed', () => {
+  it('reflects the uncontrolled state', async () => {
+    render(<ToggleButton data-testid='toggle'>Wrap</ToggleButton>);
+
+    const btn = screen.getByTestId('toggle');
+    expect(btn).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(btn);
+    expect(btn).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('starts from defaultValue', () => {
+    render(
+      <ToggleButton data-testid='toggle' defaultValue>
+        Wrap
+      </ToggleButton>,
+    );
+
+    expect(screen.getByTestId('toggle')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('follows the controlled active prop', () => {
+    const { rerender } = render(
+      <ToggleButton data-testid='toggle' active={false}>
+        Wrap
+      </ToggleButton>,
+    );
+    expect(screen.getByTestId('toggle')).toHaveAttribute('aria-pressed', 'false');
+
+    rerender(
+      <ToggleButton data-testid='toggle' active>
+        Wrap
+      </ToggleButton>,
+    );
+    expect(screen.getByTestId('toggle')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('is dropped when the consumer gives a non-button role', () => {
+    render(
+      <ToggleButton data-testid='toggle' role='radio' aria-checked active>
+        3
+      </ToggleButton>,
+    );
+
+    expect(screen.getByTestId('toggle')).not.toHaveAttribute('aria-pressed');
+  });
+
+  it('is dropped on a disclosure that sets aria-expanded', () => {
+    render(
+      <ToggleButton data-testid='toggle' aria-expanded={false}>
+        Expand
+      </ToggleButton>,
+    );
+
+    expect(screen.getByTestId('toggle')).not.toHaveAttribute('aria-pressed');
+  });
+});

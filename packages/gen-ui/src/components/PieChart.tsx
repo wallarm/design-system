@@ -1,8 +1,6 @@
 import * as z from 'zod';
+import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
-  Chart,
-  ChartHeader,
-  ChartTitle,
   LegendDot,
   PieChart,
   PieChartCenter,
@@ -15,7 +13,7 @@ import {
   PieChartLegendPercent,
   PieChartLegendValue,
   PieChartSkeleton,
-} from '@wallarm-org/design-system/SimpleCharts';
+} from '@wallarm-org/design-system/PieChart';
 import { defineComponent, unique } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

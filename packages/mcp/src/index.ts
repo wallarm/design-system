@@ -118,11 +118,11 @@ async function main() {
       description:
         'Use when you want working code for one usage of a component — copy the pattern instead of guessing composition. Example names come from the `get_component` overview; close names are matched, and a miss lists every example.',
       inputSchema: {
-        component: z.string().describe('Component name, e.g. "Table", "SimpleCharts"'),
+        component: z.string().describe('Component name, e.g. "Table", "LineChart"'),
         example: z
           .string()
           .describe(
-            'Example name from get_component, e.g. "WithPagination" or "AreaChart/Default"',
+            'Example name from get_component, e.g. "WithPagination" or "InlineCodeSnippet/Default"',
           ),
         page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
       },

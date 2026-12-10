@@ -1,12 +1,12 @@
 import * as z from 'zod';
+import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
-  Chart,
-  ChartHeader,
-  ChartTitle,
   ColumnChart,
   ColumnChartBody,
   ColumnChartStack,
   ColumnChartXAxis,
+} from '@wallarm-org/design-system/ColumnChart';
+import {
   type LineChartDatum,
   LineChartEmpty,
   LineChartGrid,
@@ -19,7 +19,7 @@ import {
   LineChartTooltip,
   type LineChartTooltipRenderArgs,
   LineChartYAxis,
-} from '@wallarm-org/design-system/SimpleCharts';
+} from '@wallarm-org/design-system/LineChart';
 import { defineComponent, seriesKey, unique } from '../core/define';
 import { formatNumber, formatTime, numberFormat, timeFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

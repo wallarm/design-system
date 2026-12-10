@@ -3,7 +3,6 @@ import type { DesignSystemMetadata, ExampleMetadata } from '@wallarm-org/mcp-cor
 import { existsSync, statSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { readMetaDescription } from '../../../design-system/scripts/metadata/parse-description';
 import { CLAUDE_DESIGN, DESIGN_SYSTEM_DIR } from '../config';
 import { componentReadme } from './component-readme';
 import { consuming } from './consuming';
@@ -210,34 +209,6 @@ export const buildDocs = async ({
       omitted.push(`${component.name}: provider; use WallarmDS.Root on the canvas.`);
     } else if (CLAUDE_DESIGN.internal.has(component.name)) {
       omitted.push(`${component.name}: internal primitive; no guide.`);
-    } else if (CLAUDE_DESIGN.splitByStoryFile.has(component.name)) {
-      const byFile = new Map<string, ExampleMetadata[]>();
-      for (const example of component.examples) {
-        const file = example.storyFile ?? '';
-        byFile.set(file, [...(byFile.get(file) ?? []), example]);
-      }
-      for (const [storyFile, stories] of byFile) {
-        const name = path.basename(storyFile, '.stories.tsx');
-        const part = component.subComponents.find(sub => sub.name === name);
-        guides.push({
-          name,
-          description: readMetaDescription(
-            project.getSourceFileOrThrow(path.join(componentsDir, storyFile)),
-          ),
-          reference: part
-            ? reference({
-                name,
-                props: part.props,
-                variants: [],
-                // The family's parts: LineChart* for LineChart.
-                subComponents: component.subComponents.filter(
-                  sub => sub.name !== name && sub.name.startsWith(name),
-                ),
-              })
-            : '',
-          stories,
-        });
-      }
     } else {
       if (!component.examples.length)
         omitted.push(`${component.name}: no Storybook story; props only.`);

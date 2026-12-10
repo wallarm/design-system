@@ -4,9 +4,9 @@ import { Button } from '../../Button';
 import { Code } from '../../Code';
 import { Text } from '../../Text';
 import { TopHeaderSeparator } from '../../TopHeader';
+import { StoryCommand } from './_storyCommand';
 import { NotificationsInbox } from './_storyNotificationsInbox';
 import { QuickHelpDropdown } from './_storyQuickHelpDropdown';
-import { StorySearchModal } from './_storySearchModal';
 
 interface HeaderActionsProps {
   /** Rendered before the notifications bell — where the host puts its AI Assistant toggle. */
@@ -15,7 +15,7 @@ interface HeaderActionsProps {
 
 export const HeaderActions = ({ assistantToggle }: HeaderActionsProps) => (
   <>
-    <StorySearchModal />
+    <StoryCommand />
 
     <TopHeaderSeparator />
 

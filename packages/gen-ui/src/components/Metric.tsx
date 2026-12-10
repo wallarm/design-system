@@ -1,8 +1,6 @@
 import * as z from 'zod';
+import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
-  Chart,
-  ChartHeader,
-  ChartTitle,
   Metric,
   MetricCaption,
   MetricDelta,
@@ -12,7 +10,7 @@ import {
   MetricSparkline,
   type MetricSparklineColor,
   MetricValue,
-} from '@wallarm-org/design-system/SimpleCharts';
+} from '@wallarm-org/design-system/Metric';
 import { allOf, defineComponent, type Values } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

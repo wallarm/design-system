@@ -1,3 +1,45 @@
+## [5.1.1](https://github.com/wallarm/design-system/compare/v5.1.0...v5.1.1) (2026-12-09)
+
+### Bug Fixes
+
+* **toggle-button:** expose the pressed state as aria-pressed ([#560](https://github.com/wallarm/design-system/issues/560)) ([3cc4d6d](https://github.com/wallarm/design-system/commit/3cc4d6dfe9fc188c5f2c724ac4a1cbb17f8ef90b))
+
+## [5.1.0](https://github.com/wallarm/design-system/compare/v5.0.0...v5.1.0) (2026-12-08)
+
+### Features
+
+* **wally-assistant:** composable parts, hooks and item attributes for analytics (WDS-211) ([#557](https://github.com/wallarm/design-system/issues/557)) ([aac8440](https://github.com/wallarm/design-system/commit/aac8440aada35ac8c6bb242ba3fd4ea8518231ad))
+
+## [5.0.0](https://github.com/wallarm/design-system/compare/v4.30.0...v5.0.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+* **charts:** the @wallarm-org/design-system/SimpleCharts subpath is
+removed. Import each chart from @wallarm-org/design-system/<ChartName>;
+useChartTimeFormatters, formatChart*, withTimezoneChip and ChartColor come
+from @wallarm-org/design-system/Chart. The simple-charts-split migration
+rewrites these imports.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* **command:** SearchModal and its sub-components, props types and
+useSearchModalContext are renamed to Command*, and the
+`@wallarm-org/design-system/SearchModal` subpath is now
+`@wallarm-org/design-system/Command`. data-slot values `search-modal*` are now
+`command*`. Run `npx @wallarm-org/migrator` to update imports and usages.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+* **charts:** split SimpleCharts into per-chart components ([6cbac45](https://github.com/wallarm/design-system/commit/6cbac45e2f300c669a76f86f82ca2592c915b4ae))
+* **command:** rename SearchModal to Command ([13972a4](https://github.com/wallarm/design-system/commit/13972a41abceee74b0de1c697840c9e3c02c6a26))
+
+## [4.30.0](https://github.com/wallarm/design-system/compare/v4.29.0...v4.30.0) (2026-12-07)
+
+### Features
+
+* **table:** single row view CORE-2868 ([#553](https://github.com/wallarm/design-system/issues/553)) ([8bc7c4a](https://github.com/wallarm/design-system/commit/8bc7c4a4cf84e1ced78db07ba5c6c4bec15177d2))
+
 ## [4.29.0](https://github.com/wallarm/design-system/compare/v4.28.1...v4.29.0) (2026-11-30)
 
 ### Features

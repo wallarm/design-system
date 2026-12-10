@@ -3,7 +3,16 @@ import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Attribute, AttributeLabel, AttributeValue } from '../../components/Attribute';
 import { Badge, type BadgeColor } from '../../components/Badge';
+import {
+  BarList,
+  BarListBar,
+  BarListItem,
+  BarListLabel,
+  BarListPercent,
+  BarListValue,
+} from '../../components/BarList';
 import { Button } from '../../components/Button';
+import { Chart, ChartHeader, ChartTitle, useChartTimeFormatters } from '../../components/Chart';
 import {
   CodeSnippetCode,
   CodeSnippetContent,
@@ -42,6 +51,17 @@ import { Heading } from '../../components/Heading';
 import { HttpMethod } from '../../components/HttpMethod';
 import { Ip, IpAddress, IpCountry, IpProvider } from '../../components/Ip';
 import {
+  LineChart,
+  LineChartBody,
+  type LineChartDatum,
+  LineChartGrid,
+  LineChartLine,
+  type LineChartSeries,
+  LineChartTooltip,
+  LineChartXAxis,
+  LineChartYAxis,
+} from '../../components/LineChart';
+import {
   Page,
   PageActions,
   PageContent,
@@ -59,34 +79,8 @@ import {
   PaginationPrevious,
   useClientPagination,
 } from '../../components/Pagination';
-import { ResponseCode } from '../../components/ResponseCode';
 import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaScrollbar,
-  ScrollAreaViewport,
-} from '../../components/ScrollArea';
-import { Separator } from '../../components/Separator';
-import {
-  BarList,
-  BarListBar,
-  BarListItem,
-  BarListLabel,
-  BarListPercent,
-  BarListValue,
-  Chart,
-  ChartHeader,
-  ChartTitle,
   LegendDot,
-  LineChart,
-  LineChartBody,
-  type LineChartDatum,
-  LineChartGrid,
-  LineChartLine,
-  type LineChartSeries,
-  LineChartTooltip,
-  LineChartXAxis,
-  LineChartYAxis,
   PieChart,
   PieChartCenter,
   PieChartCenterLabel,
@@ -96,8 +90,15 @@ import {
   PieChartLegendItem,
   PieChartLegendPercent,
   PieChartLegendValue,
-  useChartTimeFormatters,
-} from '../../components/SimpleCharts';
+} from '../../components/PieChart';
+import { ResponseCode } from '../../components/ResponseCode';
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaViewport,
+} from '../../components/ScrollArea';
+import { Separator } from '../../components/Separator';
 import { HStack, VStack } from '../../components/Stack';
 import type {
   TableCellContext,

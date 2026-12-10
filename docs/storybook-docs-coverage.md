@@ -23,7 +23,7 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 > `parameters.docs.description.story` silently overrides the JSDoc sentence above
 > the story, and the counts below cannot see it. The sweep found twelve shadowed
 > sentences (`FilterInputFieldMenu` 6, `Dialog` 2, `Drawer` 2, `InlineEdit` 2);
-> all are fixed. The five remaining `story:` params, on the SimpleCharts pages,
+> all are fixed. The five remaining `story:` params, on the chart pages,
 > were the only description there rather than a shadow — they are now JSDoc too, so
 > **no story file uses the param form any more** and the trap cannot reappear
 > silently.
@@ -88,17 +88,17 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ✅ | Data Display/Timeline | 3 | 3 | `components/Timeline/Timeline.stories.tsx` |
 | ✅ | Data Display/CodeEditor | 32 | 32 | `components/CodeEditor/CodeEditor.stories.tsx` |
 | ✅ | Data Display/CodeSnippet/CodeSnippet | 26 | 26 | `components/CodeSnippet/CodeSnippet.stories.tsx` |
-| ☐ | Charts/AreaChart | 7 | 7 | `components/SimpleCharts/AreaChart/AreaChart.stories.tsx` |
-| ✅ | Charts/BarList | 13 | 13 | `components/SimpleCharts/BarList/BarList.stories.tsx` |
-| ✅ | Charts/Chart | 6 | 6 | `components/SimpleCharts/Chart/Chart.stories.tsx` |
-| ☐ | Charts/Vertical Stacked Columns Chart | 6 | 6 | `components/SimpleCharts/ColumnChart/ColumnChart.stories.tsx` |
-| ☐ | Charts/Funnel | 12 | 12 | `components/SimpleCharts/Funnel/Funnel.stories.tsx` |
-| ☐ | Charts/Horizontal Stacked Bars Chart | 7 | 7 | `components/SimpleCharts/BarChart/BarChart.stories.tsx` |
-| ✅ | Charts/HorizontalBarStack | 8 | 8 | `components/SimpleCharts/HorizontalBarStack/HorizontalBarStack.stories.tsx` |
-| ✅ | Charts/LineChart | 15 | 15 | `components/SimpleCharts/LineChart/LineChart.stories.tsx` |
-| ✅ | Charts/Metric | 4 | 4 | `components/SimpleCharts/Metric/Metric.stories.tsx` |
-| ✅ | Charts/Overview | 1 | 1 | `components/SimpleCharts/Overview/Overview.stories.tsx` |
-| ✅ | Charts/PieChart | 12 | 12 | `components/SimpleCharts/PieChart/PieChart.stories.tsx` |
+| ☐ | Charts/AreaChart | 7 | 7 | `components/AreaChart/AreaChart.stories.tsx` |
+| ✅ | Charts/BarList | 13 | 13 | `components/BarList/BarList.stories.tsx` |
+| ✅ | Charts/Chart | 6 | 6 | `components/Chart/Chart.stories.tsx` |
+| ☐ | Charts/Vertical Stacked Columns Chart | 6 | 6 | `components/ColumnChart/ColumnChart.stories.tsx` |
+| ☐ | Charts/Funnel | 12 | 12 | `components/Funnel/Funnel.stories.tsx` |
+| ☐ | Charts/Horizontal Stacked Bars Chart | 7 | 7 | `components/BarChart/BarChart.stories.tsx` |
+| ✅ | Charts/HorizontalBarStack | 8 | 8 | `components/HorizontalBarStack/HorizontalBarStack.stories.tsx` |
+| ✅ | Charts/LineChart | 15 | 15 | `components/LineChart/LineChart.stories.tsx` |
+| ✅ | Charts/Metric | 4 | 4 | `components/Metric/Metric.stories.tsx` |
+| ✅ | Charts/Overview | 1 | 1 | `components/Chart/Overview.stories.tsx` |
+| ✅ | Charts/PieChart | 12 | 12 | `components/PieChart/PieChart.stories.tsx` |
 | ✅ | Inputs Date/Calendar | 16 | 16 | `components/Calendar/Calendar.stories.tsx` |
 | ✅ | Inputs Date/DateInput | 10 | 10 | `components/DateInput/DateInput.stories.tsx` |
 | ✅ | Inputs Date/DateRangeInput | 9 | 9 | `components/DateRangeInput/DateRangeInput.stories.tsx` |
@@ -141,10 +141,10 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ✅ | Messaging/Toast | 9 | 9 | `components/Toast/Toast.stories.tsx` |
 | ✅ | Navigation/AppShell | 6 | 6 | `components/AppShell/AppShell.stories.tsx` |
 | ✅ | Navigation/Breadcrumbs | 7 | 7 | `components/Breadcrumbs/Breadcrumbs.stories.tsx` |
+| ☐ | Navigation/Command | 8 | 8 | `components/Command/Command.stories.tsx` |
 | ✅ | Navigation/Link | 5 | 5 | `components/Link/Link.stories.tsx` |
 | ✅ | Navigation/Pagination | 9 | 9 | `components/Pagination/Pagination.stories.tsx` |
 | ☐ | Navigation/RemoteShell | 1 | 1 | `components/RemoteShell/RemoteShell.stories.tsx` |
-| ☐ | Navigation/SearchModal | 8 | 8 | `components/SearchModal/SearchModal.stories.tsx` |
 | ✅ | Navigation/SegmentedTabs | 9 | 9 | `components/SegmentedTabs/SegmentedTabs.stories.tsx` |
 | ☐ | Navigation/Stepper | 10 | 10 | `components/Stepper/Stepper.stories.tsx` |
 | ✅ | Navigation/TableOfContents | 8 | 8 | `components/TableOfContents/TableOfContents.stories.tsx` |

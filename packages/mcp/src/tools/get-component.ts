@@ -86,7 +86,7 @@ const formatVariantList = (c: ComponentMetadata) =>
 function formatOverview(c: ComponentMetadata): string {
   const lines = [`# ${c.name}`];
   if (c.description) lines.push('', c.description);
-  // A folder without a root component (SimpleCharts, CodeSnippet) exports only its parts.
+  // A folder without a root component (CodeSnippet) exports only its parts.
   const exported =
     c.props.length === 0 && c.subComponents.length > 0
       ? `${c.subComponents

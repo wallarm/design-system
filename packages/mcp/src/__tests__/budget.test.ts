@@ -64,8 +64,8 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
     },
   );
 
-  it('keeps Table and SimpleCharts overviews on one page', () => {
-    for (const name of ['Table', 'SimpleCharts']) {
+  it('keeps Table and Chart overviews on one page', () => {
+    for (const name of ['Table', 'Chart']) {
       const c = metadata.components.find(x => x.name === name);
       expect(c).toBeDefined();
       expect(formatComponent(c!, {})).not.toContain('Page 1/');
@@ -176,7 +176,7 @@ describe.skipIf(!hasRealMetadata)('response budget (real metadata)', () => {
 
   it('a sub-component name finds its owner; plurals and named components rank right', () => {
     expect(searchComponents(metadata, 'TableEmptyState')[0]?.name).toBe('Table');
-    expect(searchComponents(metadata, 'Metric')[0]?.name).toBe('SimpleCharts');
+    expect(searchComponents(metadata, 'Metric')[0]?.name).toBe('Metric');
     expect(searchComponents(metadata, 'statusLabels')[0]?.name).toBe('Stepper');
     expect(searchComponents(metadata, 'isLoadingPrevious')[0]?.name).toBe('Table');
     expect(searchComponents(metadata, 'fieldGroups').map(c => c.name)).toContain('FilterInput');

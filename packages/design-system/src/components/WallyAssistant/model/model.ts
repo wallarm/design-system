@@ -190,6 +190,20 @@ export interface ChatAssistantMessage extends ChatMessageBase {
 }
 export type ChatMessage = ChatUserMessage | ChatAssistantMessage;
 
+type ChatAttributeValue = string | number | boolean | undefined;
+/**
+ * DOM attributes for an item's click target (e.g. `data-analytics-id`), forwarded verbatim by the DS.
+ * Plain serializable data like the rest of the model: no handlers — interactions arrive through the
+ * component's callbacks. DS-owned props (`disabled`, `checked`, `data-testid`, …) win over these.
+ */
+export type ChatItemAttributes = {
+  readonly id?: string;
+  readonly className?: string;
+  readonly title?: string;
+} & { readonly [key: `data-${string}`]: ChatAttributeValue } & {
+  readonly [key: `aria-${string}`]: ChatAttributeValue;
+};
+
 export interface ChatSuggestionItem {
   readonly id: ChatId;
   /** Pill text. */
@@ -197,6 +211,8 @@ export interface ChatSuggestionItem {
   /** Sent on click; default `label`. */
   readonly prompt?: string;
   readonly meta?: ChatMeta;
+  /** Lands on the pill `<button>`. */
+  readonly attributes?: ChatItemAttributes;
 }
 /** One "Always allowed in this conversation" switch row. */
 export interface ChatToolPermission {
@@ -205,6 +221,8 @@ export interface ChatToolPermission {
   readonly title: string;
   readonly description?: string;
   readonly allowed: boolean;
+  /** Lands on the row's switch root. */
+  readonly attributes?: ChatItemAttributes;
 }
 /** A context chip in the input bar (Figma 26:656 / 26:657). */
 export interface ChatContextItem {
@@ -214,6 +232,8 @@ export interface ChatContextItem {
   readonly icon?: ChatIconKey;
   /** Default true; removing needs `onContextRemove`. */
   readonly removable?: boolean;
+  /** Lands on the chip's remove button. */
+  readonly attributes?: ChatItemAttributes;
 }
 
 export interface ChatApprovalResponse {

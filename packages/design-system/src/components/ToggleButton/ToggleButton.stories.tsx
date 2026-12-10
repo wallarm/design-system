@@ -6,6 +6,7 @@ import { ToggleButton } from './ToggleButton';
 
 const DESCRIPTION = [
   'A button that stays pressed — for something the reader flips in place and can see the result of, like pinning a panel or holding a filter on.',
+  'It exposes its state as `aria-pressed`, so screen readers announce it as a toggle.',
   'Reach for `Switch` when it belongs in a settings form, and `SegmentedControl` when one of several options has to win.',
 ].join(' ');
 

@@ -278,7 +278,7 @@ Tests that pass locally may fail in CI because of `workers: 1` (slower) or `forb
 
 ## Existing Tests Non-Compliance
 
-Some existing E2E tests (e.g. Alert, Badge, Banner, Card, CodeSnippet, Toast, `SimpleCharts/*`) were written before `docs/e2e-test-rules.md` was established and are **not compliant** with current rules. Find them with `grep -rL "Component: " packages/design-system/src --include='*.e2e.ts'`. Typical gaps:
+Some existing E2E tests (e.g. Alert, Badge, Banner, Card, CodeSnippet, Toast, the charts) were written before `docs/e2e-test-rules.md` was established and are **not compliant** with current rules. Find them with `grep -rL "Component: " packages/design-system/src --include='*.e2e.ts'`. Typical gaps:
 
 - Old `test.describe` naming (e.g., `'Alert Component'` instead of `'Component: Alert'`)
 - Old grouping names (`'View'`, `'Screenshots'` instead of `'Visual'`, `'Interactions'`, `'Accessibility'`)

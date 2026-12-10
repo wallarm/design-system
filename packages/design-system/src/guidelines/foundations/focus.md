@@ -28,7 +28,7 @@ DS components draw it already. Write a ring only on elements your app builds.
 
 - Use `focus-visible:`, not `focus:`. The ring is for keyboard focus only.
 - Pair the ring with `outline-none`, so the browser outline and the ring never show together.
-- Use `ring-3`. **Never** copy `ring-2` from Card, Resizable, CodeEditor or SimpleCharts: it is known drift.
+- Use `ring-3`. **Never** copy `ring-2` from Card, Resizable, CodeEditor or the charts: it is known drift.
 - Always set a `ring-focus-*` color. `ring-3` alone draws the default color.
 - Keep the element's radius; the ring follows it.
 - If a parent has `overflow-hidden`, add `ring-inset`.

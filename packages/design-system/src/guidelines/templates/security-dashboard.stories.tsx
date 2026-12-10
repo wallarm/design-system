@@ -10,7 +10,24 @@ import {
   AlertTitle,
 } from '../../components/Alert';
 import { Badge } from '../../components/Badge';
+import {
+  BarList,
+  BarListBar,
+  BarListItem,
+  BarListLabel,
+  BarListPercent,
+  BarListSkeleton,
+  BarListValue,
+} from '../../components/BarList';
 import { Button } from '../../components/Button';
+import {
+  Chart,
+  ChartActions,
+  type ChartColor,
+  ChartHeader,
+  ChartTitle,
+  useChartTimeFormatters,
+} from '../../components/Chart';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,36 +45,14 @@ import {
 } from '../../components/EmptyState';
 import { FormatDateTime } from '../../components/FormatDateTime';
 import { Heading } from '../../components/Heading';
-import { HttpMethod, type HttpMethodName } from '../../components/HttpMethod';
-import { Ip, IpAddress, IpCountry } from '../../components/Ip';
 import {
-  Page,
-  PageActions,
-  PageContent,
-  PageDescription,
-  PageHeader,
-  PageHeaderGroup,
-  PageTitle,
-  PageToolbar,
-} from '../../components/Page';
-import { SegmentedControl, SegmentedControlItem } from '../../components/SegmentedControl';
-import {
-  BarList,
-  BarListBar,
-  BarListItem,
-  BarListLabel,
-  BarListPercent,
-  BarListSkeleton,
-  BarListValue,
-  Chart,
-  ChartActions,
-  type ChartColor,
-  ChartHeader,
-  ChartTitle,
   HorizontalBarStack,
   type HorizontalBarStackDatum,
   HorizontalBarStackSkeleton,
-  LegendDot,
+} from '../../components/HorizontalBarStack';
+import { HttpMethod, type HttpMethodName } from '../../components/HttpMethod';
+import { Ip, IpAddress, IpCountry } from '../../components/Ip';
+import {
   LineChart,
   LineChartBody,
   LineChartEmpty,
@@ -70,6 +65,8 @@ import {
   LineChartTooltip,
   LineChartXAxis,
   LineChartYAxis,
+} from '../../components/LineChart';
+import {
   Metric,
   MetricCaption,
   MetricDelta,
@@ -79,6 +76,19 @@ import {
   type MetricSparklinePoint,
   MetricTotal,
   MetricValue,
+} from '../../components/Metric';
+import {
+  Page,
+  PageActions,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageHeaderGroup,
+  PageTitle,
+  PageToolbar,
+} from '../../components/Page';
+import {
+  LegendDot,
   PieChart,
   PieChartCenter,
   PieChartCenterLabel,
@@ -90,8 +100,8 @@ import {
   PieChartLegendPercent,
   PieChartLegendValue,
   PieChartSkeleton,
-  useChartTimeFormatters,
-} from '../../components/SimpleCharts';
+} from '../../components/PieChart';
+import { SegmentedControl, SegmentedControlItem } from '../../components/SegmentedControl';
 import { Skeleton } from '../../components/Skeleton';
 import { HStack, VStack } from '../../components/Stack';
 import type { TableCellContext, TableColumnDef, TableRow } from '../../components/Table';
