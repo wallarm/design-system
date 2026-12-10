@@ -49,7 +49,9 @@ const preview: Preview = {
     layout: 'centered',
     docs: {
       page: DocsPage,
-      source: { transform: formatSource },
+      // The lab shows each story's own code: a dynamic snippet of a story with args would print
+      // `DS.Switch` of a DS half as `Switch`.
+      source: { transform: formatSource, ...(isLab && { type: 'code' as const }) },
       // Sections and examples both belong in the table of contents.
       toc: TOC_OPTIONS,
     },
