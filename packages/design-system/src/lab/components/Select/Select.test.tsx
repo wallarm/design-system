@@ -63,6 +63,8 @@ import {
   SelectContentLevel,
   type SelectDataItem,
   SelectEmptyState,
+  SelectFilterButton,
+  SelectFilterClear,
   SelectFooter,
   SelectGroup,
   SelectGroupLabel,
@@ -4430,5 +4432,103 @@ describe('SelectSearchInput and SelectCheckboxItem details (select-api #4)', () 
     // @ts-expect-error `onClear` is gone: `details.reason === 'clear-press'` (select-api #4).
     const withOnClear = <SelectSearchInput value='' onClear={rs.fn()} />;
     expect([withOnChange, withOnClear]).toHaveLength(2);
+  });
+});
+
+// SelectFilterButton: the 36px filter pill on any Select, the form picked from the Select's value.
+describe('SelectFilterButton', () => {
+  const tree = createListCollection({
+    items: [
+      {
+        value: 'eu',
+        label: 'Europe',
+        leading: <span data-testid='eu-dot' />,
+        children: [{ value: 'fra', label: 'Frankfurt' }],
+      },
+    ],
+  });
+  const types = createListCollection({
+    items: [
+      { value: 'lua', label: 'Lua' },
+      { value: 'js', label: 'JavaScript' },
+    ],
+  });
+
+  it('a path reads «Name · a › b» with the items’ icons, a tooltip, and clears by ✕', async () => {
+    const onValueChange = rs.fn();
+    render(
+      <Select
+        collection={tree}
+        valueMode='path'
+        defaultValue={['eu', 'fra']}
+        onValueChange={onValueChange}
+        data-testid='region'
+      >
+        <SelectFilterButton label='Region' />
+      </Select>,
+    );
+    const trigger = screen.getByTestId('region--trigger');
+    expect(trigger).toHaveAccessibleName('Region, Europe › Frankfurt');
+    expect(screen.getByTestId('region--control')).toHaveAttribute(
+      'data-slot',
+      'select-filter-button',
+    );
+    expect(screen.getByTestId('eu-dot')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('region--clear'));
+    expect(onValueChange).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ reason: 'clear-press' }),
+    );
+    expect(screen.queryByTestId('region--clear')).not.toBeInTheDocument();
+    expect(screen.getByTestId('region--trigger')).toHaveAccessibleName('Region');
+    expect(screen.getByTestId('region--trigger')).toHaveFocus();
+  });
+
+  it('multiple reads «Name», «Name • value», «Name • N»; Backspace clears to the trigger', async () => {
+    render(
+      <Select collection={types} multiple defaultValue={['lua']} data-testid='type'>
+        <SelectFilterButton label='Type'>
+          <SelectFilterClear data-analytics-id='TYPE_CLEAR' />
+        </SelectFilterButton>
+      </Select>,
+    );
+    const trigger = screen.getByTestId('type--trigger');
+    expect(trigger).toHaveAccessibleName('Type, Lua');
+    expect(trigger).toHaveTextContent('Type•Lua');
+    expect(screen.getByTestId('type--clear')).toHaveAttribute('data-analytics-id', 'TYPE_CLEAR');
+    expect(screen.getByTestId('type--clear')).toHaveAccessibleName('Clear Type');
+    act(() => trigger.focus());
+    await userEvent.keyboard('{Backspace}');
+    expect(screen.getByTestId('type--trigger')).toHaveAccessibleName('Type');
+    expect(screen.queryByTestId('type--clear')).not.toBeInTheDocument();
+    expect(screen.getByTestId('type--trigger')).toHaveFocus();
+  });
+
+  it('multiple with several values reads the count', () => {
+    render(
+      <Select collection={types} multiple defaultValue={['lua', 'js']} data-testid='type'>
+        <SelectFilterButton label='Type' />
+      </Select>,
+    );
+    const trigger = screen.getByTestId('type--trigger');
+    expect(trigger).toHaveAccessibleName('Type, 2 selected: Lua, JavaScript');
+    expect(trigger).toHaveTextContent('Type•2');
+  });
+
+  it('single reads «All» while unset, then the value with its icon, and has no ✕', () => {
+    const { rerender } = render(
+      <Select collection={tree} value={null} data-testid='region'>
+        <SelectFilterButton label='Region' allLabel='All regions' />
+      </Select>,
+    );
+    expect(screen.getByTestId('region--trigger')).toHaveTextContent('All regions');
+    rerender(
+      <Select collection={tree} value='eu' data-testid='region'>
+        <SelectFilterButton label='Region' allLabel='All regions' />
+      </Select>,
+    );
+    expect(screen.getByTestId('region--trigger')).toHaveAccessibleName('Region, Europe');
+    expect(screen.getByTestId('eu-dot')).toBeInTheDocument();
+    expect(screen.queryByTestId('region--clear')).not.toBeInTheDocument();
   });
 });

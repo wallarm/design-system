@@ -11,27 +11,16 @@ import {
   type Ref,
   useContext,
 } from 'react';
-import { select } from '@wallarm-org/behaviors';
-import { useMergedRef, usePart, useSelectState } from '@wallarm-org/behaviors/react';
+import { useMergedRef, useSelectState } from '@wallarm-org/behaviors/react';
 import { Button, type ButtonProps } from '../../../components/Button';
-import {
-  filterDropdownClearClassName,
-  filterDropdownContentClassName,
-  filterDropdownLabelVariants,
-} from '../../../components/FilterDropdown/classes';
-import { NumericBadge } from '../../../components/NumericBadge';
-import { X } from '../../../icons';
-import { filterPillRecipe, filterPillTriggerRecipe } from '../../../recipes';
+import { filterDropdownContentClassName } from '../../../components/FilterDropdown/classes';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
-import {
-  OverflowTooltip,
-  OverflowTooltipContent,
-  OverflowTooltipTrigger,
-} from '../OverflowTooltip';
 import type { SelectDataItem } from '../Select/collection';
 import { SelectContent } from '../Select/SelectContent';
 import { SelectEmptyState } from '../Select/SelectEmptyState';
+import { SelectFilterButton } from '../Select/SelectFilterButton';
+import { SelectFilterClear } from '../Select/SelectFilterClear';
 import { SelectFooter, type SelectFooterProps } from '../Select/SelectFooter';
 import { SelectGroup } from '../Select/SelectGroup';
 import { SelectGroupLabel } from '../Select/SelectGroupLabel';
@@ -43,7 +32,6 @@ import { SelectOptionText } from '../Select/SelectOptionText';
 import { SelectPositioner } from '../Select/SelectPositioner';
 import { SelectSearchInput, type SelectSearchInputProps } from '../Select/SelectSearchInput';
 import { SelectSeparator } from '../Select/SelectSeparator';
-import { SelectArrow } from '../Select/SelectTriggerParts';
 import {
   FilterDropdownAliasContext,
   SELECTED_PREFIX,
@@ -59,51 +47,13 @@ export interface FilterDropdownClearProps
 }
 
 /**
- * The ✕ that clears a multi filter (DS). Renders only in multi mode while something is picked, and
- * hands focus back to the trigger before it disappears.
+ * The ✕ that clears a multi filter (DS): the Select's `SelectFilterClear` under DS's `data-slot`.
+ * Renders only in multi mode while something is picked, and hands focus back to the trigger
+ * before it disappears.
  */
-export const FilterDropdownClear: FC<FilterDropdownClearProps> = ({
-  ref,
-  className,
-  children,
-  disabled,
-  onClick,
-  'aria-label': ariaLabel,
-  'data-testid': testIdProp,
-  ...props
-}) => {
-  const {
-    multiple,
-    value,
-    label,
-    clear,
-    triggerRef,
-    disabled: rootDisabled,
-  } = useFilterDropdownContext();
-  const testId = useTestId('clear', testIdProp);
-  if (!multiple || value.length === 0) return null;
-  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    onClick?.(event);
-    if (event.defaultPrevented) return;
-    triggerRef.current?.focus();
-    clear(event.nativeEvent);
-  };
-  return (
-    <button
-      type='button'
-      {...props}
-      ref={ref}
-      data-slot='filter-dropdown-clear'
-      data-testid={testId}
-      aria-label={ariaLabel ?? `Clear ${label}`}
-      disabled={rootDisabled || disabled}
-      onClick={handleClick}
-      className={cn(filterDropdownClearClassName, className)}
-    >
-      {children ?? <X size='md' />}
-    </button>
-  );
-};
+export const FilterDropdownClear: FC<FilterDropdownClearProps> = props => (
+  <SelectFilterClear {...props} data-slot='filter-dropdown-clear' />
+);
 FilterDropdownClear.displayName = 'FilterDropdownClear';
 
 // -------------------------------------------------------------------------------------- Trigger
@@ -121,144 +71,33 @@ export interface FilterDropdownTriggerProps
   renderIcon?(item: SelectDataItem): ReactNode;
 }
 
-const CLEAR_KEYS = new Set(['Backspace', 'Delete']);
-
-interface TruncatedTextProps {
-  text: string;
-  emphasis: 'name' | 'value';
-  className?: string;
-}
-
-// One line that ellipsises and shows the full text on hover; out of the test-id cascade (DS).
-const TruncatedText: FC<TruncatedTextProps> = ({ text, emphasis, className }) => (
-  <TestIdProvider value={undefined}>
-    <OverflowTooltip>
-      <OverflowTooltipTrigger>
-        <span className={cn(filterDropdownLabelVariants({ emphasis }), className)}>{text}</span>
-      </OverflowTooltipTrigger>
-      <OverflowTooltipContent>{text}</OverflowTooltipContent>
-    </OverflowTooltip>
-  </TestIdProvider>
-);
-
-const Dot: FC = () => (
-  <span aria-hidden className='shrink-0 text-xs text-text-tertiary'>
-    •
-  </span>
-);
-
-const isOpen = (state: { open: boolean }) => state.open;
+// DS shows no icon unless `renderIcon` gives one.
+const noIcon = () => null;
 
 /**
- * The 36px pill (`filterPillRecipe`), dashed while unset and solid once set, around the kernel
- * trigger (`filterPillTriggerRecipe`). Reads «All …» / the value in single mode and «Name»,
- * «Name • value» or «Name • N» in multi mode. In multi mode Backspace/Delete on the trigger clears.
+ * The 36px pill, dashed while unset and solid once set: the Select's `SelectFilterButton` under
+ * DS's `data-slot`. Reads «All …» / the value in single mode and «Name», «Name • value» or
+ * «Name • N» in multi mode. In multi mode Backspace/Delete on the trigger clears.
  */
 export const FilterDropdownTrigger: FC<FilterDropdownTriggerProps> = ({
-  ref,
-  className,
   children,
   renderIcon,
-  onKeyDown,
-  'aria-label': ariaLabel,
-  'data-testid': testIdProp,
   ...props
 }) => {
-  const { label, allLabel, multiple, value, collection, clear, triggerRef, disabled } =
-    useFilterDropdownContext();
-  const controlTestId = useTestId('control');
-  const testId = useTestId('trigger', testIdProp);
-  const open = useSelectState(isOpen) ?? false;
-  const mergedRef = useMergedRef(ref, triggerRef);
-
-  const isSet = value.length > 0;
-  const clearable = multiple && isSet;
-  const labels = value.map(item => collection.stringify(item) || item);
+  const { label, allLabel } = useFilterDropdownContext();
   const customClear = Children.toArray(children).find(
     child => isValidElement(child) && child.type === FilterDropdownClear,
   );
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    onKeyDown?.(event);
-    if (event.defaultPrevented || !clearable || !CLEAR_KEYS.has(event.key)) return;
-    event.preventDefault();
-    clear(event.nativeEvent);
-  };
-
-  let content: ReactNode;
-  let icon: ReactNode;
-  let composedLabel = label;
-  if (!multiple) {
-    const item = isSet && renderIcon ? collection.find(value[0] ?? '') : undefined;
-    if (item) icon = renderIcon?.(item);
-    content = (
-      <TruncatedText
-        text={isSet ? (labels[0] ?? '') : allLabel}
-        emphasis={isSet ? 'value' : 'name'}
-      />
-    );
-    if (isSet) composedLabel = `${label}, ${labels[0]}`;
-  } else if (!isSet) {
-    content = <TruncatedText text={label} emphasis='name' />;
-  } else if (value.length === 1) {
-    content = (
-      <>
-        <TruncatedText text={label} emphasis='name' />
-        <Dot />
-        <TruncatedText text={labels[0] ?? ''} emphasis='value' className='min-w-24' />
-      </>
-    );
-    composedLabel = `${label}, ${labels[0]}`;
-  } else {
-    content = (
-      <>
-        <TruncatedText text={label} emphasis='name' />
-        <Dot />
-        <span aria-hidden className='inline-flex shrink-0'>
-          <NumericBadge type='secondary' color='neutral'>
-            {value.length}
-          </NumericBadge>
-        </span>
-      </>
-    );
-    composedLabel = `${label}, ${value.length} selected: ${labels.join(', ')}`;
-  }
-
-  // The kernel trigger under DS's `data-slot`.
-  const button = usePart(
-    select,
-    'trigger',
-    {},
-    {
-      ...props,
-      ref: mergedRef,
-      'data-testid': testId,
-      'aria-label': ariaLabel ?? composedLabel,
-      onKeyDown: handleKeyDown,
-      className: cn(filterPillTriggerRecipe({ clearable }), className),
-      children: (
-        <>
-          {icon}
-          <span className='flex min-w-0 items-center gap-4 overflow-hidden'>{content}</span>
-          {!clearable && <SelectArrow className='text-icon-primary' />}
-        </>
-      ),
-    },
-    'button',
-    'filter-dropdown-trigger',
-  );
-
   return (
-    <div
+    <SelectFilterButton
+      {...props}
+      label={label}
+      allLabel={allLabel}
+      renderIcon={renderIcon ?? noIcon}
       data-slot='filter-dropdown-control'
-      data-testid={controlTestId}
-      data-state={open ? 'open' : 'closed'}
-      data-disabled={disabled ? '' : undefined}
-      className={filterPillRecipe({ applied: isSet, clearable })}
     >
-      {button}
       {customClear ?? <FilterDropdownClear />}
-    </div>
+    </SelectFilterButton>
   );
 };
 FilterDropdownTrigger.displayName = 'FilterDropdownTrigger';

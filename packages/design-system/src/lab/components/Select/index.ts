@@ -23,6 +23,8 @@ export { SelectClearTrigger, type SelectClearTriggerProps } from './SelectClearT
 export { SelectContent, type SelectContentProps } from './SelectContent';
 export { SelectContentLevel, type SelectContentLevelProps } from './SelectContentLevel';
 export { SelectEmptyState, type SelectEmptyStateProps } from './SelectEmptyState';
+export { SelectFilterButton, type SelectFilterButtonProps } from './SelectFilterButton';
+export { SelectFilterClear, type SelectFilterClearProps } from './SelectFilterClear';
 export { SelectFooter, type SelectFooterProps } from './SelectFooter';
 export { SelectGroup, type SelectGroupProps } from './SelectGroup';
 export { SelectGroupLabel, type SelectGroupLabelProps } from './SelectGroupLabel';

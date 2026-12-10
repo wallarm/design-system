@@ -147,7 +147,6 @@ export const FilterDropdown = <T extends SelectDataItem>({
   }
   const selectedValues = open ? snapshot : value;
 
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const isSearchable = base.size >= searchThreshold;
@@ -251,7 +250,6 @@ export const FilterDropdown = <T extends SelectDataItem>({
     showSelected,
     selectedItems,
     clear,
-    triggerRef,
     contentRef,
     lockedWidth,
   };

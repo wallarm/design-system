@@ -417,6 +417,7 @@ export const Select = <
       <SelectContext
         value={{
           loading,
+          valueMode,
           itemOf,
           search: collection.search,
           tree: collection.tree,

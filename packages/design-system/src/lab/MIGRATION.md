@@ -643,6 +643,11 @@ click alone).
 Not breaking: `highlightOnOpen` is new (default true, the DS Select's); FilterCascade passes
 `false`, which is DS FilterCascade's keyboard open.
 
+Not breaking: `SelectFilterButton` and `SelectFilterClear` are new (DS has no such Select part):
+any Select as the 36px filter pill, read from its value (a path, a multiple or a single value).
+`FilterCascadeTrigger` / `FilterCascadeClear` and `FilterDropdownTrigger` / `FilterDropdownClear`
+are thin wrappers over them, unchanged.
+
 ## filter-dropdown-api (FilterDropdown)
 
 | id | Before → after | Codemod | Consumer uses |

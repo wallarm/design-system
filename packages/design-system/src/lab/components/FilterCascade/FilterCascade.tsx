@@ -109,7 +109,6 @@ export const FilterCascade = <T,>({
   });
   // The items `loadChildren` gave, by kernel key: `items` in the change details reads them.
   const loaded = useRef(new Map<string, CascadeItem<T>>());
-  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const itemsOf = (path: string[]) =>
     toKernelPath(path).flatMap(key => {
@@ -156,7 +155,6 @@ export const FilterCascade = <T,>({
     label,
     value,
     clear,
-    triggerRef,
     query: searchValue,
     setQuery: onSearchChange,
     isSearchable: collection.items.length >= searchThreshold,

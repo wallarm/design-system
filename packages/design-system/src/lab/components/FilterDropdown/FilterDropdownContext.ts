@@ -36,7 +36,6 @@ export interface FilterDropdownContextValue {
   selectedItems: SelectDataItem[];
   /** Clears the value (`clear-press`). */
   clear: (event?: Event) => void;
-  triggerRef: RefObject<HTMLButtonElement | null>;
   contentRef: RefObject<HTMLDivElement | null>;
   /** Width the menu is pinned to while a query is active, so it does not jump as rows drop. */
   lockedWidth: number | undefined;

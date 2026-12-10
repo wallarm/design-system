@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, type RefObject, useContext } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { isParentKey, type PathMatch, type PathNode } from '@wallarm-org/behaviors';
 import { useSelectLevels, useSelectState } from '@wallarm-org/behaviors/react';
 import { useSelectContext } from '../Select/SelectContext';
@@ -20,7 +20,6 @@ export interface FilterCascadeContextValue {
   value: string[];
   /** Clears the path (`clear-press`). */
   clear: (event?: Event) => void;
-  triggerRef: RefObject<HTMLButtonElement | null>;
   query: string;
   setQuery: (query: string) => void;
   /** Whether the top level is long enough for `FilterCascadeSearch` to render. */
