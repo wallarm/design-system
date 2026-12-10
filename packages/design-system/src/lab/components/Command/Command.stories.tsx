@@ -43,7 +43,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Command (behaviors `dialog` and `command` primitives) above, today’s Ark `Command` story below, each closed until its trigger or Cmd/Ctrl+K opens it (the hotkey opens both halves).',
+  'The lab Command (behaviors `dialog` and `command` primitives) above, the DS `Command` story below, each closed until its trigger or Cmd/Ctrl+K opens it (the hotkey opens both halves).',
   'Look and behavior are meant to be the same: the input takes focus, the arrows move the highlight and wrap, Enter runs the highlighted row, Escape, the backdrop, the ESC button and a row press close it and return focus.',
   'What differs: the first row is shown highlighted on open (SM-B1), the pointer highlights only when it moves (SM-B2) and never scrolls (SM-B13), rows leave the Tab order (S2), the hotkey works on other layouts and with Caps Lock (SM-B5) and uncontrolled (SM-B6), the query resets through `onQueryChange` on each open (SM-B4), a disabled link does not navigate (SM-B8), the dialog is named “Search” (SM-B7), and the box stays above its backdrop inside a Drawer (InDrawer, SM-B12).',
 ].join(' ');

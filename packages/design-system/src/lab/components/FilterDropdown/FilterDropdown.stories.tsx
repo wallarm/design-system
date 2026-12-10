@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
@@ -199,7 +198,7 @@ export const Default: StoryFn<typeof FilterDropdown> = () => (
       <DS.FilterDropdown
         label='Environment'
         allLabel='All environments'
-        collection={dsCreateListCollection({ items: environments })}
+        collection={DS.createListCollection({ items: environments })}
         data-testid='filter-dropdown'
       >
         <DS.FilterDropdownTrigger data-analytics-id='ENV_FILTER' />
@@ -237,7 +236,7 @@ export const Multi: StoryFn<typeof FilterDropdown> = () => (
       <DS.FilterDropdown
         label='Type'
         multiple
-        collection={dsCreateListCollection({ items: types })}
+        collection={DS.createListCollection({ items: types })}
         defaultValue={['lua']}
         data-testid='filter-dropdown'
       >
@@ -314,7 +313,7 @@ export const Agent: StoryFn<typeof FilterDropdown> = () => (
         <DS.FilterDropdown
           label='Agent'
           allLabel='All agents'
-          collection={dsCreateListCollection({ items: agents })}
+          collection={DS.createListCollection({ items: agents })}
           defaultValue={['radar']}
           data-testid='filter-dropdown-single'
         >
@@ -331,7 +330,7 @@ export const Agent: StoryFn<typeof FilterDropdown> = () => (
         <DS.FilterDropdown
           label='Agent'
           multiple
-          collection={dsCreateListCollection({ items: agents })}
+          collection={DS.createListCollection({ items: agents })}
           defaultValue={['sift']}
           data-testid='filter-dropdown-multi'
         >
@@ -394,7 +393,7 @@ const DsLabelFormRow = ({
       label='Type'
       allLabel='All types'
       multiple={multiple}
-      collection={dsCreateListCollection({ items: types })}
+      collection={DS.createListCollection({ items: types })}
       defaultValue={value}
       data-testid={testId}
     >
@@ -490,7 +489,7 @@ export const States: StoryFn<typeof FilterDropdown> = () => (
               allLabel='All types'
               multiple={multiple}
               disabled
-              collection={dsCreateListCollection({ items: types })}
+              collection={DS.createListCollection({ items: types })}
               defaultValue={[...value]}
               data-testid={`disabled-${caption.replace(/\W+/g, '-')}`}
             >
@@ -542,7 +541,7 @@ export const WithSearch: StoryFn<typeof FilterDropdown> = () => (
         <DS.FilterDropdown
           label='Scope'
           multiple
-          collection={dsCreateListCollection({ items: letters })}
+          collection={DS.createListCollection({ items: letters })}
           defaultValue={['f', 'c']}
           data-testid='filter-dropdown-multi'
         >
@@ -552,7 +551,7 @@ export const WithSearch: StoryFn<typeof FilterDropdown> = () => (
         <DS.FilterDropdown
           label='Scope'
           allLabel='All scopes'
-          collection={dsCreateListCollection({ items: letters })}
+          collection={DS.createListCollection({ items: letters })}
           data-testid='filter-dropdown-single'
         >
           <DS.FilterDropdownTrigger />
@@ -584,7 +583,7 @@ export const Groups: StoryFn<typeof FilterDropdown> = () => (
       <DS.FilterDropdown
         label='Scope'
         multiple
-        collection={dsCreateListCollection({
+        collection={DS.createListCollection({
           items: letters,
           groupBy: item => item.category ?? '',
         })}
@@ -618,7 +617,7 @@ export const Hint: StoryFn<typeof FilterDropdown> = () => (
       <DS.FilterDropdown
         label='Type'
         multiple
-        collection={dsCreateListCollection({ items: types })}
+        collection={DS.createListCollection({ items: types })}
         data-testid='filter-dropdown'
       >
         <DS.FilterDropdownTrigger />
@@ -666,7 +665,7 @@ export const LongLabels: StoryFn<typeof FilterDropdown> = () => (
         <DS.FilterDropdown
           label='Region'
           allLabel='All regions'
-          collection={dsCreateListCollection({ items: longLabels })}
+          collection={DS.createListCollection({ items: longLabels })}
           defaultValue={['us']}
           data-testid='filter-dropdown-single'
         >
@@ -676,7 +675,7 @@ export const LongLabels: StoryFn<typeof FilterDropdown> = () => (
         <DS.FilterDropdown
           label='Deployment region'
           multiple
-          collection={dsCreateListCollection({ items: longLabels })}
+          collection={DS.createListCollection({ items: longLabels })}
           defaultValue={['eu']}
           data-testid='filter-dropdown-multi'
         >
@@ -754,7 +753,7 @@ export const FilterRow: StoryFn<typeof FilterDropdown> = () => {
           <DS.FilterDropdown
             label='Environment'
             allLabel='All environments'
-            collection={dsCreateListCollection({ items: environments })}
+            collection={DS.createListCollection({ items: environments })}
             data-testid='filter-environment'
           >
             <DS.FilterDropdownTrigger data-analytics-id='RULES_ENV_FILTER' />
@@ -763,7 +762,7 @@ export const FilterRow: StoryFn<typeof FilterDropdown> = () => {
           <DS.FilterDropdown
             label='Type'
             multiple
-            collection={dsCreateListCollection({ items: types })}
+            collection={DS.createListCollection({ items: types })}
             data-testid='filter-type'
           >
             <DS.FilterDropdownTrigger data-analytics-id='RULES_TYPE_FILTER' />
@@ -772,7 +771,7 @@ export const FilterRow: StoryFn<typeof FilterDropdown> = () => {
           <DS.FilterDropdown
             label='Scope'
             multiple
-            collection={dsCreateListCollection({ items: letters })}
+            collection={DS.createListCollection({ items: letters })}
             data-testid='filter-scope'
           >
             <DS.FilterDropdownTrigger data-analytics-id='RULES_SCOPE_FILTER' />
@@ -793,7 +792,7 @@ export const Controlled: StoryFn<typeof FilterDropdown> = () => {
   const collection = createListCollection({ items: environments });
   // DS: Controlled (from components/FilterDropdown/FilterDropdown.stories.tsx)
   const [dsValue, setDsValue] = useState<string[]>(['pre-production']);
-  const dsCollection = dsCreateListCollection({ items: environments });
+  const dsCollection = DS.createListCollection({ items: environments });
   const handleDsValue = () => setDsValue([]);
 
   return (

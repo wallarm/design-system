@@ -18,7 +18,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Tour (behaviors `tour` primitive) above, today’s Ark `Tour` story below; the Ark one renders only after “Show the Ark story” is pressed, so the two tours never run on one page.',
+  'The lab Tour (behaviors `tour` primitive) above, the DS `Tour` story below; the Ark one renders only after “Show the Ark story” is pressed, so the two tours never run on one page.',
   'Look and behavior are meant to be the same: the dialog and tooltip steps, the spotlight and the backdrop hole, progress, the default buttons, ArrowRight / ArrowLeft, Escape, Tab kept in the step and its target, and the beacon and wait-for helpers.',
   'What differs: no `useTour` hook — `<Tour steps open onOpenChange>` with `details.status`, and a `step` / `onStepChange` pair; Skip reports `skipped`, `next()` on the last step completes, one status per close, focus returns to where it was, the buttons are named by their labels, `positioning` / `media` / `spotlight` step keys, and `--layer-index` z.',
   'TallPage, MissingTarget and OutsidePress are lab-only.',

@@ -197,6 +197,28 @@ const exportNames = (file: string): Set<string> => {
   return names;
 };
 
+/** `<package>#<name>` a component index re-exports from a package (Select's `createListCollection`). */
+const packageReexports = new Set(
+  readdirSync(COMPONENTS).flatMap(folder => {
+    const index = path.join(COMPONENTS, folder, 'index.ts');
+    if (!existsSync(index)) return [];
+    const text = readFileSync(index, 'utf8');
+    const found: string[] = [];
+    for (const [, body = '', module] of text.matchAll(
+      /export\s+\{([^}]*)\}\s+from\s+'([^.'][^']*)'/g,
+    )) {
+      for (const raw of body.split(',')) {
+        const name = raw
+          .split(/\s+as\s+/)
+          .pop()
+          ?.trim();
+        found.push(`${module}#${name}`);
+      }
+    }
+    return found;
+  }),
+);
+
 /** The `src/components` folder whose index exports `name`, from the file that defines it. */
 const componentFolder = (module: string, name: string): string | undefined => {
   if (!module.startsWith(COMPONENTS)) return undefined;
@@ -584,7 +606,11 @@ const half = (
       return local;
     }
     const internal = info.module.startsWith(SRC);
-    if (internal && barrel.has(info.imported) && !info.module.startsWith(path.join(SRC, 'icons'))) {
+    const reexported = !internal && packageReexports.has(`${info.module}#${info.imported}`);
+    if (
+      barrel.has(info.imported) &&
+      (reexported || (internal && !info.module.startsWith(path.join(SRC, 'icons'))))
+    ) {
       namespace('DS', BARREL);
       return `DS.${info.imported}`;
     }

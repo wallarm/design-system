@@ -34,7 +34,7 @@ import {
 import { ToastActions, Toaster, type ToastType, useToast } from './index';
 
 const DESCRIPTION = [
-  'The lab Toast (behaviors `toastRegion` over the realm toast store) above, today’s Ark `Toast` story below. Each lab story mounts the lab `Toaster` once; the Ark half fires into the preview’s `SingletonToaster`. Probe them in separate loads.',
+  'The lab Toast (behaviors `toastRegion` over the realm toast store) above, the DS `Toast` story below. Each lab story mounts the lab `Toaster` once; the DS half fires into the preview’s `SingletonToaster`. Probe them in separate loads.',
   'Look and behavior are meant to be the same: the bottom-centred stack of three, hover or focus expands and pauses with the time kept, Alt+T focuses the region, the X and Escape close, a `description` forces `extended`.',
   'What differs: `update(id, options)` and `dismiss(id)`, a smaller `toaster` (create, update, dismiss, isVisible), the region named “Notifications” with `aria-keyshortcuts`, real title and description ids, a hidden page pauses, Escape respects `closable`, toasts past three wait with timers stopped, the progress bar restarts with the timer, and a second `Toaster` renders nothing.',
 ].join(' ');
@@ -1175,7 +1175,7 @@ const ICON_EXAMPLES = [
 export const CustomIconColors: Story = () => {
   const toast = useToast();
 
-  // Lab ids are `lab-custom-icon-<name>`: the Ark half keeps DS's `custom-icon-<name>`.
+  // Lab ids are `lab-custom-icon-<name>`: the DS half keeps DS's `custom-icon-<name>`.
   const fire = (event: MouseEvent<HTMLButtonElement>) => {
     const example = ICON_EXAMPLES.find(({ name }) => name === event.currentTarget.dataset.name);
     if (!example) return;

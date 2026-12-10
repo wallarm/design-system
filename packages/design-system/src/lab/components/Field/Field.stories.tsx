@@ -1,4 +1,3 @@
-import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
 import * as DSField from '../../../components/Field';
@@ -190,10 +189,10 @@ const RADIOS = [
 /** The DS Basic form with lab controls: every lab control reads its Field. */
 export const Basic: Story = () => {
   // DS: Basic (from components/Field/Field.stories.tsx)
-  const monthsCollection = dsCreateListCollection({
+  const monthsCollection = DS.createListCollection({
     items: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'],
   });
-  const yearsCollection = dsCreateListCollection({
+  const yearsCollection = DS.createListCollection({
     items: ['2025', '2026', '2027', '2028', '2029'],
   });
 
@@ -832,7 +831,7 @@ export const Checkboxes: Story = () => (
 /** The trigger is labelled and described by the Field; a FieldLabel click focuses it, closed. */
 export const Selects: Story = () => {
   // DS: Selects (from components/Field/Field.stories.tsx)
-  const countriesCollection = dsCreateListCollection({
+  const countriesCollection = DS.createListCollection({
     items: [
       { value: 'us', label: 'United States' },
       { value: 'uk', label: 'United Kingdom' },
@@ -843,7 +842,7 @@ export const Selects: Story = () => {
       { value: 'jp', label: 'Japan' },
     ],
   });
-  const languagesCollection = dsCreateListCollection({
+  const languagesCollection = DS.createListCollection({
     items: [
       { value: 'en', label: 'English' },
       { value: 'es', label: 'Spanish' },
@@ -856,7 +855,7 @@ export const Selects: Story = () => {
       { value: 'ja', label: 'Japanese' },
     ],
   });
-  const timezonesCollection = dsCreateListCollection({
+  const timezonesCollection = DS.createListCollection({
     items: [
       { value: 'utc-8', label: 'Pacific Time (UTC-8)' },
       { value: 'utc-5', label: 'Eastern Time (UTC-5)' },

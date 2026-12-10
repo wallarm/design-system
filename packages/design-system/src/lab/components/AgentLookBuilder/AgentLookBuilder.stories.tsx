@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import * as DSAgentLookBuilder from '../../../components/AgentLookBuilder';
 import { HStack, VStack } from '../../../components/Stack';
@@ -89,22 +88,22 @@ const DS_FIRST_LOOK: DS.AgentLook = {
 
 const DS_PROP_POOL = DSAgentLookBuilder.AGENT_PROPS.filter(p => p.id !== 'none').map(p => p.id);
 
-const dsShapes = dsCreateListCollection({
+const dsShapes = DS.createListCollection({
   items: DSAgentLookBuilder.AGENT_SHAPES.map(s => ({ value: s.id, label: s.name })),
 });
 
-const dsColors = dsCreateListCollection({
+const dsColors = DS.createListCollection({
   items: DSAgentLookBuilder.AGENT_COLORS.filter(c => !c.brand).map(c => ({
     value: c.id,
     label: c.name,
   })),
 });
 
-const dsEyes = dsCreateListCollection({
+const dsEyes = DS.createListCollection({
   items: DSAgentLookBuilder.AGENT_EYES.map(e => ({ value: e.id, label: e.name })),
 });
 
-const dsProps = dsCreateListCollection({
+const dsProps = DS.createListCollection({
   items: DSAgentLookBuilder.AGENT_PROPS.map(p => ({
     value: p.id,
     label: p.glyph ? p.name : `${p.name} (3D only)`,

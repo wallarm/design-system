@@ -7,7 +7,7 @@ import * as DS from '../../../index';
 import { OverflowTooltip, OverflowTooltipContent, OverflowTooltipTrigger } from './index';
 
 const DESCRIPTION = [
-  'The lab OverflowTooltip (the lab Tooltip, so the behaviors `tooltip` primitive) above, today’s Ark `OverflowTooltip` story below, in the same state.',
+  'The lab OverflowTooltip (the lab Tooltip, so the behaviors `tooltip` primitive) above, the DS `OverflowTooltip` story below, in the same state.',
   'Look and behavior are meant to be the same: the tooltip opens only while its trigger, or an element inside it, is cut, or always with `forceTooltip`.',
   'What differs: it measures as the tooltip opens, so the first hover counts (in Ark it opens nothing).',
 ].join(' ');

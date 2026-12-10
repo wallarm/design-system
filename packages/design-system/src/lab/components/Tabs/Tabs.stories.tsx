@@ -23,7 +23,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Tabs (behaviors `tabs` primitive) above, today’s Ark `Tabs` story below, in the same state.',
+  'The lab Tabs (behaviors `tabs` primitive) above, the DS `Tabs` story below, in the same state.',
   'Look and behavior are the same: every enabled tab is a tab stop, arrows move and select, wrap, and skip disabled tabs. What differs is API and ARIA: every `aria-controls` resolves because hidden panels stay in the DOM with their children unmounted, the tablist takes an `aria-label`, and `onValueChange(value, details)` can veto with `details.cancel()`. Story content differs in two places: IconsOnly names its icon tabs with `aria-label`, and Controlled adds a veto checkbox.',
 ].join(' ');
 

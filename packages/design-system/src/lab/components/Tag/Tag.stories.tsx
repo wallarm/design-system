@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import * as DSSelect from '../../../components/Select';
@@ -151,7 +150,7 @@ const timezones = createListCollection<SelectDataItem>({
 /** A tag-shaped Select trigger; the lab half is the lab Select. */
 export const Selectable: StoryFn<typeof meta> = () => {
   // DS: Selectable (from components/Tag/Tag.stories.tsx)
-  const collection = dsCreateListCollection<DS.SelectDataItem>({
+  const collection = DS.createListCollection<DS.SelectDataItem>({
     items: [
       {
         value: 'UTC',

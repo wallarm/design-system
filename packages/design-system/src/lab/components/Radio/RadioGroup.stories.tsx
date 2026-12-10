@@ -13,7 +13,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab RadioGroup (behaviors `radioGroup` primitive) above, today’s Ark `Radio` story below, in the same state.',
+  'The lab RadioGroup (behaviors `radioGroup` primitive) above, the DS `Radio` story below, in the same state.',
   'Look and keyboard are the same (the browser’s native radio keys). Differences: `ref` and every prop but `className`/`style`/`data-testid` land on the native `<input>` (the interactive node); the input is described by `RadioGroupDescription`; `onValueChange(value, details)` can veto with `details.cancel()`.',
   '`FormField` uses the lab `Field`. In a `div` Field the group takes the control id and is named by the `FieldLabel` (Ark’s group takes nothing from it, and its `radio-group:<id>:label` names nothing); in a fieldset-mode Field it takes `disabled` and `invalid` and is named by the `FieldLegend` (R58).',
   'In FormField the Ark story gives both groups the name `framework`, so the browser unchecks the first group and Tab skips it; the lab names each group.',
