@@ -1,8 +1,8 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { HStack, VStack } from '../../../components/Stack';
-import * as ArkStories from '../../../components/ToggleButton/ToggleButton.stories';
 import { ChevronLeft, ChevronRight, WrapText } from '../../../icons';
+import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { ToggleButton } from './index';
 
@@ -24,26 +24,24 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The DS stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <ToggleButton data-testid='toggle-button'>Toggle Me</ToggleButton>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/ToggleButton/ToggleButton.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Basic />
+      <DS.ToggleButton data-testid='toggle-button'>Toggle Me</DS.ToggleButton>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const VariantsAndColors: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -67,15 +65,35 @@ export const VariantsAndColors: Story = () => (
         </HStack>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: VariantsAndColors (from components/ToggleButton/ToggleButton.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.VariantsAndColors />
+      <DS.VStack>
+        <span className='sb-annotation'>Brand</span>
+        <DS.HStack>
+          <DS.ToggleButton variant='outline' color='brand'>
+            Outline
+          </DS.ToggleButton>
+          <DS.ToggleButton variant='ghost' color='brand'>
+            Ghost
+          </DS.ToggleButton>
+        </DS.HStack>
+        <span className='sb-annotation'>Neutral</span>
+        <DS.HStack>
+          <DS.ToggleButton variant='outline' color='neutral'>
+            Outline
+          </DS.ToggleButton>
+          <DS.ToggleButton variant='ghost' color='neutral'>
+            Ghost
+          </DS.ToggleButton>
+        </DS.HStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Sizes: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack align='center'>
@@ -84,15 +102,20 @@ export const Sizes: Story = () => (
         <ToggleButton size='large'>Large</ToggleButton>
       </HStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Sizes (from components/ToggleButton/ToggleButton.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Sizes />
+      <DS.HStack align='center'>
+        <DS.ToggleButton size='small'>Small</DS.ToggleButton>
+        <DS.ToggleButton size='medium'>Medium</DS.ToggleButton>
+        <DS.ToggleButton size='large'>Large</DS.ToggleButton>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack>
@@ -105,16 +128,25 @@ export const Disabled: Story = () => (
         </ToggleButton>
       </HStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Disabled (from components/ToggleButton/ToggleButton.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Disabled />
+      <DS.HStack>
+        <DS.ToggleButton disabled>Disabled</DS.ToggleButton>
+        <DS.ToggleButton disabled active>
+          Disabled Active
+        </DS.ToggleButton>
+        <DS.ToggleButton disabled variant='ghost'>
+          Ghost Disabled
+        </DS.ToggleButton>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Loading keeps the button focusable (`aria-disabled`, `aria-busy`); the DS one leaves the tab order. */
 export const Loading: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack>
@@ -127,15 +159,24 @@ export const Loading: Story = () => (
         </ToggleButton>
       </HStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Loading (from components/ToggleButton/ToggleButton.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Loading />
+      <DS.HStack>
+        <DS.ToggleButton loading>Loading</DS.ToggleButton>
+        <DS.ToggleButton loading active>
+          Loading Active
+        </DS.ToggleButton>
+        <DS.ToggleButton loading variant='ghost'>
+          Ghost Loading
+        </DS.ToggleButton>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Icons: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack>
@@ -154,15 +195,30 @@ export const Icons: Story = () => (
         </ToggleButton>
       </HStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Icons (from components/ToggleButton/ToggleButton.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.Icons />
+      <DS.HStack>
+        <DS.ToggleButton>
+          <ChevronLeft />
+          Left icon
+        </DS.ToggleButton>
+        <DS.ToggleButton>
+          Right icon
+          <ChevronRight />
+        </DS.ToggleButton>
+        <DS.ToggleButton>
+          <ChevronLeft />
+          Both icons
+          <ChevronRight />
+        </DS.ToggleButton>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const IconOnly: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack>
@@ -177,28 +233,43 @@ export const IconOnly: Story = () => (
         </ToggleButton>
       </HStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: IconOnly (from components/ToggleButton/ToggleButton.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ark.IconOnly />
+      <DS.HStack>
+        <DS.ToggleButton aria-label='Toggle option 1'>
+          <ChevronRight />
+        </DS.ToggleButton>
+        <DS.ToggleButton loading aria-label='Toggle option 2'>
+          <ChevronRight />
+        </DS.ToggleButton>
+        <DS.ToggleButton disabled aria-label='Toggle option 3'>
+          <ChevronRight />
+        </DS.ToggleButton>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Controlled: Story = () => {
   const [active, setActive] = useState(false);
+  // DS: Controlled (from components/ToggleButton/ToggleButton.stories.tsx)
+  const [dsActive, setDsActive] = useState<boolean>(false);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <ToggleButton aria-label='Toggle option 1' active={active} onToggle={setActive}>
           Controlled
         </ToggleButton>
       </div>
-      <div data-testid='ark'>
+      <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ark.Controlled />
+        <DS.ToggleButton aria-label='Toggle option 1' active={dsActive} onToggle={setDsActive}>
+          Controlled
+        </DS.ToggleButton>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 

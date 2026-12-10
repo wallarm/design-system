@@ -653,7 +653,9 @@ const half = (
   // becomes the passed value
   const argEdits: Edit[] = [];
   const shorthand = (id: Identifier, value: string) =>
-    Node.isShorthandPropertyAssignment(id.getParent()) ? `${id.getText()}: ${value}` : value;
+    Node.isShorthandPropertyAssignment(id.getParent()) && value !== id.getText()
+      ? `${id.getText()}: ${value}`
+      : value;
   for (const id of fn.getDescendantsOfKind(SyntaxKind.Identifier)) {
     const name = id.getText();
     if (!isReference(id) || param?.getNameNode().containsRange(id.getPos(), id.getEnd())) continue;

@@ -1,7 +1,7 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { VStack } from '../../../components/Stack';
-import * as DsStories from '../../../components/WallySkeleton/WallySkeleton.stories';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import { WallySkeleton } from './index';
 
@@ -21,50 +21,56 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** The loading panel at 480 px, lab above and DS below. */
 export const Default: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-640 w-480 max-w-full'>
         <WallySkeleton data-testid='wally-loading' />
       </div>
     </div>
+    {/* DS: Default (from components/WallySkeleton/WallySkeleton.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Default />
+      <div className='h-640 w-480 max-w-full'>
+        <DS.WallySkeleton data-testid='wally-loading' />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The loading panel at 320 px, lab above and DS below. */
 export const Narrow: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='h-640 w-320 max-w-full'>
         <WallySkeleton data-testid='wally-loading' />
       </div>
     </div>
+    {/* DS: Narrow (from components/WallySkeleton/WallySkeleton.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Narrow />
+      <div className='h-640 w-320 max-w-full'>
+        <DS.WallySkeleton data-testid='wally-loading' />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Continue loading remounts the skeleton; the image stays the same. Lab above, DS below. */
 export const Handoff: StoryFn<typeof meta> = () => {
   const [stage, setStage] = useState(0);
   const handleNext = () => setStage(current => current + 1);
+  // DS: Handoff (from components/WallySkeleton/WallySkeleton.stories.tsx)
+  const [dsStage, setDsStage] = useState(0);
+  const handleDsStage = () => setDsStage(current => current + 1);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='flex flex-col gap-12'>
@@ -78,8 +84,15 @@ export const Handoff: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Handoff />
+        <div className='flex flex-col gap-12'>
+          <DS.Button data-testid='next-stage' onClick={handleDsStage}>
+            Continue loading
+          </DS.Button>
+          <div className='h-640 w-480 max-w-full'>
+            <DS.WallySkeleton key={dsStage} data-testid='wally-loading' />
+          </div>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

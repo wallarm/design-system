@@ -1,11 +1,11 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
+import * as DSDialog from '../../../components/Dialog';
 import { Kbd } from '../../../components/Kbd';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
-import * as ArkStories from '../../../components/Tooltip/Tooltip.stories';
 import { ChevronRight } from '../../../icons';
+import * as DS from '../../../index';
 import {
   Dialog,
   DialogBody,
@@ -37,13 +37,10 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Tooltip data-testid='tooltip'>
@@ -55,15 +52,23 @@ export const Basic: Story = () => (
         <TooltipContent>Right</TooltipContent>
       </Tooltip>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic />
+    {/* DS: Basic (from components/Tooltip/Tooltip.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Tooltip data-testid='tooltip'>
+        <DS.TooltipTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            <ChevronRight />
+          </DS.Button>
+        </DS.TooltipTrigger>
+        <DS.TooltipContent>Right</DS.TooltipContent>
+      </DS.Tooltip>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithDescription: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Tooltip>
@@ -80,16 +85,29 @@ export const WithDescription: Story = () => (
         </TooltipContent>
       </Tooltip>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithDescription />
+    {/* DS: WithDescription (from components/Tooltip/Tooltip.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Tooltip>
+        <DS.TooltipTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            <ChevronRight />
+          </DS.Button>
+        </DS.TooltipTrigger>
+        <DS.TooltipContent>
+          <DS.Text size='xs' weight='medium'>
+            Title
+          </DS.Text>
+          <DS.Text size='xs'>Description</DS.Text>
+        </DS.TooltipContent>
+      </DS.Tooltip>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Checks that the tooltip shows above the dialogs it is in. */
 export const WithNestedDialog: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Dialog>
@@ -133,15 +151,51 @@ export const WithNestedDialog: Story = () => (
         </DialogContent>
       </Dialog>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithNestedDialog />
+    {/* DS: WithNestedDialog (from components/Tooltip/Tooltip.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DSDialog.Dialog>
+        <DSDialog.DialogTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            Open dialog with nested tooltip
+          </DS.Button>
+        </DSDialog.DialogTrigger>
+        <DSDialog.DialogContent>
+          <DSDialog.DialogHeader>
+            <DSDialog.DialogTitle>[Level 1] Main Dialog</DSDialog.DialogTitle>
+          </DSDialog.DialogHeader>
+          <DSDialog.DialogBody>
+            <DSDialog.Dialog>
+              <DSDialog.DialogTrigger asChild>
+                <DS.Button variant='ghost' color='neutral' size='small'>
+                  Open nested dialog
+                </DS.Button>
+              </DSDialog.DialogTrigger>
+              <DSDialog.DialogContent>
+                <DSDialog.DialogHeader>
+                  <DSDialog.DialogTitle>[Level 2] With Tooltip</DSDialog.DialogTitle>
+                </DSDialog.DialogHeader>
+                <DSDialog.DialogBody>
+                  <DS.Tooltip data-testid='nested-tooltip' interactive>
+                    <DS.TooltipTrigger asChild>
+                      <DS.Button variant='outline' color='neutral'>
+                        Hover me
+                      </DS.Button>
+                    </DS.TooltipTrigger>
+                    <DS.TooltipContent>Tooltip above the dialog</DS.TooltipContent>
+                  </DS.Tooltip>
+                </DSDialog.DialogBody>
+              </DSDialog.DialogContent>
+            </DSDialog.Dialog>
+          </DSDialog.DialogBody>
+        </DSDialog.DialogContent>
+      </DSDialog.Dialog>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithKbd: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Tooltip>
@@ -155,9 +209,19 @@ export const WithKbd: Story = () => (
         </TooltipContent>
       </Tooltip>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithKbd />
+    {/* DS: WithKbd (from components/Tooltip/Tooltip.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Tooltip>
+        <DS.TooltipTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            <ChevronRight />
+          </DS.Button>
+        </DS.TooltipTrigger>
+        <DS.TooltipContent>
+          Add instance <DS.Kbd>⌘</DS.Kbd>
+        </DS.TooltipContent>
+      </DS.Tooltip>
     </div>
-  </VStack>
+  </DS.VStack>
 );

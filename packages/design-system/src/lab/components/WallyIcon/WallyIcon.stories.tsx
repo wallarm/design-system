@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { HStack, VStack } from '../../../components/Stack';
-import * as DsStories from '../../../components/WallyIcon/WallyIcon.stories';
+import * as DS from '../../../index';
 import { WallyIcon, type WallyIconProps } from './index';
 
 const DESCRIPTION = [
@@ -24,34 +23,29 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version; the controls reach both.
-const Ds = DsStories as unknown as Record<
-  Exclude<keyof typeof DsStories, 'default'>,
-  FC<WallyIconProps>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
 /** Wally at the defaults, lab above and DS below. */
 export const Basic: StoryFn<WallyIconProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <WallyIcon {...args} data-testid='wally-icon' />
     </div>
+    {/* DS: Basic (from components/WallyIcon/WallyIcon.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic {...args} />
+      <DS.WallyIcon {...args} />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 Basic.args = { variant: 'simple', size: 'md' };
 
 /** The bare mark and the badge, lab above and DS below. */
 export const Styles: StoryFn<WallyIconProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={32} justify='around' align='start'>
@@ -65,18 +59,28 @@ export const Styles: StoryFn<WallyIconProps> = args => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: Styles (from components/WallyIcon/WallyIcon.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Styles {...args} />
+      <DS.HStack gap={32} justify='around' align='start'>
+        <DS.VStack gap={8} align='center'>
+          <span className='sb-annotation'>simple</span>
+          <DS.WallyIcon {...args} variant='simple' />
+        </DS.VStack>
+        <DS.VStack gap={8} align='center'>
+          <span className='sb-annotation'>circle</span>
+          <DS.WallyIcon {...args} variant='circle' />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 Styles.args = { size: 'xl' };
 
 /** `xs` to `xl` in both variants, lab above and DS below. */
 export const Sizes: StoryFn<WallyIconProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={48} justify='center' align='stretch'>
@@ -98,9 +102,25 @@ export const Sizes: StoryFn<WallyIconProps> = args => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: Sizes (from components/WallyIcon/WallyIcon.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes {...args} />
+      <DS.HStack gap={48} justify='center' align='stretch'>
+        <DS.VStack gap={16} align='center'>
+          <DS.WallyIcon {...args} variant='simple' size='xs' />
+          <DS.WallyIcon {...args} variant='simple' size='sm' />
+          <DS.WallyIcon {...args} variant='simple' size='md' />
+          <DS.WallyIcon {...args} variant='simple' size='lg' />
+          <DS.WallyIcon {...args} variant='simple' size='xl' />
+        </DS.VStack>
+        <DS.VStack gap={16} align='center'>
+          <DS.WallyIcon {...args} variant='circle' size='xs' />
+          <DS.WallyIcon {...args} variant='circle' size='sm' />
+          <DS.WallyIcon {...args} variant='circle' size='md' />
+          <DS.WallyIcon {...args} variant='circle' size='lg' />
+          <DS.WallyIcon {...args} variant='circle' size='xl' />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

@@ -1,11 +1,11 @@
-import { type FC, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Kbd, KbdGroup } from '../../../components/Kbd';
 import { HStack, VStack } from '../../../components/Stack';
-import * as ArkStories from '../../../components/Tour/Tour.stories';
 import { Info } from '../../../icons';
+import * as DS from '../../../index';
 import { Checkbox, CheckboxIndicator, CheckboxLabel } from '../Checkbox';
 import { Field, FieldLabel, FieldSet } from '../Field';
 import { Input } from '../Input';
@@ -36,9 +36,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The Ark stories, rendered as components below the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
 
 const label = 'text-xs text-text-secondary mb-8';
 const SHOW_ARK = 'Show the Ark story';
@@ -114,9 +111,78 @@ export const Basic: Story = () => {
   function showArk() {
     setArk(true);
   }
+  // DS: Basic (from components/Tour/Tour.stories.tsx)
+  const dsFirstRef = useRef<HTMLButtonElement>(null);
+  const dsSecondRef = useRef<HTMLButtonElement>(null);
+  const dsThirdRef = useRef<HTMLButtonElement>(null);
+  const dsFourthRef = useRef<SVGSVGElement>(null);
+  const dsSteps: DS.TourStepDetails[] = [
+    {
+      id: 'intro',
+      type: 'dialog',
+      title: 'Welcome on a board!',
+      description: 'Here is the start dialog window',
+    },
+    {
+      id: 'firstStep',
+      type: 'tooltip',
+      target: () => dsFirstRef.current,
+      title: 'Common use case',
+      description: 'Tour step with title, descriptions and progress info.',
+    },
+    {
+      id: 'secondStep',
+      type: 'tooltip',
+      target: () => dsSecondRef.current,
+      title: 'Add an image, GIF, or video',
+      description:
+        'Tour step with an optional media slot displayed above the text content. Media is defined per step via the meta.mediaSrc field and automatically shows or hides based on the current step.',
+      placement: 'top',
+      meta: {
+        mediaSrc: './tour-cat.jpg',
+        mediaAlt: 'Image alt',
+      },
+    },
+    {
+      id: 'thirdStep',
+      type: 'tooltip',
+      target: () => dsThirdRef.current,
+      title: 'A variant where the target element is highlighted without overlay',
+      description:
+        "The rest of the interface remains fully visible and interactive. Best suited for subtle, non-blocking hints that guide without interrupting the user's workflow.",
+      backdrop: false,
+    },
+    {
+      id: 'fourthStep',
+      type: 'tooltip',
+      target: () => dsFourthRef.current as HTMLElement | null,
+      title: 'An alternative spotlight shape',
+      description:
+        'Ideal for highlighting compact or icon-sized elements where a rectangular highlight would feel oversized.',
+      backdrop: false,
+      meta: { shape: 'circle' },
+    },
+    {
+      id: 'finish',
+      type: 'dialog',
+      title: 'Done!',
+      description:
+        "You've completed the tour and can enjoy that doggo on the final dialog box of the tour!",
+      actions: [
+        { label: 'Back', action: 'prev' },
+        { label: 'Finish', action: 'dismiss' },
+      ],
+      meta: {
+        mediaSrc: './tour-dog.gif',
+        mediaAlt: 'Completion',
+      },
+    },
+  ];
+  const tour = DS.useTour({ closeOnInteractOutside: false, steps: dsSteps });
+  const handleDsClick = () => tour.start();
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-600 p-32'>
         <p className={label}>Lab</p>
         <VStack gap={24} align='stretch'>
@@ -171,17 +237,63 @@ export const Basic: Story = () => {
           closeOnInteractOutside={false}
         />
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
         {ark ? (
-          <Ark.Basic />
+          <div className='w-600 p-32'>
+            <DS.VStack gap={24} align='stretch'>
+              <DS.VStack gap={4} align='stretch'>
+                <span className='sb-annotation'>keyboard</span>
+                <DS.HStack gap={8}>
+                  <DS.KbdGroup>
+                    <DS.Kbd>&larr;</DS.Kbd>
+                    <DS.Kbd>&rarr;</DS.Kbd>
+                  </DS.KbdGroup>
+                  <span className='sb-annotation'>move</span>
+                </DS.HStack>
+                <DS.HStack gap={8}>
+                  <DS.Kbd>Esc</DS.Kbd>
+                  <span className='sb-annotation'>dismiss</span>
+                </DS.HStack>
+                <DS.HStack gap={8}>
+                  <DS.Kbd>Tab</DS.Kbd>
+                  <span className='sb-annotation'>focus</span>
+                </DS.HStack>
+              </DS.VStack>
+              <DS.HStack gap={8}>
+                <DS.Button ref={dsFirstRef} variant='outline' color='neutral' size='large'>
+                  First step
+                </DS.Button>
+                <DS.Button ref={dsSecondRef} variant='outline' color='neutral' size='large'>
+                  Second step
+                </DS.Button>
+                <DS.Button ref={dsThirdRef} variant='outline' color='neutral' size='large'>
+                  Third step
+                </DS.Button>
+                <DS.Badge variant='dotted' color='green' size='medium'>
+                  Last step
+                </DS.Badge>
+                <Info ref={dsFourthRef} />
+              </DS.HStack>
+              <DS.Button
+                data-testid='tour-start'
+                variant='secondary'
+                color='neutral'
+                size='large'
+                onClick={handleDsClick}
+              >
+                Start tour
+              </DS.Button>
+            </DS.VStack>
+            <DS.Tour tour={tour} />
+          </div>
         ) : (
-          <Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
+          <DS.Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
             {SHOW_ARK}
-          </Button>
+          </DS.Button>
         )}
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -218,8 +330,45 @@ export const Placement: Story = () => {
   function showArk() {
     setArk(true);
   }
+  // DS: Placement (from components/Tour/Tour.stories.tsx)
+  const topStartRef = useRef<HTMLButtonElement>(null);
+  const topRef = useRef<HTMLButtonElement>(null);
+  const topEndRef = useRef<HTMLButtonElement>(null);
+  const leftStartRef = useRef<HTMLButtonElement>(null);
+  const leftRef = useRef<HTMLButtonElement>(null);
+  const leftEndRef = useRef<HTMLButtonElement>(null);
+  const rightStartRef = useRef<HTMLButtonElement>(null);
+  const rightRef = useRef<HTMLButtonElement>(null);
+  const rightEndRef = useRef<HTMLButtonElement>(null);
+  const bottomStartRef = useRef<HTMLButtonElement>(null);
+  const bottomRef = useRef<HTMLButtonElement>(null);
+  const bottomEndRef = useRef<HTMLButtonElement>(null);
+  const refs: Record<(typeof PLACEMENTS)[number], typeof topRef> = {
+    'top-start': topStartRef,
+    top: topRef,
+    'top-end': topEndRef,
+    'left-start': leftStartRef,
+    left: leftRef,
+    'left-end': leftEndRef,
+    'right-start': rightStartRef,
+    right: rightRef,
+    'right-end': rightEndRef,
+    'bottom-start': bottomStartRef,
+    bottom: bottomRef,
+    'bottom-end': bottomEndRef,
+  };
+  const steps: DS.TourStepDetails[] = PLACEMENTS.map(p => ({
+    id: p,
+    type: 'tooltip' as const,
+    target: () => refs[p].current,
+    title: p,
+    description: `Tooltip placed at "${p}". Auto-flips when it would overflow the viewport.`,
+    placement: p,
+  }));
+  const tour = DS.useTour({ closeOnInteractOutside: false, steps });
+  const handleDsClick = () => tour.start();
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-600 p-32'>
         <p className={label}>Lab</p>
         <VStack gap={24} align='stretch'>
@@ -254,17 +403,37 @@ export const Placement: Story = () => {
           closeOnInteractOutside={false}
         />
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
         {ark ? (
-          <Ark.Placement />
+          <div className='w-600 p-32'>
+            <DS.VStack gap={24} align='stretch'>
+              <div className='grid grid-cols-3 gap-8 max-w-[50vw] mx-auto'>
+                {PLACEMENTS.map(p => (
+                  <DS.Button key={p} ref={refs[p]} variant='outline' color='neutral' size='medium'>
+                    {p}
+                  </DS.Button>
+                ))}
+              </div>
+              <DS.Button
+                data-testid='tour-start'
+                variant='secondary'
+                color='neutral'
+                size='large'
+                onClick={handleDsClick}
+              >
+                Explore placement options
+              </DS.Button>
+            </DS.VStack>
+            <DS.Tour tour={tour} />
+          </div>
         ) : (
-          <Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
+          <DS.Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
             {SHOW_ARK}
-          </Button>
+          </DS.Button>
         )}
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -290,8 +459,23 @@ export const BeaconTriggered: Story = () => {
   function showArk() {
     setArk(true);
   }
+  // DS: BeaconTriggered (from components/Tour/Tour.stories.tsx)
+  const dsTargetRef = useRef<HTMLButtonElement>(null);
+  const dsSteps: DS.TourStepDetails[] = [
+    {
+      id: 'beacon',
+      type: 'tooltip',
+      target: () => dsTargetRef.current,
+      title: 'Quick tip',
+      description:
+        'When there is only one step, the footer shows a single "Got it" dismiss button instead of navigation controls. No progress indicator is displayed.',
+      backdrop: false,
+      effect: DS.beaconStepEffect(),
+    },
+  ];
+  const tour = DS.useTour({ closeOnInteractOutside: false, steps: dsSteps, autoStart: true });
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-600 p-32'>
         <p className={label}>Lab</p>
         <HStack gap={8}>
@@ -301,17 +485,26 @@ export const BeaconTriggered: Story = () => {
         </HStack>
         <Tour data-testid='tour' steps={steps} defaultOpen closeOnInteractOutside={false} />
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
         {ark ? (
-          <Ark.BeaconTriggered />
+          <div className='w-600 p-32'>
+            <DS.VStack gap={24} align='stretch'>
+              <DS.HStack gap={8}>
+                <DS.Button ref={dsTargetRef} variant='outline' color='neutral' size='large'>
+                  Quick tip
+                </DS.Button>
+              </DS.HStack>
+            </DS.VStack>
+            <DS.Tour tour={tour} />
+          </div>
         ) : (
-          <Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
+          <DS.Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
             {SHOW_ARK}
-          </Button>
+          </DS.Button>
         )}
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -358,8 +551,45 @@ export const WaitForInteraction: Story = () => {
   function showArk() {
     setArk(true);
   }
+  // DS: WaitForInteraction (from components/Tour/Tour.stories.tsx)
+  const dsFirstRef = useRef<HTMLButtonElement>(null);
+  const dsSecondRef = useRef<HTMLButtonElement>(null);
+  const dsSteps: DS.TourStepDetails[] = [
+    {
+      id: 'intro',
+      type: 'dialog',
+      title: 'New feature available!',
+      description:
+        'This tour will guide you through actions. You must complete each step to proceed.',
+      actions: [{ label: 'Start', action: 'next' }],
+    },
+    {
+      id: 'firstButton',
+      type: 'tooltip',
+      title: 'Click the Add button',
+      description: 'Click the "Add Item" button to continue.',
+      target: () => dsFirstRef.current,
+      effect: args => DS.waitForStepEvent('click', args),
+    },
+    {
+      id: 'secondButton',
+      type: 'tooltip',
+      title: 'Click the Change button',
+      description: 'Click the "Change Item" button to continue.',
+      target: () => dsSecondRef.current,
+      effect: args => DS.waitForStepEvent('click', args),
+    },
+    {
+      id: 'done',
+      type: 'dialog',
+      title: 'Great!',
+      description: 'Let`s move on',
+    },
+  ];
+  const tour = DS.useTour({ closeOnInteractOutside: false, steps: dsSteps });
+  const handleDsClick = () => tour.start();
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-600 p-32'>
         <p className={label}>Lab</p>
         <VStack gap={24} align='stretch'>
@@ -389,17 +619,38 @@ export const WaitForInteraction: Story = () => {
           closeOnInteractOutside={false}
         />
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
         {ark ? (
-          <Ark.WaitForInteraction />
+          <div className='w-600 p-32'>
+            <DS.VStack gap={24} align='stretch'>
+              <DS.HStack gap={8}>
+                <DS.Button ref={dsFirstRef} variant='outline' color='neutral' size='large'>
+                  Add Item
+                </DS.Button>
+                <DS.Button ref={dsSecondRef} variant='outline' color='neutral' size='large'>
+                  Change Item
+                </DS.Button>
+              </DS.HStack>
+              <DS.Button
+                data-testid='tour-start'
+                variant='secondary'
+                color='neutral'
+                size='large'
+                onClick={handleDsClick}
+              >
+                Interactive tour with buttons
+              </DS.Button>
+            </DS.VStack>
+            <DS.Tour tour={tour} />
+          </div>
         ) : (
-          <Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
+          <DS.Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
             {SHOW_ARK}
-          </Button>
+          </DS.Button>
         )}
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -467,8 +718,74 @@ export const WaitForInput: Story = () => {
   function showArk() {
     setArk(true);
   }
+  // DS: WaitForInput (from components/Tour/Tour.stories.tsx)
+  const dsNameRef = useRef<HTMLInputElement>(null);
+  const dsEmailRef = useRef<HTMLInputElement>(null);
+  const dsTermsRef = useRef<HTMLLabelElement>(null);
+  const dsSteps: DS.TourStepDetails[] = [
+    {
+      id: 'enter-name',
+      type: 'tooltip',
+      title: 'Enter Your Name',
+      description: 'Type your name in the input field to continue (at least 2 characters).',
+      target: () => dsNameRef.current,
+      placement: 'bottom-start',
+      effect: args =>
+        DS.waitForStepEvent('input', args, {
+          predicate: el => (el as HTMLInputElement).value.trim().length >= 2,
+          delay: 1500,
+        }),
+    },
+    {
+      id: 'enter-email',
+      type: 'tooltip',
+      title: 'Enter Your Email',
+      description: 'Now enter a valid email address.',
+      target: () => dsEmailRef.current,
+      placement: 'bottom-start',
+      effect: args =>
+        DS.waitForStepEvent('input', args, {
+          predicate: el => {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test((el as HTMLInputElement).value);
+          },
+          delay: 1500,
+        }),
+    },
+    {
+      id: 'check-terms',
+      type: 'tooltip',
+      title: 'Accept Terms',
+      description: 'Check the checkbox to accept the terms.',
+      target: () => dsTermsRef.current,
+      placement: 'bottom-start',
+      effect: args =>
+        DS.waitForStepEvent(
+          'change',
+          {
+            ...args,
+            target: () => dsTermsRef.current?.querySelector<HTMLInputElement>('input') ?? null,
+          },
+          {
+            predicate: el => el.checked,
+          },
+        ),
+    },
+    {
+      id: 'complete',
+      type: 'dialog',
+      title: 'Form Complete!',
+      description: 'You have successfully filled out the form',
+      meta: {
+        mediaSrc: './tour-cat.jpg',
+        mediaAlt: 'Completion',
+      },
+    },
+  ];
+  const tour = DS.useTour({ closeOnInteractOutside: false, steps: dsSteps });
+  const handleDsClick = () => tour.start();
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-600 p-32'>
         <p className={label}>Lab</p>
         <VStack gap={24} align='stretch'>
@@ -504,17 +821,44 @@ export const WaitForInput: Story = () => {
           closeOnInteractOutside={false}
         />
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
         {ark ? (
-          <Ark.WaitForInput />
+          <div className='w-600 p-32'>
+            <DS.VStack gap={24} align='stretch'>
+              <DS.FieldSet>
+                <DS.Field>
+                  <DS.FieldLabel>Name</DS.FieldLabel>
+                  <DS.Input ref={dsNameRef} placeholder='Enter your name' />
+                </DS.Field>
+                <DS.Field>
+                  <DS.FieldLabel>Email</DS.FieldLabel>
+                  <DS.Input ref={dsEmailRef} type='email' placeholder='Enter your email' />
+                </DS.Field>
+                <DS.Checkbox ref={dsTermsRef}>
+                  <DS.CheckboxIndicator />
+                  <DS.CheckboxLabel>I accept the terms and conditions</DS.CheckboxLabel>
+                </DS.Checkbox>
+              </DS.FieldSet>
+              <DS.Button
+                data-testid='tour-start'
+                variant='secondary'
+                color='neutral'
+                size='large'
+                onClick={handleDsClick}
+              >
+                Interactive tour with inputs
+              </DS.Button>
+            </DS.VStack>
+            <DS.Tour tour={tour} />
+          </div>
         ) : (
-          <Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
+          <DS.Button data-testid='show-ark' variant='ghost' color='neutral' onClick={showArk}>
             {SHOW_ARK}
-          </Button>
+          </DS.Button>
         )}
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 

@@ -1,9 +1,11 @@
-import type { FC, MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { useRef } from 'react';
 import { fn } from 'storybook/test';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../../../components/Button';
+import * as DSDialog from '../../../components/Dialog';
 import { HStack, VStack } from '../../../components/Stack';
-import * as ArkStories from '../../../components/Toast/Toast.stories';
+import * as DSToast from '../../../components/Toast';
 import {
   Activity,
   CircleCheck,
@@ -12,6 +14,7 @@ import {
   OctagonAlert,
   TriangleAlert,
 } from '../../../icons';
+import * as DS from '../../../index';
 import {
   Dialog,
   DialogBody,
@@ -48,9 +51,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
 
 const label = 'text-xs text-text-secondary mb-8';
 const STATIC_DURATION = Number.MAX_SAFE_INTEGER;
@@ -111,6 +111,100 @@ const TYPES = [
   description: string;
 }[];
 
+const ToastDemo = () => {
+  const toast = DSToast.useToast();
+
+  const types = [
+    {
+      label: 'Success',
+      icon: <CircleCheck />,
+      type: 'success' as const,
+      title: 'Success!',
+      description: 'Your changes have been saved successfully.',
+    },
+    {
+      label: 'Error',
+      icon: <OctagonAlert />,
+      type: 'error' as const,
+      title: 'Error occurred',
+      description: 'Something went wrong. Please try again.',
+    },
+    {
+      label: 'Warning',
+      icon: <TriangleAlert />,
+      type: 'warning' as const,
+      title: 'Warning',
+      description: 'This action cannot be undone.',
+    },
+    {
+      label: 'Info',
+      icon: <Info />,
+      type: 'info' as const,
+      title: 'New update available',
+      description: 'Version 2.1.0 is now available for download.',
+    },
+    {
+      label: 'Loading',
+      icon: <LoaderCircle />,
+      type: 'loading' as const,
+      title: 'Loading...',
+      description: 'Please wait while we process your request.',
+    },
+    {
+      label: 'Default',
+      icon: null,
+      type: 'default' as const,
+      title: 'Default toast',
+      description: 'This is a default toast without an icon.',
+    },
+  ];
+
+  return (
+    <DS.VStack gap={16} align='start'>
+      <DS.VStack gap={4} align='start'>
+        <p className='sb-annotation'>timed</p>
+        <DS.HStack gap={8} wrap='wrap'>
+          {types.map(({ label, icon, type, title, description }) => (
+            <DS.Button
+              key={label}
+              variant='outline'
+              color='neutral'
+              onClick={() => toast.create({ title, variant: 'extended', description, type })}
+            >
+              {icon}
+              {label}
+            </DS.Button>
+          ))}
+        </DS.HStack>
+      </DS.VStack>
+      <DS.VStack gap={4} align='start'>
+        <p className='sb-annotation'>static — no timer</p>
+        <DS.HStack gap={8} wrap='wrap'>
+          {types.map(({ label, icon, type, title, description }) => (
+            <DS.Button
+              key={label}
+              variant='secondary'
+              color='neutral'
+              onClick={() =>
+                toast.create({
+                  title,
+                  variant: 'extended',
+                  description,
+                  type,
+                  duration: STATIC_DURATION,
+                })
+              }
+            >
+              {icon}
+              {label}
+            </DS.Button>
+          ))}
+        </DS.HStack>
+      </DS.VStack>
+    </DS.VStack>
+  );
+};
+
 export const Basic: Story = () => {
   const toast = useToast();
 
@@ -127,7 +221,7 @@ export const Basic: Story = () => {
   };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -169,11 +263,12 @@ export const Basic: Story = () => {
           </VStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.Basic />
+      {/* DS: Basic (from components/Toast/Toast.stories.tsx) */}
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <ToastDemo />
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -187,9 +282,18 @@ export const WithNestedOverlays: Story = () => {
       type: 'success',
       duration: STATIC_DURATION,
     });
+  // DS: WithNestedOverlays (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const dsFireToast = () =>
+    dsToast.create({
+      title: 'Saved',
+      description: 'This toast must render above every open overlay.',
+      type: 'success',
+      duration: STATIC_DURATION,
+    });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -230,11 +334,46 @@ export const WithNestedOverlays: Story = () => {
           </DrawerContent>
         </Drawer>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithNestedOverlays />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.Drawer data-testid='overlay-drawer'>
+          <DS.DrawerTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              Open drawer
+            </DS.Button>
+          </DS.DrawerTrigger>
+          <DS.DrawerContent>
+            <DS.DrawerHeader>
+              <DS.DrawerTitle>[Level 1] Drawer</DS.DrawerTitle>
+            </DS.DrawerHeader>
+            <DS.DrawerBody>
+              <DS.VStack gap={12} align='start'>
+                <DS.Button variant='outline' color='neutral' onClick={dsFireToast}>
+                  Show toast from drawer
+                </DS.Button>
+                <DSDialog.Dialog>
+                  <DSDialog.DialogTrigger asChild>
+                    <DS.Button variant='ghost' color='neutral'>
+                      Open nested dialog
+                    </DS.Button>
+                  </DSDialog.DialogTrigger>
+                  <DSDialog.DialogContent>
+                    <DSDialog.DialogHeader>
+                      <DSDialog.DialogTitle>[Level 2] Dialog</DSDialog.DialogTitle>
+                    </DSDialog.DialogHeader>
+                    <DSDialog.DialogBody>
+                      <DS.Button variant='outline' color='neutral' onClick={dsFireToast}>
+                        Show toast from nested dialog
+                      </DS.Button>
+                    </DSDialog.DialogBody>
+                  </DSDialog.DialogContent>
+                </DSDialog.Dialog>
+              </DS.VStack>
+            </DS.DrawerBody>
+          </DS.DrawerContent>
+        </DS.Drawer>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -262,9 +401,39 @@ export const UpdateLoadingToSuccess: Story = () => {
       variant: 'extended',
       duration: durationOf(event),
     });
+  // DS: UpdateLoadingToSuccess (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const id = useRef<string | undefined>(undefined);
+  const dsCreateToast = (duration?: number) => {
+    id.current = dsToast.create({
+      title: 'Loading',
+      description: 'Loading ...',
+      type: 'loading',
+      variant: 'extended',
+      duration,
+    });
+  };
+  const dsUpdateToast = (duration?: number) => {
+    if (!id.current) {
+      return;
+    }
+
+    dsToast.update({
+      id: id.current,
+      title: 'Success',
+      description: 'Success!',
+      type: 'success',
+      variant: 'extended',
+      duration,
+    });
+  };
+  const handleDsClick = () => dsCreateToast();
+  const handleDsClick2 = () => dsUpdateToast();
+  const handleDsClick3 = () => dsCreateToast(STATIC_DURATION);
+  const handleDsClick4 = () => dsUpdateToast(STATIC_DURATION);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -293,11 +462,34 @@ export const UpdateLoadingToSuccess: Story = () => {
           </VStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.UpdateLoadingToSuccess />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16} align='start'>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>timed</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick}>
+                Create loading toast
+              </DS.Button>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick2}>
+                Update to success
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>static — no timer</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick3}>
+                Create loading toast
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick4}>
+                Update to success
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -320,9 +512,25 @@ export const DescriptionKeepsExtended: Story = () => {
       variant: 'simple',
       duration: durationOf(event),
     });
+  // DS: DescriptionKeepsExtended (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const dsWithDescription = (duration?: number) =>
+    dsToast.create({
+      title: 'Failed to mark as True Positive',
+      description: 'resolved vector count must not exceed 500000',
+      type: 'error',
+      variant: 'simple',
+      duration,
+    });
+  const dsWithoutDescription = (duration?: number) =>
+    dsToast.create({ title: 'Marked 2 attacks', type: 'success', variant: 'simple', duration });
+  const handleDsClick = () => dsWithDescription();
+  const handleDsClick2 = () => dsWithoutDescription();
+  const handleDsClick3 = () => dsWithDescription(STATIC_DURATION);
+  const handleDsClick4 = () => dsWithoutDescription(STATIC_DURATION);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -356,11 +564,34 @@ export const DescriptionKeepsExtended: Story = () => {
           </VStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.DescriptionKeepsExtended />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16} align='start'>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>timed</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick}>
+                Simple with description
+              </DS.Button>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick2}>
+                Simple without description
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>static — no timer</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick3}>
+                Simple with description
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick4}>
+                Simple without description
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -399,9 +630,46 @@ export const SimpleWithActions: Story = () => {
         </ToastActions>
       ),
     });
+  // DS: SimpleWithActions (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const dsSingle = (duration?: number) =>
+    dsToast.create({
+      title: 'Message sent',
+      type: 'success',
+      variant: 'simple',
+      duration,
+      actions: (
+        <DS.ToastActions>
+          <DS.Button variant='secondary' size='small' color='neutral-alt' onClick={onToastAction}>
+            Undo
+          </DS.Button>
+        </DS.ToastActions>
+      ),
+    });
+  const dsDouble = (duration?: number) =>
+    dsToast.create({
+      title: 'Connection restored',
+      type: 'info',
+      variant: 'simple',
+      duration,
+      actions: (
+        <DS.ToastActions>
+          <DS.Button variant='secondary' size='small' color='neutral-alt' onClick={onToastAction}>
+            View
+          </DS.Button>
+          <DS.Button variant='secondary' size='small' color='neutral-alt' onClick={onToastAction}>
+            Dismiss
+          </DS.Button>
+        </DS.ToastActions>
+      ),
+    });
+  const handleDsClick = () => dsSingle();
+  const handleDsClick2 = () => dsDouble();
+  const handleDsClick3 = () => dsSingle(STATIC_DURATION);
+  const handleDsClick4 = () => dsDouble(STATIC_DURATION);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -430,11 +698,34 @@ export const SimpleWithActions: Story = () => {
           </VStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.SimpleWithActions />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16} align='start'>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>timed</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick}>
+                Simple Toast with Action
+              </DS.Button>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick2}>
+                Simple Toast with Two Actions
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>static — no timer</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick3}>
+                Simple Toast with Action
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick4}>
+                Simple Toast with Two Actions
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -475,9 +766,48 @@ export const ExtendedWithActions: Story = () => {
         </ToastActions>
       ),
     });
+  // DS: ExtendedWithActions (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const dsSingle = (duration?: number) =>
+    dsToast.create({
+      title: 'Extended Toast',
+      description: 'This is an extended toast with default layout.',
+      type: 'success',
+      variant: 'extended',
+      duration,
+      actions: (
+        <DS.ToastActions>
+          <DS.Button variant='secondary' size='small' color='neutral-alt' onClick={onToastAction}>
+            Action
+          </DS.Button>
+        </DS.ToastActions>
+      ),
+    });
+  const dsDouble = (duration?: number) =>
+    dsToast.create({
+      title: 'File processed',
+      description: 'Your file has been processed successfully.',
+      type: 'info',
+      variant: 'extended',
+      duration,
+      actions: (
+        <DS.ToastActions>
+          <DS.Button variant='secondary' size='small' color='neutral-alt' onClick={onToastAction}>
+            View
+          </DS.Button>
+          <DS.Button variant='secondary' size='small' color='neutral-alt' onClick={onToastAction}>
+            Download
+          </DS.Button>
+        </DS.ToastActions>
+      ),
+    });
+  const handleDsClick = () => dsSingle();
+  const handleDsClick2 = () => dsDouble();
+  const handleDsClick3 = () => dsSingle(STATIC_DURATION);
+  const handleDsClick4 = () => dsDouble(STATIC_DURATION);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -506,11 +836,34 @@ export const ExtendedWithActions: Story = () => {
           </VStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.ExtendedWithActions />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16} align='start'>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>timed</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick}>
+                Extended Toast with Action
+              </DS.Button>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick2}>
+                Extended Toast with Two Actions
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>static — no timer</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick3}>
+                Extended Toast with Action
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick4}>
+                Extended Toast with Two Actions
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -542,9 +895,34 @@ export const LongText: Story = () => {
       type: 'info',
       duration: durationOf(event),
     });
+  // DS: LongText (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const longTitle =
+    'This is a very very very long title that will be truncated after a certain number of lines';
+  const veryLongTitle = longTitle.repeat(4);
+  const longDescription =
+    'This is a very long description that will be truncated after a certain number of lines. ' +
+    'Hover over the description to see the full text in a tooltip. ' +
+    'This allows for better space management while still providing access to all the information.'.repeat(
+      2,
+    );
+  const dsSimpleLong = (duration?: number) =>
+    dsToast.create({ title: longTitle, variant: 'simple', type: 'info', duration });
+  const dsExtendedLong = (duration?: number) =>
+    dsToast.create({
+      title: veryLongTitle,
+      variant: 'extended',
+      description: longDescription,
+      type: 'info',
+      duration,
+    });
+  const handleDsClick = () => dsSimpleLong();
+  const handleDsClick2 = () => dsExtendedLong();
+  const handleDsClick3 = () => dsSimpleLong(STATIC_DURATION);
+  const handleDsClick4 = () => dsExtendedLong(STATIC_DURATION);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -573,11 +951,34 @@ export const LongText: Story = () => {
           </VStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.LongText />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16} align='start'>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>timed</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick}>
+                Simple with long title
+              </DS.Button>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick2}>
+                Extended with long text
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>static — no timer</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick3}>
+                Simple with long title
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick4}>
+                Extended with long text
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -593,9 +994,22 @@ export const WithoutCloseButton: Story = () => {
       closable: false,
       duration: durationOf(event),
     });
+  // DS: WithoutCloseButton (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const dsCreate = (duration?: number) =>
+    dsToast.create({
+      title: 'Non-closable toast',
+      variant: 'extended',
+      description: 'This toast cannot be closed manually.',
+      type: 'info',
+      closable: false,
+      duration,
+    });
+  const handleDsClick = () => dsCreate();
+  const handleDsClick2 = () => dsCreate(STATIC_DURATION);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -618,11 +1032,28 @@ export const WithoutCloseButton: Story = () => {
           </VStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithoutCloseButton />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16} align='start'>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>timed</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick}>
+                Non-closable Toast
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>static — no timer</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick2}>
+                Non-closable Toast
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -648,9 +1079,33 @@ export const CustomIcon: Story = () => {
       icon: <Activity />,
       duration: durationOf(event),
     });
+  // DS: CustomIcon (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const dsWithColor = (duration?: number) =>
+    dsToast.create({
+      title: 'Custom icon toast',
+      variant: 'extended',
+      description: 'This toast uses a custom icon that overrides the type-based icon.',
+      type: 'success',
+      icon: <Activity size='lg' className='text-purple-500' />,
+      duration,
+    });
+  const dsWithoutColor = (duration?: number) =>
+    dsToast.create({
+      title: 'Custom icon with action',
+      variant: 'extended',
+      description: 'You can use any icon component as a custom icon.',
+      type: 'info',
+      icon: <Activity />,
+      duration,
+    });
+  const handleDsClick = () => dsWithColor();
+  const handleDsClick2 = () => dsWithoutColor();
+  const handleDsClick3 = () => dsWithColor(STATIC_DURATION);
+  const handleDsClick4 = () => dsWithoutColor(STATIC_DURATION);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -679,11 +1134,34 @@ export const CustomIcon: Story = () => {
           </VStack>
         </VStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.CustomIcon />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.VStack gap={16} align='start'>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>timed</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick}>
+                Custom Icon with own color
+              </DS.Button>
+              <DS.Button variant='outline' color='neutral' onClick={handleDsClick2}>
+                Custom Icon without color
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+          <DS.VStack gap={4} align='start'>
+            <p className='sb-annotation'>static — no timer</p>
+            <DS.HStack gap={8} wrap='wrap'>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick3}>
+                Custom Icon with own color
+              </DS.Button>
+              <DS.Button variant='secondary' color='neutral' onClick={handleDsClick4}>
+                Custom Icon without color
+              </DS.Button>
+            </DS.HStack>
+          </DS.VStack>
+        </DS.VStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -714,9 +1192,17 @@ export const CustomIconColors: Story = () => {
       ),
     });
   };
+  // DS: CustomIconColors (from components/Toast/Toast.stories.tsx)
+  const dsToast = DSToast.useToast();
+  const examples = [
+    { name: 'default', label: 'Default', type: 'default' as const },
+    { name: 'loading', label: 'Loading', type: 'loading' as const },
+    { name: 'info', label: 'Info', type: 'info' as const },
+    { name: 'own-color', label: 'Own color', type: 'success' as const },
+  ];
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Toaster />
@@ -735,10 +1221,35 @@ export const CustomIconColors: Story = () => {
           ))}
         </HStack>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.CustomIconColors />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.HStack gap={8} wrap='wrap'>
+          {examples.map(({ name, label, type }) => (
+            <DS.Button
+              key={name}
+              variant='outline'
+              color='neutral'
+              data-testid={`custom-icon-trigger-${name}`}
+              onClick={() =>
+                dsToast.create({
+                  id: `custom-icon-${name}`,
+                  title: `${label} custom icon`,
+                  type,
+                  duration: STATIC_DURATION,
+                  icon: (
+                    <Activity
+                      data-testid={`custom-icon-${name}-svg`}
+                      className={name === 'own-color' ? 'text-purple-500' : undefined}
+                    />
+                  ),
+                })
+              }
+            >
+              {label}
+            </DS.Button>
+          ))}
+        </DS.HStack>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

@@ -1,4 +1,4 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   APPROVAL_PENDING,
@@ -7,8 +7,8 @@ import {
   ERROR_TURN,
   useMockWally,
 } from '../../../components/WallyAssistant/mocks';
-import * as DsStories from '../../../components/WallyAssistant/WallyAssistant.stories';
 import { Ellipsis, History, Paperclip, Plus, X } from '../../../icons';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import { Chat, ChatFooter, ChatHeader, ChatHeaderTitle, ChatTrigger } from '../Chat';
 import { ChatInput, ChatInputSubmit, ChatInputTextarea } from '../ChatInput';
@@ -75,12 +75,6 @@ const meta = {
 } satisfies Meta<typeof WallyAssistant>;
 
 export default meta;
-
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<
-  Exclude<keyof typeof DsStories, 'default' | 'StreamingSimulation'>,
-  FC
-> & { StreamingSimulation: FC<{ speed: number }> };
 
 const label = 'text-xs text-text-secondary mb-8';
 
@@ -257,12 +251,41 @@ const renderAnalyticsActions: ChatViewConfig['renderMessageActions'] = (m, a) =>
 
 // --- stories ------------------------------------------------------------------------------------
 
+const dsMerged = new WeakMap<
+  DS.ChatAssistantMessage,
+  { feedback: DS.ChatFeedback | null; message: DS.ChatAssistantMessage }
+>();
+
+const dsWithFeedback = (
+  m: DS.ChatAssistantMessage,
+  feedback: DS.ChatFeedback | null,
+): DS.ChatAssistantMessage => {
+  const hit = dsMerged.get(m);
+  if (hit && hit.feedback === feedback) return hit.message;
+  const message = { ...m, feedback };
+  dsMerged.set(m, { feedback, message });
+  return message;
+};
+
 /** No messages: the greeting with Large suggestion pills on the strong background. Lab above, DS below. */
 export const Empty: StoryFn<typeof meta> = () => {
   const { wally, messages, permissions, handleFeedback, handlePermissionChange } =
     useWallyStory(EMPTY);
+  // DS: Empty (from components/WallyAssistant/WallyAssistant.stories.tsx)
+  const dsWally = useMockWally({ initial: EMPTY });
+  const [feedback, setFeedback] = useState<Record<string, DS.ChatFeedback | null>>({});
+  const [dsPermissions, setDsPermissions] = useState(EMPTY.permissions);
+  const dsMessages = dsWally.snapshot.messages.map(m =>
+    m.role === 'assistant' && m.id in feedback ? dsWithFeedback(m, feedback[m.id] ?? null) : m,
+  );
+  const handleDsFeedback = (message: DS.ChatAssistantMessage, value: DS.ChatFeedback | null) => {
+    setFeedback(f => ({ ...f, [message.id]: value }));
+  };
+  const handleDsPermissionChange = (permission: DS.ChatToolPermission, allowed: boolean) => {
+    setDsPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -282,9 +305,22 @@ export const Empty: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Empty />
+        <div className='h-640 w-480'>
+          <DS.WallyAssistant
+            data-testid='wally'
+            {...dsWally.snapshot}
+            messages={dsMessages}
+            permissions={dsPermissions}
+            formatTimestamp={fixedTime}
+            onSubmit={dsWally.send}
+            onStop={dsWally.stop}
+            onApprovalRespond={dsWally.respond}
+            onFeedback={handleDsFeedback}
+            onPermissionChange={handleDsPermissionChange}
+          />
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -292,8 +328,21 @@ export const Empty: StoryFn<typeof meta> = () => {
 export const Conversation: StoryFn<typeof meta> = () => {
   const { wally, messages, permissions, handleFeedback, handlePermissionChange } =
     useWallyStory(CONVERSATION);
+  // DS: Conversation (from components/WallyAssistant/WallyAssistant.stories.tsx)
+  const dsWally = useMockWally({ initial: CONVERSATION });
+  const [feedback, setFeedback] = useState<Record<string, DS.ChatFeedback | null>>({});
+  const [dsPermissions, setDsPermissions] = useState(CONVERSATION.permissions);
+  const dsMessages = dsWally.snapshot.messages.map(m =>
+    m.role === 'assistant' && m.id in feedback ? dsWithFeedback(m, feedback[m.id] ?? null) : m,
+  );
+  const handleDsFeedback = (message: DS.ChatAssistantMessage, value: DS.ChatFeedback | null) => {
+    setFeedback(f => ({ ...f, [message.id]: value }));
+  };
+  const handleDsPermissionChange = (permission: DS.ChatToolPermission, allowed: boolean) => {
+    setDsPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -313,9 +362,22 @@ export const Conversation: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Conversation />
+        <div className='h-640 w-480'>
+          <DS.WallyAssistant
+            data-testid='wally'
+            {...dsWally.snapshot}
+            messages={dsMessages}
+            permissions={dsPermissions}
+            formatTimestamp={fixedTime}
+            onSubmit={dsWally.send}
+            onStop={dsWally.stop}
+            onApprovalRespond={dsWally.respond}
+            onFeedback={handleDsFeedback}
+            onPermissionChange={handleDsPermissionChange}
+          />
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -325,8 +387,21 @@ export const StreamingSimulation: StoryFn<{ speed: number }> = ({ speed }) => {
     CONVERSATION,
     speed,
   );
+  // DS: StreamingSimulation (from components/WallyAssistant/WallyAssistant.stories.tsx) with speed={speed}
+  const dsWally = useMockWally({ initial: CONVERSATION, speed });
+  const [feedback, setFeedback] = useState<Record<string, DS.ChatFeedback | null>>({});
+  const [dsPermissions, setDsPermissions] = useState(CONVERSATION.permissions);
+  const dsMessages = dsWally.snapshot.messages.map(m =>
+    m.role === 'assistant' && m.id in feedback ? dsWithFeedback(m, feedback[m.id] ?? null) : m,
+  );
+  const handleDsFeedback = (message: DS.ChatAssistantMessage, value: DS.ChatFeedback | null) => {
+    setFeedback(f => ({ ...f, [message.id]: value }));
+  };
+  const handleDsPermissionChange = (permission: DS.ChatToolPermission, allowed: boolean) => {
+    setDsPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -346,9 +421,22 @@ export const StreamingSimulation: StoryFn<{ speed: number }> = ({ speed }) => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.StreamingSimulation speed={speed} />
+        <div className='h-640 w-480'>
+          <DS.WallyAssistant
+            data-testid='wally'
+            {...dsWally.snapshot}
+            messages={dsMessages}
+            permissions={dsPermissions}
+            formatTimestamp={fixedTime}
+            onSubmit={dsWally.send}
+            onStop={dsWally.stop}
+            onApprovalRespond={dsWally.respond}
+            onFeedback={handleDsFeedback}
+            onPermissionChange={handleDsPermissionChange}
+          />
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 StreamingSimulation.args = { speed: 1 };
@@ -360,8 +448,21 @@ StreamingSimulation.argTypes = {
 export const Approval: StoryFn<typeof meta> = () => {
   const { wally, messages, permissions, handleFeedback, handlePermissionChange } =
     useWallyStory(APPROVAL_PENDING);
+  // DS: Approval (from components/WallyAssistant/WallyAssistant.stories.tsx)
+  const dsWally = useMockWally({ initial: APPROVAL_PENDING });
+  const [feedback, setFeedback] = useState<Record<string, DS.ChatFeedback | null>>({});
+  const [dsPermissions, setDsPermissions] = useState(APPROVAL_PENDING.permissions);
+  const dsMessages = dsWally.snapshot.messages.map(m =>
+    m.role === 'assistant' && m.id in feedback ? dsWithFeedback(m, feedback[m.id] ?? null) : m,
+  );
+  const handleDsFeedback = (message: DS.ChatAssistantMessage, value: DS.ChatFeedback | null) => {
+    setFeedback(f => ({ ...f, [message.id]: value }));
+  };
+  const handleDsPermissionChange = (permission: DS.ChatToolPermission, allowed: boolean) => {
+    setDsPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -381,9 +482,22 @@ export const Approval: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Approval />
+        <div className='h-640 w-480'>
+          <DS.WallyAssistant
+            data-testid='wally'
+            {...dsWally.snapshot}
+            messages={dsMessages}
+            permissions={dsPermissions}
+            formatTimestamp={fixedTime}
+            onSubmit={dsWally.send}
+            onStop={dsWally.stop}
+            onApprovalRespond={dsWally.respond}
+            onFeedback={handleDsFeedback}
+            onPermissionChange={handleDsPermissionChange}
+          />
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -395,8 +509,25 @@ export const ErrorState: StoryFn<typeof meta> = () => {
   const handleRetry = () => {
     setRetries(n => n + 1);
   };
+  // DS: ErrorState (from components/WallyAssistant/WallyAssistant.stories.tsx)
+  const dsWally = useMockWally({ initial: ERROR_TURN });
+  const [feedback, setFeedback] = useState<Record<string, DS.ChatFeedback | null>>({});
+  const [dsPermissions, setDsPermissions] = useState(ERROR_TURN.permissions);
+  const [dsRetries, setDsRetries] = useState(0);
+  const dsMessages = dsWally.snapshot.messages.map(m =>
+    m.role === 'assistant' && m.id in feedback ? dsWithFeedback(m, feedback[m.id] ?? null) : m,
+  );
+  const handleDsFeedback = (message: DS.ChatAssistantMessage, value: DS.ChatFeedback | null) => {
+    setFeedback(f => ({ ...f, [message.id]: value }));
+  };
+  const handleDsPermissionChange = (permission: DS.ChatToolPermission, allowed: boolean) => {
+    setDsPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
+  };
+  const handleDsRetry = () => {
+    setDsRetries(n => n + 1);
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -420,18 +551,153 @@ export const ErrorState: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.ErrorState />
+        <div className='h-640 w-480'>
+          <DS.WallyAssistant
+            data-testid='wally'
+            {...dsWally.snapshot}
+            messages={dsMessages}
+            permissions={dsPermissions}
+            formatTimestamp={fixedTime}
+            onSubmit={dsWally.send}
+            onStop={dsWally.stop}
+            onApprovalRespond={dsWally.respond}
+            onFeedback={handleDsFeedback}
+            onPermissionChange={handleDsPermissionChange}
+            onRetry={handleDsRetry}
+            footerStart={
+              dsRetries ? <p className='text-xs text-text-secondary'>Retried {dsRetries}×</p> : null
+            }
+          />
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
+
+const DS_OVERRIDES: DS.ChatSnapshot = {
+  ...CONVERSATION,
+  messages: [
+    ...CONVERSATION.messages,
+    {
+      role: 'user',
+      id: 'u3',
+      createdAt: '2026-10-21T09:02:00.000Z',
+      parts: [{ type: 'text', id: 'u3:text', text: 'Summarize the attacks' }],
+    },
+    {
+      role: 'assistant',
+      id: 'u3:reply',
+      createdAt: '2026-10-21T09:02:04.000Z',
+      parts: [
+        {
+          type: 'chain-of-thought',
+          id: 'u3:reply:cot:0',
+          steps: [
+            {
+              id: 'search',
+              kind: 'tool',
+              name: 'search_attacks',
+              icon: 'query',
+              status: 'done',
+              label: 'Searched attacks',
+              metric: '3 sources',
+            },
+          ],
+        },
+        {
+          type: 'custom',
+          id: 'u3:reply:summary',
+          kind: 'wallarm.attack-summary',
+          data: { total: 1204, blocked: 1019 } satisfies AttackSummary,
+        },
+        {
+          type: 'text',
+          id: 'u3:reply:text',
+          text: 'Most of it is SQL injection from `203.0.113.7`.',
+        },
+      ],
+    },
+  ],
+};
+
+const dsRenderPart: DS.ChatViewConfig['renderPart'] = part => {
+  if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
+  const { total, blocked } = part.data as AttackSummary;
+  return (
+    <div
+      data-testid='attack-summary'
+      className='rounded-8 border border-border-primary-light p-12 text-sm text-text-primary'
+    >
+      {blocked} of {total} attacks blocked
+    </div>
+  );
+};
+
+const dsRenderStepContent: DS.ChatViewConfig['renderStepContent'] = step =>
+  step.name === 'search_attacks' ? (
+    <table data-testid='search-table' className='text-xs text-text-secondary'>
+      <tbody>
+        {SOURCES.map(s => (
+          <tr key={s.ip}>
+            <td className='pr-12 font-mono'>{s.ip}</td>
+            <td>{s.attacks}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ) : undefined;
+
+const dsRenderMessageActions: DS.ChatViewConfig['renderMessageActions'] = (m, a) =>
+  m.role === 'user' ? undefined : (
+    <>
+      <DS.Copyable text={DS.copyTextOf(m)}>
+        <DS.MessageAction aria-label='Kopieren' data-analytics-id='wally.copy'>
+          <DS.CopyableIcon />
+        </DS.MessageAction>
+      </DS.Copyable>
+      {a.like}
+      {a.dislike}
+      <DS.DropdownMenu positioning={{ placement: 'bottom-end' }}>
+        <DS.DropdownMenuTrigger asChild>
+          <DS.MessageAction aria-label='More actions' data-analytics-id='wally.more'>
+            <Ellipsis />
+          </DS.MessageAction>
+        </DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuItem data-analytics-id='wally.report'>Report {m.id}</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Share</DS.DropdownMenuItem>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
+      {a.timestamp}
+    </>
+  );
+
+const dsThreads = DS.createListCollection({
+  items: [
+    { value: 'attacks', label: 'Top attacks today' },
+    { value: 'rules', label: 'Rule tuning for API v2' },
+  ],
+});
 
 /** Every seam at once: `renderPart`, `renderStepContent`, `renderMessageActions`, a thread lab `Select`, an attach button and German `labels`. */
 export const Overrides: StoryFn<typeof meta> = () => {
   const { wally, messages, permissions, handleFeedback, handlePermissionChange } =
     useWallyStory(OVERRIDES);
+  // DS: Overrides (from components/WallyAssistant/WallyAssistant.stories.tsx)
+  const dsWally = useMockWally({ initial: DS_OVERRIDES });
+  const [feedback, setFeedback] = useState<Record<string, DS.ChatFeedback | null>>({});
+  const [dsPermissions, setDsPermissions] = useState(DS_OVERRIDES.permissions);
+  const dsMessages = dsWally.snapshot.messages.map(m =>
+    m.role === 'assistant' && m.id in feedback ? dsWithFeedback(m, feedback[m.id] ?? null) : m,
+  );
+  const handleDsFeedback = (message: DS.ChatAssistantMessage, value: DS.ChatFeedback | null) => {
+    setFeedback(f => ({ ...f, [message.id]: value }));
+  };
+  const handleDsPermissionChange = (permission: DS.ChatToolPermission, allowed: boolean) => {
+    setDsPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -484,9 +750,55 @@ export const Overrides: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Overrides />
+        <div className='h-640 w-480'>
+          <DS.WallyAssistant
+            data-testid='wally'
+            {...dsWally.snapshot}
+            messages={dsMessages}
+            permissions={dsPermissions}
+            formatTimestamp={fixedTime}
+            onSubmit={dsWally.send}
+            onStop={dsWally.stop}
+            onApprovalRespond={dsWally.respond}
+            onFeedback={handleDsFeedback}
+            onPermissionChange={handleDsPermissionChange}
+            renderPart={dsRenderPart}
+            renderStepContent={dsRenderStepContent}
+            renderMessageActions={dsRenderMessageActions}
+            headerTitle={
+              <DS.Select collection={dsThreads} defaultValue={['attacks']}>
+                <DS.SelectButton variant='ghost' size='small' placeholder='New chat' />
+                <DS.SelectPositioner>
+                  <DS.SelectContent>
+                    {dsThreads.items.map(item => (
+                      <DS.SelectOption key={item.value} item={item}>
+                        <DS.SelectOptionText>{item.label}</DS.SelectOptionText>
+                        <DS.SelectOptionIndicator />
+                      </DS.SelectOption>
+                    ))}
+                  </DS.SelectContent>
+                </DS.SelectPositioner>
+              </DS.Select>
+            }
+            inputTools={
+              <DS.Button variant='ghost' color='neutral' size='small' aria-label='Datei anhängen'>
+                <Paperclip />
+              </DS.Button>
+            }
+            labels={{
+              placeholder: 'Frag Wally...',
+              input: 'Nachricht an Wally',
+              send: 'Senden',
+              stop: 'Antwort stoppen',
+              disclaimer: 'Wally kann sich irren; bitte prüfen.',
+              suggestions: 'Vorschläge',
+              feedbackPositive: 'Gute Antwort',
+              feedbackNegative: 'Schlechte Antwort',
+            }}
+          />
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -503,9 +815,20 @@ export const CustomLayout: StoryFn<typeof meta> = () => {
     wally.send(text);
     setDraft('');
   };
+  // DS: CustomLayout (from components/WallyAssistant/WallyAssistant.stories.tsx)
+  const dsWally = useMockWally({ initial: CONVERSATION });
+  const [dsDraft, setDsDraft] = useState('');
+  const { messages: dsMessages, status: dsStatus } = dsWally.snapshot;
+  const dsState = DS.deriveChatState(dsMessages, dsStatus, 'docked');
+  const dsLast = dsState.rows[dsState.rows.length - 1];
+  const handleDsSubmit = (text: string) => {
+    if (dsState.awaitingApproval) return;
+    dsWally.send(text);
+    setDsDraft('');
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <ChatViewProvider
@@ -557,9 +880,60 @@ export const CustomLayout: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.CustomLayout />
+        <DS.ChatViewProvider
+          status={dsStatus}
+          approvalPlacement='docked'
+          formatTimestamp={fixedTime}
+          onApprovalRespond={dsWally.respond}
+        >
+          <div className='h-screen'>
+            <DS.Chat data-testid='wally' background={dsState.empty ? 'strong' : 'subtle'}>
+              <DS.ChatHeader>
+                <DS.ChatHeaderTitle label='Wally workspace' />
+              </DS.ChatHeader>
+              <DS.Conversation autoScrollKey={dsState.lastUserMessageId}>
+                <DS.ConversationContent
+                  aria-busy={dsState.busy}
+                  contentClassName='mx-auto w-full max-w-768'
+                >
+                  {dsState.rows.map((m, i) => (
+                    <DS.ChatMessageView
+                      key={m.id}
+                      message={m}
+                      index={i}
+                      isLast={i === dsState.rows.length - 1}
+                    />
+                  ))}
+                </DS.ConversationContent>
+                <DS.ConversationScrollButton />
+              </DS.Conversation>
+              <DS.ChatFooter className='mx-auto w-full max-w-768'>
+                {dsLast &&
+                  dsState.dockedApprovals.map(a => (
+                    <DS.ChatPartView
+                      key={a.id}
+                      part={a}
+                      message={dsLast}
+                      isLast
+                      placement='docked'
+                    />
+                  ))}
+                <DS.ChatInput
+                  value={dsDraft}
+                  onValueChange={setDsDraft}
+                  onSubmit={handleDsSubmit}
+                  onStop={dsWally.stop}
+                  isRunning={dsState.running}
+                >
+                  <DS.ChatInputTextarea />
+                  <DS.ChatInputSubmit disabled={dsState.awaitingApproval && !dsState.running} />
+                </DS.ChatInput>
+              </DS.ChatFooter>
+            </DS.Chat>
+          </div>
+        </DS.ChatViewProvider>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 CustomLayout.parameters = { layout: 'fullscreen' };
@@ -567,9 +941,11 @@ CustomLayout.parameters = { layout: 'fullscreen' };
 /** Hosted in a 480px lab `Drawer` (`defaultWidth`, DS `width`) opened by `ChatTrigger`. Esc in the textarea while a reply streams stops it without closing the drawer. */
 export const InDrawer: StoryFn<typeof meta> = () => {
   const wally = useMockWally({ initial: CONVERSATION });
+  // DS: InDrawer (from components/WallyAssistant/WallyAssistant.stories.tsx)
+  const dsWally = useMockWally({ initial: CONVERSATION });
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Drawer defaultWidth={480}>
@@ -610,9 +986,44 @@ export const InDrawer: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.InDrawer />
+        <DS.Drawer width={480}>
+          <DS.DrawerTrigger asChild>
+            <DS.ChatTrigger data-testid='chat-trigger' />
+          </DS.DrawerTrigger>
+          <DS.DrawerContent>
+            {/* Names the dialog "Wally" (Ark points aria-labelledby at the title); hidden because
+            the panel header already shows it. */}
+            <div className='sr-only'>
+              <DS.DrawerTitle>Wally</DS.DrawerTitle>
+            </div>
+            <DS.WallyAssistant
+              data-testid='wally'
+              {...dsWally.snapshot}
+              formatTimestamp={fixedTime}
+              onSubmit={dsWally.send}
+              onStop={dsWally.stop}
+              onApprovalRespond={dsWally.respond}
+              headerActions={
+                <>
+                  <DS.Button variant='ghost' color='neutral' size='small' aria-label='New chat'>
+                    <Plus />
+                  </DS.Button>
+                  <DS.Button variant='ghost' color='neutral' size='small' aria-label='Chat history'>
+                    <History />
+                  </DS.Button>
+                  <DS.Separator orientation='vertical' />
+                  <DS.DrawerClose asChild>
+                    <DS.Button variant='ghost' color='neutral' size='small' aria-label='Close chat'>
+                      <X />
+                    </DS.Button>
+                  </DS.DrawerClose>
+                </>
+              }
+            />
+          </DS.DrawerContent>
+        </DS.Drawer>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -680,6 +1091,82 @@ const AnalyticsInput = ({
   );
 };
 
+const DsAnalyticsInput = ({
+  permissions,
+  onPermissionChange,
+}: {
+  permissions: readonly DS.ChatToolPermission[];
+  onPermissionChange: (permission: DS.ChatToolPermission, allowed: boolean) => void;
+}) => {
+  const { inputProps, submitProps, state } = DS.useWallyComposerContext();
+  const labels = DS.useChatLabels();
+  // A custom `input` replaces the whole composition: WallyAssistant's `context`, `textareaRef` and
+  // `inputTools` no longer apply, so render what you need here (the chips below).
+  const [context, setContext] = useState<DS.ChatContextItem[]>([
+    {
+      id: 'rule-42',
+      label: 'Rule 42',
+      attributes: { 'data-analytics-id': 'wally.context.remove' },
+    },
+  ]);
+  return (
+    <DS.ChatInput
+      {...inputProps}
+      disclaimer={labels.disclaimer}
+      context={
+        context.length
+          ? context.map((item, index) => (
+              <DS.WallyContextChip
+                key={item.id}
+                index={index}
+                item={item}
+                label={labels.removeContext(item.label)}
+                onRemove={removed => setContext(list => list.filter(c => c.id !== removed.id))}
+              />
+            ))
+          : undefined
+      }
+    >
+      <DS.ChatInputTextarea
+        aria-label={labels.input}
+        placeholder={labels.placeholder}
+        data-analytics-id='wally.input'
+      />
+      <DS.WallyPermissionsMenu
+        items={permissions}
+        labels={labels}
+        onChange={onPermissionChange}
+        trigger={
+          <DS.ChatPermissionsTrigger
+            aria-label={labels.permissions}
+            data-analytics-id='wally.permissions.open'
+          />
+        }
+      />
+      <DS.ChatInputSubmit
+        {...submitProps}
+        sendLabel={labels.send}
+        stopLabel={labels.stop}
+        data-analytics-id={state.running ? 'wally.stop' : 'wally.send'}
+      />
+    </DS.ChatInput>
+  );
+};
+
+const dsRenderAnalyticsActions: DS.ChatViewConfig['renderMessageActions'] = (m, a) =>
+  m.role === 'user' ? undefined : (
+    <>
+      <DS.Copyable text={DS.copyTextOf(m)}>
+        <DS.MessageAction aria-label='Copy' data-analytics-id='wally.copy'>
+          <DS.CopyableIcon />
+        </DS.MessageAction>
+      </DS.Copyable>
+      {a.like}
+      {a.dislike}
+      {a.timestamp}
+    </>
+  );
+
 /** Analytics attributes land on real nodes, as in the DS story: root, header action, tagged Copy, pills, permission rows, and a custom `input`. */
 export const Analytics: StoryFn<typeof meta> = () => {
   const { wally, messages, permissions, handleFeedback, handlePermissionChange } =
@@ -698,8 +1185,21 @@ export const Analytics: StoryFn<typeof meta> = () => {
       'data-analytics-props': JSON.stringify({ tool: p.id }),
     },
   }));
+  // DS: Analytics (from components/WallyAssistant/WallyAssistant.stories.tsx)
+  const dsWally = useMockWally({ initial: CONVERSATION });
+  const [feedback, setFeedback] = useState<Record<string, DS.ChatFeedback | null>>({});
+  const [dsPermissions, setDsPermissions] = useState(CONVERSATION.permissions);
+  const dsMessages = dsWally.snapshot.messages.map(m =>
+    m.role === 'assistant' && m.id in feedback ? dsWithFeedback(m, feedback[m.id] ?? null) : m,
+  );
+  const handleDsFeedback = (message: DS.ChatAssistantMessage, value: DS.ChatFeedback | null) => {
+    setFeedback(f => ({ ...f, [message.id]: value }));
+  };
+  const handleDsPermissionChange = (permission: DS.ChatToolPermission, allowed: boolean) => {
+    setDsPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
+  };
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <div className='h-640 w-480'>
@@ -739,8 +1239,53 @@ export const Analytics: StoryFn<typeof meta> = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Analytics />
+        <div className='h-640 w-480'>
+          <DS.WallyAssistant
+            data-testid='wally'
+            data-analytics-id='wally.panel'
+            data-analytics-props='{"surface":"story"}'
+            {...dsWally.snapshot}
+            messages={dsMessages}
+            suggestions={dsWally.snapshot.suggestions?.map((item, index) => ({
+              ...item,
+              attributes: {
+                'data-analytics-id': 'wally.suggestion',
+                'data-analytics-props': JSON.stringify({ index }),
+              },
+            }))}
+            permissions={dsPermissions}
+            formatTimestamp={fixedTime}
+            onSubmit={dsWally.send}
+            onStop={dsWally.stop}
+            onApprovalRespond={dsWally.respond}
+            onFeedback={handleDsFeedback}
+            input={
+              <DsAnalyticsInput
+                permissions={(dsPermissions ?? []).map(p => ({
+                  ...p,
+                  attributes: {
+                    'data-analytics-id': 'wally.permission',
+                    'data-analytics-props': JSON.stringify({ tool: p.id }),
+                  },
+                }))}
+                onPermissionChange={handleDsPermissionChange}
+              />
+            }
+            headerActions={
+              <DS.Button
+                variant='ghost'
+                color='neutral'
+                size='small'
+                aria-label='New chat'
+                data-analytics-id='wally.new-chat'
+              >
+                <Plus />
+              </DS.Button>
+            }
+            renderMessageActions={dsRenderAnalyticsActions}
+          />
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };

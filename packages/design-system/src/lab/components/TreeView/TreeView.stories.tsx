@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FC, type ReactNode, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { AsyncOptionsLoad } from '@wallarm-org/behaviors';
 import { useAsyncOptions } from '@wallarm-org/behaviors/react';
@@ -7,7 +7,6 @@ import { Button } from '../../../components/Button';
 import { Input } from '../../../components/Input';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
-import * as DsStories from '../../../components/TreeView/TreeView.stories';
 import {
   ChevronsDownUp,
   ChevronsUpDown,
@@ -16,6 +15,7 @@ import {
   PanelRightClose,
   Search,
 } from '../../../icons';
+import * as DS from '../../../index';
 import { type TreeItemData, TreeView, TreeViewCheckbox, TreeViewItem } from './index';
 
 const DESCRIPTION = [
@@ -40,13 +40,10 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// Today's stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
       <TreeView data-testid='tree-view' aria-label='Files' defaultExpanded={['components']}>
@@ -76,15 +73,43 @@ export const Basic: Story = () => (
         </TreeViewItem>
       </TreeView>
     </div>
+    {/* DS: Basic (from components/TreeView/TreeView.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>Today</p>
-      <Ds.Basic />
+      <div className='w-320'>
+        <DS.TreeView>
+          <DS.TreeViewItem defaultOpen>
+            <Folder />
+            Components
+            <DS.TreeViewItem>
+              <FileText />
+              Button.tsx
+            </DS.TreeViewItem>
+            <DS.TreeViewItem>
+              <FileText />
+              Input.tsx
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+          <DS.TreeViewItem>
+            <Folder />
+            Utils
+            <DS.TreeViewItem>
+              <FileText />
+              cn.ts
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+          <DS.TreeViewItem>
+            <FileText />
+            index.ts
+          </DS.TreeViewItem>
+        </DS.TreeView>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Nested: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
       <TreeView
@@ -126,19 +151,77 @@ export const Nested: Story = () => (
         </TreeViewItem>
       </TreeView>
     </div>
+    {/* DS: Nested (from components/TreeView/TreeView.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>Today</p>
-      <Ds.Nested />
+      <div className='w-320'>
+        <DS.TreeView>
+          <DS.TreeViewItem defaultOpen>
+            <Folder />
+            src
+            <DS.TreeViewItem defaultOpen>
+              <Folder />
+              components
+              <DS.TreeViewItem defaultOpen>
+                <Folder />
+                TreeView
+                <DS.TreeViewItem>
+                  <FileText />
+                  TreeView.tsx
+                </DS.TreeViewItem>
+              </DS.TreeViewItem>
+              <DS.TreeViewItem>
+                <FileText />
+                Button.tsx
+              </DS.TreeViewItem>
+            </DS.TreeViewItem>
+            <DS.TreeViewItem>
+              <FileText />
+              index.ts
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+          <DS.TreeViewItem>
+            <Folder />
+            public
+            <DS.TreeViewItem>
+              <FileText />
+              favicon.ico
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+        </DS.TreeView>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Today's checks are each row's own; `checkStrategy='independent'` keeps them so. See TriStateChecks for cascading. */
 export const WithCheckboxes: Story = () => {
   const [checked, setChecked] = useState<string[]>(['users']);
+  // DS: WithCheckboxes (from components/TreeView/TreeView.stories.tsx)
+  const [dsChecked, setDsChecked] = useState<Set<string>>(() => new Set(['users']));
+  const cb = (id: string) => (
+    <DS.Checkbox
+      checked={dsChecked.has(id)}
+      onClick={e => e.stopPropagation()}
+      onCheckedChange={details =>
+        setDsChecked(prev => {
+          const next = new Set(prev);
+          if (details.checked === true) {
+            next.add(id);
+          } else {
+            next.delete(id);
+          }
+          return next;
+        })
+      }
+      className='shrink-0'
+    >
+      <DS.CheckboxIndicator />
+    </DS.Checkbox>
+  );
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-320'>
         <p className={label}>Lab</p>
         <TreeView
@@ -173,17 +256,42 @@ export const WithCheckboxes: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>Today</p>
-        <Ds.WithCheckboxes />
+        <div className='w-320'>
+          <DS.TreeView>
+            <DS.TreeViewItem defaultOpen>
+              {cb('endpoints')}
+              <Folder />
+              Endpoints
+              <DS.TreeViewItem>
+                {cb('users')}
+                <FileText />
+                /users
+              </DS.TreeViewItem>
+              <DS.TreeViewItem>
+                {cb('orders')}
+                <FileText />
+                /orders
+              </DS.TreeViewItem>
+            </DS.TreeViewItem>
+            <DS.TreeViewItem>
+              {cb('health')}
+              <FileText />
+              /health
+            </DS.TreeViewItem>
+          </DS.TreeView>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const Selectable: Story = () => {
   const [selected, setSelected] = useState<string | null>('button');
+  // DS: Selectable (from components/TreeView/TreeView.stories.tsx)
+  const [dsSelected, setDsSelected] = useState<string[]>(['button']);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-320'>
         <p className={label}>Lab</p>
         <TreeView
@@ -214,14 +322,33 @@ export const Selectable: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>Today</p>
-        <Ds.Selectable />
+        <div className='w-320'>
+          <DS.TreeView selectable selectedIds={dsSelected} onSelectionChange={setDsSelected}>
+            <DS.TreeViewItem id='components' defaultOpen>
+              <Folder />
+              Components
+              <DS.TreeViewItem id='button'>
+                <FileText />
+                Button.tsx
+              </DS.TreeViewItem>
+              <DS.TreeViewItem id='input'>
+                <FileText />
+                Input.tsx
+              </DS.TreeViewItem>
+            </DS.TreeViewItem>
+            <DS.TreeViewItem id='index'>
+              <FileText />
+              index.ts
+            </DS.TreeViewItem>
+          </DS.TreeView>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 export const WithInlineBadge: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
       <TreeView data-testid='tree-view' aria-label='Endpoints' defaultExpanded={['endpoints']}>
@@ -252,15 +379,50 @@ export const WithInlineBadge: Story = () => (
         </TreeViewItem>
       </TreeView>
     </div>
+    {/* DS: WithInlineBadge (from components/TreeView/TreeView.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>Today</p>
-      <Ds.WithInlineBadge />
+      <div className='w-320'>
+        <DS.TreeView>
+          <DS.TreeViewItem defaultOpen>
+            <Folder />
+            Endpoints
+            <DS.TreeViewItem>
+              <FileText />
+              <DS.Badge color='slate' size='small'>
+                new
+              </DS.Badge>
+              /users
+            </DS.TreeViewItem>
+            <DS.TreeViewItem>
+              <FileText />
+              <DS.Badge color='green' type='secondary' size='small' textVariant='code'>
+                GET
+              </DS.Badge>
+              /orders
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+          <DS.TreeViewItem>
+            <FileText />
+            <DS.Badge color='amber' size='small'>
+              wip
+            </DS.Badge>
+            /health
+          </DS.TreeViewItem>
+        </DS.TreeView>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
+);
+
+const CountBadge = ({ value }: { value: number }) => (
+  <DS.Badge size='small' color='slate' type='secondary' textVariant='code'>
+    {value}
+  </DS.Badge>
 );
 
 export const WithTrailingContent: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
       <TreeView data-testid='tree-view' aria-label='Files' defaultExpanded={['src']}>
@@ -302,16 +464,50 @@ export const WithTrailingContent: Story = () => (
         </TreeViewItem>
       </TreeView>
     </div>
+    {/* DS: WithTrailingContent (from components/TreeView/TreeView.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>Today</p>
-      <Ds.WithTrailingContent />
+      <div className='w-320'>
+        <DS.TreeView>
+          <DS.TreeViewItem defaultOpen>
+            <Folder />
+            src
+            <CountBadge value={3} />
+            <DS.TreeViewItem>
+              <FileText />
+              index.ts
+              <CountBadge value={12} />
+            </DS.TreeViewItem>
+            <DS.TreeViewItem>
+              <FileText />
+              config.ts
+              <DS.Badge color='blue' size='small'>
+                label
+              </DS.Badge>
+            </DS.TreeViewItem>
+            <DS.TreeViewItem>
+              <FileText />
+              types.ts
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+          <DS.TreeViewItem>
+            <Folder />
+            public
+            <CountBadge value={1} />
+            <DS.TreeViewItem>
+              <FileText />
+              favicon.ico
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+        </DS.TreeView>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `cn.ts` has no id today, so a selectable tree can't select it: `selectable={false}` in the lab. */
 export const Disabled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab' className='w-320'>
       <p className={label}>Lab</p>
       <TreeView
@@ -346,11 +542,39 @@ export const Disabled: Story = () => (
         </TreeViewItem>
       </TreeView>
     </div>
+    {/* DS: Disabled (from components/TreeView/TreeView.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>Today</p>
-      <Ds.Disabled />
+      <div className='w-320'>
+        <DS.TreeView selectable>
+          <DS.TreeViewItem id='components' defaultOpen>
+            <Folder />
+            Components
+            <DS.TreeViewItem id='button'>
+              <FileText />
+              Button.tsx
+            </DS.TreeViewItem>
+            <DS.TreeViewItem id='input' disabled>
+              <FileText />
+              Input.tsx (disabled)
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+          <DS.TreeViewItem disabled>
+            <Folder />
+            Utils (disabled)
+            <DS.TreeViewItem>
+              <FileText />
+              cn.ts
+            </DS.TreeViewItem>
+          </DS.TreeViewItem>
+          <DS.TreeViewItem id='index'>
+            <FileText />
+            index.ts
+          </DS.TreeViewItem>
+        </DS.TreeView>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 interface SearchNode {
@@ -425,9 +649,60 @@ export const WithHeaderAndSearch: Story = () => {
       </TreeViewItem>
     );
   };
+  // DS: WithHeaderAndSearch (from components/TreeView/TreeView.stories.tsx)
+  const [dsQuery, setDsQuery] = useState('');
+  const dsQ = dsQuery.trim().toLowerCase();
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(['src', 'components']));
+  const isOpen = (id: string) => (dsQ ? true : openIds.has(id));
+  const toggle = (id: string, v: boolean) =>
+    setOpenIds(prev => {
+      const next = new Set(prev);
+      if (v) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  const setAll = (open: boolean) => setOpenIds(open ? new Set(BRANCH_IDS) : new Set());
+  const dsRenderNode = (node: SearchNode): ReactNode => {
+    const selfMatch = !dsQ || node.label.toLowerCase().includes(dsQ);
+    const icon = node.type === 'folder' ? <Folder /> : <FileText />;
+
+    if (node.children) {
+      const kids = node.children.map(dsRenderNode).filter(Boolean);
+      if (dsQ && !selfMatch && kids.length === 0) {
+        return null;
+      }
+      return (
+        <DS.TreeViewItem
+          key={node.id}
+          open={isOpen(node.id)}
+          onOpenChange={v => toggle(node.id, v)}
+        >
+          {icon}
+          {node.label}
+          {kids}
+        </DS.TreeViewItem>
+      );
+    }
+
+    if (!selfMatch) {
+      return null;
+    }
+    return (
+      <DS.TreeViewItem key={node.id}>
+        {icon}
+        {node.label}
+      </DS.TreeViewItem>
+    );
+  };
+  const nodes = TREE_DATA.map(dsRenderNode).filter(Boolean);
+  const handleDsAll = () => setAll(false);
+  const handleDsAll2 = () => setAll(true);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab' className='w-320'>
         <p className={label}>Lab</p>
         <TreeView
@@ -485,9 +760,59 @@ export const WithHeaderAndSearch: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>Today</p>
-        <Ds.WithHeaderAndSearch />
+        <div className='w-320'>
+          <DS.TreeView data-testid='tree-view'>
+            {/* Header — expand/collapse buttons grouped tightly, close set apart */}
+            <div className='flex items-center gap-8 px-8 pt-8 pb-4'>
+              <DS.Text size='xs' weight='medium' color='secondary' grow truncate>
+                Header
+              </DS.Text>
+              <div className='flex shrink-0 items-center gap-8'>
+                <div className='flex items-center gap-2'>
+                  <DS.Button
+                    variant='ghost'
+                    color='neutral'
+                    size='small'
+                    aria-label='Collapse all'
+                    onClick={handleDsAll}
+                  >
+                    <ChevronsDownUp size='sm' />
+                  </DS.Button>
+                  <DS.Button
+                    variant='ghost'
+                    color='neutral'
+                    size='small'
+                    aria-label='Expand all'
+                    onClick={handleDsAll2}
+                  >
+                    <ChevronsUpDown size='sm' />
+                  </DS.Button>
+                </div>
+                <DS.Button variant='ghost' color='neutral' size='small' aria-label='Close panel'>
+                  <PanelRightClose size='sm' />
+                </DS.Button>
+              </div>
+            </div>
+            {/* Search — full width, aligned with the items' selection highlight */}
+            <div className='pb-4'>
+              <div className='relative'>
+                <Search
+                  size='md'
+                  className='pointer-events-none absolute top-1/2 left-12 -translate-y-1/2 text-text-secondary'
+                />
+                <DS.Input
+                  placeholder='Search'
+                  value={dsQuery}
+                  onChange={e => setDsQuery(e.target.value)}
+                  className='pl-40'
+                />
+              </div>
+            </div>
+            {nodes}
+          </DS.TreeView>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
