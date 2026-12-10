@@ -81,12 +81,12 @@ The first pass is done; the ☐ rows are components that arrived after it. The t
 | ✅ | Data Display/List | 5 | 5 | `components/List/List.stories.tsx` |
 | ✅ | Data Display/OverflowList | 10 | 10 | `components/OverflowList/OverflowList.stories.tsx` |
 | ✅ | Data Display/ParameterPath | 11 | 11 | `components/ParameterPath/ParameterPath.stories.tsx` |
-| ✅ | Data Display/PasswordComplexity | 4 | 4 | `components/PasswordComplexity/PasswordComplexity.stories.tsx` |
+| ✅ | Inputs/PasswordComplexity | 4 | 4 | `components/PasswordComplexity/PasswordComplexity.stories.tsx` |
 | ✅ | Data Display/ResponseCode | 6 | 6 | `components/ResponseCode/ResponseCode.stories.tsx` |
-| ✅ | Data Display/Selection | 10 | 10 | `components/Selection/Selection.stories.tsx` |
+| ✅ | Actions/Selection | 10 | 10 | `components/Selection/Selection.stories.tsx` |
 | ✅ | Data Display/Table | 52 | 51 | `components/Table/Table.stories.tsx` |
 | ✅ | Data Display/Timeline | 3 | 3 | `components/Timeline/Timeline.stories.tsx` |
-| ✅ | Data Display/CodeEditor | 32 | 32 | `components/CodeEditor/CodeEditor.stories.tsx` |
+| ✅ | Inputs/CodeEditor | 32 | 32 | `components/CodeEditor/CodeEditor.stories.tsx` |
 | ✅ | Data Display/CodeSnippet/CodeSnippet | 26 | 26 | `components/CodeSnippet/CodeSnippet.stories.tsx` |
 | ☐ | Charts/AreaChart | 7 | 7 | `components/AreaChart/AreaChart.stories.tsx` |
 | ✅ | Charts/BarList | 13 | 13 | `components/BarList/BarList.stories.tsx` |

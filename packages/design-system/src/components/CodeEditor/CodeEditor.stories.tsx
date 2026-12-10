@@ -55,7 +55,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Data Display/CodeEditor',
+  title: 'Inputs/CodeEditor',
   component: CodeEditorRoot,
   parameters: {
     layout: 'padded',

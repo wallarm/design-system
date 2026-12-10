@@ -75,6 +75,7 @@ const preview: Preview = {
           ],
           'Status Indication',
           'Messaging',
+          'Loading',
           'Overlay',
           'Navigation',
           'Layout',
@@ -86,7 +87,6 @@ const preview: Preview = {
           'AI Characters',
           ['Meet the new agents', 'Squish the agents', 'AgentAvatar', 'AgentGlyph', '*'],
           'Typography',
-          'Loading',
           'Primitives',
           // Real screens from src/guidelines/patterns/<slug>.stories.tsx,
           // then whole example pages from src/guidelines/templates/<slug>.stories.tsx.

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
-const selectionStory = createStoryHelper('data-display-selection', [
+const selectionStory = createStoryHelper('actions-selection', [
   'Default',
   'With Select All',
   'Grid',

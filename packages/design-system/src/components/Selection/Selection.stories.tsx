@@ -58,7 +58,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Data Display/Selection',
+  title: 'Actions/Selection',
   component: Selection,
   subcomponents: {
     SelectionItem,
