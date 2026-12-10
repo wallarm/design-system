@@ -18,7 +18,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';
 import type { ChangeDetails, Store } from '../../kernel/types';
-import { contentUpdate, presenceUpdate, stopExit, whileOpen } from '../overlay';
+import { contentUpdate, presenceUpdate, stopExit, whileOpen } from '../overlay/overlay';
 import { SPOTLIGHT_OFFSET, SPOTLIGHT_RADIUS, spotlightPath } from './spotlightPath';
 
 /**

@@ -245,6 +245,14 @@ describe('conventions scan', () => {
 });
 
 describe('conventions gate', () => {
+  it('finds the twins', () => {
+    // A moved root would pass the details checks below on no twins.
+    const twins = readdirSync(LAB, { withFileTypes: true }).filter(
+      entry => entry.isDirectory() && existsSync(join(LAB, entry.name, 'index.ts')),
+    );
+    expect(twins.length).toBeGreaterThanOrEqual(117);
+  });
+
   it('every exported lab details type is keyed (§4)', () => {
     expect(unkeyedDetails(LAB)).toEqual([]);
   });

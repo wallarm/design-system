@@ -56,7 +56,7 @@ import {
   trackPresence,
   whileOpen,
   whileOpenFor,
-} from '../overlay';
+} from '../overlay/overlay';
 import {
   initialFocus,
   isContextPress,

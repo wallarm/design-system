@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { afterEach, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
-import { createController } from '../kernel/controller';
-import type { ChangeDetails } from '../kernel/types';
-import { Portal } from '../react/Portal';
-import { Content, Positioner, Root, Title, useDialogState } from '../react/parts/dialog/Dialog';
-import { settle, trustedEvent } from '../testing/input';
-import type { DialogApi, DialogReason } from './dialog/dialogPrimitive';
+import { createController } from '../../kernel/controller';
+import type { ChangeDetails } from '../../kernel/types';
+import { Portal } from '../../react/Portal';
+import { Content, Positioner, Root, Title, useDialogState } from '../../react/parts/dialog/Dialog';
+import { settle, trustedEvent } from '../../testing/input';
+import type { DialogApi, DialogReason } from '../dialog/dialogPrimitive';
 
 let api: DialogApi | undefined;
 function Probe() {

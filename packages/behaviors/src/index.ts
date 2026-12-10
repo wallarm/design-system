@@ -930,7 +930,7 @@ export type {
   OpenOptions,
   OpenResult,
   PayloadChangeReason,
-} from './primitives/overlay';
+} from './primitives/overlay/overlay';
 export {
   type PaginationApi,
   type PaginationChangeDetails,

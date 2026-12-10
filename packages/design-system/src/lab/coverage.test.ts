@@ -104,6 +104,8 @@ describe('lab coverage matrix', () => {
   it('finds the twins', () => {
     expect(twins).toContain('Dialog');
     expect(twins).toContain('FilterInput');
+    // A moved root would pass every check below on an empty list.
+    expect(twins.length).toBeGreaterThanOrEqual(117);
   });
 
   it.each(twins)('%s is covered', twin => {

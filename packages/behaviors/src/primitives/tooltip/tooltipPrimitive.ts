@@ -22,7 +22,7 @@ import {
   trackPresence,
   whileOpen,
   whileOpenFor,
-} from '../overlay';
+} from '../overlay/overlay';
 
 /**
  * UI SDK's words, plus three of ours: `scroll` (a scroll closed it), `tooltip-switch` and `disabled`.

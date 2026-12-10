@@ -44,7 +44,7 @@ import {
   stopExit,
   trackPresence,
   whileOpen,
-} from '../overlay';
+} from '../overlay/overlay';
 
 /** @experimental */
 export type DialogReason =

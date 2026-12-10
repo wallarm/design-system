@@ -63,7 +63,7 @@ import {
   stopExit,
   trackPresence,
   whileOpen,
-} from '../overlay';
+} from '../overlay/overlay';
 import { initialFocus, restoresFocus, tabbables } from '../popover/popoverPrimitive';
 import {
   type CheckState,

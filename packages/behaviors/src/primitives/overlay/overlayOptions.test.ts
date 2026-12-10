@@ -6,9 +6,9 @@
 // `initial-focus-fallback.test.ts`), the modality and alert cases `dialog.test.ts`'s and
 // `popover.test.ts`'s, run on `mount`; the rest is ours.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
-import { mount } from '../testing/mount';
-import { dialog } from './dialog/dialogPrimitive';
-import { popover } from './popover/popoverPrimitive';
+import { mount } from '../../testing/mount';
+import { dialog } from '../dialog/dialogPrimitive';
+import { popover } from '../popover/popoverPrimitive';
 
 const mounts: { unmount: () => void }[] = [];
 const kept = <T extends { unmount: () => void }>(view: T) => {

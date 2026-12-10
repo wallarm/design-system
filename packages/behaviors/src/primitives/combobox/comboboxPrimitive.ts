@@ -108,7 +108,7 @@ import {
   stopExit,
   trackPresence,
   whileOpen,
-} from '../overlay';
+} from '../overlay/overlay';
 import { bindChipsOverflow } from './comboboxChips';
 import { createComboboxKeyboard, isRTL } from './comboboxKeyboard';
 

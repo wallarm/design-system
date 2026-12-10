@@ -39,7 +39,7 @@ import {
   stopExit,
   trackPresence,
   whileOpen,
-} from '../overlay';
+} from '../overlay/overlay';
 import type { SelectReason } from '../select/selectPrimitive';
 
 /**

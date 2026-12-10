@@ -1,7 +1,8 @@
 // @rstest-environment node
 
 import { beforeAll, describe, expect, it } from '@rstest/core';
-import { resolve } from 'node:path';
+import { readdirSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { REASON_EVENTS } from '../../kernel/reasons';
 import { BEHAVIOR_GROUPS } from './groups';
 import { type BehaviorsMetadata, buildMetadata } from './model';
@@ -17,6 +18,8 @@ import {
 } from './render';
 
 let meta: BehaviorsMetadata;
+
+const SRC = resolve(__dirname, '../..');
 
 beforeAll(async () => {
   meta = await buildMetadata(resolve(__dirname, '../../..'));
@@ -36,6 +39,34 @@ describe('docs render', () => {
     const names = BEHAVIOR_GROUPS.flatMap(group => group.names);
     expect([...names].sort()).toEqual(meta.behaviors.map(b => b.name).sort());
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('a behavior in a src/behaviors/<slug>/ folder is in the group with that slug', () => {
+    const slugs = new Set(BEHAVIOR_GROUPS.map(group => group.slug));
+    const folders = readdirSync(resolve(SRC, 'behaviors'), { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name);
+    expect(folders.filter(folder => !slugs.has(folder))).toEqual([]);
+    const misplaced = meta.behaviors.flatMap(b => {
+      const slug = /^src\/behaviors\/([^/]+)\//.exec(b.file)?.[1];
+      const group = BEHAVIOR_GROUPS.find(g => g.slug === slug);
+      return slug && !group?.names.includes(b.name) ? [`${b.file} not in ${slug}`] : [];
+    });
+    expect(misplaced).toEqual([]);
+  });
+
+  // Doc pages are keyed by basename, so a shipped source's name is unique across `src`.
+  it('a shipped source basename is unique across src', () => {
+    const names = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+      .filter(
+        file =>
+          /\.tsx?$/.test(file) &&
+          !/\.(test|d)\.tsx?$/.test(file) &&
+          !/^(tests|contract)\//.test(file),
+      )
+      .map(file => basename(file).replace(/\.tsx?$/, ''))
+      .filter(name => name !== 'index');
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
   });
 
   it('each part stays under 15 000 bytes, links each page once and only to generated pages', () => {
