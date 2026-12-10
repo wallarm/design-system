@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, type RefObject, useContext } from 'react';
 import type { ListStatus, PathNode } from '@wallarm-org/behaviors';
 import { useSelectState } from '@wallarm-org/behaviors/react';
 import type { VirtualOptions } from '../../lib/virtual';
@@ -6,6 +6,8 @@ import type { SelectDataItem, SelectSearch } from './collection';
 
 interface SelectContextValue {
   loading: boolean;
+  /** The Select's `valueMode`: a `SelectFilterButton` reads a path as its segments. */
+  valueMode?: 'leaf' | 'path';
   /** The item for a value: the collection's, else the one it had when picked (a search hid it). */
   itemOf(value: string): SelectDataItem | undefined;
   /** This render's collection as the kernel's tree: the flat list's rows. */
@@ -51,3 +53,13 @@ export function useSelectedItems(): SelectDataItem[] {
 
 /** The enclosing SelectOption's value, for its indicator. */
 export const SelectOptionContext = createContext('');
+
+/** What `SelectFilterButton` hands its ✕ (`SelectFilterClear`). */
+export interface SelectFilterContextValue {
+  label: string;
+  /** Something is picked and the pill shows a ✕: a path, or values of a multiple select. */
+  clearable: boolean;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+}
+
+export const SelectFilterContext = createContext<SelectFilterContextValue | null>(null);

@@ -24,6 +24,8 @@ import {
   SelectContentLevel,
   type SelectDataItem,
   SelectEmptyState,
+  SelectFilterButton,
+  SelectFilterClear,
   SelectFooter,
   SelectGroup,
   SelectGroupLabel,
@@ -50,7 +52,7 @@ const DESCRIPTION = [
   'Look and behavior are meant to be the same: the closed trigger’s arrows, Home, End and typeahead change a single value; open, arrows, Home, End and typeahead move the highlight with no wrap, Enter or a click picks, Escape and an outside press close, Tab stays in the popup, the exit animation plays in full. Nested levels open beside each other as FilterCascade’s: hover on a branch opens its level at once, ArrowRight and ArrowLeft go in and out, each next panel lines up with the option that opened it.',
   'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well). In a Field (`WithFormField`, the lab `Field`): the trigger is described by the mounted `FieldDescription` and `FieldError` (Ark’s trigger never is, R65), a Select with no `disabled` prop takes the Field’s (Ark’s `undefined` erases it, R56), the search input never takes the Field’s control id (Ark’s duplicates the hidden select’s, R64), and a read-only Select cannot be cleared (Zag clears it); the trigger leaves `aria-invalid` / `aria-required` out when false (Ark renders `"false"`).',
   'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); after ArrowRight on a failed branch, Enter picks the branch from its parent row on screen (FilterCascade’s Enter picks its unmounted parent row, E4). A lazy level’s values must be unique across the tree here (R27); the FilterCascade twin keys by path, so it allows `api` under every deployment as DS.',
-  'For FilterCascade itself, 1:1 (its pill trigger and ✕, the path in the trigger, the search list as treeitems in one level, values repeated across levels), use the lab FilterCascade twin (`Behaviors/Components/FilterCascade`) built on this Select. The nested stories here use the lower-level `SelectButton` and `SelectLevels`, whose search lists its matches as options. `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
+  'For FilterCascade itself, 1:1 (its pill trigger and ✕, the path in the trigger, the search list as treeitems in one level, values repeated across levels), use the lab FilterCascade twin (`Behaviors/Components/FilterCascade`) built on this Select. The nested stories here use `SelectFilterButton` (the same pill on any Select: a path, a multiple or a single value) and the lower-level `SelectLevels`, whose search lists its matches as options. `NestedMultiple` and the Apply stories have no oracle: FilterCascade has no `multiple` and the DS footer buttons do nothing.',
   'Content level (`CustomRange`, no oracle: FilterCascade has none; kernel spec §6.5, R76-R81): a node with `isContent` opens a `role=dialog` form level instead of options. ArrowRight, Enter or Space on its row, or hover, opens it and moves the focus to its first field; inside, every key but Escape stays with the content (ArrowLeft and Home move the caret); Escape closes only the level, with its row highlighted, and a second Escape closes the select; Tab is native inside it. Submit (Enter in a field or a submit button) commits `toValue(formData)` as the custom value: `valueMode="path"` gives `[...keys, contentKey, custom]`, leaf mode the custom value itself; `formatCustom` names it on the trigger. The hidden select submits the content key only. A dialog inside a listbox is a named `checkPattern combobox` exemption (R80). Single select only (R77).',
   'Virtualized (`Virtualized`, `VirtualizedSearch`, `VirtualizedNested`, `VirtualizedComposition`; lab-only, no oracle: neither DS Select nor FilterCascade windows its list): `virtual` renders only the rows in view (each measured; estimate 33 px, a row and its gap, overscan 4), while the keys, typeahead and search run over all 10 000 items. Unlike a non-virtual Select: groups and separators are not windowed, the rows are flat (R91); nested levels are windowed by the `virtual` prop only (R92); `aria-activedescendant` names the highlighted row once it is mounted (R84). PageUp / PageDown go to the first / last row of the list, virtual or not (R85; DS Select ignores them).',
   'Infinite scroll (`InfiniteScroll`; lab-only, UI SDK’s `onLoadMore` and `status`, no DS oracle): pages of 50 load as the highlight reaches the last row or the list scrolls within 40 px of its end, once per page (again only after an error). While a page loads, three outline rows follow the last row and the empty state hides; a failed page shows `Couldn’t load` and a Retry, both in FilterCascade’s lazy-level look.',
@@ -68,6 +70,8 @@ const meta = {
     SelectClearTrigger,
     SelectContent,
     SelectContentLevel,
+    SelectFilterButton,
+    SelectFilterClear,
     SelectFooter,
     SelectGroup,
     SelectGroupLabel,
@@ -2115,8 +2119,8 @@ export const Nested: Story = () => {
     <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <Select collection={collection} data-testid='region'>
-          <SelectButton placeholder='Region' />
+        <Select collection={collection} valueMode='path' data-testid='region'>
+          <SelectFilterButton label='Region' />
           <SelectPositioner>
             <SelectLevels />
           </SelectPositioner>
@@ -2147,7 +2151,7 @@ export const NestedMultiple: Story = () => {
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <Select collection={collection} multiple data-testid='region'>
-          <SelectButton placeholder='Region' />
+          <SelectFilterButton label='Region' />
           <SelectPositioner>
             <SelectLevels />
           </SelectPositioner>
@@ -2382,7 +2386,9 @@ export const NestedSearch: Story = () => {
             onValueChange={handleValueChange}
             data-testid='scope'
           >
-            <SelectButton placeholder='Scope' />
+            <SelectFilterButton label='Scope'>
+              <SelectFilterClear data-analytics-id='SCOPE_CLEAR' />
+            </SelectFilterButton>
             <SelectPositioner>
               <SelectLevels
                 header={<SelectSearchInput value={searchValue} onValueChange={onSearchChange} />}
@@ -2439,7 +2445,7 @@ export const NestedParentSelection: Story = () => {
             onValueChange={handleValueChange}
             data-testid='region'
           >
-            <SelectButton placeholder='Region' />
+            <SelectFilterButton label='Region' />
             <SelectPositioner>
               <SelectLevels />
             </SelectPositioner>
@@ -2488,7 +2494,9 @@ export const ScopeFilter: Story = () => {
             onValueChange={handleValueChange}
             data-testid='scope'
           >
-            <SelectButton placeholder='Scope' />
+            <SelectFilterButton label='Scope'>
+              <SelectFilterClear data-analytics-id='SCOPE_CLEAR' />
+            </SelectFilterButton>
             <SelectPositioner>
               <SelectLevels
                 header={
@@ -2569,7 +2577,7 @@ export const Picked: Story = () => (
         defaultValue={['eu1', 'checkout']}
         data-testid='scope-picked'
       >
-        <SelectButton placeholder='Scope' />
+        <SelectFilterButton label='Scope' />
         <SelectPositioner>
           <SelectLevels />
         </SelectPositioner>
@@ -2610,7 +2618,7 @@ export const ParentPicked: Story = () => {
           defaultValue={['staging-us']}
           data-testid='scope-parent'
         >
-          <SelectButton placeholder='Scope' />
+          <SelectFilterButton label='Scope' />
           <SelectPositioner>
             <SelectLevels
               header={
@@ -2663,7 +2671,7 @@ export const LoadError: Story = () => {
           valueMode='path'
           data-testid='scope-error'
         >
-          <SelectButton placeholder='Scope' />
+          <SelectFilterButton label='Scope' />
           <SelectPositioner>
             <SelectLevels
               header={
@@ -2712,7 +2720,7 @@ export const NestedDisabled: Story = () => {
           disabled
           data-testid='region-disabled'
         >
-          <SelectButton placeholder='Region' />
+          <SelectFilterButton label='Region' />
           <SelectPositioner>
             <SelectLevels />
           </SelectPositioner>
@@ -2889,8 +2897,8 @@ export const ApplyNested: Story = () => {
     <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
-        <Select collection={collection} data-testid='region'>
-          <SelectButton placeholder='Region' />
+        <Select collection={collection} valueMode='path' data-testid='region'>
+          <SelectFilterButton label='Region' />
           <SelectPositioner>
             <SelectLevels
               footer={

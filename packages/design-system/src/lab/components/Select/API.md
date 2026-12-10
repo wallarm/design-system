@@ -45,6 +45,8 @@ A select-only combobox, as Zag's `select`:
 | `SelectButtonTag` | the DS `Tag` | `combobox` | `tag` (Tag sets its own) | as the DS (none) |
 | `SelectButtonTagValue` | text | — | — | — |
 | `SelectInput` | a focusable `div` | `combobox` | `select-trigger` | consumer's |
+| `SelectFilterButton` | the kernel trigger `button` (every other prop and `ref`), in the pill `div`; a set path wraps the pill in a `Tooltip` with the whole path | `combobox` | `filter-dropdown-trigger` (pill `select-filter-button`, or its `data-slot`; path segments `filter-cascade-segment`) | `{id}--trigger` (pill `{id}--control`) |
+| `SelectFilterClear` | `button` (rendered while a path or a multiple value is set) | — | `select-filter-clear`, or its `data-slot` | `{id}--clear` |
 | `SelectClearTrigger` | `button` (`hidden` while there is no value) | — | `select-clear-trigger` | `{id}--clear-trigger` |
 | `SelectPositioner` | the content `div` (via `contentProps.ref`), in a portaled positioner | `listbox` | `select-content` (positioner `select-positioner`) | consumer's (`contentProps`) |
 | `SelectContent` | the scroll area `div` (every other prop and `ref`, as the DS spreads Ark's on `Select.List`) | `presentation` | `select-list` | `{id}--content` (`--viewport`, `--content`, `--scrollbar`, `--thumb`, `--corner`) |
