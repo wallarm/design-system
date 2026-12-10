@@ -23,6 +23,9 @@ const codeSnippetStory = createStoryHelper('data-display-codesnippet-codesnippet
   'With Tabs And Actions',
   'With Floating Actions',
   'Show More',
+  'Virtualized',
+  'Virtualized Wrapped',
+  'Virtualized With Features',
 ] as const);
 
 test.describe('CodeSnippet', () => {
@@ -248,6 +251,91 @@ test.describe('CodeSnippet', () => {
       // Click bun tab
       await page.getByRole('tab', { name: 'bun' }).click();
       await expect(codeElement).toContainText('bunx wasd-new@latest');
+    });
+  });
+});
+
+test.describe('Component: CodeSnippet (Virtualized)', () => {
+  test.describe('Visual', () => {
+    test('Should render virtualized 1000-line code correctly', async ({ page }) => {
+      await codeSnippetStory.goto(page, 'Virtualized');
+      // Wait for syntax highlighting to load
+      await expect(page.locator('.text-syntax-keyword').first()).toBeVisible();
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render virtualized wrapped code correctly', async ({ page }) => {
+      await codeSnippetStory.goto(page, 'Virtualized Wrapped');
+      await expect(page.locator('.text-syntax-keyword').first()).toBeVisible();
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render virtualized code with colors and folds correctly', async ({ page }) => {
+      await codeSnippetStory.goto(page, 'Virtualized With Features');
+      await expect(page.locator('.text-syntax-keyword').first()).toBeVisible();
+      await expect(page).toHaveScreenshot();
+    });
+  });
+
+  test.describe('Interactions', () => {
+    test('Should render bounded DOM nodes for 1000-line virtualized code', async ({ page }) => {
+      await codeSnippetStory.goto(page, 'Virtualized');
+      // Wait for code to render
+      await expect(page.locator('.text-syntax-keyword').first()).toBeVisible();
+
+      // The story has 1000 lines but virtualization should render far fewer DOM rows.
+      // Each line is a direct child div of <code> (measurement wrappers).
+      const codeElement = page.locator('code:not(#error-stack)').first();
+      const lineCount = await codeElement.locator(':scope > div').count();
+
+      // With overscan of 10 and ~20px lines in a 400px container, expect ~40 items
+      // plus 2 spacers. Well under 1000.
+      expect(lineCount).toBeLessThan(80);
+      expect(lineCount).toBeGreaterThan(0);
+    });
+
+    test('Should update visible lines after scrolling virtualized code', async ({ page }) => {
+      await codeSnippetStory.goto(page, 'Virtualized');
+      await expect(page.locator('.text-syntax-keyword').first()).toBeVisible();
+
+      const scrollContainer = page.locator('[data-slot="code-snippet-content"]');
+
+      // Read first visible line text
+      const codeElement = page.locator('code:not(#error-stack)').first();
+      const firstLineBefore = await codeElement.locator(':scope > div').first().textContent();
+
+      // Scroll down significantly
+      await scrollContainer.evaluate((el: HTMLElement) => {
+        el.scrollTop = 5000;
+      });
+
+      // After scrolling, first visible line should be different
+      await expect
+        .poll(
+          async () => {
+            const firstLineAfter = await codeElement.locator(':scope > div').first().textContent();
+            return firstLineAfter !== firstLineBefore;
+          },
+          { timeout: 3000 },
+        )
+        .toBe(true);
+    });
+
+    test('Should expand folds in virtualized mode', async ({ page }) => {
+      await codeSnippetStory.goto(page, 'Virtualized With Features');
+      await expect(page.locator('.text-syntax-keyword').first()).toBeVisible();
+
+      // The story has collapsed folds. Find the fold summary and expand it.
+      const collapsedFold = page.getByRole('button', { name: /Expand/ }).first();
+      await expect(collapsedFold).toBeVisible();
+
+      await collapsedFold.click();
+
+      // After expanding, the button changes to "Collapse" with aria-expanded="true"
+      await expect(page.getByRole('button', { name: /Collapse/ }).first()).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
     });
   });
 });
