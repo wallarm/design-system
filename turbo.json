@@ -28,6 +28,26 @@
     "@wallarm-org/claude-design#typecheck": {
       "dependsOn": ["@wallarm-org/mcp-core#build"]
     },
+    "@wallarm-org/website#generate": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "@wallarm-org/website#typecheck": {
+      "dependsOn": ["^build", "^typecheck", "generate"]
+    },
+    "@wallarm-org/website#test:run": {
+      "dependsOn": ["generate"],
+      "inputs": [
+        "scripts/**/*.{ts,tsx,js,jsx}",
+        "theme/**/*.{ts,tsx,js,jsx}",
+        "**/*.{test,spec}.{ts,tsx,js,jsx}",
+        "rstest.config.{ts,js}",
+        "rstest.setup.{ts,js}",
+        "$TURBO_ROOT$/packages/configs/rstest-config/src/**"
+      ],
+      "env": ["CI"],
+      "outputs": ["coverage/**", "test-results/junit.xml"]
+    },
     "dev": {
       "dependsOn": ["@wallarm-org/design-system#build"],
       "cache": true,
