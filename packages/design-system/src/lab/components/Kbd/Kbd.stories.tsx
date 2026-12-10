@@ -1,9 +1,8 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Kbd/Kbd.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
 import { Info } from '../../../icons';
+import * as DS from '../../../index';
 import { Button } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { Kbd, KbdGroup } from './index';
@@ -25,28 +24,26 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** A single cap at the default size, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Kbd data-testid='kbd'>⌘</Kbd>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/Kbd/Kbd.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Kbd>⌘</DS.Kbd>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Modifiers on their own above, a two-key chord with a plain-text `+` below. */
 export const Group: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -64,16 +61,29 @@ export const Group: StoryFn<typeof meta> = () => (
         </KbdGroup>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Group (from components/Kbd/Kbd.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Group />
+      <DS.VStack>
+        <DS.KbdGroup>
+          <DS.Kbd>⌘</DS.Kbd>
+          <DS.Kbd>⇧</DS.Kbd>
+          <DS.Kbd>⌥</DS.Kbd>
+          <DS.Kbd>⌃</DS.Kbd>
+        </DS.KbdGroup>
+        <DS.KbdGroup>
+          <DS.Kbd>Ctrl</DS.Kbd>
+          <DS.Text>+</DS.Text>
+          <DS.Kbd>B</DS.Kbd>
+        </DS.KbdGroup>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `small` beside `medium`. */
 export const Sizes: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack>
@@ -81,16 +91,20 @@ export const Sizes: StoryFn<typeof meta> = () => (
         <Kbd size='medium'>⌘</Kbd>
       </HStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Sizes (from components/Kbd/Kbd.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes />
+      <DS.HStack>
+        <DS.Kbd size='small'>⌘</DS.Kbd>
+        <DS.Kbd size='medium'>⌘</DS.Kbd>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Inside a Tooltip the cap takes the inverted surface: the lab Tooltip and Button above, the DS ones below. */
 export const WithTooltip: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Tooltip>
@@ -104,9 +118,19 @@ export const WithTooltip: StoryFn<typeof meta> = () => (
         </TooltipContent>
       </Tooltip>
     </div>
-    <div data-testid='ark'>
+    {/* DS: WithTooltip (from components/Kbd/Kbd.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithTooltip />
+      <DS.Tooltip>
+        <DS.TooltipTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            <Info />
+          </DS.Button>
+        </DS.TooltipTrigger>
+        <DS.TooltipContent>
+          Add instance <DS.Kbd>⌘</DS.Kbd>
+        </DS.TooltipContent>
+      </DS.Tooltip>
     </div>
-  </VStack>
+  </DS.VStack>
 );

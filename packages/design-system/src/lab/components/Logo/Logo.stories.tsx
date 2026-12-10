@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Logo/Logo.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Logo, type LogoProps } from './index';
 
 const DESCRIPTION = [
@@ -25,35 +24,30 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version; the controls reach both.
-const Ds = DsStories as unknown as Record<
-  Exclude<keyof typeof DsStories, 'default'>,
-  FC<LogoProps>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl', '2xl'] as const;
 const types = ['icon', 'wordmark', 'full'] as const;
 
 /** Every knob live, lab above and DS below. */
 export const Basic: StoryFn<LogoProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Logo {...args} data-testid='logo' />
     </div>
+    {/* DS: Basic (from components/Logo/Logo.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic {...args} />
+      <DS.Logo {...args} />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 Basic.args = { type: 'full', color: 'default', size: 'lg' };
 
 /** The three forms at one height, lab above and DS below. */
 export const Types: StoryFn<LogoProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={96} justify='between' fullWidth>
@@ -62,18 +56,23 @@ export const Types: StoryFn<LogoProps> = args => (
         ))}
       </HStack>
     </div>
+    {/* DS: Types (from components/Logo/Logo.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Types {...args} />
+      <DS.HStack gap={96} justify='between' fullWidth>
+        <DS.Logo {...args} type='icon' />
+        <DS.Logo {...args} type='wordmark' />
+        <DS.Logo {...args} type='full' />
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 Types.args = { size: 'xl', color: 'default' };
 
 /** Each colour style on the surface it is for, lab above and DS below. */
 export const Styles: StoryFn<LogoProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16}>
@@ -100,18 +99,41 @@ export const Styles: StoryFn<LogoProps> = args => (
         </div>
       </VStack>
     </div>
+    {/* DS: Styles (from components/Logo/Logo.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Styles {...args} />
+      <DS.VStack gap={16}>
+        <div className='rounded-8 px-16 py-8'>
+          <DS.HStack gap={96} justify='between' fullWidth>
+            <DS.Logo {...args} type='icon' color='default' />
+            <DS.Logo {...args} type='wordmark' color='default' />
+            <DS.Logo {...args} type='full' color='default' />
+          </DS.HStack>
+        </div>
+        <div className='rounded-8 bg-slate-900 px-16 py-8'>
+          <DS.HStack gap={96} justify='between' fullWidth>
+            <DS.Logo {...args} type='icon' color='white' />
+            <DS.Logo {...args} type='wordmark' color='white' />
+            <DS.Logo {...args} type='full' color='white' />
+          </DS.HStack>
+        </div>
+        <div className='rounded-8 bg-slate-900 px-16 py-8'>
+          <DS.HStack gap={96} justify='between' fullWidth>
+            <DS.Logo {...args} type='icon' color='full-white' />
+            <DS.Logo {...args} type='wordmark' color='full-white' />
+            <DS.Logo {...args} type='full' color='full-white' />
+          </DS.HStack>
+        </div>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 Styles.args = { size: 'xl' };
 
 /** `xs` to `2xl` for each form, lab above and DS below. */
 export const Sizes: StoryFn<LogoProps> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={96} justify='between' fullWidth>
@@ -124,11 +146,37 @@ export const Sizes: StoryFn<LogoProps> = args => (
         ))}
       </HStack>
     </div>
+    {/* DS: Sizes (from components/Logo/Logo.stories.tsx) with args */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes {...args} />
+      <DS.HStack gap={96} justify='between' fullWidth>
+        <DS.VStack gap={16} align='start'>
+          <DS.Logo {...args} type='icon' size='xs' />
+          <DS.Logo {...args} type='icon' size='sm' />
+          <DS.Logo {...args} type='icon' size='md' />
+          <DS.Logo {...args} type='icon' size='lg' />
+          <DS.Logo {...args} type='icon' size='xl' />
+          <DS.Logo {...args} type='icon' size='2xl' />
+        </DS.VStack>
+        <DS.VStack gap={16} align='start'>
+          <DS.Logo {...args} type='wordmark' size='xs' />
+          <DS.Logo {...args} type='wordmark' size='sm' />
+          <DS.Logo {...args} type='wordmark' size='md' />
+          <DS.Logo {...args} type='wordmark' size='lg' />
+          <DS.Logo {...args} type='wordmark' size='xl' />
+          <DS.Logo {...args} type='wordmark' size='2xl' />
+        </DS.VStack>
+        <DS.VStack gap={16} align='start'>
+          <DS.Logo {...args} type='full' size='xs' />
+          <DS.Logo {...args} type='full' size='sm' />
+          <DS.Logo {...args} type='full' size='md' />
+          <DS.Logo {...args} type='full' size='lg' />
+          <DS.Logo {...args} type='full' size='xl' />
+          <DS.Logo {...args} type='full' size='2xl' />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 Sizes.args = { color: 'default' };

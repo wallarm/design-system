@@ -1,12 +1,7 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import {
-  NavRail as DsNavRail,
-  NavRailBody as DsNavRailBody,
-  NavRailItem as DsNavRailItem,
-  NavRailSeparator as DsNavRailSeparator,
-} from '../../../components/NavRail';
 import { HStack } from '../../../components/Stack';
 import { Activity, Home } from '../../../icons';
+import * as DS from '../../../index';
 import { NavRail, NavRailBody, NavRailItem, NavRailSeparator } from './index';
 
 const DESCRIPTION = [
@@ -38,16 +33,17 @@ export const Basic: StoryFn<typeof meta> = () => (
         </NavRailBody>
       </NavRail>
     </div>
-    <div data-testid='ark' className='h-320'>
+    {/* DS half by hand: the NavRail of components/NavRail */}
+    <div data-testid='ds' className='h-320'>
       <p className={label}>DS</p>
-      <DsNavRail mode='compact'>
-        <DsNavRailBody>
-          <DsNavRailItem href='#home' icon={Home} label='Home' active />
-          <DsNavRailSeparator />
-          <DsNavRailItem href='#activity' icon={Activity} label='Activity' />
-          <DsNavRailItem href='#user' icon={Activity} label='Meow Meow' avatar />
-        </DsNavRailBody>
-      </DsNavRail>
+      <DS.NavRail mode='compact'>
+        <DS.NavRailBody>
+          <DS.NavRailItem href='#home' icon={Home} label='Home' active />
+          <DS.NavRailSeparator />
+          <DS.NavRailItem href='#activity' icon={Activity} label='Activity' />
+          <DS.NavRailItem href='#user' icon={Activity} label='Meow Meow' avatar />
+        </DS.NavRailBody>
+      </DS.NavRail>
     </div>
   </HStack>
 );

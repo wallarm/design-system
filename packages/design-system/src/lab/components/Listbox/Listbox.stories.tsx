@@ -4,18 +4,10 @@ import type { AsyncOptionsLoad } from '@wallarm-org/behaviors';
 import { useAsyncOptions } from '@wallarm-org/behaviors/react';
 import { AgentGlyph } from '../../../components/AgentGlyph';
 import { Input } from '../../../components/Input';
-import {
-  createListCollection,
-  Select,
-  SelectButton,
-  SelectContent,
-  SelectOption,
-  SelectOptionIndicator,
-  SelectOptionText,
-  SelectPositioner,
-} from '../../../components/Select';
+import { createListCollection } from '../../../components/Select';
 import { HStack, VStack } from '../../../components/Stack';
 import { LayoutGrid, LayoutTemplate, Pen, Search } from '../../../icons';
+import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
 import {
   Listbox,
@@ -268,21 +260,22 @@ export const NextToSelect: Story = () => {
           ))}
         </Listbox>
       </div>
-      <div data-testid='ark' className='w-300'>
-        <p className={label}>Select (Ark)</p>
-        <Select collection={collection} defaultValue={['vue']} data-testid='select'>
-          <SelectButton />
-          <SelectPositioner>
-            <SelectContent>
+      <div data-testid='ds' className='w-300'>
+        <p className={label}>DS Select</p>
+        {/* DS half by hand: the Select of components/Select, the DS part a listbox replaces */}
+        <DS.Select collection={collection} defaultValue={['vue']} data-testid='select'>
+          <DS.SelectButton />
+          <DS.SelectPositioner>
+            <DS.SelectContent>
               {collection.items.map(skill => (
-                <SelectOption key={skill.value} item={skill}>
-                  <SelectOptionText>{skill.label}</SelectOptionText>
-                  <SelectOptionIndicator />
-                </SelectOption>
+                <DS.SelectOption key={skill.value} item={skill}>
+                  <DS.SelectOptionText>{skill.label}</DS.SelectOptionText>
+                  <DS.SelectOptionIndicator />
+                </DS.SelectOption>
               ))}
-            </SelectContent>
-          </SelectPositioner>
-        </Select>
+            </DS.SelectContent>
+          </DS.SelectPositioner>
+        </DS.Select>
       </div>
     </HStack>
   );

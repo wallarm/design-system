@@ -1,14 +1,17 @@
-import { type FC, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { TimeValue } from '@react-aria/datepicker';
+import { format } from 'date-fns';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { dateParts, monthNames, timeParts } from '@wallarm-org/behaviors';
 import { Attribute, AttributeLabel, AttributeValue } from '../../../components/Attribute';
 import { Button } from '../../../components/Button';
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
-import * as DsStories from '../../../components/InlineEdit/InlineEdit.stories';
+import * as DSOverflowList from '../../../components/OverflowList';
 import { VStack } from '../../../components/Stack';
 import { Tag } from '../../../components/Tag';
 import { Text } from '../../../components/Text';
 import { Calendar as CalendarIcon, ChevronDown, Clock } from '../../../icons';
+import * as DS from '../../../index';
 import {
   CalendarBody,
   CalendarContent,
@@ -70,16 +73,16 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const label = 'text-xs text-text-secondary mb-8';
 
 /** Click "Checkout API", type, press Enter: it commits, and focus is back on the value. */
 export const TextEditor: Story = () => {
   const [text, setText] = useState('Checkout API');
   const handleCommit = (value: unknown) => setText(value as string);
+  // DS: TextEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsText, setDsText] = useState('Checkout API');
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <Attribute>
@@ -97,9 +100,31 @@ export const TextEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.TextEditor />
+        <div className='w-[320px]'>
+          <DS.Attribute>
+            <DS.AttributeLabel>Name</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.InlineEdit
+                value={dsText}
+                onValueCommit={v => setDsText(v as string)}
+                data-testid='text'
+              >
+                <DS.InlineEditPreview data-analytics-id='inline-edit-name'>
+                  {dsText}
+                </DS.InlineEditPreview>
+                <DS.InlineEditControl>
+                  <DS.InlineEditInput
+                    data-analytics-id='inline-edit-name-input'
+                    aria-label='Name'
+                  />
+                </DS.InlineEditControl>
+                <DS.InlineEditError />
+              </DS.InlineEdit>
+            </DS.AttributeValue>
+          </DS.Attribute>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -107,8 +132,10 @@ export const TextEditor: Story = () => {
 export const NumberEditor: Story = () => {
   const [port, setPort] = useState('8443');
   const handleCommit = (value: unknown) => setPort(value as string);
+  // DS: NumberEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsPort, setDsPort] = useState('8443');
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <Attribute>
@@ -125,9 +152,25 @@ export const NumberEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.NumberEditor />
+        <div className='w-[320px]'>
+          <DS.Attribute>
+            <DS.AttributeLabel>Port</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.InlineEdit
+                value={dsPort}
+                onValueCommit={v => setDsPort(v as string)}
+                data-testid='number'
+              >
+                <DS.InlineEditPreview>{dsPort}</DS.InlineEditPreview>
+                <DS.InlineEditControl>
+                  <DS.InlineEditNumber />
+                </DS.InlineEditControl>
+              </DS.InlineEdit>
+            </DS.AttributeValue>
+          </DS.Attribute>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -138,8 +181,12 @@ const NOTE =
 export const TextareaEditor: Story = () => {
   const [note, setNote] = useState(NOTE);
   const handleCommit = (value: unknown) => setNote(value as string);
+  // DS: TextareaEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [about, setAbout] = useState(
+    'Displays a labeled value for a single object attribute. Used in detail panels, drawers and forms to present structured information.',
+  );
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <Attribute>
@@ -157,9 +204,26 @@ export const TextareaEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.TextareaEditor />
+        <div className='w-[320px]'>
+          <DS.Attribute>
+            <DS.AttributeLabel>About</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.InlineEdit
+                value={about}
+                onValueCommit={v => setAbout(v as string)}
+                data-testid='textarea'
+              >
+                <DS.InlineEditPreview lineClamp={3}>{about}</DS.InlineEditPreview>
+                <DS.InlineEditControl>
+                  <DS.InlineEditTextarea minRows={2} maxRows={6} />
+                </DS.InlineEditControl>
+                <DS.InlineEditError />
+              </DS.InlineEdit>
+            </DS.AttributeValue>
+          </DS.Attribute>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -248,12 +312,31 @@ const renderDateTimeEditor = ({ value, setValue }: InlineEditContextValue) => (
   </InlineEditDateTime>
 );
 
+const dsRoleItems: DS.SelectDataItem[] = [
+  { label: 'Admin', value: 'admin' },
+  { label: 'Editor', value: 'editor' },
+  { label: 'Viewer', value: 'viewer' },
+  { label: 'Auditor', value: 'auditor' },
+];
+
+function dsRenderSelectOptions(items: DS.SelectDataItem[]) {
+  return items.map(item => (
+    <DS.SelectOption key={item.value} item={item}>
+      <DS.SelectOptionText>{item.label}</DS.SelectOptionText>
+      <DS.SelectOptionIndicator />
+    </DS.SelectOption>
+  ));
+}
+
 /** Click the role: the list opens; a pick closes it and commits. */
 export const SelectEditor: Story = () => {
   const [role, setRole] = useState<string[]>(['editor']);
   const handleCommit = (value: unknown) => setRole(value as string[]);
+  // DS: SelectEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsRole, setDsRole] = useState<string[]>(['editor']);
+  const roleLabel = dsRoleItems.find(i => i.value === (dsRole[0] ?? ''))?.label ?? '';
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <Attribute>
@@ -280,9 +363,35 @@ export const SelectEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.SelectEditor />
+        <div className='w-[320px]'>
+          <DS.Attribute>
+            <DS.AttributeLabel>Role</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.InlineEdit
+                value={dsRole}
+                onValueCommit={v => setDsRole(v as string[])}
+                data-testid='select'
+              >
+                <DS.InlineEditPreview>
+                  <DS.InlineEditPreviewValue>{roleLabel}</DS.InlineEditPreviewValue>
+                  <DS.InlineEditPreviewIcon>
+                    <ChevronDown size='md' />
+                  </DS.InlineEditPreviewIcon>
+                </DS.InlineEditPreview>
+                <DS.InlineEditControl>
+                  <DS.InlineEditSelect items={dsRoleItems}>
+                    <DS.SelectButton size='inline-edit' />
+                    <DS.SelectPositioner>
+                      <DS.SelectContent>{dsRenderSelectOptions(dsRoleItems)}</DS.SelectContent>
+                    </DS.SelectPositioner>
+                  </DS.InlineEditSelect>
+                </DS.InlineEditControl>
+              </DS.InlineEdit>
+            </DS.AttributeValue>
+          </DS.Attribute>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -290,8 +399,11 @@ export const SelectEditor: Story = () => {
 export const MultiSelectEditor: Story = () => {
   const [roles, setRoles] = useState<string[]>(['editor', 'viewer']);
   const handleCommit = (value: unknown) => setRoles(value as string[]);
+  // DS: MultiSelectEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsRoles, setDsRoles] = useState<string[]>(['editor', 'viewer']);
+  const rolesLabel = dsRoles.map(v => dsRoleItems.find(i => i.value === v)?.label ?? v).join(', ');
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <Attribute>
@@ -318,18 +430,60 @@ export const MultiSelectEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.MultiSelectEditor />
+        <div className='w-[320px]'>
+          <DS.Attribute>
+            <DS.AttributeLabel>Roles</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.InlineEdit
+                value={dsRoles}
+                onValueCommit={v => setDsRoles(v as string[])}
+                data-testid='multi-select'
+              >
+                <DS.InlineEditPreview>
+                  <DS.InlineEditPreviewValue>{rolesLabel}</DS.InlineEditPreviewValue>
+                  <DS.InlineEditPreviewIcon>
+                    <ChevronDown size='md' />
+                  </DS.InlineEditPreviewIcon>
+                </DS.InlineEditPreview>
+                <DS.InlineEditControl>
+                  <DS.InlineEditSelect items={dsRoleItems} multiple>
+                    <DS.SelectButton size='inline-edit' />
+                    <DS.SelectPositioner>
+                      <DS.SelectContent>{dsRenderSelectOptions(dsRoleItems)}</DS.SelectContent>
+                    </DS.SelectPositioner>
+                  </DS.InlineEditSelect>
+                </DS.InlineEditControl>
+              </DS.InlineEdit>
+            </DS.AttributeValue>
+          </DS.Attribute>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
+
+const dsTagItems: DS.SelectDataItem[] = [
+  { label: 'production', value: 'production' },
+  { label: 'us-east-1', value: 'us-east-1' },
+  { label: 'critical', value: 'critical' },
+  { label: 'tier-1', value: 'tier-1' },
+  { label: 'public', value: 'public' },
+  { label: 'monitored', value: 'monitored' },
+];
+
+function SelectInputTrigger() {
+  const testId = DS.useTestId('input');
+  return <DS.SelectInput data-testid={testId} size='inline-edit' />;
+}
 
 /** A multi-select whose value reads as tags, with the tags trigger. */
 export const TagsEditor: Story = () => {
   const [tags, setTags] = useState<string[]>(['production', 'critical']);
   const handleCommit = (value: unknown) => setTags(value as string[]);
+  // DS: TagsEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsTags, setDsTags] = useState<string[]>(['production', 'critical']);
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <Attribute>
@@ -358,18 +512,72 @@ export const TagsEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.TagsEditor />
+        <div className='w-[320px]'>
+          <DS.Attribute>
+            <DS.AttributeLabel>Tags</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.InlineEdit
+                value={dsTags}
+                onValueCommit={v => setDsTags(v as string[])}
+                data-testid='tags'
+              >
+                <DS.InlineEditPreview>
+                  <DS.InlineEditPreviewValue>
+                    <DSOverflowList.OverflowList
+                      className='gap-4'
+                      items={dsTags}
+                      itemRenderer={tag => <DS.Tag key={tag}>{tag}</DS.Tag>}
+                    />
+                  </DS.InlineEditPreviewValue>
+                  <DS.InlineEditPreviewIcon>
+                    <ChevronDown size='md' />
+                  </DS.InlineEditPreviewIcon>
+                </DS.InlineEditPreview>
+                <DS.InlineEditControl>
+                  <DS.InlineEditSelect items={dsTagItems} multiple>
+                    <SelectInputTrigger />
+                    <DS.SelectPositioner>
+                      <DS.SelectContent>{dsRenderSelectOptions(dsTagItems)}</DS.SelectContent>
+                    </DS.SelectPositioner>
+                  </DS.InlineEditSelect>
+                </DS.InlineEditControl>
+              </DS.InlineEdit>
+            </DS.AttributeValue>
+          </DS.Attribute>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
+
+function DateInputTrigger({ granularity }: { granularity: 'day' | 'minute' }) {
+  const testId = DS.useTestId('input');
+  const { value, setValue } = DS.useInlineEdit<DS.DateValue | null>();
+  const resolvedValue =
+    granularity === 'minute' ? DS.withMinuteGranularity(value ?? null) : (value ?? null);
+  return (
+    <DS.DateInput
+      data-testid={testId}
+      value={DS.toReactAriaDateValue(resolvedValue)}
+      onChange={v => setValue(DS.toCalendarDateValue(v))}
+      granularity={granularity}
+      size='inline-edit'
+      showIcon={false}
+    />
+  );
+}
 
 /** Click the date: the calendar opens; a day closes it and commits. The value is `'YYYY-MM-DD'`. */
 export const DateEditor: Story = () => {
   const [date, setDate] = useState<string | null>('2026-06-15');
   const handleCommit = (value: unknown) => setDate(value as string | null);
+  // DS: DateEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsDate, setDsDate] = useState<DS.DateValue | null>(new DS.CalendarDate(2026, 6, 15));
+  const dateLabel = dsDate
+    ? format(new Date(dsDate.year, dsDate.month - 1, dsDate.day), 'd MMM, yyyy')
+    : '—';
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <DateFormatProvider order='day-first' hourCycle={24}>
@@ -391,9 +599,41 @@ export const DateEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.DateEditor />
+        <div className='w-[320px]'>
+          <DS.DateFormatProvider order='day-first' hourCycle={24}>
+            <DS.Attribute>
+              <DS.AttributeLabel>Date</DS.AttributeLabel>
+              <DS.AttributeValue>
+                <DS.InlineEdit
+                  value={dsDate}
+                  onValueCommit={v => setDsDate(v as DS.DateValue | null)}
+                  data-testid='date'
+                >
+                  <DS.InlineEditPreview>
+                    <DS.InlineEditPreviewValue>{dateLabel}</DS.InlineEditPreviewValue>
+                    <DS.InlineEditPreviewIcon>
+                      <CalendarIcon size='md' />
+                    </DS.InlineEditPreviewIcon>
+                  </DS.InlineEditPreview>
+                  <DS.InlineEditControl>
+                    <DS.InlineEditDate>
+                      <DS.CalendarTrigger>
+                        <DateInputTrigger granularity='day' />
+                      </DS.CalendarTrigger>
+                      <DS.CalendarContent>
+                        <DS.CalendarBody>
+                          <DS.CalendarGrids />
+                        </DS.CalendarBody>
+                      </DS.CalendarContent>
+                    </DS.InlineEditDate>
+                  </DS.InlineEditControl>
+                </DS.InlineEdit>
+              </DS.AttributeValue>
+            </DS.Attribute>
+          </DS.DateFormatProvider>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -401,8 +641,13 @@ export const DateEditor: Story = () => {
 export const TimeEditor: Story = () => {
   const [time, setTime] = useState<string | null>('14:30');
   const handleCommit = (value: unknown) => setTime(value as string | null);
+  // DS: TimeEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsTime, setDsTime] = useState<TimeValue | null>(new DS.Time(14, 30));
+  const timeLabel = dsTime
+    ? format(new Date(2000, 0, 1, dsTime.hour, dsTime.minute), 'h:mm a')
+    : '—';
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <DateFormatProvider order='day-first' hourCycle={12}>
@@ -426,9 +671,32 @@ export const TimeEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.TimeEditor />
+        <div className='w-[320px]'>
+          <DS.DateFormatProvider order='day-first' hourCycle={12}>
+            <DS.Attribute>
+              <DS.AttributeLabel>Time</DS.AttributeLabel>
+              <DS.AttributeValue>
+                <DS.InlineEdit
+                  value={dsTime}
+                  onValueCommit={v => setDsTime(v as TimeValue | null)}
+                  data-testid='time'
+                >
+                  <DS.InlineEditPreview>
+                    <DS.InlineEditPreviewValue>{timeLabel}</DS.InlineEditPreviewValue>
+                    <DS.InlineEditPreviewIcon>
+                      <Clock size='md' />
+                    </DS.InlineEditPreviewIcon>
+                  </DS.InlineEditPreview>
+                  <DS.InlineEditControl>
+                    <DS.InlineEditTime />
+                  </DS.InlineEditControl>
+                </DS.InlineEdit>
+              </DS.AttributeValue>
+            </DS.Attribute>
+          </DS.DateFormatProvider>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -436,8 +704,24 @@ export const TimeEditor: Story = () => {
 export const DateTimeEditor: Story = () => {
   const [dateTime, setDateTime] = useState<string | null>('2026-06-15T14:30');
   const handleCommit = (value: unknown) => setDateTime(value as string | null);
+  // DS: DateTimeEditor (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsDateTime, setDsDateTime] = useState<DS.CalendarDateTime | null>(
+    new DS.CalendarDateTime(2026, 6, 15, 14, 30),
+  );
+  const dateTimeLabel = dsDateTime
+    ? format(
+        new Date(
+          dsDateTime.year,
+          dsDateTime.month - 1,
+          dsDateTime.day,
+          dsDateTime.hour,
+          dsDateTime.minute,
+        ),
+        'd MMM, yyyy h:mm a',
+      )
+    : '—';
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <DateFormatProvider order='day-first' hourCycle={12}>
@@ -461,9 +745,42 @@ export const DateTimeEditor: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.DateTimeEditor />
+        <div className='w-[320px]'>
+          <DS.DateFormatProvider order='day-first' hourCycle={12}>
+            <DS.Attribute>
+              <DS.AttributeLabel>Date &amp; Time</DS.AttributeLabel>
+              <DS.AttributeValue>
+                <DS.InlineEdit
+                  value={dsDateTime}
+                  onValueCommit={v => setDsDateTime(v as DS.CalendarDateTime | null)}
+                  data-testid='datetime'
+                >
+                  <DS.InlineEditPreview>
+                    <DS.InlineEditPreviewValue>{dateTimeLabel}</DS.InlineEditPreviewValue>
+                    <DS.InlineEditPreviewIcon>
+                      <CalendarIcon size='md' />
+                    </DS.InlineEditPreviewIcon>
+                  </DS.InlineEditPreview>
+                  <DS.InlineEditControl>
+                    <DS.InlineEditDateTime>
+                      <DS.CalendarTrigger>
+                        <DateInputTrigger granularity='minute' />
+                      </DS.CalendarTrigger>
+                      <DS.CalendarContent>
+                        <DS.CalendarBody>
+                          <DS.CalendarInputHeader />
+                          <DS.CalendarGrids />
+                        </DS.CalendarBody>
+                      </DS.CalendarContent>
+                    </DS.InlineEditDateTime>
+                  </DS.InlineEditControl>
+                </DS.InlineEdit>
+              </DS.AttributeValue>
+            </DS.Attribute>
+          </DS.DateFormatProvider>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -479,8 +796,20 @@ const save = (value: unknown) =>
 export const Async: Story = () => {
   const [value, setValue] = useState('Checkout API');
   const handleCommit = (next: unknown) => save(next).then(() => setValue(next as string));
+  // DS: Async (from components/InlineEdit/InlineEdit.stories.tsx)
+  const [dsValue, setDsValue] = useState('Checkout API');
+  const dsSave = (v: unknown) =>
+    new Promise<void>((resolve, reject) => {
+      setTimeout(() => {
+        if ((v as string).trim().length === 0) reject(new Error('Name is required.'));
+        else {
+          setDsValue(v as string);
+          resolve();
+        }
+      }, 1200);
+    });
   return (
-    <VStack gap={32} align='start'>
+    <DS.VStack gap={32} align='start'>
       <div data-testid='lab' className='w-[320px]'>
         <p className={label}>Lab</p>
         <Attribute>
@@ -498,15 +827,28 @@ export const Async: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={label}>DS</p>
-        <Ds.Async />
+        <div className='w-[320px]'>
+          <DS.Attribute>
+            <DS.AttributeLabel>Name</DS.AttributeLabel>
+            <DS.AttributeValue>
+              <DS.InlineEdit value={dsValue} onValueCommit={dsSave} data-testid='attr'>
+                <DS.InlineEditPreview>{dsValue}</DS.InlineEditPreview>
+                <DS.InlineEditControl>
+                  <DS.InlineEditInput />
+                </DS.InlineEditControl>
+                <DS.InlineEditError />
+              </DS.InlineEdit>
+            </DS.AttributeValue>
+          </DS.Attribute>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
 /** Neither value starts editing: read-only shows no affordance, disabled says it can't. */
 export const NonEditable: Story = () => (
-  <VStack gap={32} align='start'>
+  <DS.VStack gap={32} align='start'>
     <div data-testid='lab' className='flex w-[320px] flex-col gap-8'>
       <p className={label}>Lab</p>
       <Attribute>
@@ -532,11 +874,35 @@ export const NonEditable: Story = () => (
         </AttributeValue>
       </Attribute>
     </div>
+    {/* DS: NonEditable (from components/InlineEdit/InlineEdit.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.NonEditable />
+      <div className='flex w-[320px] flex-col gap-8'>
+        <DS.Attribute>
+          <DS.AttributeLabel>Read only</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.InlineEdit defaultValue='Locked value' readOnly data-testid='readonly'>
+              <DS.InlineEditPreview>Locked value</DS.InlineEditPreview>
+              <DS.InlineEditControl>
+                <DS.InlineEditInput />
+              </DS.InlineEditControl>
+            </DS.InlineEdit>
+          </DS.AttributeValue>
+        </DS.Attribute>
+        <DS.Attribute>
+          <DS.AttributeLabel>Disabled</DS.AttributeLabel>
+          <DS.AttributeValue>
+            <DS.InlineEdit defaultValue='Disabled value' disabled data-testid='disabled'>
+              <DS.InlineEditPreview>Disabled value</DS.InlineEditPreview>
+              <DS.InlineEditControl>
+                <DS.InlineEditInput />
+              </DS.InlineEditControl>
+            </DS.InlineEdit>
+          </DS.AttributeValue>
+        </DS.Attribute>
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**

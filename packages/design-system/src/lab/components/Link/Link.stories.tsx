@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Link/Link.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { Link } from './index';
 
 const DESCRIPTION = [
@@ -19,14 +18,11 @@ const meta = {
 } satisfies Meta<typeof Link>;
 
 export default meta;
-
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** `default`, `alt` and `muted`, lab above and DS below. */
 export const Types: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -41,11 +37,22 @@ export const Types: StoryFn<typeof meta> = () => (
         </Link>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Types (from components/Link/Link.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Types />
+      <DS.VStack>
+        <DS.Link href='#' type='default'>
+          Link
+        </DS.Link>
+        <DS.Link href='#' type='alt'>
+          Link
+        </DS.Link>
+        <DS.Link href='#' type='muted'>
+          Link
+        </DS.Link>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The master-cell `table` type and a disabled link (lab only: its press is prevented, `link-api` #1). */
