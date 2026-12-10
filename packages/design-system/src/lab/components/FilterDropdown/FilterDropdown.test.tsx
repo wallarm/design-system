@@ -5,6 +5,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as DsStories from '../../../components/FilterDropdown/FilterDropdown.stories';
+import { labStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import { createListCollection } from '../Select/collection';
@@ -49,7 +50,9 @@ const PARITY = {
   } as Record<string, string[]>,
 };
 
+// A lab story shows its DS half too: the lab side is its `lab` half.
 const story = (stories: Stories, name: string) => {
+  if (stories === Lab) return labStory(stories[name]);
   const Story = stories[name] as FC;
   return <Story />;
 };

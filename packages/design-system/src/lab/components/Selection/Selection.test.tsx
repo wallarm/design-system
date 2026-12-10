@@ -6,6 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type * as Ds from '../../../components/Selection';
 import * as DsStories from '../../../components/Selection/Selection.stories';
+import { labStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import type * as Lab from './index';
@@ -77,7 +78,8 @@ describe('Selection look parity', () => {
       const first = screen.getAllByTestId('selection--item')[0]?.querySelector('input');
       if (first) await userEvent.click(first);
     };
-    const result = await lookParity(<Story />, <DsStory />, {
+    // The lab story shows its DS half too: compare its `lab` half.
+    const result = await lookParity(labStory(Story), <DsStory />, {
       prepare,
       // The lab Checkbox's and Button's looks have their own parity tests. `selection-all` lands on
       // the lab Checkbox's input, not its label (the kernel's slot wins there); no CSS reads it.
