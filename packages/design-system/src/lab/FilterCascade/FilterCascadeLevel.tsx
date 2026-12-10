@@ -8,7 +8,7 @@ import {
   useContext,
 } from 'react';
 import { select } from '@wallarm-org/behaviors';
-import { SelectLevel, usePart } from '@wallarm-org/behaviors/react';
+import { usePart, useSelectState } from '@wallarm-org/behaviors/react';
 import {
   dropdownMenuItemIndicatorClassName,
   dropdownMenuItemVariants,
@@ -97,6 +97,11 @@ export const FilterCascadeItem: FC<FilterCascadeItemProps> = ({
     Boolean(node.trail?.length) ||
     (data !== undefined && !node.isParent && accessors.getDescription?.(data) != null);
 
+  // Zag's: an open branch owns its level, which nests under it in the accessibility tree.
+  const owns = useSelectState((state: { highlighted: string[] }, _api: unknown, id) =>
+    branch && state.highlighted.includes(key) ? id('level', key) : undefined,
+  );
+
   // The kernel's treeitem under DS's data-slot.
   const row = usePart(
     select,
@@ -104,6 +109,7 @@ export const FilterCascadeItem: FC<FilterCascadeItemProps> = ({
     { value: key, disabled: node.disabled, level },
     {
       // The kernel marks a parent option `data-parent="true"`, as DS.
+      'aria-owns': owns,
       ...props,
       'data-testid': testId,
       className: cn(
@@ -236,7 +242,7 @@ export interface FilterCascadeLevelProps extends HTMLAttributes<HTMLDivElement>,
 }
 
 /**
- * One level as its own panel (Figma `select-menu`, 320px) around the kernel's level group: the top
+ * One level as its own panel (Figma `select-menu`, 320px), the kernel's level group: the top
  * level opens under the trigger, each next one beside the option that opened it. The top level
  * also holds the search and the sections. While lazy options load the panel shows their outline,
  * if they fail a Retry, both under the parent option (DS hides it, R44).
@@ -278,23 +284,30 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
       </>
     );
 
-  return (
-    <CurrentLevel value={level}>
-      <div
-        {...props}
-        data-slot='filter-cascade-level'
-        data-level={level.depth}
-        data-testid={testId}
-        className={cn(filterCascadePanelClassNames, className)}
-      >
-        {top && header}
-        <SelectLevel parent={parent} className='flex flex-col gap-1'>
+  // `data-*` beyond the test id isn't a typed part prop; spread, it passes as on any element.
+  const own = { ...props, 'data-level': level.depth };
+  // The panel is the kernel's level group, the search and sections in it, as DS's list.
+  const panel = usePart(
+    select,
+    'level',
+    { parent },
+    {
+      ...own,
+      'data-testid': testId,
+      className: cn(filterCascadePanelClassNames, className),
+      children: (
+        <>
+          {top && header}
           <ParentKey value={parent}>{body}</ParentKey>
-        </SelectLevel>
-        {top && footer}
-      </div>
-    </CurrentLevel>
+          {top && footer}
+        </>
+      ),
+    },
+    'div',
+    'filter-cascade-level',
   );
+
+  return <CurrentLevel value={level}>{panel}</CurrentLevel>;
 };
 
 FilterCascadeLevel.displayName = 'FilterCascadeLevel';
