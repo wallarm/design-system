@@ -1,9 +1,9 @@
-import type { FC } from 'react';
+import { subDays, subHours, subMinutes, subMonths, subSeconds, subYears } from 'date-fns';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { DateFormatProvider } from '../../../components/DateFormatProvider';
-import * as DsFormatDateTimeStories from '../../../components/FormatDateTime/FormatDateTime.stories';
 import { HStack, VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { FormatDateTime } from './index';
 
 const DESCRIPTION = [
@@ -34,12 +34,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The DS stories, rendered as components below the lab version.
-const Ds = DsFormatDateTimeStories as unknown as Record<
-  Exclude<keyof typeof DsFormatDateTimeStories, 'default'>,
-  FC
->;
 
 const label = 'text-xs text-text-secondary mb-8';
 
@@ -89,8 +83,10 @@ const RELATIVE_ROWS: [string, Date][] = [
 
 const DATETIMES = ['2026-01-01T11:00:00', '2026-02-11T14:32:07', '2025-12-25T23:59:59'];
 
+const now = new Date();
+
 export const Relative: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={12} align='start'>
@@ -102,15 +98,53 @@ export const Relative: Story = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: Relative (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Relative />
+      <DS.VStack gap={12} align='start'>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Just now</span>
+          <DS.FormatDateTime value={subSeconds(now, 10)} format='relative' />
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Minutes ago</span>
+          <DS.FormatDateTime value={subMinutes(now, 12)} format='relative' />
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Hours ago</span>
+          <DS.FormatDateTime value={subHours(now, 3)} format='relative' />
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Yesterday</span>
+          <DS.FormatDateTime value={subHours(now, 30)} format='relative' />
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Days ago</span>
+          <DS.FormatDateTime value={subDays(now, 5)} format='relative' />
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Weeks ago</span>
+          <DS.FormatDateTime value={subDays(now, 21)} format='relative' />
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Months ago</span>
+          <DS.FormatDateTime value={subMonths(now, 3)} format='relative' />
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Short date</span>
+          <DS.FormatDateTime value={subDays(now, 200)} format='relative' />
+        </DS.HStack>
+        <DS.HStack gap={16} align='center'>
+          <span className='sb-annotation w-128'>Full date</span>
+          <DS.FormatDateTime value={subYears(now, 2)} format='relative' />
+        </DS.HStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const DateFormat: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={12} align='start'>
@@ -119,15 +153,20 @@ export const DateFormat: Story = () => (
         <FormatDateTime value='2025-06-15T09:00:00' format='date' />
       </VStack>
     </div>
+    {/* DS: DateFormat (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.DateFormat />
+      <DS.VStack gap={12} align='start'>
+        <DS.FormatDateTime value='2026-01-01T00:00:00' format='date' />
+        <DS.FormatDateTime value='2026-02-11T14:32:07' format='date' />
+        <DS.FormatDateTime value='2025-06-15T09:00:00' format='date' />
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const DatetimeFormat: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={12} align='start'>
@@ -136,15 +175,20 @@ export const DatetimeFormat: Story = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: DatetimeFormat (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.DatetimeFormat />
+      <DS.VStack gap={12} align='start'>
+        <DS.FormatDateTime value='2026-01-01T11:00:00' format='datetime' />
+        <DS.FormatDateTime value='2026-02-11T14:32:07' format='datetime' />
+        <DS.FormatDateTime value='2025-12-25T23:59:59' format='datetime' />
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const DatetimeLayout: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack gap={64} align='start'>
@@ -162,15 +206,29 @@ export const DatetimeLayout: Story = () => (
         </VStack>
       </HStack>
     </div>
+    {/* DS: DatetimeLayout (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.DatetimeLayout />
+      <DS.HStack gap={64} align='start'>
+        <DS.VStack gap={12} align='start'>
+          <span className='sb-annotation'>Stacked (default)</span>
+          <DS.FormatDateTime value='2026-01-01T11:00:00' format='datetime' layout='stacked' />
+          <DS.FormatDateTime value='2026-02-11T14:32:07' format='datetime' layout='stacked' />
+          <DS.FormatDateTime value='2025-12-25T23:59:59' format='datetime' layout='stacked' />
+        </DS.VStack>
+        <DS.VStack gap={12} align='start'>
+          <span className='sb-annotation'>Inline</span>
+          <DS.FormatDateTime value='2026-01-01T11:00:00' format='datetime' layout='inline' />
+          <DS.FormatDateTime value='2026-02-11T14:32:07' format='datetime' layout='inline' />
+          <DS.FormatDateTime value='2025-12-25T23:59:59' format='datetime' layout='inline' />
+        </DS.VStack>
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithDescription: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={12} align='start'>
@@ -188,15 +246,29 @@ export const WithDescription: Story = () => (
         </VStack>
       </VStack>
     </div>
+    {/* DS: WithDescription (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithDescription />
+      <DS.VStack gap={12} align='start'>
+        <DS.VStack gap={2}>
+          <DS.FormatDateTime value='2026-01-01T00:00:00' format='date' />
+          <DS.Text size='sm' color='secondary'>
+            Created by admin
+          </DS.Text>
+        </DS.VStack>
+        <DS.VStack gap={2}>
+          <DS.FormatDateTime value='2026-02-11T14:32:07' format='date' />
+          <DS.Text size='sm' color='secondary'>
+            Last modified
+          </DS.Text>
+        </DS.VStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const NullValue: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={12} align='start'>
@@ -204,24 +276,29 @@ export const NullValue: Story = () => (
         <FormatDateTime value={undefined} />
       </VStack>
     </div>
+    {/* DS: NullValue (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.NullValue />
+      <DS.VStack gap={12} align='start'>
+        <DS.FormatDateTime value={null} />
+        <DS.FormatDateTime value={undefined} />
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const FutureDate: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <FormatDateTime value={FIVE_MINUTES_AHEAD} format='relative' />
     </div>
+    {/* DS: FutureDate (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.FutureDate />
+      <DS.FormatDateTime value={new Date(Date.now() + 5 * 60 * 1000)} format='relative' />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 const ORDER_CYCLES = [
@@ -232,7 +309,7 @@ const ORDER_CYCLES = [
 ] as const;
 
 export const DateOrderAndHourCycle: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24} align='start'>
@@ -250,9 +327,51 @@ export const DateOrderAndHourCycle: Story = () => (
         ))}
       </VStack>
     </div>
+    {/* DS: DateOrderAndHourCycle (from components/FormatDateTime/FormatDateTime.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.DateOrderAndHourCycle />
+      <DS.VStack gap={24} align='start'>
+        <DS.VStack gap={12} align='start'>
+          <span className='sb-annotation'>Day-first, 24-hour (default)</span>
+          <DS.DateFormatProvider order='day-first' hourCycle={24}>
+            <DS.VStack gap={8} align='start'>
+              <DS.FormatDateTime value='2026-02-11T14:32:07' format='date' />
+              <DS.FormatDateTime value='2026-02-11T14:32:07' format='datetime' />
+              <DS.FormatDateTime value={subDays(now, 200)} format='relative' />
+            </DS.VStack>
+          </DS.DateFormatProvider>
+        </DS.VStack>
+        <DS.VStack gap={12} align='start'>
+          <span className='sb-annotation'>Month-first, 12-hour</span>
+          <DS.DateFormatProvider order='month-first' hourCycle={12}>
+            <DS.VStack gap={8} align='start'>
+              <DS.FormatDateTime value='2026-02-11T14:32:07' format='date' />
+              <DS.FormatDateTime value='2026-02-11T14:32:07' format='datetime' />
+              <DS.FormatDateTime value={subDays(now, 200)} format='relative' />
+            </DS.VStack>
+          </DS.DateFormatProvider>
+        </DS.VStack>
+        <DS.VStack gap={12} align='start'>
+          <span className='sb-annotation'>Day-first, 12-hour</span>
+          <DS.DateFormatProvider order='day-first' hourCycle={12}>
+            <DS.VStack gap={8} align='start'>
+              <DS.FormatDateTime value='2026-02-11T14:32:07' format='date' />
+              <DS.FormatDateTime value='2026-02-11T14:32:07' format='datetime' />
+              <DS.FormatDateTime value={subDays(now, 200)} format='relative' />
+            </DS.VStack>
+          </DS.DateFormatProvider>
+        </DS.VStack>
+        <DS.VStack gap={12} align='start'>
+          <span className='sb-annotation'>Month-first, 24-hour</span>
+          <DS.DateFormatProvider order='month-first' hourCycle={24}>
+            <DS.VStack gap={8} align='start'>
+              <DS.FormatDateTime value='2026-02-11T14:32:07' format='date' />
+              <DS.FormatDateTime value='2026-02-11T14:32:07' format='datetime' />
+              <DS.FormatDateTime value={subDays(now, 200)} format='relative' />
+            </DS.VStack>
+          </DS.DateFormatProvider>
+        </DS.VStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

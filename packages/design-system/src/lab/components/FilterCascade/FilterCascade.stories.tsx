@@ -1,7 +1,8 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/FilterCascade/FilterCascade.stories';
+import * as DSFilterCascade from '../../../components/FilterCascade';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import {
   createFilterCascadeCollection,
   FilterCascade,
@@ -51,8 +52,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const caption = 'text-xs text-text-secondary mb-8';
 
 // The DS story data, verbatim.
@@ -174,9 +173,29 @@ const renderScopeLevel = (level: FilterCascadeLevelData) =>
     </>
   );
 
+const dsRegions = DS.createFilterCascadeCollection([
+  {
+    value: 'eu',
+    label: 'Europe',
+    children: [
+      { value: 'fra', label: 'Frankfurt' },
+      { value: 'ams', label: 'Amsterdam' },
+    ],
+  },
+  {
+    value: 'us',
+    label: 'United States',
+    children: [
+      { value: 'iad', label: 'North Virginia' },
+      { value: 'sfo', label: 'San Francisco' },
+    ],
+  },
+  { value: 'sg', label: 'Singapore' },
+]);
+
 /** The minimal form: plain items, every level rendered by `FilterCascadeContent`. */
 export const Default: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={caption}>Lab</p>
       <FilterCascade label='Region' collection={regions} data-testid='filter-cascade'>
@@ -184,12 +203,70 @@ export const Default: Story = () => (
         <FilterCascadeContent />
       </FilterCascade>
     </div>
+    {/* DS: Default (from components/FilterCascade/FilterCascade.stories.tsx) */}
     <div data-testid='ds'>
       <p className={caption}>DS</p>
-      <Ds.Default />
+      <DS.FilterCascade label='Region' collection={dsRegions} data-testid='filter-cascade'>
+        <DSFilterCascade.FilterCascadeTrigger />
+        <DSFilterCascade.FilterCascadeContent />
+      </DS.FilterCascade>
     </div>
-  </VStack>
+  </DS.VStack>
 );
+
+const Dot = ({ kind }: { kind: Kind }) => (
+  <span aria-hidden className={`inline-block size-6 shrink-0 rounded-full ${DOT[kind]}`} />
+);
+
+const dsScopeAccessors = {
+  getValue: (scope: Scope) => scope.uid,
+  getLabel: (scope: Scope) => scope.name,
+  hasChildren: (scope: Scope) => scope.kind === 'deployment',
+  getIcon: (scope: Scope) => <Dot kind={scope.kind} />,
+  getDescription: (scope: Scope) => policies(scope.policies),
+};
+
+const dsScopes = DS.createFilterCascadeCollection<Scope>(
+  [organizationOnly, ...deployments],
+  dsScopeAccessors,
+);
+
+const ScopeMenu = ({ withToggle = true }: { withToggle?: boolean }) => {
+  const [showOrganization, setShowOrganization] = useState(true);
+  return (
+    <DSFilterCascade.FilterCascadeContent>
+      <DSFilterCascade.FilterCascadeSearch placeholder='Search' />
+      <DS.FilterCascadeLevels>
+        {level =>
+          level.depth === 0 ? (
+            <>
+              <DS.FilterCascadeItems filter={item => item.node.value === organizationOnly.uid} />
+              <DS.FilterCascadeGroupLabel>Deployments</DS.FilterCascadeGroupLabel>
+              <DS.FilterCascadeItems filter={item => item.node.value !== organizationOnly.uid} />
+            </>
+          ) : (
+            <>
+              <DS.FilterCascadeParentItem />
+              <DS.FilterCascadeGroupLabel>Applications</DS.FilterCascadeGroupLabel>
+              <DS.FilterCascadeItems />
+            </>
+          )
+        }
+      </DS.FilterCascadeLevels>
+      {withToggle && (
+        <DS.FilterCascadeSection>
+          <DS.FilterCascadeCheckboxItem
+            icon={<Dot kind='organization' />}
+            checked={showOrganization}
+            onCheckedChange={setShowOrganization}
+          >
+            Show organization policies
+          </DS.FilterCascadeCheckboxItem>
+        </DS.FilterCascadeSection>
+      )}
+    </DSFilterCascade.FilterCascadeContent>
+  );
+};
 
 /** The Scope filter of Flow management: lazy applications, «Deployment level», search, toggle. */
 export const ScopeFilter: Story = () => {
@@ -197,8 +274,10 @@ export const ScopeFilter: Story = () => {
   const [showOrganization, setShowOrganization] = useState(true);
   const handleValueChange = (details: FilterCascadeValueChangeDetails<Scope>) =>
     setValue(details.value);
+  // DS: ScopeFilter (from components/FilterCascade/FilterCascade.stories.tsx)
+  const [dsValue, setDsValue] = useState<string[]>([]);
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={caption}>Lab</p>
         <div className='flex flex-col gap-12'>
@@ -233,15 +312,36 @@ export const ScopeFilter: Story = () => {
       </div>
       <div data-testid='ds'>
         <p className={caption}>DS</p>
-        <Ds.ScopeFilter />
+        <div className='flex flex-col gap-12'>
+          <DS.FilterCascade
+            label='Scope'
+            collection={dsScopes}
+            loadChildren={loadApplications}
+            parentLabel='Deployment level'
+            value={dsValue}
+            onValueChange={details => setDsValue(details.value)}
+            data-testid='filter-cascade-scope'
+          >
+            <DSFilterCascade.FilterCascadeTrigger>
+              <DSFilterCascade.FilterCascadeClear data-analytics-id='SCOPE_CLEAR' />
+            </DSFilterCascade.FilterCascadeTrigger>
+            <ScopeMenu />
+          </DS.FilterCascade>
+          <code className='text-xs text-text-secondary'>value: {JSON.stringify(dsValue)}</code>
+        </div>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
+const dsLongCollection = DS.createFilterCascadeCollection<Scope>(
+  [{ kind: 'deployment', uid: 'eu1', name: 'production-eu-central-1-cluster' }],
+  dsScopeAccessors,
+);
+
 /** A picked application: the trigger reads the path; only the deployment segment truncates. */
 export const Picked: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={caption}>Lab</p>
       <FilterCascade
@@ -255,16 +355,28 @@ export const Picked: Story = () => (
         <FilterCascadeContent />
       </FilterCascade>
     </div>
+    {/* DS: Picked (from components/FilterCascade/FilterCascade.stories.tsx) */}
     <div data-testid='ds'>
       <p className={caption}>DS</p>
-      <Ds.Picked />
+      <DS.FilterCascade
+        label='Scope'
+        collection={dsLongCollection}
+        loadChildren={async (): Promise<Scope[]> => [
+          { kind: 'application', uid: 'checkout', name: 'checkout-api' },
+        ]}
+        defaultValue={['eu1', 'checkout']}
+        data-testid='filter-cascade-picked'
+      >
+        <DSFilterCascade.FilterCascadeTrigger />
+        <DSFilterCascade.FilterCascadeContent />
+      </DS.FilterCascade>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The deployment itself, picked through «Deployment level». */
 export const ParentPicked: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={caption}>Lab</p>
       <FilterCascade
@@ -282,16 +394,27 @@ export const ParentPicked: Story = () => (
         </FilterCascadeContent>
       </FilterCascade>
     </div>
+    {/* DS: ParentPicked (from components/FilterCascade/FilterCascade.stories.tsx) */}
     <div data-testid='ds'>
       <p className={caption}>DS</p>
-      <Ds.ParentPicked />
+      <DS.FilterCascade
+        label='Scope'
+        collection={dsScopes}
+        loadChildren={loadApplications}
+        parentLabel='Deployment level'
+        defaultValue={['staging-us']}
+        data-testid='filter-cascade-parent'
+      >
+        <DSFilterCascade.FilterCascadeTrigger />
+        <ScopeMenu withToggle={false} />
+      </DS.FilterCascade>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A level that fails to load offers a retry, under its parent row. */
 export const LoadError: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={caption}>Lab</p>
       <FilterCascade
@@ -308,15 +431,25 @@ export const LoadError: Story = () => (
         </FilterCascadeContent>
       </FilterCascade>
     </div>
+    {/* DS: LoadError (from components/FilterCascade/FilterCascade.stories.tsx) */}
     <div data-testid='ds'>
       <p className={caption}>DS</p>
-      <Ds.LoadError />
+      <DS.FilterCascade
+        label='Scope'
+        collection={dsScopes}
+        loadChildren={() => Promise.reject(new Error('Unavailable'))}
+        parentLabel='Deployment level'
+        data-testid='filter-cascade-error'
+      >
+        <DSFilterCascade.FilterCascadeTrigger />
+        <ScopeMenu withToggle={false} />
+      </DS.FilterCascade>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Disabled: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={caption}>Lab</p>
       <FilterCascade
@@ -330,9 +463,19 @@ export const Disabled: Story = () => (
         <FilterCascadeContent />
       </FilterCascade>
     </div>
+    {/* DS: Disabled (from components/FilterCascade/FilterCascade.stories.tsx) */}
     <div data-testid='ds'>
       <p className={caption}>DS</p>
-      <Ds.Disabled />
+      <DS.FilterCascade
+        label='Region'
+        collection={dsRegions}
+        defaultValue={['eu', 'fra']}
+        disabled
+        data-testid='filter-cascade-disabled'
+      >
+        <DSFilterCascade.FilterCascadeTrigger />
+        <DSFilterCascade.FilterCascadeContent />
+      </DS.FilterCascade>
     </div>
-  </VStack>
+  </DS.VStack>
 );

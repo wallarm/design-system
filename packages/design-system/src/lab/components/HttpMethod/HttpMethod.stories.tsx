@@ -1,7 +1,6 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/HttpMethod/HttpMethod.stories';
 import { HStack, VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { HTTP_METHODS, HttpMethod, type HttpMethodProps } from './index';
 
 const DESCRIPTION = [
@@ -28,31 +27,26 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version; the controls reach both.
-const Ds = DsStories as unknown as Record<
-  Exclude<keyof typeof DsStories, 'default'>,
-  FC<HttpMethodProps>
->;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /** One badge on the controls, lab above and DS below. */
 export const Playground: StoryFn<typeof HttpMethod> = args => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HttpMethod {...args} data-testid='http-method' />
     </div>
-    <div data-testid='ark'>
+    {/* DS: Playground (from components/HttpMethod/HttpMethod.stories.tsx) with args */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Playground {...args} />
+      <DS.HttpMethod {...args} />
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The seven methods with their locked colours, and an unrecognised verb taking slate. */
 export const AllMethods: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start' gap={8}>
@@ -62,16 +56,22 @@ export const AllMethods: StoryFn<typeof meta> = () => (
         <HttpMethod method='OTHER' data-testid='http-method-OTHER' />
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: AllMethods (from components/HttpMethod/HttpMethod.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AllMethods method='GET' />
+      <DS.VStack align='start' gap={8}>
+        {DS.HTTP_METHODS.map(method => (
+          <DS.HttpMethod key={method} method={method} />
+        ))}
+        <DS.HttpMethod method='OTHER' />
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `medium` (20px, the default) and `large` (24px). */
 export const Sizes: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={16}>
@@ -92,16 +92,28 @@ export const Sizes: StoryFn<typeof meta> = () => (
         </HStack>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Sizes (from components/HttpMethod/HttpMethod.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes method='GET' />
+      <DS.VStack gap={16}>
+        <DS.HStack align='center' gap={8}>
+          {DS.HTTP_METHODS.map(method => (
+            <DS.HttpMethod key={method} method={method} size='medium' />
+          ))}
+        </DS.HStack>
+        <DS.HStack align='center' gap={8}>
+          {DS.HTTP_METHODS.map(method => (
+            <DS.HttpMethod key={method} method={method} size='large' />
+          ))}
+        </DS.HStack>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `TRACE`, `CONNECT` and `LINK` come out slate rather than being dropped or rewritten. */
 export const UnknownMethodFallsBackToSlate: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <HStack align='center' gap={8}>
@@ -110,9 +122,14 @@ export const UnknownMethodFallsBackToSlate: StoryFn<typeof meta> = () => (
         <HttpMethod method='LINK' />
       </HStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: UnknownMethodFallsBackToSlate (from components/HttpMethod/HttpMethod.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.UnknownMethodFallsBackToSlate method='GET' />
+      <DS.HStack align='center' gap={8}>
+        <DS.HttpMethod method='TRACE' />
+        <DS.HttpMethod method='CONNECT' />
+        <DS.HttpMethod method='LINK' />
+      </DS.HStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );

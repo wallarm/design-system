@@ -1,11 +1,12 @@
-import { type FC, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { AgentGlyph, defaultLook } from '../../../components/AgentGlyph';
 import { Button } from '../../../components/Button';
-import * as ArkStories from '../../../components/DropdownMenu/DropdownMenu.stories';
+import * as DSDropdownMenu from '../../../components/DropdownMenu';
 import { Kbd, KbdGroup } from '../../../components/Kbd';
 import { VStack } from '../../../components/Stack';
 import { CirclePlus, Earth, LayoutTemplate, Maximize, Plus, UserPlus } from '../../../icons';
+import * as DS from '../../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
   DropdownMenu,
@@ -69,9 +70,6 @@ export default meta;
 
 type Story = StoryFn<typeof meta>;
 
-// The Ark stories, rendered as components next to the lab version.
-const Ark = ArkStories as unknown as Record<Exclude<keyof typeof ArkStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 /**
@@ -79,7 +77,7 @@ const label = 'text-xs text-text-secondary mb-8';
  * becomes the trigger rather than being wrapped in one.
  */
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DropdownMenu data-testid='dropdown-menu'>
@@ -171,11 +169,95 @@ export const Basic: Story = () => (
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic />
+    {/* DS: Basic (from components/DropdownMenu/DropdownMenu.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.DropdownMenu data-testid='dropdown-menu'>
+        <DS.DropdownMenuTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            Open
+          </DS.Button>
+        </DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuLabel>My Account</DS.DropdownMenuLabel>
+          <DS.DropdownMenuGroup>
+            <DS.DropdownMenuItem>
+              Profile
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>P</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+            <DS.DropdownMenuItem>
+              Billing
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>B</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+            <DS.DropdownMenuItem>
+              Settings
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>S</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+            <DS.DropdownMenuItem>
+              Keyboard shortcuts super
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>K</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+          </DS.DropdownMenuGroup>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuGroup>
+            <DS.DropdownMenuItem>Team</DS.DropdownMenuItem>
+            <DS.DropdownMenu>
+              <DS.DropdownMenuTriggerItem>Invite users</DS.DropdownMenuTriggerItem>
+              <DS.DropdownMenuContent>
+                <DS.DropdownMenuItem>Email</DS.DropdownMenuItem>
+                <DS.DropdownMenuItem>Message</DS.DropdownMenuItem>
+                <DS.DropdownMenuSeparator />
+                <DS.DropdownMenuItem>More...</DS.DropdownMenuItem>
+              </DS.DropdownMenuContent>
+            </DS.DropdownMenu>
+            <DS.DropdownMenuItem>
+              New Team
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>T</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+          </DS.DropdownMenuGroup>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuItem>GitHub</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Support</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem disabled>API</DS.DropdownMenuItem>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuItem variant='destructive'>
+            Log out
+            <DS.DropdownMenuShortcut>
+              <DS.KbdGroup>
+                <DS.Kbd>⌘</DS.Kbd>
+                <DS.Kbd>Q</DS.Kbd>
+              </DS.KbdGroup>
+            </DS.DropdownMenuShortcut>
+          </DS.DropdownMenuItem>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -184,7 +266,7 @@ export const Basic: Story = () => (
  * actions — a right-click-only affordance is undiscoverable.
  */
 export const Context: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DropdownMenu>
@@ -276,11 +358,95 @@ export const Context: Story = () => (
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Context />
+    {/* DS: Context (from components/DropdownMenu/DropdownMenu.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.DropdownMenu>
+        <DS.DropdownMenuContextTrigger asChild>
+          <div className='flex items-center justify-center w-300 h-192 border border-border-primary border-dashed rounded-8'>
+            Right click here
+          </div>
+        </DS.DropdownMenuContextTrigger>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuLabel>My Account</DS.DropdownMenuLabel>
+          <DS.DropdownMenuGroup>
+            <DS.DropdownMenuItem>
+              Profile
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>P</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+            <DS.DropdownMenuItem>
+              Billing
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>B</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+            <DS.DropdownMenuItem>
+              Settings
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>S</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+            <DS.DropdownMenuItem>
+              Keyboard shortcuts super
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>K</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+          </DS.DropdownMenuGroup>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuGroup>
+            <DS.DropdownMenuItem>Team</DS.DropdownMenuItem>
+            <DS.DropdownMenu>
+              <DS.DropdownMenuTriggerItem>Invite users</DS.DropdownMenuTriggerItem>
+              <DS.DropdownMenuContent>
+                <DS.DropdownMenuItem>Email</DS.DropdownMenuItem>
+                <DS.DropdownMenuItem>Message</DS.DropdownMenuItem>
+                <DS.DropdownMenuSeparator />
+                <DS.DropdownMenuItem>More...</DS.DropdownMenuItem>
+              </DS.DropdownMenuContent>
+            </DS.DropdownMenu>
+            <DS.DropdownMenuItem>
+              New Team
+              <DS.DropdownMenuShortcut>
+                <DS.KbdGroup>
+                  <DS.Kbd>⌘</DS.Kbd>
+                  <DS.Kbd>T</DS.Kbd>
+                </DS.KbdGroup>
+              </DS.DropdownMenuShortcut>
+            </DS.DropdownMenuItem>
+          </DS.DropdownMenuGroup>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuItem>GitHub</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Support</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem disabled>API</DS.DropdownMenuItem>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuItem variant='destructive'>
+            Log out
+            <DS.DropdownMenuShortcut>
+              <DS.KbdGroup>
+                <DS.Kbd>⌘</DS.Kbd>
+                <DS.Kbd>Q</DS.Kbd>
+              </DS.KbdGroup>
+            </DS.DropdownMenuShortcut>
+          </DS.DropdownMenuItem>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -289,7 +455,7 @@ export const Context: Story = () => (
  * when separators start doing real work.
  */
 export const WithDescriptions: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DropdownMenu>
@@ -333,11 +499,50 @@ export const WithDescriptions: Story = () => (
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithDescriptions />
+    {/* DS: WithDescriptions (from components/DropdownMenu/DropdownMenu.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.DropdownMenu>
+        <DS.DropdownMenuTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            <Plus />
+            Add Widget
+          </DS.Button>
+        </DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Bar-volume chart</DS.DropdownMenuItemText>
+              <DS.DropdownMenuItemDescription>Description</DS.DropdownMenuItemDescription>
+            </DS.DropdownMenuItemContent>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Canvas</DS.DropdownMenuItemText>
+              <DS.DropdownMenuItemDescription>Description</DS.DropdownMenuItemDescription>
+            </DS.DropdownMenuItemContent>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Attacks heat-map</DS.DropdownMenuItemText>
+              <DS.DropdownMenuItemDescription>Description</DS.DropdownMenuItemDescription>
+            </DS.DropdownMenuItemContent>
+            <DS.DropdownMenuShortcut>
+              <DS.KbdGroup>
+                <DS.Kbd>⌘</DS.Kbd>
+                <DS.Kbd>Q</DS.Kbd>
+              </DS.KbdGroup>
+            </DS.DropdownMenuShortcut>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuItem variant='brand'>
+            <CirclePlus />
+            <DS.DropdownMenuItemText>Request custom widget</DS.DropdownMenuItemText>
+          </DS.DropdownMenuItem>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -345,7 +550,7 @@ export const WithDescriptions: Story = () => (
  * them — a half-iconned list reads as though some items are missing theirs.
  */
 export const WithIcons: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DropdownMenu>
@@ -393,11 +598,54 @@ export const WithIcons: Story = () => (
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithIcons />
+    {/* DS: WithIcons (from components/DropdownMenu/DropdownMenu.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.DropdownMenu>
+        <DS.DropdownMenuTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            <Plus />
+            Add Widget
+          </DS.Button>
+        </DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <LayoutTemplate />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Bar-volume chart</DS.DropdownMenuItemText>
+            </DS.DropdownMenuItemContent>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <Maximize />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Canvas</DS.DropdownMenuItemText>
+            </DS.DropdownMenuItemContent>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <Earth />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemText>Attacks heat-map</DS.DropdownMenuItemText>
+            <DS.DropdownMenuShortcut>
+              <DS.KbdGroup>
+                <DS.Kbd>⌘</DS.Kbd>
+                <DS.Kbd>Q</DS.Kbd>
+              </DS.KbdGroup>
+            </DS.DropdownMenuShortcut>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuItem variant='brand'>
+            <CirclePlus />
+            <DS.DropdownMenuItemText>Request custom widget</DS.DropdownMenuItemText>
+          </DS.DropdownMenuItem>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -406,7 +654,7 @@ export const WithIcons: Story = () => (
  * (`defaultLook(uid)` until it has one).
  */
 export const WithAgents: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DropdownMenu data-testid='dropdown-menu'>
@@ -456,11 +704,61 @@ export const WithAgents: Story = () => (
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithAgents />
+    {/* DS: WithAgents (from components/DropdownMenu/DropdownMenu.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.DropdownMenu data-testid='dropdown-menu'>
+        <DS.DropdownMenuTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            <UserPlus />
+            Assign to
+          </DS.Button>
+        </DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <DS.AgentGlyph agent='radar' size={16} />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Radar</DS.DropdownMenuItemText>
+              <DS.DropdownMenuItemDescription>
+                Anomaly Investigation Agent
+              </DS.DropdownMenuItemDescription>
+            </DS.DropdownMenuItemContent>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <DS.AgentGlyph agent='sift' size={16} />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Sift</DS.DropdownMenuItemText>
+              <DS.DropdownMenuItemDescription>
+                False Positive Analyzer
+              </DS.DropdownMenuItemDescription>
+            </DS.DropdownMenuItemContent>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <DS.AgentGlyph agent='lens' size={16} />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemText>Lens</DS.DropdownMenuItemText>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <DS.AgentGlyph agent='bard' size={16} />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemText>Bard</DS.DropdownMenuItemText>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <DS.AgentGlyph look={DS.defaultLook('agent-7f3a')} size={16} />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemText>Night watch</DS.DropdownMenuItemText>
+          </DS.DropdownMenuItem>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -468,7 +766,7 @@ export const WithAgents: Story = () => (
  * emphasis, so it suits a persistent link or count rather than an action competing with the items.
  */
 export const WithFooter: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DropdownMenu>
@@ -508,11 +806,47 @@ export const WithFooter: Story = () => (
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithFooter />
+    {/* DS: WithFooter (from components/DropdownMenu/DropdownMenu.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.DropdownMenu>
+        <DS.DropdownMenuTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            Open
+          </DS.Button>
+        </DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuItem>Profile</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Billing</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Settings</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Notifications</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Integrations</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Security</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>API Keys</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Webhooks</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Audit Log</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Team Members</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Permissions</DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>Usage</DS.DropdownMenuItem>
+          <DS.DropdownMenuFooter>
+            <span className='flex items-center gap-4'>
+              <DS.KbdGroup>
+                <DS.Kbd>↑</DS.Kbd>
+                <DS.Kbd>↓</DS.Kbd>
+              </DS.KbdGroup>
+              to navigate
+            </span>
+            <span className='flex items-center gap-4'>
+              <DS.KbdGroup>
+                <DS.Kbd>↵</DS.Kbd>
+              </DS.KbdGroup>
+              to select
+            </span>
+          </DS.DropdownMenuFooter>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -520,7 +854,7 @@ export const WithFooter: Story = () => (
  * menu is doing a panel's job — reach for a `Popover`.
  */
 export const WithDescriptionAndIcons: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <DropdownMenu>
@@ -573,11 +907,59 @@ export const WithDescriptionAndIcons: Story = () => (
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.WithDescriptionAndIcons />
+    {/* DS: WithDescriptionAndIcons (from components/DropdownMenu/DropdownMenu.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.DropdownMenu>
+        <DS.DropdownMenuTrigger asChild>
+          <DS.Button variant='outline' color='neutral'>
+            <Plus />
+            Add Widget
+          </DS.Button>
+        </DS.DropdownMenuTrigger>
+        <DS.DropdownMenuContent>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <LayoutTemplate />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Bar-volume chart</DS.DropdownMenuItemText>
+              <DS.DropdownMenuItemDescription>Description</DS.DropdownMenuItemDescription>
+            </DS.DropdownMenuItemContent>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <Maximize />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Canvas</DS.DropdownMenuItemText>
+              <DS.DropdownMenuItemDescription>Description</DS.DropdownMenuItemDescription>
+            </DS.DropdownMenuItemContent>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuItem>
+            <DS.DropdownMenuItemIcon>
+              <Earth />
+            </DS.DropdownMenuItemIcon>
+            <DS.DropdownMenuItemContent>
+              <DS.DropdownMenuItemText>Attacks heat-map</DS.DropdownMenuItemText>
+              <DS.DropdownMenuItemDescription>Description</DS.DropdownMenuItemDescription>
+            </DS.DropdownMenuItemContent>
+            <DS.DropdownMenuShortcut>
+              <DS.KbdGroup>
+                <DS.Kbd>⌘</DS.Kbd>
+                <DS.Kbd>Q</DS.Kbd>
+              </DS.KbdGroup>
+            </DS.DropdownMenuShortcut>
+          </DS.DropdownMenuItem>
+          <DS.DropdownMenuSeparator />
+          <DS.DropdownMenuItem variant='brand'>
+            <CirclePlus />
+            <DS.DropdownMenuItemText>Request custom widget</DS.DropdownMenuItemText>
+          </DS.DropdownMenuItem>
+        </DS.DropdownMenuContent>
+      </DS.DropdownMenu>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /**
@@ -588,9 +970,13 @@ export const WithCheckboxItems: Story = () => {
   const [bold, setBold] = useState(true);
   const [italic, setItalic] = useState(false);
   const [underline, setUnderline] = useState(true);
+  // DS: WithCheckboxItems (from components/DropdownMenu/DropdownMenu.stories.tsx)
+  const [dsBold, setDsBold] = useState(true);
+  const [dsItalic, setDsItalic] = useState(false);
+  const [dsUnderline, setDsUnderline] = useState(true);
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <DropdownMenu data-testid='dropdown-menu'>
@@ -616,11 +1002,38 @@ export const WithCheckboxItems: Story = () => {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithCheckboxItems />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.DropdownMenu data-testid='dropdown-menu'>
+          <DS.DropdownMenuTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              Text style
+            </DS.Button>
+          </DS.DropdownMenuTrigger>
+          <DS.DropdownMenuContent>
+            <DS.DropdownMenuLabel>Text style</DS.DropdownMenuLabel>
+            <DSDropdownMenu.DropdownMenuCheckboxItem checked={dsBold} onCheckedChange={setDsBold}>
+              Bold
+            </DSDropdownMenu.DropdownMenuCheckboxItem>
+            <DSDropdownMenu.DropdownMenuCheckboxItem
+              checked={dsItalic}
+              onCheckedChange={setDsItalic}
+            >
+              Italic
+            </DSDropdownMenu.DropdownMenuCheckboxItem>
+            <DSDropdownMenu.DropdownMenuCheckboxItem
+              checked={dsUnderline}
+              onCheckedChange={setDsUnderline}
+            >
+              Underline
+            </DSDropdownMenu.DropdownMenuCheckboxItem>
+            <DSDropdownMenu.DropdownMenuCheckboxItem checked={false} disabled>
+              Strikethrough
+            </DSDropdownMenu.DropdownMenuCheckboxItem>
+          </DS.DropdownMenuContent>
+        </DS.DropdownMenu>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -634,9 +1047,14 @@ export const WithRadioGroup: Story = () => {
   const handleViewChange = (value: string) => {
     setView(value);
   };
+  // DS: WithRadioGroup (from components/DropdownMenu/DropdownMenu.stories.tsx)
+  const [dsView, setDsView] = useState('list');
+  const handleDsViewChange = (details: { value: string }) => {
+    setDsView(details.value);
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <DropdownMenu data-testid='dropdown-menu'>
@@ -657,11 +1075,34 @@ export const WithRadioGroup: Story = () => {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithRadioGroup />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.DropdownMenu data-testid='dropdown-menu'>
+          <DS.DropdownMenuTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              View mode
+            </DS.Button>
+          </DS.DropdownMenuTrigger>
+          <DS.DropdownMenuContent>
+            <DS.DropdownMenuLabel>View mode</DS.DropdownMenuLabel>
+            <DSDropdownMenu.DropdownMenuRadioGroup
+              value={dsView}
+              onValueChange={handleDsViewChange}
+            >
+              <DSDropdownMenu.DropdownMenuRadioItem value='list'>
+                List
+              </DSDropdownMenu.DropdownMenuRadioItem>
+              <DSDropdownMenu.DropdownMenuRadioItem value='grid'>
+                Grid
+              </DSDropdownMenu.DropdownMenuRadioItem>
+              <DSDropdownMenu.DropdownMenuRadioItem value='compact' disabled>
+                Compact
+              </DSDropdownMenu.DropdownMenuRadioItem>
+            </DSDropdownMenu.DropdownMenuRadioGroup>
+          </DS.DropdownMenuContent>
+        </DS.DropdownMenu>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 
@@ -677,9 +1118,16 @@ export const WithMixedSelectionItems: Story = () => {
   const handleViewChange = (value: string) => {
     setView(value);
   };
+  // DS: WithMixedSelectionItems (from components/DropdownMenu/DropdownMenu.stories.tsx)
+  const [dsBold, setDsBold] = useState(true);
+  const [dsItalic, setDsItalic] = useState(false);
+  const [dsView, setDsView] = useState('list');
+  const handleDsViewChange = (details: { value: string }) => {
+    setDsView(details.value);
+  };
 
   return (
-    <VStack gap={32}>
+    <DS.VStack gap={32}>
       <div data-testid='lab'>
         <p className={label}>Lab</p>
         <DropdownMenu data-testid='dropdown-menu'>
@@ -711,11 +1159,44 @@ export const WithMixedSelectionItems: Story = () => {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div data-testid='ark'>
-        <p className={label}>Ark</p>
-        <Ark.WithMixedSelectionItems />
+      <div data-testid='ds'>
+        <p className={label}>DS</p>
+        <DS.DropdownMenu data-testid='dropdown-menu'>
+          <DS.DropdownMenuTrigger asChild>
+            <DS.Button variant='outline' color='neutral'>
+              Editor settings
+            </DS.Button>
+          </DS.DropdownMenuTrigger>
+          <DS.DropdownMenuContent>
+            <DS.DropdownMenuLabel>Text style</DS.DropdownMenuLabel>
+            <DSDropdownMenu.DropdownMenuCheckboxItem checked={dsBold} onCheckedChange={setDsBold}>
+              Bold
+            </DSDropdownMenu.DropdownMenuCheckboxItem>
+            <DSDropdownMenu.DropdownMenuCheckboxItem
+              checked={dsItalic}
+              onCheckedChange={setDsItalic}
+            >
+              Italic
+            </DSDropdownMenu.DropdownMenuCheckboxItem>
+            <DS.DropdownMenuSeparator />
+            <DS.DropdownMenuLabel>View mode</DS.DropdownMenuLabel>
+            <DSDropdownMenu.DropdownMenuRadioGroup
+              value={dsView}
+              onValueChange={handleDsViewChange}
+            >
+              <DSDropdownMenu.DropdownMenuRadioItem value='list'>
+                List
+              </DSDropdownMenu.DropdownMenuRadioItem>
+              <DSDropdownMenu.DropdownMenuRadioItem value='grid'>
+                Grid
+              </DSDropdownMenu.DropdownMenuRadioItem>
+            </DSDropdownMenu.DropdownMenuRadioGroup>
+            <DS.DropdownMenuSeparator />
+            <DS.DropdownMenuItem variant='destructive'>Reset to defaults</DS.DropdownMenuItem>
+          </DS.DropdownMenuContent>
+        </DS.DropdownMenu>
       </div>
-    </VStack>
+    </DS.VStack>
   );
 };
 

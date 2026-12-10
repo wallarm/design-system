@@ -1,8 +1,7 @@
-import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Heading/Heading.stories';
 import { VStack } from '../../../components/Stack';
 import { Text } from '../../../components/Text';
+import * as DS from '../../../index';
 import { Heading } from './index';
 
 const DESCRIPTION = [
@@ -21,9 +20,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 
 const SIZES = [
@@ -41,21 +37,22 @@ const SIZES = [
 
 /** The default step, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Heading data-testid='heading'>Default Heading</Heading>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/Heading/Heading.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Heading>Default Heading</DS.Heading>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The full ramp with its metrics. */
 export const Sizes: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack gap={24} align='start'>
@@ -69,16 +66,26 @@ export const Sizes: StoryFn<typeof meta> = () => (
         ))}
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Sizes (from components/Heading/Heading.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Sizes />
+      <DS.VStack gap={24} align='start'>
+        {SIZES.map(({ size, metrics }) => (
+          <DS.VStack key={size} gap={4} align='start'>
+            <DS.Text size='xs' color='secondary'>
+              size=&apos;{size}&apos; · {metrics}
+            </DS.Text>
+            <DS.Heading size={size}>The quick brown fox</DS.Heading>
+          </DS.VStack>
+        ))}
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** The four weights. */
 export const Weights: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start'>
@@ -96,32 +103,49 @@ export const Weights: StoryFn<typeof meta> = () => (
         </Heading>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Weights (from components/Heading/Heading.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Weights />
+      <DS.VStack align='start'>
+        <DS.Heading size='3xl' weight='light'>
+          Light Weight Heading
+        </DS.Heading>
+        <DS.Heading size='3xl' weight='regular'>
+          Regular Weight Heading
+        </DS.Heading>
+        <DS.Heading size='3xl' weight='medium'>
+          Medium Weight Heading
+        </DS.Heading>
+        <DS.Heading size='3xl' weight='bold'>
+          Bold Weight Heading
+        </DS.Heading>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `asChild` moves the styling onto your own element. */
 export const AsChild: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Heading size='4xl' weight='bold' asChild>
         <h2>Custom H2 Element with AsChild</h2>
       </Heading>
     </div>
-    <div data-testid='ark'>
+    {/* DS: AsChild (from components/Heading/Heading.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AsChild />
+      <DS.Heading size='4xl' weight='bold' asChild>
+        <h2>Custom H2 Element with AsChild</h2>
+      </DS.Heading>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `as` across the heading levels. */
 export const PolymorphicElements: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack align='start'>
@@ -145,16 +169,36 @@ export const PolymorphicElements: StoryFn<typeof meta> = () => (
         </Heading>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: PolymorphicElements (from components/Heading/Heading.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.PolymorphicElements />
+      <DS.VStack align='start'>
+        <DS.Heading as='h1' size='4xl'>
+          H1 Heading
+        </DS.Heading>
+        <DS.Heading as='h2' size='3xl'>
+          H2 Heading
+        </DS.Heading>
+        <DS.Heading as='h3' size='2xl'>
+          H3 Heading
+        </DS.Heading>
+        <DS.Heading as='h4' size='xl'>
+          H4 Heading
+        </DS.Heading>
+        <DS.Heading as='h5' size='lg'>
+          H5 Heading
+        </DS.Heading>
+        <DS.Heading as='h6' size='md'>
+          H6 Heading
+        </DS.Heading>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A heading rendered inline. */
 export const AsSpan: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Text>
@@ -165,25 +209,35 @@ export const AsSpan: StoryFn<typeof meta> = () => (
         using span element.
       </Text>
     </div>
-    <div data-testid='ark'>
+    {/* DS: AsSpan (from components/Heading/Heading.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AsSpan />
+      <DS.Text>
+        This is a paragraph with{' '}
+        <DS.Heading as='span' size='lg' weight='bold'>
+          inline heading text
+        </DS.Heading>{' '}
+        using span element.
+      </DS.Text>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A heading with no document level. */
 export const AsDiv: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Heading as='div' size='2xl' weight='medium'>
         This heading is rendered as a div element
       </Heading>
     </div>
-    <div data-testid='ark'>
+    {/* DS: AsDiv (from components/Heading/Heading.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.AsDiv />
+      <DS.Heading as='div' size='2xl' weight='medium'>
+        This heading is rendered as a div element
+      </DS.Heading>
     </div>
-  </VStack>
+  </DS.VStack>
 );

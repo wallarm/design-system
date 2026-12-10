@@ -1,7 +1,7 @@
-import { type FC, Fragment } from 'react';
+import { Fragment } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsFormatNumberStories from '../../../components/FormatNumber/FormatNumber.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { FormatNumber, type FormatNumberProps } from './index';
 
 const DESCRIPTION = [
@@ -31,12 +31,6 @@ const meta = {
 export default meta;
 
 type Story = StoryFn<typeof meta>;
-
-// The DS stories, rendered as components below the lab version.
-const Ds = DsFormatNumberStories as unknown as Record<
-  Exclude<keyof typeof DsFormatNumberStories, 'default'>,
-  FC
->;
 
 const label = 'text-xs text-text-secondary mb-8';
 
@@ -94,8 +88,10 @@ const SPECIAL: Row[] = [
   ['Infinity', { value: Number.POSITIVE_INFINITY }],
 ];
 
+const compactValues = [0, 5, 42, 999, 1_000, 12_042, 59_614, 999_499, 999_500, 1_400_000_000_000];
+
 export const Compact: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -107,15 +103,25 @@ export const Compact: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: Compact (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Compact />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        {compactValues.map(v => (
+          <>
+            <span key={`label-${v}`} className='sb-annotation text-right'>
+              {v.toLocaleString('en-US')}
+            </span>
+            <DS.FormatNumber key={v} value={v} />
+          </>
+        ))}
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Standard: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -127,15 +133,25 @@ export const Standard: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: Standard (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Standard />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        {compactValues.map(v => (
+          <>
+            <span key={`label-${v}`} className='sb-annotation text-right'>
+              {v.toLocaleString('en-US')}
+            </span>
+            <DS.FormatNumber key={v} value={v} notation='standard' />
+          </>
+        ))}
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const WithUnit: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -147,15 +163,25 @@ export const WithUnit: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: WithUnit (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.WithUnit />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        <span className='sb-annotation text-right'>42</span>
+        <DS.FormatNumber value={42} unit='requests' />
+        <span className='sb-annotation text-right'>12,042</span>
+        <DS.FormatNumber value={12_042} unit='requests' />
+        <span className='sb-annotation text-right'>59,614,283</span>
+        <DS.FormatNumber value={59_614_283} unit='errors' />
+        <span className='sb-annotation text-right'>500 (standard)</span>
+        <DS.FormatNumber value={500} unit='requests' notation='standard' />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Percent: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -167,15 +193,33 @@ export const Percent: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: Percent (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Percent />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        <span className='sb-annotation text-right'>0%</span>
+        <DS.FormatNumber value={0} type='percent' />
+        <span className='sb-annotation text-right'>0.02% (decimals=0)</span>
+        <DS.FormatNumber value={0.02} type='percent' />
+        <span className='sb-annotation text-right'>0.02% (decimals=1)</span>
+        <DS.FormatNumber value={0.02} type='percent' decimals={1} />
+        <span className='sb-annotation text-right'>25.5%</span>
+        <DS.FormatNumber value={25.5} type='percent' decimals={1} />
+        <span className='sb-annotation text-right'>50%</span>
+        <DS.FormatNumber value={50} type='percent' />
+        <span className='sb-annotation text-right'>99.97% (decimals=0)</span>
+        <DS.FormatNumber value={99.97} type='percent' />
+        <span className='sb-annotation text-right'>99.97% (decimals=1)</span>
+        <DS.FormatNumber value={99.97} type='percent' decimals={1} />
+        <span className='sb-annotation text-right'>100%</span>
+        <DS.FormatNumber value={100} type='percent' />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Bytes: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -187,15 +231,29 @@ export const Bytes: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: Bytes (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Bytes />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        <span className='sb-annotation text-right'>512 (compact)</span>
+        <DS.FormatNumber value={512} type='byte' />
+        <span className='sb-annotation text-right'>3,400 (compact)</span>
+        <DS.FormatNumber value={3_400} type='byte' />
+        <span className='sb-annotation text-right'>12,700,000 (compact)</span>
+        <DS.FormatNumber value={12_700_000} type='byte' />
+        <span className='sb-annotation text-right'>2,345,678,901 (compact)</span>
+        <DS.FormatNumber value={2_345_678_901} type='byte' />
+        <span className='sb-annotation text-right'>1,100,000,000,000 (compact)</span>
+        <DS.FormatNumber value={1_100_000_000_000} type='byte' />
+        <span className='sb-annotation text-right'>12,700,000 (standard)</span>
+        <DS.FormatNumber value={12_700_000} type='byte' notation='standard' />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const NoTooltip: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -207,15 +265,25 @@ export const NoTooltip: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: NoTooltip (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.NoTooltip />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        <span className='sb-annotation text-right'>12,042 (decimal)</span>
+        <DS.FormatNumber value={12_042} tooltip={false} />
+        <span className='sb-annotation text-right'>59,614,283 (decimal)</span>
+        <DS.FormatNumber value={59_614_283} tooltip={false} />
+        <span className='sb-annotation text-right'>12,042 with unit</span>
+        <DS.FormatNumber value={12_042} unit='requests' tooltip={false} />
+        <span className='sb-annotation text-right'>12,700,000 (byte)</span>
+        <DS.FormatNumber value={12_700_000} type='byte' tooltip={false} />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const NegativeValues: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -227,15 +295,23 @@ export const NegativeValues: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: NegativeValues (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.NegativeValues />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        <span className='sb-annotation text-right'>-42</span>
+        <DS.FormatNumber value={-42} />
+        <span className='sb-annotation text-right'>-12,042</span>
+        <DS.FormatNumber value={-12_042} />
+        <span className='sb-annotation text-right'>-59,614,283</span>
+        <DS.FormatNumber value={-59_614_283} />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const NullValue: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -247,15 +323,21 @@ export const NullValue: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: NullValue (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.NullValue />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        <span className='sb-annotation text-right'>null</span>
+        <DS.FormatNumber value={null} />
+        <span className='sb-annotation text-right'>undefined</span>
+        <DS.FormatNumber value={undefined} />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const SpecialValues: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
@@ -267,24 +349,35 @@ export const SpecialValues: Story = () => (
         ))}
       </div>
     </div>
+    {/* DS: SpecialValues (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.SpecialValues />
+      <div className='grid grid-cols-[1fr_1fr] items-center gap-x-16 gap-y-12'>
+        <span className='sb-annotation text-right'>0</span>
+        <DS.FormatNumber value={0} />
+        <span className='sb-annotation text-right'>NaN</span>
+        <DS.FormatNumber value={Number.NaN} />
+        <span className='sb-annotation text-right'>Infinity</span>
+        <DS.FormatNumber value={Number.POSITIVE_INFINITY} />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const InheritTypography: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <div className='font-sans-display text-xl font-medium text-text-primary'>
         <FormatNumber value={12_042} typography='inherit' />
       </div>
     </div>
+    {/* DS: InheritTypography (from components/FormatNumber/FormatNumber.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.InheritTypography />
+      <div className='font-sans-display text-xl font-medium text-text-primary'>
+        <DS.FormatNumber value={12_042} typography='inherit' />
+      </div>
     </div>
-  </VStack>
+  </DS.VStack>
 );

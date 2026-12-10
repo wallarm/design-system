@@ -1,7 +1,7 @@
-import type { FC } from 'react';
+import type { FC, PropsWithChildren } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import * as DsStories from '../../../components/Flex/Flex.stories';
 import { VStack } from '../../../components/Stack';
+import * as DS from '../../../index';
 import { cn } from '../../../utils/cn';
 import { Flex } from './index';
 
@@ -21,9 +21,6 @@ const meta = {
 
 export default meta;
 
-// The DS stories, rendered as components next to the lab version.
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
-
 const label = 'text-xs text-text-secondary mb-8';
 // The DS story's Box, as classes (stories take no wrapper components).
 const box =
@@ -32,9 +29,20 @@ const small = cn(box, 'h-32 py-2 px-4 text-sm');
 const square = cn(box, 'h-16 w-16 text-xs');
 const cells = new Array(40).fill(null).map((_, index) => `${index + 1}`);
 
+const Box: FC<PropsWithChildren<{ className?: string }>> = ({ children, className }) => (
+  <div
+    className={DS.cn(
+      'flex h-40 py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info',
+      className,
+    )}
+  >
+    {children}
+  </div>
+);
+
 /** A row of three with a gap, lab above and DS below. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex gap={4} data-testid='flex'>
@@ -43,16 +51,21 @@ export const Basic: StoryFn<typeof meta> = () => (
         <div className={box}>C</div>
       </Flex>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Basic (from components/Flex/Flex.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Basic />
+      <DS.Flex gap={4}>
+        <Box>A</Box>
+        <Box>B</Box>
+        <Box>C</Box>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `row`, `column` and `row-reverse`. */
 export const Direction: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex direction='column' gap={8}>
@@ -68,16 +81,42 @@ export const Direction: StoryFn<typeof meta> = () => (
         ))}
       </Flex>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Direction (from components/Flex/Flex.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Direction />
+      <DS.Flex direction='column' gap={8}>
+        <DS.VStack>
+          <p className='sb-annotation'>row — default</p>
+          <DS.Flex direction='row' gap={2}>
+            <Box className='h-32 py-2 px-4 text-sm'>1</Box>
+            <Box className='h-32 py-2 px-4 text-sm'>2</Box>
+            <Box className='h-32 py-2 px-4 text-sm'>3</Box>
+          </DS.Flex>
+        </DS.VStack>
+        <DS.VStack>
+          <p className='sb-annotation'>column</p>
+          <DS.Flex direction='column' gap={2}>
+            <Box className='h-32 py-2 px-4 text-sm'>1</Box>
+            <Box className='h-32 py-2 px-4 text-sm'>2</Box>
+            <Box className='h-32 py-2 px-4 text-sm'>3</Box>
+          </DS.Flex>
+        </DS.VStack>
+        <DS.VStack>
+          <p className='sb-annotation'>row-reverse</p>
+          <DS.Flex direction='row-reverse' gap={2}>
+            <Box className='h-32 py-2 px-4 text-sm'>1</Box>
+            <Box className='h-32 py-2 px-4 text-sm'>2</Box>
+            <Box className='h-32 py-2 px-4 text-sm'>3</Box>
+          </DS.Flex>
+        </DS.VStack>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** `justify` start, center and between, on a full-width row. */
 export const Alignment: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex direction='column' gap={8}>
@@ -95,16 +134,39 @@ export const Alignment: StoryFn<typeof meta> = () => (
         ))}
       </Flex>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Alignment (from components/Flex/Flex.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Alignment />
+      <DS.Flex direction='column' gap={8}>
+        <DS.VStack>
+          <p className='sb-annotation'>justify start — default</p>
+          <DS.Flex justify='start' fullWidth>
+            <Box className='h-16 w-16 text-xs'>A</Box>
+            <Box className='h-16 w-16 text-xs'>B</Box>
+          </DS.Flex>
+        </DS.VStack>
+        <DS.VStack>
+          <p className='sb-annotation'>justify center</p>
+          <DS.Flex justify='center' fullWidth>
+            <Box className='h-16 w-16 text-xs'>A</Box>
+            <Box className='h-16 w-16 text-xs'>B</Box>
+          </DS.Flex>
+        </DS.VStack>
+        <DS.VStack>
+          <p className='sb-annotation'>justify between</p>
+          <DS.Flex justify='between' fullWidth>
+            <Box className='h-16 w-16 text-xs'>A</Box>
+            <Box className='h-16 w-16 text-xs'>B</Box>
+          </DS.Flex>
+        </DS.VStack>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** A long row that breaks onto more lines. */
 export const Wrap: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
@@ -118,16 +180,29 @@ export const Wrap: StoryFn<typeof meta> = () => (
         </Flex>
       </VStack>
     </div>
-    <div data-testid='ark'>
+    {/* DS: Wrap (from components/Flex/Flex.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.Wrap />
+      <DS.VStack>
+        <p className='sb-annotation'>wrap</p>
+        <DS.Flex wrap='wrap' gap={2} fullWidth>
+          {new Array(40).fill(null).map((_, index) => {
+            const key = `${index + 1}`;
+            return (
+              <Box className='h-20 w-20 text-xs' key={key}>
+                {key}
+              </Box>
+            );
+          })}
+        </DS.Flex>
+      </DS.VStack>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 /** Children that grow to fill the row, and one that won't shrink. */
 export const GrowShrink: StoryFn<typeof meta> = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Flex direction='column' gap={8}>
@@ -148,9 +223,26 @@ export const GrowShrink: StoryFn<typeof meta> = () => (
         </VStack>
       </Flex>
     </div>
-    <div data-testid='ark'>
+    {/* DS: GrowShrink (from components/Flex/Flex.stories.tsx) */}
+    <div data-testid='ds'>
       <p className={label}>DS</p>
-      <Ds.GrowShrink />
+      <DS.Flex direction='column' gap={8}>
+        <DS.VStack>
+          <p className='sb-annotation'>grow</p>
+          <DS.Flex fullWidth>
+            <Box className='h-16 flex-1 text-xs'>Flex-1</Box>
+            <Box className='h-16 flex-1 text-xs'>Flex-1</Box>
+            <Box className='h-16 text-xs'>Fixed</Box>
+          </DS.Flex>
+        </DS.VStack>
+        <DS.VStack>
+          <p className='sb-annotation'>shrink</p>
+          <DS.Flex fullWidth>
+            <Box className='h-16 flex-shrink text-xs'>Shrinkable long content</Box>
+            <Box className='h-16 flex-shrink-0 text-xs'>No shrink</Box>
+          </DS.Flex>
+        </DS.VStack>
+      </DS.Flex>
     </div>
-  </VStack>
+  </DS.VStack>
 );
