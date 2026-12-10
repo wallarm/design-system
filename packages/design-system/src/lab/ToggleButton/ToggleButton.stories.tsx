@@ -47,6 +47,7 @@ export const VariantsAndColors: Story = () => (
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <VStack>
+        <span className='sb-annotation'>Brand</span>
         <HStack>
           <ToggleButton variant='outline' color='brand'>
             Outline
@@ -55,6 +56,7 @@ export const VariantsAndColors: Story = () => (
             Ghost
           </ToggleButton>
         </HStack>
+        <span className='sb-annotation'>Neutral</span>
         <HStack>
           <ToggleButton variant='outline' color='neutral'>
             Outline

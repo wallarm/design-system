@@ -1,8 +1,9 @@
 import type { FC } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import * as DsStories from '../../components/InputGroup/InputGroup.stories';
-import { VStack } from '../../components/Stack';
-import { Info, Search } from '../../icons';
+import { HStack, VStack } from '../../components/Stack';
+import { ArrowUp, Info, Search, Settings2 } from '../../icons';
+import { Button } from '../Button';
 import { Input } from '../Input';
 import { Textarea } from '../Textarea';
 import { InputGroup, InputGroupAddon, InputGroupText } from './index';
@@ -66,15 +67,26 @@ export const Disabled: StoryFn<typeof meta> = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <InputGroup>
-        <InputGroupAddon>
-          <Search />
-        </InputGroupAddon>
-        <Input placeholder='Enter' disabled />
-        <InputGroupAddon align='inline-end'>
-          <Info />
-        </InputGroupAddon>
-      </InputGroup>
+      <VStack gap={12}>
+        <InputGroup>
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <Input placeholder='Enter' disabled />
+          <InputGroupAddon align='inline-end'>
+            <Info />
+          </InputGroupAddon>
+        </InputGroup>
+        <InputGroup>
+          <InputGroupAddon>
+            <InputGroupText>https://</InputGroupText>
+          </InputGroupAddon>
+          <Input placeholder='Enter' defaultValue='wallarm/user-settings' disabled />
+          <InputGroupAddon align='inline-end'>
+            <InputGroupText>.com</InputGroupText>
+          </InputGroupAddon>
+        </InputGroup>
+      </VStack>
     </div>
     <div data-testid='ark'>
       <p className={label}>DS</p>
@@ -88,15 +100,26 @@ export const WithError: StoryFn<typeof meta> = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <InputGroup>
-        <InputGroupAddon>
-          <Search />
-        </InputGroupAddon>
-        <Input placeholder='Enter' invalid />
-        <InputGroupAddon align='inline-end'>
-          <Info />
-        </InputGroupAddon>
-      </InputGroup>
+      <VStack gap={12}>
+        <InputGroup>
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <Input placeholder='Enter' invalid />
+          <InputGroupAddon align='inline-end'>
+            <Info />
+          </InputGroupAddon>
+        </InputGroup>
+        <InputGroup>
+          <InputGroupAddon>
+            <InputGroupText>https://</InputGroupText>
+          </InputGroupAddon>
+          <Input placeholder='Enter' defaultValue='wallarm/user-settings' invalid />
+          <InputGroupAddon align='inline-end'>
+            <InputGroupText>.com</InputGroupText>
+          </InputGroupAddon>
+        </InputGroup>
+      </VStack>
     </div>
     <div data-testid='ark'>
       <p className={label}>DS</p>
@@ -110,9 +133,34 @@ export const WithTextarea: StoryFn<typeof meta> = () => (
   <VStack gap={32}>
     <div data-testid='lab' style={{ width: 480 }}>
       <p className={label}>Lab</p>
-      <InputGroup>
-        <Textarea minRows={1} maxRows={5} placeholder='Type a message...' />
-      </InputGroup>
+      <VStack gap={12}>
+        <InputGroup>
+          <Textarea minRows={1} maxRows={5} placeholder='Type a message...' />
+        </InputGroup>
+        <InputGroup>
+          <Textarea minRows={1} maxRows={5} placeholder='Type a message...' />
+          <InputGroupAddon align='block-end'>
+            <HStack fullWidth align='center' justify='end'>
+              <Button variant='primary' color='brand' size='small'>
+                <ArrowUp />
+              </Button>
+            </HStack>
+          </InputGroupAddon>
+        </InputGroup>
+        <InputGroup>
+          <Textarea minRows={1} maxRows={5} placeholder='Type a message...' />
+          <InputGroupAddon align='block-end'>
+            <HStack fullWidth align='center' justify='between'>
+              <Button variant='secondary' size='small' color='neutral'>
+                <Settings2 />
+              </Button>
+              <Button variant='primary' color='brand' size='small'>
+                <ArrowUp />
+              </Button>
+            </HStack>
+          </InputGroupAddon>
+        </InputGroup>
+      </VStack>
     </div>
     <div data-testid='ark'>
       <p className={label}>DS</p>
