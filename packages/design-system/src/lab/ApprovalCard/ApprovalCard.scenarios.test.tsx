@@ -1,7 +1,6 @@
 // The scenarios of components/ApprovalCard/ApprovalCard.e2e.ts on the lab stories, under the same
 // titles (R364). jsdom has no pixels: the visual ones check what the screenshot shows (caption,
-// surface, parts, status row); `lab:a11y` checks the look. Allow Once Menu starts closed in the lab
-// (overlays closed by default), so its visual scenario opens it first.
+// surface, parts, status row); `lab:a11y` checks the look. Allow Once Menu starts open, as in DS.
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -60,9 +59,9 @@ describe('Visual', () => {
     expect(screen.queryByTestId('approval-card--surface')).toBeNull();
   });
 
-  it('Should render open Allow once menu correctly', async () => {
+  it('Should render open Allow once menu correctly', () => {
     renderStory(Stories.AllowOnceMenu);
-    await userEvent.click(screen.getByTestId('approval-card-more'));
+    expect(screen.getByTestId('approval-card-more')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('approval-card-allow-once')).toBeVisible();
   });
 });
