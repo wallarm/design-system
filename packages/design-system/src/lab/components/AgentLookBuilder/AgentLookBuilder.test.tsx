@@ -16,8 +16,8 @@ import * as LabIndex from './index';
 
 const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 
-// The lab Select draws its hidden native select with the kernel's slot (lab/Select/API.md → Look).
-// The lab Button adds a `button` slot the DS one lacks (lab/Button/Button.test.tsx), so Random is
+// The lab Select draws its hidden native select with the kernel's slot (lab/components/Select/API.md → Look).
+// The lab Button adds a `button` slot the DS one lacks (lab/components/Button/Button.test.tsx), so Random is
 // compared by its classes below instead.
 const SELECT_PARITY = { ignoreSlots: ['select-hidden-select', 'button'] };
 
@@ -46,7 +46,7 @@ describe('Look parity with components/AgentLookBuilder stories', () => {
   });
 
   // The lab Button's `aria-disabled:` / `data-disabled:` recipe tokens are lab only, as in
-  // lab/Button/Button.test.tsx.
+  // lab/components/Button/Button.test.tsx.
   it('AnyLook: Random has the DS Button classes', () => {
     const classes = (tree: ReactElement) => {
       const { unmount } = render(tree);

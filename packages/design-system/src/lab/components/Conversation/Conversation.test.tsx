@@ -32,7 +32,7 @@ const scrollUp = async () => {
 };
 
 // The lab Button's kernel owns the button's data-slot (`button`), see ConversationScrollButton.tsx.
-// As in lab/Button's parity: `data-disabled` / `aria-disabled` and their recipe tokens are lab-only.
+// As in lab/components/Button's parity: `data-disabled` / `aria-disabled` and their recipe tokens are lab-only.
 const base = {
   aliases: { 'conversation-scroll-button': 'button' },
   ignoreAttrs: { button: ['data-disabled', 'aria-disabled'] },

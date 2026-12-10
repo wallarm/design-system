@@ -32,7 +32,7 @@ re-exported (`index.ts`).
 
 | Part | Source | Built on | `data-slot` | Test id |
 | --- | --- | --- | --- | --- |
-| `CodeSnippetRoot` | lab (`CodeSnippetRoot.tsx`, the DS file with the lab frame) | `internal/CodeSnippetFrame.tsx`: kernel `pushLayer` + `trapFocus` | `code-snippet` (in `code-snippet-frame`) | the consumer's; backdrop `--backdrop` |
+| `CodeSnippetRoot` | lab (`CodeSnippetRoot.tsx`, the DS file with the lab frame) | `lib/CodeSnippetFrame.tsx`: kernel `pushLayer` + `trapFocus` | `code-snippet` (in `code-snippet-frame`) | the consumer's; backdrop `--backdrop` |
 | `CodeSnippetTabs` | lab | lab `Tabs` / `TabsList` (`small`, `grayscale`) | the lab Tabs' | `--tabs` |
 | `CodeSnippetTab` | lab | lab `TabsTrigger` | the lab Tabs' | `--tab` |
 | `CodeSnippetContent` | lab (the DS file on the lab ScrollArea) | lab `ScrollArea` | `code-snippet-content` | `--content` |

@@ -11,7 +11,7 @@ import * as LabStories from './MessageActions.stories';
 const NAMES = ['User', 'Wally', 'Visible', 'PressedFeedback', 'Analytics'] as const;
 
 // The lab Button's kernel owns the action's data-slot (`button`), see MessageAction.tsx. As in
-// lab/Button's parity: `data-disabled` / `aria-disabled` and the part recipes' `aria-disabled:` /
+// lab/components/Button's parity: `data-disabled` / `aria-disabled` and the part recipes' `aria-disabled:` /
 // `data-disabled:` tokens are lab-only (no DS class reads them), compared on neither side.
 const base = {
   aliases: { 'message-action': 'button' },
@@ -39,7 +39,7 @@ describe('Look parity with components/MessageActions', () => {
 
   it('the open more menu looks the same', async () => {
     const Ds = DsStories.Wally as unknown as FC;
-    // The menu's scroll area as in lab/DropdownMenu's parity.
+    // The menu's scroll area as in lab/components/DropdownMenu's parity.
     const scrollArea = scrollAreaParity({ position: 'static' });
     const menu = {
       ...base,

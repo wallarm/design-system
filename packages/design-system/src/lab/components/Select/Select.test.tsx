@@ -1676,7 +1676,7 @@ const story = (
 
 // What the lab draws another way than Ark (see API.md → Look):
 // - the hidden select carries the kernel's data-slot (Ark's has no part attributes);
-// - the scroll area is the lab ScrollArea, as in lab DropdownMenu (see lab/ScrollArea/API.md);
+// - the scroll area is the lab ScrollArea, as in lab DropdownMenu (see lab/components/ScrollArea/API.md);
 //   Ark's List is the ScrollArea root, so its `[data-part=thumb]` selectors read as the select
 //   scope's, and the lab root keeps Ark's `select-list` slot. Zag renders the corner `visible`
 //   before its first measure (never in jsdom); the lab writes it on the first measure;

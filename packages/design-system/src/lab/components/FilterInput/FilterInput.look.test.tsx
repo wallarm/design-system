@@ -37,7 +37,7 @@ const labHalves = (stories: StoriesModule): Composed => {
 };
 
 // What the lab draws another way than Ark:
-// - the scroll areas are the lab ScrollArea (lab/ScrollArea/API.md): Zag's inline geometry as classes;
+// - the scroll areas are the lab ScrollArea (lab/components/ScrollArea/API.md): Zag's inline geometry as classes;
 //   the root's inline `position` is `static` as a menu's own (DropdownMenu's, as the DS sets it),
 //   else Zag's `relative`;
 // - the lab Button carries the `button` primitive's data-slot, which the DS Button lacks (Button/API.md).
@@ -69,7 +69,7 @@ describe.each([
   });
 });
 
-// The date menu's calendar: lab/Calendar/Calendar.test.tsx's PARITY (Ark's date-picker parts read as the lab
+// The date menu's calendar: lab/components/Calendar/Calendar.test.tsx's PARITY (Ark's date-picker parts read as the lab
 // calendar's; the slots the lab adds on DS's slot-less parts left out), which pins the calendar itself.
 const CALENDAR_PARITY = {
   ignoreAttrs: { ...PARITY.ignoreAttrs, input: ['style', 'data-react-aria-pressable'] },

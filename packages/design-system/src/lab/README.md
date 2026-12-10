@@ -40,7 +40,7 @@ How the lab is wired:
 | Tests | `pnpm exec rstest run src/lab src/patternBaseline.test.tsx` |
 | Accessibility | `pnpm lab:a11y`, in a real browser ([below](#compare-with-ds-in-a-browser)) |
 | Dependency | `@wallarm-org/behaviors` is a DS devDependency, used only here |
-| Virtualization | kernel `createVirtualizer` (ported from UI SDK) through `useVirtualizer` (`@wallarm-org/behaviors/react`); the lab's turnkey window is `lib/virtual.tsx` (`VirtualRows`, the only caller); `@tanstack/react-virtual` is barred from the lab (`noArk.test.ts`) |
+| Virtualization | kernel `createVirtualizer` (ported from UI SDK) through `useVirtualizer` (`@wallarm-org/behaviors/react`); the lab's turnkey window is `lib/virtual.tsx` (`VirtualRows`, the only caller); `@tanstack/react-virtual` is barred from the lab (`tests/noArk.test.ts`) |
 | Paging, server search, find in page (step 8) | kernel `createLoadMore`, `createAsyncOptions` / `useAsyncOptions` and the virtualizer's `findable` (all ported from UI SDK); the status rows are `lib/listStatus.tsx`; probes in `docs/superpowers/specs/2026-11-30-behaviors-lab-step8-measurements.md` |
 
 ## Compare with DS in a browser
@@ -65,6 +65,7 @@ The «Direction» toolbar turns any lab story right to left.
 
 ```
 src/lab/
+  README.md MIGRATION.md API_CONVENTIONS.md DOCS.md   this page, the migration ledger, the API rules, how to write a page
   primitives/<Name>.mdx           a primitive's Overview page (`Behaviors/Primitives/<Name>`), written to DOCS.md
   primitives/<Name>.stories.tsx   its examples: primitive parts from @wallarm-org/behaviors/react, styled with DS recipes
   guides/<Title>.mdx              Get started (Introduction, Installation) and the React guides (`Behaviors/Guides/…`),
@@ -81,14 +82,24 @@ src/lab/
                                   counterpart, no look parity, no checkPattern); behavior checked against UI SDK
   components/Canvas/examples/     UI SDK canvas examples, one story each (`Behaviors/Canvas/<Example>`), with a small
                                   per-example primitive in `<example>.primitive.ts`
+  AgentBuilt/<Name>/              components an agent built with the `wallarm-ui` skill (behaviors + DS recipes)
   Recipes/<Name>/                 whole screens' parts on behaviors and DS recipes (an attack log, a rule table…), written
                                   to be copied into an app: no DS component, no lab import; `compositions.test.tsx`
   lib/                            helpers shared by twins (virtual rows, list status, presence…)
-  tests/                          the lab-wide gates (coverage, conventions, agentView, noArk, leaks) and exemptions
+  tests/                          the lab-wide gates (coverage, conventions, agentView, dsHalves, noArk, leaks) and
+                                  their exemptions
   testing/                        lookParity (class + state-attribute diff against the DS component), typeEquals
 ```
 
+PascalCase folders hold components, lowercase ones infrastructure; nothing else sits at the root.
 No `@ark-ui` or `@zag-js` import appears outside stories.
+
+A comparison story has two halves: `data-testid='lab'` captioned «Lab» and `data-testid='ds'`
+captioned «DS». The DS half is the DS story's own tree, every DS part written `DS.<Export>` from
+`import * as DS from '<…>/index'`, under a `// DS: <Story> (from components/<X>/<X>.stories.tsx)`
+marker, so Show code prints the whole DS compound. `scripts/lab-ds-halves.ts --write <file>` writes
+it; `tests/dsHalves.test.ts` runs its `--check` and fails when a DS story moved on, or when a lab
+story imports a `*.stories` file. Hand choices go in `tests/dsHalvesExemptions.ts`.
 
 ## Widgets
 

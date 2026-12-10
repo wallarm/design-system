@@ -1,9 +1,9 @@
 # Lab TimeInput — API
 
 DS `TimeInput` on the behaviors `timeInput` primitive, drawn by the lab DateInput body
-(`lab/DateInput/internal/DateInputBody.tsx`, `kind='time'`). No Ark, Zag, react-aria, react-stately
+(`lab/components/DateInput/lib/DateInputBody.tsx`, `kind='time'`). No Ark, Zag, react-aria, react-stately
 or date library is reachable (`lab/tests/noArk.test.ts`). Values are ISO times (`API_CONVENTIONS.md` §6).
-Everything not listed here is as the lab DateInput (`lab/DateInput/API.md`).
+Everything not listed here is as the lab DateInput (`lab/components/DateInput/API.md`).
 
 ## Parts and markup
 
@@ -42,7 +42,7 @@ interface TimeInputProps extends Omit<DateInputProps, 'granularity' | 'onValueCh
 ```
 
 Placeholder default "Select time". `showTimeDropdown` / `timeStep` (30) show the lab TimeDropdown,
-as DateInput (`lab/DateInput/API.md` → TimeDropdown); a pick emits the time with reason `item-press`.
+as DateInput (`lab/components/DateInput/API.md` → TimeDropdown); a pick emits the time with reason `item-press`.
 Value boundary, `details`, placement (OB-DI9) and the lab `Field` join: as DateInput.
 
 ## Named items

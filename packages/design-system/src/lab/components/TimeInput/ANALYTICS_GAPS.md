@@ -1,7 +1,7 @@
 # Lab TimeInput — Analytics Gaps
 
 Per [`docs/metrics/contract.md`](../../../../../../docs/metrics/contract.md), as the DS TimeInput and
-the lab DateInput (`lab/DateInput/ANALYTICS_GAPS.md`, R71).
+the lab DateInput (`lab/components/DateInput/ANALYTICS_GAPS.md`, R71).
 
 TimeInput is wrapper-level. The wrapper `<div data-slot="time-input">` is the analytics target: it
 takes the rest props and `data-testid`. `id` and `aria-*` go to the segment group for

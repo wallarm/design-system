@@ -36,7 +36,7 @@ describe('Public API', () => {
   });
 });
 
-// The lab Select draws its hidden native select with the kernel's slot (lab/Select/API.md → Look).
+// The lab Select draws its hidden native select with the kernel's slot (lab/components/Select/API.md → Look).
 const SELECT_PARITY = { ignoreSlots: ['select-hidden-select'] };
 
 describe('Look parity with components/Tag stories', () => {

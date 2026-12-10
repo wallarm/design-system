@@ -8,7 +8,7 @@ import { Drawer, DrawerTrigger } from '../Drawer';
 import * as LabIndex from './index';
 
 // The lab Button's kernel owns the trigger's data-slot (`button`), see ChatTrigger.tsx. As in
-// lab/Button's parity: `data-disabled` / `aria-disabled` and their recipe tokens are lab-only.
+// lab/components/Button's parity: `data-disabled` / `aria-disabled` and their recipe tokens are lab-only.
 const base = {
   aliases: { 'chat-trigger': 'button' },
   ignoreAttrs: { button: ['data-disabled', 'aria-disabled'] },
