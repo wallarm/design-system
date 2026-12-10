@@ -95,7 +95,7 @@ export const WithTooltip: StoryFn<typeof meta> = () => (
       <p className={label}>Lab</p>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant='outline' color='neutral' aria-label='Add instance' data-testid='trigger'>
+          <Button variant='outline' color='neutral' data-testid='trigger'>
             <Info />
           </Button>
         </TooltipTrigger>

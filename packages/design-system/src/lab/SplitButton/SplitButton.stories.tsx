@@ -69,7 +69,7 @@ export const Default: StoryFn<typeof meta> = () => (
         <Button variant='primary' color='brand'>
           Button
         </Button>
-        <Button variant='primary' color='brand' aria-label='More actions'>
+        <Button variant='primary' color='brand'>
           <ChevronDown />
         </Button>
       </SplitButton>
@@ -93,7 +93,7 @@ export const Variants: StoryFn<typeof meta> = () => (
             <HStack>
               <SplitButton>
                 <Button {...pair}>Button</Button>
-                <Button {...pair} aria-label='More actions'>
+                <Button {...pair}>
                   <ChevronDown />
                 </Button>
               </SplitButton>
@@ -107,7 +107,7 @@ export const Variants: StoryFn<typeof meta> = () => (
               <HStack>
                 <SplitButton>
                   <Button {...pair}>Button</Button>
-                  <Button {...pair} aria-label='More actions'>
+                  <Button {...pair}>
                     <ChevronDown />
                   </Button>
                 </SplitButton>
@@ -135,7 +135,7 @@ export const Sizes: StoryFn<typeof meta> = () => (
             <Button variant='primary' color='brand' size={size}>
               {name}
             </Button>
-            <Button variant='primary' color='brand' size={size} aria-label='More actions'>
+            <Button variant='primary' color='brand' size={size}>
               <ChevronDown />
             </Button>
           </SplitButton>
@@ -162,7 +162,7 @@ export const Content: StoryFn<typeof meta> = () => (
               <Button {...pair} size='large'>
                 Large
               </Button>
-              <Button {...pair} size='large' aria-label='More actions'>
+              <Button {...pair} size='large'>
                 <ChevronDown />
               </Button>
             </SplitButton>
@@ -177,7 +177,7 @@ export const Content: StoryFn<typeof meta> = () => (
                 <CircleDashed />
                 Large
               </Button>
-              <Button {...pair} size='large' aria-label='More actions'>
+              <Button {...pair} size='large'>
                 <ChevronDown />
               </Button>
             </SplitButton>
@@ -193,7 +193,7 @@ export const Content: StoryFn<typeof meta> = () => (
                 Large
                 <NumericBadge type='outline'>1</NumericBadge>
               </Button>
-              <Button {...pair} size='large' aria-label='More actions'>
+              <Button {...pair} size='large'>
                 <ChevronDown />
               </Button>
             </SplitButton>
@@ -204,10 +204,10 @@ export const Content: StoryFn<typeof meta> = () => (
         <HStack align='end'>
           {CONTENT_PAIRS.map(pair => (
             <SplitButton key={pair.variant}>
-              <Button {...pair} size='large' aria-label='Action'>
+              <Button {...pair} size='large'>
                 <CircleDashed />
               </Button>
-              <Button {...pair} size='large' aria-label='More actions'>
+              <Button {...pair} size='large'>
                 <ChevronDown />
               </Button>
             </SplitButton>
@@ -236,7 +236,7 @@ export const WithDropdownMenu: StoryFn<typeof meta> = () => (
             Save
           </Button>
           <DropdownMenuTrigger asChild>
-            <Button variant='primary' color='brand' aria-label='More actions'>
+            <Button variant='primary' color='brand'>
               <ChevronDown />
             </Button>
           </DropdownMenuTrigger>

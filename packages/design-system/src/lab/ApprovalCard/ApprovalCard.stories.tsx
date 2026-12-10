@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  type DropdownMenuOpenChangeDetails,
   DropdownMenuTrigger,
 } from '../DropdownMenu';
 import { SplitButton } from '../SplitButton';
@@ -194,7 +195,13 @@ export const PendingWithCodeSnippet: StoryFn<typeof meta> = () => (
   </VStack>
 );
 
-/** The chevron half of the split button opens the narrower "Allow once" option. The lab menu starts closed. Lab above, DS below. */
+// The Ark menu below opens after the lab one and takes focus, which would close the lab menu
+// ("a lab menu does not nest with Ark overlays"); only that focus move is ignored here.
+const keepOpenBesideArk = (open: boolean, details: DropdownMenuOpenChangeDetails) => {
+  if (!open && details.reason === 'focus-out') details.cancel();
+};
+
+/** The chevron half of the split button opens the narrower "Allow once" option. Both menus start open, as in DS. Lab above, DS below. */
 export const AllowOnceMenu: StoryFn<typeof meta> = () => (
   <VStack gap={32}>
     <div data-testid='lab'>
@@ -204,7 +211,11 @@ export const AllowOnceMenu: StoryFn<typeof meta> = () => (
           Add 203.0.113.42 to the denylist on all applications
         </ApprovalCardContent>
         <ApprovalCardActions>
-          <DropdownMenu positioning={{ placement: 'bottom-end' }}>
+          <DropdownMenu
+            positioning={{ placement: 'bottom-end' }}
+            defaultOpen
+            onOpenChange={keepOpenBesideArk}
+          >
             <SplitButton>
               <Button>Always allow in this session</Button>
               <DropdownMenuTrigger asChild>
