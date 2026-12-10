@@ -67,7 +67,7 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
             'origin-(--transform-origin)',
             // SelectLevels' panels carry the surface (FilterCascadeContent's overrides), and drop
             // the flat list's widths.
-            hasLevels && cn(filterCascadePositionerClassNames, 'min-w-0 max-w-none'),
+            hasLevels && cn(filterCascadePositionerClassNames, 'min-w-0 max-w-[none]'),
             className,
           )}
         >

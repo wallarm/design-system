@@ -117,7 +117,7 @@ export const EditableSelectCell: FC<EditableSelectCellProps> = ({
           )}
         </EditableSelectCellTrigger>
       </SelectControl>
-      <SelectPositioner className='w-[calc(var(--reference-width)+16px)] min-w-0 max-w-none'>
+      <SelectPositioner className='w-[calc(var(--reference-width)+16px)] min-w-0 max-w-[none]'>
         <SelectContent>
           {items.map(item => (
             <SelectOption key={item.value} item={item}>

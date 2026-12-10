@@ -85,7 +85,7 @@ Drawn here, not reused, because the DS part reaches Ark:
   `SelectLevelGroupLabel` (`FilterCascadeGroupLabel`), `SelectSection` and `SelectCheckboxItem`
   (`FilterCascadeSection`) are copies too. `SelectPositioner` drops its surface around `SelectLevels`
   with `FilterCascadeContent`'s overrides (`overflow-visible rounded-none border-0 bg-transparent
-  shadow-none`) plus `min-w-0 max-w-none`, so the panels carry it.
+  shadow-none`) plus `min-w-0 max-w-[none]` (`max-w-none` is the 0 spacing token), so the panels carry it.
 - `selectInputVariants` and `TAG_SIZE_BY_SELECT_SIZE` moved to `components/Select/classes.ts`, so
   both kits share them.
 

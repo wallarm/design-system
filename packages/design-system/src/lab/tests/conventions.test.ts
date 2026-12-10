@@ -254,6 +254,15 @@ describe('conventions gate', () => {
     expect(sourcelessDetails(LAB)).toEqual([]);
   });
 
+  it('no lab source uses `max-w-none`: the theme makes it the 0 spacing token', () => {
+    // `--spacing-none: 0px` turns `max-w-none` into `max-width: 0`; write `max-w-[none]`.
+    const offenders = walk(LAB)
+      .filter(isSource)
+      .filter(file => /\bmax-w-none\b/.test(readFileSync(file, 'utf8')))
+      .map(file => relative(LAB, file));
+    expect(offenders).toEqual([]);
+  });
+
   it('no lab source declares an error prop (§10)', () => {
     expect(errorProps(LAB)).toEqual([]);
   });
