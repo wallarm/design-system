@@ -31,10 +31,10 @@ time items. DS-inserted literals use the DS `Literal` classes (faded when disabl
 without its leading zero, a year without padding zeros (`21`, react-aria `numeric`), an upper-case AM/PM; placeholders `dd` / `mm` / `yyyy` in the user's
 language (`дд` / `мм` / `гггг` in Russian), `––` for a time.
 
-Shared with TimeInput (Task 7) and the range and calendar header twins: `internal/DateInputBody.tsx`
-(the DS `DateInputInternal` body), `internal/DateSegments.tsx` (the kernel parts and the segment
-renderer), `internal/dsLayout.ts` (`dsLayout`, `dsLayouts`, `dsSegmentText`, `resolveHourCycle`),
-`internal/classes.ts` (the DS `TemporalSegment` / `TemporalSegmentGroup` / `TemporalClear` class
+Shared with TimeInput (Task 7) and the range and calendar header twins: `lib/DateInputBody.tsx`
+(the DS `DateInputInternal` body), `lib/DateSegments.tsx` (the kernel parts and the segment
+renderer), `lib/dsLayout.ts` (`dsLayout`, `dsLayouts`, `dsSegmentText`, `resolveHourCycle`),
+`lib/classes.ts` (the DS `TemporalSegment` / `TemporalSegmentGroup` / `TemporalClear` class
 strings, copied verbatim: those DS files reach react-aria).
 
 ## Props
@@ -79,12 +79,12 @@ by the `FieldDescription` (joined with the value description), and takes `invali
 
 ## TimeDropdown (R170)
 
-`internal/TimeDropdown.tsx` (the DS `TemporalCore/TimeDropdown` look: `dropdownMenuClassNames`
+`lib/TimeDropdown.tsx` (the DS `TemporalCore/TimeDropdown` look: `dropdownMenuClassNames`
 without its viewport token, which the viewport takes as `overscroll-none`, the DS option classes and
 `Check`) on the behaviors `timeList` primitive: its `list` and `option` parts (`usePart`, under DS's
 `time-dropdown` / `time-dropdown-option` slots), its control bound to the `div.relative` by a ref
 (`bindControl`: that div must keep no `data-slot`), and `anchorAttrs` on the focused segment.
-`internal/useTimeDropdown.ts` keeps only DS's own keys and `pickedValue`; the range twin reuses it
+`lib/useTimeDropdown.ts` keeps only DS's own keys and `pickedValue`; the range twin reuses it
 per field. Options are `timeOptions(timeStep)`; inline under the field (no portal).
 
 - Opens on focus of any segment, closes when focus leaves the field; a press on the list keeps focus

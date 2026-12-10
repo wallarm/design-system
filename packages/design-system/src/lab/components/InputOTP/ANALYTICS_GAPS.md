@@ -1,7 +1,7 @@
 # Lab OTPInput — Analytics Gaps
 
 Per [`docs/metrics/contract.md`](../../../../../../docs/metrics/contract.md), as the DS OTPInput (R71,
-the `lab/NumberInput/ANALYTICS_GAPS.md` precedent).
+the `lab/components/NumberInput/ANALYTICS_GAPS.md` precedent).
 
 OTPInput is wrapper-level. The root `<div data-slot="pin-input">` is the analytics target: it takes
 the rest props, `ref` and `data-testid`. The cells, separators and hidden input take none, and

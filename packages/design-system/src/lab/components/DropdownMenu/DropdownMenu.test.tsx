@@ -1005,7 +1005,7 @@ const stories: Record<string, (K: Kit) => ReactElement> = {
 // What the lab draws another way than Ark (see API.md → Look):
 // - Ark's checkbox and radio items are `data-part=item`; the kernel names their slots apart. Ark's
 //   trigger item reads `data-part=trigger` until its parent menu links it (after the first commit).
-// - The scroll area is the lab ScrollArea (see lab/ScrollArea/API.md): Zag's inline geometry and
+// - The scroll area is the lab ScrollArea (see lab/components/ScrollArea/API.md): Zag's inline geometry and
 //   the theme's hidden native bar as classes, the DS visibility rules on child combinators (O6),
 //   the DS inline `position: static` as `static`. Zag renders the corner `visible` before its first
 //   measure (never in jsdom); the lab writes it on the first measure.

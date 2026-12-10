@@ -8,6 +8,10 @@ A source imports only its own layer or a lower one, type-only imports included: 
 
 Development checks are imported from `#dev` (`package.json` `imports`): the `development` condition resolves `src/kernel/dev.ts`, every other build `devStub.ts`, which has the same export names and does nothing. Runtime code never imports `kernel/dev` by path (the layer gate flags it); a helper production needs too, like `closest`, lives in its own kernel file. `check:packed` fails when a production bundle contains `__WDS__`, `wds.devtools.history@1` or `console.warn`.
 
+## Layout
+
+`src/<layer>/` is one layer of the rule above. `kernel`, `collections`, `text`, `date`, `image`, `testing` and `agent` are flat. `behaviors/<slug>/` is a group of `src/tests/docs/groups.ts` (below). `primitives/<name>/` matches `react/parts/<name>/`; `primitives/overlay/` holds what the popup primitives share. A test sits next to its source. Doc pages are keyed by basename, so a source's basename is unique across `src` (`render.test.ts`).
+
 ## Ports from UI SDK
 
 - A ported file starts with `// Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.` on line 1 (older ports name `220c1a0`). Markdown wraps it as `<!-- // Ported from … -->`, CSS as `/* Ported from … */`; a `SKILL.md` puts it on the line after its front matter.

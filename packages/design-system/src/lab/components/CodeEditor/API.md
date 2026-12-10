@@ -26,7 +26,7 @@ around the editor (header, tabs, copy / wrap / fullscreen / show more) is the la
 
 | Part | Source | Built on | `data-slot` | Test id |
 | --- | --- | --- | --- | --- |
-| `CodeEditorRoot` | lab (`CodeEditorRoot.tsx`, the DS file with the lab frame) | lab `CodeSnippet/internal/CodeSnippetFrame` (kernel `pushLayer` + `trapFocus`) | `code-editor` (in `code-snippet-frame`) | the consumer's; backdrop `--backdrop` |
+| `CodeEditorRoot` | lab (`CodeEditorRoot.tsx`, the DS file with the lab frame) | lab `CodeSnippet/lib/CodeSnippetFrame` (kernel `pushLayer` + `trapFocus`) | `code-editor` (in `code-snippet-frame`) | the consumer's; backdrop `--backdrop` |
 | `CodeEditorContent` | lab (the DS file, loading the lab engine) | `lib/loadEngine.ts` → `engine/index.ts` | `code-editor-content` | `--content`, `--editor`, `--fallback` |
 | engine (`engine/index.ts`) | lab (the DS file with the lab search extension) | CodeMirror 6; every other engine module is DS | — | DS |
 | find and replace (`engine/search.ts`, `engine/SearchPanel.tsx`) | lab (the DS files) | lab `Input`, `ToggleButton`, `Button` | `code-editor-search` | `--search`, `--search-input`, `--replace-input`, `--search-*`, `--replace-*` |

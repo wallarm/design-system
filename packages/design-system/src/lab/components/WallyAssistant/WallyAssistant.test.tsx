@@ -16,7 +16,7 @@ import * as LabStories from './WallyAssistant.stories';
 // The lab twins' own parity options, merged: their buttons' and popovers' slots are the kernel's
 // (MIGRATION.md chat-api #1, chat-permissions-api #4, message-actions, conversation, chat-input; a
 // DropdownMenuTrigger asChild leaves the lab Button its `button` slot), their `data-disabled` /
-// `aria-disabled` recipe tokens are lab-only (lab/Button's parity), and a markdown code block is
+// `aria-disabled` recipe tokens are lab-only (lab/components/Button's parity), and a markdown code block is
 // the lab CodeSnippet on the lab ScrollArea (AssistantMessage.test.tsx's options).
 const CLIP = '[&:not([data-overflow-x]):not([data-overflow-y])]:!overflow-clip';
 const area = scrollAreaParity();
@@ -62,7 +62,7 @@ const PARITY = {
 };
 
 // The DS Button has no data-slot of its own and lookParity pairs elements by it; the lab Button's
-// kernel writes `button` (lab/Button/Button.test.tsx). Every other unslotted <button> is the same
+// kernel writes `button` (lab/components/Button/Button.test.tsx). Every other unslotted <button> is the same
 // DS markup on both sides, so naming them all `button` pairs the halves without hiding anything.
 const slotButtons = async () => {
   for (const el of document.body.querySelectorAll('button:not([data-slot]):not([data-part])'))

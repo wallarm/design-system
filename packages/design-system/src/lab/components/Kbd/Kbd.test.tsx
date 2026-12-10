@@ -94,7 +94,7 @@ describe('Look parity with components/Kbd', () => {
       </DsTooltip>
     );
     // The lab Button writes data-slot="button" (Ark names the trigger `tooltip-trigger`) and carries
-    // the `aria-disabled:` / `data-disabled:` tokens of its part recipes (lab/Button's look test).
+    // the `aria-disabled:` / `data-disabled:` tokens of its part recipes (lab/components/Button's look test).
     expect(
       await lookParity(lab, ds, {
         aliases: { 'tooltip-trigger': 'button' },

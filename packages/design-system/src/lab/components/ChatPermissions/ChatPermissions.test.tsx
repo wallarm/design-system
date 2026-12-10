@@ -43,7 +43,7 @@ describe('ChatPermissions — look parity with components/ChatPermissions', () =
       const opts = {
         aliases: ALIASES,
         ignoreSlots: IGNORE,
-        // As in lab/Button's parity: `data-disabled` / `aria-disabled` and their recipe tokens are lab-only.
+        // As in lab/components/Button's parity: `data-disabled` / `aria-disabled` and their recipe tokens are lab-only.
         ignoreAttrs: { button: ['data-disabled', 'aria-disabled'] },
         labOnlyClasses: {
           button: (el: Element) =>

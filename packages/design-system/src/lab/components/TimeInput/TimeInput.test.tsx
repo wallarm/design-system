@@ -1,7 +1,7 @@
 // The lab TimeInput against DS TimeInput on react-aria: every components/TimeInput/TimeInput.test.tsx
 // case (wrapper-level analytics, R71), the TimeInput.e2e.ts scenarios by test id, the TimeInput rows
 // of recon date-input.md §6 as jsdom tests, the public API (time-input-api) and look parity against
-// the DS stories. The shared body is covered in depth by lab/DateInput/DateInput.test.tsx.
+// the DS stories. The shared body is covered in depth by lab/components/DateInput/DateInput.test.tsx.
 import type { FC, ReactElement } from 'react';
 import { Time } from '@internationalized/date';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';

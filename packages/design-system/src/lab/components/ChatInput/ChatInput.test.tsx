@@ -23,7 +23,7 @@ const states = {
 } as const;
 
 // The lab Button's kernel owns the submit's data-slot (`button`), see ChatInputSubmit.tsx. As in
-// lab/Button's parity: `data-disabled` / `aria-disabled` and the part recipes' `aria-disabled:` /
+// lab/components/Button's parity: `data-disabled` / `aria-disabled` and the part recipes' `aria-disabled:` /
 // `data-disabled:` tokens are lab-only (no DS class reads them), compared on neither side.
 const base = {
   aliases: { 'chat-input-submit': 'button' },

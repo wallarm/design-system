@@ -1326,13 +1326,13 @@ new behaviors exports.
   FormatDuration (lab Tooltip; props, markup and `utils/formatDuration` unchanged); its unit test's
   Ark `data-part='trigger'` assertions become hover-opened tooltip checks.
 - `filter-input-api` (and `calendar-api`'s FilterInput row): `components/FilterInput` is replaced by
-  `lab/FilterInput` (the date menu is inside it: `ApplyButton.tsx` goes, `constants.ts` and the
+  `lab/components/FilterInput` (the date menu is inside it: `ApplyButton.tsx` goes, `constants.ts` and the
   other DS leaves the twin imports stay where they are, with their DS unit tests);
   `__tests__/dateValueMenuUtils.test.ts` moves to the lab date menu test, `keepOpenOnMenuHandoff.test.ts`
   becomes a `vetoMenuHandoff` test.
 - `format-date-time-api`: the SimpleCharts formatters wait for their
-  own twins (`NotificationCenterItemTime` has one in `lab/NotificationCenter`) (the formatter and the Calendar / DateInput / TimeInput APIs they need exist); InlineEdit's
-  date modes have theirs (`lab/InlineEdit`, `inline-edit-date-api` rows above).
+  own twins (`NotificationCenterItemTime` has one in `lab/components/NotificationCenter`) (the formatter and the Calendar / DateInput / TimeInput APIs they need exist); InlineEdit's
+  date modes have theirs (`lab/components/InlineEdit`, `inline-edit-date-api` rows above).
 - `image-cropper-api`: `components/ImageCropper/*` is replaced by the lab files; `ImageCropperGrid.tsx`
   moves into the lab folder.
 - `image-cropper-api`: `useCropperMachine.ts`, `ImageCropperProvider.tsx`, `ImageCropperContext.tsx`,
@@ -1366,12 +1366,12 @@ new behaviors exports.
   details types, the part `…Props` types, `FilterCascade` → `Select` + `SelectLevels`).
 - `tree-api`: regenerate the MCP and claude-design metadata (`TreeView.Item` gone, the keyed
   details types and `TreeViewCheckbox` new, `TREE_VIEW_INDENT_STEP` gone). The lab folder is
-  `lab/TreeView` and replaces `components/TreeView`; `components/Tree` (the outline) is replaced
-  by `lab/Tree` (`tree-outline-api`).
+  `lab/components/TreeView` and replaces `components/TreeView`; `components/Tree` (the outline) is replaced
+  by `lab/components/Tree` (`tree-outline-api`).
 - `file-upload-api`: the DS `lib/formatRejection.ts` and `lib/checkFile.ts` are replaced by the lab
   copies keyed by kernel reason; the DS `FileUploadError` tests move to reasons.
 - `field-api`: `components/Field` stories using `FieldAction type=` → `color=`.
-- `notification-center-api`: `components/NotificationCenter/*` is replaced by `lab/NotificationCenter`
+- `notification-center-api`: `components/NotificationCenter/*` is replaced by `lab/components/NotificationCenter`
   (the DS `NotificationCenterItem.tsx` stays); the `tabs-api` and `scroll-area-api` items for
   `NotificationCenterTabs.tsx` and `NotificationCenterBody.tsx` are done in the twin.
 

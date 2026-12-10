@@ -13,7 +13,7 @@
 // "Exit complete" (`:767-1013`): the backdrop is found by its test id, not zag's
 // `[data-scope=dialog][data-part=backdrop]`; the hidden-tab case is not ported (zag's own branch:
 // the kernel has none, a hidden tab runs no animation); the Dialog half of the overlay-off case is
-// in lab/Dialog/Dialog.test.tsx. The overlay-off case adds a lab-only check that the backdrop still
+// in lab/components/Dialog/Dialog.test.tsx. The overlay-off case adds a lab-only check that the backdrop still
 // fades (the lab exit would end early, not hang).
 
 import { type FC, type ReactElement, useEffect, useState } from 'react';
@@ -1157,7 +1157,7 @@ describe('Nesting and push-back', () => {
     await pressEscape();
     await pressEscape();
   });
-  // Dialog > Drawer: lab/Dialog/Dialog.test.tsx.
+  // Dialog > Drawer: lab/components/Dialog/Dialog.test.tsx.
 });
 
 describe('Interactions (Drawer.e2e.ts)', () => {
