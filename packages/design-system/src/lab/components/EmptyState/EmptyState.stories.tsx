@@ -1,4 +1,3 @@
-import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/Card';
 import { HStack, VStack } from '../../../components/Stack';
@@ -189,7 +188,7 @@ Minimal.args = {
 
 const emptyCollection = createListCollection({ items: [] });
 
-const dsEmptyCollection = dsCreateListCollection({ items: [] });
+const dsEmptyCollection = DS.createListCollection({ items: [] });
 
 /** The compact form in a chart card and an empty select, lab above and DS below. */
 export const NoResultsExamples: StoryFn<EmptyStateProps> = () => (

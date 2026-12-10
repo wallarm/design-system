@@ -1,5 +1,4 @@
 import { Fragment, useState } from 'react';
-import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { AsyncOptionsLoad, ListHighlightDetails, PathNode } from '@wallarm-org/behaviors';
 import { useAsyncOptions, useVirtualizer } from '@wallarm-org/behaviors/react';
@@ -47,7 +46,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Select (behaviors `select` primitive) above, today’s Ark `Select` story below, with the same content. The nested stories (`Nested…`, `ScopeFilter`, `Picked`, `ParentPicked`, `LoadError`, `ApplyNested`) sit above the closest `FilterCascade` story, and `ApplyFlat` above `WithFooter`.',
+  'The lab Select (behaviors `select` primitive) above, the DS `Select` story below, with the same content. The nested stories (`Nested…`, `ScopeFilter`, `Picked`, `ParentPicked`, `LoadError`, `ApplyNested`) sit above the closest `FilterCascade` story, and `ApplyFlat` above `WithFooter`.',
   'Look and behavior are meant to be the same: the closed trigger’s arrows, Home, End and typeahead change a single value; open, arrows, Home, End and typeahead move the highlight with no wrap, Enter or a click picks, Escape and an outside press close, Tab stays in the popup, the exit animation plays in full. Nested levels open beside each other as FilterCascade’s: hover on a branch opens its level at once, ArrowRight and ArrowLeft go in and out, each next panel lines up with the option that opened it.',
   'Ark bugs not copied: the highlight scrolls into view on open and on every keyboard move (DS never scrolls: Zag scrolls the content, not the scroll area inside it); a search that hides the highlighted option moves the highlight to the first match (Zag keeps the hidden one, and Enter and the arrows go dead); Space after a finished typeahead selects (Zag still reads it as typeahead); a selected value the search hides stays in the hidden `<select>`; Enter and Space on a footer button press that button (Zag picks the highlighted option instead); the open a chip’s remove button causes highlights the first selected option (Ark highlights the value it just removed); a press on "+N" opens only the overflow popover (Ark opens the select under it as well). In a Field (`WithFormField`, the lab `Field`): the trigger is described by the mounted `FieldDescription` and `FieldError` (Ark’s trigger never is, R65), a Select with no `disabled` prop takes the Field’s (Ark’s `undefined` erases it, R56), the search input never takes the Field’s control id (Ark’s duplicates the hidden select’s, R64), and a read-only Select cannot be cleared (Zag clears it); the trigger leaves `aria-invalid` / `aria-required` out when false (Ark renders `"false"`).',
   'FilterCascade bugs not copied: the closed trigger takes the flat trigger’s keys (FilterCascade drops them, R8); Space acts as Enter in levels (Zag’s cascade never sees Space, R9); Enter on a search result picks its full path, as a click does (FilterCascade stores one un-split key, R10); `aria-level` counts from 1 and leaves get no `aria-expanded` (R26); the exit animation plays (FilterCascade stays mounted and Zag hides it at once, so its `animate-out` never runs); Tab stays in the popup (FilterCascade’s Tab leaves its open popup for the page, and skips the list from the search to a section row); «Deployment level» stays above a loading or failed level’s skeleton and Retry (FilterCascade replaces it, while `aria-activedescendant` still names it, R44); `aria-busy` is on the level’s `role=group` (FilterCascade’s is on an inner div, R45); a click onto a fresh branch loads it once (FilterCascade loads twice); Retry keeps the focus in the popup and is `type=button` (FilterCascade’s drops the focus to the page and is a submit button); after ArrowRight on a failed branch, Enter picks the branch from its parent row on screen (FilterCascade’s Enter picks its unmounted parent row, E4). A lazy level’s values must be unique across the tree here (R27); the FilterCascade twin keys by path, so it allows `api` under every deployment as DS.',
@@ -166,7 +165,7 @@ export const Basic: Story = () => {
     isItemDisabled: item => item.value === 'angular',
   });
   // DS: Basic (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
     isItemDisabled: item => item.value === 'angular',
   });
@@ -218,7 +217,7 @@ export const Basic: Story = () => {
 export const Sizes: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
   // DS: Sizes (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
   });
 
@@ -411,7 +410,7 @@ export const Sizes: Story = () => {
 export const DifferentButtons: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
   // DS: DifferentButtons (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
   });
 
@@ -858,7 +857,7 @@ export const DifferentButtons: Story = () => {
 export const Multiple: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
   // DS: Multiple (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
   });
 
@@ -988,7 +987,7 @@ export const Multiple: Story = () => {
 export const MultipleWithIcons: Story = () => {
   const collection = createListCollection({ items: skills });
   // DS: MultipleWithIcons (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkills,
   });
 
@@ -1136,7 +1135,7 @@ export const Grouped: Story = () => {
     groupBy: item => item.category ?? '',
   });
   // DS: Grouped (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
     groupBy: item => item.category ?? '',
   });
@@ -1199,7 +1198,7 @@ export const Grouped: Story = () => {
 export const Disabled: Story = () => {
   const collection = createListCollection({ items: skills });
   // DS: Disabled (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkills,
   });
 
@@ -1245,7 +1244,7 @@ export const Disabled: Story = () => {
 export const Loading: Story = () => {
   const collection = createListCollection({ items: skills });
   // DS: Loading (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkills,
   });
 
@@ -1291,7 +1290,7 @@ export const Loading: Story = () => {
 export const WithSelectInput: Story = () => {
   const collection = createListCollection({ items: skills });
   // DS: WithSelectInput (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkills,
   });
 
@@ -1399,7 +1398,7 @@ export const WithSelectInput: Story = () => {
 export const WithSeparator: Story = () => {
   const collection = createListCollection({ items: skills });
   // DS: WithSeparator (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkills,
   });
 
@@ -1456,7 +1455,7 @@ export const WithSeparator: Story = () => {
 export const WithIcons: Story = () => {
   const collection = createListCollection({ items: skills });
   // DS: WithIcons (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkills,
   });
 
@@ -1526,7 +1525,7 @@ const dsAgents: DS.SelectDataItem[] = [
 export const WithAgents: Story = () => {
   const collection = createListCollection({ items: agents });
   // DS: WithAgents (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsAgents,
   });
 
@@ -1584,7 +1583,7 @@ export const WithFooter: Story = () => {
     groupBy: item => item.category ?? '',
   });
   // DS: WithFooter (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
     groupBy: item => item.category ?? '',
   });
@@ -1700,7 +1699,7 @@ export const WithSearch: Story = () => {
 
   const { searchValue, onSearchChange, filteredCollection } = useSelectSearch(collection);
   // DS: WithSearch (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
     groupBy: item => item.category ?? '',
     itemToString: item => item.label,
@@ -1836,7 +1835,7 @@ export const WithSearch: Story = () => {
 export const WithFormField: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
   // DS: WithFormField (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
   });
 
@@ -2015,7 +2014,7 @@ export const WithFormField: Story = () => {
 export const WithTags: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });
   // DS: WithTags (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
   });
 
@@ -2794,7 +2793,7 @@ export const ApplyFlat: Story = () => {
     groupBy: item => item.category ?? '',
   });
   // DS: WithFooter (from components/Select/Select.stories.tsx)
-  const dsCollection = dsCreateListCollection({
+  const dsCollection = DS.createListCollection({
     items: dsSkillsWithoutIcons,
     groupBy: item => item.category ?? '',
   });

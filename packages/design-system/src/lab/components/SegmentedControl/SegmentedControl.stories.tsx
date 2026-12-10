@@ -25,7 +25,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab SegmentedControl (behaviors `radioGroup` primitive) above, today’s Ark `SegmentedControl` story below, in the same state.',
+  'The lab SegmentedControl (behaviors `radioGroup` primitive) above, the DS `SegmentedControl` story below, in the same state.',
   'Look and keyboard are the same: every segment is a tab stop; Space or Enter checks it and focuses its radio, where arrows check and wrap. Differences: the focus ring stays on the segment while its radio has focus (Ark’s vanishes); `data-*` props land on each segment’s radio input; `name` puts the value in a form; `onValueChange(value, details)` can veto with `details.cancel()`.',
 ].join(' ');
 

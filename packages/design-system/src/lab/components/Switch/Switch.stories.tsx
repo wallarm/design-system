@@ -13,7 +13,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Switch (behaviors `switch` primitive) above, today’s Ark `Switch` story below, in the same state.',
+  'The lab Switch (behaviors `switch` primitive) above, the DS `Switch` story below, in the same state.',
   'Look is the same recipe; differences: the native `<input>` has `role="switch"`, `ref` and every prop but `className`/`style`/`data-testid` land on it (the interactive node), it is described by `SwitchDescription`, `onCheckedChange(checked, details)` can veto with `details.cancel()`, and `a11yMode` is `SwitchIndicator variant="icons"`.',
 ].join(' ');
 

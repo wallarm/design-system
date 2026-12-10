@@ -250,7 +250,7 @@ These apply to every widget:
 - `aria-labelledby` and `aria-describedby` point only at a Label or Description that is mounted.
   Ark always points at its part id, so its references can dangle.
 - Keyboard, clicks, focus and animations match the DS counterpart (measured with Playwright against
-  the Ark half of each story). The tab stops therefore follow the DS widget, per widget below.
+  the DS half of each story). The tab stops therefore follow the DS widget, per widget below.
   Only the widgets with no DS counterpart (Listbox, ToggleGroup, Toolbar, the Canvas nodes) have one tab stop
   with roving arrows.
 
@@ -382,9 +382,9 @@ Per widget:
     therefore hold lab overlays only (Select, DropdownMenu, Popover, Tooltip, Tabs, Calendar:
     `WithNestedCalendar` holds the lab Calendar). This holds for every lab overlay below that says
     it does not nest with Ark overlays.
-- **DropdownMenu** (checked side by side by a Playwright probe on the 10 stories with an Ark half:
+- **DropdownMenu** (checked side by side by a Playwright probe on the 10 stories with a DS half:
   213/224 rows match; the other 11 are the Ark bugs named below. Not probed: `NestedLayers`, which
-  has no Ark half, typing and Enter in a `DropdownMenuInput`, and Space on an item in Firefox.
+  has no DS half, typing and Enter in a `DropdownMenuInput`, and Space on an item in Firefox.
   Enter and Space on an item click it, as Ark, checked by a probe on `Basic`)
   - Focus stays on the content (or on a `DropdownMenuInput`, which takes it on open), and the
     highlighted item is `aria-activedescendant` + `data-highlighted`, as in Ark. Keys, hover delays

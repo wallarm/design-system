@@ -17,7 +17,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from './index';
 
 const DESCRIPTION = [
-  'The lab Tooltip (behaviors `tooltip` primitive) above, today’s Ark `Tooltip` story below, in the same state.',
+  'The lab Tooltip (behaviors `tooltip` primitive) above, the DS `Tooltip` story below, in the same state.',
   'Look and behavior are meant to be the same: it opens 400ms after the pointer moves on the trigger, or at once on keyboard focus (not on a click focus), closes 150ms after the pointer leaves, on blur, on a press or click on the trigger, on Escape and on scroll; a second tooltip opens at once while one is up, and only one is open.',
   'What differs is API only: `onOpenChange(open, details)` can veto with `details.cancel()`, `positioning` is a DS type, and `ids` is gone (a tooltip on a popover’s button nests its trigger around the popover’s, see the lab Popover `WithTooltip`).',
   'Not copied from Ark: a disabled tooltip ignores the pointer leaving and then never opens on hover again once enabled; one Escape closes both an open tooltip and an open popover (the lab closes only the top layer, the tooltip, first).',

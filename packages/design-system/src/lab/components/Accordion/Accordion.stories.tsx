@@ -15,7 +15,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Accordion (behaviors `accordion` primitive) above, today’s Ark `Accordion` story below, in the same state.',
+  'The lab Accordion (behaviors `accordion` primitive) above, the DS `Accordion` story below, in the same state.',
   'Look and behavior are the same (keys, clicks, focus, the open and close animations). What differs is ARIA and API only: each header button sits in a `role="heading"` (level 3, `headingLevel` changes it), the open header that can’t collapse is `aria-disabled` (it still ignores the click, as in Ark), and the open item is `value: string | null` (or `string[]` with `multiple`) with `onValueChange(value, details)`, which can veto with `details.cancel()`.',
 ].join(' ');
 

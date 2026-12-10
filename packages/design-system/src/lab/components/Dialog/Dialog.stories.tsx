@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { createListCollection as dsCreateListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { confirm } from '@wallarm-org/behaviors';
 import { Button } from '../../../components/Button';
@@ -58,7 +57,7 @@ import {
 } from './index';
 
 const DESCRIPTION = [
-  'The lab Dialog (behaviors `dialog` primitive and the shared lab panel core) above, today’s Ark `Dialog` story below, each closed until its trigger is pressed.',
+  'The lab Dialog (behaviors `dialog` primitive and the shared lab panel core) above, the DS `Dialog` story below, each closed until its trigger is pressed.',
   'Look and behavior are meant to be the same: focus moves to the header close (whose “Close ESC” tooltip opens on hover only), Tab stays inside, Escape, the backdrop and the close buttons close it and return focus, the page is locked and cannot be reached, and a nested dialog pushes its parent back.',
   'What differs: `onOpenChange(open, details)` with `details.cancel()`, `defaultOpen`, `closeOnInteractOutside` (was `closeOnOutsideClick`), a reactive `width`, the close labelled “Close dialog”, the page made `inert` rather than `aria-hidden`, and only overlays opened inside it close with it.',
   'Its stories hold lab overlays only: an Ark popup inside a lab modal is inert and cannot be clicked. WithNestedCalendar holds the lab Calendar.',
@@ -831,7 +830,7 @@ export const WithNestedDrawer: Story = () => (
 /** The lab Select and DropdownMenu in a nested lab dialog (an Ark popup there would be inert). */
 export const WithNestedSelect: Story = () => {
   // DS: WithNestedSelect (from components/Dialog/Dialog.stories.tsx)
-  const collection = dsCreateListCollection({
+  const collection = DS.createListCollection({
     items: [
       { label: 'React', value: 'react' },
       { label: 'Vue', value: 'vue' },
