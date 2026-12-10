@@ -3,6 +3,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { HStack, VStack } from '../../components/Stack';
 import * as ArkStories from '../../components/Switch/Switch.stories';
 import { Info } from '../../icons';
+import * as DS from '../../index';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import {
   Switch,
@@ -45,7 +46,7 @@ const info = (
 );
 
 export const Basic: Story = () => (
-  <VStack gap={32}>
+  <DS.VStack gap={32}>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
       <Switch data-testid='switch'>
@@ -53,11 +54,15 @@ export const Basic: Story = () => (
         <SwitchLabel>Enable notifications </SwitchLabel>
       </Switch>
     </div>
-    <div data-testid='ark'>
-      <p className={label}>Ark</p>
-      <Ark.Basic />
+    {/* DS: Basic (from components/Switch/Switch.stories.tsx) */}
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Switch data-testid='switch'>
+        <DS.SwitchControl />
+        <DS.SwitchLabel>Enable notifications </DS.SwitchLabel>
+      </DS.Switch>
     </div>
-  </VStack>
+  </DS.VStack>
 );
 
 export const Checked: Story = () => (
