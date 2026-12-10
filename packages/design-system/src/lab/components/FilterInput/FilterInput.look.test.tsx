@@ -1,5 +1,5 @@
-// Look parity: every DS FilterInput story against the lab story of the same name, both composed with
-// their meta args (the lab meta's `withDs` decorator dropped, so the lab half renders alone).
+// Look parity: every DS FilterInput story against the `lab` half of the lab story of the same name,
+// both with their meta's and their own args (the lab meta's decorators left out).
 import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -10,6 +10,7 @@ import * as DsChip from '../../../components/FilterInput/stories/FilterInputChip
 import * as DsComposition from '../../../components/FilterInput/stories/FilterInputComposition.stories';
 import * as DsFieldMenu from '../../../components/FilterInput/stories/FilterInputFieldMenu.stories';
 import * as DsOperatorMenu from '../../../components/FilterInput/stories/FilterInputOperatorMenu.stories';
+import { labStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import * as LabFilterInput from './stories/FilterInput.stories';
@@ -23,8 +24,17 @@ type Composed = Record<string, FC>;
 
 const compose = (stories: StoriesModule): Composed =>
   composeStories(stories) as unknown as Composed;
-const withoutDs = (stories: StoriesModule): Composed =>
-  compose({ ...stories, default: { ...stories.default, decorators: [] } });
+const labHalves = (stories: StoriesModule): Composed => {
+  const { default: meta, ...rest } = stories as unknown as Record<string, { args?: object }>;
+  return Object.fromEntries(
+    Object.entries(rest)
+      .filter(([, story]) => typeof story === 'function')
+      .map(([name, story]) => {
+        const Lab: FC = () => labStory(story, { ...meta?.args, ...story.args });
+        return [name, Lab];
+      }),
+  );
+};
 
 // What the lab draws another way than Ark:
 // - the scroll areas are the lab ScrollArea (lab/ScrollArea/API.md): Zag's inline geometry as classes;
@@ -51,7 +61,7 @@ describe.each([
   ['FilterInputOperatorMenu', DsOperatorMenu, LabOperatorMenu],
 ] as const)('Look parity with components/FilterInput: %s stories', (_file, ds, lab) => {
   const dsStories = compose(ds as StoriesModule);
-  const labStories = withoutDs(lab as StoriesModule);
+  const labStories = labHalves(lab as StoriesModule);
   it.each(Object.keys(dsStories))('%s looks the same', async name => {
     const Ds = dsStories[name] as FC;
     const Lab = labStories[name] as FC;
@@ -118,7 +128,7 @@ const resolveSlotClasses = () => {
 // The stories rest closed; these open each menu of the Default story the way a user walks it.
 describe('Look parity with components/FilterInput: Default, menus open', () => {
   const dsStories = compose(DsFilterInput as StoriesModule);
-  const labStories = withoutDs(LabFilterInput as StoriesModule);
+  const labStories = labHalves(LabFilterInput as StoriesModule);
   const Ds = dsStories.Default as FC;
   const Lab = labStories.Default as FC;
   const openFieldMenu = async () => {

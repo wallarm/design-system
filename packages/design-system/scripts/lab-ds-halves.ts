@@ -108,8 +108,7 @@ const callText = (call: CallAttr[]) =>
             ? `${a.name}=${a.expr}`
             : `${a.name}={${a.expr}}`,
     )
-    .join(' ')
-    .replace(/\s+/g, ' ');
+    .join(' ');
 
 /** The call-site props a marker records: ` with args` is `{...<the lab story's param>}`. */
 const callOfMarker = (suffix: string | undefined, labParam: string | undefined): CallAttr[] => {
@@ -1144,7 +1143,7 @@ export const convert = (file: string, only?: string) => {
           ? ''
           : passesArgs
             ? 'args'
-            : callText(call),
+            : callText(call).replace(/\s+/g, ' '),
     );
     const edits: Edit[] = [];
     const parent = ref.getParent();
