@@ -1,8 +1,9 @@
 /**
  * X-10: the gzipped production size of each lab twin next to its DS component, React and
  * Floating UI left out. Only a report (R355): it exits 0 whatever the sizes. `DS` and `Lab` bundle
- * the whole folder (lazy chunks included); `basic` imports only the export named like the twin
- * (`Select`), and `lazy` is what dynamic imports load later, in its own chunks.
+ * the whole folder (lazy chunks included); `basic` imports the twin's root and main parts (`Select`,
+ * `SelectButton`, `SelectPositioner`, `SelectContent`, `SelectOption`), and `lazy` is what dynamic
+ * imports load later, in its own chunks.
  *
  * Usage: pnpm --filter @wallarm-org/behaviors build && pnpm size:twins
  */
@@ -29,13 +30,27 @@ const size = async (folder: string) => {
     chunks: lazy.length,
   };
 };
-// The export named like the twin's last segment, when its index has one.
-const basic = async (folder: string) => {
-  const name = path.basename(folder);
+// The parts most uses of a twin import: the root named like its last segment and its main parts.
+const PARTS = ['Trigger', 'Button', 'Positioner', 'Content', 'Item', 'Option'];
+// Twins whose root is not named like the folder. `–` stays for a twin with no component
+// (AgentLookBuilder is data only).
+const BASIC: Record<string, string[]> = {
+  InputOTP: ['OTPInput'],
+  Radio: ['RadioGroup', 'RadioGroupItem'],
+  Resizable: ['ResizablePanelGroup', 'ResizablePanel', 'ResizableHandle'],
+  'Table/EditableCell': ['EditableTextCell'],
+  Toast: ['Toaster', 'toaster'],
+};
+const basic = async (folder: string, twin: string) => {
+  const name = path.basename(twin);
   const index = readFileSync(path.join(ROOT, 'src', folder, 'index.ts'), 'utf8');
-  if (!new RegExp(`(?<!type )\\b${name}\\b(?=\\s*[,}])`).test(index)) return undefined;
+  const names = (BASIC[twin] ?? [name, ...PARTS.map(part => `${name}${part}`)]).filter(n =>
+    new RegExp(`(?<!type )\\b${n}\\b(?=\\s*[,}])`).test(index),
+  );
+  if (!names.length) return undefined;
+  const list = names.join(', ');
   const files = await build(
-    `import { ${name} } from './src/${folder}';\nglobalThis.all = ${name};\n`,
+    `import { ${list} } from './src/${folder}';\nglobalThis.all = [${list}];\n`,
   );
   return gz(files.map(({ code }) => code).join('\n'));
 };
@@ -54,8 +69,8 @@ for (const twin of labTwins()) {
   const ds = await size(`components/${folder}`);
   const lab = await size(`lab/components/${twin}`);
   const change = Math.round((lab.all / ds.all - 1) * 100);
-  const dsBasic = await basic(`components/${folder}`);
-  const labBasic = await basic(`lab/components/${twin}`);
+  const dsBasic = await basic(`components/${folder}`, twin);
+  const labBasic = await basic(`lab/components/${twin}`, twin);
   rows.push(
     `| ${twin} | ${kB(ds.all)} | ${kB(lab.all)} | ${change > 0 ? '+' : ''}${change} % | ` +
       `${kB(dsBasic)} | ${kB(labBasic)} | ${lazyCell(ds)} | ${lazyCell(lab)} |`,
