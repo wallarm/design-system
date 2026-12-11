@@ -8,14 +8,21 @@ and behavior of DS `FilterCascade`); `SelectApply` turns on a draft that Apply c
 
 A select-only combobox, as Zag's `select`:
 
-- The trigger is `role="combobox" aria-haspopup="listbox" aria-expanded`, with `aria-controls` while
-  the content is mounted, and `aria-invalid` / `aria-required` from the root props.
-- The content is `role="listbox"` with `aria-labelledby` (the trigger), `aria-activedescendant` (the
-  highlighted option) and `aria-multiselectable` when `multiple`.
+- The trigger is `role="combobox" aria-haspopup="listbox" aria-expanded` (`"tree"` with levels),
+  with `aria-controls` (the list) while the content is mounted, and `aria-invalid` /
+  `aria-required` from the root props.
+- The content is the popup (`role="presentation"`). The list inside it is the kernel's List
+  (`SelectListbox`, `data-slot="select-listbox"`, `{id}--listbox`): `role="listbox"` (`"tree"` with
+  levels) with `aria-labelledby` (the trigger, or a Field's label), `aria-activedescendant` (the
+  highlighted option) and `aria-multiselectable` when `multiple`; it takes the focus. A header, a
+  footer and the page's status rows sit beside it, not in it (DS keeps them in its listbox: an
+  a11y bug fixed, select-api #9).
 - Options are `role="option" aria-selected`, with `aria-disabled` when disabled. A group is
   `role="group"`, labelled by its `SelectGroupLabel` while one is mounted.
-- Nested (`SelectLevels`): each open level is `role="group"` with `aria-level` (1 for the top
-  one), its options `role="treeitem"`; a branch has `aria-haspopup="menu"`, `aria-expanded` (open
+- Nested (`SelectLevels`): the list is a `tree`; each open level is a `role="group"` and its
+  options `role="treeitem"` with `aria-level` (1 for the top level; DS puts `aria-level` on the
+  group inside a listbox). The top level's group is in the List in the first panel; the deeper
+  panels' groups join the tree through the List's `aria-owns`. A branch has `aria-haspopup="menu"`, `aria-expanded` (open
   while it is on the highlighted path) and `aria-controls` (its level). A nested search lists its
   matches as plain `option`s, as flat.
 - Lazy levels: a level that loads is `aria-busy="true"` on its `role=group` (R45; FilterCascade puts
@@ -24,9 +31,9 @@ A select-only combobox, as Zag's `select`:
   `` `Couldn’t load ${label}.` ``, politely (R46; FilterCascade is silent).
 - Content levels (R76, R80): a content row is a `treeitem` with `aria-haspopup="dialog"` and
   `data-type="content"`; its open level is a `role="dialog"` (`tabindex=-1`) named by the row
-  (`aria-labelledby`). ARIA lets a listbox own only options and groups, so `checkPattern combobox`
-  runs with the named exemption `'content level'`; `checkCascade` runs the dialog checks on it (it
-  is named, focus moves in on open, Escape returns focus to the row).
+  (`aria-labelledby`). It is a panel beside the tree, not in it (DS's is in its listbox), so
+  `checkPattern combobox` needs no `'content level'` exemption; `checkCascade` runs the dialog
+  checks on it (it is named, focus moves in on open, Escape returns focus to the row).
 - Group labels in levels (`SelectLevelGroupLabel`) have no role, as FilterCascade's.
 - Sections keep FilterCascade's ARIA (R51): `SelectSection` is `role="group"`, and
   `SelectCheckboxItem` is a `button role="menuitemcheckbox" aria-checked` inside the listbox popup.

@@ -185,6 +185,7 @@ describe('Look parity with components/Table/EditableCell', () => {
             ...parity.ignoreSlots,
             'select-content',
             'select-list',
+            'select-listbox',
             'select-item-indicator',
             'scroll-area-viewport',
             'scroll-area-content',

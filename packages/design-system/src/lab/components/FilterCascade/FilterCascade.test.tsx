@@ -40,6 +40,10 @@ const PARITY = {
     'select-item-indicator',
     'cascade-select-item-indicator',
     'select-indicator',
+    // The kernel's List (the tree) and the top level's group inside the top panel: DS's panel is
+    // its listbox, with the search and sections in it (select-api #9).
+    'select-listbox',
+    'filter-cascade-level-group',
   ],
   ignoreAttrs: {
     // Zag's root state, which no style reads.
@@ -162,9 +166,9 @@ describe('Look parity (DS stories, open)', () => {
 describe('Keyboard open and the focus on close (as DS)', () => {
   const highlighted = () =>
     screen.getByTestId('filter-cascade--content').querySelectorAll('[data-highlighted]');
-  // The content takes the focus a frame after it opens.
+  // The list (the tree) takes the focus a frame after it opens.
   const focused = (testId: string) =>
-    waitFor(() => expect(screen.getByTestId(`${testId}--content`)).toHaveFocus());
+    waitFor(() => expect(screen.getByTestId(`${testId}--listbox`)).toHaveFocus());
 
   it.each(['{Enter}', ' '])(
     '%s opens on the top level with nothing highlighted; ↓ then highlights and opens',
@@ -202,14 +206,14 @@ describe('Keyboard open and the focus on close (as DS)', () => {
     const trigger = () => screen.getByTestId('filter-cascade--trigger');
     await userEvent.click(trigger());
     await focused('filter-cascade');
-    let to = focusLeavesFor(screen.getByTestId('filter-cascade--content'));
+    let to = focusLeavesFor(screen.getByTestId('filter-cascade--listbox'));
     await userEvent.keyboard('{Escape}');
     await settle();
     expect(to).toEqual([trigger()]);
 
     await userEvent.click(trigger());
     await focused('filter-cascade');
-    to = focusLeavesFor(screen.getByTestId('filter-cascade--content'));
+    to = focusLeavesFor(screen.getByTestId('filter-cascade--listbox'));
     await userEvent.click(screen.getByRole('treeitem', { name: 'Europe' }));
     await userEvent.click(await screen.findByRole('treeitem', { name: 'Amsterdam' }));
     await settle();

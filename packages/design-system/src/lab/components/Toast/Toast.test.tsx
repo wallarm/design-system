@@ -625,8 +625,10 @@ const CLASS_ALIASES = {
       token,
     ]),
   ),
-  '[&_[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root]]:opacity-0': '',
-  '[&_[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root]]:invisible': '',
+  '[&_[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root]]:opacity-0':
+    '',
+  '[&_[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root]]:invisible':
+    '',
 };
 const PARITY = {
   aliases: {

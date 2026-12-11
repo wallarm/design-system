@@ -31,7 +31,8 @@ const Lab = LabStories as unknown as Stories;
 const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
 const PARITY = {
   // The tooltip trigger is DS's own span (OverflowTooltip's precedent).
-  ignoreSlots: ['select-hidden-select', 'tooltip-trigger'],
+  // `select-listbox`: the kernel's List, the listbox inside the popup (select-api #9).
+  ignoreSlots: ['select-hidden-select', 'tooltip-trigger', 'select-listbox'],
   // The kernel parts keep the Select's `data-slot` (API.md → Differences).
   aliases: {
     'filter-dropdown-content': 'select-content',

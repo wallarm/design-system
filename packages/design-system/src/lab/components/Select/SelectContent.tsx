@@ -21,6 +21,7 @@ import type { SelectDataItem } from './collection';
 import { LevelError } from './LevelError';
 import { useSelectContext } from './SelectContext';
 import { SelectEmptyState } from './SelectEmptyState';
+import { SelectListbox } from './SelectListbox';
 import { SelectOption } from './SelectOption';
 import { SelectOptionDescription } from './SelectOptionDescription';
 import { SelectOptionIndicator } from './SelectOptionIndicator';
@@ -99,7 +100,7 @@ export const SelectContent: FC<SelectContentProps> = ({
   ...props
 }) => {
   const testId = useTestId('content', testIdProp);
-  const { itemOf, virtual, tree, status, paged } = useSelectContext();
+  const { itemOf, virtual, tree, status, paged, trigger } = useSelectContext();
   // The Select root's id: the status rows are `{select}--loading-more`, as on its levels.
   const rootTestId = useTestId();
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -152,10 +153,14 @@ export const SelectContent: FC<SelectContentProps> = ({
         <ScrollAreaContent
           className={cn('flex flex-col gap-1', windowed && 'h-auto min-h-full', contentClassName)}
         >
-          <TestIdProvider value={testId}>
-            {/* While a page loads, its outlines stand in for the empty state (UI SDK's `empty && !loading`). */}
-            {isEmpty && status !== 'loading' ? <SelectEmptyState /> : content}
-          </TestIdProvider>
+          {/* The listbox (the kernel's List): the options, while the popup around it holds the
+              header, the footer and the page's status rows (DS keeps them in the listbox). */}
+          <SelectListbox aria-labelledby={trigger?.['aria-labelledby']}>
+            <TestIdProvider value={testId}>
+              {/* While a page loads, its outlines stand in for the empty state (UI SDK's `empty && !loading`). */}
+              {isEmpty && status !== 'loading' ? <SelectEmptyState /> : content}
+            </TestIdProvider>
+          </SelectListbox>
           {/* After the last row (after the window's sizer): FilterCascadeLevel's loading and error rows. */}
           {status === 'loading' && (
             <LevelLoading

@@ -74,7 +74,9 @@ export const FilterCascadeSearch: FC<FilterCascadeSearchProps> = ({
     onKeyDown?.(event);
     if (event.defaultPrevented || event.key !== 'ArrowDown') return;
     selectApi?.highlight(null);
-    event.currentTarget.closest<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
+    // The list, by id: it sits beside the field, not around it.
+    const own = event.currentTarget.ownerDocument;
+    if (selectApi) own.getElementById(selectApi.contentId())?.focus({ preventScroll: true });
   };
   return (
     // Figma: the field is the panel's first row, 4px above the options.
@@ -195,7 +197,10 @@ export interface FilterCascadeContentProps extends HTMLAttributes<HTMLDivElement
 
 const isPart = (child: ReactNode, part: FC<never>) => isValidElement(child) && child.type === part;
 const PANELS = ':scope > [data-slot=filter-cascade-level]';
-const kernelApi = (_state: unknown, api: { highlight(value: string | null): void }) => api;
+const kernelApi = (
+  _state: unknown,
+  api: { highlight(value: string | null): void; contentId(): string },
+) => api;
 const ownLayer = (_state: unknown, api: { layer: ReturnType<typeof useLayerParent> }) => api.layer;
 
 /**

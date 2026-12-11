@@ -44,7 +44,10 @@ function findOpenListbox(focusable: HTMLElement): HTMLElement | null {
   const controlsId = focusable.getAttribute('aria-controls');
   if (!controlsId) return null;
   const controlled = document.getElementById(controlsId);
-  return controlled?.getAttribute('role') === 'listbox' ? controlled : null;
+  // The lab Select's popup holds its listbox (the kernel's List) beside a header and a footer;
+  // on the first render the popup still names itself the listbox.
+  const inner = controlled?.querySelector<HTMLElement>('[role=listbox]');
+  return inner ?? (controlled?.getAttribute('role') === 'listbox' ? controlled : null);
 }
 
 /**

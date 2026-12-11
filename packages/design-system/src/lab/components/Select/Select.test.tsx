@@ -102,6 +102,10 @@ import {
 } from './index';
 import * as LabStories from './Select.stories';
 
+// The list: a listbox, or a tree once levels render.
+const queryList = () => screen.queryByRole('listbox') ?? screen.queryByRole('tree');
+const getList = () => queryList() ?? screen.getByRole('listbox');
+const findList = () => waitFor(getList);
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 
 const items = [
@@ -538,7 +542,7 @@ describe('SelectPositioner contentProps and size override', () => {
     );
   };
 
-  it('forwards ref, style and data-* to the listbox content element', async () => {
+  it('forwards ref, style and data-* to the popup content element', async () => {
     const ref = { current: null as HTMLDivElement | null };
     renderPositioner({
       contentProps: {
@@ -550,7 +554,9 @@ describe('SelectPositioner contentProps and size override', () => {
     });
     await userEvent.click(screen.getByTestId('trigger'));
     const panel = await screen.findByTestId('panel');
-    expect(panel).toHaveAttribute('role', 'listbox');
+    // The popup around the listbox, the kernel's List inside it (select-api #9).
+    expect(panel).toHaveAttribute('role', 'presentation');
+    expect(panel.contains(screen.getByRole('listbox'))).toBe(true);
     expect(panel).toHaveAttribute('data-analytics-id', 'PANEL');
     expect(panel.style.width).toBe('200px');
     expect(ref.current).toBe(panel);
@@ -1390,7 +1396,7 @@ describe('In the lab Field', () => {
   it('the open list has the FieldLabel as its name, as the trigger has', async () => {
     render(<InField />);
     await userEvent.click(screen.getByTestId('trigger'));
-    expect(screen.getByRole('listbox')).toHaveAttribute('aria-labelledby', 'field::fw::label');
+    expect(getList()).toHaveAttribute('aria-labelledby', 'field::fw::label');
   });
 
   it('an invalid, required Field: the trigger is invalid, required and names the error', () => {
@@ -1430,7 +1436,7 @@ describe('In the lab Field', () => {
     const { unmount } = render(<InField field={{ disabled: true }} />);
     expect(screen.getByTestId('trigger')).toBeDisabled();
     await userEvent.click(screen.getByTestId('trigger'));
-    expect(screen.queryByRole('listbox')).toBe(null);
+    expect(queryList()).toBe(null);
     unmount();
     render(<InField field={{ disabled: true }} select={{ disabled: false }} />);
     expect(screen.getByTestId('trigger')).toBeEnabled();
@@ -1451,7 +1457,7 @@ describe('In the lab Field', () => {
     await user.click(trigger);
     expect(trigger).toHaveFocus();
     await user.keyboard('{Enter}{ArrowDown} ');
-    expect(screen.queryByRole('listbox')).toBe(null);
+    expect(queryList()).toBe(null);
     // Nor does the clear button change the value.
     fireEvent.click(screen.getByLabelText('Clear value'));
     expect(trigger).toHaveTextContent('Vue');
@@ -1465,7 +1471,7 @@ describe('In the lab Field', () => {
       'aria-expanded',
       'true',
     );
-    expect(screen.getByRole('listbox')).toBeVisible();
+    expect(getList()).toBeVisible();
   });
 
   it('a trigger that is not the control part still takes the label, never the hidden select', () => {
@@ -1491,7 +1497,7 @@ describe('In the lab Field', () => {
     const trigger = screen.getByTestId('trigger');
     await user.click(screen.getByText('Framework'));
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('listbox')).toBeVisible();
+    expect(getList()).toBeVisible();
     // A second click closes it, as a second trigger click does.
     await user.click(screen.getByText('Framework'));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -1502,7 +1508,7 @@ describe('In the lab Field', () => {
     render(<InField input field={{ readOnly: true }} />);
     await user.click(screen.getByText('Framework'));
     expect(screen.getByTestId('trigger')).toHaveFocus();
-    expect(screen.queryByRole('listbox')).toBe(null);
+    expect(queryList()).toBe(null);
   });
 
   it('a Select in a Field submits its value by name; required and invalid still hold', async () => {
@@ -1645,13 +1651,15 @@ describe('DS defaults', () => {
         </SelectPositioner>
       </Select>,
     );
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(queryList()).toBeNull();
     await userEvent.click(screen.getByTestId('trigger'));
-    const listbox = await screen.findByRole('listbox');
+    await findList();
+    // The popup animates out, the listbox inside it.
+    const content = getList().closest<HTMLElement>('[data-state]');
     await userEvent.keyboard('{Escape}');
-    expect(listbox).toHaveAttribute('data-state', 'closed');
-    fireEvent.animationEnd(listbox);
-    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(content).toHaveAttribute('data-state', 'closed');
+    if (content) fireEvent.animationEnd(content);
+    expect(queryList()).toBeNull();
   });
 
   it('positioning: bottom-start by default, merged under the consumer', async () => {
@@ -1753,7 +1761,8 @@ const story = (
 //   bare `disabled` on them, which a div ignores).
 const scrollArea = scrollAreaParity({ scope: 'select', root: 'select-list' });
 const SELECT_PARITY = {
-  ignoreSlots: ['select-hidden-select'],
+  // `select-listbox`: the kernel's List, the listbox inside the popup (select-api #9).
+  ignoreSlots: ['select-hidden-select', 'select-listbox'],
   // Lab only: the list is at least as wide as the trigger, still never under the DS's 240px.
   classAliases: {
     ...scrollArea.classAliases,
@@ -1846,7 +1855,7 @@ describe('Behavior', () => {
     act(() => screen.getByTestId('select--button').focus());
     await userEvent.keyboard('{Enter}');
     await frame();
-    await checkPattern(screen.getByRole('listbox'), 'listbox', { act });
+    await checkPattern(getList(), 'listbox', { act });
   });
 
   // The lab ScrollArea (tabStop false): an overflowing list adds no tab stop and moves no focus.
@@ -1862,13 +1871,14 @@ describe('Behavior', () => {
     act(() => screen.getByTestId('select--button').focus());
     await userEvent.keyboard('{Enter}');
     await frame();
-    const list = screen.getByRole('listbox');
+    const list = getList();
     const focused = document.activeElement === list;
     const stops = [...list.querySelectorAll('[tabindex]')];
-    const overflowing = list.querySelector('[data-overflow-y]') !== null;
+    // The scroll area is around the listbox (the kernel's List), inside the popup.
+    const overflowing = list.closest('[data-overflow-y]') !== null;
     await userEvent.keyboard('{Tab}');
     const after = document.activeElement?.getAttribute('data-testid') ?? null;
-    const open = screen.queryByRole('listbox') !== null;
+    const open = queryList() !== null;
     unmount();
     return { focused, stops, overflowing, after, open };
   };
@@ -1958,7 +1968,7 @@ function Nested({
 const region = () => screen.getByRole('combobox', { name: 'Region' });
 const treeitem = (name: string) => screen.getByRole('treeitem', { name });
 const activeText = () => {
-  const id = screen.queryByRole('listbox')?.getAttribute('aria-activedescendant');
+  const id = queryList()?.getAttribute('aria-activedescendant');
   return id
     ? document.getElementById(id)?.querySelector('[data-slot=select-item-text]')?.textContent
     : null;
@@ -1999,9 +2009,13 @@ describe('Nested levels and Apply', () => {
     expect(activeText()).toBe('Europe');
     const panels = () => screen.getAllByTestId('region--level');
     expect(panels()).toHaveLength(2);
+    // The depth is on the treeitems (ARIA allows none on a group), one per level.
     expect(
-      [...document.querySelectorAll('[aria-level]')].map(group => group.getAttribute('aria-level')),
+      panels().map(panel => within(panel).getAllByRole('treeitem')[0]?.getAttribute('aria-level')),
     ).toEqual(['1', '2']);
+    expect(screen.getAllByRole('group').some(group => group.hasAttribute('aria-level'))).toBe(
+      false,
+    );
     // FilterCascadeLevel's panel: 320 px, each next one overlapping the previous by 4 px.
     for (const panel of panels()) expect(panel).toHaveClass('w-320', 'not-first:-ml-4', 'p-8');
     expect(panels()[1]?.parentElement).toBe(panels()[0]?.parentElement);
@@ -2040,7 +2054,7 @@ describe('Nested levels and Apply', () => {
     const input = within(await screen.findByTestId('region--search-input')).getByRole('textbox');
     await waitFor(() => expect(input).toHaveFocus());
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('listbox')).toHaveFocus();
+    expect(getList()).toHaveFocus();
     expect(activeText()).toBe('Europe');
   });
 
@@ -2053,7 +2067,7 @@ describe('Nested levels and Apply', () => {
     await waitFor(() => expect(input).toHaveFocus());
     // R14: branches match too.
     await user.type(input, 'st');
-    expect(screen.getByRole('listbox').querySelector('[aria-level]')).toBe(null);
+    expect(getList().querySelector('[aria-level]')).toBe(null);
     const rows = screen.getAllByRole('option');
     expect(rows.map(row => row.querySelector('[data-slot=select-item-text]')?.textContent)).toEqual(
       ['Amsterdam', 'United States'],
@@ -2070,7 +2084,7 @@ describe('Nested levels and Apply', () => {
     // list holds leaves), without allowParentSelection.
     await user.click(rows[1] as HTMLElement);
     expect(onValueChange).toHaveBeenLastCalledWith(['us'], expect.objectContaining({}));
-    expect(screen.queryByRole('listbox')).toBe(null);
+    expect(queryList()).toBe(null);
     await user.click(region());
     await user.type(
       within(await screen.findByTestId('region--search-input')).getByRole('textbox'),
@@ -2260,7 +2274,7 @@ describe('Nested levels and Apply', () => {
     await userEvent.click(treeitem('Oregon'));
     expect(onValueChange).toHaveBeenLastCalledWith(['virginia', 'oregon'], expect.anything());
     expect(box('United States')).toHaveAttribute('data-state', 'checked');
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(getList()).toBeInTheDocument();
   });
 
   it('renderItem gets the item and its state', async () => {
@@ -2491,7 +2505,7 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
     await userEvent.keyboard('{ArrowDown}');
     await frame();
     await userEvent.keyboard('{ArrowRight}');
-    const id = screen.getByRole('listbox').getAttribute('aria-activedescendant') ?? '';
+    const id = getList().getAttribute('aria-activedescendant') ?? '';
     const active = document.getElementById(id);
     expect(active?.isConnected).toBe(true);
     expect(active).toHaveAttribute('data-parent', 'true');
@@ -2510,7 +2524,7 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
     await userEvent.keyboard('{Enter}');
     expect(onValueChange).not.toHaveBeenCalled();
     await userEvent.keyboard('{ArrowRight}');
-    const id = screen.getByRole('listbox').getAttribute('aria-activedescendant') ?? '';
+    const id = getList().getAttribute('aria-activedescendant') ?? '';
     // FilterCascade names its unmounted parent row here and Enter picks it unseen (R44).
     expect(document.getElementById(id)).toHaveTextContent('Deployment level');
     await userEvent.keyboard('{Enter}');
@@ -2528,14 +2542,14 @@ describe('FilterCascade parity: lazy levels and the parent row', () => {
     await userEvent.keyboard('{ArrowDown}');
     await frame();
     const retry = await screen.findByRole('button', { name: 'Retry' });
-    expect(screen.getByRole('listbox')).toHaveFocus();
+    expect(getList()).toHaveFocus();
     await userEvent.keyboard('{Tab}');
     expect(retry).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(loadChildren).toHaveBeenCalledTimes(2);
     expect(await screen.findByText('Alpha api')).toBeInTheDocument();
     // E2: FilterCascade drops the focus to the body as Retry unmounts; the lab keeps it in the list.
-    expect(screen.getByRole('listbox')).toHaveFocus();
+    expect(getList()).toHaveFocus();
   });
 
   it('checkPattern with a loading level', async () => {
@@ -2656,7 +2670,7 @@ describe('FilterCascade parity: search', () => {
     expect(match).toHaveTextContent('Golf checkoutGolf');
     expect(screen.queryByText('Deployments')).not.toBeInTheDocument();
     expect(screen.queryByText('Deployment level')).toBe(null);
-    expect(screen.getByRole('listbox').querySelector('[aria-level]')).toBe(null);
+    expect(getList().querySelector('[aria-level]')).toBe(null);
     await userEvent.click(screen.getByText('Golf checkout'));
     expect(onValueChange).toHaveBeenLastCalledWith(['golf', 'golf-checkout'], expect.anything());
   });
@@ -2723,7 +2737,7 @@ describe('FilterCascade parity: search', () => {
       await userEvent.type(await searchScope(), 'cha');
       await userEvent.keyboard('{ArrowDown}{Enter}');
       expect(onValueChange).toHaveBeenLastCalledWith(['charlie'], expect.anything());
-      await waitFor(() => expect(screen.queryByRole('listbox')).toBe(null));
+      await waitFor(() => expect(queryList()).toBe(null));
       unmount();
 
       const clicked = rs.fn();
@@ -2732,7 +2746,7 @@ describe('FilterCascade parity: search', () => {
       await userEvent.type(await searchScope(), 'cha');
       await userEvent.click(screen.getByText('Charlie'));
       expect(clicked).toHaveBeenLastCalledWith(['charlie'], expect.anything());
-      await waitFor(() => expect(screen.queryByRole('listbox')).toBe(null));
+      await waitFor(() => expect(queryList()).toBe(null));
     },
   );
 
@@ -2925,7 +2939,7 @@ describe('FilterCascade parity: composed levels', () => {
         ignoreSlots: [
           ...['select', 'select-hidden-select', 'select-control', 'select-trigger'],
           ...['select-value-text', 'select-indicator', 'select-positioner', 'select-content'],
-          ...['select-levels', 'select-level', 'select-level-chevron'],
+          ...['select-levels', 'select-level', 'select-level-chevron', 'select-listbox'],
           ...['filter-cascade', 'filter-cascade-control', 'filter-dropdown-trigger'],
           ...['cascade-select-positioner', 'filter-cascade-content'],
         ],
@@ -3053,7 +3067,7 @@ describe('FilterCascade parity: sections', () => {
     // R37: one Tab model in both modes, Ark Select's stops (search, list, footer). FilterCascade
     // goes search → row (X2), skipping the list.
     await userEvent.tab();
-    expect(screen.getByRole('listbox')).toHaveFocus();
+    expect(getList()).toHaveFocus();
     await userEvent.tab();
     expect(await policies()).toHaveFocus();
     expect(scope()).toHaveAttribute('aria-expanded', 'true');
@@ -3071,7 +3085,7 @@ describe('FilterCascade parity: sections', () => {
     await userEvent.tab();
     expect(row).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(screen.getByRole('listbox')).toHaveFocus();
+    expect(getList()).toHaveFocus();
     expect(scope()).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -3080,7 +3094,7 @@ describe('FilterCascade parity: sections', () => {
     await openScope();
     await userEvent.click(await searchScope());
     await userEvent.keyboard('{ArrowDown}');
-    const highlighted = () => screen.getByRole('listbox').querySelector('[data-highlighted]');
+    const highlighted = () => getList().querySelector('[data-highlighted]');
     await waitFor(() => expect(highlighted()).not.toBe(null));
     const before = highlighted();
     const levels = screen.getAllByTestId('scope--level').length;
@@ -3102,7 +3116,7 @@ describe('FilterCascade parity: sections', () => {
     await openScope();
     await userEvent.click(await searchScope());
     await userEvent.keyboard('{ArrowDown}');
-    const highlighted = () => screen.getByRole('listbox').querySelector('[data-highlighted]');
+    const highlighted = () => getList().querySelector('[data-highlighted]');
     await waitFor(() => expect(highlighted()).not.toBe(null));
     const before = highlighted();
     await userEvent.tab();
@@ -3332,11 +3346,8 @@ describe('Content level', () => {
     // checkCascade opens the first content row of the top level, so the range sits there.
     const { container } = render(<When items={[{ value: 'custom', label: 'Custom range' }]} />);
     const root = container.firstElementChild as Element;
-    // R80: the dialog inside the listbox is the one problem, and it has a named exemption.
-    expect(await patternProblems(root, 'combobox', { act })).toEqual([
-      expect.stringContaining('is a content level'),
-    ]);
-    await checkPattern(root, 'combobox', { act, exempt: ['content level'] });
+    // R80: the dialog sits beside the tree (the kernel's List), not in it as DS's (select-api #9).
+    expect(await patternProblems(root, 'combobox', { act })).toEqual([]);
   });
 });
 
@@ -3471,7 +3482,7 @@ describe('The virtual list API (UI SDK composition)', () => {
   it('lab Select: a hand-written window over 1000 items reaches item-999 by End', async () => {
     render(<WindowedSelect />);
     await userEvent.click(screen.getByRole('combobox'));
-    const list = await screen.findByRole('listbox');
+    const list = await findList();
     await waitFor(() => expect(list).toHaveFocus());
     expect(screen.getAllByRole('option').length).toBeLessThan(20);
     await userEvent.keyboard('{End}');
@@ -3565,7 +3576,7 @@ describe('The virtual list API (UI SDK composition)', () => {
       </Select>,
     );
     await userEvent.click(screen.getByRole('combobox'));
-    const list = await screen.findByRole('listbox');
+    const list = await findList();
     await waitFor(() => expect(list).toHaveFocus());
     await userEvent.keyboard('{End}');
     expect(onHighlight).toHaveBeenLastCalledWith('angular', { index: 2 });
@@ -3623,7 +3634,7 @@ function VirtualNested() {
 }
 
 const activeOption = () => {
-  const id = screen.getByRole('listbox').getAttribute('aria-activedescendant');
+  const id = getList().getAttribute('aria-activedescendant');
   return id ? document.getElementById(id) : null;
 };
 
@@ -3646,7 +3657,7 @@ describe('The virtual prop (turnkey window)', () => {
   it('Select virtual: 50 ArrowDowns highlight Item 50 with posinset 50, and the idref names it', async () => {
     render(<VirtualSelect />);
     await userEvent.click(screen.getByTestId('trigger'));
-    const list = await screen.findByRole('listbox');
+    const list = await findList();
     await waitFor(() => expect(list).toHaveFocus());
     await userEvent.keyboard('{ArrowDown>50/}');
     const item = await screen.findByRole('option', { name: 'Item 50' });
@@ -3745,9 +3756,10 @@ describe('The virtual prop (turnkey window)', () => {
     const Basic = stories.Basic as FC;
     render(<Basic />);
     await userEvent.click(within(screen.getByTestId('lab')).getByRole('combobox'));
-    const list = await screen.findByRole('listbox');
+    // The popup around the list (the kernel's List since select-api #9).
+    const popup = (await findList()).closest('[data-state]');
     // useId's counter runs across the file, so ids are normalized.
-    expect(list.outerHTML.replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
+    expect(popup?.outerHTML.replace(/_r_[\da-z]+_/g, 'ID')).toMatchSnapshot();
   });
 });
 
@@ -3855,8 +3867,10 @@ describe('Paging (onLoadMore, status)', () => {
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(4);
     expect(options[0]).toHaveAttribute('aria-setsize', '4');
-    expect(loading.previousElementSibling).toBe(options.at(-1));
-    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+    // After the listbox, outside it: a listbox holds only options (select-api #9).
+    expect(loading.previousElementSibling).toBe(getList());
+    expect(getList().lastElementChild).toBe(options.at(-1));
+    expect(getList()).toHaveAttribute('aria-busy', 'true');
   });
 
   it('error: Couldn’t load and a Retry that asks for the page again', async () => {
@@ -3887,7 +3901,8 @@ describe('Paging (onLoadMore, status)', () => {
     render(<PagedSelect list={MANY} virtual status='loading' onLoadMore={rs.fn()} />);
     await userEvent.click(screen.getByTestId('trigger'));
     const loading = await screen.findByTestId('paged--loading-more');
-    expect(loading.previousElementSibling).toHaveAttribute('data-slot', 'virtual-sizer');
+    expect(loading.previousElementSibling).toBe(getList());
+    expect(getList().lastElementChild).toHaveAttribute('data-slot', 'virtual-sizer');
   });
 
   it('marks the flat viewport, and its scroll to the end asks once (R103)', async () => {
@@ -3986,7 +4001,7 @@ describe('Paging (onLoadMore, status)', () => {
     await screen.findAllByRole('option');
     expect(document.querySelector('[data-load-more]')).toBe(null);
     expect(screen.queryByTestId('paged--loading-more')).toBe(null);
-    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+    expect(getList()).not.toHaveAttribute('aria-busy');
   });
 });
 
@@ -4052,7 +4067,7 @@ describe('The AsyncSearch story', () => {
     await screen.findByRole('option', { name: 'Item 1' }, { timeout: 2000 });
 
     await userEvent.type(screen.getByRole('textbox'), '5000');
-    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true');
+    expect(getList()).toHaveAttribute('aria-busy', 'true');
     // Only the latest answer lands: one match, as the server sent it.
     await waitFor(
       () =>
@@ -4061,7 +4076,7 @@ describe('The AsyncSearch story', () => {
         ]),
       { timeout: 2000 },
     );
-    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+    expect(getList()).not.toHaveAttribute('aria-busy');
 
     // A broad query pages: PageDown (End stays with the field) to the 50th match asks for the next.
     await userEvent.clear(screen.getByRole('textbox'));
@@ -4102,7 +4117,7 @@ describe('Find in page (virtual.findable)', () => {
       </Select>,
     );
     await userEvent.click(screen.getByTestId('trigger'));
-    const list = await screen.findByRole('listbox');
+    const list = await findList();
     await waitFor(() => expect(list.querySelectorAll('[data-findable-layer]')).toHaveLength(2));
     expect(screen.getByRole('option', { name: 'Item 3' })).toHaveTextContent(/^Item 3$/);
     for (const text of ['Item 1', 'Item 3', 'Item 5000', 'Item 10000']) {
@@ -4135,7 +4150,7 @@ describe('Logical parent close (step 10, R149)', () => {
         </Select>,
       ),
     );
-    await waitFor(() => expect(screen.getByRole('listbox')).toBeInTheDocument());
+    await waitFor(() => expect(getList()).toBeInTheDocument());
     act(() => layer.remove());
     expect(onOpenChange).toHaveBeenCalledWith(
       false,
@@ -4178,7 +4193,7 @@ describe('Highlight reasons (R221)', () => {
       expect.objectContaining({ reason: 'trigger-press' }),
     );
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('listbox')).toBe(null);
+    expect(queryList()).toBe(null);
     expect(onHighlightChange).toHaveBeenLastCalledWith(
       null,
       expect.objectContaining({ reason: 'close' }),

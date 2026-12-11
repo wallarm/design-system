@@ -11,7 +11,7 @@ recipes (pure aliases of DS `filterDropdownControlVariants` / `filterDropdownTri
 | `FilterDropdown` | the lab Select root `div` | — | `filter-dropdown` | the consumer's |
 | `FilterDropdownTrigger` | the pill `div` around the kernel trigger `button` | `combobox` | `filter-dropdown-control`, `filter-dropdown-trigger` | `--control`, `--trigger` |
 | `FilterDropdownClear` | `button` (multi, while set) | `button` | `filter-dropdown-clear` | `--clear` |
-| `FilterDropdownContent` | the lab SelectPositioner's content | `listbox` | `select-content` (DS: `filter-dropdown-content`) | `--content`, `--list` |
+| `FilterDropdownContent` | the lab SelectPositioner's content, the popup around the kernel's List (`role="listbox"`, `select-listbox`, `--listbox`; select-api #9) | `presentation` | `select-content` (DS: `filter-dropdown-content`) | `--content`, `--list` |
 | `FilterDropdownSearch` | the lab SelectSearchInput | `combobox` | `filter-dropdown-search` | `--search` |
 | `FilterDropdownAllOption` | the kernel `clears` row | `option` | `select-item` | `--all-option` |
 | `FilterDropdownSelected` | a SelectGroup of kernel `alias` rows, then a SelectSeparator | `group` | `select-item-group` | `--selected`, `--selected-option` |

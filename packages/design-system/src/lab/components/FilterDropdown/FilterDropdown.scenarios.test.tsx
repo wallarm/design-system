@@ -102,7 +102,7 @@ describe('Accessibility', () => {
   it('Should focus the listbox on open when there is no search', async () => {
     renderStory(Stories.Default);
     await userEvent.click(byId('filter-dropdown--trigger'));
-    await waitFor(() => expect(byId('filter-dropdown--content')).toHaveFocus());
+    await waitFor(() => expect(byId('filter-dropdown--listbox')).toHaveFocus());
   });
 
   it('Should focus the listbox, not the footer, on open with a multi value', async () => {
@@ -110,7 +110,7 @@ describe('Accessibility', () => {
     await userEvent.click(byId('filter-dropdown--trigger'));
     await settle();
     expect(byId('filter-dropdown--footer-clear')).toBeInTheDocument();
-    expect(byId('filter-dropdown--content')).toHaveFocus();
+    expect(byId('filter-dropdown--listbox')).toHaveFocus();
   });
 
   it('Should be clearable via Enter key on the focused footer clear button', async () => {

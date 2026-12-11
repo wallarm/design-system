@@ -24,6 +24,7 @@ import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { LevelLoading } from '../../lib/listStatus';
 import { LevelError } from '../Select/LevelError';
+import { SelectListbox } from '../Select/SelectListbox';
 import {
   type FilterCascadeEntry,
   type FilterCascadeLevelData,
@@ -285,29 +286,38 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
     );
 
   // `data-*` beyond the test id isn't a typed part prop; spread, it passes as on any element.
-  const own = { ...props, 'data-level': level.depth };
-  // The panel is the kernel's level group, the search and sections in it, as DS's list.
-  const panel = usePart(
+  const own = {
+    ...props,
+    'data-level': level.depth,
+    'data-testid': testId,
+    className: cn(filterCascadePanelClassNames, className),
+  };
+  const rows = <ParentKey value={parent}>{body}</ParentKey>;
+  // A deeper panel is the kernel's level group. The top one holds the search and the sections
+  // too, which a tree can't (DS keeps them in its list): its group is in the kernel's List, the
+  // tree, beside them, and the deeper levels join that tree through `aria-owns`.
+  const group = usePart(
     select,
     'level',
     { parent },
-    {
-      ...own,
-      'data-testid': testId,
-      className: cn(filterCascadePanelClassNames, className),
-      children: (
-        <>
-          {top && header}
-          <ParentKey value={parent}>{body}</ParentKey>
-          {top && footer}
-        </>
-      ),
-    },
+    top ? { className: 'flex flex-col gap-1', children: rows } : { ...own, children: rows },
     'div',
-    'filter-cascade-level',
+    top ? 'filter-cascade-level-group' : 'filter-cascade-level',
   );
 
-  return <CurrentLevel value={level}>{panel}</CurrentLevel>;
+  return (
+    <CurrentLevel value={level}>
+      {top ? (
+        <div {...own} data-slot='filter-cascade-level'>
+          {header}
+          <SelectListbox>{group}</SelectListbox>
+          {footer}
+        </div>
+      ) : (
+        group
+      )}
+    </CurrentLevel>
+  );
 };
 
 FilterCascadeLevel.displayName = 'FilterCascadeLevel';

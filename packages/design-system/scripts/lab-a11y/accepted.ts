@@ -218,6 +218,25 @@ export const ACCEPTED: Record<string, string> = {
     'Select/With Select Input/open',
     'Select/With Select Input/rest',
   ]),
+  ...each(
+    'a search field, a status row and footer buttons sit beside the listbox, which holds only options and groups (select-api #9)',
+    [
+      'FilterDropdown/Groups/open',
+      'FilterDropdown/Multi/open',
+      'Select/With Footer/open',
+      'Select/With Search/open',
+    ],
+  ),
+  ...each(
+    'levels make a tree, its treeitems with aria-level, the search and sections beside it (select-api #9)',
+    [
+      'FilterCascade/Default/open',
+      'FilterCascade/Load Error/open',
+      'FilterCascade/Parent Picked/open',
+      'FilterCascade/Picked/open',
+      'FilterCascade/Scope Filter/open',
+    ],
+  ),
   ...each('a separator in the listbox is presentational, not a role=separator (select-api #8)', [
     'FilterDropdown/With Search/open',
     'Select/With Separator/open',
