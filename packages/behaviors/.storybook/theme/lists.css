@@ -101,6 +101,20 @@
     display: none;
 }
 
+/* A branch row whose level is open stays highlighted while the pointer or the focus is in that
+   level, as a submenu's trigger; its chevron takes the row's colour. */
+:where([data-slot='select-item'][aria-expanded='true']) {
+    background: var(--bh-accent);
+    color: var(--bh-accent-foreground);
+}
+
+:where(
+    [data-slot='select-item'][aria-expanded='true'] > svg:last-child,
+    [data-slot='select-item'][data-highlighted] > svg:last-child
+) {
+    color: inherit;
+}
+
 /* Select all shows its check (the first glyph) while checked, its dash (the second) while mixed. */
 :where([data-slot='select-select-all'] > svg) {
     margin-inline-start: auto;
@@ -139,11 +153,26 @@
     outline: none;
 }
 
-/* Nested levels: the content (and a List around them) is a bare row, each level a panel. */
+/* Nested levels: the content (and a List around them) is a bare row, each level a panel. Each
+   panel overlaps the one before by 4px (a submenu's), so the pointer never falls between them on
+   its way to a level, and paints over it. */
 :where([data-slot='select-list']:has(> [data-slot='select-level'])) {
     flex-direction: row;
     align-items: flex-start;
-    gap: 0.25rem;
+    gap: 0;
+}
+
+:where(
+    [data-slot='select-list']:has(> [data-slot='select-level']) > * + *,
+    [data-slot='select-content']:has(
+            > [data-slot='select-level'],
+            > [data-slot='select-list'] > [data-slot='select-level'],
+            > div > [data-slot='select-list'] > [data-slot='select-level']
+        )
+        > *
+        + *
+) {
+    margin-inline-start: -0.25rem;
 }
 
 :where(
@@ -155,7 +184,7 @@
 ) {
     flex-direction: row;
     align-items: flex-start;
-    gap: 0.25rem;
+    gap: 0;
     padding: 0;
     border: 0;
     background: none;
@@ -190,6 +219,17 @@
     background: var(--bh-popover);
     box-shadow: var(--bh-shadow-md);
     animation: bh-in var(--bh-duration) var(--bh-ease);
+}
+
+/* Its form: the fields and the submit button in a column. */
+:where([data-slot='select-content-level'] > form) {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+}
+
+:where([data-slot='select-content-level'] > form > label) {
+    justify-self: stretch;
 }
 
 /* The paged list's status line stays at the panel's end while the list scrolls. */
@@ -232,4 +272,20 @@
 :where([data-slot='select-content'] > div > div > button) {
     height: 2rem;
     padding: 0 0.75rem;
+}
+
+/* Mouse hover on list rows, apart from `data-highlighted`. A cascade keeps its parent row
+   highlighted while the pointer moves over the leaves of an open level (the select primitive's
+   `pointermove`, as Zag's cascade), so the row under the pointer shows by `:hover` alone. */
+@media (hover: hover) {
+    :where(
+        [role='option'],
+        [role='treeitem'],
+        [role='menuitem'],
+        [role='menuitemcheckbox'],
+        [role='menuitemradio']
+    ):where(:hover):where(:not([data-disabled], [aria-disabled='true'])) {
+        background: var(--bh-accent);
+        color: var(--bh-accent-foreground);
+    }
 }
