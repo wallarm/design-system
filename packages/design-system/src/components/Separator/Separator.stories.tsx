@@ -28,13 +28,13 @@ export default meta;
 /** Both orientations in one frame. `spacing` carries the gap around the rule, so never wrap it in a margin `div`, and the vertical one stretches to its row — which means the row has to have a height. */
 export const Basic: StoryFn<typeof meta> = () => (
   <VStack>
-    <Heading>Separator examples, temporarily changed to check the CI</Heading>
+    <Heading>Separator examples</Heading>
     <Text>Wallarm Design System component library.</Text>
-    <Separator spacing={48} />
+    <Separator spacing={16} />
     <HStack gap={0}>
       <Text>Blog</Text>
       <Separator decorative orientation='vertical' spacing={16} />
-      <Text>Guides</Text>
+      <Text>Docs</Text>
       <Separator decorative orientation='vertical' spacing={16} />
       <Text>Source</Text>
     </HStack>

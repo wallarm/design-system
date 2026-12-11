@@ -27,7 +27,7 @@ const buttonVariants = cva('', {
       color: 'brand',
       variant: 'primary',
       className:
-        'bg-bg-fill-danger text-text-primary-alt overlay hover:not-disabled:overlay-states-on-fill-hover active:not-disabled:overlay-states-on-fill-pressed disabled:overlay-states-on-fill-disabled',
+        'bg-bg-fill-brand text-text-primary-alt overlay hover:not-disabled:overlay-states-on-fill-hover active:not-disabled:overlay-states-on-fill-pressed disabled:overlay-states-on-fill-disabled',
     },
     {
       color: 'brand',
