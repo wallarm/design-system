@@ -1,3 +1,9 @@
+## [5.5.0](https://github.com/wallarm/design-system/compare/v5.4.0...v5.5.0) (2026-12-11)
+
+### Features
+
+* **theme:** use neutral as the base gray of the dark theme ([#571](https://github.com/wallarm/design-system/issues/571)) ([125f23e](https://github.com/wallarm/design-system/commit/125f23e9c85e05b37ca5f669ba32218bffceb8ee))
+
 ## [5.4.0](https://github.com/wallarm/design-system/compare/v5.3.1...v5.4.0) (2026-12-11)
 
 ### Features
