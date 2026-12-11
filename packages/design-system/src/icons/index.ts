@@ -180,6 +180,7 @@ export { Filter } from './Filter';
 export { FilterX } from './FilterX';
 export { FingerprintPattern } from './FingerprintPattern';
 export { Flag } from './Flag';
+export { Flame } from './Flame';
 export { FlaskConical } from './FlaskConical';
 export { Folder } from './Folder';
 export { FunnelPlus } from './FunnelPlus';
