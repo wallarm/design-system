@@ -466,7 +466,8 @@ jobs:
   # ========================================
   # Lab Accessibility (browser gate)
   # ========================================
-  # The lab twins against their DS components in Chromium (axe, ARIA snapshots, APG keys).
+  # The lab twins against their DS components in Chromium (axe, ARIA snapshots, APG keys), then
+  # axe on the behaviors Storybook's primitive stories.
   # Lab stories load only under STORYBOOK_LAB=1, so this builds its own Storybook on the
   # built-packages artifact; not gated by E2E_PATHS since behaviors changes reach it too.
   lab-a11y:
@@ -532,6 +533,22 @@ jobs:
           pnpm --filter=@wallarm-org/design-system lab:a11y
         env:
           STORYBOOK_URL: http://localhost:6007/design-system/storybook
+
+      # The primitive pages' own Storybook (packages/behaviors/stories): axe on every story. Built
+      # only, not deployed, until behaviors is published.
+      - name: Build the behaviors Storybook
+        run: pnpm --filter=@wallarm-org/behaviors build-storybook
+
+      - name: Serve the behaviors Storybook & run axe
+        run: |
+          # The build's assetPrefix is /design-system/behaviors/
+          mkdir -p storybook-behaviors-serve/design-system/behaviors
+          cp -r packages/behaviors/storybook-static/* storybook-behaviors-serve/design-system/behaviors/
+          pnpm exec http-server storybook-behaviors-serve -p 6008 &
+          timeout 60 bash -c 'until curl -fs http://localhost:6008/design-system/behaviors/iframe.html; do sleep 1; done'
+          node scripts/check-axe.mjs packages/behaviors/stories --root packages/behaviors
+        env:
+          STORYBOOK_URL: http://localhost:6008/design-system/behaviors
 
   # ========================================
   # Report Unit Test Results
