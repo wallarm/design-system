@@ -127,7 +127,7 @@ export const TableHeadCell = <T extends RowData>({
     <div
       className={cn(
         // Text size='xs' weight='medium' truncate — a div: custom parts are not phrasing content.
-        hasCustomParts ? 'contents' : 'font-sans-display break-words text-xs font-medium truncate',
+        hasCustomParts ? 'contents' : 'font-sans-display break-words text-xs font-medium text-inherit truncate',
         isTooltipDescription && !hasCustomParts && 'underline decoration-dashed underline-offset-2',
       )}
     >

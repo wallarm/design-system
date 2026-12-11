@@ -6,8 +6,8 @@ import { AssistantMessage, AssistantMessageLoader } from '../../AssistantMessage
 import { Copyable, CopyableIcon } from '../../Copyable';
 import { useDateFormat } from '../../DateFormatProvider';
 import { MessageAction, MessageActions, MessageTimestamp } from '../../MessageActions';
-import { useRenderEveryTime } from '../lib/useRenderEveryTime';
 import { UserMessage } from '../../UserMessage';
+import { useRenderEveryTime } from '../lib/useRenderEveryTime';
 import {
   copyTextOf,
   getDockedApprovals,
