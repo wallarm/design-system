@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as ResizableStories from './Resizable.stories';
 
 <Meta of={ResizableStories} />
@@ -16,7 +16,6 @@ Use Resizable for a split view: a list beside its details, an editor over a term
 
 ```ts
 import { ResizableHandle, ResizablePanel, ResizableRoot } from '@wallarm-org/behaviors/react';
-import { resizableHandleRecipe } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -34,28 +33,31 @@ Each handle sits between two panels and resizes them. Give each panel an `id`: t
 
 ```tsx
 import { ResizableHandle, ResizablePanel, ResizableRoot } from '@wallarm-org/behaviors/react';
-import { resizableHandleRecipe } from '@wallarm-org/design-system/recipes';
 
 export const SplitView = () => (
-  <ResizableRoot data-testid='split-view' className='h-240'>
+  <ResizableRoot data-testid='split-view'>
     <ResizablePanel id='logs' defaultSize={40} minSize={20} maxSize={80}>
       Logs
     </ResizablePanel>
-    <ResizableHandle aria-label='Resize logs' className={resizableHandleRecipe()} />
+    <ResizableHandle aria-label='Resize logs' />
     <ResizablePanel id='details'>Details</ResizablePanel>
   </ResizableRoot>
 );
 ```
 
-Sizes are percent as numbers (`40`), or strings with a unit: `'30%'`, `'240px'`, `'16rem'`, `'20em'`, `'30vh'` or `'25vw'`. A panel without `defaultSize` shares what's left. `onLayoutChange(layout, details)` runs on every frame of a drag and every key, with each panel's percent in order and the reason `drag`, `step-key`, `collapse`, `resize` or `imperative`; `details.cancel()` keeps the layout. `onLayoutCommit` runs once the pointer lifts or the key comes up: save there. `layout` controls the group.
+Sizes are percent as numbers (`40`), or strings with a unit: `'30%'`, `'240px'`, `'16rem'`, `'20em'`, `'30vh'` or `'25vw'`. A panel without `defaultSize` shares what's left. `onLayoutChange(layout, details)` runs on every frame of a drag and every key, with each panel's percent in order and the reason `drag`, `step-key`, `collapse`, `resize` or `imperative`; `details.cancel()` keeps the layout. `onLayoutCommit` runs once the pointer lifts or the key comes up: save there. `layout` controls the group; `defaultLayout` starts an uncontrolled one.
+
+<Example of={ResizableStories.Controlled} />
 
 ## Styling
 
-The parts write the flex layout and each panel's size as `--resizable-panel-size`, without a render while dragging. Put `resizableHandleRecipe({ orientation })` on each handle, with the group's `orientation`: a 1px line with a brand bar on hover, focus and drag (`data-hovering`, `data-dragging`). A panel writes `data-collapsed` when collapsed, the group `data-dragging` during a drag; the [Parts](#resizable-parts) table lists every attribute. Give the root a height, and put padding and scrolling on a box inside each panel.
+The parts write the flex layout and each panel's size as `--resizable-panel-size`, without a render while dragging; style the rest by `data-slot` (`resizable`, `resizable-panel`, `resizable-handle`) and by the state attributes they write. The [Parts](#resizable-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+Draw each handle as a line across the group's `data-orientation`, and show a bar on it while it is hovered or dragged (`data-hovering`, `data-dragging`) or focused. A panel writes `data-collapsed` when collapsed, the group `data-dragging` during a drag. Give the root a height, and put padding and scrolling on a box inside each panel.
 
 ## Build your own
 
-The parts are `createParts(resizable, { root: 'div', panel: 'div', handle: 'div' })`. The lab twin renames their `data-slot`s to the DS ones:
+The parts are `createParts(resizable, { root: 'div', panel: 'div', handle: 'div' })`. Call it yourself to rename their `data-slot`s:
 
 ```ts
 import { resizable } from '@wallarm-org/behaviors';
@@ -70,7 +72,7 @@ export const Split = createParts(resizable, {
 
 ## Collapsible
 
-`collapsible` lets a panel close below its `minSize`, down to `collapsedSize` (0 by default): by dragging past half the way there, by Enter on its handle, or a double-click. At 0, its content leaves the tab order. `doubleClick: 'reset'` makes a double-click put the panel back to its `defaultSize` instead, as the DS does; `false` turns it off.
+`collapsible` lets a panel close below its `minSize`, down to `collapsedSize` (0 by default): by dragging past half the way there, by Enter on its handle, or a double-click. At 0, its content leaves the tab order. `doubleClick: 'reset'` makes a double-click put the panel back to its `defaultSize` instead; `false` turns it off.
 
 <Example of={ResizableStories.Collapsible} />
 
@@ -90,6 +92,8 @@ export const Split = createParts(resizable, {
 
 <Example of={ResizableStories.Saved} />
 
+<Example of={ResizableStories.SessionStorage} />
+
 ## Keyboard
 
 <KeyTable
@@ -102,7 +106,13 @@ export const Split = createParts(resizable, {
   ]}
 />
 
-Right to left, Left and Right swap. Alt, Control and Meta with an arrow stay the browser's.
+Right to left, Left and Right swap. Alt, Control and Meta with an arrow stay the browser's. `step` and `largeStep` set how far the arrows move a line.
+
+<Example of={ResizableStories.Steps} />
+
+`disabled` on the root stops every handle: no drags, no keys, and the handles leave the tab order.
+
+<Example of={ResizableStories.Disabled} />
 
 ## Accessibility
 

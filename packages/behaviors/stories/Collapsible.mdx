@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as CollapsibleStories from './Collapsible.stories';
 
 <Meta of={CollapsibleStories} />
@@ -8,7 +8,7 @@ import * as CollapsibleStories from './Collapsible.stories';
 
 A button that shows and hides a panel of content.
 
-Use a Collapsible for one section the reader opens when they want the detail: a step of an agent's reasoning, "Show details", advanced settings, a group of navigation links. For several sections in a row, where opening one may close another, use an Accordion. The parts bring `aria-expanded`, `aria-controls`, the hidden closed state, find in page and the motion hooks; the DS classes bring the look.
+Use a Collapsible for one section the reader opens when they want the detail: a step of an agent's reasoning, "Show details", advanced settings, a group of navigation links. For several sections in a row, where opening one may close another, use an Accordion. The parts bring `aria-expanded`, `aria-controls`, the hidden closed state, find in page and the motion hooks; you bring the look.
 
 <Example of={CollapsibleStories.Basic} />
 
@@ -16,7 +16,6 @@ Use a Collapsible for one section the reader opens when they want the detail: a 
 
 ```ts
 import { CollapsiblePanel, CollapsibleRoot, CollapsibleTrigger } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -33,21 +32,12 @@ CollapsibleRoot
 
 ```tsx
 import { CollapsiblePanel, CollapsibleRoot, CollapsibleTrigger } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
-
-// The DS disclosure motion: a grid-rows transition keyed on what the panel writes.
-const panel = cn(
-  'grid grid-rows-[1fr] transition-[grid-template-rows] duration-[220ms] motion-reduce:transition-none',
-  'data-closed:grid-rows-[0fr] data-starting-style:grid-rows-[0fr]',
-);
 
 export const Details = () => (
   <CollapsibleRoot data-testid='details'>
-    <CollapsibleTrigger className={cn('text-xs text-text-secondary', focusRingClasses)}>
-      Show details
-    </CollapsibleTrigger>
-    <CollapsiblePanel className={panel}>
-      <div className='min-h-0 overflow-hidden'>Found 42 blocked requests.</div>
+    <CollapsibleTrigger>Show details</CollapsibleTrigger>
+    <CollapsiblePanel>
+      <div>Found 42 blocked requests.</div>
     </CollapsiblePanel>
   </CollapsibleRoot>
 );
@@ -57,11 +47,13 @@ export const Details = () => (
 
 ## Styling
 
-The parts render no styles. Every part writes `data-open` or `data-closed`, and `data-disabled` when disabled; it writes no `data-state`, so a DS component that styles on `data-state` writes it from the state itself, as the lab ChainOfThought and Tree do. The panel adds `data-starting-style` on the first frame of an opening and `data-ending-style` while it closes, and waits for your transition before it goes `hidden`. Animate the grid rows, as the DS does, or the height from `--collapsible-panel-height` (the measured size while it moves, `auto` once open). Put padding on an inner box. The [Parts](#collapsible-parts) table lists every attribute.
+The parts render no styles. Style them by `data-slot` (`collapsible`, `collapsible-trigger`, `collapsible-panel`), by the state attributes they write and by their CSS variables; the [Parts](#collapsible-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+Every part writes `data-open` or `data-closed`, and `data-disabled` when disabled; it writes no `data-state`. The panel adds `data-starting-style` on the first frame of an opening and `data-ending-style` while it closes, and waits for your transition before it goes `hidden`. Animate the height from `--collapsible-panel-height` (the measured size while it moves, `auto` once open) to 0 on those attributes, as this page does, or a grid-rows transition. Put padding on a box inside the panel.
 
 ## Build your own
 
-The parts are `createParts(collapsible, { root: 'div', trigger: 'button', panel: 'div' })`. Call it yourself to give them your component's names, as the lab ChainOfThought does with its `li`:
+The parts are `createParts(collapsible, { root: 'div', trigger: 'button', panel: 'div' })`. Call it yourself to give them your component's names, like a step of an agent's reasoning in an `li`:
 
 ```ts
 import { collapsible } from '@wallarm-org/behaviors';
@@ -82,7 +74,7 @@ export const Step = createParts(collapsible, {
 
 ## Navigation groups
 
-`keepMounted` keeps a closed panel in the page, `hidden`, so its links are out of the tab order and out of the accessibility tree until it opens. This is the DS NavPanel group: the label is the trigger and the links are a `role="group"` panel.
+`keepMounted` keeps a closed panel in the page, `hidden`, so its links are out of the tab order and out of the accessibility tree until it opens. In a navigation group, the label is the trigger and the links are a `role="group"` panel.
 
 <Example of={CollapsibleStories.NavGroup} />
 
@@ -97,6 +89,12 @@ export const Step = createParts(collapsible, {
 `createCollapsibleController()` opens and closes it from outside: `isOpen()`, `setOpen(open)`, `open()`, `close()`, `toggle()` and `focus()`. Pass it as `controller`. Changes report the reason `imperative`.
 
 <Example of={CollapsibleStories.Controller} />
+
+## Open at first
+
+`defaultOpen` starts it open, when the page doesn't own `open`. `onOpenChangeComplete(open)` runs once the panel's transition has ended: load a section's data there on its first open.
+
+<Example of={CollapsibleStories.OpenAtFirst} />
 
 ## Keyboard
 

@@ -17,7 +17,7 @@ const files = labStoryFiles().map(file => ({ file, key: relative(LAB, file) }));
 
 describe('lab DS halves', () => {
   it('finds the lab stories', () => {
-    expect(files.length).toBeGreaterThanOrEqual(268);
+    expect(files.length).toBeGreaterThanOrEqual(258);
   });
 
   it('every DS_HALF_SUBSTITUTIONS key names a lab stories file', () => {

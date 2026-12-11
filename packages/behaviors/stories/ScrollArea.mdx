@@ -1,14 +1,14 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as ScrollAreaStories from './ScrollArea.stories';
 
 <Meta of={ScrollAreaStories} />
 
 # ScrollArea
 
-A native scroller with the DS scrollbar in place of the browser's.
+A native scroller with your own scrollbar in place of the browser's.
 
-Use ScrollArea when a region scrolls on its own, like a long list in a panel. The browser still does the scrolling, so the wheel, touch, the keyboard and find in page work as usual. The parts measure the content and drive the thumbs; the DS recipes bring the look.
+Use ScrollArea when a region scrolls on its own, like a long list in a panel. The browser still does the scrolling, so the wheel, touch, the keyboard and find in page work as usual. The parts measure the content and drive the thumbs; you bring the look.
 
 <Example of={ScrollAreaStories.Vertical} />
 
@@ -23,12 +23,6 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  focusRingClasses,
-  scrollbarRecipe,
-  scrollbarThumbRecipe,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -57,34 +51,18 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  focusRingClasses,
-  scrollbarRecipe,
-  scrollbarThumbRecipe,
-} from '@wallarm-org/design-system/recipes';
-
-const viewport = cn(focusRingClasses, 'size-full overflow-auto [&::-webkit-scrollbar]:hidden');
-const bar = cn(
-  scrollbarRecipe({ orientation: 'vertical' }),
-  'absolute end-3 top-4 bottom-4 mr-0 touch-none select-none not-data-overflow-y:opacity-0',
-);
-const thumb = cn(
-  scrollbarThumbRecipe({ orientation: 'vertical' }),
-  'h-(--thumb-height) data-hover:opacity-50',
-);
 
 export const Events = ({ events }: { events: string[] }) => (
-  <ScrollAreaRoot data-testid='events' className='relative h-320 w-320'>
-    <ScrollAreaViewport className={viewport}>
+  <ScrollAreaRoot data-testid='events'>
+    <ScrollAreaViewport>
       <ScrollAreaContent>
         {events.map(event => (
           <div key={event}>{event}</div>
         ))}
       </ScrollAreaContent>
     </ScrollAreaViewport>
-    <ScrollAreaScrollbar className={bar}>
-      <ScrollAreaThumb className={thumb} />
+    <ScrollAreaScrollbar>
+      <ScrollAreaThumb />
     </ScrollAreaScrollbar>
   </ScrollAreaRoot>
 );
@@ -94,13 +72,11 @@ export const Events = ({ events }: { events: string[] }) => (
 
 ## Styling
 
-The parts write no layout. Put the DS recipes on them and place the bars yourself:
+The parts write no layout. Style them by `data-slot` (`scroll-area`, `scroll-area-viewport`, `scroll-area-scrollbar`, `scroll-area-thumb`, …), by the state attributes they write and by their CSS variables; the [Parts](#scrollarea-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `scrollbarRecipe({ orientation })` on `ScrollAreaScrollbar`: the 4px track, its rounding and the gap from the edge. Add `absolute` and the edge: `end-3 top-4 bottom-4` for the vertical bar, `start-4 end-4 bottom-4` for the horizontal one. The vertical recipe has a physical `mr-3`; swap it for `end-3 mr-0` so right-to-left pages keep the gap.
-- `scrollbarThumbRecipe({ orientation })` on `ScrollAreaThumb`: the thumb color, hidden by default. Add `data-hover:opacity-50` to show it, and its length: `h-(--thumb-height)` or `w-(--thumb-width)`.
-- `focusRingClasses` on `ScrollAreaViewport`. It can take focus, so it needs a visible ring.
+Make the root `position: relative` with a size, and the viewport its full size with `overflow: auto`. Place each bar yourself, over the viewport's end or bottom edge, with logical insets (`inset-inline-end`) so right-to-left pages keep the gap. Give the thumb its length from `--thumb-height` or `--thumb-width`. The viewport can take focus, so give it a visible focus ring.
 
-The viewport hides the browser's own scrollbar with an inline `scrollbar-width: none`. Old WebKit ignores it, so add `[&::-webkit-scrollbar]:hidden`, as above. A bar without overflow on its axis keeps a 20px thumb; hide it with `not-data-overflow-y:opacity-0` or `not-data-overflow-x:opacity-0`.
+The viewport hides the browser's own scrollbar with an inline `scrollbar-width: none`. Old WebKit ignores it, so hide `::-webkit-scrollbar` too. A bar without overflow on its axis keeps a 20px thumb; hide it while the bar has no `data-overflow-y` (or `data-overflow-x`).
 
 The primitive writes its state without a render:
 
@@ -109,7 +85,7 @@ The primitive writes its state without a render:
 - On the viewport: `data-at-top`, `data-at-bottom`, `data-at-left` and `data-at-right` at each edge, within 1px. Also `--scroll-area-overflow-y-start` and `-end` and their `x` versions: how far the content reaches past each edge. Use them for edge shadows or fades.
 - On the corner: `data-state="visible"` while both axes overflow, and its size as `--corner-width` and `--corner-height`. Both are `0px` otherwise.
 
-The root, viewport, content, bars and corner write `data-overflow-x` and `data-overflow-y`. They are measured before the first paint. The [Parts](#scrollarea-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+The root, viewport, content, bars and corner write `data-overflow-x` and `data-overflow-y`. They are measured before the first paint.
 
 ## Build your own
 
@@ -134,11 +110,11 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `log-view`. Each part keeps the behavior of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `log-view`. Each part keeps the behavior of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Both axes
 
-Add a horizontal bar and `ScrollAreaCorner`. Each bar measures its own axis. Stop the bars short of the corner where they meet: here the vertical bar ends at `bottom-12` and the horizontal one at `end-8`.
+Add a horizontal bar and `ScrollAreaCorner`. Each bar measures its own axis. Stop the bars short of the corner where they meet, by the corner's `--corner-height` and `--corner-width`.
 
 <Example of={ScrollAreaStories.BothAxes} />
 
@@ -150,9 +126,9 @@ An area inside another area works on its own: each root measures its own viewpor
 
 ## Stick to the end
 
-A chat or a log follows its newest lines. Set `stickToEnd` on the root: the area starts at the end and follows the content as it grows. A wheel, a touch or a key going up lets go, so the reader can read; scrolling back within `stickThreshold` pixels of the end (24 by default, 70 in the DS Conversation) sticks again. While text is selected inside, it stays still.
+A chat or a log follows its newest lines. Set `stickToEnd` on the root: the area starts at the end and follows the content as it grows. A wheel, a touch or a key going up lets go, so the reader can read; scrolling back within `stickThreshold` pixels of the end (24 by default) sticks again. While text is selected inside, it stays still.
 
-`ScrollAreaScrollToEnd` is the "Jump to latest" button. It has `data-visible` while the view is away from the end, and `inert` otherwise, so hide it with `not-data-visible:hidden` or fade it out. Pressing it scrolls to the end and sticks again. The root has `data-sticking` while it follows.
+`ScrollAreaScrollToEnd` is the "Jump to latest" button. It has `data-visible` while the view is away from the end, and `inert` otherwise, so hide it or fade it out without `data-visible`. Pressing it scrolls to the end and sticks again. The root has `data-sticking` while it follows.
 
 The parts are `presentation`, so put `role="log"` and its name on a wrapper inside `ScrollAreaContent`. The same engine runs on a plain scroller through `useStickToBottom`, for a log that isn't a ScrollArea.
 

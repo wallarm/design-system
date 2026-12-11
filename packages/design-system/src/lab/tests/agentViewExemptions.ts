@@ -22,7 +22,6 @@ export const AGENT_VIEW_EXEMPTIONS: Record<string, string> = {
   'components/Accordion/Accordion SectionWithActions': sameTitles,
   'components/Skeleton/Skeleton Shapes': sameTitles,
   'components/Skeleton/Skeleton Wrap': sameTitles,
-  'primitives/Tabs VetoChange': 'it shows a canceled switch, and an agent is told it did not take',
   'docs/behaviors/examples/create-disclosure KeepOpen':
     'it shows a canceled close (Rate limits stays open), and an agent is told it did not take',
 };

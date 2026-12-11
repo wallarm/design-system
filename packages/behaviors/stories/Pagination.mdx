@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as PaginationStories from './Pagination.stories';
 
 <Meta of={PaginationStories} />
@@ -8,7 +8,7 @@ import * as PaginationStories from './Pagination.stories';
 
 Navigate pages with buttons, links or your router.
 
-Use Pagination when knowing your place in a list helps: going back to page two, jumping to the last page, choosing a page size. The primitive counts the pages and decides which page numbers show and where the gaps go. Every page and step is a native button or link, so there is no keyboard model to learn. The DS recipes bring the look.
+Use Pagination when knowing your place in a list helps: going back to page two, jumping to the last page, choosing a page size. The primitive counts the pages and decides which page numbers show and where the gaps go. Every page and step is a native button or link, so there is no keyboard model to learn. You bring the look.
 
 <Example of={PaginationStories.Basic} />
 
@@ -26,7 +26,6 @@ import {
   PaginationPrevious,
   PaginationRoot,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -66,39 +65,26 @@ import {
   PaginationPrevious,
   PaginationRoot,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
-
-const step = (hasNonTextEnd: boolean) =>
-  cn(
-    buttonBaseRecipe({ size: 'medium', iconOnly: false, loading: false, hasNonTextEnd, fullWidth: false }),
-    buttonRecipe({ variant: 'ghost', color: 'neutral' }),
-    'aria-disabled:opacity-50 aria-disabled:pointer-events-none',
-  );
-const page = cn(
-  'inline-flex size-32 shrink-0 items-center justify-center rounded-8 text-sm font-medium text-text-primary',
-  'hover:bg-states-primary-hover active:bg-states-primary-pressed data-[current]:bg-states-primary-active',
-  'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
-);
 
 export const Results = () => (
   <PaginationRoot data-testid='results' aria-label='Search results' pageCount={12}>
-    <PaginationList className='flex items-center gap-2'>
+    <PaginationList>
       {({ items }) => (
         <>
           <PaginationItem>
-            <PaginationPrevious className={step(false)}>Previous</PaginationPrevious>
+            <PaginationPrevious>Previous</PaginationPrevious>
           </PaginationItem>
           {items.map(item => (
             <PaginationItem key={item}>
               {typeof item === 'number' ? (
-                <PaginationLink page={item} className={page} />
+                <PaginationLink page={item} />
               ) : (
-                <PaginationEllipsis className='inline-flex size-32 items-center justify-center text-text-secondary' />
+                <PaginationEllipsis>…</PaginationEllipsis>
               )}
             </PaginationItem>
           ))}
           <PaginationItem>
-            <PaginationNext className={step(true)}>Next</PaginationNext>
+            <PaginationNext>Next</PaginationNext>
           </PaginationItem>
         </>
       )}
@@ -111,14 +97,9 @@ export const Results = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`pagination`, `pagination-list`, `pagination-link`, `pagination-previous`, …) and by the state attributes they write; the [Parts](#pagination-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `buttonBaseRecipe({ size, … })` with `buttonRecipe({ variant: 'ghost', color: 'neutral' })` on the steps, as the DS uses its ghost Button. Set `hasNonTextEnd: true` on Next when it ends with an arrow icon, and `iconOnly: true` on an icon-only step.
-- `separatorRecipe({ orientation: 'vertical' })` between a page size control and the pages.
-
-A step at its end stays focusable, so it has no `disabled`: dim it with `aria-disabled:` classes. Pages are `paginationItemRecipe({ size })`, a 32px (or 24px `small`) square with a hover state and a focus ring. It marks the page by `data-selected` and dims by `disabled`, so add `data-[current]:bg-states-primary-active` and the `aria-disabled:` classes. The ellipsis is `paginationEllipsisRecipe({ size })`.
-
-The current `PaginationLink` has `aria-current="page"` and `data-current`. A step at its end, and every page and step of a disabled root, has `aria-disabled="true"` and `data-disabled`. The [Parts](#pagination-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+The current `PaginationLink` has `aria-current="page"` and `data-current`. A step at its end, and every page and step of a disabled root, has `aria-disabled="true"` and `data-disabled`: it stays focusable, so it has no native `disabled`; dim it on those. `PaginationList` is a `ul` and `PaginationItem` an `li`: lay the list out as a row and drop its bullets.
 
 ## Build your own
 
@@ -154,7 +135,7 @@ export const {
 
 ## Small
 
-Pass `size: 'small'` to the button recipes and use 24px pages and gaps, for dense places.
+For a dense place, like a table footer, set `siblings={0}` and `boundaries={0}`: only the current page shows between the gaps. `defaultPageSize` starts an uncontrolled page size, here 20 rows a page of `total={240}`.
 
 <Example of={PaginationStories.Small} />
 
@@ -202,7 +183,7 @@ Render your router's link with `asChild` on a page or a step. The part's click h
 
 ## Coming from Ark UI
 
-The DS Pagination is built on Ark UI. These are the same things here:
+Coming from Ark UI's Pagination, these are the same things here:
 
 <KeyTable
   rows={[

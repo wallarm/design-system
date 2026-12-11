@@ -108,6 +108,13 @@
         font-weight: 500;
     }
 
+    /* A checkbox or a radio sits before its text, on one line. */
+    &:where(label:has(> input:is([type='checkbox'], [type='radio']))) {
+        display: flex;
+        align-items: center;
+        font-weight: 400;
+    }
+
     &:where(p) {
         margin: 0;
     }
