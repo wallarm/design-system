@@ -91,6 +91,62 @@ describe('createVirtualizer, ours', () => {
     disconnect();
   });
 
+  test('prepend near the end finishes the move at the refresh after the box grows', () => {
+    let keys = Array.from({ length: 50 }, (_, i) => `row-${i}`);
+    const rows = createVirtualizer({
+      count: () => keys.length,
+      estimate: () => 20,
+      key: index => keys[index] ?? String(index),
+    });
+    // The box the adapter rendered: a framework sets it from `size()` one render later.
+    let box = rows.size();
+    const el = stub(document.createElement('div'), 100, () => box);
+    document.body.append(el);
+    const disconnect = rows.connect(el);
+    el.scrollTop = 880;
+    el.dispatchEvent(new Event('scroll'));
+    rows.items();
+    rows.prepend();
+    keys = [...Array.from({ length: 10 }, (_, i) => `older-${i}`), ...keys];
+    rows.refresh();
+    // The box is still 1000px tall: the scroller stops at its end, 900.
+    expect(el.scrollTop).toBe(900);
+    box = rows.size();
+    rows.refresh();
+    expect(el.scrollTop).toBe(1080);
+    // Done: a later refresh leaves the scroller alone.
+    el.scrollTop = 500;
+    el.dispatchEvent(new Event('scroll'));
+    rows.refresh();
+    expect(el.scrollTop).toBe(500);
+    disconnect();
+  });
+
+  test('a scroll between the refreshes drops the unfinished move', () => {
+    let keys = Array.from({ length: 50 }, (_, i) => `row-${i}`);
+    const rows = createVirtualizer({
+      count: () => keys.length,
+      estimate: () => 20,
+      key: index => keys[index] ?? String(index),
+    });
+    let box = rows.size();
+    const el = stub(document.createElement('div'), 100, () => box);
+    document.body.append(el);
+    const disconnect = rows.connect(el);
+    el.scrollTop = 880;
+    el.dispatchEvent(new Event('scroll'));
+    rows.items();
+    rows.prepend();
+    keys = [...Array.from({ length: 10 }, (_, i) => `older-${i}`), ...keys];
+    rows.refresh();
+    box = rows.size();
+    el.scrollTop = 300;
+    el.dispatchEvent(new Event('scroll'));
+    rows.refresh();
+    expect(el.scrollTop).toBe(300);
+    disconnect();
+  });
+
   test('without prepend, rows added above move what is in view', () => {
     let keys = Array.from({ length: 50 }, (_, i) => `row-${i}`);
     const rows = createVirtualizer({
