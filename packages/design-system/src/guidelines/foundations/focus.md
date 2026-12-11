@@ -116,7 +116,7 @@ export const ClippedRow = ({ onSelect }: { onSelect: () => void }) => (
 
 | Token | Utility | Value |
 | --- | --- | --- |
-| `--color-focus-primary` | `ring-focus-primary` | `slate-400` at 30% |
+| `--color-focus-primary` | `ring-focus-primary` | `slate-400` at 30% (`neutral-400` on the dark theme) |
 | `--color-focus-brand` | `ring-focus-brand` | `w-orange-600` at 30% |
 | `--color-focus-destructive` | `ring-focus-destructive` | `red-600` at 20% |
 | `--color-focus-destructive-hover` | `ring-focus-destructive-hover` | `red-600` at 30% |

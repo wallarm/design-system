@@ -76,7 +76,7 @@ describe('buildTokens on the real theme', () => {
   it('exports both themes, valid aliases, source metadata, and no placeholders', () => {
     expect(document.color.themes.map(theme => theme.id)).toEqual(['light', 'dark']);
     expect(document.color.tokens.find(token => token.name === 'color-text-primary')?.value).toEqual(
-      { light: '{color-slate-900}', dark: '{color-slate-50}' },
+      { light: '{color-slate-900}', dark: '{color-neutral-50}' },
     );
     expect(
       document.color.tokens.find(token => token.name === 'animated-bg-caught-dot')?.value,
@@ -138,8 +138,8 @@ describe('buildTokens on the real theme', () => {
     const dark = parsed.nodes.find(
       node => node.type === 'rule' && node.selector === '[data-theme="dark"]',
     );
-    expect(dark?.toString()).toContain('--color-text-primary: var(--color-slate-50)');
-    expect(dark?.toString()).toContain('--color-text-primary-fixed: var(--color-slate-900)');
+    expect(dark?.toString()).toContain('--color-text-primary: var(--color-neutral-50)');
+    expect(dark?.toString()).toContain('--color-text-primary-fixed: var(--color-neutral-900)');
     expect(css).toContain('url("fonts/Geist-Variable.woff2")');
     expect(css).not.toMatch(/<\/style/i);
   });

@@ -63,6 +63,7 @@ Use semantic tokens; all but `-fixed` switch with the theme. The prefix repeats:
 **Theme**
 
 - Switch themes with `useTheme().setTheme()`, never by setting `data-theme`.
+- The base gray is slate on the light theme and neutral on the dark theme. Semantic tokens carry the difference; a raw `slate-*` class stays blue-gray on dark.
 - Use `-alt` tokens on inverted surfaces; `-fixed` tokens only on fixed surfaces.
 - **Never** use the `dark:` variant. It follows the OS, not `ThemeProvider`.
 - **Never** use raw palette classes (`bg-red-500`), which ignore the theme, or opacity modifiers (`/90`).
