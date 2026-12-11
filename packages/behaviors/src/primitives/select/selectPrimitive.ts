@@ -272,8 +272,12 @@ export interface SelectState extends OverlayState {
   draft: string[][] | null;
   /** @internal Keys of the groups whose label is mounted. */
   labelled: string[];
-  /** @internal A List part is mounted: it is the listbox (or tree), the content only the popup. */
-  listed: boolean;
+  /**
+   * @internal A List part is mounted: it is the listbox (or tree), the content only the popup.
+   * `null` until the content binds: its first render names no list, so a List inside it is never a
+   * listbox in a listbox; the content's bind (after its children's) settles it in that commit.
+   */
+  listed: boolean | null;
   /** @internal A Level part is mounted: the list is a tree of levels, not a listbox. */
   cascade: boolean;
   /** Lazy nodes whose load is running or failed. */
@@ -608,7 +612,7 @@ export const select = definePrimitive({
       readOnly: options.readOnly ?? false,
       draft: null,
       labelled: [],
-      listed: false,
+      listed: null,
       cascade: false,
       loads: {},
       loaded: 0,
@@ -1838,6 +1842,8 @@ export const select = definePrimitive({
       bindContent: (el, parent) => {
         presence.see(el);
         content = el;
+        // Children bind first: a List inside has said so already.
+        store.set({ listed: list !== null });
         const stop = whileOpen(store, () => {
           returns.opened();
           const own = pushLayer({
@@ -1867,7 +1873,10 @@ export const select = definePrimitive({
         return () => {
           stop();
           stopExit(el);
-          if (content === el) content = null;
+          if (content === el) {
+            content = null;
+            store.set({ listed: null });
+          }
         };
       },
       bindList: el => {
@@ -1883,7 +1892,8 @@ export const select = definePrimitive({
           if (owed && el.contains(el.ownerDocument.activeElement)) owed();
           if (list === el) list = null;
           el.removeAttribute('aria-owns');
-          store.set({ listed: false });
+          // Unknown again once the content left too (a close unbinds it first).
+          store.set({ listed: content ? false : null });
         };
       },
       keepListFocus: (event, item) => {
@@ -2002,7 +2012,11 @@ export const select = definePrimitive({
       present: state => state.open || state.mounted,
       attrs: (state, view) => ({
         id: view.id('content'),
-        ...(state.listed ? { role: 'presentation' } : listAttrs(state, view)),
+        ...(state.listed
+          ? { role: 'presentation' }
+          : state.listed === null
+            ? {}
+            : listAttrs(state, view)),
         'data-state': state.open ? 'open' : 'closed',
       }),
       on: {

@@ -45,7 +45,8 @@ export const budgets = {
       labels: 1,
       // The options keep their document order (`createOrder`), so opening sorts none.
       compareDocumentPosition: 0,
-      getAttribute: 74,
+      // Two of them: the content renders its list attributes once its bind knows no List is inside.
+      getAttribute: 76,
       // Gap: focusing into the content (`focusIn` in primitives/select/selectPrimitive.ts) looks
       // for an `[autofocus]` element, its tab stops and its first option with selectors over the
       // whole content, which jsdom walks node by node: 66 at 10 options, 516 at 100.
