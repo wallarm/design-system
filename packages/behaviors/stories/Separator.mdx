@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as SeparatorStories from './Separator.stories';
 
 <Meta of={SeparatorStories} />
@@ -8,7 +8,7 @@ import * as SeparatorStories from './Separator.stories';
 
 Draw a line between groups of content.
 
-Use Separator where whitespace alone doesn't show that one group has ended: between sections of a panel, between links in a row, between groups of fields. It writes the separator role and the orientation; the DS recipe brings the look.
+Use Separator where whitespace alone doesn't show that one group has ended: between sections of a panel, between links in a row, between groups of fields. It writes the separator role and the orientation; you bring the look.
 
 <Example of={SeparatorStories.Basic} />
 
@@ -16,7 +16,6 @@ Use Separator where whitespace alone doesn't show that one group has ended: betw
 
 ```ts
 import { SeparatorRoot } from '@wallarm-org/behaviors/react';
-import { separatorRecipe } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -31,16 +30,11 @@ One part, a `div`. Pass `asChild` to render your own element, like an `<hr>`, in
 
 ```tsx
 import { SeparatorRoot } from '@wallarm-org/behaviors/react';
-import { separatorRecipe } from '@wallarm-org/design-system/recipes';
 
 export const Links = () => (
-  <div className='flex h-20 items-center'>
+  <div>
     <a href='/blog'>Blog</a>
-    <SeparatorRoot
-      orientation='vertical'
-      data-testid='links-separator'
-      className={separatorRecipe({ orientation: 'vertical', spacing: 16 })}
-    />
+    <SeparatorRoot orientation='vertical' data-testid='links-separator' />
     <a href='/docs'>Docs</a>
   </div>
 );
@@ -48,7 +42,7 @@ export const Links = () => (
 
 ## Styling
 
-The part renders no styles. Put `separatorRecipe` on it with the same `orientation` you pass the part: it draws the 1px `bg-border-primary` line, full width when horizontal and stretched to the row when vertical, so a vertical one needs a row with a height. `spacing` (1 to 144) adds the margin on both sides of the line; don't wrap it in a margin `div`. The part writes `data-orientation`, listed in the [Parts](#separator-parts) table, for styles of your own.
+The part renders no styles. Style it by `data-slot="separator"` and by the `data-orientation` it writes, listed in the [Parts](#separator-parts) table. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source: a 1px line in the border color, full width when horizontal, and stretched to its row when vertical, so a vertical one needs a row with a height. Put the space around the line in its margin; don't wrap it in a margin `div`.
 
 ## Build your own
 
@@ -63,9 +57,13 @@ export const { Root: PanelDivider } = createParts(separator, {
 });
 ```
 
+For one `<hr>`, `asChild` does the same without new parts:
+
+<Example of={SeparatorStories.AsHr} />
+
 ## Decorative
 
-`decorative` hides the line from screen readers with `role="none"` and drops `aria-orientation`. Use it for a line that's only visual, and inside a widget that may hold only its own items, like a list or a tab list (a menu, toolbar or combobox has its own `…Separator` part). The DS Separator is decorative by default; this part isn't, so pass `decorative` yourself.
+`decorative` hides the line from screen readers with `role="none"` and drops `aria-orientation`. Use it for a line that's only visual, and inside a widget that may hold only its own items, like a list or a tab list (a menu, toolbar or combobox has its own `…Separator` part). The part isn't decorative by default, so pass `decorative` yourself.
 
 <Example of={SeparatorStories.Decorative} />
 

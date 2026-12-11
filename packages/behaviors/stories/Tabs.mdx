@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as TabsStories from './Tabs.stories';
 
 <Meta of={TabsStories} />
@@ -8,7 +8,7 @@ import * as TabsStories from './Tabs.stories';
 
 Switch between related panels, with one tab selected at a time.
 
-Use Tabs when a few views share the same space, like the sections of a settings page. Each tab shows the panel with the same `value`. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+Use Tabs when a few views share the same space, like the sections of a settings page. Each tab shows the panel with the same `value`. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={TabsStories.Basic} />
 
@@ -22,13 +22,6 @@ import {
   TabsRoot,
   TabsTrigger,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  focusRingClasses,
-  tabsIndicatorRecipe,
-  tabsListRecipe,
-  tabsTriggerRecipe,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -45,7 +38,9 @@ TabsRoot
 
 Give each `TabsTrigger` and its `TabsContent` the same `value`. Give `TabsList` a name with `aria-label`. Put `TabsIndicator` inside the list, after the triggers; it is optional. Set `defaultValue` to choose the first tab; without one, the first enabled tab is selected once the tabs mount, and `onValueChange` isn't called. A `defaultValue` whose tab renders later, as inside Suspense, is selected once it does; the first enabled tab stands in until then, unless the user picks another. If the selected tab later leaves the page, the first enabled tab is selected with the reason `item-removed`. Set `autoSelect={false}` to select nothing without a `defaultValue`, as Ark's tabs do.
 
-A `TabsContent` is in the page only while its tab is selected. Set `keepMounted` on it to keep it, hidden, from the start, or `keepMounted='visited'` to keep it from its first selection on, like a panel with a form whose input should survive a switch. A tab points at its panel with `aria-controls` only while the panel is in the page.
+A `TabsContent` is in the page only while its tab is selected. Set `keepMounted` on it to keep it, hidden, from the start, or `keepMounted='visited'` to keep it from its first selection on, like a panel with a form whose input should survive a switch.
+
+<Example of={TabsStories.KeepVisited} /> A tab points at its panel with `aria-controls` only while the panel is in the page.
 
 ## Usage
 
@@ -57,28 +52,16 @@ import {
   TabsRoot,
   TabsTrigger,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  focusRingClasses,
-  tabsIndicatorRecipe,
-  tabsListRecipe,
-  tabsTriggerRecipe,
-} from '@wallarm-org/design-system/recipes';
-
-const list = tabsListRecipe({ size: 'medium' });
-const tab = tabsTriggerRecipe({ size: 'medium' });
-const line = tabsIndicatorRecipe({ variant: 'default' });
-const panel = cn(focusRingClasses, 'py-12');
 
 export const Sections = () => (
   <TabsRoot defaultValue='overview' data-testid='sections'>
-    <TabsList aria-label='Sections' className={list}>
-      <TabsTrigger value='overview' className={tab}>Overview</TabsTrigger>
-      <TabsTrigger value='settings' className={tab}>Settings</TabsTrigger>
-      <TabsIndicator className={line} />
+    <TabsList aria-label='Sections'>
+      <TabsTrigger value='overview'>Overview</TabsTrigger>
+      <TabsTrigger value='settings'>Settings</TabsTrigger>
+      <TabsIndicator />
     </TabsList>
-    <TabsContent value='overview' className={panel}>Overview panel</TabsContent>
-    <TabsContent value='settings' className={panel}>Settings panel</TabsContent>
+    <TabsContent value='overview'>Overview panel</TabsContent>
+    <TabsContent value='settings'>Settings panel</TabsContent>
   </TabsRoot>
 );
 ```
@@ -87,24 +70,21 @@ export const Sections = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`tabs-list`, `tabs-trigger`, `tabs-indicator`, `tabs-content`, …), by the state attributes they write and by their CSS variables; the [Parts](#tabs-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `tabsListRecipe({ size })` on `TabsList`: the row and its bottom border.
-- `tabsTriggerRecipe({ size })` on `TabsTrigger`: type, hover, focus ring, selected text and disabled look. It reads `data-selected` and a native `disabled`. A disabled trigger stays focusable and writes `aria-disabled` instead, so add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50`.
-- `tabsIndicatorRecipe({ variant })` on `TabsIndicator`: the line under the selected tab. `variant='grayscale'` draws it in the primary border color.
-- `focusRingClasses` on `TabsContent`. A panel takes focus, so it needs a visible ring.
-
-Pass the same `size` to the list and the triggers.
+A selected tab writes `data-selected`. A disabled tab stays focusable and writes `aria-disabled` and `data-disabled`, not a native `disabled`; style both. A panel takes focus, so give it a visible focus ring.
 
 ### TabsIndicator
 
-`TabsIndicator` measures the selected tab inside the list and writes its box as `--left`, `--top`, `--width` and `--height`, in pixels, with an inline `position: absolute`, as Ark's indicator. The list positions it: `tabsListRecipe` is already `relative`. It measures again when the selection, a tab's size, the list's size or the page direction changes. It is `hidden` until it is measured, while no tab is selected and while the selected tab has no box. It is `aria-hidden`, so screen readers skip it.
+`TabsIndicator` measures the selected tab inside the list and writes its box as `--left`, `--top`, `--width` and `--height`, in pixels, with an inline `position: absolute`, as Ark's indicator. Make the list `position: relative`: it positions the indicator. It measures again when the selection, a tab's size, the list's size or the page direction changes. It is `hidden` until it is measured, while no tab is selected and while the selected tab has no box. It is `aria-hidden`, so screen readers skip it.
 
-The recipe places a 2px line at the bottom from `--left` and `--width`. When the selection moves from one tab to another, the indicator gets `data-moving` and an inline transition on its box (`--transition-duration`, 150ms by default) until its `transitionend`, so it slides on a move but never on a resize or a late font. A transition of your own in `className` runs on every change instead. For reduced motion, add `motion-reduce:[--transition-duration:0s]`: the move then ends at once. For a vertical list, use `--top` and `--height`, as the Vertical example does.
+Draw a 2px line at the bottom from `--left` and `--width`. When the selection moves from one tab to another, the indicator gets `data-moving` and an inline transition on its box (`--transition-duration`, 150ms by default) until its `transitionend`, so it slides on a move but never on a resize or a late font. A transition of your own runs on every change instead. For reduced motion, set `--transition-duration: 0s` under `prefers-reduced-motion`: the move then ends at once. For a vertical list, use `--top` and `--height`, as the Vertical example does.
 
 The root, the list, the tabs, the panels and the indicator write `data-activation-direction`: `left`, `right`, `up` or `down` for the way the last move went, `none` before the first. The indicator has it before it moves, so a slide keyed on it starts the right way. A panel gets `data-starting-style` as it enters and `data-ending-style` while it leaves; a leaving panel stays in the page until its exit animation ends. Set `followHover` to make it follow the tab under a mouse or pen and go back to the selected tab when the pointer leaves the list.
 
-Every part writes `data-orientation`. Panels write `data-state="open"` or `"closed"`. The [Parts](#tabs-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `pe-*` and `-end-*`.
+<Example of={TabsStories.FollowHover} />
+
+Every part writes `data-orientation`. Panels write `data-state="open"` or `"closed"`. In right-to-left pages, use logical properties like `inset-inline-end`.
 
 ## Build your own
 
@@ -128,11 +108,11 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `segment`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `segment`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Vertical
 
-Set `orientation='vertical'` to use Up and Down Arrow. Lay the list out as a column beside the panels, with the border on its end side. The indicator reads `--top` and `--height` there: `-end-1 top-(--top) h-(--height) w-2`.
+Set `orientation='vertical'` to use Up and Down Arrow. Lay the list out as a column beside the panels, with the border on its end side. The indicator reads `--top` and `--height` there, as a 2px line on that border.
 
 <Example of={TabsStories.Vertical} />
 
@@ -144,9 +124,11 @@ Set `activationMode='manual'` when showing a panel is slow, like a view that loa
 
 ## Disabled tab
 
-Add `disabled` to a `TabsTrigger`. It stays focusable, as the APG tabs pattern asks: the arrows reach it, but it is never selected, and a click or Enter does nothing. It writes `aria-disabled="true"` and `data-disabled`. A selected tab stays the tab stop even when disabled. Set `focusableWhenDisabled={false}` on the root for native `disabled` buttons the arrows skip, as Ark's tabs (and the DS `Tabs`) do.
+Add `disabled` to a `TabsTrigger`. It stays focusable, as the APG tabs pattern asks: the arrows reach it, but it is never selected, and a click or Enter does nothing. It writes `aria-disabled="true"` and `data-disabled`. A selected tab stays the tab stop even when disabled. Set `focusableWhenDisabled={false}` on the root for native `disabled` buttons the arrows skip, as Ark's tabs do.
 
 <Example of={TabsStories.DisabledTab} />
+
+<Example of={TabsStories.SkipDisabled} />
 
 ## Links and routes
 
@@ -162,17 +144,17 @@ export const RuleSections = () => {
 
   return (
     <TabsRoot value={pathname}>
-      <TabsList aria-label='Rule sections' className={list}>
-        <TabsTrigger value='/rules/overview' asChild className={tab}>
+      <TabsList aria-label='Rule sections'>
+        <TabsTrigger value='/rules/overview' asChild>
           <Link to='/rules/overview'>Overview</Link>
         </TabsTrigger>
-        <TabsTrigger value='/rules/history' asChild className={tab}>
+        <TabsTrigger value='/rules/history' asChild>
           <Link to='/rules/history'>History</Link>
         </TabsTrigger>
-        <TabsIndicator className={line} />
+        <TabsIndicator />
       </TabsList>
-      <TabsContent value='/rules/overview' className={panel}><RuleOverview /></TabsContent>
-      <TabsContent value='/rules/history' className={panel}><RuleHistory /></TabsContent>
+      <TabsContent value='/rules/overview'><RuleOverview /></TabsContent>
+      <TabsContent value='/rules/history'><RuleHistory /></TabsContent>
     </TabsRoot>
   );
 };
@@ -196,6 +178,10 @@ A panel is a tab stop only while nothing inside it can take focus, so Tab from a
 
 <Example of={TabsStories.NothingSelected} />
 
+Uncontrolled tabs with `autoSelect={false}` and no `defaultValue` start with nothing selected too, until a tab is picked.
+
+<Example of={TabsStories.NoAutoSelect} />
+
 ## Cancel a change
 
 Call `details.cancel()` in `onValueChange` to keep the current tab, like while a form has unsaved changes. It works for clicks, keys, find in page and agents.
@@ -205,6 +191,8 @@ Call `details.cancel()` in `onValueChange` to keep the current tab, like while a
 ## Find in page
 
 Set `findable` to keep closed panels searchable with the browser's find. A match selects its tab with the reason `find-in-page`, unless the tab is disabled or `onValueChange` cancels it. Put padding inside the panel: a closed findable panel keeps its box.
+
+<Example of={TabsStories.FindInPage} />
 
 ## Keyboard
 
@@ -219,6 +207,8 @@ Set `findable` to keep closed panels searchable with the browser's find. A match
 />
 
 The arrows wrap at the ends. Set `loop={false}` to stop there.
+
+<Example of={TabsStories.NoLoop} />
 
 ## Accessibility
 

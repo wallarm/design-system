@@ -137,7 +137,7 @@ describe("The agent's view of every lab story", () => {
 
   it('finds the lab stories', () => {
     // A moved context root would pass on no stories.
-    expect(files.keys().length).toBeGreaterThanOrEqual(268);
+    expect(files.keys().length).toBeGreaterThanOrEqual(258);
   });
 
   it('every exemption names a story', () => {

@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as TimelineStories from './Timeline.stories';
 
 <Meta of={TimelineStories} />
@@ -8,7 +8,7 @@ import * as TimelineStories from './Timeline.stories';
 
 List dated events in order: an order's history, a rule's lifecycle, an activity feed.
 
-Use Timeline when the order of events is the point. By default events are one tab stop with arrow keys between them; `interactive={false}` makes a static list, as the DS Timeline; `feed` makes an activity feed that loads more as people scroll.
+Use Timeline when the order of events is the point. By default events are one tab stop with arrow keys between them; `interactive={false}` makes a static list; `feed` makes an activity feed that loads more as people scroll.
 
 <Example of={TimelineStories.Basic} />
 
@@ -24,7 +24,6 @@ import {
   TimelineTime,
   TimelineTitle,
 } from '@wallarm-org/behaviors/react';
-import { numericBadgeRecipe } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -54,10 +53,10 @@ import {
 
 export const History = () => (
   <TimelineRoot interactive={false} aria-label='Order history' data-testid='history'>
-    <TimelineItem className='grid grid-cols-[auto_1fr] gap-x-8'>
-      <TimelineMarker className='mt-4 size-12 rounded-full border-2 border-border-strong-primary' />
-      <TimelineConnector className='col-start-1 min-h-16 w-1 bg-border-primary' />
-      <TimelineTitle className='col-start-2 text-sm font-medium'>Order placed</TimelineTitle>
+    <TimelineItem>
+      <TimelineMarker />
+      <TimelineConnector />
+      <TimelineTitle>Order placed</TimelineTitle>
     </TimelineItem>
   </TimelineRoot>
 );
@@ -65,7 +64,9 @@ export const History = () => (
 
 ## Styling
 
-There is no timeline recipe: use the DS Timeline's tokens, as the stories do (a two-column grid per event, the line `bg-border-primary`), and `numericBadgeRecipe({ type: 'outline' })` for a numbered marker. Items carry `data-first` and `data-last`, and `data-complete`, `data-current` or `data-upcoming` with a status, on every part inside; items get `--timeline-index` and the root `--timeline-count`. See [Parts](#timeline-parts).
+The parts render no styles. Style them by `data-slot` (`timeline-item`, `timeline-marker`, `timeline-connector`, `timeline-title`, …), by the state attributes they write and by their CSS variables; the [Parts](#timeline-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source: a two-column grid per event, the marker and its line in the first column, the text in the second.
+
+Items carry `data-first` and `data-last` (drop the last event's line on it), and `data-complete`, `data-current` or `data-upcoming` with a status, on every part inside; items get `--timeline-index` and the root `--timeline-count`. Every part writes `data-orientation`, and a feed's root `data-busy` while it loads.
 
 ## Build your own
 
@@ -89,6 +90,8 @@ The parts are `createParts(timeline, { root: 'div', item: 'div', marker: 'div', 
 
 <Example of={TimelineStories.Feed} />
 
+<Example of={TimelineStories.BusyFeed} />
+
 ## Keyboard
 
 <KeyTable
@@ -103,6 +106,10 @@ The parts are `createParts(timeline, { root: 'div', item: 'div', marker: 'div', 
 />
 
 Arrows wrap unless `loop={false}`, and move only from the event itself, so a control inside keeps its own keys. Horizontal arrows follow right to left. With `interactive={false}` no event is focusable and there are no keys.
+
+`orientation='horizontal'` lays the events out in a row, moved through with Left and Right Arrow:
+
+<Example of={TimelineStories.Horizontal} />
 
 ## Accessibility
 
