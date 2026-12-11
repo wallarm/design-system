@@ -74,11 +74,12 @@ export function PasswordInputControl({
   ...props
 }: PasswordInputControlProps): ReactElement | null {
   const { value, defaultValue } = useContext(ControlValue);
-  // The value stays React's, so the field is a native controlled or uncontrolled input.
+  // The value stays React's, so the field is a native controlled or uncontrolled input: a
+  // controlled one's `defaultValue` stays off it, and a form reset reads it from the options.
   const element = {
     ...props,
     value,
-    defaultValue,
+    defaultValue: value === undefined ? defaultValue : undefined,
     onChange: props.onChange ?? (value === undefined ? undefined : ignore),
   };
   return usePart(passwordInput, 'control', {}, element as PartProps<'input'>, 'input', dataSlot);

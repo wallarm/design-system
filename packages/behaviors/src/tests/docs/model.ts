@@ -360,13 +360,19 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
     const file = decl.getSourceFile().getFilePath();
     const { text, tags } = docOf(symbol);
     const { options, api } = primitiveTypes(decl);
-    // A primitive with no part set (`nativeField`, joined by `useNativeField`): its slots, unnamed.
+    // A primitive with no part set: its slots. A root `/react` renders by hand with `usePart`
+    // (`input` → `InputRoot`) is named by that export; one with none (`nativeField`, joined by
+    // `useNativeField`) stays unnamed.
     const info =
       PARTS_INFO.get(primitive) ??
       Object.keys(primitive.config.slots as object).map(slot => ({
         slot,
         displayName: '',
         dataSlot: slotName(primitive.name, slot),
+        component:
+          slot === 'root'
+            ? (react as Record<string, unknown>)[`${pascalSlot(name)}Root`]
+            : undefined,
       }));
     const parts = info.map(part => ({
       slot: part.slot,

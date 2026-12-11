@@ -579,6 +579,16 @@ describe('FileInput from UI SDK c0159a7b', () => {
     expect(names()).toEqual(['Remove b.pdf']);
   });
 
+  it("a function child gets each item's file, to show its name", () => {
+    render(
+      <Root defaultValue={[makeFile('a.png'), makeFile('b.pdf')]} maxFiles={5}>
+        <HiddenInput />
+        <List aria-label='Attachments'>{file => <Item>{file.name}</Item>}</List>
+      </Root>,
+    );
+    expect(items().map(item => item.textContent)).toEqual(['a.png', 'b.pdf']);
+  });
+
   it('the list is one tab stop, and arrow keys, Home and End move between items', async () => {
     const user = userEvent.setup();
     render(<Listed defaultValue={['a.png', 'b.pdf', 'c.png'].map(name => makeFile(name))} />);

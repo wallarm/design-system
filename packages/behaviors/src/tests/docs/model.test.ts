@@ -52,6 +52,10 @@ describe('docs model', () => {
     expect(name('tree', 'item')).toBe('TreeItem');
     expect(name('toastRegion', 'toast')).toBe('ToastRoot');
     expect(name('listbox', 'group')).toBe('ListboxGroup');
+    // A root rendered by hand with `usePart`, by its export.
+    expect(name('input', 'root')).toBe('InputRoot');
+    expect(name('textarea', 'root')).toBe('TextareaRoot');
+    expect(name('nativeField', 'root')).toBe('');
     expect(primitive('fieldSet').parts.find(part => part.slot === 'root')?.component).toBe(
       'FieldSetRoot',
     );
