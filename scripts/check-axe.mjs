@@ -1,5 +1,6 @@
-// `node scripts/check-axe.mjs <path>`: axe in a real browser on every story under a path, the last
-// step of `pnpm check:component` (X-06). Needs a running Storybook (`STORYBOOK_URL`) and Chromium;
+// `node scripts/check-axe.mjs <path> [--root <package>]`: axe in a real browser on every story under
+// a path, the last step of `pnpm check:component` (X-06). `--root` is the Storybook's package
+// (`packages/design-system` by default; `packages/behaviors` for the primitive Storybook). Needs a running Storybook (`STORYBOOK_URL`) and Chromium;
 // exits 1 on a violation and 3, with one line on stderr, when there is nothing to run axe on.
 import { chromium } from '@playwright/test';
 import { createRequire } from 'node:module';
@@ -13,9 +14,9 @@ const PAGE_RULES = ['region', 'landmark-one-main', 'page-has-heading-one'];
 const DS_COPY = ['[data-testid="ds"]'];
 
 /** The stories of Storybook's `index.json` in the file or folder `path`, relative to the repo root. */
-export function storiesUnder(index, path) {
+export function storiesUnder(index, path, root = 'packages/design-system') {
   return Object.values(index.entries).filter(({ type, importPath }) => {
-    const file = posix.join('packages/design-system', importPath);
+    const file = posix.join(root, importPath);
     return type === 'story' && (file === path || file.startsWith(`${path}/`));
   });
 }
@@ -67,9 +68,9 @@ export async function openStory(page, url, id) {
   if ((await phase.jsonValue()) !== 'finished') throw new Error('the story failed to render');
 }
 
-async function main(target) {
+async function main(target, root) {
   if (!target) {
-    process.stderr.write('usage: node scripts/check-axe.mjs <path>\n');
+    process.stderr.write('usage: node scripts/check-axe.mjs <path> [--root <package>]\n');
     return 1;
   }
   const path = relative(fileURLToPath(new URL('../', import.meta.url)), resolve(target));
@@ -82,9 +83,9 @@ async function main(target) {
   }
   const { browser, url, index } = storybook;
   try {
-    let stories = storiesUnder(index, path);
+    let stories = storiesUnder(index, path, root);
     // A component's own file has its stories beside it, as its tests.
-    if (!stories.length && posix.extname(path)) stories = storiesUnder(index, dirname(path));
+    if (!stories.length && posix.extname(path)) stories = storiesUnder(index, dirname(path), root);
     if (!stories.length) {
       process.stderr.write(`no story under ${path}\n`);
       return 3;
@@ -111,5 +112,6 @@ async function main(target) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.exitCode = await main(process.argv[2]);
+  const [target, flag, root] = process.argv.slice(2);
+  process.exitCode = await main(target, flag === '--root' ? root : undefined);
 }
