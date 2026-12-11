@@ -616,9 +616,8 @@ describe('types and exports', () => {
 
 // ---- Look parity: each type simple and extended, and a collapsed stack of 3 ----
 
-// The DS region class reads the lab token with the old selector. DS main still hides toasts past
-// three with `display: none` and transitions no `visibility`; the lab hides them by the region's
-// inline style (`visibility: hidden`, out of the a11y tree as well), as DS PR #566 does.
+// The DS region class reads the lab token with the old selector. DS hides a toast behind three
+// open ones with a class (`opacity-0 invisible`); the lab region does it with the same inline style.
 const CLASS_ALIASES = {
   ...Object.fromEntries(
     REGION_CLASSES.split(' ').map(token => [
@@ -626,9 +625,8 @@ const CLASS_ALIASES = {
       token,
     ]),
   ),
-  '[&_[data-scope=toast][data-part=root]:nth-child(n+4)]:hidden': '',
-  '[&_[data-scope=toast][data-part=root]]:[transition-property:translate,scale,opacity,height,box-shadow]':
-    '[&_[data-slot=toast]]:[transition-property:translate,scale,opacity,height,box-shadow,visibility]',
+  '[&_[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root]]:opacity-0': '',
+  '[&_[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root]]:invisible': '',
 };
 const PARITY = {
   aliases: {

@@ -1,7 +1,7 @@
 // Real-browser check of the toast stack's motion with the DS Toaster's CSS (Zag's variables): five
 // toasts, the front one closes. Every toast renders; one behind three open toasts is hidden at its
 // stack slot, so as the front one starts closing the 4th fades in and slides down from its slot
-// (the DS motion guide: 300 ms ease in, 150 ms ease out; DS PR #566).
+// (the DS motion guide: 300 ms ease in, 150 ms ease out; as DS since #566).
 // Run with `pnpm test:browser`.
 
 import { useSyncExternalStore } from 'react';

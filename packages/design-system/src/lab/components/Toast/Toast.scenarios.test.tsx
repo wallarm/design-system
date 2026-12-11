@@ -21,3 +21,23 @@ describe('Close Button', () => {
     await waitFor(() => expect(title).not.toBeInTheDocument());
   });
 });
+
+describe('Interactions', () => {
+  it('Shows three toasts; the fourth comes in when the front one closes', async () => {
+    const user = userEvent.setup();
+    renderStory(Stories.Basic);
+    const still = screen.getByText(/^static/).parentElement as HTMLElement;
+    for (const name of ['Success', 'Error', 'Warning', 'Info']) {
+      await user.click(within(still).getByRole('button', { name, exact: true }));
+    }
+    const toastOf = async (title: string) =>
+      (await screen.findByText(title)).closest('[role=status]') as HTMLElement;
+    const fourth = await toastOf('Success!');
+    const front = await toastOf('New update available');
+    // Rendered behind the stack but hidden, so it can slide in instead of popping in.
+    expect(fourth.style.visibility).toBe('hidden');
+
+    await user.click(within(front).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(fourth.style.visibility).not.toBe('hidden'));
+  });
+});
