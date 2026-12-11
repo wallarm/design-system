@@ -28,7 +28,7 @@ describe('Interactions', () => {
     renderStory(Stories.Basic);
     const still = screen.getByText(/^static/).parentElement as HTMLElement;
     for (const name of ['Success', 'Error', 'Warning', 'Info']) {
-      await user.click(within(still).getByRole('button', { name, exact: true }));
+      await user.click(within(still).getByRole('button', { name }));
     }
     const toastOf = async (title: string) =>
       (await screen.findByText(title)).closest('[role=status]') as HTMLElement;
