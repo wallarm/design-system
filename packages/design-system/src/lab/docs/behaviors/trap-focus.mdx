@@ -8,7 +8,7 @@ import * as TrapStories from './examples/trap-focus.stories';
 
 Keep Tab inside one or more containers while a layer is open.
 
-`trapFocus` is for a layer that people must finish or close before they go back to the page: a modal [Dialog](?path=/docs/behaviors-primitives-dialog--overview), a step of a [Tour](?path=/docs/behaviors-primitives-tour--overview), a panel of your own. While it is on, Tab and Shift+Tab wrap around inside the containers, and focus that lands outside them is pulled back in.
+`trapFocus` is for a layer that people must finish or close before they go back to the page: a modal [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview), a step of a [Tour](?path=/docs/primitives_behaviors-primitives-tour--overview), a panel of your own. While it is on, Tab and Shift+Tab wrap around inside the containers, and focus that lands outside them is pulled back in.
 
 <Example of={TrapStories.RenameProject} />
 
@@ -208,7 +208,7 @@ Tab outside every container, like in a menu that `contains` accepts, is left alo
 
 ## Used by
 
-[Dialog](?path=/docs/behaviors-primitives-dialog--overview) (modal only) and [Tour](?path=/docs/behaviors-primitives-tour--overview). [Toast](?path=/docs/behaviors-primitives-toast--overview) reads `insideActiveTrap` to send focus back into a modal. [createReturnFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview) puts focus back when the trap ends, and [tabbables](?path=/docs/behaviors-behaviors-focus-and-keys-tabbables--overview) decides what the trap counts as focusable.
+[Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) (modal only) and [Tour](?path=/docs/primitives_behaviors-primitives-tour--overview). [Toast](?path=/docs/primitives_behaviors-primitives-toast--overview) reads `insideActiveTrap` to send focus back into a modal. [createReturnFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview) puts focus back when the trap ends, and [tabbables](?path=/docs/behaviors-behaviors-focus-and-keys-tabbables--overview) decides what the trap counts as focusable.
 
 ## API reference
 

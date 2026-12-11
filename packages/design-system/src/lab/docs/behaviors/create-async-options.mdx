@@ -8,7 +8,7 @@ import * as AsyncOptionsStories from './examples/create-async-options.stories';
 
 Load options for what the user typed, like a search on the server.
 
-`createAsyncOptions` sits between a search field and the server. You give it a `load` function, and it calls it for the text the user types: it waits until typing pauses, aborts the request that a newer one replaces, and keeps the last items while the next ones load. What it hands back is plain state: `items`, `status` and `error`. Pass them to a list that doesn't filter on its own, like [Combobox](?path=/docs/behaviors-primitives-combobox--overview) with `filter={false}`. In React, `useAsyncOptions` does the same in one hook.
+`createAsyncOptions` sits between a search field and the server. You give it a `load` function, and it calls it for the text the user types: it waits until typing pauses, aborts the request that a newer one replaces, and keeps the last items while the next ones load. What it hands back is plain state: `items`, `status` and `error`. Pass them to a list that doesn't filter on its own, like [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview) with `filter={false}`. In React, `useAsyncOptions` does the same in one hook.
 
 <Example of={AsyncOptionsStories.Search} />
 
@@ -89,7 +89,7 @@ The list shows what came back, so turn its own filter off with `filter={false}`.
 
 `ComboboxStatus` and `ComboboxEmpty` are polite live regions, so screen readers hear what they say. Both carry `data-loading` while a load runs, and the empty part carries `data-empty` when no item is listed. Hide the empty message with `not-data-empty:hidden data-loading:hidden`, so "No cities" shows only once a load answered with nothing. The empty part also shows for an empty field, which loads nothing with `minLength`: the example says "Type a city name" there while `cities.query` is blank.
 
-[Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) takes the same `items`, `filter={false}`, `status` and `onLoadMore`. [Select](?path=/docs/behaviors-primitives-select--overview) and [Tree](?path=/docs/behaviors-primitives-tree--overview) take `status` and `onLoadMore` for a paged list.
+[Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview) takes the same `items`, `filter={false}`, `status` and `onLoadMore`. [Select](?path=/docs/primitives_behaviors-primitives-select--overview) and [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview) take `status` and `onLoadMore` for a paged list.
 
 ## Show an error
 
@@ -223,7 +223,7 @@ const citySearch = definePrimitive({
 });
 ```
 
-[TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview) works this way: when its items are a loader function, it runs them through `createAsyncOptions` with a 150 millisecond pause.
+[TriggerMenu](?path=/docs/primitives_behaviors-primitives-triggermenu--overview) works this way: when its items are a loader function, it runs them through `createAsyncOptions` with a 150 millisecond pause.
 
 ## API reference
 

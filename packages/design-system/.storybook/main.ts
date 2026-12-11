@@ -14,6 +14,20 @@ const config: StorybookConfig = {
       : []),
   ],
   addons: [getAbsolutePath('@storybook/addon-docs'), getAbsolutePath('@storybook/addon-themes')],
+  // The primitive pages live in the behaviors Storybook (`pnpm --filter @wallarm-org/behaviors
+  // storybook`, port 6008). The lab composes it, so its links name a page as
+  // `?path=/docs/primitives_<story id>`: Storybook prefixes a ref's ids with `<ref>_`. Start
+  // it first: Storybook checks a ref once, as it starts.
+  ...(process.env.STORYBOOK_LAB === '1'
+    ? {
+        refs: {
+          primitives: {
+            title: 'Behaviors primitives',
+            url: process.env.BEHAVIORS_STORYBOOK_URL ?? 'http://localhost:6008',
+          },
+        },
+      }
+    : {}),
   docs: {
     // The sidebar entry reads "Overview" instead of Storybook's default "Docs".
     defaultName: 'Overview',

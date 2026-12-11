@@ -8,7 +8,7 @@ import * as FilesStories from './examples/files.stories';
 
 Decide which files a file input takes, and say why it refused the others.
 
-A file input needs the same rules in a few places: the picker's `accept`, the check after a pick or a drop, the drop zone's look while a drag is over it, and a size a person can read. These functions are those rules. They are pure and touch no DOM, so they work in the [FileInput](?path=/docs/behaviors-primitives-fileinput--overview) primitive, in an input of your own, or on a server.
+A file input needs the same rules in a few places: the picker's `accept`, the check after a pick or a drop, the drop zone's look while a drag is over it, and a size a person can read. These functions are those rules. They are pure and touch no DOM, so they work in the [FileInput](?path=/docs/primitives_behaviors-primitives-fileinput--overview) primitive, in an input of your own, or on a server.
 
 <Example of={FilesStories.Basic} />
 
@@ -160,7 +160,7 @@ formatFileSize(999_999, 'en-US'); // '1 MB'
 
 ## Related
 
-- [FileInput](?path=/docs/behaviors-primitives-fileinput--overview): the primitive that runs these rules on picks and drops.
+- [FileInput](?path=/docs/primitives_behaviors-primitives-fileinput--overview): the primitive that runs these rules on picks and drops.
 - [FileUpload](?path=/docs/behaviors-components-fileupload--overview): the DS file upload built on it.
 
 ## API reference

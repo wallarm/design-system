@@ -74,7 +74,7 @@ The hook renders nothing, so every style is yours, except the values it hands ba
 
 ## Build your own
 
-`useVirtualizer` wraps [createVirtualizer](?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview) from `@wallarm-org/behaviors`, which has no framework. It keeps one virtualizer for the component's lifetime, and its options always read the latest committed render's values. Use `createVirtualizer` directly outside React: connect it to the scroller, render `items()` inside a box `size()` tall, and re-render when `subscribe` calls back.
+`useVirtualizer` wraps `createVirtualizer` from `@wallarm-org/behaviors`, which has no framework. It keeps one virtualizer for the component's lifetime, and its options always read the latest committed render's values. Use `createVirtualizer` directly outside React: connect it to the scroller, render `items()` inside a box `size()` tall, and re-render when `subscribe` calls back.
 
 ## Rows of different sizes
 

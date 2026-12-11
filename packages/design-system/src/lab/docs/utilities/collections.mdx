@@ -99,7 +99,7 @@ toggleAll(['a', 'b'], ['locked', 'b', 'a']); // ['locked']
 
 `toggleAll` adds the missing keys after the ones already there, in the order of `all`.
 
-You rarely call `nextChecked` yourself: the [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview) primitive calls it on a click or Space. Call it in a checkbox of your own:
+You rarely call `nextChecked` yourself: the [Checkbox](?path=/docs/primitives_behaviors-primitives-checkbox--overview) primitive calls it on a click or Space. Call it in a checkbox of your own:
 
 ```ts
 import { nextChecked } from '@wallarm-org/behaviors';
@@ -109,7 +109,7 @@ nextChecked('indeterminate'); // true
 nextChecked(true); // false
 ```
 
-For a tree, where checking a parent checks its children, use `treeCheckedStates` and `toggleTreeChecked` instead (the [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive).
+For a tree, where checking a parent checks its children, use `treeCheckedStates` and `toggleTreeChecked` instead (the [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview) primitive).
 
 ## Lists as data
 
@@ -125,9 +125,9 @@ const REGIONS: ListData = [
 ];
 ```
 
-[Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) take it as `items`, so the input can show a value's label before the list opens, and `keywords` count when typing filters. `ListItems` renders it with the parts you pass: `Item`, `Group`, `GroupLabel` and an optional `Separator`. See [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) for the full example.
+[Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview) take it as `items`, so the input can show a value's label before the list opens, and `keywords` count when typing filters. `ListItems` renders it with the parts you pass: `Item`, `Group`, `GroupLabel` and an optional `Separator`. See [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) for the full example.
 
-`MenuData` describes a [Menu](?path=/docs/behaviors-primitives-menu--overview). Values are unique within one menu, radio items included; a submenu starts its own. `MenuItems` renders it, and a checkbox item's change reaches `onCheckedChange(value, checked)`, a radio group's `onValueChange(name, value)`.
+`MenuData` describes a [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview). Values are unique within one menu, radio items included; a submenu starts its own. `MenuItems` renders it, and a checkbox item's change reaches `onCheckedChange(value, checked)`, a radio group's `onValueChange(name, value)`.
 
 ```ts
 import type { MenuData } from '@wallarm-org/behaviors';
@@ -195,14 +195,14 @@ paginationRange({ page: 10, pageCount: 20, boundaries: 2 });
 // [1, 2, 'ellipsis-start', 9, 10, 11, 'ellipsis-end', 19, 20]
 ```
 
-The [Pagination](?path=/docs/behaviors-primitives-pagination--overview) primitive calls it for you: its `siblings` and `boundaries` options pass through, `api.items()` returns the range, and `PaginationList` takes children as a function of `{ items, page, pageCount }`. Key each entry by the item: the two gaps have different names, so keys stay unique.
+The [Pagination](?path=/docs/primitives_behaviors-primitives-pagination--overview) primitive calls it for you: its `siblings` and `boundaries` options pass through, `api.items()` returns the range, and `PaginationList` takes children as a function of `{ items, page, pageCount }`. Key each entry by the item: the two gaps have different names, so keys stay unique.
 
 ## Used by
 
-- [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview): `nextChecked`; its Select all example uses `groupChecked` and `toggleAll`.
-- [Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview): `ListData` as `items`.
-- [Menu](?path=/docs/behaviors-primitives-menu--overview): `MenuData` through `MenuItems`.
-- [Pagination](?path=/docs/behaviors-primitives-pagination--overview): `paginationRange`.
+- [Checkbox](?path=/docs/primitives_behaviors-primitives-checkbox--overview): `nextChecked`; its Select all example uses `groupChecked` and `toggleAll`.
+- [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview): `ListData` as `items`.
+- [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview): `MenuData` through `MenuItems`.
+- [Pagination](?path=/docs/primitives_behaviors-primitives-pagination--overview): `paginationRange`.
 - [createSelection](?path=/docs/behaviors-behaviors-selection-createselection--overview): how lists hold their selection.
 
 ## API reference

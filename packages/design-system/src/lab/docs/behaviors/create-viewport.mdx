@@ -8,7 +8,7 @@ import * as ViewportStories from './examples/create-viewport.stories';
 
 Pan and zoom a surface that's bigger than its frame.
 
-`createViewport` lets people move around something too big to show at once: a node editor, a service map, a whiteboard. They drag or scroll to pan, and use Ctrl or ⌘ with the wheel, a pinch or the keyboard to zoom. [Canvas](?path=/docs/behaviors-primitives-canvas--overview) is built on it.
+`createViewport` lets people move around something too big to show at once: a node editor, a service map, a whiteboard. They drag or scroll to pan, and use Ctrl or ⌘ with the wheel, a pinch or the keyboard to zoom. [Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview) is built on it.
 
 <Example of={ViewportStories.Basic} />
 
@@ -251,7 +251,7 @@ Give every pointer action a keyboard path too: buttons to zoom and fit, and item
 
 ## Used by
 
-[Canvas](?path=/docs/behaviors-primitives-canvas--overview) pans and zooms its nodes with `createViewport`, reveals a focused node, and moves them with [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview), passing the zoom as its `scale`. Its `createConnect` takes `toCanvas` as its `point`, so a loose edge follows the pointer at any zoom.
+[Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview) pans and zooms its nodes with `createViewport`, reveals a focused node, and moves them with [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview), passing the zoom as its `scale`. Its `createConnect` takes `toCanvas` as its `point`, so a loose edge follows the pointer at any zoom.
 
 ## API reference
 

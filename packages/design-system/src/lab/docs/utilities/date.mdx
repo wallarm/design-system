@@ -8,7 +8,7 @@ import * as DateStories from './examples/date.stories';
 
 Work with calendar dates, build month grids, and read and write dates in someone's language.
 
-The date helpers do date arithmetic, month grids, labels and parsing for calendars and date fields. A date is a `YYYY-MM-DD` string, and nothing here makes a `Date` from it: a `Date` at midnight can move to another day across time zones and daylight saving. The helpers need no DOM, so they run on the server and in tests. The [Calendar](?path=/docs/behaviors-primitives-calendar--overview), [DateInput](?path=/docs/behaviors-primitives-dateinput--overview) and [DateRangeInput](?path=/docs/behaviors-primitives-daterangeinput--overview) primitives use them.
+The date helpers do date arithmetic, month grids, labels and parsing for calendars and date fields. A date is a `YYYY-MM-DD` string, and nothing here makes a `Date` from it: a `Date` at midnight can move to another day across time zones and daylight saving. The helpers need no DOM, so they run on the server and in tests. The [Calendar](?path=/docs/primitives_behaviors-primitives-calendar--overview), [DateInput](?path=/docs/primitives_behaviors-primitives-dateinput--overview) and [DateRangeInput](?path=/docs/primitives_behaviors-primitives-daterangeinput--overview) primitives use them.
 
 <Example of={DateStories.MonthGrid} />
 
@@ -97,7 +97,7 @@ const roving = createRovingFocus(ctx, {
 });
 ```
 
-The example only moves focus. To pick a date, use the [Calendar](?path=/docs/behaviors-primitives-calendar--overview) primitive: it adds selection, Home, End, Page Up and Page Down, and the grid roles. Its `weekStartsOn` defaults to 0, so pass `weekStartsOn={firstDayOfWeek(locale)}` for the locale's week.
+The example only moves focus. To pick a date, use the [Calendar](?path=/docs/primitives_behaviors-primitives-calendar--overview) primitive: it adds selection, Home, End, Page Up and Page Down, and the grid roles. Its `weekStartsOn` defaults to 0, so pass `weekStartsOn={firstDayOfWeek(locale)}` for the locale's week.
 
 ## Dates as strings
 

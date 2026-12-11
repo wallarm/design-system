@@ -193,7 +193,7 @@ export function Plan({ saving }: { saving: boolean }) {
 }
 ```
 
-`details.reason` says why the change came (`item-press`, `list-navigation`). `details.source` says who made it: to refuse only an agent's change, check `details.source === 'agent'`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) lists everything a callback gets. See [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview) for its parts.
+`details.reason` says why the change came (`item-press`, `list-navigation`). `details.source` says who made it: to refuse only an agent's change, check `details.source === 'agent'`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) lists everything a callback gets. See [Radio group](?path=/docs/primitives_behaviors-primitives-radiogroup--overview) for its parts.
 
 ## Refuse a dismissal
 
@@ -243,11 +243,11 @@ export function EditRule({ dirty, onSave, children }: EditRuleProps) {
 }
 ```
 
-A parent's close always closes the overlays inside it, even one with `dismissible={false}`. So for an overlay inside another, set it on both. See [Dialog](?path=/docs/behaviors-primitives-dialog--overview).
+A parent's close always closes the overlays inside it, even one with `dismissible={false}`. So for an overlay inside another, set it on both. See [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview).
 
 ## Wait for a handler
 
-Outside a dialog, [Button](?path=/docs/behaviors-primitives-button--overview) (`ButtonRoot`) is a button part that waits on its `onClick`'s Promise, and `useAction` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#useaction)) gives any button the same wait. While the handler's Promise runs, the button is pending and further presses do nothing. `error` is why the last press failed, until the next one.
+Outside a dialog, [Button](?path=/docs/primitives_behaviors-primitives-button--overview) (`ButtonRoot`) is a button part that waits on its `onClick`'s Promise, and `useAction` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#useaction)) gives any button the same wait. While the handler's Promise runs, the button is pending and further presses do nothing. `error` is why the last press failed, until the next one.
 
 <Example of={CustomizeStories.WaitForHandler} />
 
@@ -317,7 +317,7 @@ export function Formatting({ onLeave }: { onLeave: () => void }) {
 }
 ```
 
-A handler on the Root runs after the item's own, since the event bubbles up to it. Take a key on the part that owns it. For a shortcut that works anywhere on the page, register it with `useShortcut` instead. See [Toggle group](?path=/docs/behaviors-primitives-togglegroup--overview).
+A handler on the Root runs after the item's own, since the event bubbles up to it. Take a key on the part that owns it. For a shortcut that works anywhere on the page, register it with `useShortcut` instead. See [Toggle group](?path=/docs/primitives_behaviors-primitives-togglegroup--overview).
 
 ## Replace one behavior
 

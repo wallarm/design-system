@@ -8,7 +8,7 @@ import * as SafeAreaStories from './examples/create-safe-area.stories';
 
 Let the pointer cross other items on its way to an open submenu without switching to them.
 
-A submenu opens beside its trigger. The shortest way to a lower item in it is a diagonal line, and that line crosses the items below the trigger. Each one would take the hover and close the submenu. `createSafeArea` tells you which of those moves to ignore: the ones heading for the submenu. [Menu](?path=/docs/behaviors-primitives-menu--overview) uses it for its submenus.
+A submenu opens beside its trigger. The shortest way to a lower item in it is a diagonal line, and that line crosses the items below the trigger. Each one would take the hover and close the submenu. `createSafeArea` tells you which of those moves to ignore: the ones heading for the submenu. [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview) uses it for its submenus.
 
 <Example of={SafeAreaStories.DiagonalPath} />
 
@@ -186,7 +186,7 @@ safeArea.start({ x: event.clientX, y: event.clientY }, popup, 'y');
 
 ## In Menu
 
-[Menu](?path=/docs/behaviors-primitives-menu--overview) starts the area when a mouse leaves a submenu's trigger item, with the apex 5 px back toward the parent menu. Touch and pen don't start it. It stops the area when the pointer enters the submenu, when a submenu opens by any other way than a hover, and when the menu unmounts. A 100 ms close timer runs beside it, as in Ark: a pointer that has not reached the submenu 100 ms after leaving the trigger item closes it, held or not. Try it in the [Submenu](?path=/docs/behaviors-primitives-menu--submenu) story.
+[Menu](?path=/docs/primitives_behaviors-primitives-menu--overview) starts the area when a mouse leaves a submenu's trigger item, with the apex 5 px back toward the parent menu. Touch and pen don't start it. It stops the area when the pointer enters the submenu, when a submenu opens by any other way than a hover, and when the menu unmounts. A 100 ms close timer runs beside it, as in Ark: a pointer that has not reached the submenu 100 ms after leaving the trigger item closes it, held or not. Try it in the [Submenu](?path=/docs/primitives_behaviors-primitives-menu--submenu) story.
 
 Related: [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) closes the menu on Escape and outside presses, and [`autoPosition`](?path=/docs/behaviors-behaviors-popups-and-layers-autoposition--overview) places the submenu beside its trigger.
 

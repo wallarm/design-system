@@ -8,7 +8,7 @@ import * as IndicatorStories from './examples/bind-indicator.stories';
 
 Keep an indicator over a list's active item, without a render.
 
-`bindIndicator` moves a decoration, like the line under the selected tab or the pill behind a checked segment, to the active item of a list. It measures the item inside the list and hands you its box. You write the box to the indicator's style. React never renders for it, so the indicator stays in place while the list resizes, wraps or flips to right to left. [Tabs](?path=/docs/behaviors-primitives-tabs--overview) runs its `TabsIndicator` on it.
+`bindIndicator` moves a decoration, like the line under the selected tab or the pill behind a checked segment, to the active item of a list. It measures the item inside the list and hands you its box. You write the box to the indicator's style. React never renders for it, so the indicator stays in place while the list resizes, wraps or flips to right to left. [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview) runs its `TabsIndicator` on it.
 
 <Example of={IndicatorStories.Segmented} />
 
@@ -177,7 +177,7 @@ const verticalLine = cn(
 );
 ```
 
-The [Tabs](?path=/docs/behaviors-primitives-tabs--overview) Vertical example uses it.
+The [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview) Vertical example uses it.
 
 ## Clean up
 
@@ -185,7 +185,7 @@ The [Tabs](?path=/docs/behaviors-primitives-tabs--overview) Vertical example use
 
 ## Used by
 
-[Tabs](?path=/docs/behaviors-primitives-tabs--overview), for `TabsIndicator`. Related: [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) moves the tab stop the indicator follows.
+[Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview), for `TabsIndicator`. Related: [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) moves the tab stop the indicator follows.
 
 ## API reference
 

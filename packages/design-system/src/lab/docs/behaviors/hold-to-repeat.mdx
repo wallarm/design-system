@@ -157,7 +157,7 @@ const bindStepper = (el: HTMLElement, direction: 1 | -1) => {
 };
 ```
 
-The options are read once, when `holdToRepeat` binds. To change the pace later, bind again. [NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) waits 300 milliseconds and repeats every 50.
+The options are read once, when `holdToRepeat` binds. To change the pace later, bind again. [NumberInput](?path=/docs/primitives_behaviors-primitives-numberinput--overview) waits 300 milliseconds and repeats every 50.
 
 ## Use it on its own
 
@@ -195,7 +195,7 @@ const unbind = bindRepeat(zoomIn, { onStep: () => zoomBy(5) });
 
 ## Differences from UI SDK
 
-`bindRepeat` is the port and has none in behavior. `holdToRepeat` is ours, the pointer part only, and [NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) keeps it:
+`bindRepeat` is the port and has none in behavior. `holdToRepeat` is ours, the pointer part only, and [NumberInput](?path=/docs/primitives_behaviors-primitives-numberinput--overview) keeps it:
 
 - Keys are left to you, through the click, as [above](#keys-and-clicks). Holding Enter repeats at the key repeat rate, not at `delay` and `interval`.
 - A mouse leaving the element ends the hold. `bindRepeat` pauses it and goes on when the pointer comes back. A finger is captured, so its hold lasts until it lifts.
@@ -213,7 +213,7 @@ const unbind = bindRepeat(zoomIn, { onStep: () => zoomBy(5) });
 
 ## Used by
 
-[NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) binds its increment and decrement triggers with `holdToRepeat`. [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) lists it with the other behaviors to reach for first.
+[NumberInput](?path=/docs/primitives_behaviors-primitives-numberinput--overview) binds its increment and decrement triggers with `holdToRepeat`. [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) lists it with the other behaviors to reach for first.
 
 ## API reference
 

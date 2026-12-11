@@ -113,8 +113,8 @@ const preview: Preview = {
           'Patterns',
           'Templates',
           // The Behaviors Lab (`storybook:lab` only), after every DS section. Its sections follow
-          // UI SDK's docs: get started, guides, core, utilities, behaviors, tools, then the
-          // primitives and what is built on them.
+          // UI SDK's docs: get started, guides, core, utilities, behaviors, tools, then what is
+          // built on the primitives (their pages are the behaviors Storybook, composed as a ref).
           'Behaviors',
           [
             'Get started',
@@ -178,7 +178,6 @@ const preview: Preview = {
             ],
             'Tools',
             ['Agent bridge', 'Observe', 'Testing'],
-            'Primitives',
             'Components',
             'Recipes',
             'Agent-built',

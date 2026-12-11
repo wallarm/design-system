@@ -388,7 +388,7 @@ it('arrows move focus and Space selects', async () => {
 
 ## A filtered list
 
-`createListbox` is a highlight that the arrows, PageUp and PageDown move over options, filtered by a query. It runs on the list engine of [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), [Command](?path=/docs/behaviors-primitives-command--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview) and [Select](?path=/docs/behaviors-primitives-select--overview). With `focus: 'virtual'` focus stays in the field, and `aria-activedescendant` names the highlighted option. Choosing is yours.
+`createListbox` is a highlight that the arrows, PageUp and PageDown move over options, filtered by a query. It runs on the list engine of [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview), [Command](?path=/docs/primitives_behaviors-primitives-command--overview), [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview) and [Select](?path=/docs/primitives_behaviors-primitives-select--overview). With `focus: 'virtual'` focus stays in the field, and `aria-activedescendant` names the highlighted option. Choosing is yours.
 
 Start with the state and the `api`. `highlighted` is the behavior's field, `query` is what it filters by, and `chosen` is the primitive's own:
 
@@ -519,11 +519,11 @@ const FruitSearch = createParts(fruitSearch, {
 - **Filtering.** `filter` is `'contains'` (the default), `'startsWith'`, `false` to keep every option, or a function of the item and the query. A function that returns a number, like `fuzzyFilter`, also ranks data items, best first. A filtered-out option's `present` is false, so it leaves the page.
 - **Mounted or data.** These options register as they mount. Pass `items: () => data` instead, and the listbox knows options a virtualizer hasn't rendered.
 - **Real focus.** With `focus: 'real'` (the default) the highlight moves focus to the option, and Home, End and typing an option's name move it too. With `'virtual'` those keys stay with the field.
-- **Reuse first.** For a field with a list, render [Combobox](?path=/docs/behaviors-primitives-combobox--overview) (a chosen value) or [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) (the text is the value) before you compose your own.
+- **Reuse first.** For a field with a list, render [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview) (a chosen value) or [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview) (the text is the value) before you compose your own.
 
 ## Select a range with Shift
 
-`createSelection` selects a range when the press says Shift. It needs the keys in list order: pass `order`, and roving focus has them. This is how [Listbox](?path=/docs/behaviors-primitives-listbox--overview) does it.
+`createSelection` selects a range when the press says Shift. It needs the keys in list order: pass `order`, and roving focus has them. This is how [Listbox](?path=/docs/primitives_behaviors-primitives-listbox--overview) does it.
 
 ```ts
 api: ctx => {
@@ -560,7 +560,7 @@ on: {
 
 ## Let selection follow focus
 
-In a radio group or automatic tabs, moving focus selects. Pass `followFocus`, and tell the selection where focus moved. `focusMoved` does nothing without `followFocus`, and it writes reason `list-navigation`. [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview) and [Tabs](?path=/docs/behaviors-primitives-tabs--overview) do this.
+In a radio group or automatic tabs, moving focus selects. Pass `followFocus`, and tell the selection where focus moved. `focusMoved` does nothing without `followFocus`, and it writes reason `list-navigation`. [Radio group](?path=/docs/primitives_behaviors-primitives-radiogroup--overview) and [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview) do this.
 
 ```ts
 selection: createSelection(ctx, {
@@ -712,4 +712,4 @@ Before you write a handler, look for the behavior. When the same interaction rep
 - [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers `state`, `api` and the slots these behaviors plug into.
 - [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) goes further into `createChange`: callbacks, controlled keys and `cancel()`.
 - [Customize a behavior](?path=/docs/behaviors-core-customize-a-behavior--overview) changes one of these behaviors' rules.
-- Primitives built this way: [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Tabs](?path=/docs/behaviors-primitives-tabs--overview), [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview), [Toggle group](?path=/docs/behaviors-primitives-togglegroup--overview), [Toolbar](?path=/docs/behaviors-primitives-toolbar--overview), [Tree](?path=/docs/behaviors-primitives-tree--overview) and [Accordion](?path=/docs/behaviors-primitives-accordion--overview) use roving focus. [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview), Listbox, Radio group, Tabs, Toggle group and Tree use the selection.
+- Primitives built this way: [Listbox](?path=/docs/primitives_behaviors-primitives-listbox--overview), [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview), [Radio group](?path=/docs/primitives_behaviors-primitives-radiogroup--overview), [Toggle group](?path=/docs/primitives_behaviors-primitives-togglegroup--overview), [Toolbar](?path=/docs/primitives_behaviors-primitives-toolbar--overview), [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview) and [Accordion](?path=/docs/primitives_behaviors-primitives-accordion--overview) use roving focus. [Checkbox](?path=/docs/primitives_behaviors-primitives-checkbox--overview), Listbox, Radio group, Tabs, Toggle group and Tree use the selection.

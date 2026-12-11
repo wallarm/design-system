@@ -158,7 +158,7 @@ const Modal = createParts(modal, {
 
 The example at the top styles them with `backdropClasses`, `drawerPositionerRecipe` with `dialogPositionerClasses`, and `drawerPanelRecipe` with `dialogPanelClasses`, as the DS Dialog does.
 
-This modal does only what this page covers. A real one also keeps Tab inside with [`trapFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-trapfocus--overview), joins the popup stack with [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) and returns focus with [`createReturnFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview). The [Dialog](?path=/docs/behaviors-primitives-dialog--overview) primitive does all of it.
+This modal does only what this page covers. A real one also keeps Tab inside with [`trapFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-trapfocus--overview), joins the popup stack with [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) and returns focus with [`createReturnFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview). The [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) primitive does all of it.
 
 ## Modals over modals
 
@@ -179,7 +179,7 @@ const release = inert.keep(popupContainer);
 release();
 ```
 
-Dialog passes `keep` to [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview), so a layer pushed over it stays live. A persistent layer, like the [Toast](?path=/docs/behaviors-primitives-toast--overview) region, stays live with no `keep`. One that binds after the modal opened stays live only over a modal that passed `keep` to `pushLayer`, as Dialog does.
+Dialog passes `keep` to [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview), so a layer pushed over it stays live. A persistent layer, like the [Toast](?path=/docs/primitives_behaviors-primitives-toast--overview) region, stays live with no `keep`. One that binds after the modal opened stays live only over a modal that passed `keep` to `pushLayer`, as Dialog does.
 
 ## Pad a fixed header
 
@@ -242,7 +242,7 @@ bindContent(el: HTMLElement) {
 
 ## Used by
 
-[Dialog](?path=/docs/behaviors-primitives-dialog--overview) and [Drawer](?path=/docs/behaviors-primitives-drawer--overview), while they are modal. A modal dialog locks the page and makes the rest inert one frame after its content binds, and keeps its content, backdrop and positioner live. The [Popups and layers](?path=/docs/behaviors-guides-popups-and-layers--overview) guide shows how the layers fit together.
+[Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) and [Drawer](?path=/docs/primitives_behaviors-primitives-drawer--overview), while they are modal. A modal dialog locks the page and makes the rest inert one frame after its content binds, and keeps its content, backdrop and positioner live. The [Popups and layers](?path=/docs/behaviors-guides-popups-and-layers--overview) guide shows how the layers fit together.
 
 ## API reference
 

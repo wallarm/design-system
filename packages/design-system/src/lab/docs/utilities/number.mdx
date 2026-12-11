@@ -8,7 +8,7 @@ import * as NumberStories from './examples/number.stories';
 
 Show and read numbers in someone's language.
 
-`@wallarm-org/behaviors` formats and parses numbers through `Intl.NumberFormat`, so `1234.5` shows as `1,234.5` in `en-US` and `1.234,5` in `de-DE`, and typed text reads back in the same format. The helpers are plain functions that run without a DOM. The [Number input](?path=/docs/behaviors-primitives-numberinput--overview) primitive uses them, so a field of your own reads numbers the way it does. `normalizeSliderValues` puts a slider's values on its step grid, inside its bounds. Dates have their own page, [Date](?path=/docs/behaviors-utilities-date--overview), and matching typed text is on [Text](?path=/docs/behaviors-utilities-text--overview).
+`@wallarm-org/behaviors` formats and parses numbers through `Intl.NumberFormat`, so `1234.5` shows as `1,234.5` in `en-US` and `1.234,5` in `de-DE`, and typed text reads back in the same format. The helpers are plain functions that run without a DOM. The [Number input](?path=/docs/primitives_behaviors-primitives-numberinput--overview) primitive uses them, so a field of your own reads numbers the way it does. `normalizeSliderValues` puts a slider's values on its step grid, inside its bounds. Dates have their own page, [Date](?path=/docs/behaviors-utilities-date--overview), and matching typed text is on [Text](?path=/docs/behaviors-utilities-text--overview).
 
 <Example of={NumberStories.Basic} />
 
@@ -121,7 +121,7 @@ Where UI SDK and Zag read the same text differently, these helpers follow Zag. A
 
 ## In the Number input
 
-You rarely call these helpers yourself: the [Number input](?path=/docs/behaviors-primitives-numberinput--overview) primitive does. Its input slot calls `isPartialNumber` on `beforeinput` and refuses the keystroke when it fails. With `formatOptions`, it reads typed text with `parseNumber` and shows the value with `formatNumber`. Without them, it reads text with `parseFloat` and shows `String(value)`. `locale` defaults to `en-US`. So pass `formatOptions` whenever `locale` isn't `en-US`: without them, `1,5` typed in `de-DE` passes `isPartialNumber` but reads as `1`.
+You rarely call these helpers yourself: the [Number input](?path=/docs/primitives_behaviors-primitives-numberinput--overview) primitive does. Its input slot calls `isPartialNumber` on `beforeinput` and refuses the keystroke when it fails. With `formatOptions`, it reads typed text with `parseNumber` and shows the value with `formatNumber`. Without them, it reads text with `parseFloat` and shows `String(value)`. `locale` defaults to `en-US`. So pass `formatOptions` whenever `locale` isn't `en-US`: without them, `1,5` typed in `de-DE` passes `isPartialNumber` but reads as `1`.
 
 ```tsx
 import {
@@ -169,11 +169,11 @@ const spaced = { min: 0, max: 100, step: 1, minStepsBetweenThumbs: 5 };
 normalizeSliderValues([20, 22], spaced); // [17, 25]
 ```
 
-The [Slider](?path=/docs/behaviors-primitives-slider--overview) primitive doesn't call it: its own `setValue` snaps and sorts. The lab [Slider](?path=/docs/behaviors-components-slider--overview) passes its `value` and `defaultValue` through it before they reach `SliderRoot`.
+The [Slider](?path=/docs/primitives_behaviors-primitives-slider--overview) primitive doesn't call it: its own `setValue` snaps and sorts. The lab [Slider](?path=/docs/behaviors-components-slider--overview) passes its `value` and `defaultValue` through it before they reach `SliderRoot`.
 
 ## Gauge values
 
-`formatGaugeValue(value, settings)` is the text a [Progress](?path=/docs/behaviors-primitives-progress--overview) or [Meter](?path=/docs/behaviors-primitives-meter--overview) value part shows: a percent `format` reads where the value sits between `min` and `max` (clamped), any other style the value itself, a function whatever it returns, and an empty string for no value. Read it from the primitive's state with `useSlotState` when you render the text outside the root, as the lab Progress does.
+`formatGaugeValue(value, settings)` is the text a [Progress](?path=/docs/primitives_behaviors-primitives-progress--overview) or [Meter](?path=/docs/primitives_behaviors-primitives-meter--overview) value part shows: a percent `format` reads where the value sits between `min` and `max` (clamped), any other style the value itself, a function whatever it returns, and an empty string for no value. Read it from the primitive's state with `useSlotState` when you render the text outside the root, as the lab Progress does.
 
 ```ts
 import { formatGaugeValue } from '@wallarm-org/behaviors';
@@ -221,7 +221,7 @@ export function onKey(event: KeyboardEvent, value: number) {
 
 ## Used by
 
-- [Number input](?path=/docs/behaviors-primitives-numberinput--overview): `formatNumber`, `parseNumber` and `isPartialNumber`.
+- [Number input](?path=/docs/primitives_behaviors-primitives-numberinput--overview): `formatNumber`, `parseNumber` and `isPartialNumber`.
 - The lab [Slider](?path=/docs/behaviors-components-slider--overview): `normalizeSliderValues`.
 - Progress and Meter, and the lab [Progress](?path=/docs/behaviors-components-progress--overview): `formatGaugeValue`.
 

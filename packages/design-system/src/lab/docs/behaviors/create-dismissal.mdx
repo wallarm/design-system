@@ -8,7 +8,7 @@ import * as DismissalStories from './examples/create-dismissal.stories';
 
 Decide whether a dismissal may close a layer.
 
-`createDismissal` gives a layer two options, `dismissible` and `onDismissAttempt`. A person can close a popup without meaning to: a stray click on the backdrop, an Escape meant for something else. While the layer holds unsaved work, pass `dismissible: false`. Escape, outside presses, focus leaving and an agent's close are then refused, and `onDismissAttempt` hears about each try made on purpose, so you can ask "Discard changes?". Triggers and Close parts still close it. [Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview) and [Drawer](?path=/docs/behaviors-primitives-drawer--overview) all use it.
+`createDismissal` gives a layer two options, `dismissible` and `onDismissAttempt`. A person can close a popup without meaning to: a stray click on the backdrop, an Escape meant for something else. While the layer holds unsaved work, pass `dismissible: false`. Escape, outside presses, focus leaving and an agent's close are then refused, and `onDismissAttempt` hears about each try made on purpose, so you can ask "Discard changes?". Triggers and Close parts still close it. [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview), [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview) and [Drawer](?path=/docs/primitives_behaviors-primitives-drawer--overview) all use it.
 
 <Example of={DismissalStories.DirtyForm} />
 
@@ -165,7 +165,7 @@ A rule sees only the reasons you pass to `allows()`. A close that never asks it,
 
 ## On the built-in layers
 
-[Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview) and [Drawer](?path=/docs/behaviors-primitives-drawer--overview) take `dismissible` and `onDismissAttempt` as options. The Dialog page shows them on unsaved changes. A drawer dragged closed is a `swipe`: with `dismissible: false`, it settles on its smallest snap point and `onDismissAttempt` gets `reason: 'swipe'`.
+[Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview), [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview) and [Drawer](?path=/docs/primitives_behaviors-primitives-drawer--overview) take `dismissible` and `onDismissAttempt` as options. The Dialog page shows them on unsaved changes. A drawer dragged closed is a `swipe`: with `dismissible: false`, it settles on its smallest snap point and `onDismissAttempt` gets `reason: 'swipe'`.
 
 `dismissible` decides only whether a dismissal may close the layer. Whether a dismissal happens at all is the layer's: `closeOnEscape: false` or `closeOnOutsidePress: false` stop it before `allows()` runs, so `onDismissAttempt` hears nothing.
 

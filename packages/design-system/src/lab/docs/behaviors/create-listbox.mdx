@@ -8,7 +8,7 @@ import * as ListboxStories from './examples/create-listbox.stories';
 
 Move a highlight through options with the arrow keys, and filter them as someone types.
 
-`createListbox` lets people find an option and choose it without leaving the keyboard: a teammate in an assignee picker, a region in a filter, a command in a palette. One option is highlighted at a time. The arrow keys move the highlight, typing narrows the list, and Enter or a click chooses. Options have string values. The same engine runs inside [Select](?path=/docs/behaviors-primitives-select--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), [Command](?path=/docs/behaviors-primitives-command--overview) and [Menu](?path=/docs/behaviors-primitives-menu--overview). Call `createListbox` when you build a list of your own.
+`createListbox` lets people find an option and choose it without leaving the keyboard: a teammate in an assignee picker, a region in a filter, a command in a palette. One option is highlighted at a time. The arrow keys move the highlight, typing narrows the list, and Enter or a click chooses. Options have string values. The same engine runs inside [Select](?path=/docs/primitives_behaviors-primitives-select--overview), [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview), [Command](?path=/docs/primitives_behaviors-primitives-command--overview) and [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview). Call `createListbox` when you build a list of your own.
 
 <Example of={ListboxStories.Assignees} />
 
@@ -201,7 +201,7 @@ filter: () => (item, query) =>
   item.value === ALL ? people().some(person => hit(person.label, query)) : hit(item.label, query),
 ```
 
-`hit` compares `foldText(label)` with `foldText(query)`, from [Text](?path=/docs/behaviors-utilities-text--overview). The option writes `aria-checked` and `data-checked` or `data-indeterminate`, which the check box styles. [Combobox](?path=/docs/behaviors-primitives-combobox--overview) has this built in: `ComboboxSelectAll` with `multiple`.
+`hit` compares `foldText(label)` with `foldText(query)`, from [Text](?path=/docs/behaviors-utilities-text--overview). The option writes `aria-checked` and `data-checked` or `data-indeterminate`, which the check box styles. [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview) has this built in: `ComboboxSelectAll` with `multiple`.
 
 ## Move real focus
 
