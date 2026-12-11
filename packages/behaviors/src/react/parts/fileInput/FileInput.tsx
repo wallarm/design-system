@@ -36,19 +36,22 @@ function useItemFile(part: string, own: File | undefined) {
 }
 
 /**
- * The files, as a list: its children render once for each file, so put an `Item` in it.
+ * The files, as a list: its children render once for each file, so put an `Item` in it. A function
+ * child gets the file, to show its name or size.
  * @experimental
  */
 export function List({
   children,
   ...props
-}: Omit<ComponentProps<typeof parts.List>, 'children'> & { children?: ReactNode }) {
+}: Omit<ComponentProps<typeof parts.List>, 'children'> & {
+  children?: ReactNode | ((file: File) => ReactNode);
+}) {
   const files = useFileInputState(state => state.value) ?? [];
   return (
     <parts.List {...props}>
       {files.map(file => (
         <FileContext.Provider key={fileKey(file)} value={file}>
-          {children}
+          {typeof children === 'function' ? children(file) : children}
         </FileContext.Provider>
       ))}
     </parts.List>

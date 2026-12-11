@@ -17,7 +17,9 @@ const ignore = () => undefined;
 
 /**
  * What a text control passes to its element: the value React keeps, so it stays a native
- * controlled or uncontrolled field, and an `onChange` React needs beside a `value`.
+ * controlled or uncontrolled field, and an `onChange` React needs beside a `value`. A controlled
+ * field's `defaultValue` stays off the element, which takes one or the other; a form reset reads
+ * it from the options.
  */
 function elementProps<P extends { onChange?: unknown }>(
   props: P,
@@ -27,7 +29,7 @@ function elementProps<P extends { onChange?: unknown }>(
   return {
     ...props,
     value,
-    defaultValue,
+    defaultValue: value === undefined ? defaultValue : undefined,
     onChange: props.onChange ?? (value === undefined ? undefined : ignore),
   };
 }
