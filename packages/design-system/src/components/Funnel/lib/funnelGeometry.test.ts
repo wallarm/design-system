@@ -49,7 +49,7 @@ describe('funnelStepFills', () => {
   });
   it('gray start: slate/300 first, the rest on {hue}-600', () => {
     expect(funnelStepFills(3, 'red', 'gray')).toEqual([
-      'fill-slate-300 in-data-[theme=dark]:fill-slate-700',
+      'fill-slate-300 in-data-[theme=dark]:fill-neutral-700',
       'fill-red-600 in-data-[theme=dark]:fill-red-400',
       'fill-red-600 in-data-[theme=dark]:fill-red-400',
     ]);

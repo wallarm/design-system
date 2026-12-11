@@ -127,5 +127,5 @@ export const funnelFillClasses: Record<FunnelColor, Record<FunnelShade, string>>
   },
 };
 
-/** Gray start: the first step in slate/300 (slate/700 on dark). */
-export const funnelGrayFillClasses = 'fill-slate-300 in-data-[theme=dark]:fill-slate-700';
+/** Gray start: the first step in slate/300 (neutral/700 on dark, where the base gray is neutral). */
+export const funnelGrayFillClasses = 'fill-slate-300 in-data-[theme=dark]:fill-neutral-700';
