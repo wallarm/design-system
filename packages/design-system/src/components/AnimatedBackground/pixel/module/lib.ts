@@ -12,6 +12,6 @@ export const resolveOptions = (): EngineOptions => ({
   tilt: 16,
   dotColorVar: '--animated-bg-dot',
   accentColorVar: '--animated-bg-accent-dot',
-  baseColorVar: '--color-component-app-shell-bg',
+  baseColorVar: '--animated-bg-base',
   caughtColorVar: '--animated-bg-caught-dot',
 });
