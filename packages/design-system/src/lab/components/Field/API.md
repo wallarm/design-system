@@ -87,7 +87,10 @@ interface FieldActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
   attributes the field wrote are removed. An attribute the author set is never overwritten; the
   author's own `aria-describedby` comes first, the Field's ids after it. A control in a nested
   Field belongs to that Field. A found control that a `<label for>` cannot name gets
-  `aria-labelledby` = the label id while the label is mounted.
+  `aria-labelledby` = the label id while the label is mounted, and a `FieldLabel` click does
+  what the browser does for a native control: it focuses the control, then clicks it (only the
+  focus in a read-only Field, nothing in a disabled one, nothing from a link or button inside
+  the label or a click that ends a text selection).
 - Ark has only the first mode: a plain `<input>` in a DS Field gets nothing. The second is an
   improvement, kept.
 

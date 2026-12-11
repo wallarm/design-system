@@ -1485,9 +1485,21 @@ describe('In the lab Field', () => {
     expect(hidden.labels).toHaveLength(0);
   });
 
-  it('clicking the FieldLabel focuses a SelectInput trigger (a div `for` cannot name)', async () => {
+  it('clicking the FieldLabel opens a SelectInput list (the Field clicks the div `for` cannot name)', async () => {
     const user = userEvent.setup();
     render(<InField input />);
+    const trigger = screen.getByTestId('trigger');
+    await user.click(screen.getByText('Framework'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('listbox')).toBeVisible();
+    // A second click closes it, as a second trigger click does.
+    await user.click(screen.getByText('Framework'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('clicking the FieldLabel of a read-only Field only focuses a SelectInput', async () => {
+    const user = userEvent.setup();
+    render(<InField input field={{ readOnly: true }} />);
     await user.click(screen.getByText('Framework'));
     expect(screen.getByTestId('trigger')).toHaveFocus();
     expect(screen.queryByRole('listbox')).toBe(null);

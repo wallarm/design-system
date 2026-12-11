@@ -129,10 +129,11 @@ const ownControl = (root: HTMLElement) => (el: HTMLElement) => {
 };
 // Elements a `<label for>` names; others get `aria-labelledby` from a found-control field.
 const LABELABLE = 'input,select,textarea,button,meter,output,progress';
-// A control that opens a popup on click and that its label focuses instead (see the label slot):
-// a plain button that expands one (UI SDK 6eb12cca, a combobox's trigger), or one `for` cannot name.
-const FOCUSED_BY_LABEL =
-  'button[aria-expanded]:not([role]),[role="combobox"]:not(input,button),[aria-haspopup]:not([aria-haspopup="false"],input,button)';
+// A plain button that expands a popup: its label focuses it without clicking it (UI SDK 6eb12cca,
+// a combobox's trigger).
+const FOCUSED_BY_LABEL = 'button[aria-expanded]:not([role])';
+// Interactive content in a label takes its own click: the label activates nothing (HTML).
+const INTERACTIVE = 'a[href],button,input,select,textarea,details,[tabindex],[contenteditable]';
 const tokens = (value: string | null) => (value ?? '').split(/\s+/).filter(Boolean);
 
 /** `fieldControlAttrs` as DOM attributes for a found control, without `id` and describedby. */
@@ -462,17 +463,33 @@ export const field = definePrimitive({
         ...looks(state),
       }),
       on: {
-        // A select's `role="combobox"` button takes the browser's label activation: it is clicked
-        // and opens its list, as UI SDK's. A plain button that expands a popup is only focused,
-        // as UI SDK's combobox trigger; so is a popup trigger `for` cannot name (ours: a `div`).
+        // A labelable control takes the browser's own activation: a select's `role="combobox"`
+        // button is clicked and opens its list, as UI SDK's. A plain button that expands a popup
+        // is only focused, as UI SDK's combobox trigger. Ours: a control `for` cannot name (a
+        // `div`, like a lab SelectInput's trigger) gets what a labelable one would, focus then a
+        // click; a read-only field's only the focus, a disabled one's nothing.
         click: (event, ctx) => {
-          const id = (ctx.el as HTMLLabelElement).htmlFor;
-          const root = ctx.el.getRootNode() as Document | ShadowRoot;
-          const control = id ? root.getElementById?.(id) : null;
-          if (!control || !(event.target instanceof Node) || control.contains(event.target)) return;
-          if (!control.matches(FOCUSED_BY_LABEL)) return;
-          event.preventDefault();
+          const label = ctx.el as HTMLLabelElement;
+          const root = label.getRootNode() as Document | ShadowRoot;
+          const control = label.htmlFor ? root.getElementById?.(label.htmlFor) : null;
+          const { target } = event;
+          if (!control || !(target instanceof Element) || control.contains(target)) return;
+          if (control.matches(FOCUSED_BY_LABEL)) {
+            event.preventDefault();
+            control.focus();
+            return;
+          }
+          if (control.matches(LABELABLE) || event.button !== 0) return;
+          const inner = target.closest(INTERACTIVE);
+          if (inner && inner !== label && label.contains(inner)) return;
+          // A click that ends a drag selecting the label's text activates nothing (Chromium).
+          const selection = label.ownerDocument.getSelection();
+          if (selection && !selection.isCollapsed && selection.containsNode(label, true)) return;
+          const { disabled, readOnly } = ctx.store.get();
+          if (disabled || control.matches(':disabled,[aria-disabled="true"]')) return;
           control.focus();
+          if (readOnly || control.matches(`[aria-readonly="true"]`)) return;
+          control.click();
         },
       },
       bind: (_el, ctx) => mounted(ctx.store, 'labelled'),
