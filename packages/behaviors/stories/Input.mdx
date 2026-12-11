@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as InputStories from './Input.stories';
 
 <Meta of={InputStories} />
@@ -8,7 +8,7 @@ import * as InputStories from './Input.stories';
 
 A native text field whose value reports why it changed.
 
-Use `InputRoot` for a single-line field and `TextareaRoot` for several lines; wrap either in an `InputGroup` to put icons, text or a Clear button beside it. The field stays a native `<input>` or `<textarea>` you can control with `value` or leave to `defaultValue`; the parts add the change reasons, a form reset that returns to the default, `data-filled`, and a value an agent can read and set. The DS recipes bring the look.
+Use `InputRoot` for a single-line field and `TextareaRoot` for several lines; wrap either in an `InputGroup` to put icons, text or a Clear button beside it. The field stays a native `<input>` or `<textarea>` you can control with `value` or leave to `defaultValue`; the parts add the change reasons, a form reset that returns to the default, `data-filled`, and a value an agent can read and set. You bring the look.
 
 <Example of={InputStories.Basic} />
 
@@ -16,7 +16,6 @@ Use `InputRoot` for a single-line field and `TextareaRoot` for several lines; wr
 
 ```ts
 import { InputClear, InputGroup, InputRoot, TextareaRoot } from '@wallarm-org/behaviors/react';
-import { inputGroupAddonRecipe, inputGroupPartRecipe, inputRecipe } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -37,7 +36,6 @@ Name every field: a label, `aria-label` or `aria-labelledby`. Inside a Field, pa
 ```tsx
 import { useState } from 'react';
 import { InputRoot } from '@wallarm-org/behaviors/react';
-import { inputRecipe } from '@wallarm-org/design-system/recipes';
 
 export const NameField = () => {
   const [name, setName] = useState('');
@@ -45,7 +43,6 @@ export const NameField = () => {
     <InputRoot
       aria-label='Name'
       data-testid='name'
-      className={inputRecipe({ error: false, size: 'default' })}
       value={name}
       onValueChange={setName}
     />
@@ -55,9 +52,15 @@ export const NameField = () => {
 
 `onValueChange(value, details)` runs before the change with the reason `input-change` (typing, pasting, an input method finishing), `clear-press` (an `InputClear`), `reset` (its form reset) or `imperative` (a controller or an agent). `details.cancel()` keeps the text as it was, with the caret where it was. The native `onChange` still runs too.
 
+<Example of={InputStories.CancelChange} />
+
 ## Styling
 
-The parts render no styles. Put `inputRecipe` on the field, `inputGroupPartRecipe` on the group and `inputGroupAddonRecipe` on each addon. The field writes `data-filled` while it holds text, and `data-disabled`, `data-readonly` and `data-required` with the native states; the group writes the same about the field inside it. `inputGroupPartRecipe` reads a present `data-readonly`, so a read-only field gets no focus ring. An `InputClear` kept with `keepMounted="inert"` writes `data-hidden` while there's nothing to clear: make it invisible with `data-hidden:invisible`. The [Parts](#input-parts) table lists every attribute.
+The parts render no styles. Style them by `data-slot` (`input`, `textarea`, `input-group`, `input-clear`), by the state attributes they write and by the native states; the [Parts](#input-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+The field writes `data-filled` while it holds text, and `data-disabled`, `data-readonly` and `data-required` with the native states; the group writes the same about the field inside it, so the group can draw the field's border and focus ring with `:focus-within` and drop a read-only field's ring. An `InputClear` kept with `keepMounted="inert"` writes `data-hidden` while there's nothing to clear: make it `visibility: hidden`, so the text doesn't jump. Mark an invalid field with `aria-invalid`, and style that.
+
+<Example of={InputStories.States} />
 
 ## Build your own
 
@@ -75,7 +78,7 @@ export const CodeField = ({ label }: { label: string }) => {
 
 ## Group and Clear
 
-A press on the group's own text, icons or padding focuses the field, as a label would; a press on a button or a link keeps its own behavior. `InputClear` shows while the field has text it can clear, empties it with the reason `clear-press` and puts focus back. Escape in a filled field with a Clear part empties it too, like a native search field. An open dialog or popup around it hears Escape first and closes. Where Escape must never clear, pass `clearOnEscape={false}` to the group.
+A press on the group's own text, icons or padding focuses the field, as a label would; a press on a button or a link keeps its own behavior. `InputClear` shows while the field has text it can clear, empties it with the reason `clear-press` and puts focus back. Escape in a filled field with a Clear part empties it too, like a native search field. An open dialog or popup around it hears Escape first and closes. Where Escape must never clear, pass `clearOnEscape={false}` to the group. `useInputGroupState(state => state.filled)` reads the group's state inside it, for an addon of your own.
 
 <Example of={InputStories.Group} />
 
@@ -85,11 +88,21 @@ A press on the group's own text, icons or padding focuses the field, as a label 
 
 <Example of={InputStories.Textarea} />
 
+Without `onSubmit`, the shortcut submits the form around the field, through `requestSubmit`, so the form's validation runs first.
+
+<Example of={InputStories.TextareaInForm} />
+
 ## Controller
 
 `createInputController()` reads and writes a field from outside: `getValue()`, `setValue(value)`, `clear()` and `focus()`. Writes report `imperative` and fire `input` as typing would. In the field that has focus, a write is one native edit, so Ctrl+Z (Command+Z) undoes it.
 
 <Example of={InputStories.Controller} />
+
+## Forms
+
+`name` and `form` are the native attributes. A form reset returns each field to its `defaultValue`, with the reason `reset`; a controlled field with no `defaultValue` keeps its value.
+
+<Example of={InputStories.FormReset} />
 
 ## Keyboard
 

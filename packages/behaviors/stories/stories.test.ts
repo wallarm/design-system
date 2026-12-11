@@ -50,8 +50,12 @@ const ALLOWED_IMPORTS = [
 const CLASS = /\bclassName\b|\bclass\s*[=:]|\bcn\(|\[\s*['"`]class|['"]class['"]\s*[+:]/;
 // The repository's URL names `design-system` too: the package is what can't come in.
 const RECIPE = /[Rr]ecipe|@wallarm-org\/design-system|packages\/design-system/;
-/** A stylesheet, an inline style or a style key in a props object (quoted or computed too). */
-const STYLE = /<style\b|\bstyle\s*[=:]|['"]style['"]\s*[\]:]/;
+/**
+ * A stylesheet, an inline style or a style key in a props object (quoted or computed too). A key
+ * whose value is a string literal is no inline style, which React takes only as an object: it's an
+ * option like `Intl.NumberFormat`'s `style: 'currency'`.
+ */
+const STYLE = /<style\b|\bstyle\s*(?:=|:(?!\s*['"`]))|['"]style['"]\s*[\]:]/;
 /**
  * An author data attribute in JSX, with a value or without (` data-x`, which a backticked
  * `data-x` in prose isn't), or a key in a props object, quoted or computed (`['data-x']`).

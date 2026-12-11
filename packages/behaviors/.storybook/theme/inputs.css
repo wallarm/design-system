@@ -1,1 +1,656 @@
 /* Button, Input, PasswordInput, NumberInput, OTPInput, Field, FileInput, TokenInput. */
+
+/* A story's own form or fieldset: its elements in a column, a plain `div` in it a row. */
+:where([data-story-root] > form, [data-story-root] fieldset) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+:where(
+    [data-story-root] > form > div:not([data-slot]),
+    [data-story-root] fieldset > div:not([data-slot])
+) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+:where([data-story-root] fieldset) {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+:where([data-story-root] legend) {
+    margin-bottom: 0.25rem;
+    padding: 0;
+    font-weight: 600;
+}
+
+/* A checkbox or a radio and its text, on one line. */
+:where([data-story-root] label:has(> input:is([type='checkbox'], [type='radio']))) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 400;
+}
+
+:where([data-story-root] input:is([type='checkbox'], [type='radio'])) {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--bh-primary);
+}
+
+:where([data-story-root] output) {
+    color: var(--bh-muted-foreground);
+}
+
+/* The text fields: Input's parts, and a plain field (no part) in a story. */
+:where(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-story-root] input:not([data-slot], [type='checkbox'], [type='radio']),
+    [data-story-root] textarea:not([data-slot])
+) {
+    width: 16rem;
+    transition:
+        border-color var(--bh-duration) var(--bh-ease),
+        box-shadow var(--bh-duration) var(--bh-ease);
+
+    &:where(:focus-visible) {
+        border-color: var(--bh-ring);
+        outline: none;
+        box-shadow: 0 0 0 3px oklch(from var(--bh-ring) l c h / 50%);
+    }
+
+    &:where([aria-invalid='true']:focus-visible) {
+        box-shadow: 0 0 0 3px oklch(from var(--bh-destructive) l c h / 20%);
+    }
+
+    &:where(:disabled) {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    &:where([readonly]) {
+        background: var(--bh-muted);
+    }
+}
+
+/* Button: the theme's outline button; pending shows a wait cursor and a pulse. */
+:where([data-slot='button'][data-pending]) {
+    cursor: progress;
+    animation: bh-pulse 1s var(--bh-ease) infinite alternate;
+}
+
+@keyframes bh-pulse {
+    to {
+        opacity: 0.6;
+    }
+}
+
+/* A link or another element through `asChild` looks like the rest. */
+:where(a[data-slot='button'], span[data-slot='button']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 1rem;
+    border: 1px solid var(--bh-input);
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-sm);
+    color: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+:where(a[data-slot='button']:hover, span[data-slot='button']:hover) {
+    background: var(--bh-accent);
+}
+
+:where(a[data-slot='button'][aria-disabled='true']) {
+    pointer-events: none;
+}
+
+/* Textarea: grows with its text up to a cap, then scrolls. */
+:where([data-slot='textarea']) {
+    width: 20rem;
+    min-height: 4rem;
+    max-height: 10rem;
+    resize: none;
+    padding-block: 0.5rem;
+}
+
+/* An input group, and a password input: the border around a borderless field and its addons. */
+:where([data-slot='input-group'], [data-slot='password-input']) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 16rem;
+    height: 2.25rem;
+    padding-inline: 0.75rem 0.25rem;
+    border: 1px solid var(--bh-input);
+    border-radius: calc(var(--bh-radius) - 2px);
+    box-shadow: var(--bh-shadow-sm);
+    cursor: text;
+    transition:
+        border-color var(--bh-duration) var(--bh-ease),
+        box-shadow var(--bh-duration) var(--bh-ease);
+}
+
+:where(
+    [data-slot='input-group']:has(input:focus-visible),
+    [data-slot='password-input']:has(input:focus-visible)
+) {
+    border-color: var(--bh-ring);
+    box-shadow: 0 0 0 3px oklch(from var(--bh-ring) l c h / 50%);
+}
+
+:where([data-slot='input-group'][data-readonly], [data-slot='password-input'][data-readonly]) {
+    background: var(--bh-muted);
+}
+
+:where(
+    [data-slot='input-group'] [data-slot='input'],
+    [data-slot='password-input'] [data-slot='password-input-control']
+) {
+    flex: 1;
+    width: auto;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+:where(
+    [data-slot='input-group'] [data-slot='input']:focus-visible,
+    [data-slot='password-input'] [data-slot='password-input-control']:focus-visible
+) {
+    outline: none;
+    box-shadow: none;
+}
+
+:where([data-slot='input-group'] > svg, [data-slot='input-group'] > span) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='input-group'] > span) {
+    font-size: 0.75rem;
+}
+
+/* A ghost icon button: the clear button, the password toggle. */
+:where([data-slot='input-clear'], [data-slot='password-input-toggle']) {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='input-clear'][data-hidden]) {
+    visibility: hidden;
+}
+
+/* The toggle holds both eyes: the open one while hidden, the crossed one while shown. */
+:where([data-slot='password-input-toggle']:not([data-visible]) > svg:last-of-type) {
+    display: none;
+}
+
+:where([data-slot='password-input-toggle'][data-visible] > svg:first-of-type) {
+    display: none;
+}
+
+/* The Caps Lock hint hangs under the field. */
+:where([data-slot='password-input']) {
+    position: relative;
+}
+
+:where([data-slot='password-input'] > p) {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    inset-inline-start: 0;
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+/* NumberInput: a box with the stepper column at its end. */
+:where([data-slot='number-input']) {
+    box-sizing: border-box;
+    display: inline-flex;
+    width: 10rem;
+    height: 2.25rem;
+    overflow: hidden;
+    border: 1px solid var(--bh-input);
+    border-radius: calc(var(--bh-radius) - 2px);
+    box-shadow: var(--bh-shadow-sm);
+    transition:
+        border-color var(--bh-duration) var(--bh-ease),
+        box-shadow var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='number-input'][data-focus]) {
+    border-color: var(--bh-ring);
+    box-shadow: 0 0 0 3px oklch(from var(--bh-ring) l c h / 50%);
+}
+
+:where([data-slot='number-input']:has(> [readonly])) {
+    background: var(--bh-muted);
+}
+
+:where([data-slot='number-input'][data-invalid]) {
+    border-color: var(--bh-destructive);
+}
+
+:where([data-slot='number-input'][data-invalid][data-focus]) {
+    box-shadow: 0 0 0 3px oklch(from var(--bh-destructive) l c h / 20%);
+}
+
+:where([data-slot='number-input-input']) {
+    flex: 1;
+    width: auto;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-variant-numeric: tabular-nums;
+}
+
+:where([data-slot='number-input-input']:focus-visible) {
+    outline: none;
+    box-shadow: none;
+}
+
+:where([data-slot='number-input-control']) {
+    display: flex;
+    flex-direction: column;
+    border-inline-start: 1px solid var(--bh-input);
+}
+
+:where([data-slot='number-input-increment-trigger'], [data-slot='number-input-decrement-trigger']) {
+    flex: 1;
+    width: 1.75rem;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-muted-foreground);
+}
+
+:where(
+    [data-slot='number-input-increment-trigger'] > svg,
+    [data-slot='number-input-decrement-trigger'] > svg
+) {
+    font-size: 0.75rem;
+}
+
+:where([data-slot='number-input-increment-trigger']) {
+    border-bottom: 1px solid var(--bh-input);
+}
+
+/* OTPInput: rows of joined cells, a dash between the groups. */
+:where([data-slot='pin-input']) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+:where([data-slot='pin-input-control']) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+:where([data-slot='pin-input-control'] > div) {
+    display: flex;
+    border-radius: calc(var(--bh-radius) - 2px);
+    box-shadow: var(--bh-shadow-sm);
+}
+
+:where([data-slot='pin-input-control'] > span) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='pin-input-input']) {
+    position: relative;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-family: ui-monospace, monospace;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+:where([data-slot='pin-input-input'] + [data-slot='pin-input-input']) {
+    margin-inline-start: -1px;
+}
+
+:where([data-slot='pin-input-input']:first-child) {
+    border-start-start-radius: calc(var(--bh-radius) - 2px);
+    border-end-start-radius: calc(var(--bh-radius) - 2px);
+}
+
+:where([data-slot='pin-input-input']:last-child) {
+    border-start-end-radius: calc(var(--bh-radius) - 2px);
+    border-end-end-radius: calc(var(--bh-radius) - 2px);
+}
+
+:where([data-slot='pin-input-input']:focus-visible) {
+    z-index: 1;
+    border-color: var(--bh-ring);
+    outline: none;
+    box-shadow: 0 0 0 3px oklch(from var(--bh-ring) l c h / 50%);
+}
+
+:where([data-slot='pin-input-input'][data-invalid]:focus-visible) {
+    border-color: var(--bh-destructive);
+    box-shadow: 0 0 0 3px oklch(from var(--bh-destructive) l c h / 20%);
+}
+
+/* A cell straight in the control, not in a group, stands alone. */
+:where([data-slot='pin-input-control'] > [data-slot='pin-input-input']) {
+    margin: 0;
+    border-radius: calc(var(--bh-radius) - 2px);
+    box-shadow: var(--bh-shadow-sm);
+}
+
+:where([data-slot='pin-input-input']::placeholder) {
+    color: var(--bh-muted-foreground);
+}
+
+/* The hidden input holds the joined code for a form: on the page, out of sight. */
+:where([data-slot='pin-input-hidden-input']) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Field: label, control, description and error in a column. */
+:where([data-slot='field']:not(fieldset)) {
+    display: grid;
+    gap: 0.5rem;
+    width: 16rem;
+}
+
+:where([data-slot='field-label']) {
+    display: flex;
+    gap: 0.25rem;
+}
+
+:where([data-slot='field-label'][data-disabled]) {
+    opacity: 0.5;
+}
+
+:where([data-slot='field-label'] > [aria-hidden='true']) {
+    color: var(--bh-destructive);
+}
+
+:where([data-slot='field-label'][data-valid]) {
+    color: oklch(0.55 0.15 150);
+}
+
+:where([data-slot='field-description']) {
+    margin: 0;
+    color: var(--bh-muted-foreground);
+    font-size: 0.875rem;
+}
+
+:where([data-slot='field-error'], [data-story-root] div[role='alert'] > p) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    margin: 0;
+    color: var(--bh-destructive);
+    font-size: 0.875rem;
+}
+
+:where([data-slot='field-error'] > svg, [data-story-root] div[role='alert'] > p > svg) {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+}
+
+:where([data-slot='field'] [data-invalid], [data-slot='field'] [aria-invalid='true']) {
+    border-color: var(--bh-destructive);
+}
+
+/* The checkbox a `div` with a role draws. */
+:where([data-slot='field'] [role='checkbox']) {
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--bh-primary);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+:where([data-slot='field'] [role='checkbox'][aria-checked='true']) {
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}
+
+:where([data-slot='field'] [role='checkbox'] > svg) {
+    font-size: 0.75rem;
+}
+
+/* FileInput: a dashed drop area, and the files as rows. */
+:where([data-slot='file-upload']) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: 22rem;
+}
+
+:where([data-slot='file-upload-dropzone']) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 6rem;
+    padding: 1rem;
+    border: 1px dashed var(--bh-input);
+    border-radius: var(--bh-radius);
+    background: var(--bh-muted);
+    color: var(--bh-muted-foreground);
+    text-align: center;
+    cursor: pointer;
+    transition:
+        border-color var(--bh-duration) var(--bh-ease),
+        background-color var(--bh-duration) var(--bh-ease);
+}
+
+:where(
+    [data-slot='file-upload-dropzone']:hover,
+    [data-slot='file-upload-dropzone'][data-dragging]
+) {
+    border-color: var(--bh-ring);
+    color: var(--bh-foreground);
+}
+
+:where([data-slot='file-upload-dropzone'][data-drag-accept]) {
+    border-color: oklch(0.6 0.15 150);
+}
+
+:where([data-slot='file-upload-dropzone'][data-drag-reject]) {
+    border-color: var(--bh-destructive);
+}
+
+:where([data-slot='file-upload-dropzone'] > svg) {
+    font-size: 1.25rem;
+}
+
+:where([data-slot='file-upload'] > textarea) {
+    width: 100%;
+}
+
+:where([data-slot='file-upload-list']) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+:where([data-slot='file-upload-item']) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.75rem 0.25rem;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) - 2px);
+}
+
+:where([data-slot='file-upload-item'] > span:first-of-type) {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:where([data-slot='file-upload-item'] > svg, [data-slot='file-upload-item'] > span + span) {
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+}
+
+:where([data-slot='file-upload-item'] > svg) {
+    font-size: 1rem;
+}
+
+:where([data-slot='file-upload-item-remove']) {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='file-upload'] > [role='alert']:empty) {
+    display: none;
+}
+
+/* TokenInput: a text box whose tokens are chips. */
+:where([data-slot='token-input-editor']) {
+    box-sizing: border-box;
+    display: block;
+    width: 24rem;
+    min-height: 4.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--bh-input);
+    border-radius: calc(var(--bh-radius) - 2px);
+    box-shadow: var(--bh-shadow-sm);
+    line-height: 1.75;
+    cursor: text;
+    transition:
+        border-color var(--bh-duration) var(--bh-ease),
+        box-shadow var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='token-input-editor']:focus) {
+    border-color: var(--bh-ring);
+    outline: none;
+    box-shadow: 0 0 0 3px oklch(from var(--bh-ring) l c h / 50%);
+}
+
+:where([data-slot='token-input-editor'][data-empty])::before {
+    content: attr(aria-placeholder);
+    color: var(--bh-muted-foreground);
+    pointer-events: none;
+}
+
+:where([data-slot='token-input-editor'][data-readonly]) {
+    background: var(--bh-muted);
+}
+
+:where([data-slot='token-input-token']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline: 0.125rem;
+    padding-inline: 0.375rem 0.25rem;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) - 4px);
+    background: var(--bh-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    vertical-align: baseline;
+}
+
+:where([data-slot='token-input-token'][data-selected]) {
+    border-color: var(--bh-ring);
+    box-shadow: 0 0 0 2px oklch(from var(--bh-ring) l c h / 50%);
+}
+
+/* An unresolved token: a red frame and a wavy underline; the text keeps its contrast. */
+:where([data-slot='token-input-token'][data-unresolved]) {
+    border-color: var(--bh-destructive);
+    background: oklch(from var(--bh-destructive) l c h / 10%);
+    text-decoration: wavy underline var(--bh-destructive);
+    text-underline-offset: 3px;
+}
+
+:where([data-slot='token-input-token'][data-pending]) {
+    animation: bh-pulse 0.6s var(--bh-ease) infinite alternate;
+}
+
+:where([data-slot='token-input-token'] > span) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='token-input-token'][data-unresolved] > *) {
+    color: var(--bh-foreground);
+}
+
+:where([data-slot='token-input-token'] > strong) {
+    font-weight: 600;
+}
+
+:where([data-slot='token-input-token-remove']) {
+    display: inline-flex;
+    border-radius: 2px;
+    color: var(--bh-muted-foreground);
+    cursor: pointer;
+}
+
+:where([data-slot='token-input-token-remove']:hover) {
+    color: var(--bh-foreground);
+}
+
+:where([data-slot='token-input-token-remove'] > svg) {
+    font-size: 0.75rem;
+}
+
+:where(
+    [data-slot='token-input-token-remove'][data-readonly],
+    [data-slot='token-input-token-remove'][data-disabled]
+) {
+    display: none;
+}
