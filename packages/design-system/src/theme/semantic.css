@@ -715,7 +715,7 @@
      * ⚠️  CODE-MANAGED — DO NOT SYNC FROM FIGMA
      * See light-mode comment above for details.
      * ======================================== */
-    --color-syntax-no-syntax: var(--color-slate-200);
+    --color-syntax-no-syntax: var(--color-neutral-200);
 
     /* Syntax Highlighting — base tokens (One Dark Pro / Dark+ family) */
     --color-syntax-keyword: var(--color-purple-400);
@@ -724,9 +724,9 @@
     --color-syntax-number-boolean: var(--color-amber-300);
     --color-syntax-tag: var(--color-red-400);
     --color-syntax-attribute: var(--color-amber-300);
-    --color-syntax-comment: var(--color-slate-500);
+    --color-syntax-comment: var(--color-neutral-500);
     --color-syntax-type: var(--color-yellow-300);
-    --color-syntax-operator: var(--color-slate-300);
+    --color-syntax-operator: var(--color-neutral-300);
     --color-syntax-variable: var(--color-red-300);
 
     /* Syntax Highlighting — aliases for CodeToken mapping */
@@ -742,11 +742,11 @@
     --color-syntax-punctuation: var(--color-syntax-operator);
 
     /* Syntax Highlight - Neutral */
-    --color-syntax-highlight-neutral-code: var(--color-slate-200);
-    --color-syntax-highlight-neutral-indicator: var(--color-slate-400);
-    --color-syntax-highlight-neutral-highlight: --alpha(var(--color-slate-400) / 8%);
-    --color-syntax-highlight-selected-code: var(--color-slate-50);
-    --color-syntax-highlight-selected-highlight: var(--color-slate-700);
+    --color-syntax-highlight-neutral-code: var(--color-neutral-200);
+    --color-syntax-highlight-neutral-indicator: var(--color-neutral-400);
+    --color-syntax-highlight-neutral-highlight: --alpha(var(--color-neutral-400) / 8%);
+    --color-syntax-highlight-selected-code: var(--color-neutral-50);
+    --color-syntax-highlight-selected-highlight: var(--color-neutral-700);
 
     /* Syntax Highlight - Error */
     --color-syntax-highlight-error-code: var(--color-red-300);

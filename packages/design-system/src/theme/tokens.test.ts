@@ -52,10 +52,9 @@ describe('theme tokens', () => {
 });
 
 // The dark theme's base gray is neutral and the light theme's is slate. The `slate` badge color is
-// the plain gray badge, so on dark it is drawn in neutral too; only the code-managed syntax colors
-// keep slate there.
+// the plain gray badge, so on dark it is drawn in neutral too, and so are the neutral syntax colors.
 describe('base gray of the dark theme', () => {
-  const SLATE_ALLOWED = /^(syntax-|data-viz-|chart-)/;
+  const SLATE_ALLOWED = /^(data-viz-|chart-)/;
   const start = semantic.indexOf('[data-theme="dark"] {');
   const dark = semantic.slice(start, semantic.indexOf('\n}', start));
 

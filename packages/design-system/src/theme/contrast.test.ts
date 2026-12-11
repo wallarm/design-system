@@ -88,12 +88,11 @@ describe('dark theme colors', () => {
     }
   });
 
-  it('slate syntax colors stay readable on a neutral code block', () => {
+  it('neutral syntax colors stay readable on the code block', () => {
     const code = over(color('dark', 'component-code-snippet-bg'), color('dark', 'bg-surface-1'));
     expect(ratio(color('dark', 'syntax-no-syntax'), code)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(color('dark', 'syntax-operator'), code)).toBeGreaterThanOrEqual(4.5);
-    // Comments are quiet on purpose: 3.05 on the old navy block, 2.9 on neutral. The mapping is
-    // code-managed, so this only guards against a further drop.
+    // Comments are quiet on purpose (2.9, accepted by the design owner); guard against a drop.
     expect(ratio(color('dark', 'syntax-comment'), code)).toBeGreaterThanOrEqual(2.8);
   });
 });
