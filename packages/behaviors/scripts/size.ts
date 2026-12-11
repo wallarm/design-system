@@ -1,7 +1,8 @@
 /**
  * X-10: the gzipped production size of every entry and of every part folder of `./react`, peers
  * left out, against `size-budget.json`. An entry over its budget fails (R355); `--update` writes
- * the measured sizes as the new budgets.
+ * the measured sizes as the new budgets. Single-import probes (`react SwitchRoot`: that export
+ * alone) get 2 % and must leave out what a shared file used to pin (`CLOSURE`).
  *
  * Usage: pnpm build && pnpm size [--update]
  */
@@ -49,6 +50,27 @@ for (const [name, files] of entries) {
   rows.push({ name, size: gzipSync(await bundle(ROOT, namespacePage(files))).length });
 }
 
+// What one `./react` export alone must not bundle: a primitive its file's neighbours define.
+const primitive = (name: string) => new RegExp(`\\bname:\\s*["']${name}["']`);
+const inputGroup = /\bclearOnEscape\b/;
+const CLOSURE: Record<string, RegExp[]> = {
+  SeparatorRoot: [],
+  ButtonRoot: [],
+  SwitchRoot: [primitive('checkbox-group')],
+  HoverCardRoot: [primitive('popover')],
+  SelectRoot: [primitive('popover')],
+  MenuRoot: [primitive('popover')],
+  InputRoot: [inputGroup, primitive('textarea')],
+  TextareaRoot: [inputGroup, primitive('input')],
+};
+const closure: string[] = [];
+for (const [probe, forbidden] of Object.entries(CLOSURE)) {
+  const page = `import { ${probe} } from './dist/react/index.js';\nglobalThis.all = ${probe};\n`;
+  const code = await bundle(ROOT, page);
+  rows.push({ name: `react ${probe}`, size: gzipSync(code).length, tolerance: 0.02 });
+  for (const re of forbidden) if (re.test(code)) closure.push(`react ${probe}: bundles ${re}`);
+}
+
 const budgets = existsSync(BUDGET)
   ? (JSON.parse(readFileSync(BUDGET, 'utf8')) as Record<string, number>)
   : {};
@@ -57,11 +79,11 @@ for (const { name, size } of rows) {
   process.stdout.write(`| ${name} | ${size} | ${budgets[name] ?? '–'} |\n`);
 }
 
-if (process.argv.includes('--update')) {
+const update = process.argv.includes('--update');
+if (update) {
   const next = Object.fromEntries(rows.map(({ name, size }) => [name, size]));
   writeFileSync(BUDGET, `${JSON.stringify(next, null, 2)}\n`);
   process.stdout.write('size: budgets written to size-budget.json\n');
-} else {
-  const problems = sizeProblems(rows, budgets);
-  if (problems.length > 0) fail(`\n${problems.join('\n')}`);
 }
+const problems = [...(update ? [] : sizeProblems(rows, budgets)), ...closure];
+if (problems.length > 0) fail(`\n${problems.join('\n')}`);
