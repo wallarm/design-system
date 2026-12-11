@@ -15,7 +15,6 @@ import { cn } from '../../../utils/cn';
 import { contentClassNames } from '../DropdownMenu/classes';
 import { usePortalContainer } from '../Popover/usePortalContainer';
 import { useSelectContext } from './SelectContext';
-import { SelectLevels } from './SelectLevels';
 
 export interface SelectPositionerProps
   extends Omit<ComponentPropsWithRef<'div'>, 'id' | 'children'> {
@@ -43,8 +42,11 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
   // follow: the list names the label too, as Ark's.
   const labelledBy = useSelectContext().trigger?.['aria-labelledby'];
   const labelled = labelledBy && { 'aria-labelledby': labelledBy };
+  // By name, not identity, so a plain Select leaves SelectLevels out of its bundle.
   const hasLevels = Children.toArray(children).some(
-    child => isValidElement(child) && child.type === SelectLevels,
+    child =>
+      isValidElement(child) &&
+      (child.type as { displayName?: string }).displayName === 'SelectLevels',
   );
   if (container === undefined) return null;
 
