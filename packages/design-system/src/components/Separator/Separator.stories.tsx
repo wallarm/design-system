@@ -34,7 +34,7 @@ export const Basic: StoryFn<typeof meta> = () => (
     <HStack gap={0}>
       <Text>Blog</Text>
       <Separator decorative orientation='vertical' spacing={16} />
-      <Text>Docs</Text>
+      <Text>Guides</Text>
       <Separator decorative orientation='vertical' spacing={16} />
       <Text>Source</Text>
     </HStack>
