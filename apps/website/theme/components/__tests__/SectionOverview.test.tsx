@@ -68,7 +68,7 @@ describe('SectionOverview', () => {
     rs.stubEnv('SSG_MD', 'true');
     const { container } = render(<SectionOverview />);
     expect(container.innerHTML).toBe(
-      '<h2>Actions</h2><ul><li><a href="https://example.com/design-system/components/button.md">Button</a>: Triggers an action.</li><li><a href="https://example.com/design-system/components/split-button.md">SplitButton</a></li></ul><ul><li><a href="https://example.com/design-system/components/card.md">Card</a></li></ul>',
+      '<h2>Actions</h2><p>Buttons and menus that make something happen.</p><ul><li><a href="https://example.com/design-system/components/button.md">Button</a>: Triggers an action.</li><li><a href="https://example.com/design-system/components/split-button.md">SplitButton</a></li></ul><ul><li><a href="https://example.com/design-system/components/card.md">Card</a></li></ul>',
     );
   });
 
@@ -81,5 +81,6 @@ describe('SectionOverview', () => {
       '/design-system/components/card',
     ]);
     expect(screen.getByText('new')).toBeTruthy();
+    expect(screen.getByText('Buttons and menus that make something happen.')).toBeTruthy();
   });
 });

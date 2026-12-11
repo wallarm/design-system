@@ -88,26 +88,25 @@ describe('renderGuidelinePage', () => {
       [
         '---\ntitle: "Entity \\"table\\""\ndescription: "Use when testing."\n---',
         '# Entity table',
-        '**Components:** [`Table`](/components/table), `ThemeProvider`',
+        // The intro first, then what the page is built with.
         'See [Spacing](/foundations/spacing) for \\{gaps\\}.',
+        '<ComponentList items={[{"name":"Table","href":"/components/table"},{"name":"ThemeProvider"}]}>',
+        '**Components:** [`Table`](/components/table), `ThemeProvider`',
+        '</ComponentList>',
         '```tsx\n<Table data={rows} />\n```\n',
       ].join('\n\n'),
     );
   });
 
-  it('folds the components past the first eight into a details block', () => {
+  it('hands every component to ComponentList and keeps them all in the Markdown line', () => {
     const names = ['Table', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'Toast', 'Avatar'];
     const page = renderGuidelinePage(pattern('big', 1, { components: names }), link);
+    expect(page).toContain('{"name":"Toast","href":"/components/toast"}');
+    expect(page).toContain('{"name":"A7"}');
     expect(page).toContain(
-      [
-        '# big',
-        '**Components:** [`Table`](/components/table), `A1`, `A2`, `A3`, `A4`, `A5`, `A6`, `A7`',
-        "<details data-slot='guideline-components'>\n<summary>+2 more</summary>",
-        '[`Toast`](/components/toast), [`Avatar`](/components/avatar)',
-        '</details>',
-        'Body.',
-      ].join('\n\n'),
+      '**Components:** [`Table`](/components/table), `A1`, `A2`, `A3`, `A4`, `A5`, `A6`, `A7`, [`Toast`](/components/toast), [`Avatar`](/components/avatar)',
     );
+    expect(page).not.toContain('<details');
   });
 
   it('turns each resolved story fence into a full-bleed live preview in place', () => {
@@ -123,8 +122,10 @@ describe('renderGuidelinePage', () => {
     expect(page).toContain(
       [
         '## Examples',
+        // A heading per example for the page outline, and the guideline's one line; the
+        // story's own description ('Main.') stays in the story.
+        '### Default',
         'The whole page.',
-        'Main.',
         "<StoryPreview load={() => import('../../src/guidelines/patterns/resource-list-page.stories.tsx')} name='Default' fullscreen>",
         '```tsx\nexport const Default = () => <Page />;\n```',
         '</StoryPreview>',
@@ -133,6 +134,26 @@ describe('renderGuidelinePage', () => {
     );
     expect(page).not.toContain('Live example');
     expect(page).not.toContain('story=');
+  });
+
+  it('turns the Related links into cards, keeping the reason a line gives', () => {
+    const g = pattern('filtering', 1, {
+      title: 'Filtering',
+      markdown:
+        '# Filtering\n\n## Related\n\n- [Entity table](/patterns/entity-table), [Empty states](/patterns/empty-states)\n- [Feedback toasts](/patterns/feedback-toasts): the toast after a confirmed action.\n',
+    });
+    const page = renderGuidelinePage(g, link);
+    expect(page).toContain(
+      `## Related\n\n<RelatedCards links={${JSON.stringify([
+        { text: 'Entity table', link: '/patterns/entity-table' },
+        { text: 'Empty states', link: '/patterns/empty-states' },
+        {
+          text: 'Feedback toasts',
+          link: '/patterns/feedback-toasts',
+          note: 'The toast after a confirmed action',
+        },
+      ])}} />`,
+    );
   });
 });
 

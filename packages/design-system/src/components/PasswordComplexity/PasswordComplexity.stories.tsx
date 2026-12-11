@@ -10,7 +10,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const meta = {
-  title: 'Data Display/PasswordComplexity',
+  title: 'Inputs/PasswordComplexity',
   component: PasswordComplexity,
   parameters: {
     layout: 'centered',

@@ -8,16 +8,16 @@ order: 30
 
 # API inventory
 
-An API discovery screen: every host and endpoint found in traffic sits in a tree on the left, and the selected endpoint opens in an inspector on the right. It is a master-detail layout inside one `Page`, split by `ResizablePanelGroup` instead of a drawer, because the reader moves through many endpoints in a row.
+Every host and endpoint found in traffic, as a tree on the left. Pick an endpoint and its details open on the right. The details sit in a panel, not a drawer, because people go through many endpoints in a row.
 
 ## What it shows
 
-- The [Resource list page](../patterns/resource-list-page.md) frame, with the split in place of the `Table` in `PageContent`.
-- A resizable split: a bordered `rounded-12` frame with no padding of its own, each panel scrolling on its own `ScrollArea`.
-- `TreeView` as the master list: hosts are branches with a `NumericBadge`, endpoints are selectable rows with `HttpMethod`, the path and a risk score trailing on the right.
-- The inspector is the [Detail drawer](../patterns/detail-drawer.md) composition in a panel instead of a `Drawer`. Nothing selected is the [Complex drawer](../patterns/complex-drawer.md) detail pane: centred secondary text.
-- Domain primitives: `ParameterPath` for where a parameter lives, `ResponseCode` for status codes, `Badge` colors for risk and sensitive data, `FormatNumber` and `FormatDateTime` for traffic and timestamps.
-- No results and a failed load in the tree follow [Empty states](../patterns/empty-states.md).
+- The [Resource list page](../patterns/resource-list-page.md) frame, with a two-panel split where the table would be.
+- The split can be resized (`ResizablePanelGroup`), and each panel scrolls on its own (`ScrollArea`).
+- The tree (`TreeView`): a host is a branch with a count, an endpoint is a row with its method, path and risk score.
+- The details panel is laid out like a [Detail drawer](../patterns/detail-drawer.md). With nothing picked it shows one quiet line, as in the [Complex drawer](../patterns/complex-drawer.md).
+- Ready-made parts for the data: `ParameterPath`, `ResponseCode`, `HttpMethod`, `Badge` for risk and sensitive data, `FormatNumber` and `FormatDateTime`.
+- No results and a failed load follow [Empty states](../patterns/empty-states.md).
 
 ## Examples
 

@@ -8,7 +8,7 @@ order: 5
 
 # Application layout
 
-Two shells: `AppShell` (the host's chrome) and `RemoteShell` (a product's chrome, built from a `NavConfig`).
+The frame around every screen: the host's (`AppShell`) and a product's inside it (`RemoteShell`, built from a `NavConfig`).
 
 ## When to use
 

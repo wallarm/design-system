@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
-const bulkBarStory = createStoryHelper('data-display-selection', [
+const bulkBarStory = createStoryHelper('actions-selection', [
   'Default',
   'Bulk Actions',
   'Compound Bulk Bar',

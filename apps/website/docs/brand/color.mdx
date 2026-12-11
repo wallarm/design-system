@@ -1,0 +1,74 @@
+---
+title: "Palette"
+description: "The Wallarm brand palette: one orange, ink and paper neutrals, what each color means in a security product and how much of each to use."
+---
+
+# Palette
+
+One orange on a quiet field of neutrals. Color in a security product carries meaning, so we spend it carefully.
+
+## Core palette
+
+Click a swatch to copy its value.
+
+<BrandSwatches set="core" />
+
+| Color | Value | Token | Job |
+|---|---|---|---|
+| Wallarm orange | `#FF441C` | `w-orange-600` | The mark, the one primary action, a single accent. |
+| Ink | `#020618` | `slate-950` | Text and the dark surface. |
+| Paper | `#F8FAFC` | `slate-50` | The page behind cards and sheets. |
+| White | `#FFFFFF` | `white` | Cards, sheets, the light surface. |
+
+## How much of each
+
+Roughly 90 to 10: neutrals carry the layout, orange marks the one thing that matters.
+
+- Neutrals: about 90 percent of any layout. Paper, white, ink and the grays between.
+- Wallarm orange: up to about 10 percent. One primary action per view, the mark, one accent.
+- Status and data colors: only where they carry meaning.
+
+This is a direction, not a rule to measure. Nobody counts pixels. If a layout feels orange, it has too much; if you cannot find the primary action, it has too little. A layout that is mostly orange is a campaign, not a product screen, and it needs a reason.
+
+## The orange ramp
+
+<BrandSwatches set="orange" />
+
+In the product, do not pick a step by eye. Use the semantic token: `bg-bg-fill-brand` for the primary action, `text-text-brand` for brand text. They switch between light and dark on their own. See [Color in Foundations](/foundations/color).
+
+## What colors mean
+
+In a security product a color is a statement. These meanings hold in the product, in illustrations and in marketing.
+
+| Color | Means | Never use it for |
+|---|---|---|
+| Red | A threat, a blocked request, a failed or destructive action. | Decoration, emphasis, a sale banner. |
+| Green | Protected, passed, resolved. | A primary action. |
+| Amber | Needs attention soon. | A neutral highlight. |
+| Purple | Made by, or addressed to, an AI agent. | Anything not related to agents. |
+| Wallarm orange | Us, and the one thing to do next. | A warning. It sits too close to amber and red. |
+
+- Pair a status color with an icon or a word. Color alone is not enough.
+- Orange is a brand color, not a severity. Do not place an orange brand accent beside a severity scale.
+
+## Contrast
+
+| Pair | Ratio | Use |
+|---|---|---|
+| Ink on white | 20.2:1 | Any text. |
+| White on ink | 20.2:1 | Any text. |
+| White on Wallarm orange | 3.5:1 | Large text and button labels only. |
+| Wallarm orange on white | 3.5:1 | Large text, icons, the mark. Not body text. |
+| Wallarm orange on ink | 5.9:1 | Any text. |
+
+:::info
+The ratios above are calculated from the hex values and rounded. Check a pair again before using it at a small size.
+:::
+
+Body text on white is ink or `text-text-secondary`, never orange.
+
+## Print and other media
+
+:::info
+There are no CMYK or Pantone values yet. Do not convert the orange yourself; ask the design team for a matched value before sending anything to print.
+:::

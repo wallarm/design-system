@@ -8,18 +8,18 @@ order: 70
 
 # Integrations settings
 
-Settings › Integrations in the console frame: every tool Wallarm sends events to, in one table. Each row shows its status, events and last delivery. A switch pauses one integration, and the row menu edits, connects, tests or disconnects it.
+The Integrations page of Settings: every tool Wallarm sends events to, in one table. A row shows the status, the events and the last delivery. A switch pauses an integration. The row menu edits, connects, tests or disconnects it.
 
 ## What it shows
 
-- The Settings section from [Application layout](../patterns/app-layout.md): `RemoteShell` with its own `NavConfig`, Settings active in the rail footer, the trail from `RemoteShellBreadcrumb`.
-- The [Resource list page](../patterns/resource-list-page.md) frame with search and status tabs, and the no-results state from [Empty states](../patterns/empty-states.md).
-- [Entity table](../patterns/entity-table.md) cells: an icon tile with a second line, status badges (Connected, Needs attention, Failed, Not connected), event `Tag`s in `OverflowList`, exact times, the em dash, an on/off `Switch` and the row menu in the master cell.
-- The `Timeline` edit drawer from [Create and edit forms](../patterns/create-edit-forms.md): two short fields side by side, card checkboxes for events, a test result as an `Alert` in its section.
-- A server-side save failure as a destructive `Alert` atop the drawer body.
+- The Settings section from [Application layout](../patterns/app-layout.md): its own navigation (`RemoteShell`) and breadcrumbs.
+- The [Resource list page](../patterns/resource-list-page.md) frame with search and status tabs.
+- [Entity table](../patterns/entity-table.md) cells: an icon with two lines of text, a status badge (Connected, Needs attention, Failed, Not connected), event tags that fold when they do not fit (`OverflowList`), exact times and an on/off `Switch`.
+- The edit drawer from [Create and edit forms](../patterns/create-edit-forms.md): two short fields side by side, event checkboxes as cards, and the test result as an `Alert`.
+- A save that failed on the server: a red `Alert` at the top of the drawer, and the drawer stays open.
 - The disconnect dialog from [Confirmation dialogs](../patterns/confirmation-dialogs.md).
-- Toasts from [Feedback toasts](../patterns/feedback-toasts.md): a loading "Send test" that turns into success or an error, plus result toasts for save, connect, disconnect and the switch.
-- Skeleton rows on first load ([Empty states](../patterns/empty-states.md)).
+- Toasts from [Feedback toasts](../patterns/feedback-toasts.md): "Send test" starts as loading and ends as success or an error. Save, connect, disconnect and the switch each report their result.
+- No results and the first load follow [Empty states](../patterns/empty-states.md).
 
 ## Examples
 

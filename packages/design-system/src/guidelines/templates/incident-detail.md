@@ -8,18 +8,18 @@ order: 40
 
 # Incident detail
 
-One security incident on a full page. The header says what it is, how bad it is, who owns it and what to do next; four tabs hold the evidence. Swap the domain words and the same screen serves a vulnerability, a finding or any record with a lifecycle.
+One security incident on a full page. The header says what happened, how bad it is, who owns it and what to do next. Four tabs hold the evidence. Change the words and the same screen fits a vulnerability, a finding or any record that goes through stages.
 
 ## What it shows
 
-- The page shell from [Resource list page](../patterns/resource-list-page.md), with `TabsList` between `PageHeader` and `PageContent`.
-- The header: `PageTitle`, a solid severity `Badge`, a dotted status `Badge`, and the ID, host and open time as secondary text. `PageActions` holds an assignee `DropdownMenuRadioGroup`, a `SplitButton` (Resolve, then other resolutions in its menu) and an overflow menu.
-- Overview: an `Alert` while the attack runs, the attribute card from [Complex drawer](../patterns/complex-drawer.md), the description and a `CodeSnippetRoot` request. A `Card` beside it holds the latest `Timeline` entries.
-- Timeline: every entry newest first, with an icon `TimelineIndicator` colored by who acted.
-- Related events: an [Entity table](../patterns/entity-table.md) with `HttpMethod`, `Ip`, `Code`, `ResponseCode`, a dotted result `Badge` and a row menu in the master cell.
-- Comments: an `Avatar` per author and a `Field` with `Textarea` to add one.
-- "Mark as false positive" is a [Confirmation dialog](../patterns/confirmation-dialogs.md); Resolve is reversible, so it runs at once. Both report with [Feedback toasts](../patterns/feedback-toasts.md).
-- Loading keeps the tabs and actions in place, with the skeletons from [Complex drawer](../patterns/complex-drawer.md) and [Entity table](../patterns/entity-table.md).
+- The page frame from [Resource list page](../patterns/resource-list-page.md), with tabs (`TabsList`) between the header and the content.
+- The header: the title, a severity badge, a status badge, then the ID, host and open time in quiet text. The actions are an assignee menu, a Resolve `SplitButton` with the other outcomes in its menu, and a "more" menu.
+- Overview: an `Alert` while the attack is still going, the attributes, the description and the request as code. A card beside it shows the latest events.
+- Timeline: every event, newest first, with an icon colored by who acted.
+- Related events: an [Entity table](../patterns/entity-table.md) with the method, IP, response code and result.
+- Comments: one per author with an avatar, and a field to add a new one.
+- "Mark as false positive" asks first, with a [Confirmation dialog](../patterns/confirmation-dialogs.md). Resolve can be undone, so it runs at once. Both end with a [Feedback toast](../patterns/feedback-toasts.md).
+- While loading, the tabs and actions stay in place and the content shows skeletons.
 
 ## Examples
 

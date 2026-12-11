@@ -8,16 +8,17 @@ order: 20
 
 # Attack events
 
-A security event log: every attack the filtering nodes detected, narrowed with a query builder, triaged in bulk, and opened one at a time down to the raw HTTP request.
+A log of every attack that was detected. Filter it, sort it, act on many rows at once, and open one attack down to the raw HTTP request.
 
 ## What it shows
 
-- The [Resource list page](../patterns/resource-list-page.md) frame with one outline "Export CSV" action and no create button: attacks are never created by hand.
-- [Filtering](../patterns/filtering.md) with `FilterInput` alone in `PageToolbar`: attack type, severity and status with badge values, source IP, host, method, response code and date. Its `ExprNode` drives the rows.
-- An [Entity table](../patterns/entity-table.md): two-line cells, severity and status `Badge`s, `HttpMethod`, `Ip` with flag and provider, `ResponseCode`, a header tooltip, the row menu in the master cell, `TableActionBar` triage (false positive, block source IPs, export) and server-style sorting (`manualSorting`) before paging.
-- `Pagination` with a page-size picker under the table, in a `VStack gap={12}`.
-- A [Complex drawer](../patterns/complex-drawer.md) for the attack, since one attack groups many hits: a summary line (status, blocked count, IPs across countries), Overview with the attribute card, a hits timeline, top IPs and status codes, and Requests with the list and the selected request. The full request marks the attack point with a red line and the payload in bold (`CodeSnippetRoot` `lines`).
-- No-match, load-failed and first-load states from [Empty states](../patterns/empty-states.md).
+- The [Resource list page](../patterns/resource-list-page.md) frame with one "Export CSV" action. There is no create button: nobody creates an attack by hand.
+- [Filtering](../patterns/filtering.md) with a query builder (`FilterInput`): attack type, severity, status, source IP, host, method, response code and date.
+- An [Entity table](../patterns/entity-table.md) with two-line cells, severity and status badges, and ready-made cells for the method, the IP and the response code. Sorting is done by the server (`manualSorting`).
+- Actions on many rows at once (`TableActionBar`): mark as false positive, block the source IPs, export.
+- Paging under the table (`Pagination`) with a page-size picker.
+- A [Complex drawer](../patterns/complex-drawer.md) for one attack. Overview has its attributes and charts. Requests has the list of requests and the one you picked, with the attack payload marked in the full request (`CodeSnippetRoot` `lines`).
+- No results, a failed load and the first load follow [Empty states](../patterns/empty-states.md).
 
 ## Examples
 

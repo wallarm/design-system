@@ -1,0 +1,155 @@
+---
+title: "Voice and tone"
+description: "How Wallarm sounds: four voice traits with a test for each, and how the tone shifts between an incident, a routine task and a product launch."
+---
+
+# Voice and tone
+
+Voice is who we are in every sentence. Tone is how that voice adjusts to the moment the reader is in.
+
+## Voice: four traits
+
+Plain, precise, calm, useful. They come from the microcopy rules the components already follow, and each one is the verbal side of a [brand principle](/brand/principles).
+
+Each trait below has what it means, how it shows up in practice, two guardrails, examples and a test to run on your own draft.
+
+### Plain
+
+Say it in the words an engineer would say out loud.
+
+Our readers are experts in their own field and are usually busy with something else. Plain language is not a simpler message; it is the same message with nothing in the way. We use the common word, the short sentence and the active voice, and we keep the technical terms a reader actually needs.
+
+In practice:
+
+- Use the everyday word: use, not leverage; start, not initiate.
+- One idea per sentence. If a sentence needs a second comma, split it.
+- Active voice with a named actor: "Wallarm blocked the request", not "the request was blocked".
+- Keep real terms: endpoint, rule, node. Plain does not mean avoiding the reader's own vocabulary.
+
+Guardrails:
+
+- Straightforward, not simplistic.
+- Short, not curt.
+
+| Write | Not |
+|---|---|
+| Wallarm blocked 3,400 requests to `/api/v1/login`. | Our advanced engine has successfully mitigated malicious traffic. |
+| Add a rule | Leverage rule creation capabilities |
+
+The test: read it aloud to a colleague. If you would not say it that way, rewrite it.
+
+### Precise
+
+Name the thing: the endpoint, the rule, the count, the time range.
+
+A security reader checks what we say against what they see. A vague sentence costs them a click to find out what we meant; a wrong one costs us their trust. Precision means the sentence carries the fact itself, in the same words the product uses everywhere else.
+
+In practice:
+
+- Name the object: the endpoint, the rule, the source. Not "an issue" or "some activity".
+- Give a number its unit and its time range.
+- Use one term for one thing. See the [glossary](/brand/naming).
+- Say only what we know. "Possible" and "likely" are precise words when they are true.
+
+Guardrails:
+
+- Exact, not exhaustive.
+- Specific, not performative.
+
+| Write | Not |
+|---|---|
+| 12 new endpoints found in the last 24 hours | New API activity detected |
+| Rule "Block login brute force" is off | Something went wrong with your configuration |
+
+The test: could the reader act on this sentence without opening another page?
+
+### Calm
+
+State the threat, then the way out. Fear is not a motivator.
+
+People read us under pressure, and a product that panics makes the pressure worse. Calm does not mean soft: we say plainly that an attack is happening or that something failed. We say it at a normal volume, without blame, and we follow it with what is still working and what to do.
+
+In practice:
+
+- State the fact first, then the consequence, then the action.
+- No exclamation points, no capitals for emphasis, no "WARNING" or "CRITICAL" as decoration.
+- Do not blame the reader. Say what happened, not what they did wrong.
+- When the fault is ours, say so, and say what still works.
+
+Guardrails:
+
+- Calm, not alarming.
+- Honest, not harsh.
+
+| Write | Not |
+|---|---|
+| Credential stuffing on `/api/v1/login`. Block the source for one hour? | WARNING! Your API is under attack! |
+| The console is unavailable. Your protection is still running. | Critical failure. Contact support immediately. |
+
+The test: would this sentence still be right if the reader saw it at three in the morning?
+
+### Useful
+
+Every message ends in a next step.
+
+Text in a product is part of the tool. A message that only reports leaves the reader to work out the rest alone. Useful means we say what to do now, we put the action where the message is, and we do not spend the reader's time on anything they cannot use.
+
+In practice:
+
+- End with an action: a button, a link or one instruction.
+- Name the action by its verb and object: Add rule, Clear filters, Retry.
+- Lead with what the reader gets, not with how the feature works.
+- Leave out greetings, apologies and praise for the product.
+
+Guardrails:
+
+- Helpful, not chatty.
+- Confident, not overpromising.
+
+| Write | Not |
+|---|---|
+| Couldn't load endpoints. Retry | Oops, something went wrong |
+| No attacks match these filters. Clear filters | No data |
+
+The test: is there a verb the reader can act on?
+
+## Tone by moment
+
+The voice stays; the tone moves with what the reader is feeling.
+
+| Moment | The reader is | Tone | Example |
+|---|---|---|---|
+| Incident or attack | Under pressure | Brief, factual, one action | Credential stuffing on `/api/v1/login`. Block source |
+| Error on our side | Worried, maybe annoyed | Calm, blameless, reassuring | This is on our side, not yours. Your protection is still running. |
+| Destructive action | About to lose something | Exact about the consequence | Delete rule "Block login brute force"? Requests it blocked will pass. |
+| Routine task | Focused | Almost invisible | Rule saved |
+| First use, empty state | Curious | Encouraging, value first | See every API you expose. Connect a node to start. |
+| Success after effort | Relieved | Warm, short | You're all caught up |
+| Launch, home page, deck | Evaluating | Confident, concrete, no superlatives | Prototype in minutes. Build with agents. Ship it secure. |
+
+## Tone by channel
+
+| Channel | Register | Length |
+|---|---|---|
+| Toast | Terse | About three words, no period |
+| Banner | Institutional, factual | One sentence, two lines at most |
+| Dialog | Exact | A question, a consequence, two buttons |
+| Empty state | Encouraging or neutral, by type | Title of five words, one or two sentences |
+| Full-page error | Reassuring | A state, a sentence, one way out |
+| Docs | Direct, second person | Short paragraphs, tables over prose |
+| Marketing | Confident, concrete | A claim and its proof |
+
+## Words we avoid
+
+| Avoid | Why | Use |
+|---|---|---|
+| Successfully | A success state already says it. | Rule saved |
+| Please, kindly | Filler. | The instruction itself |
+| Oops, whoops, uh oh | Cute at the wrong moment. | What happened |
+| Simply, just, easy | Not our call to make. | The steps |
+| Leverage, utilize, robust, seamless | Says nothing. | Use, strong, or a fact |
+| Hacker, bad guys | Vague and dramatic. | Attacker, source, the attack type |
+| Military metaphors: kill, weapon, battlefield | Fear selling. | Block, stop, protect |
+| Click here, learn more | Names no destination. | The destination or the action |
+
+The mechanics (case, punctuation, numbers, button labels) are in [Writing style](/brand/writing-style).

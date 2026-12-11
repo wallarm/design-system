@@ -233,6 +233,9 @@ importers:
 
   apps/website:
     dependencies:
+      '@internationalized/date':
+        specifier: 3.12.4
+        version: 3.12.4
       '@rspress/core':
         specifier: 2.0.23
         version: 2.0.23(@rspack/core@2.3.7(@swc/helpers@0.5.24))(core-js@3.47.0)(micromark-util-types@2.0.3)(micromark@4.0.3)

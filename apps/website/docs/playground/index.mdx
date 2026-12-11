@@ -1,0 +1,31 @@
+---
+title: "Playground"
+description: "Pick a prompt and watch an agent build a page from design-system components, or ask it in the Wally chat, streamed as A2UI, json-render or OpenUI."
+pageType: doc-wide
+sidebar: false
+outline: false
+---
+
+# Playground
+
+Watch an agent answer with design-system components instead of text. The answers are recorded
+and replayed line by line, so you can see a page build up. Parts that have not arrived yet show
+a skeleton.
+
+## Build a page
+
+Pick a prompt and watch the page build up. The agent streams the layout, with every figure bound to
+a path, and the app fills those paths with its data. Open a line in the stream panel to read it;
+the buttons in an answer fire actions, listed under the stream.
+
+<GenUiPlayground />
+
+## Answer in the chat
+
+Ask the emulated agent for the attacks of the last 24 hours. It answers inside the Wally chat,
+through WallyAssistant's `renderPart`, in the format picked for the next answer (A2UI, Express,
+json-render or OpenUI), and its *Block* button asks for approval before it acts.
+
+<GenUiPlayground demo="chat" />
+
+How it works, and how to render these answers in your app: [Generative UI](/ai/generative-ui).

@@ -1,0 +1,85 @@
+---
+title: "Brand for agents"
+description: "How an AI agent reads and applies the Wallarm brand: Markdown pages, the MCP server, a quick reference and the rules for AI in brand work."
+---
+
+# Brand for agents
+
+The brand has two kinds of readers: people and their agents. This page is the short version an agent can load before it drafts a screen, a deck or a paragraph for Wallarm.
+
+## How an agent reads this section
+
+- Every page on this site is available as Markdown. Use Copy Markdown at the top of a page, or read the [llms.txt index](/ai/llms).
+- The [MCP server](/ai/mcp) gives an agent the components, tokens, icons and guidelines as tools.
+- The [Claude Design export](/ai/claude-design) carries the system into a design session.
+
+:::warning Proposed
+A packaged brand skill (one file of rules plus the logo files and fonts, installed with one command) does not exist yet. The quick reference below is the content it would start from.
+:::
+
+## Quick reference
+
+```text
+WALLARM BRAND, QUICK REFERENCE
+
+Idea        One system for humans and their agents. API and AI security.
+Tone        Plain, precise, calm, useful. No fear, no hype, no exclamation points.
+
+Logo        Use the Logo component or the official files. Never redraw or generate it.
+            Mark: #FF441C or white. Wordmark: #020618 or white.
+Color       Neutrals about 90 percent. Wallarm orange #FF441C up to 10 percent:
+            one primary action, the mark, one accent.
+            Red = threat or failure. Green = protected. Purple = AI agent.
+            Orange is never a warning.
+Type        Geist for text. Geist Mono for code, endpoints, numbers.
+            Weights 400 and 450 on this site; product screens follow Foundations. Sentence case.
+Layout      4px grid. Left-aligned. One primary action per view.
+Imagery     Real product UI built from components. No stock photos, no hoodies,
+            no padlocks. Realistic security data, never customer data.
+Motion      150 to 300 ms, quick start and soft landing. Fade, scale, move only.
+            Nothing flashes, pulses or bounces. Respect reduced motion.
+
+Buttons     Verb + object: "Add rule". Never "OK", "Click here", "Learn more".
+Errors      What happened, then what to do. Blameless.
+Numbers     Always a unit and a time range: "3,400 requests in 10 minutes".
+Names       "Wallarm Design" is the site. "Wallarm Design System (WADS)" is
+            the system; WADS after the first mention. Component names in code format.
+Terms       denylist / allowlist.
+            "agent" means an AI agent; the traffic component is a "node".
+```
+
+## Words
+
+| Avoid | Prefer |
+|---|---|
+| leverage, utilize | use |
+| robust, seamless, powerful, cutting-edge | a fact or a number |
+| successfully | nothing: "Rule saved" |
+| please, simply, just | the instruction |
+| hacker, bad actor | attacker, source |
+| blacklist, whitelist | denylist, allowlist |
+| kill, destroy, weapon | block, stop, remove |
+| oops, uh oh | what happened |
+
+## Writing so agents can read it
+
+When you make a page, a deck or a document for Wallarm:
+
+- Use real headings in order. An agent navigates by them.
+- Keep text as text. Do not put words that matter inside an image.
+- Prefer a table to a paragraph when comparing things.
+- Give a chart a one-sentence summary and its numbers in a table.
+- Name things the same way every time. See the [glossary](/brand/naming).
+
+## AI in brand work
+
+:::warning Proposed
+A starting policy, to be agreed with design and marketing.
+:::
+
+- AI is a way to move faster on drafts, variations and production work. A person decides what ships.
+- Never generate or redraw the logo, the mark or an agent character.
+- Never generate images of people, customers or real interfaces that do not exist.
+- Generated UI must use real components. If it cannot be built from the design system, it is not a Wallarm screen.
+- Check every generated claim, number and product name against the product before it is published.
+- Do not put customer data, credentials or unreleased work into an outside AI tool.

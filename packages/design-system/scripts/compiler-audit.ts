@@ -49,6 +49,7 @@ const files = globSync('src/**/*.{ts,tsx}', {
     '**/*.spec.*',
     '**/*.e2e.*',
     '**/*.stories.*',
+    '**/*.guide.*',
     '**/*.figma.*',
     '**/__tests__/**',
     '**/stories/**',

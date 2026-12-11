@@ -11,6 +11,17 @@
       "port": 6006
     },
     {
+      "name": "storybook-lab-pr558",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "-C",
+        "/Users/artem/Documents/work-projects/design-system-behaviors",
+        "--filter=@wallarm-org/design-system",
+        "storybook:lab"
+      ],
+      "port": 6007
+    },
+    {
       "name": "website",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
@@ -20,6 +31,21 @@
         "3210"
       ],
       "port": 3210
+    },
+    {
+      "name": "website-preview",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DOCS_OUT_DIR=doc_build_local",
+        "pnpm",
+        "--filter=@wallarm-org/website",
+        "exec",
+        "rspress",
+        "preview",
+        "--port",
+        "4173"
+      ],
+      "port": 4173
     }
   ]
 }

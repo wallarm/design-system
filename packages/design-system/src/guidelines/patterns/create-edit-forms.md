@@ -8,7 +8,7 @@ order: 60
 
 # Create and edit forms
 
-Form size picks the container.
+A form that creates something or changes it. The size of the form decides where it opens: a dialog for a short form, a drawer with numbered sections when the parts are read together, a drawer with steps when each part needs the one before it. Edit opens in the same place as create.
 
 ## When to use
 

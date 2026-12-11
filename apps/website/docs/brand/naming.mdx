@@ -1,0 +1,83 @@
+---
+title: "Naming and glossary"
+description: "How to write Wallarm, Wallarm Design and the Wallarm Design System (WADS), how products and features are named, and a glossary of design-system and agent terms."
+---
+
+# Naming and glossary
+
+How we write our own names, and one meaning for each term this site uses.
+
+## The company
+
+- Wallarm. One word, capital W, never WALLARM or WallArm in text.
+- Do not make it possessive in headlines if you can avoid it: "the Wallarm console", not "Wallarm's console".
+- Do not use the logo in place of the word in a sentence.
+
+## Wallarm Design and the design system
+
+Two names, two things. Wallarm Design is this site and the design practice behind it: brand, guidance, patterns and the system. The Wallarm Design System is the system itself: the tokens, components and templates you install and build with.
+
+| Name | What it is | Where it is used |
+|---|---|---|
+| Wallarm Design | This site, and design at Wallarm as a whole. | The site title, talks, links. |
+| Wallarm Design System | The system: tokens, components, patterns, templates. | First mention in any text. Capitalized, it is a proper name. |
+| WADS | The short name of the Wallarm Design System. | After the first mention, and in file and library names. |
+| the design system | The same, in running text. | After the first mention. Lowercase. |
+| `@wallarm-org/design-system` | The npm package. | Always in code formatting. |
+
+- On first mention write the name in full with the short name: "Wallarm Design System (WADS)". After that, WADS or "the design system".
+- WADS is written in capitals, with no periods and no article in front: "built with WADS".
+- Do not write "Wallarm DS" or "the Wallarm Design".
+- Component names are written as in code, in code formatting: `Button`, `FilterInput`.
+
+## Products and features
+
+- A product or platform area is a proper name, capitalized: API Security, API Discovery, API Abuse Prevention.
+- A feature inside one is a common noun, lowercase: a rule, a trigger, the denylist.
+- An interface element is named by its label, as written on screen.
+- Do not invent a capitalized name for something that is a plain feature.
+- Do not abbreviate a product name unless the product does so on screen.
+
+## Glossary
+
+One meaning for each term. If a word is not here, use it the way the product does on screen.
+
+### The system
+
+| Term | Meaning |
+|---|---|
+| Wallarm Design | This site and the design practice behind it. |
+| Wallarm Design System (WADS) | The tokens, components, patterns and templates that Wallarm products are built with. |
+| Foundation | A basic visual decision that everything else is built on: color, type, spacing, radius, elevation, icons. See [Foundations](/foundations/). |
+| Token | A named design value, such as a color or a spacing step. Components use tokens, never raw values. See [all tokens](/foundations/tokens). |
+| Semantic token | A token named for its job, not its look: `text-secondary`, `bg-fill-brand`. It changes with the theme on its own. |
+| Component | A reusable interface part with a fixed look and behavior: `Button`, `Table`, `Drawer`. See [Components](/components/). |
+| Variant | A named version of a component for a different job: a primary or a ghost button. |
+| State | How a component looks at a given moment: hover, focus, disabled, loading, error. |
+| Pattern | A proven way to combine components for a common task, such as filtering or a confirmation dialog. See [Patterns](/patterns/). |
+| Template | A whole screen assembled from components and patterns, ready to adapt. See [Templates](/templates/). |
+| Theme | A full set of token values. The system ships light and dark. |
+| Storybook | The workshop where every component is shown in every variant and state. |
+| Playground | The page where you describe an interface and see it built from our components. |
+
+### Working with agents
+
+| Term | Meaning |
+|---|---|
+| Agent | An AI agent: software that plans and takes steps toward a goal, using tools. On this site an agent is always an AI agent. |
+| Agentic | Done by an agent, or built for one. An agentic workflow is one where an agent does the steps and a person directs and reviews. |
+| Operator | The person who directs an agent and answers for what it produces. |
+| MCP server | The service that gives an agent the design system as tools: components, tokens, icons and guidelines. See [MCP server](/ai/mcp). |
+| llms.txt | The index of this site written for language models: every page as plain Markdown. See [llms.txt](/ai/llms). |
+| Generative UI | Interface assembled by an agent at run time from our components, not drawn in advance. See [Generative UI](/ai/generative-ui). |
+| Claude Design export | The design system packaged for a Claude Design session. See [Claude Design](/ai/claude-design). |
+| Agent character | One of the drawn characters that stand for an AI agent in the product. See [`AgentAvatar`](/components/agent-avatar). |
+
+Keep three words apart. An agent is an AI agent. A node is the Wallarm component that inspects traffic. A bot is automated traffic from outside.
+
+## Inclusive and exact terms
+
+- Denylist and allowlist, never blacklist and whitelist.
+- Primary and replica, never master and slave.
+- "Attacker" only when malice is established. Otherwise "source".
+- No violent or military verbs for product actions: block, stop and remove, not kill and destroy.

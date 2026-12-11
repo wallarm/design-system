@@ -11,6 +11,16 @@ afterEach(() => {
   rs.unstubAllEnvs();
 });
 
+// The design system's Table measures and watches itself, and jsdom has neither observer.
+class NoopObserver {
+  observe = rs.fn();
+  unobserve = rs.fn();
+  disconnect = rs.fn();
+  takeRecords = () => [];
+}
+rs.stubGlobal('ResizeObserver', NoopObserver);
+rs.stubGlobal('IntersectionObserver', NoopObserver);
+
 describe('isColorToken', () => {
   it.each([
     ['--color-bg-page-bg', '#fff', true],

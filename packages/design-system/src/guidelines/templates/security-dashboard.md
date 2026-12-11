@@ -8,17 +8,17 @@ order: 10
 
 # Security dashboard
 
-The overview screen of a WAAP or API security product: what traffic arrived, what was attacked, what was blocked and what needs a look now. It is a `Page` with one period selector in the toolbar and a grid of `Chart` cards in `PageContent`, ending in a top threats `Table`.
+The first screen of a security product: how much traffic came in, what was attacked, what was blocked and what needs a look now. One period switch at the top drives a grid of chart cards, and a table of top threats closes the page.
 
 ## What it shows
 
-- Page frame from [Resource list page](../patterns/resource-list-page.md): `PageHeader` with one outline action, the period `SegmentedControl` alone in `PageToolbar`, the card grid in `PageContent`.
-- KPI tiles: `Chart` + `Metric` bricks (`MetricValue`, `MetricTotal connector='of'`, `MetricDelta`) and a `MetricSparkline`.
-- Over time: two `LineChart`s sharing a `syncId`, so hovering one moves the cursor on both; requests and attacks never share an axis.
-- Breakdowns: `PieChart` donut with a centre total, `BarList` of the most attacked endpoints with a `ChartActions` link, `HorizontalBarStack` for incidents by severity.
-- Top threats: one `Table` from [Entity table](../patterns/entity-table.md): `Badge` status, `HttpMethod`, `Ip` with a flag, `FormatDateTime`, the row menu in the Attack master cell.
-- One period drives every card; switching it recomputes all of them.
-- States from [Empty states](../patterns/empty-states.md): chart skeletons and `Table isLoading` while loading; a no-traffic tenant gets one `Alert` with the only action, `LineChartEmpty` copy, a description-only `EmptyState` in each chart card and `TableEmptyState` in the table.
+- The page frame from [Resource list page](../patterns/resource-list-page.md): one action in the header, the period switch (`SegmentedControl`) alone in the toolbar, the cards in the content.
+- Key numbers: a `Chart` card with a `Metric` (the value, a total, the change) and a small trend line (`MetricSparkline`).
+- Over time: two `LineChart`s that share a cursor (`syncId`), so hovering one moves both. Requests and attacks never share an axis.
+- Breakdowns: a donut with the total in the center (`PieChart`), the most attacked endpoints as bars (`BarList`), and incidents by severity (`HorizontalBarStack`).
+- Top threats: one [Entity table](../patterns/entity-table.md) with a status badge, the method, the IP with a flag and the time.
+- One period for the whole page: switch it and every card recalculates.
+- States from [Empty states](../patterns/empty-states.md). Loading shows chart and table skeletons. An account with no traffic gets one `Alert` with the only action, and a short empty state in each card and in the table.
 
 ## Examples
 

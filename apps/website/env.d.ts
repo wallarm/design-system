@@ -8,6 +8,8 @@ declare global {
     /** Defines from rspress.config.ts: the design-system version and the templates, in page order. */
     readonly DS_VERSION: string;
     readonly TEMPLATES: TemplateCardData[];
+    /** Receiver of the header's Feedback card; empty when none is configured. */
+    readonly FEEDBACK_ENDPOINT?: string;
   }
 
   interface ImportMeta {

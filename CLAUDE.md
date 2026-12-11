@@ -83,6 +83,8 @@ Claude loads `.claude/rules/` automatically. Codex should read the relevant rule
   for component work; test IDs also apply when writing test locators.
 - [E2E](.claude/rules/e2e.md) for `*.e2e.ts` files.
 - [Icons](.claude/rules/icons.md) for icon changes or missing icons.
+- [Website pages](.claude/rules/website-pages.md) for any page, theme component or style
+  of the docs website (`apps/website`).
 - [Charts](.claude/rules/charts.md) for chart components (`AreaChart`, `BarList`, `LineChart`, …).
 
 For complex domain-specific tasks, use the specialized agents defined in [`.claude/agents/`](./.claude/agents/):

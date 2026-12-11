@@ -12,8 +12,9 @@
   "author": "Wallarm",
   "type": "module",
   "scripts": {
-    "dev": "tsx scripts/generate.ts && rspress dev",
-    "build": "tsx scripts/generate.ts && rspress build",
+    "generate": "tsx scripts/generate.ts",
+    "dev": "pnpm run generate && rspress dev",
+    "build": "pnpm run generate && rspress build",
     "preview": "rspress preview",
     "preview:local": "DOCS_OUT_DIR=doc_build_local DOCS_SITE_ORIGIN=http://localhost:4173 pnpm run build && DOCS_OUT_DIR=doc_build_local rspress preview --port 4173",
     "lint": "biome check",
@@ -23,6 +24,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@internationalized/date": "3.12.4",
     "@rspress/core": "2.0.23",
     "@tanstack/react-router": "1.170.41",
     "@wallarm-org/design-system": "workspace:*",

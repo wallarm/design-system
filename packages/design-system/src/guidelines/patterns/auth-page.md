@@ -8,7 +8,7 @@ order: 100
 
 # Auth page
 
-An auth page is one 480px card, centered on `AnimatedBackground`, that holds one step of the sign-in flow.
+A sign-in screen: one 480px card, centered on `AnimatedBackground`, that shows one step at a time.
 
 ## When to use
 

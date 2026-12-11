@@ -140,3 +140,4 @@ export { {ComponentName}, type {ComponentName}Props } from './components/{Compon
 5. Run `pnpm --filter @wallarm-org/design-system typecheck` to verify no type errors
 6. Run `pnpm lint` to verify linting passes
 7. Suggest writing tests (unit and/or E2E) based on component complexity — for interactive components, include the metrics tests from [`docs/metrics/testing-examples.md`](../../../docs/metrics/testing-examples.md)
+8. Leave the docs-site page as it is: with no `<Name>.guide.md` it is generated in the plain layout and marked `wip`. Tell the user the page waits for its guide, which the design-system owner writes (see `.claude/rules/website-pages.md` → Component pages). Do not write a placeholder guide
