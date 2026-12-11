@@ -1,3 +1,9 @@
+## [5.4.0](https://github.com/wallarm/design-system/compare/v5.3.1...v5.4.0) (2026-12-11)
+
+### Features
+
+* **icons:** add Flame icon (AGL-407) ([#569](https://github.com/wallarm/design-system/issues/569)) ([55b6578](https://github.com/wallarm/design-system/commit/55b6578f7efc6cc847f4b5221af8d4708cc8e686))
+
 ## [5.3.1](https://github.com/wallarm/design-system/compare/v5.3.0...v5.3.1) (2026-12-11)
 
 ### Bug Fixes
