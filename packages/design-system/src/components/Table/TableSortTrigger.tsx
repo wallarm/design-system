@@ -7,7 +7,13 @@ import { HStack } from '../Stack';
 import { Text } from '../Text';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { tableHeaderButtonClass } from './classes';
-import { type DSTableFeatures, getAlignClass, SORT_LABELS, useTableValue } from './lib';
+import {
+  type DSTableFeatures,
+  getAlignClass,
+  SORT_LABELS,
+  useHeadCellOverride,
+  useTableValue,
+} from './lib';
 import { useTableContext } from './TableContext';
 
 export interface TableSortTriggerProps<T extends RowData = Record<string, unknown>>
@@ -53,9 +59,9 @@ const renderSortIcon = (sortDirection: false | 'asc' | 'desc') => {
 
 /**
  * Consumer-rendered sort trigger. Replaces the auto-rendered sort icon when
- * present as a direct child of the column's `header` render return — the
- * `TableHeadCell` children-scan suppresses the default `TableSortHandler` and
- * does not wrap the label in its own `<Text>`.
+ * rendered by the column's `header` — it registers with its `TableHeadCell`,
+ * which then drops the default `TableSortHandler` and does not wrap the label
+ * in its own `<Text>`.
  *
  * All native button attributes (including `data-analytics-id`,
  * `data-analytics-props`, `aria-*`, `id`, `ref`, and any `data-*`) reach the
@@ -76,6 +82,7 @@ export const TableSortTrigger = <T extends RowData = Record<string, unknown>>({
 }: TableSortTriggerProps<T>) => {
   const ctx = useTableContext<T>();
   const testId = useTestId('sort', testIdProp);
+  useHeadCellOverride('sort');
 
   const canSort = useTableValue(() => ctx.sortingEnabled && column.getCanSort());
   const sortDirection = useTableValue(() => column.getIsSorted());

@@ -3,12 +3,12 @@ import type { RowData } from '@tanstack/react-table';
 import { cn } from '../../utils/cn';
 import { useStickyGroupParent } from './hooks';
 import {
+  ConsumerRender,
   type ScrollRoot,
   scrollRootBy,
   TABLE_DRAG_HANDLE_COLUMN_ID,
   TABLE_EXPAND_COLUMN_ID,
   TABLE_SELECT_COLUMN_ID,
-  useRenderEveryTime,
   useTableValue,
   withTableState,
 } from './lib';
@@ -107,9 +107,11 @@ export const StickyGroupParent: FC<StickyGroupParentProps> = ({
   const dataCells = cells?.filter(c => !SYSTEM_COLUMN_IDS.has(c.column.id));
   const firstDataCell = dataCells?.[0];
   const isSelected = useTableValue(() => stickyRow?.getIsAllSubRowsSelected());
-  const fullWidthContent = useRenderEveryTime(() =>
-    stickyRow ? renderFullWidthGroupRow?.(stickyRow) : undefined,
-  );
+  // An element of its own, like in TableRow.
+  const fullWidthContent =
+    stickyRow && renderFullWidthGroupRow ? (
+      <ConsumerRender render={renderFullWidthGroupRow} arg={stickyRow} rev={table.state} />
+    ) : undefined;
   const isFullWidth = fullWidthContent !== undefined;
 
   // Window mode: the caller mirrors the body's scrollLeft onto this anchor's

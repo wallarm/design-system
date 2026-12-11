@@ -93,23 +93,45 @@ The whole Table tree is compiled by the React Compiler. TanStack Table v9 keeps
 `row` / `column` / `header` / `cell` objects at a stable identity while their
 getter results (`getIsSelected()`, `getIsSorted()`, `getSize()`, ...) change, so
 a compiled component must never call a getter on those objects directly in
-render — it would memoize the first result. `lib/tableReactivity.ts` and
-`lib/useRenderEveryTime.ts` provide the sanctioned reads:
+render — it would memoize the first result. `lib/tableReactivity.ts` provides
+the sanctioned reads:
 
 - `useTableValue(() => column.getIsSorted())` — scalar reads (or references
   TanStack memoizes, like `row.getVisibleCells()`); subscribes to the table
   store, the documented v9 pattern.
-- `useRenderEveryTime(() => ...)` — consumer callbacks: the `cell` renderer,
-  a function `header` (called inline, not as an element), `meta.renderMenuAction`
-  and `renderExpandedRow`. They may call hooks or read context, so they run on
-  every render, exactly as before the compiler. The hook lives in its own file
-  with a file-level `'use no memo'`; a compiled caller never skips a hook call,
-  so the callback cannot be cached (a cached call would break the consumer's
-  hook order and leave context reads stale).
 - `withTableState(table.state, () => ...)` — internal output that cannot be
   compared by value: lists whose items read getters (filler cells, skeleton
   rows, the drag overlay, the settings menu column lists). Re-runs on every
   table state change.
+
+Consumer callbacks may call hooks, read context and read getters, so a
+compiled component never calls them: a cached call would skip the consumer's
+hooks ("Rendered fewer hooks than expected") and keep stale values. Each
+renders as an element of its own, so its hooks and context reads live in their
+own fiber, and the element is recreated on every table state change:
+
+- `cell` — `withTableState(table.state, () => flexRender(cell, ctx))`;
+  `flexRender` makes a function `cell` the element type.
+- a function `header`, `meta.renderMenuAction`, `renderExpandedRow`,
+  `renderGroupRow` — `<ConsumerRender render={fn} arg={...} rev={table.state} />`
+  (`lib/ConsumerRender.ts`). The callback is a prop, so a new function does not
+  remount it. `ConsumerRender` has no JSX and no hooks, so the compiler leaves
+  it uncompiled and `render(arg)` runs on every render of its fiber.
+- `renderFullWidthRow` is the exception: its `undefined` means a regular row,
+  so the row calls it inline under `withTableState`. Its docs forbid hooks in
+  the callback itself.
+
+A `<TableSortTrigger>` / `<TableColumnMenu>` in a consumer `header` replaces
+the head cell's default: it registers with the head cell through
+`HeadCellOverrideContext` (`lib/useHeadCellOverride.ts`) in a layout effect.
+Until the head cell's own first layout effect (it runs after its children's), a
+function header is laid out without defaults, so a default is never rendered
+next to a custom part; a header without one gets its defaults in a re-render
+before the first paint. That re-render must not move the consumer header in
+the tree, or it remounts (state reset, effects run twice): the header always
+sits in the same wrappers, which drop out of layout (`contents`) while custom
+parts are rendered. Only the consumer header sits inside that provider; the
+defaults never register.
 
 Getter calls inside event handlers and effects run at call time and need
 neither. Components that create a `@tanstack/react-virtual` instance are left

@@ -48,11 +48,11 @@ import type { TableRowSelectionState, TableSortingState } from './types';
 //   2. Consumer-rendered per-row actions via `column.meta.renderMenuAction(row)`
 //   3. Consumer-rendered TableActionBar items
 //   4. Wrapper `data-testid` lands on the internal scroll/container root
-//   5. `TableSortTrigger` as a direct child of the column's `header` render —
+//   5. `TableSortTrigger` rendered by the column's `header` —
 //      suppresses the DS auto-rendered sort icon and exposes the real
 //      `<button>` as a per-column analytics target.
 //   6. `TableColumnMenu` (+ TableColumnMenuMoveLeftItem / MoveRightItem /
-//      SortItem / PinItem / HideItem) as a direct child of `header(ctx)` —
+//      SortItem / PinItem / HideItem) rendered by `header(ctx)` —
 //      suppresses the DS auto-rendered "…" menu and exposes both the trigger
 //      `<button>` and every per-item `[role="menuitem"]` as analytics targets.
 //   7. Resize / DnD reorder / column sizing remain DS-owned internal controls
@@ -284,8 +284,8 @@ describe('TableSortTrigger: per-column compound seam', () => {
     );
 
     // Exactly one sort button for the `name` column. The default
-    // TableSortHandler would have added a second; the children-scan opt-out
-    // prevents that.
+    // TableSortHandler would have added a second; the trigger's registration
+    // with its head cell prevents that.
     const sortButtons = screen.getAllByLabelText(/Sort column|Sorted /i);
     expect(sortButtons).toHaveLength(1);
     expect(sortButtons[0]).toHaveAttribute('data-analytics-id', 'USERS_SORT_NAME');
@@ -396,7 +396,7 @@ describe('TableSortTrigger: per-column compound seam', () => {
 
   it('does not affect columns that opt out — auto-render still works elsewhere', () => {
     // Mixed: `name` uses TableSortTrigger, `status` would be sortable but
-    // opts out. Confirms the children-scan is per-column, not table-wide.
+    // opts out. Confirms the opt-out is per-column, not table-wide.
     const mixedColumns = [
       columnHelper.accessor('name', {
         header: ({ column }) => (

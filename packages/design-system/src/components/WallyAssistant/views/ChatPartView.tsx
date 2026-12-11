@@ -3,7 +3,7 @@ import { RefreshCcw } from '../../../icons';
 import { useTestId } from '../../../utils/testId';
 import { AssistantMessageContent, AssistantMessageError } from '../../AssistantMessage';
 import { Button } from '../../Button';
-import { useRenderEveryTime } from '../../Table/lib/useRenderEveryTime';
+import { useRenderEveryTime } from '../lib/useRenderEveryTime';
 import { UserMessageBubble, UserMessageShowMore } from '../../UserMessage';
 import { isLiveStep, isRunningStatus } from '../model/deriveChatState';
 import type { ChatErrorPart, ChatMessage, ChatPart } from '../model/model';

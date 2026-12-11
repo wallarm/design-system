@@ -4,12 +4,12 @@ import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { DROP_INDICATOR_BASE } from './classes';
 import {
+  ConsumerRender,
   type DSTableFeatures,
   isGroupRow,
   TABLE_DRAG_HANDLE_COLUMN_ID,
   TABLE_EXPAND_COLUMN_ID,
   TABLE_SELECT_COLUMN_ID,
-  useRenderEveryTime,
   useRowDnd,
   useTableValue,
   withTableState,
@@ -100,10 +100,16 @@ const TableRowInner = <T extends RowData>({
     return rows[rows.length - 1]?.id === row.id;
   });
   const isPreviewActive = activeRowId === row.id;
-  // Consumer callbacks — run on every render (see useRenderEveryTime).
-  const fullWidthContent = useRenderEveryTime(() =>
-    isGroupParent ? renderFullWidthGroupRow?.(row) : renderFullWidthRow?.(row),
-  );
+  // `renderGroupRow` (as `renderFullWidthGroupRow`) gets an element of its own,
+  // recreated on every table state change, so it may call hooks.
+  // `renderFullWidthRow` is called inline: its `undefined` means a regular row,
+  // so the row needs the value. It must not call hooks (see its docs); it re-runs
+  // on every table state change so the getters it reads stay fresh.
+  const fullWidthContent = isGroupParent
+    ? renderFullWidthGroupRow && (
+        <ConsumerRender render={renderFullWidthGroupRow} arg={row} rev={table.state} />
+      )
+    : withTableState(table.state, () => renderFullWidthRow?.(row));
   const isFullWidth = fullWidthContent !== undefined;
 
   // The container frame draws the table's bottom edge, so the last row must

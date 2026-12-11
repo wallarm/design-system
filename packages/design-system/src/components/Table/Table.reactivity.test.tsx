@@ -1,15 +1,20 @@
 import type { FC, ReactNode } from 'react';
-import { createContext, useContext, useState } from 'react';
-import { describe, expect, it } from '@rstest/core';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { describe, expect, it, onTestFinished } from '@rstest/core';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createRoot } from 'react-dom/client';
 import { createTableColumnHelper } from './lib';
 import { Table } from './Table';
 import { TableActionBar } from './TableActionBar';
+import { TableColumnMenu } from './TableColumnMenu';
 import { TableSettingsMenu } from './TableSettingsMenu';
+import { TableSortTrigger } from './TableSortTrigger';
 import type {
   TableColumnPinningState,
   TableColumnSizingState,
+  TableRow,
   TableRowSelectionState,
   TableSortingState,
   TableVisibilityState,
@@ -35,6 +40,7 @@ const data: Row[] = [
 ];
 
 const columnHelper = createTableColumnHelper<Row>();
+const noop = () => undefined;
 
 const columns = [
   columnHelper.accessor('name', { header: 'Name' }),
@@ -364,11 +370,12 @@ describe('Table reactivity under the React Compiler', () => {
   });
 });
 
-// Consumer callbacks the Table calls as plain functions during render (a
-// function `header`, `meta.renderMenuAction`, `renderExpandedRow`) run as part
-// of the host component's render. They may call hooks and read context, so the
-// compiled host must call them on every render — a cached call would skip the
-// consumer's hooks ("Rendered fewer hooks than expected") or keep stale context.
+// Consumer callbacks (column `cell`, a function `header`, `meta.renderMenuAction`,
+// `renderExpandedRow`, `renderGroupRow`) render as elements of their own
+// (lib/ConsumerRender): they may call hooks and read context, and their element
+// is recreated on every table state change so the getters they read stay fresh.
+// A memoized call would skip the consumer's hooks ("Rendered fewer hooks than
+// expected") or keep stale context and getter values.
 describe('Consumer callbacks under the React Compiler', () => {
   const Label = createContext('first');
 
@@ -516,5 +523,466 @@ describe('Consumer callbacks under the React Compiler', () => {
     expect(screen.getByTestId('expanded-1')).toHaveTextContent('second');
     await user.click(screen.getByTestId('toggle-label'));
     expect(screen.getByTestId('expanded-1')).toHaveTextContent('first');
+  });
+
+  it('keeps hooks, own state, context and getters fresh in every consumer callback', async () => {
+    const user = userEvent.setup();
+    const Counter: FC<{ id: string }> = ({ id }) => {
+      const [count, setCount] = useState(0);
+      return (
+        <button type='button' data-testid={`count-${id}`} onClick={() => setCount(c => c + 1)}>
+          {count}
+        </button>
+      );
+    };
+    const hookColumns = [
+      columnHelper.accessor('name', {
+        header: ({ column }) => {
+          const [count, setCount] = useState(0);
+          return (
+            <button type='button' data-testid='header' onClick={() => setCount(c => c + 1)}>
+              {`${useContext(Label)}|${column.getIsSorted()}|${count}`}
+            </button>
+          );
+        },
+        cell: ({ row, getValue }) => {
+          const [count, setCount] = useState(0);
+          return (
+            <button
+              type='button'
+              data-testid={`cell-${row.id}`}
+              onClick={() => setCount(c => c + 1)}
+            >
+              {`${useContext(Label)}|${getValue()}|${row.getIsSelected()}|${count}`}
+            </button>
+          );
+        },
+        meta: {
+          resizeType: 'cut',
+          renderMenuAction: row => {
+            const [count, setCount] = useState(0);
+            return (
+              <button
+                type='button'
+                data-testid={`menu-${row.id}`}
+                onClick={() => setCount(c => c + 1)}
+              >
+                {`${useContext(Label)}|${row.getIsSelected()}|${count}`}
+              </button>
+            );
+          },
+        },
+      }),
+      columnHelper.accessor('score', {
+        header: ({ column }) => <span data-testid='score-size'>{column.getSize()}</span>,
+      }),
+    ];
+    const renderExpandedRow = (row: TableRow<Row>) => {
+      const [count, setCount] = useState(0);
+      return (
+        <button
+          type='button'
+          data-testid={`expanded-${row.id}`}
+          onClick={() => setCount(c => c + 1)}
+        >
+          {`${useContext(Label)}|${row.getIsSelected()}|${count}`}
+        </button>
+      );
+    };
+    const api: {
+      sort?: (s: TableSortingState) => void;
+      select?: (s: TableRowSelectionState) => void;
+      size?: (s: TableColumnSizingState) => void;
+      rename?: () => void;
+    } = {};
+    const Harness: FC = () => {
+      const [rows, setRows] = useState(data);
+      const [sorting, setSorting] = useState<TableSortingState>([]);
+      const [rowSelection, setRowSelection] = useState<TableRowSelectionState>({});
+      const [columnSizing, setColumnSizing] = useState<TableColumnSizingState>({});
+      api.sort = setSorting;
+      api.select = setRowSelection;
+      api.size = setColumnSizing;
+      api.rename = () =>
+        setRows(prev => prev.map(r => (r.id === '1' ? { ...r, name: 'Bravo!' } : r)));
+      return (
+        <LabelHarness>
+          {toggle => (
+            <>
+              {toggleButton(toggle)}
+              <Table
+                data={rows}
+                columns={hookColumns}
+                getRowId={row => row.id}
+                sorting={sorting}
+                onSortingChange={setSorting}
+                rowSelection={rowSelection}
+                onRowSelectionChange={setRowSelection}
+                columnSizing={columnSizing}
+                onColumnSizingChange={setColumnSizing}
+                renderExpandedRow={renderExpandedRow}
+                renderFullWidthRow={row =>
+                  row.id === '3' ? (
+                    <span data-testid='full-width'>
+                      {`${row.getIsSelected()}`}
+                      <Counter id='full-width' />
+                    </span>
+                  ) : undefined
+                }
+                data-testid='tbl'
+              />
+            </>
+          )}
+        </LabelHarness>
+      );
+    };
+    render(<Harness />);
+    const text = (id: string) => screen.getByTestId(id).textContent;
+
+    await user.click(
+      within(getRows()[0] as HTMLElement).getByRole('button', { name: 'Expand row' }),
+    );
+    // Each callback's own state lives in its own fiber and survives everything below.
+    for (const id of ['header', 'cell-1', 'menu-1', 'expanded-1', 'count-full-width']) {
+      await user.click(screen.getByTestId(id));
+    }
+    expect(text('header')).toBe('first|false|1');
+    expect(text('cell-1')).toBe('first|Bravo|false|1');
+    expect(text('menu-1')).toBe('first|false|1');
+    expect(text('expanded-1')).toBe('first|false|1');
+    expect(text('full-width')).toBe('false1');
+
+    for (let round = 0; round < 2; round++) {
+      act(() => api.sort?.([{ id: 'name', desc: false }]));
+      expect(text('header')).toBe('first|asc|1');
+      act(() => api.sort?.([]));
+      expect(text('header')).toBe('first|false|1');
+
+      act(() => api.select?.({ '1': true, '3': true }));
+      expect(text('cell-1')).toBe('first|Bravo|true|1');
+      expect(text('menu-1')).toBe('first|true|1');
+      expect(text('expanded-1')).toBe('first|true|1');
+      expect(text('full-width')).toBe('true1');
+      act(() => api.select?.({}));
+      expect(text('cell-1')).toBe('first|Bravo|false|1');
+      expect(text('full-width')).toBe('false1');
+
+      act(() => api.size?.({ score: 200 + round }));
+      expect(text('score-size')).toBe(`${200 + round}`);
+
+      await user.click(screen.getByTestId('toggle-label'));
+      expect(text('header')).toBe('second|false|1');
+      expect(text('cell-1')).toBe('second|Bravo|false|1');
+      expect(text('menu-1')).toBe('second|false|1');
+      expect(text('expanded-1')).toBe('second|false|1');
+      await user.click(screen.getByTestId('toggle-label'));
+      expect(text('cell-1')).toBe('first|Bravo|false|1');
+    }
+
+    act(() => api.rename?.());
+    expect(text('cell-1')).toBe('first|Bravo!|false|1');
+
+    // Collapse and expand again: the expanded content remounts with fresh state.
+    await user.click(
+      within(getRows()[0] as HTMLElement).getByRole('button', { name: 'Collapse row' }),
+    );
+    expect(screen.queryByTestId('expanded-1')).not.toBeInTheDocument();
+    await user.click(
+      within(getRows()[0] as HTMLElement).getByRole('button', { name: 'Expand row' }),
+    );
+    expect(text('expanded-1')).toBe('first|false|0');
+  });
+
+  it('keeps hooks and getters fresh in renderGroupRow', async () => {
+    interface Group {
+      id: string;
+      name: string;
+      score: number;
+      status: string;
+      subRows?: Group[];
+    }
+    const groups: Group[] = [
+      {
+        id: 'g',
+        name: 'Group',
+        score: 0,
+        status: '',
+        subRows: [data[0] as Group, data[1] as Group],
+      },
+    ];
+    const groupColumns = createTableColumnHelper<Group>();
+    const renderGroupRow = (row: TableRow<Group>) => {
+      const [label] = useState('group');
+      return <span data-testid='group-row'>{`${label}|${row.getIsSelected()}`}</span>;
+    };
+    // Stable options: new ones would rebuild the row model and hand the row a
+    // new object, re-rendering the callback for a reason other than `rev`.
+    const groupCols = [groupColumns.accessor('name', { header: 'Name' })];
+    const getRowId = (row: Group) => row.id;
+    const getSubRows = (row: Group) => row.subRows;
+    const api: { select?: (s: TableRowSelectionState) => void } = {};
+    const Harness: FC = () => {
+      const [rowSelection, setRowSelection] = useState<TableRowSelectionState>({});
+      api.select = setRowSelection;
+      return (
+        <Table
+          data={groups}
+          columns={groupCols}
+          getRowId={getRowId}
+          getSubRows={getSubRows}
+          rowSelection={rowSelection}
+          onRowSelectionChange={setRowSelection}
+          groupRowSpan='full'
+          renderGroupRow={renderGroupRow}
+          data-testid='tbl'
+        />
+      );
+    };
+    render(<Harness />);
+    await screen.findByTestId('group-row');
+
+    for (let round = 0; round < 2; round++) {
+      expect(screen.getByTestId('group-row')).toHaveTextContent('group|false');
+      await act(async () => api.select?.({ g: true }));
+      expect(screen.getByTestId('group-row')).toHaveTextContent('group|true');
+      await act(async () => api.select?.({}));
+    }
+  });
+
+  it('replaces the default sort trigger and column menu in the first render', () => {
+    const customColumns = [
+      columnHelper.accessor('name', { header: 'Name' }),
+      columnHelper.accessor('status', { header: 'Status' }),
+      columnHelper.accessor('score', {
+        header: ({ column }) => (
+          <>
+            <TableSortTrigger column={column} data-testid='custom-sort'>
+              Score
+            </TableSortTrigger>
+            <TableColumnMenu column={column} aria-label='Custom menu' />
+          </>
+        ),
+      }),
+    ];
+    // Render the way a browser commits a mount — outside act(), which would
+    // also flush passive effects and any update they schedule. flushSync
+    // returns after the commit and the synchronous re-render a layout effect
+    // schedules, i.e. before the browser could paint. Registration in a
+    // passive effect would still show the defaults here.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const actEnvironment = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    const container = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(container);
+    onTestFinished(() => {
+      flushSync(() => root.unmount());
+      container.remove();
+      env.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+    });
+    flushSync(() =>
+      root.render(
+        <Table
+          data={data}
+          columns={customColumns}
+          getRowId={row => row.id}
+          sorting={[]}
+          onSortingChange={noop}
+          columnPinning={{}}
+          onColumnPinningChange={noop}
+          data-testid='tbl'
+        />,
+      ),
+    );
+
+    const scoreHeader = getHeader('Score');
+    const sortButtons = within(scoreHeader).getAllByRole('button', { name: /^Sort/ });
+    expect(sortButtons).toEqual([screen.getByTestId('custom-sort')]);
+    expect(within(scoreHeader).getAllByRole('button', { name: /More|Custom menu/ })).toEqual([
+      within(scoreHeader).getByRole('button', { name: 'Custom menu' }),
+    ]);
+    // A column without a custom header keeps both defaults.
+    expect(within(getHeader('Status')).getAllByRole('button', { name: /^Sort/ })).toHaveLength(1);
+    expect(within(getHeader('Status')).getAllByRole('button', { name: 'More' })).toHaveLength(1);
+  });
+
+  it('never renders the default sort trigger or column menu next to custom ones', () => {
+    const customColumns = [
+      columnHelper.accessor('name', { header: 'Name', enableSorting: false }),
+      columnHelper.accessor('score', {
+        header: ({ column }) => (
+          <>
+            <TableSortTrigger column={column} data-testid='custom-sort'>
+              Score
+            </TableSortTrigger>
+            <TableColumnMenu column={column} aria-label='Custom menu' />
+          </>
+        ),
+      }),
+    ];
+    // Every node the mount inserts or removes: a default rendered in the first
+    // commit and dropped before paint shows up among the removed nodes.
+    const observer = new MutationObserver(noop);
+    observer.observe(document.body, { childList: true, subtree: true });
+    render(
+      <Table
+        data={data}
+        columns={customColumns}
+        getRowId={row => row.id}
+        sorting={[]}
+        onSortingChange={noop}
+        columnPinning={{}}
+        onColumnPinningChange={noop}
+        data-testid='tbl'
+      />,
+    );
+    const touched = observer
+      .takeRecords()
+      .flatMap(record => [...record.addedNodes, ...record.removedNodes])
+      .filter((node): node is Element => node instanceof Element)
+      .flatMap(element => [element, ...element.querySelectorAll('*')]);
+    observer.disconnect();
+
+    expect(screen.getByTestId('custom-sort')).toBeInTheDocument();
+    expect(touched.filter(el => el.getAttribute('data-testid') === 'tbl--container--sort')).toEqual(
+      [],
+    );
+    expect(touched.filter(el => el.getAttribute('aria-label') === 'More')).toEqual([]);
+  });
+
+  it('mounts a function header once, with or without custom parts', () => {
+    const log: string[] = [];
+    const Logged: FC<{ name: string; children: ReactNode }> = ({ name, children }) => {
+      useState(() => log.push(`${name}:init`));
+      useEffect(() => {
+        log.push(`${name}:mount`);
+        return () => {
+          log.push(`${name}:unmount`);
+        };
+      }, [name]);
+      return children;
+    };
+    const loggedColumns = [
+      columnHelper.accessor('name', {
+        header: () => <Logged name='plain'>Name</Logged>,
+      }),
+      columnHelper.accessor('score', {
+        header: ({ column }) => (
+          <Logged name='custom'>
+            <TableSortTrigger column={column}>Score</TableSortTrigger>
+          </Logged>
+        ),
+      }),
+      columnHelper.accessor('status', {
+        header: () => <Logged name='tooltip'>Status</Logged>,
+        meta: { description: { type: 'tooltip', content: 'Hint' } },
+      }),
+    ];
+    render(
+      <Table
+        data={data}
+        columns={loggedColumns}
+        getRowId={row => row.id}
+        sorting={[]}
+        onSortingChange={noop}
+        data-testid='tbl'
+      />,
+    );
+
+    expect([...log].sort()).toEqual(
+      [
+        'custom:init',
+        'custom:mount',
+        'plain:init',
+        'plain:mount',
+        'tooltip:init',
+        'tooltip:mount',
+      ].sort(),
+    );
+  });
+
+  it('keeps header state that shows and hides a custom column menu', async () => {
+    const user = userEvent.setup();
+    const toggleColumns = [
+      columnHelper.accessor('name', { header: 'Name' }),
+      columnHelper.accessor('score', {
+        header: ({ column }) => {
+          const [on, setOn] = useState(false);
+          return (
+            <>
+              <button type='button' data-testid='toggle-menu' onClick={() => setOn(v => !v)}>
+                {on ? 'ON' : 'OFF'}
+              </button>
+              {on && <TableColumnMenu column={column} aria-label='Custom menu' />}
+            </>
+          );
+        },
+      }),
+    ];
+    render(
+      <Table
+        data={data}
+        columns={toggleColumns}
+        getRowId={row => row.id}
+        columnPinning={{}}
+        onColumnPinningChange={noop}
+        data-testid='tbl'
+      />,
+    );
+    const scoreHeader = screen.getAllByRole('columnheader')[1] as HTMLElement;
+    expect(within(scoreHeader).getAllByRole('button', { name: 'More' })).toHaveLength(1);
+
+    for (let round = 0; round < 2; round++) {
+      await user.click(screen.getByTestId('toggle-menu'));
+      expect(screen.getByTestId('toggle-menu')).toHaveTextContent('ON');
+      expect(within(scoreHeader).getByRole('button', { name: 'Custom menu' })).toBeInTheDocument();
+      expect(within(scoreHeader).queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByTestId('toggle-menu'));
+      expect(screen.getByTestId('toggle-menu')).toHaveTextContent('OFF');
+      expect(within(scoreHeader).getAllByRole('button', { name: 'More' })).toHaveLength(1);
+    }
+  });
+
+  it('brings the default sort trigger back when the custom one goes away', async () => {
+    const user = userEvent.setup();
+    const Custom = createContext(true);
+    const customColumns = [
+      columnHelper.accessor('name', {
+        header: ({ column }) =>
+          useContext(Custom) ? (
+            <TableSortTrigger column={column} data-testid='custom-sort'>
+              Name
+            </TableSortTrigger>
+          ) : (
+            'Name'
+          ),
+      }),
+    ];
+    const Harness: FC = () => {
+      const [custom, setCustom] = useState(true);
+      return (
+        <Custom.Provider value={custom}>
+          <button type='button' data-testid='toggle-custom' onClick={() => setCustom(v => !v)}>
+            toggle
+          </button>
+          <Table
+            data={data}
+            columns={customColumns}
+            getRowId={row => row.id}
+            sorting={[]}
+            onSortingChange={noop}
+            data-testid='tbl'
+          />
+        </Custom.Provider>
+      );
+    };
+    render(<Harness />);
+
+    expect(within(getHeader('Name')).getAllByRole('button', { name: /^Sort/ })).toEqual([
+      screen.getByTestId('custom-sort'),
+    ]);
+    await user.click(screen.getByTestId('toggle-custom'));
+    expect(screen.queryByTestId('custom-sort')).not.toBeInTheDocument();
+    expect(within(getHeader('Name')).getAllByRole('button', { name: /^Sort/ })).toHaveLength(1);
   });
 });

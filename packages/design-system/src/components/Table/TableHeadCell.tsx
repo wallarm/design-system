@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { flexRender, type Header, type RowData } from '@tanstack/react-table';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
@@ -7,14 +7,15 @@ import { Text } from '../Text';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { useHorizontalScrollState } from './hooks';
 import {
-  containsDirectChild,
+  ConsumerRender,
   type DSTableFeatures,
   getAlignClass,
+  type HeadCellOverride,
+  HeadCellOverrideContext,
   TABLE_EXPAND_COLUMN_ID,
   TABLE_SELECT_COLUMN_ID,
   useColumnDnd,
   useColumnPinning,
-  useRenderEveryTime,
   useTableValue,
 } from './lib';
 import { Th } from './primitives';
@@ -23,7 +24,6 @@ import { useTableContext } from './TableContext';
 import { TableResizeHandler } from './TableResizeHandler';
 import { TableScrollHandlerSlot } from './TableScrollHandlerSlot';
 import { TableSortHandler } from './TableSortHandler';
-import { TableSortTrigger } from './TableSortTrigger';
 
 interface TableHeadCellProps<T extends RowData> {
   header: Header<DSTableFeatures, T, unknown>;
@@ -37,6 +37,7 @@ export const TableHeadCell = <T extends RowData>({
   const ctx = useTableContext<T>();
   const testId = useTestId('head-cell');
   const {
+    table,
     sortingEnabled,
     resizingEnabled,
     pinningEnabled,
@@ -73,29 +74,40 @@ export const TableHeadCell = <T extends RowData>({
   const { canDnd, isDragging, setNodeRef, dndStyle, attributes, listeners } = useColumnDnd(column);
   const { hasOverflow } = useHorizontalScrollState(containerRef, isMasterColumn);
 
-  // Call a functional header inline (instead of `flexRender`) so we can
-  // introspect what the consumer returned — `flexRender` wraps the function
-  // in `React.createElement()`, which hides the rendered tree behind another
-  // component layer and would defeat the `<TableSortTrigger>` opt-out scan.
-  // Header functions in TanStack are pure (props in, ReactNode out), so an
-  // inline call has no side effects.
-  //
-  // The header renderer is consumer code that may call hooks, read context or
-  // read any column getter, so it runs on every render (see useRenderEveryTime).
-  const content: ReactNode = useRenderEveryTime(() => {
-    const headerDef = header.column.columnDef.header;
-    const headerCtx = header.getContext();
-    return typeof headerDef === 'function'
-      ? headerDef(headerCtx)
-      : flexRender(headerDef, headerCtx);
-  });
-  const hasCustomSortTrigger = containsDirectChild(
-    content,
-    TableSortTrigger as ComponentType<unknown>,
-  );
-  const hasCustomColumnMenu = containsDirectChild(
-    content,
-    TableColumnMenu as ComponentType<unknown>,
+  // A function header is consumer code that may call hooks, read context or
+  // read column getters: an element of its own, recreated on every table state
+  // change. The function is a prop, not the element type, so a new function
+  // (columns defined inline) does not remount the header.
+  const headerDef = column.columnDef.header;
+  const isFunctionHeader = typeof headerDef === 'function';
+  const headerCtx = header.getContext();
+
+  // A `<TableSortTrigger>` / `<TableColumnMenu>` in the consumer header
+  // registers itself (useHeadCellOverride, a layout effect) and replaces the
+  // default one. Until this cell's first layout effect — which runs after its
+  // children's — a function header is laid out as if it rendered both: no
+  // defaults and no title styling. The re-render it triggers happens before
+  // the first paint and does not move the header in the tree (see below).
+  const [customSortTriggers, setCustomSortTriggers] = useState(0);
+  const [customColumnMenus, setCustomColumnMenus] = useState(0);
+  const [registrationsKnown, setRegistrationsKnown] = useState(!isFunctionHeader);
+  useLayoutEffect(() => setRegistrationsKnown(true), []);
+  const registerOverride = (kind: HeadCellOverride) => {
+    const setCount = kind === 'sort' ? setCustomSortTriggers : setCustomColumnMenus;
+    setCount(n => n + 1);
+    return () => setCount(n => n - 1);
+  };
+  const hasCustomSortTrigger = !registrationsKnown || customSortTriggers > 0;
+  const hasCustomColumnMenu = !registrationsKnown || customColumnMenus > 0;
+
+  const content = (
+    <HeadCellOverrideContext.Provider value={registerOverride}>
+      {isFunctionHeader ? (
+        <ConsumerRender render={headerDef} arg={headerCtx} rev={table.state} />
+      ) : (
+        flexRender(headerDef, headerCtx)
+      )}
+    </HeadCellOverrideContext.Provider>
   );
   const alignClass = getAlignClass(meta);
   const isRightAligned = alignClass === 'text-right';
@@ -106,15 +118,21 @@ export const TableHeadCell = <T extends RowData>({
   const ariaSort =
     sortDirection === 'asc' ? 'ascending' : sortDirection === 'desc' ? 'descending' : undefined;
 
+  // `content` keeps one tree position whether or not the header renders its
+  // own parts: moving it would remount the consumer header (its state reset,
+  // its effects run again). With custom parts the wrappers only drop out of
+  // layout (`contents`), so the parts sit in the VStack as before.
+  const hasCustomParts = hasCustomSortTrigger || hasCustomColumnMenu;
   const titleNode = (
-    <Text
-      size='xs'
-      weight='medium'
-      truncate
-      decoration={isTooltipDescription ? 'dashed' : undefined}
+    <div
+      className={cn(
+        // Text size='xs' weight='medium' truncate — a div: custom parts are not phrasing content.
+        hasCustomParts ? 'contents' : 'font-sans-display break-words text-xs font-medium truncate',
+        isTooltipDescription && !hasCustomParts && 'underline decoration-dashed underline-offset-2',
+      )}
     >
       {content}
-    </Text>
+    </div>
   );
 
   return (
@@ -157,24 +175,22 @@ export const TableHeadCell = <T extends RowData>({
           {isRightAligned && hasMenu && !hasCustomColumnMenu && <TableColumnMenu column={column} />}
 
           <VStack gap={0} align={isRightAligned ? 'end' : undefined}>
-            {hasCustomSortTrigger || hasCustomColumnMenu ? (
-              content
-            ) : (
-              <HStack gap={2}>
-                {isRightAligned && canSort && <TableSortHandler header={header} />}
+            <HStack gap={2} className={cn(hasCustomParts && 'contents')}>
+              {isRightAligned && canSort && !hasCustomParts && <TableSortHandler header={header} />}
 
-                {isTooltipDescription ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>{titleNode}</TooltipTrigger>
-                    <TooltipContent>{description.content}</TooltipContent>
-                  </Tooltip>
-                ) : (
-                  titleNode
-                )}
+              {isTooltipDescription ? (
+                <Tooltip disabled={hasCustomParts}>
+                  <TooltipTrigger asChild>{titleNode}</TooltipTrigger>
+                  <TooltipContent>{description.content}</TooltipContent>
+                </Tooltip>
+              ) : (
+                titleNode
+              )}
 
-                {!isRightAligned && canSort && <TableSortHandler header={header} />}
-              </HStack>
-            )}
+              {!isRightAligned && canSort && !hasCustomParts && (
+                <TableSortHandler header={header} />
+              )}
+            </HStack>
 
             {isTextDescription && (
               <Text size='xs' weight='regular' color='secondary' truncate>

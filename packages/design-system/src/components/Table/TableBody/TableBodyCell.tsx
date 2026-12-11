@@ -6,14 +6,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../Tooltip';
 import { DROP_INDICATOR_BASE } from '../classes';
 import { useMasterCell } from '../hooks';
 import {
+  ConsumerRender,
   type DSTableFeatures,
   getAlignClass,
   getExpandBorderClass,
   TABLE_EXPAND_COLUMN_ID,
   useColumnDndStyle,
   useColumnPinning,
-  useRenderEveryTime,
   useTableValue,
+  withTableState,
 } from '../lib';
 import { Td } from '../primitives';
 import { useTableContext } from '../TableContext';
@@ -45,7 +46,7 @@ export const TableBodyCell = <T extends RowData>({
   dropIndicator,
   empty,
 }: TableBodyCellProps<T>) => {
-  const { masterColumnId } = useTableContext<T>();
+  const { table, masterColumnId } = useTableContext<T>();
   const testId = useTestId('body-cell');
   const column = cell.column;
   const meta = column.columnDef.meta;
@@ -59,16 +60,19 @@ export const TableBodyCell = <T extends RowData>({
   const { isMasterTrigger, handleClick, tooltipText } = useMasterCell<T>(column.id, cell.row.id);
 
   const isCut = column.id === masterColumnId || meta?.resizeType === 'cut';
-  // Column `cell` renderers and `renderMenuAction` are consumer code that may
-  // call hooks, read context or read any row/column getter — run them on every
-  // render, as before the React Compiler (see useRenderEveryTime).
-  const content = useRenderEveryTime(() =>
+  // Consumer renderers each get an element of their own (flexRender makes a
+  // function `cell` the element type), so their hooks and context reads live in
+  // their own fiber. The element is recreated on every table state change, so
+  // getters the renderer reads (`row.getIsSelected()`, ...) stay fresh.
+  const content = withTableState(table.state, () =>
     flexRender(cell.column.columnDef.cell, cell.getContext()),
   );
-  const hasActions = !!meta?.renderMenuAction;
-  const menuAction = useRenderEveryTime(() =>
-    isCut ? meta?.renderMenuAction?.(cell.row) : undefined,
-  );
+  const renderMenuAction = meta?.renderMenuAction;
+  const hasActions = !!renderMenuAction;
+  const menuAction =
+    isCut && renderMenuAction ? (
+      <ConsumerRender render={renderMenuAction} arg={cell.row} rev={table.state} />
+    ) : undefined;
 
   const renderContent = () => {
     const wrappedContent = tooltipText ? (

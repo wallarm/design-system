@@ -7,7 +7,7 @@ import {
   ChainOfThoughtStep,
   type ChainOfThoughtStepProps,
 } from '../../ChainOfThought';
-import { useRenderEveryTime } from '../../Table/lib/useRenderEveryTime';
+import { useRenderEveryTime } from '../lib/useRenderEveryTime';
 import { isLiveStep, isLiveStepStatus } from '../model/deriveChatState';
 import type { ChatChainOfThoughtPart, ChatId, ChatMessage, ChatStep } from '../model/model';
 import { MarkdownView, useChatView } from './ChatViewContext';
