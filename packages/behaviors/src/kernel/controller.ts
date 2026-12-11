@@ -2,9 +2,9 @@
 import { DEV, devWarn } from '#dev';
 import type { PrimitiveContext } from './types';
 
-const attach = Symbol.for('wds.controller.attach@1');
-const detach = Symbol.for('wds.controller.detach@1');
-const attached = Symbol.for('wds.controller.attached@1');
+const attach = /* @__PURE__ */ Symbol.for('wds.controller.attach@1');
+const detach = /* @__PURE__ */ Symbol.for('wds.controller.detach@1');
+const attached = /* @__PURE__ */ Symbol.for('wds.controller.attached@1');
 
 /**
  * Whether a controller drives an instance now, like an alert dialog the app

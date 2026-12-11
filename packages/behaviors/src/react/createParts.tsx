@@ -656,7 +656,7 @@ export function usePart<O, S, A, T extends Tag = 'div'>(
     throw devError('WDS-B026', `[behaviors] ${name}${pascal(slot)} must be inside <${name}Root>`);
   const def = (primitive.config.slots as Record<string, SlotDefinition<S, A>>)[slot];
   if (!def) {
-    const near = closest(slot, Object.keys(primitive.config.slots as object));
+    const near = DEV && closest(slot, Object.keys(primitive.config.slots as object));
     const hint = near ? ` Did you mean "${near}"?` : '';
     throw devError('WDS-B020', `[behaviors] ${primitive.name} has no slot "${slot}".${hint}`);
   }
@@ -759,17 +759,18 @@ const NO_STORE = { subscribe: () => () => undefined, get: () => undefined };
   for (const [slot, spec] of Object.entries(elements as Record<string, PartSpec>)) {
     const def = slots[slot];
     if (!def) {
-      const near = closest(slot, Object.keys(slots));
+      const near = DEV && closest(slot, Object.keys(slots));
       const hint = near ? ` Did you mean "${near}"?` : '';
       throw devError('WDS-B020', `[behaviors] ${primitive.name} has no slot "${slot}".${hint}`);
     }
-    for (const type in def.on) {
-      if (DEV && !REACT_EVENTS[type])
-        throw devError(
-          'WDS-B021',
-          `[behaviors] ${primitive.name}-${slot}: unknown event "${type}".`,
-        );
-    }
+    if (DEV)
+      for (const type in def.on) {
+        if (!REACT_EVENTS[type])
+          throw devError(
+            'WDS-B021',
+            `[behaviors] ${primitive.name}-${slot}: unknown event "${type}".`,
+          );
+      }
     const part: PartConfig<S, A> =
       spec !== null && typeof spec === 'object'
         ? { name: primitive.name, slot, def, tag: spec.as, dataSlot: spec.slot }
