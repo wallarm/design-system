@@ -786,10 +786,10 @@
     --color-badge-label-primary: var(--color-neutral-200);
 
     /* Color-specific Badge Variants */
-    --color-badge-slate-light: var(--color-slate-800);
-    --color-badge-slate-strong: var(--color-slate-500);
-    --color-badge-slate-dark: var(--color-slate-300);
-    --color-badge-slate-dark-alt: var(--color-slate-400);
+    --color-badge-slate-light: var(--color-neutral-800);
+    --color-badge-slate-strong: var(--color-neutral-500);
+    --color-badge-slate-dark: var(--color-neutral-300);
+    --color-badge-slate-dark-alt: var(--color-neutral-400);
 
     --color-badge-gray-light: var(--color-gray-900);
     --color-badge-gray-strong: var(--color-gray-500);
