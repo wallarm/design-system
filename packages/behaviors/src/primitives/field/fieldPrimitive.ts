@@ -129,10 +129,10 @@ const ownControl = (root: HTMLElement) => (el: HTMLElement) => {
 };
 // Elements a `<label for>` names; others get `aria-labelledby` from a found-control field.
 const LABELABLE = 'input,select,textarea,button,meter,output,progress';
-// A control that opens a popup when clicked: its label focuses it instead (see the label slot).
-// A plain button that expands a popup counts (UI SDK 6eb12cca), like a combobox's trigger.
-const POPUP_TRIGGER =
-  '[role="combobox"],[aria-haspopup]:not([aria-haspopup="false"]),button[aria-expanded]:not([role])';
+// A control that opens a popup on click and that its label focuses instead (see the label slot):
+// a plain button that expands one (UI SDK 6eb12cca, a combobox's trigger), or one `for` cannot name.
+const FOCUSED_BY_LABEL =
+  'button[aria-expanded]:not([role]),[role="combobox"]:not(input,button),[aria-haspopup]:not([aria-haspopup="false"],input,button)';
 const tokens = (value: string | null) => (value ?? '').split(/\s+/).filter(Boolean);
 
 /** `fieldControlAttrs` as DOM attributes for a found control, without `id` and describedby. */
@@ -462,15 +462,15 @@ export const field = definePrimitive({
         ...looks(state),
       }),
       on: {
-        // Ours: a label focuses a control that opens a popup on click (a select's or a combobox's
-        // button trigger) without opening it, as a native select's label and UI SDK's SelectLabel
-        // do. The browser would click it instead, which opens the list.
+        // A select's `role="combobox"` button takes the browser's label activation: it is clicked
+        // and opens its list, as UI SDK's. A plain button that expands a popup is only focused,
+        // as UI SDK's combobox trigger; so is a popup trigger `for` cannot name (ours: a `div`).
         click: (event, ctx) => {
           const id = (ctx.el as HTMLLabelElement).htmlFor;
           const root = ctx.el.getRootNode() as Document | ShadowRoot;
           const control = id ? root.getElementById?.(id) : null;
           if (!control || !(event.target instanceof Node) || control.contains(event.target)) return;
-          if (control.matches('input,textarea,select') || !control.matches(POPUP_TRIGGER)) return;
+          if (!control.matches(FOCUSED_BY_LABEL)) return;
           event.preventDefault();
           control.focus();
         },

@@ -172,6 +172,7 @@ Slider keeps DS's `error || field.invalid` (`components/Slider/Slider.tsx:86`), 
 | `FieldAction` has no native `type`, so it submits its form (R61) | `type="button"` (an `asChild` child keeps its own) |
 | the Checkbox / Switch label part takes `field::<id>::label`, so next to a `FieldLabel` the id exists twice (R66) | not copied |
 | the Select trigger has no description, so `FieldDescription` / `FieldError` are never heard on it (R65) | the trigger takes both |
+| the Select's hidden `<select>` takes the control id, so a label click opens Chrome's native picker | the trigger takes it: the label clicks it and the list opens, as UI SDK's |
 | the Select search input takes the Field's control id, the hidden select's too (R64, W6) | fenced (`FieldControlScope value={null}`) |
 | a plain `<input>` in a DS Field gets nothing (R54) | found and wired |
 | the NumberInput in an invalid Field with a mounted `FieldError` has no `aria-errormessage` (R70, N14) | it names the error |

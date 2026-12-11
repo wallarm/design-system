@@ -611,17 +611,25 @@ describe('Field around a Select', () => {
     expect(screen.getByRole('combobox', { name: 'Country' })).toBe(trigger);
   });
 
-  for (const input of [false, true]) {
-    it(`a label press focuses the ${input ? 'non-button' : 'button'} trigger without opening the list`, async () => {
-      render(<CountryField input={input} />);
-      await act(() => Promise.resolve());
-      const trigger = screen.getByTestId('country');
-      fireEvent.click(screen.getByText('Country'));
-      expect(document.activeElement).toBe(trigger);
-      expect(trigger.getAttribute('aria-expanded')).toBe('false');
-      expect(screen.queryByRole('listbox')).toBeNull();
-    });
-  }
+  it('a label press clicks the button trigger, which opens the list, as UI SDK', async () => {
+    render(<CountryField />);
+    await act(() => Promise.resolve());
+    const trigger = screen.getByTestId('country');
+    fireEvent.click(screen.getByText('Country'));
+    await act(() => Promise.resolve());
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('listbox')).toBeTruthy();
+  });
+
+  it('a label press focuses a non-button trigger, which `for` cannot name, without opening it', async () => {
+    render(<CountryField input />);
+    await act(() => Promise.resolve());
+    const trigger = screen.getByTestId('country');
+    fireEvent.click(screen.getByText('Country'));
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
 });
 
 // Ported from UI SDK c0159a7b: packages/core/test/field.test.ts (validity, `match`, `valid`, on React

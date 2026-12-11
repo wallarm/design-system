@@ -463,8 +463,8 @@ Per widget:
     not checked; a stop that refuses focus is skipped, so Tab never traps.
   - `value: string | null` single, `onValueChange(value, details)`, `onOpenChange(open, details)`,
     `onHighlightChange(value, details)`, `positioning` is `PositionOptions`. `disabled`,
-    `invalid`, `required` and `readOnly` default to the lab `Field`'s (R65): the hidden select
-    takes the control id, the trigger the label, description and error (Ark's trigger has no
+    `invalid`, `required` and `readOnly` default to the lab `Field`'s (R65): the trigger takes
+    the control id (a label click opens it, as UI SDK's), the label, description and error (Ark's trigger has no
     description). Gone: `ids`, `onSelect`, `loopFocus` and the rest listed in Select/API.md →
     Dropped.
   - Content levels (6c, R76–R81; no oracle, FilterCascade has none): an `isContent` node opens a

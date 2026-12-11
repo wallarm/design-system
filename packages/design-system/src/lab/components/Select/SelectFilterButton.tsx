@@ -86,7 +86,7 @@ export const SelectFilterButton: FC<SelectFilterButtonProps> = ({
   'data-testid': testIdProp,
   ...props
 }) => {
-  const { itemOf, valueMode } = useSelectContext();
+  const { itemOf, valueMode, controlRef } = useSelectContext();
   const testId = useTestId('trigger', testIdProp);
   const controlTestId = useTestId('control');
   const open = useSelectState(isOpen) ?? false;
@@ -95,7 +95,7 @@ export const SelectFilterButton: FC<SelectFilterButtonProps> = ({
   const paths = useSelectState(pathsOf) ?? NO_PATHS;
   const api = useSelectState(apiOf);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const mergedRef = useMergedRef(ref, triggerRef);
+  const mergedRef = useMergedRef(useMergedRef(ref, controlRef), triggerRef);
 
   const isPath = valueMode === 'path' && !multiple;
   const keys = isPath ? (paths[0] ?? []) : paths.map(path => path.at(-1) ?? '');

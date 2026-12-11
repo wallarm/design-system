@@ -828,7 +828,7 @@ export const Checkboxes: Story = () => (
   </DS.VStack>
 );
 
-/** The trigger is labelled and described by the Field; a FieldLabel click focuses it, closed. */
+/** The trigger is labelled and described by the Field; a FieldLabel click opens it, as UI SDK's. */
 export const Selects: Story = () => {
   // DS: Selects (from components/Field/Field.stories.tsx)
   const countriesCollection = DS.createListCollection({
