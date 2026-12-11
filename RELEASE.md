@@ -133,7 +133,7 @@ When the PR is merged to `main`, the `release` job in `.github/workflows/main.ym
 4. Publishes to npm with `latest` tag
 5. Creates a GitHub release
 
-After a stable design-system release, the `release` job dispatches the separate [`deploy-site.yml`](./.github/workflows/deploy-site.yml) workflow with the new `vX.Y.Z` tag. It builds the docs site and Storybook from that tag and deploys both to GitHub Pages (docs at `/design-system/`, Storybook at `/design-system/storybook/`). The dispatch never blocks the npm releases. To redeploy, roll back or recover from a failed deploy, run `gh workflow run deploy-site.yml --ref main -f tag=vX.Y.Z` (the tag must contain any fix).
+After a stable design-system release, the `release` job dispatches the separate [`deploy-site.yml`](./.github/workflows/deploy-site.yml) workflow with the new `vX.Y.Z` tag. It builds the docs site and Storybook from that tag and deploys both to GitHub Pages (docs at `/design-system/`, Storybook at `/design-system/storybook/`). The dispatch never blocks the npm releases. To redeploy, roll back or recover from a failed build, run `gh workflow run deploy-site.yml --ref main -f tag=vX.Y.Z` (the tag must contain any fix). When only the `deploy` job failed, re-run that job: it publishes the artifact the `build` job already uploaded.
 
 ## What Happens Automatically
 
