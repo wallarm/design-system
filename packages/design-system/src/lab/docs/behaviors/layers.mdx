@@ -142,7 +142,7 @@ The overlays pass the reason on to `onOpenChange(open, details)` as `details.rea
 
 ## Choose what closes it
 
-Each option is a function, read when the event comes. [Popover](?path=/docs/behaviors-primitives-popover--overview) reads them from its `closeOnEscape` and `closeOnOutsidePress` options this way:
+Each option is a function, read when the event comes. [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview) reads them from its `closeOnEscape` and `closeOnOutsidePress` options this way:
 
 ```ts
 const layer = pushLayer({
@@ -158,7 +158,7 @@ const layer = pushLayer({
 - `dismissOnEscape` defaults to `true`. A popover or dialog that returns `false` still takes the key, so no layer below closes. A tooltip that returns `false` passes it on.
 - `dismissOnOutsidePress` defaults to `true`, and to `false` for a tooltip.
 - `dismissOnFocusOutside` defaults to `true` for a popover and a non-modal dialog, and to `false` otherwise.
-- `takesEscape` defaults to `true`. Return `false` while the key isn't the layer's: it passes to the layer below, or stays the page's. A non-modal [Dialog](?path=/docs/behaviors-primitives-dialog--overview) takes it only while focus is inside it.
+- `takesEscape` defaults to `true`. Return `false` while the key isn't the layer's: it passes to the layer below, or stays the page's. A non-modal [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) takes it only while focus is inside it.
 - `outsidePress` is `'pointerdown'` (the default, as Ark) or `'click'`: the press closes once it's released outside too, so a text selection dragged out of a field closes nothing. A dialog defaults to `'click'`.
 
 A tooltip that ignores a press doesn't shield the layers below it: the press goes on to them.
@@ -178,7 +178,7 @@ const child = pushLayer({
 
 `parent` can be a getter. It is read when needed, so a parent that binds later in the same commit still counts. When the parent goes, its open descendants close first, deepest first. One that refuses stays open and moves up to the parent's parent.
 
-In React, `LayerParentContext` carries the layer of the nearest enclosing overlay content. Read it with `useLayerParent()` from `@wallarm-org/behaviors/react`: [Popover](?path=/docs/behaviors-primitives-popover--overview) passes it as `parent` and provides its own layer to the popups opened inside it.
+In React, `LayerParentContext` carries the layer of the nearest enclosing overlay content. Read it with `useLayerParent()` from `@wallarm-org/behaviors/react`: [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview) passes it as `parent` and provides its own layer to the popups opened inside it.
 
 The example at the top needs no `parent`: the inner flyout renders inside the outer one's content, so the outer layer contains it already.
 
@@ -234,7 +234,7 @@ bindContent(el: HTMLElement) {
 },
 ```
 
-`modal` is about dismissal only. Making the rest of the page inert is `inertOutside`'s job, and holding focus inside is [`trapFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-trapfocus--overview)'s. [Dialog](?path=/docs/behaviors-primitives-dialog--overview) does all three. `keep(node)` is how the stack asks a modal to leave a node usable: a layer pushed above it, or a persistent layer. It returns a release.
+`modal` is about dismissal only. Making the rest of the page inert is `inertOutside`'s job, and holding focus inside is [`trapFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-trapfocus--overview)'s. [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) does all three. `keep(node)` is how the stack asks a modal to leave a node usable: a layer pushed above it, or a persistent layer. It returns a release.
 
 ## Keep something usable over every layer
 
@@ -248,7 +248,7 @@ slots: {
 },
 ```
 
-While it's bound, modal layers leave it usable instead of making it inert, whether they opened before it or after. Presses and focus inside it never dismiss a layer. Escape still closes the top layer. It returns a function that undoes both, so return it from `bind`. [Toast](?path=/docs/behaviors-primitives-toast--overview) binds its region this way.
+While it's bound, modal layers leave it usable instead of making it inert, whether they opened before it or after. Presses and focus inside it never dismiss a layer. Escape still closes the top layer. It returns a function that undoes both, so return it from `bind`. [Toast](?path=/docs/primitives_behaviors-primitives-toast--overview) binds its region this way.
 
 ## Content that is closing
 
@@ -274,7 +274,7 @@ The stack hears presses and focus on the document while capturing, and Escape on
 
 ## Used by
 
-[Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Drawer](?path=/docs/behaviors-primitives-drawer--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview), [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview), [Select](?path=/docs/behaviors-primitives-select--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview), [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview), [Tour](?path=/docs/behaviors-primitives-tour--overview) and [Toast](?path=/docs/behaviors-primitives-toast--overview). [`createShortcuts`](?path=/docs/behaviors-behaviors-focus-and-keys-createshortcuts--overview) reads the stack to scope a shortcut to its layer.
+[Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview), [Drawer](?path=/docs/primitives_behaviors-primitives-drawer--overview), [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview), [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview), [TriggerMenu](?path=/docs/primitives_behaviors-primitives-triggermenu--overview), [Select](?path=/docs/primitives_behaviors-primitives-select--overview), [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview), [HoverCard](?path=/docs/primitives_behaviors-primitives-hovercard--overview), [Tooltip](?path=/docs/primitives_behaviors-primitives-tooltip--overview), [Tour](?path=/docs/primitives_behaviors-primitives-tour--overview) and [Toast](?path=/docs/primitives_behaviors-primitives-toast--overview). [`createShortcuts`](?path=/docs/behaviors-behaviors-focus-and-keys-createshortcuts--overview) reads the stack to scope a shortcut to its layer.
 
 ## API reference
 

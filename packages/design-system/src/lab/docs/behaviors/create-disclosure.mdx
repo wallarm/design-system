@@ -8,7 +8,7 @@ import * as DisclosureStories from './examples/create-disclosure.stories';
 
 Keep track of which sections are open: one at a time, or any number.
 
-`createDisclosure` opens and closes things that show and hide: the sections of a settings page, the answers in a FAQ, the branches of a tree. It keeps the open keys in one `string[]` state field and writes every change through `createChange`, so a parent can control the field and cancel a change. It doesn't touch the DOM: pair it with [`bindPanel`](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) to animate each panel. It powers [Accordion](?path=/docs/behaviors-primitives-accordion--overview) and the expanded rows of [Tree](?path=/docs/behaviors-primitives-tree--overview).
+`createDisclosure` opens and closes things that show and hide: the sections of a settings page, the answers in a FAQ, the branches of a tree. It keeps the open keys in one `string[]` state field and writes every change through `createChange`, so a parent can control the field and cancel a change. It doesn't touch the DOM: pair it with [`bindPanel`](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) to animate each panel. It powers [Accordion](?path=/docs/primitives_behaviors-primitives-accordion--overview) and the expanded rows of [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview).
 
 <Example of={DisclosureStories.Single} />
 
@@ -288,7 +288,7 @@ Every change reaches `onValueChange` with one `DisclosureReason`:
 
 ## Used by
 
-[Accordion](?path=/docs/behaviors-primitives-accordion--overview) keeps its open sections in `value`, with `multiple` and `collapsible` options. [Tree](?path=/docs/behaviors-primitives-tree--overview) keeps its open branches in `expanded`, in multiple mode. [createTreeNavigation](?path=/docs/behaviors-behaviors-trees-createtreenavigation--overview) opens and closes branches through it.
+[Accordion](?path=/docs/primitives_behaviors-primitives-accordion--overview) keeps its open sections in `value`, with `multiple` and `collapsible` options. [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview) keeps its open branches in `expanded`, in multiple mode. [createTreeNavigation](?path=/docs/behaviors-behaviors-trees-createtreenavigation--overview) opens and closes branches through it.
 
 ## API reference
 

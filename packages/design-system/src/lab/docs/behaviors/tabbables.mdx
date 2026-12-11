@@ -73,7 +73,7 @@ The region needs no state field. `bindTabStop` writes the attribute itself, so `
 ### What it watches
 
 - A `MutationObserver` on the region sees children come and go, and `tabindex`, `disabled`, `href`, `contenteditable` and `inert` change. Then it checks again. Streaming text that adds no controls costs little: it only looks at the added nodes.
-- Anything else `wanted` reads, like a size, it doesn't see. Call `check()` after it changes. The [ScrollArea](?path=/docs/behaviors-primitives-scrollarea--overview) viewport calls it after each measure.
+- Anything else `wanted` reads, like a size, it doesn't see. Call `check()` after it changes. The [ScrollArea](?path=/docs/primitives_behaviors-primitives-scrollarea--overview) viewport calls it after each measure.
 - Content counts as focusable when it matches `focusables`, has a `tabIndex` of `0` or more, isn't disabled and isn't inside `inert` content within the region. Visibility is ignored, so a panel that is hidden now still counts its controls.
 - A modal's `inert` doesn't count: the controls behind an open modal take focus again once it closes. While a modal holds content inside the region, the region leaves the tab order (`tabindex="-1"`), so Tab never stops behind the modal. It comes back when the modal closes.
 - A `tabindex` the author wrote stays. Binding again, as React's StrictMode does, still finds the stop it wrote itself.
@@ -160,7 +160,7 @@ nextTabbable(trigger, popup)?.focus();
 
 ## Focus on open
 
-`initialFocus(content)` picks what an overlay focuses when it opens: an element with `data-autofocus` or `autofocus`, else the first stop without `data-no-autofocus`, else `content` itself. Give the content `tabindex="-1"` so it can take focus in the last case. [Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview) and [Menu](?path=/docs/behaviors-primitives-menu--overview) open this way.
+`initialFocus(content)` picks what an overlay focuses when it opens: an element with `data-autofocus` or `autofocus`, else the first stop without `data-no-autofocus`, else `content` itself. Give the content `tabindex="-1"` so it can take focus in the last case. [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview), [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview) and [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview) open this way.
 
 ```ts
 import { definePrimitive, initialFocus } from '@wallarm-org/behaviors';

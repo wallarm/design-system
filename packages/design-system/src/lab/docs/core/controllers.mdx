@@ -124,7 +124,7 @@ export const App = () => <Counter.Root controller={counterController} />;
 
 ## Ask a question
 
-For a yes-or-no question, `confirm(options)` drives an alert dialog through a controller of its own and resolves `true` or `false`. Mount `OverlayHost` from `@wallarm-org/behaviors/react` once near the root, or pass `confirm.controller` to an alert dialog of your own and give the Close part that agrees `value='confirm'`. See the alert dialog on the [Dialog](?path=/docs/behaviors-primitives-dialog--overview) page.
+For a yes-or-no question, `confirm(options)` drives an alert dialog through a controller of its own and resolves `true` or `false`. Mount `OverlayHost` from `@wallarm-org/behaviors/react` once near the root, or pass `confirm.controller` to an alert dialog of your own and give the Close part that agrees `value='confirm'`. See the alert dialog on the [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) page.
 
 For every change on the page, like analytics or an audit trail, use `observe` from `@wallarm-org/behaviors/agent` instead of a controller per component: it names the component, the reason and the source. See [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview).
 

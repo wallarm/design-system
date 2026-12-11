@@ -8,7 +8,7 @@ import * as ImageStories from './examples/image.stories';
 
 Cut a region out of an image and encode it as a new image.
 
-`cropImage` draws a region of an image on a canvas and resolves with the encoded `Blob`. Use it after someone picks a crop, like an avatar from a photo, and upload the `Blob` it returns. The region is in the image's own pixels, whatever size the image shows at on the page. The [ImageCropper primitive](?path=/docs/behaviors-primitives-imagecropper--overview) reports a crop in exactly that shape.
+`cropImage` draws a region of an image on a canvas and resolves with the encoded `Blob`. Use it after someone picks a crop, like an avatar from a photo, and upload the `Blob` it returns. The region is in the image's own pixels, whatever size the image shows at on the page. The [ImageCropper primitive](?path=/docs/primitives_behaviors-primitives-imagecropper--overview) reports a crop in exactly that shape.
 
 <Example of={ImageStories.Basic} />
 
@@ -65,7 +65,7 @@ export const AvatarCropper = ({ src }: { src: string }) => {
 };
 ```
 
-The frame and viewport need classes to size and center them. Take them from [Usage](?path=/docs/behaviors-primitives-imagecropper--overview#usage) on the ImageCropper primitive page. The [Save the crop](?path=/docs/behaviors-primitives-imagecropper--overview#save-the-crop) example on the ImageCropper page does this.
+The frame and viewport need classes to size and center them. Take them from [Usage](?path=/docs/primitives_behaviors-primitives-imagecropper--overview#usage) on the ImageCropper primitive page. The [Save the crop](?path=/docs/primitives_behaviors-primitives-imagecropper--overview#save-the-crop) example on the ImageCropper page does this.
 
 ## The source
 
@@ -125,7 +125,7 @@ Our `cropImage` has no rotation, flips, `shape: 'circle'` or `name`. It resolves
 
 ## Used by
 
-- [ImageCropper primitive](?path=/docs/behaviors-primitives-imagecropper--overview): reports the crop that `cropImage` takes.
+- [ImageCropper primitive](?path=/docs/primitives_behaviors-primitives-imagecropper--overview): reports the crop that `cropImage` takes.
 - [ImageCropper component](?path=/docs/behaviors-components-imagecropper--overview): the lab cropper, saved with `cropImage`.
 
 ## API reference

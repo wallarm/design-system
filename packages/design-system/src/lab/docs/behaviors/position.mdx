@@ -8,7 +8,7 @@ import * as PositionStories from './examples/position.stories';
 
 Place a floating element next to its reference, and keep it there while the page moves.
 
-`autoPosition` is what puts a popup beside the thing it belongs to: a [Popover](?path=/docs/behaviors-primitives-popover--overview) under its trigger, a [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview) over its button, a [Menu](?path=/docs/behaviors-primitives-menu--overview) at the pointer. It opens on the side you ask for, flips when there is no room, shifts to stay on screen and follows its reference as the page scrolls. It writes the same attributes and CSS variables as Ark's popper, so DS classes that read them work as is.
+`autoPosition` is what puts a popup beside the thing it belongs to: a [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview) under its trigger, a [Tooltip](?path=/docs/primitives_behaviors-primitives-tooltip--overview) over its button, a [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview) at the pointer. It opens on the side you ask for, flips when there is no room, shifts to stay on screen and follows its reference as the page scrolls. It writes the same attributes and CSS variables as Ark's popper, so DS classes that read them work as is.
 
 <Example of={PositionStories.Placements} />
 
@@ -23,7 +23,7 @@ You pass the reference, the floating element and the options. `autoPosition` pla
 - **Right to left.** `inline-start` and `inline-end` turn into `left` or `right` from the floating element's direction.
 - **Styling hooks.** It writes the side it got as `data-side`, `data-align` and `data-placement`, and the room left, the reference's size and the point to animate from as CSS variables.
 
-Opening, closing, dismissal and focus stay yours. Pair it with [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) for Escape and outside presses, or use [Popover](?path=/docs/behaviors-primitives-popover--overview), which does all of it.
+Opening, closing, dismissal and focus stay yours. Pair it with [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) for Escape and outside presses, or use [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview), which does all of it.
 
 ## Use it
 
@@ -154,7 +154,7 @@ autoPosition(trigger, el, { placement: 'bottom-start' });
 
 `InlineSide` is `inline-start` or `inline-end`, alone or with `-start` or `-end`. `autoPosition` reads the floating element's `direction` on every compute: `inline-end` is `right` left to right and `left` right to left. Pick inline-end in the example above, then switch Direction in the toolbar to right to left, to see it.
 
-`resolvePlacement(placement, rtl)` does the same turn on its own, for a placement you need before the first compute. [Tour](?path=/docs/behaviors-primitives-tour--overview) stores a step's placement with it:
+`resolvePlacement(placement, rtl)` does the same turn on its own, for a placement you need before the first compute. [Tour](?path=/docs/primitives_behaviors-primitives-tour--overview) stores a step's placement with it:
 
 ```ts
 import { resolvePlacement } from '@wallarm-org/behaviors';
@@ -204,7 +204,7 @@ Put these on the content, not on the positioner: the positioner's `transform` is
 
 ## Anchor to a point
 
-A `VirtualReference` is any object with `getBoundingClientRect()`. Give it `contextElement`, the element whose scroll parents it follows. [Menu](?path=/docs/behaviors-primitives-menu--overview) opens a context menu, or its `anchorPoint`, at a point this way:
+A `VirtualReference` is any object with `getBoundingClientRect()`. Give it `contextElement`, the element whose scroll parents it follows. [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview) opens a context menu, or its `anchorPoint`, at a point this way:
 
 ```ts
 import { autoPosition, type VirtualReference } from '@wallarm-org/behaviors';
@@ -247,7 +247,7 @@ A compute that finishes after `stop()` doesn't move the element, write its attri
 
 ## In the primitives
 
-[Popover](?path=/docs/behaviors-primitives-popover--overview), [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview) and [Select](?path=/docs/behaviors-primitives-select--overview) take a `positioning` option, which they pass on to `autoPosition`. Popover also takes `anchor`, an element to place against instead of the trigger. [Tour](?path=/docs/behaviors-primitives-tour--overview) takes `positioning` per step. [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) and [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview) place their lists with it too. [Popups and layers](?path=/docs/behaviors-guides-popups-and-layers--overview) shows it with the other layer rules.
+[Popover](?path=/docs/primitives_behaviors-primitives-popover--overview), [Tooltip](?path=/docs/primitives_behaviors-primitives-tooltip--overview), [HoverCard](?path=/docs/primitives_behaviors-primitives-hovercard--overview), [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview) and [Select](?path=/docs/primitives_behaviors-primitives-select--overview) take a `positioning` option, which they pass on to `autoPosition`. Popover also takes `anchor`, an element to place against instead of the trigger. [Tour](?path=/docs/primitives_behaviors-primitives-tour--overview) takes `positioning` per step. [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview) and [TriggerMenu](?path=/docs/primitives_behaviors-primitives-triggermenu--overview) place their lists with it too. [Popups and layers](?path=/docs/behaviors-guides-popups-and-layers--overview) shows it with the other layer rules.
 
 ## API reference
 

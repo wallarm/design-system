@@ -151,7 +151,7 @@ A reason names the interaction, not just the fact of a change. List the reasons 
   ]}
 />
 
-Each primitive page lists the reasons it reports in its API reference, like [Popover](?path=/docs/behaviors-primitives-popover--overview). A custom reason works too.
+Each primitive page lists the reasons it reports in its API reference, like [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview). A custom reason works too.
 
 Checking `details.reason` narrows `details.event`: after `details.reason === 'escape-key'`, the event is a `KeyboardEvent`. A custom reason's event is any `Event`. `isDismissal(reason)` is true for Escape, an outside press, focus or the window leaving and a swipe, so one rule covers every way of closing:
 
@@ -290,7 +290,7 @@ Without it, an agent's save would report `programmatic` for the status change.
 
 ## Used by
 
-Every primitive with a controlled key asks through `createChange`, like [Tabs](?path=/docs/behaviors-primitives-tabs--overview) and [Popover](?path=/docs/behaviors-primitives-popover--overview). [Slider](?path=/docs/behaviors-primitives-slider--overview) and [Number input](?path=/docs/behaviors-primitives-numberinput--overview) commit with `createCommit`. [Select](?path=/docs/behaviors-primitives-select--overview) dispatches `onSelect`. [Menu](?path=/docs/behaviors-primitives-menu--overview) passes details through with `changeDetails`.
+Every primitive with a controlled key asks through `createChange`, like [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview) and [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview). [Slider](?path=/docs/primitives_behaviors-primitives-slider--overview) and [Number input](?path=/docs/primitives_behaviors-primitives-numberinput--overview) commit with `createCommit`. [Select](?path=/docs/primitives_behaviors-primitives-select--overview) dispatches `onSelect`. [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview) passes details through with `changeDetails`.
 
 ## Next
 

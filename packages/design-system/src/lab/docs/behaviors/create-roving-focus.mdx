@@ -8,7 +8,7 @@ import * as RovingStories from './examples/create-roving-focus.stories';
 
 Give a group one Tab stop and move focus inside it with the arrow keys.
 
-`createRovingFocus` turns a group of controls into one stop for the Tab key: the buttons of a toolbar, the triggers of [Tabs](?path=/docs/behaviors-primitives-tabs--overview), the radios of a [RadioGroup](?path=/docs/behaviors-primitives-radiogroup--overview). Tab moves into the group and out again, and the arrow keys move between its items.
+`createRovingFocus` turns a group of controls into one stop for the Tab key: the buttons of a toolbar, the triggers of [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview), the radios of a [RadioGroup](?path=/docs/primitives_behaviors-primitives-radiogroup--overview). Tab moves into the group and out again, and the arrow keys move between its items.
 
 <Example of={RovingStories.FormattingToolbar} />
 
@@ -293,7 +293,7 @@ roving: createRovingFocus(ctx, {
 }),
 ```
 
-`rows` and `onLoadMore` are this primitive's own options. Return the same array while the data is the same: the stop is recomputed only when it, `preferred` or the remembered item change. A custom `move` still sees only the mounted items. [Listbox](?path=/docs/behaviors-primitives-listbox--overview) runs on this mode, with `page: 10`.
+`rows` and `onLoadMore` are this primitive's own options. Return the same array while the data is the same: the stop is recomputed only when it, `preferred` or the remembered item change. A custom `move` still sees only the mounted items. [Listbox](?path=/docs/primitives_behaviors-primitives-listbox--overview) runs on this mode, with `page: 10`.
 
 ## Share one group with other primitives
 
@@ -367,7 +367,7 @@ Keys with Alt are always left alone, and so are keys during IME composition. Key
 
 ## Used by
 
-[Tabs](?path=/docs/behaviors-primitives-tabs--overview), [RadioGroup](?path=/docs/behaviors-primitives-radiogroup--overview), [Toolbar](?path=/docs/behaviors-primitives-toolbar--overview), [ToggleGroup](?path=/docs/behaviors-primitives-togglegroup--overview), [Accordion](?path=/docs/behaviors-primitives-accordion--overview), [Tree](?path=/docs/behaviors-primitives-tree--overview), [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Calendar](?path=/docs/behaviors-primitives-calendar--overview) and [Canvas](?path=/docs/behaviors-primitives-canvas--overview).
+[Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview), [RadioGroup](?path=/docs/primitives_behaviors-primitives-radiogroup--overview), [Toolbar](?path=/docs/primitives_behaviors-primitives-toolbar--overview), [ToggleGroup](?path=/docs/primitives_behaviors-primitives-togglegroup--overview), [Accordion](?path=/docs/primitives_behaviors-primitives-accordion--overview), [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview), [Listbox](?path=/docs/primitives_behaviors-primitives-listbox--overview), [Calendar](?path=/docs/primitives_behaviors-primitives-calendar--overview) and [Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview).
 
 ## API reference
 

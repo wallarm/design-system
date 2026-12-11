@@ -44,7 +44,7 @@ export const RuleSections = () => (
 
 The root takes the primitive's options as props: `defaultValue`, `value`, `onValueChange` and the rest. Its other props go to its element. Other parts take their slot's inputs, like `value` and `disabled`, and pass the rest on. A part outside its root throws.
 
-Some roots render no element: `MenuRoot`, `DialogRoot` and `PopoverRoot` only hold the state for their trigger and content. Each primitive's page shows its tree, like [Tabs](?path=/docs/behaviors-primitives-tabs--overview).
+Some roots render no element: `MenuRoot`, `DialogRoot` and `PopoverRoot` only hold the state for their trigger and content. Each primitive's page shows its tree, like [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview).
 
 ## Who wins a prop
 
@@ -72,7 +72,7 @@ Add `asChild` to render your own element instead of the part's. The part gives i
 - The child must be one React element. A component child must spread the props it gets onto its element and forward its `ref`, as a router's `Link` does.
 - The child's own props merge after the part's: its handlers run first, and its `className` comes first.
 - `disabled` follows the element. A `button` gets native `disabled`. A link or a `span` gets `aria-disabled="true"` instead, since it has no `disabled` attribute.
-- A tab rendered as a link keeps `role="tab"`. An arrow that selects it follows the link, as a click would. [Tabs → Links and routes](?path=/docs/behaviors-primitives-tabs--overview#links-and-routes) shows it with a router.
+- A tab rendered as a link keeps `role="tab"`. An arrow that selects it follows the link, as a click would. [Tabs → Links and routes](?path=/docs/primitives_behaviors-primitives-tabs--overview#links-and-routes) shows it with a router.
 
 ## Style by `data-slot`
 

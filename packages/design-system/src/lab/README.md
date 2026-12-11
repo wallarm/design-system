@@ -11,8 +11,8 @@ additions).
 [`MIGRATION.md`](./MIGRATION.md) is the swap-time migration ledger.
 
 The docs live in the lab Storybook under Behaviors, starting at Get started › Introduction, in UI SDK's
-order (Get started, Guides, Core, Utilities, Behaviors, Tools, then Primitives); [`DOCS.md`](./DOCS.md)
-says how to write a page. The agent guide is the `wallarm-ui` skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../../behaviors/skills/wallarm-ui/SKILL.md).
+order (Get started, Guides, Core, Utilities, Behaviors, Tools); the primitive pages are the behaviors
+Storybook's. [`DOCS.md`](./DOCS.md) says how to write a page. The agent guide is the `wallarm-ui` skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../../behaviors/skills/wallarm-ui/SKILL.md).
 
 ## Run it
 
@@ -20,9 +20,11 @@ says how to write a page. The agent guide is the `wallarm-ui` skill: [`packages/
 pnpm --filter @wallarm-org/design-system storybook:lab   # STORYBOOK_LAB=1, port 6007
 ```
 
-Open the «Behaviors» section. `Primitives/<Name>` holds the primitive's examples, styled with the
-DS recipes, and its Overview page (`primitives/<Name>.mdx`, see [`DOCS.md`](./DOCS.md)).
-The Overview's API tables read `@wallarm-org/behaviors/metadata/behaviors.json`: run
+Open the «Behaviors» section. The primitive pages are the behaviors Storybook's
+(`packages/behaviors/stories`), composed here as the «Behaviors primitives» ref: run
+`pnpm --filter @wallarm-org/behaviors storybook` (port 6008, or set `BEHAVIORS_STORYBOOK_URL`) first:
+`storybook:lab` checks the ref when it starts, and a ref it can't reach then stays an error until a restart.
+The docs pages' API tables read `@wallarm-org/behaviors/metadata/behaviors.json`: run
 `pnpm --filter @wallarm-org/behaviors build` once before `storybook:lab`, and again when a
 primitive's options, parts or tests change.
 `Components/<Name>` shows the lab component above its DS counterpart, in the same state.
@@ -66,8 +68,6 @@ The «Direction» toolbar turns any lab story right to left.
 ```
 src/lab/
   README.md MIGRATION.md API_CONVENTIONS.md DOCS.md   this page, the migration ledger, the API rules, how to write a page
-  primitives/<Name>.mdx           a primitive's Overview page (`Behaviors/Primitives/<Name>`), written to DOCS.md
-  primitives/<Name>.stories.tsx   its examples: primitive parts from @wallarm-org/behaviors/react, styled with DS recipes
   guides/<Title>.mdx              Get started (Introduction, Installation) and the React guides (`Behaviors/Guides/…`),
                                   examples in guides/examples/
   docs/<section>/<slug>.mdx       Core, Utilities, Behaviors and Tools pages, examples in docs/<section>/examples/
@@ -839,10 +839,11 @@ Spec: `docs/superpowers/specs/2026-12-02-behaviors-lab-step13-conventions-design
 
 Spec: `docs/superpowers/specs/2026-12-02-behaviors-agent-toolkit-design.md`.
 
-- **Stories** (`primitives/`, styled with the DS recipes, R345): Combobox (Single, CreateOption,
+- **Stories** (then `primitives/` with the DS recipes, R345; now `packages/behaviors/stories/`): Combobox (Single, CreateOption,
   Multiple, Virtualized, Levels), Autocomplete (Basic, InlineComplete, Fuzzy), TokenInput (Mentions,
   Submit, Filters), TriggerMenu (Textarea, InTokenInput), StickToBottom (BuildLog), and the Agent
-  playground's `/` command menu fed by `agentCommands`. They are behaviors primitives, not twins.
+  playground's `/` command menu (removed with the playground) fed by `agentCommands`. They are
+  behaviors primitives, not twins.
 - **One engine under four twins** (L1-18): the lab Command, Listbox, DropdownMenu and
   Select now move their highlight through the behaviors listbox engine (`createListboxEngine`;
   `oneEngine.test.ts` in behaviors fails if one stops importing it). Parity runs, with no lab test

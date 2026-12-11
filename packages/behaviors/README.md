@@ -67,6 +67,7 @@ The package is `"private": true` and publishes nothing yet. Before the first rel
 
 - [ ] Get the user's go-ahead, a Jira key in the branch and title, and run `/vestige-audit`.
 - [ ] Drop `"private": true`. Add `publishConfig` `{ "access": "public", "registry": "https://registry.npmjs.org/" }` and `repository.directory`.
+- [ ] Deploy the primitive Storybook (`stories/`, `build-storybook`; its `assetPrefix` is `/design-system/behaviors/`) in `deploy-site.yml` beside the DS one, and link it from the docs site.
 - [ ] Add a semantic-release config with `behaviors-v*` tags, cloned from `packages/gen-ui`. The first version is `1.0.0`.
 - [ ] Add scope `releaseRules` so that `feat(behaviors)` bumps neither DS nor MCP. Verify that `release: false` overrides `breaking: true`.
 - [ ] Set `@wallarm-org/mcp`'s `license` to `MIT AND Apache-2.0`: dropping `"private"` makes its build bundle the behaviors snapshot, skill and notices (`packages/mcp/rslib.config.ts`).

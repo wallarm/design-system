@@ -8,7 +8,7 @@ import * as SpatialStories from './examples/spatial-move.stories';
 
 Move focus to the nearest item on screen in the direction of an arrow key.
 
-`spatialMove` lets people walk through items the way they're laid out: cards on a dashboard whose rows wrap at different widths, nodes on a [Canvas](?path=/docs/behaviors-primitives-canvas--overview), a ring of actions. The next item in the document may not be the one below, so each arrow key goes to the nearest item that way on screen.
+`spatialMove` lets people walk through items the way they're laid out: cards on a dashboard whose rows wrap at different widths, nodes on a [Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview), a ring of actions. The next item in the document may not be the one below, so each arrow key goes to the nearest item that way on screen.
 
 <Example of={SpatialStories.Board} />
 
@@ -249,7 +249,7 @@ Tab comes from [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-key
 
 ## Used by
 
-[Canvas](?path=/docs/behaviors-primitives-canvas--overview) moves focus between its nodes with `spatialMove()`. `createConnect` picks ports with `nearestInDirection`.
+[Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview) moves focus between its nodes with `spatialMove()`. `createConnect` picks ports with `nearestInDirection`.
 
 ## API reference
 

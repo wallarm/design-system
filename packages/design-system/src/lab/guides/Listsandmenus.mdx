@@ -1,7 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
-import * as ComboboxStories from '../primitives/Combobox.stories';
-import * as ListboxStories from '../primitives/Listbox.stories';
 import * as ListsStories from './examples/Listsandmenus.stories';
 
 <Meta title='Behaviors/Guides/Lists and menus' />
@@ -24,49 +22,49 @@ Every list here has the same core: items with string values, arrow keys over the
   <tbody>
     <tr>
       <td>
-        <a href='?path=/docs/behaviors-primitives-listbox--overview'>Listbox</a>
+        <a href='?path=/docs/primitives_behaviors-primitives-listbox--overview'>Listbox</a>
       </td>
       <td>A list that is always on the page. Focus moves from option to option.</td>
     </tr>
     <tr>
       <td>
-        <a href='?path=/docs/behaviors-primitives-select--overview'>Select</a>
+        <a href='?path=/docs/primitives_behaviors-primitives-select--overview'>Select</a>
       </td>
       <td>A button that opens a list of choices. Supports nested levels.</td>
     </tr>
     <tr>
       <td>
-        <a href='?path=/docs/behaviors-primitives-combobox--overview'>Combobox</a>
+        <a href='?path=/docs/primitives_behaviors-primitives-combobox--overview'>Combobox</a>
       </td>
       <td>A text input that filters a list. The value is one of the items.</td>
     </tr>
     <tr>
       <td>
-        <a href='?path=/docs/behaviors-primitives-autocomplete--overview'>Autocomplete</a>
+        <a href='?path=/docs/primitives_behaviors-primitives-autocomplete--overview'>Autocomplete</a>
       </td>
       <td>A text input with suggestions. The value is the text.</td>
     </tr>
     <tr>
       <td>
-        <a href='?path=/docs/behaviors-primitives-command--overview'>Command</a>
+        <a href='?path=/docs/primitives_behaviors-primitives-command--overview'>Command</a>
       </td>
       <td>A search field over a list that is always open. Enter runs the item.</td>
     </tr>
     <tr>
       <td>
-        <a href='?path=/docs/behaviors-primitives-menu--overview'>Menu</a>
+        <a href='?path=/docs/primitives_behaviors-primitives-menu--overview'>Menu</a>
       </td>
       <td>A button that opens actions, checkbox items, radio groups and submenus.</td>
     </tr>
     <tr>
       <td>
-        <a href='?path=/docs/behaviors-primitives-triggermenu--overview'>Trigger menu</a>
+        <a href='?path=/docs/primitives_behaviors-primitives-triggermenu--overview'>Trigger menu</a>
       </td>
       <td>Suggestions for @ or / typed in a text field.</td>
     </tr>
     <tr>
       <td>
-        <a href='?path=/docs/behaviors-primitives-tree--overview'>Tree</a>
+        <a href='?path=/docs/primitives_behaviors-primitives-tree--overview'>Tree</a>
       </td>
       <td>Nested items that open and close.</td>
     </tr>
@@ -153,7 +151,7 @@ const itemProps = () => ({ className: menuItemRecipe({ variant: 'default', inset
 
 Listbox, Select, Menu and Tree have typeahead. Type the start of a label and focus, or the highlight, moves to the next item that starts with it. Letters typed quickly build one search. The same letter again steps to the next match. Disabled items are skipped.
 
-<Example of={ListboxStories.Typeahead} />
+Try it in the [Listbox Typeahead](?path=/story/primitives_behaviors-primitives-listbox--typeahead) story.
 
 Typeahead reads the item's text, case and accents folded. A menu item's `valueText` replaces it when the text isn't what people type. On a closed Select, typeahead changes the value without opening the list.
 
@@ -169,7 +167,7 @@ Combobox and Autocomplete filter their items as you type. `filter` picks how:
 
 Items that don't match get `hidden`. A class like `flex` overrides it, so add `[&[hidden]]:hidden` to the item. `ComboboxItemText` marks the matched letters with `<mark>`. `ComboboxEmpty` gets `data-empty` when nothing matches: hide it otherwise with `not-data-empty:hidden`.
 
-<Example of={ComboboxStories.Single} />
+Try it in the [Combobox Single](?path=/story/primitives_behaviors-primitives-combobox--single) story.
 
 Command doesn't filter. Keep the query in state, render only the items that match, and render `CommandEmpty` when none do.
 
@@ -298,15 +296,15 @@ Listbox, Select, Tree and Autocomplete take `onLoadMore` and `status` too, and w
 
 ## Long lists
 
-For thousands of items, render only the rows in view with [`useVirtualizer`](?path=/docs/behaviors-primitives-virtualizer--overview). The list still has to know every item:
+For thousands of items, render only the rows in view with [`useVirtualizer`](?path=/docs/primitives_behaviors-primitives-virtualizer--overview). The list still has to know every item:
 
 1. Pass every item through `items`, so the keys, typeahead and Home and End run over all of them.
 2. Give each rendered item its `index` in that list.
 3. Scroll to the row the keys reach in `onHighlight`, with `virtualizer.scrollToIndex(details.index)`.
 
-<Example of={ComboboxStories.Virtualized} />
+The [Combobox Virtualized](?path=/story/primitives_behaviors-primitives-combobox--virtualized) story does all three.
 
-The combobox above filters the data itself and passes `filter={false}`, so the rendered rows and their `index` always match the data. Call `virtualizer.refresh()` in a layout effect when the rows change without a scroll.
+That combobox filters the data itself and passes `filter={false}`, so the rendered rows and their `index` always match the data. Call `virtualizer.refresh()` in a layout effect when the rows change without a scroll.
 
 A Tree virtualizes in flat mode: pass the whole tree as `items`, and render the rows of `visibleTreeRows(items, expanded)` as sibling `TreeItem`s, with no `TreeGroup`.
 

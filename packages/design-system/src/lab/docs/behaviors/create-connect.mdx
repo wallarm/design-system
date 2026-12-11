@@ -8,7 +8,7 @@ import * as ConnectStories from './examples/create-connect.stories';
 
 Draw connections between ports with the pointer or the keyboard, like wires between nodes.
 
-`createConnect` lets people link one thing to another: steps in a flow, nodes on a [Canvas](?path=/docs/behaviors-primitives-canvas--overview), columns in a schema. They drag a line out of a port and let go on another one, or start from the keyboard and choose the other end with the arrow keys. `edgePath` draws the line between two points.
+`createConnect` lets people link one thing to another: steps in a flow, nodes on a [Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview), columns in a schema. They drag a line out of a port and let go on another one, or start from the keyboard and choose the other end with the arrow keys. `edgePath` draws the line between two points.
 
 <Example of={ConnectStories.Basic} />
 
@@ -171,7 +171,7 @@ node: {
 
 ## Choose what connects
 
-`canConnect` decides which ports can take the line, and the line only snaps to those. It reads your state like any function in `api`, so it can refuse a pair that's already connected, as the example does. `connect` decides what to save, so a connection can replace another one, or remove it. [Canvas](?path=/docs/behaviors-primitives-canvas--overview) lets a line start at either end, turns the pair around in `connect`, and unplugs a connected pair when Enter connects it again. See the [Connect patch](?path=/docs/behaviors-canvas-connectpatch--overview) example.
+`canConnect` decides which ports can take the line, and the line only snaps to those. It reads your state like any function in `api`, so it can refuse a pair that's already connected, as the example does. `connect` decides what to save, so a connection can replace another one, or remove it. [Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview) lets a line start at either end, turns the pair around in `connect`, and unplugs a connected pair when Enter connects it again. See the [Connect patch](?path=/docs/behaviors-canvas-connectpatch--overview) example.
 
 ## Snap from farther away
 
@@ -269,7 +269,7 @@ The keys that start and remove a connection are yours. The example starts one wi
 
 ## Used by
 
-[Canvas](?path=/docs/behaviors-primitives-canvas--overview) wires its nodes with `createConnect`, passes its viewport's `toCanvas` as `point`, and draws its edges, its loose wire and its unlink buttons with `edgePath`. The [Connect](?path=/docs/behaviors-canvas-connect--overview) and [Connect patch](?path=/docs/behaviors-canvas-connectpatch--overview) examples show it on its own. [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview) moves the nodes.
+[Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview) wires its nodes with `createConnect`, passes its viewport's `toCanvas` as `point`, and draws its edges, its loose wire and its unlink buttons with `edgePath`. The [Connect](?path=/docs/behaviors-canvas-connect--overview) and [Connect patch](?path=/docs/behaviors-canvas-connectpatch--overview) examples show it on its own. [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview) moves the nodes.
 
 ## API reference
 

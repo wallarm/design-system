@@ -1,21 +1,21 @@
 # Lab docs pages
 
-How to write the behaviors docs in the lab Storybook (`storybook:lab`). The model is UI SDK's docs
-(ui-sdk.dev/docs). Most of this file is about `src/lab/primitives/<Name>.mdx`, the Overview page of a
-primitive; [The docs tree](#the-docs-tree) says where every other kind of page goes. The exemplar is
-[`primitives/Tabs.mdx`](./primitives/Tabs.mdx) with [`primitives/Tabs.stories.tsx`](./primitives/Tabs.stories.tsx):
-copy their shape.
+How to write the behaviors docs pages in the lab Storybook (`storybook:lab`): Get started, the guides,
+Core, Utilities, Behaviors and Tools. The model is UI SDK's docs (ui-sdk.dev/docs). The primitive
+pages are the behaviors Storybook's (`packages/behaviors/stories`, written to its own
+[`DOCS.md`](../../../behaviors/stories/DOCS.md)); the lab composes it as the `primitives` ref.
 
 ## Before you start
 
 - `pnpm --filter @wallarm-org/behaviors build` writes `packages/behaviors/dist/metadata/behaviors.json`,
-  which the API blocks read. Rebuild after a primitive's options, parts or tests change.
-- Sources of truth, in this order: the primitive (`packages/behaviors/src/primitives/<name>/`), its
-  tests (`packages/behaviors/src/react/parts/<name>/*.test.tsx`), the generated
-  `packages/behaviors/docs/primitives/<name>.md`, the guides in `packages/behaviors/guides/`.
-- UI SDK's page for the same component is a reference for tone and section order only:
-  `gh api repos/vercel-labs/ui/contents/apps/docs/content/docs/react/components/<name>.mdx --jq .content | base64 -d`.
-  Our API differs. Never copy its prop names or claims.
+  which the API blocks (`.storybook/docs/behaviors/blocks.tsx`) read. Rebuild after a behavior's
+  options or tests change.
+- A link to a primitive page reaches the behaviors Storybook: run `pnpm --filter @wallarm-org/behaviors storybook`
+  (port 6008, or set `BEHAVIORS_STORYBOOK_URL`) before `storybook:lab`, which checks the ref as it starts.
+- Sources of truth, in this order: the source (`packages/behaviors/src/`) and its tests, the
+  generated `packages/behaviors/docs/`, the guides in `packages/behaviors/guides/`.
+- UI SDK's page for the same topic is a reference for tone and section order only. Our API differs.
+  Never copy its prop names or claims.
 
 ## 1. Style the stories with DS recipes
 
@@ -28,7 +28,7 @@ copy their shape.
 - Some DS recipes use physical sides (`pl`, `border-l`, `rounded-l`). Where right to left matters,
   copy that one recipe's tokens with logical sides and say so in a comment.
 - No recipe for a piece? Use the same token classes the DS component uses
-  (`src/components/<Name>/classes.ts`). If several primitive stories need the same DS class string,
+  (`src/components/<Name>/classes.ts`). If several lab stories need the same DS class string,
   add a re-export to `src/recipes/index.ts` (one `const` with a one-line JSDoc, a pure alias of the
   DS constant), update `recipes.test.ts.snap`, the count in `scripts/metadata/__tests__/parse-recipes.test.ts`
   and the role table in `custom-components.md`. Never change how a DS component looks.
@@ -53,57 +53,6 @@ Each story gets a one-line JSDoc right above it. It is the caption under the exa
 
 Name real labels from the story. Check every caption in the browser before you write it down.
 
-## 3. Write the page
-
-```mdx
-import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
-import * as XStories from './X.stories';
-
-<Meta of={XStories} />
-```
-
-Sections, in this order (skip one only when it has nothing true to say):
-
-1. `# Name`, a one-line description, then one short paragraph on when to use it.
-2. `<Example of={XStories.Basic} />`: the hero.
-3. `## Import`: `@wallarm-org/behaviors/react` and `@wallarm-org/design-system/recipes`.
-4. `## Composition`: a `text` tree of the parts, then the pairing and labelling rules.
-5. `## Usage`: one minimal, complete example styled with recipes, with a `data-testid`.
-6. `## Styling`: which recipe goes on which part, the `data-*` states to style, what has no recipe
-   and how the story covers it. Link the Parts table (`[Parts](#<name>-parts)`, like `#tabs-parts`).
-7. `## Build your own`: `createParts(<primitive>, { … })` with renamed parts and a `{ as, slot }`
-   spec, as `packages/behaviors/src/react/parts/<name>/` builds them.
-8. One `##` section per remaining story: a sentence or two on the option, then `<Example of>`.
-   Text-only sections for tested features with no story (like Find in page).
-9. `## Keyboard`: ``<KeyTable rows={[['`ArrowRight`', 'Moves focus to the next tab.'], …]} />`` (it
-   renders its own header row), from the primitive's slots
-   and the tests. Then loop, orientation and right-to-left notes.
-10. `## Accessibility`: the APG pattern link, roles and ARIA the parts write, what the consumer must
-    name.
-11. `## Agent`: `<PrimitiveAgent name='x' />`, then how an agent's change reaches the callbacks
-    (`details.source === 'agent'`, the reason, `details.cancel()`).
-12. `## API reference`: `<PrimitiveApi name='x' />`. It renders Parts, Options, Reasons and Tested
-    behavior from `behaviors.json`.
-
-`name` is the primitive's `name` in `behaviors.json` (`tabs`, `menu`, `switchPrimitive`); a wrong
-one throws with the list of names. Most are the file name in camel case. The exceptions:
-
-- `Switch` → `switchPrimitive`, `Toast` → `toastRegion`, `OTPInput` → `otpInput`.
-- One page, several primitives: `Checkbox` adds `checkboxGroup`, `Field` adds `fieldSet` and
-  `nativeField`, `DateInput` adds `timeInput`. Give each its own `### Name` with its own
-  `<PrimitiveAgent>` and `<PrimitiveApi>`.
-- No primitive (`StickToBottom`, `Virtualizer` are hooks; `Preview` is a demo):
-  no `## Agent` or `<PrimitiveApi>`. A hook page may end with `## API reference` and
-  `<BehaviorApi names={['stickToBottom']} />`, which renders the hook's exports from `behaviors.json`.
-
-`PrimitiveApi` renders `h3` headings with lowercased ids `<name>-parts`, `<name>-options`, `<name>-reasons`,
-`<name>-tested-behavior`, and skips a section with nothing in it. `BehaviorApi` ids are `api-<name>` and
-`api-<name>-<export>`, so they never clash with a page's own headings.
-
-MDX here has no GFM: a markdown table renders as text. Use `KeyTable`, or a block. `KeyTable` takes
-`head={['Reason', 'When']}` for rows that aren't keys, and renders `` `code` `` and `[text](href)` in cells.
-
 ## The docs tree
 
 The sidebar follows UI SDK's docs. Each section is a `<Meta title>` prefix; the order is `storySort` in
@@ -117,12 +66,12 @@ The sidebar follows UI SDK's docs. Each section is a `<Meta title>` prefix; the 
 | Utilities | Helpers with no primitive: text, numbers, date, collections, files, image, platform | `docs/utilities/<slug>.mdx` | `Behaviors/Utilities/<Title>` |
 | Behaviors | One page per behavior, grouped by job (Focus and keys, Selection, Drag and drop, Moving and resizing, Lists, Trees, Motion, Popups and layers, Canvas) | `docs/behaviors/<slug>.mdx` | `Behaviors/Behaviors/<Group>/<export>` |
 | Tools | Agent bridge, Observe, Testing | `docs/tools/<slug>.mdx` | `Behaviors/Tools/<Title>` |
-| Primitives | One page per primitive (the rest of this file) | `primitives/<Name>.mdx` | `of={Stories}` |
+| Primitives | One page per primitive, in the behaviors Storybook | `packages/behaviors/stories/<Name>.mdx` | `of={Stories}` |
 | Components, Recipes, Agent-built, Canvas | Stories, not docs pages | `<Name>/`, `Recipes/`, `AgentBuilt/`, `Canvas/` | |
 
 - One topic, one page. A guide never repeats a Core page: link to it. The Core and Tools pages are
   the reference; a guide shows the shipped parts in an app.
-- A page that is not a primitive page has a hook line, `<Example>` near the top, `## What it does`,
+- A page has a hook line, `<Example>` near the top, `## What it does`,
   `## Use it`, one `##` per option or case, `## Related` (or `## Next`), and `## API reference` with
   `<BehaviorApi names={[…]} />` last. `names` are `behaviors[].name` in `behaviors.json`.
 - Its examples live next to it: `docs/<section>/examples/<slug>.stories.tsx` (or
@@ -131,6 +80,8 @@ The sidebar follows UI SDK's docs. Each section is a `<Meta title>` prefix; the 
 - An export that only one primitive uses, like `toastTimers`, goes in Core › Reference under
   Primitive internals, with a link to its primitive.
 - Link a page as `?path=/docs/<id>--overview`, with an id from `http://localhost:6007/index.json`.
+  A primitive page is in the `primitives` ref: `?path=/docs/primitives_<id>--overview`, with an id
+  from `http://localhost:6008/index.json` (Storybook prefixes a ref's ids with `<ref>_`).
 - Delete a page file by file, not its whole folder: the dev indexer misses a removed folder and
   `index.json` answers 500 until Storybook restarts.
 
@@ -148,8 +99,7 @@ The sidebar follows UI SDK's docs. Each section is a `<Meta title>` prefix; the 
 1. `npx biome check <files>`.
 2. `cd packages/design-system && npx rstest run src/lab scripts/lab-a11y scripts/metadata`.
 3. `npx tsc -p tsconfig.storybook.json --noEmit --composite false --incremental false`.
-4. Open `http://localhost:6007/iframe.html?id=behaviors-primitives-<name>--overview&viewMode=docs`
-   and each story (`--<story>`), light and dark (`&globals=theme:dark`). Try every caption.
+4. Open `http://localhost:6007/iframe.html?id=<id>--overview&viewMode=docs`
+   and each example, light and dark (`&globals=theme:dark`). Try every caption and link.
    If `index.json` returns 500 ("Could not parse import/exports"), another file is mid-edit: retry
    after a minute. If a new `.mdx` still doesn't show up in the sidebar, ask for a Storybook restart.
-5. The sidebar has one Overview entry for the primitive: the `.mdx` replaces the autodocs page.

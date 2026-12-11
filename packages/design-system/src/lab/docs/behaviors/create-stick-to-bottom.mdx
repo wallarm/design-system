@@ -227,7 +227,7 @@ const { ref, state, scrollToBottom } = useStickToBottom({ threshold: 48 });
 const handleJump = () => scrollToBottom({ behavior: 'smooth' });
 ```
 
-The [StickToBottom](?path=/docs/behaviors-primitives-sticktobottom--overview) page builds a build log on it.
+The [StickToBottom](?path=/docs/primitives_behaviors-primitives-sticktobottom--overview) page builds a build log on it.
 
 ## What's read out
 
@@ -252,11 +252,11 @@ A key that a field inside the log uses (an input, a textarea, a select or editab
 
 ## On a ScrollArea
 
-A [ScrollArea](?path=/docs/behaviors-primitives-scrollarea--overview) runs this same engine with `stickToEnd`: its root takes `stickThreshold`, writes `data-sticking`, and its `ScrollAreaScrollToEnd` part is the jump button. Use that when the log wears the DS scrollbar, and `createStickToBottom` or `useStickToBottom` on a plain scroller.
+A [ScrollArea](?path=/docs/primitives_behaviors-primitives-scrollarea--overview) runs this same engine with `stickToEnd`: its root takes `stickThreshold`, writes `data-sticking`, and its `ScrollAreaScrollToEnd` part is the jump button. Use that when the log wears the DS scrollbar, and `createStickToBottom` or `useStickToBottom` on a plain scroller.
 
 ## Related
 
-- [StickToBottom](?path=/docs/behaviors-primitives-sticktobottom--overview): the `useStickToBottom` hook in a build log.
+- [StickToBottom](?path=/docs/primitives_behaviors-primitives-sticktobottom--overview): the `useStickToBottom` hook in a build log.
 - [createAutoScroll](?path=/docs/behaviors-behaviors-drag-and-drop-createautoscroll--overview): scrolls a list while a drag nears its edge.
 
 ## API reference

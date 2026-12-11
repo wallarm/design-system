@@ -112,7 +112,7 @@ export const rank = (commands: Command[], query: string) =>
 
 <Example of={TextStories.RankCommands} />
 
-Combobox and Autocomplete take `filter: 'fuzzy'` and rank with `fuzzyFilter` themselves, and so does each trigger of a TriggerMenu. See [Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview).
+Combobox and Autocomplete take `filter: 'fuzzy'` and rank with `fuzzyFilter` themselves, and so does each trigger of a TriggerMenu. See [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview).
 
 ## Search a tree
 
@@ -142,7 +142,7 @@ pathSearch(places, 'am').map(match => match.labels.join(PATH_SEPARATOR));
 - A node with `content: true` never matches: it has no value to pick.
 - An empty query returns no matches.
 
-[Select](?path=/docs/behaviors-primitives-select--overview) searches its nested levels this way.
+[Select](?path=/docs/primitives_behaviors-primitives-select--overview) searches its nested levels this way.
 
 ## Find an item by typing
 
@@ -240,11 +240,11 @@ const date: TriggerRule = { char: '@', spaces: 2 }; // '@next Wednesday'
 - `pattern`: the characters a query may hold, tested one at a time. Default letters, digits, marks, `_`, `-` and `.`.
 - `maxLength`: the longest query. Default 50.
 
-A trigger followed by a space is just text. Full-width forms an input method commits, like `＠`, count as the trigger. A match is a `TriggerMatch`: the `trigger`, its `start`, the caret as `end`, and the `query` between them. TriggerMenu passes it to `insert` and to `onSelect` as `details.match`. See [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview).
+A trigger followed by a space is just text. Full-width forms an input method commits, like `＠`, count as the trigger. A match is a `TriggerMatch`: the `trigger`, its `start`, the caret as `end`, and the `query` between them. TriggerMenu passes it to `insert` and to `onSelect` as `details.match`. See [TriggerMenu](?path=/docs/primitives_behaviors-primitives-triggermenu--overview).
 
 ## Filter tokens and token values
 
-A [TokenInput](?path=/docs/behaviors-primitives-tokeninput--overview) value is a `TokenInputValue`: text and `Token`s in order. A codec writes it as text for the clipboard, a form or a draft, and reads it back. `defaultCodec` writes a token as `[@label](type:value)`. `toText(value, codec)` writes a value, and `isToken(segment)` tells a token from text.
+A [TokenInput](?path=/docs/primitives_behaviors-primitives-tokeninput--overview) value is a `TokenInputValue`: text and `Token`s in order. A codec writes it as text for the clipboard, a form or a draft, and reads it back. `defaultCodec` writes a token as `[@label](type:value)`. `toText(value, codec)` writes a value, and `isToken(segment)` tells a token from text.
 
 ```ts
 import { defaultCodec, toText } from '@wallarm-org/behaviors';
@@ -346,7 +346,7 @@ export const price = definePrimitive({
 
 `localeOf(state)` is `state.locale ?? state.pageLocale ?? 'en-US'`. It stays English until `bind` runs, so the server's markup never depends on the server's language, and the first client render matches it. `bindPageLocale` reads once, when the element is in the document. Combobox and Calendar read the page's language this way.
 
-Numbers and dates have their own helpers: `formatDate`, `parseDate` and the [NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) and [Calendar](?path=/docs/behaviors-primitives-calendar--overview) primitives.
+Numbers and dates have their own helpers: `formatDate`, `parseDate` and the [NumberInput](?path=/docs/primitives_behaviors-primitives-numberinput--overview) and [Calendar](?path=/docs/primitives_behaviors-primitives-calendar--overview) primitives.
 
 ## API reference
 

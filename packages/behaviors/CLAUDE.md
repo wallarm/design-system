@@ -22,6 +22,7 @@ Development checks are imported from `#dev` (`package.json` `imports`): the `dev
 
 - `guides/*.md` are hand-written (tracked). Their `ts`/`tsx` blocks compile in `src/tests/docs/snippets.test.ts`; a block whose first line is `// not checked` is skipped, and a `title="x.ts"` block is a file later blocks import.
 - `scripts/docs.ts` (run by `build`) generates `docs/` (gitignored): `llms.txt` (the index; a topic part per line in `docs/llms/`), `llms-full.txt` (every page in one file, no budget; `docs:check` prints its size), `README.md`, a page per primitive and behavior, the guides copied as they are, and `dist/metadata/behaviors.json`. The model is `src/tests/docs/model.ts`. `pnpm docs:check` fails on missing TSDoc or a page over budget (the `llms.txt` index 6 000 bytes, a part or a page 15 000). The behaviors in each part are listed in `src/tests/docs/groups.ts`: a new behavior page goes in one group there, and its source (with its tests) in `src/behaviors/<slug>/`, the folder of that group; `render.test.ts` checks both.
+- The primitive pages are this package's Storybook: `stories/<Name>.stories.tsx` and `<Name>.mdx` (`Behaviors/Primitives/<Name>`), on a docs-only theme in `.storybook/theme/`. `pnpm storybook` serves it on port 6008 after a `build` (the blocks read `dist/metadata`). How to write a page, and what `stories/stories.test.ts` enforces: [`stories/DOCS.md`](./stories/DOCS.md). The design-system lab composes it as the `primitives` ref; CI runs axe on its every story in `lab-a11y`.
 
 ## The wallarm-ui skill
 

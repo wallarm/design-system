@@ -116,7 +116,7 @@ function ConfirmDialog({ entry }: { entry: ConfirmEntry }) {
 <OverlayHost confirm={ConfirmDialog} />;
 ```
 
-The host opens the dialog through `entry.open()` once it is mounted. Call `entry.done()` from `onOpenChangeComplete`, not `onOpenChange`, so the exit animation plays before the entry goes. [Dialog](?path=/docs/behaviors-primitives-dialog--overview) covers the parts and the recipes.
+The host opens the dialog through `entry.open()` once it is mounted. Call `entry.done()` from `onOpenChangeComplete`, not `onOpenChange`, so the exit animation plays before the entry goes. [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) covers the parts and the recipes.
 
 ## Your own alert dialog
 
@@ -188,11 +188,11 @@ const list = useSyncExternalStore(toasts.subscribe, toasts.toasts, toasts.toasts
 </ToastRegion>;
 ```
 
-`createToastStore()` makes a separate store, like the [Toast](?path=/docs/behaviors-primitives-toast--overview) page's. Its toasts don't join the registry.
+`createToastStore()` makes a separate store, like the [Toast](?path=/docs/primitives_behaviors-primitives-toast--overview) page's. Its toasts don't join the registry.
 
 ## Open any overlay from code
 
-These overlay primitives have `open(options)` in their api: [Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview), [Select](?path=/docs/behaviors-primitives-select--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview) and [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview). Reach it with a controller from `createController()`, passed as the `controller` option. [Controllers](?path=/docs/behaviors-core-controllers--overview) covers them.
+These overlay primitives have `open(options)` in their api: [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview), [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview), [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview), [Select](?path=/docs/primitives_behaviors-primitives-select--overview), [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview), [HoverCard](?path=/docs/primitives_behaviors-primitives-hovercard--overview) and [Tooltip](?path=/docs/primitives_behaviors-primitives-tooltip--overview). Reach it with a controller from `createController()`, passed as the `controller` option. [Controllers](?path=/docs/behaviors-core-controllers--overview) covers them.
 
 ```tsx
 import { createController, type DialogApi } from '@wallarm-org/behaviors';
@@ -235,7 +235,7 @@ function SheetHost() {
 
 ## Related
 
-[pushLayer](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) puts every open overlay on one stack, so Escape and outside presses reach the right one. [Dialog](?path=/docs/behaviors-primitives-dialog--overview) and [Toast](?path=/docs/behaviors-primitives-toast--overview) are the primitives these hosts render.
+[pushLayer](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) puts every open overlay on one stack, so Escape and outside presses reach the right one. [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) and [Toast](?path=/docs/primitives_behaviors-primitives-toast--overview) are the primitives these hosts render.
 
 ## API reference
 

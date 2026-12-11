@@ -180,7 +180,7 @@ The rows aren't nested in their parent's markup, so each one needs all three num
 
 <Example of={TreeCollectionStories.Levels} />
 
-[Tree](?path=/docs/behaviors-primitives-tree--overview) does all of this for you in flat mode: pass the data as `items`, and it builds a collection from it and reads levels, places and branches from there.
+[Tree](?path=/docs/primitives_behaviors-primitives-tree--overview) does all of this for you in flat mode: pass the data as `items`, and it builds a collection from it and reads levels, places and branches from there.
 
 ## Walk up and down
 
@@ -243,7 +243,7 @@ visibleTreeRows(files, ['src']).map(row => [row.item.label, row.level, row.index
 
 `item` is the same object you passed in, `parent` is the value of the item it's nested in, or `null`. `level` counts from 1 for the indent. `index` counts from 0 among the rows that show, for a [long list that renders only what's in view](?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview).
 
-The explorer at the top renders `visibleTreeRows(files, expanded)` as sibling `TreeItem`s of a [Tree](?path=/docs/behaviors-primitives-tree--overview) in flat mode:
+The explorer at the top renders `visibleTreeRows(files, expanded)` as sibling `TreeItem`s of a [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview) in flat mode:
 
 ```tsx
 const files = treeFromPaths(PATHS);
@@ -278,11 +278,11 @@ press: (ctx, event) => {
 },
 ```
 
-The [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive's nested mode checks the same way: a click presses an item only when it lands on that item's own row.
+The [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview) primitive's nested mode checks the same way: a click presses an item only when it lands on that item's own row.
 
 ## Search a tree as a list
 
-`pathItems(nodes)` flattens a tree into one list for a [Combobox](?path=/docs/behaviors-primitives-combobox--overview)'s `items`. Each leaf keeps its own `label`. Its `keywords` are its path, then its ancestors' labels, so a search finds a leaf through any folder above it:
+`pathItems(nodes)` flattens a tree into one list for a [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview)'s `items`. Each leaf keeps its own `label`. Its `keywords` are its path, then its ancestors' labels, so a search finds a leaf through any folder above it:
 
 ```ts
 import { pathItems } from '@wallarm-org/behaviors';
@@ -318,7 +318,7 @@ The collection is plain data, so the keys are yours. The outline above handles t
   ]}
 />
 
-For the full tree pattern, with `*` and [typeahead](?path=/docs/behaviors-behaviors-focus-and-keys-createtypeahead--overview), use the [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive.
+For the full tree pattern, with `*` and [typeahead](?path=/docs/behaviors-behaviors-focus-and-keys-createtypeahead--overview), use the [Tree](?path=/docs/primitives_behaviors-primitives-tree--overview) primitive.
 
 ## API reference
 

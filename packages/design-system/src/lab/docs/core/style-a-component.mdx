@@ -116,7 +116,7 @@ Use the recipe named for the role of your part, even when another one looks clos
 - **Text fields.** `inputRecipe` for an input box. `inputGroupRecipe` and `inputGroupAddonRecipe` for an input with icons, text or buttons around it. A textarea is `inputRecipe` plus `textareaPaddingRecipe` and `textareaHeightRecipe`.
 - **Field text.** `fieldRecipe` lays out a field. `fieldLabelClasses`, `fieldDescriptionClasses`, `fieldErrorClasses` and `fieldLegendClasses` style its text.
 - **Dialogs and drawers.** `drawerPanelRecipe` for the panel, `drawerPositionerRecipe` for the fixed layer that holds it, `backdropClasses` for the dimmed page. A centered dialog adds `dialogPanelClasses` after the panel recipe and `dialogPositionerClasses` after the positioner recipe.
-- **Tabs and segments.** `tabsListRecipe`, `tabsTriggerRecipe` and `tabsIndicatorRecipe`, as [Tabs](?path=/docs/behaviors-primitives-tabs--overview) uses them. `segmentedControlRecipe`, `segmentedControlItemClasses` and `segmentedControlIndicatorClasses`.
+- **Tabs and segments.** `tabsListRecipe`, `tabsTriggerRecipe` and `tabsIndicatorRecipe`, as [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview) uses them. `segmentedControlRecipe`, `segmentedControlItemClasses` and `segmentedControlIndicatorClasses`.
 - **Value controls.** `sliderTrackClasses`, `sliderRangeClasses` and `sliderThumbClasses`. `checkboxClasses` for a check box. `treeRowRecipe` for a tree row.
 - **Scrollbars.** `scrollbarRecipe` and `scrollbarThumbRecipe`.
 - **Small pieces.** `separatorRecipe`, `kbdRecipe`, `skeletonRecipe`, `tagRecipe`, `badgeRecipe`, `cardRecipe`.
@@ -126,7 +126,7 @@ The DS guideline on custom components (`get_guideline` in the DS MCP, or `@walla
 
 A name ending in `Recipe` is a function: call it with its variants. A name ending in `Classes` is a string. Pass every variant a recipe has, `false` included. Most have no defaults: `inputRecipe({ size: 'medium' })` draws no border color without `error: false`.
 
-Add your own classes after the recipe with `cn`. It merges Tailwind classes, so the last one wins on a conflict, and it knows the DS radius and icon sizes. Never copy a recipe's class string: import it. No recipe for a piece? Use the token classes the DS component uses, like the [Accordion](?path=/docs/behaviors-primitives-accordion--overview) page does.
+Add your own classes after the recipe with `cn`. It merges Tailwind classes, so the last one wins on a conflict, and it knows the DS radius and icon sizes. Never copy a recipe's class string: import it. No recipe for a piece? Use the token classes the DS component uses, like the [Accordion](?path=/docs/primitives_behaviors-primitives-accordion--overview) page does.
 
 ## Style its state
 
@@ -149,7 +149,7 @@ The ones the shipped parts write most:
 - `data-focus-visible` on a control whose focus sits on a hidden input, like a check box.
 - `data-dragging` on a slider while a thumb moves.
 
-Each primitive page lists every part's attributes in its Parts table, like [Menu](?path=/docs/behaviors-primitives-menu--overview). The recipes already read them. Here `menuItemRecipe` reads `data-highlighted` and `data-disabled`, and the menu writes no state classes at all:
+Each primitive page lists every part's attributes in its Parts table, like [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview). The recipes already read them. Here `menuItemRecipe` reads `data-highlighted` and `data-disabled`, and the menu writes no state classes at all:
 
 <Example of={RecipeStories.States} />
 
@@ -350,7 +350,7 @@ Keep it for geometry a behavior measures, like a position or a size. Everything 
 
 ## Used by
 
-- The [Canvas](?path=/docs/behaviors-primitives-canvas--overview) primitive paints its surface and its nodes with it.
+- The [Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview) primitive paints its surface and its nodes with it.
 - `createMove`, `createResize`, `createLasso` and `createViewport` paint through it in their `bindStyle`, and `createConnect` paints `touch-action: none` on its ports.
 
 Related pages:

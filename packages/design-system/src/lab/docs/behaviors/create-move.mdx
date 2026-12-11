@@ -8,7 +8,7 @@ import * as MoveStories from './examples/create-move.stories';
 
 Drag items anywhere on a surface, or nudge them with the keyboard.
 
-`createMove` lets people place things where they like: cards on a board, nodes on a [Canvas](?path=/docs/behaviors-primitives-canvas--overview), windows on a desktop. They drag an item with a mouse, finger or pen, or focus it and nudge it with Alt and the arrow keys.
+`createMove` lets people place things where they like: cards on a board, nodes on a [Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview), windows on a desktop. They drag an item with a mouse, finger or pen, or focus it and nudge it with Alt and the arrow keys.
 
 <Example of={MoveStories.Basic} />
 
@@ -181,7 +181,7 @@ group: key => {
 },
 ```
 
-Select on `pointerdown`, before you call `move.pointerdown`, and keep the selection when the pressed item is already in it. `group` runs when the drag starts, so it sees that selection. The whole group commits in one change. [Canvas](?path=/docs/behaviors-primitives-canvas--overview) does this with its selection, and [createLasso](?path=/docs/behaviors-behaviors-selection-createlasso--overview) draws a rectangle to select several. See the [Move group](?path=/docs/behaviors-canvas-movegroup--overview) example.
+Select on `pointerdown`, before you call `move.pointerdown`, and keep the selection when the pressed item is already in it. `group` runs when the drag starts, so it sees that selection. The whole group commits in one change. [Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview) does this with its selection, and [createLasso](?path=/docs/behaviors-behaviors-selection-createlasso--overview) draws a rectangle to select several. See the [Move group](?path=/docs/behaviors-canvas-movegroup--overview) example.
 
 ## Keep an item in place
 
@@ -260,7 +260,7 @@ The arrows are physical. Alt with Right adds to `x` in a right-to-left page too,
 
 ## Used by
 
-[Canvas](?path=/docs/behaviors-primitives-canvas--overview) moves its nodes with `createMove`, with its selection as the `group`, a step of 8 and its zoom as the `scale`. [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview) changes an item's size the same way.
+[Canvas](?path=/docs/primitives_behaviors-primitives-canvas--overview) moves its nodes with `createMove`, with its selection as the `group`, a step of 8 and its zoom as the `scale`. [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview) changes an item's size the same way.
 
 ## API reference
 

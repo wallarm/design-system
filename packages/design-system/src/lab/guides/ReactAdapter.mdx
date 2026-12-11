@@ -76,7 +76,7 @@ export const { Root: Segments, List: SegmentList, Trigger: Segment, Content: Seg
   });
 ```
 
-Every shipped part set is `createParts` over a primitive, from [Tabs](?path=/docs/behaviors-primitives-tabs--overview) to [Dialog](?path=/docs/behaviors-primitives-dialog--overview). Each primitive page shows its own set under Build your own.
+Every shipped part set is `createParts` over a primitive, from [Tabs](?path=/docs/primitives_behaviors-primitives-tabs--overview) to [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview). Each primitive page shows its own set under Build your own.
 
 ## usePrimitive
 
@@ -143,7 +143,7 @@ Holds the layer of the overlay content around a part, so an overlay opened insid
 
 - `LayerParentContext` holds a function that returns the open layer, or `null` while it is closed.
 - `useLayerParent()` reads it.
-- The content parts of [Popover](?path=/docs/behaviors-primitives-popover--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview), [Select](?path=/docs/behaviors-primitives-select--overview), [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview), [Dialog](?path=/docs/behaviors-primitives-dialog--overview), the drawer and [Tour](?path=/docs/behaviors-primitives-tour--overview) provide it.
+- The content parts of [Popover](?path=/docs/primitives_behaviors-primitives-popover--overview), [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview), [Select](?path=/docs/primitives_behaviors-primitives-select--overview), [Tooltip](?path=/docs/primitives_behaviors-primitives-tooltip--overview), [HoverCard](?path=/docs/primitives_behaviors-primitives-hovercard--overview), [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview), the drawer and [Tour](?path=/docs/primitives_behaviors-primitives-tour--overview) provide it.
 
 Content parts you build yourself do the same as `PopoverContent`: pass the enclosing layer to the content slot as its parent, and provide your own layer to what is inside.
 
@@ -200,11 +200,11 @@ const itemProps = () => ({ className: item });
 </ListboxRoot>;
 ```
 
-Use it with the item parts of [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview) or [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), and `MenuItems` with [Menu](?path=/docs/behaviors-primitives-menu--overview). [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) has both in full.
+Use it with the item parts of [Listbox](?path=/docs/primitives_behaviors-primitives-listbox--overview), [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview) or [Autocomplete](?path=/docs/primitives_behaviors-primitives-autocomplete--overview), and `MenuItems` with [Menu](?path=/docs/primitives_behaviors-primitives-menu--overview). [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) has both in full.
 
 ## useAction
 
-Runs a button's async handler and marks the button pending while it waits, for a `<button>` you render yourself. A whole button part, with disabled, `focusableWhenDisabled` and fieldsets too, is [Button](?path=/docs/behaviors-primitives-button--overview) (`ButtonRoot`).
+Runs a button's async handler and marks the button pending while it waits, for a `<button>` you render yourself. A whole button part, with disabled, `focusableWhenDisabled` and fieldsets too, is [Button](?path=/docs/primitives_behaviors-primitives-button--overview) (`ButtonRoot`).
 
 <Example of={AdapterStories.Action} />
 
@@ -227,7 +227,7 @@ const save = useAction(handleSave, { onActionError: showError });
 </button>;
 ```
 
-Style the wait with `data-pending`. There is no button primitive: a [Dialog](?path=/docs/behaviors-primitives-dialog--overview) Close part's `action` runs the same way, and keeps the dialog open until it settles.
+Style the wait with `data-pending`. There is no button primitive: a [Dialog](?path=/docs/primitives_behaviors-primitives-dialog--overview) Close part's `action` runs the same way, and keeps the dialog open until it settles.
 
 ## useNativeField
 
@@ -235,7 +235,7 @@ Joins a plain `<input>` or `<textarea>` to the kernel, so the agent bridge sees 
 
 <Example of={FormsStories.AgentFill} />
 
-`useNativeField()` returns a ref callback that never changes. Put it on the field: the markup stays the same, and an agent can find the field by its label and type into it. It runs the `nativeField` primitive, documented with [Field](?path=/docs/behaviors-primitives-field--overview). The lab's `Input` and `Textarea` use it.
+`useNativeField()` returns a ref callback that never changes. Put it on the field: the markup stays the same, and an agent can find the field by its label and type into it. It runs the `nativeField` primitive, documented with [Field](?path=/docs/primitives_behaviors-primitives-field--overview). The lab's `Input` and `Textarea` use it.
 
 ```tsx
 const ref = useNativeField();
@@ -272,7 +272,7 @@ const cities = useAsyncOptions(searchCities, { minLength: 1 });
 </ComboboxRoot>;
 ```
 
-`handleQueryChange` calls `cities.setQuery(query)` when `details.reason` is `'input-change'`. Pass `loadMore` to the list's `onLoadMore`. Used with [Combobox](?path=/docs/behaviors-primitives-combobox--overview); [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) has the paged version.
+`handleQueryChange` calls `cities.setQuery(query)` when `details.reason` is `'input-change'`. Pass `loadMore` to the list's `onLoadMore`. Used with [Combobox](?path=/docs/primitives_behaviors-primitives-combobox--overview); [Lists and menus](?path=/docs/behaviors-guides-lists-and-menus--overview) has the paged version.
 
 ## useShortcut
 
@@ -291,13 +291,13 @@ A dialog, popover or menu trigger and a menu item take a `shortcut` option of th
 
 Keeps a growing log scrolled to its end while the reader is there.
 
-`useStickToBottom(options)` returns `ref`, `state` and `scrollToBottom`. Put `ref` on the scroller, and show a jump button that calls `scrollToBottom` while `!state.following`. It is `createStickToBottom` for React, one log for the component's lifetime. See [StickToBottom](?path=/docs/behaviors-primitives-sticktobottom--overview).
+`useStickToBottom(options)` returns `ref`, `state` and `scrollToBottom`. Put `ref` on the scroller, and show a jump button that calls `scrollToBottom` while `!state.following`. It is `createStickToBottom` for React, one log for the component's lifetime. See [StickToBottom](?path=/docs/primitives_behaviors-primitives-sticktobottom--overview).
 
 ## useVirtualizer
 
 Renders only the rows in view of a long list.
 
-`useVirtualizer(options)` returns `items`, `size` and `virtualizer`. Connect the scroller with `ref={virtualizer.connect}`, and call `virtualizer.refresh()` in a layout effect when the rows change without a scroll. It returns values, not getters, so React Compiler re-renders when they change. See [Virtualizer](?path=/docs/behaviors-primitives-virtualizer--overview).
+`useVirtualizer(options)` returns `items`, `size` and `virtualizer`. Connect the scroller with `ref={virtualizer.connect}`, and call `virtualizer.refresh()` in a layout effect when the rows change without a scroll. It returns values, not getters, so React Compiler re-renders when they change. See [Virtualizer](?path=/docs/primitives_behaviors-primitives-virtualizer--overview).
 
 ## API reference
 
