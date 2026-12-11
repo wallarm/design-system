@@ -875,17 +875,19 @@ export {
   createInputController,
   type InputController,
   type InputControllerApi,
-  type InputGroupOptions,
-  type InputGroupState,
   type InputOptions,
   type InputProps,
   type InputState,
   input,
-  inputGroup,
   type TextareaOptions,
   type TextareaSubmitDetails,
   textarea,
 } from './primitives/input/inputPrimitive';
+export {
+  type InputGroupOptions,
+  type InputGroupState,
+  inputGroup,
+} from './primitives/inputGroup/inputGroupPrimitive';
 export {
   type ListboxItemData,
   type ListboxOptions,

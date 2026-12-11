@@ -221,15 +221,17 @@ export {
   useImageCropperState,
 } from './parts/imageCropper/ImageCropper';
 export {
-  InputClear,
-  InputGroup,
-  type InputGroupProps,
   InputRoot,
   type InputRootProps,
   TextareaRoot,
   type TextareaRootProps,
-  useInputGroupState,
 } from './parts/input/Input';
+export {
+  InputClear,
+  InputGroup,
+  type InputGroupProps,
+  useInputGroupState,
+} from './parts/inputGroup/InputGroup';
 export {
   Group as ListboxGroup,
   GroupLabel as ListboxGroupLabel,
