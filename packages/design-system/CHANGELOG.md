@@ -1,3 +1,9 @@
+## [5.5.1](https://github.com/wallarm/design-system/compare/v5.5.0...v5.5.1) (2026-12-11)
+
+### Bug Fixes
+
+* **animated-background:** keep the pixel background neutral under the Branded frame style ([#573](https://github.com/wallarm/design-system/issues/573)) ([0f657af](https://github.com/wallarm/design-system/commit/0f657af9f16ad822dc4986acb552d0dd5b02eac8))
+
 ## [5.5.0](https://github.com/wallarm/design-system/compare/v5.4.0...v5.5.0) (2026-12-11)
 
 ### Features
