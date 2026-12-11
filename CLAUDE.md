@@ -208,8 +208,8 @@ New compound component workflow: `component-architect` → `design-system` → `
 4. **claude-design** - After `build`, in parallel with `e2e` and `release`: verifies the separate Claude Design build (repeatability and React 18 harness). `continue-on-error`, so a failure never fails the run or blocks a release
 5. **e2e** - 4 shards on `main` (fewer on branches, which run only the affected specs) inside the public `mcr.microsoft.com/playwright` container; Storybook is served by `http-server` and a `curl` loop waits up to 60s for `/design-system/storybook/iframe.html`
 6. **unit-test-report** / **e2e-report** - Publish JUnit results
-7. **e2e-update-screenshots** - On any branch whose head commit has `[update-screenshots]` (sharded); `workflow_dispatch` never updates screenshots
-8. **commit-screenshots** - Commits the new baselines back to the branch (on `main` via `DEPLOY_KEY`); the bot commit then gets a full verification `e2e` run
+7. **e2e-update-screenshots** - On any branch whose head commit has `[update-screenshots]` (sharded); `workflow_dispatch` never updates screenshots. A real failure (not a rewritten baseline) fails it and nothing is committed
+8. **screenshot-specs → e2e → commit-screenshots** - `screenshot-specs` maps the changed baselines to their specs; `e2e` runs only those specs against the new baselines (from the update artifacts) before anything is committed; only then `commit-screenshots` pushes them to the branch (on `main` via `DEPLOY_KEY` and with `[skip ci]`). `release` releases the branch head, and `screenshot-commit-status` puts the run's result on the bot commit as a `CI/CD Pipeline` commit status — the bot commit gets no run of its own
 9. **deploy-site.yml** (separate workflow) - After a stable design-system release on `main`, `release` dispatches it with the `vX.Y.Z` tag; it builds the docs site and Storybook from that tag and deploys both to GitHub Pages (docs: https://wallarm.github.io/design-system/, Storybook: https://wallarm.github.io/design-system/storybook/). Its `claude-design` job (`continue-on-error`) builds the Claude Design export, publishes `@wallarm-org/claude-design` (the one-prompt Claude Design install, `npx -y @wallarm-org/claude-design@latest export`) at the tag's version unless already on npm, through npm Trusted Publishing (OIDC; the first version was published by hand), and attaches `claude-design-vX.Y.Z.tgz` to the release. Redeploy or roll back with `gh workflow run deploy-site.yml --ref main -f tag=vX.Y.Z`
 10. **release** - `semantic-release` for `@wallarm-org/design-system`, and when needed `@wallarm-org/mcp` / `@wallarm-org/migrator` / `@wallarm-org/gen-ui` (its step is `continue-on-error`) — stable on `main`, RC on `feature/*` / `feat/*` / `fix/*` (see [RELEASE.md](./RELEASE.md))
 11. **publish-code-connect** - In parallel with `release`, on `main` only when a stable release is due: publishes Figma Code Connect templates (`pnpm code-connect:publish`, needs `FIGMA_ACCESS_TOKEN`)
@@ -218,7 +218,7 @@ Secrets and branch rules: [RELEASE.md → Requirements](./RELEASE.md#requirement
 
 ### Commit triggers
 
-- `[update-screenshots]` in the head commit message regenerates baselines and commits them back to the branch.
+- `[update-screenshots]` in the head commit message regenerates baselines, re-runs only the specs whose baselines changed against them and, if they pass, commits them back to the branch — all in one run.
 - `[skip-e2e]` in the commit message skips E2E. E2E is also skipped automatically when no path in `E2E_PATHS` (`main.yml`) changed, or on a branch when the changes reach no E2E spec.
 
 ## 🎉 Success Criteria
