@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import { cn } from '../../../utils/cn';
+import { tabsListScrollAreaClassNames } from '../classes';
 import { useTabsSharedContext } from '../TabsSharedContext';
 
 interface TabsListScrollAreaProps {
@@ -10,17 +10,7 @@ export const TabsListScrollArea: FC<TabsListScrollAreaProps> = ({ children }) =>
   const { scrollRef } = useTabsSharedContext();
 
   return (
-    <div
-      ref={scrollRef}
-      className={cn(
-        // Overflow & scrolling
-        'overflow-x-auto',
-        // Hide scrollbar
-        '[&::-webkit-scrollbar]:hidden',
-        '[-ms-overflow-style:none]',
-        '[scrollbar-width:none]',
-      )}
-    >
+    <div ref={scrollRef} className={tabsListScrollAreaClassNames}>
       {children}
     </div>
   );

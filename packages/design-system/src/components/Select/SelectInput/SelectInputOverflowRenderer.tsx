@@ -7,8 +7,8 @@ import {
 } from '../../OverflowList';
 import type { PopoverSizeDimension } from '../../Popover';
 import { Tag } from '../../Tag';
+import { TAG_SIZE_BY_SELECT_SIZE } from '../classes';
 import type { SelectDataItem } from '../types';
-import { TAG_SIZE_BY_SELECT_SIZE } from './SelectInputItemRenderer';
 
 const POPOVER_MAX_WIDTH: PopoverSizeDimension = '256px';
 

@@ -12,6 +12,12 @@ import { Button } from '../Button';
 import { dropdownMenuLabelVariants } from '../DropdownMenu';
 import { Skeleton } from '../Skeleton';
 import {
+  filterCascadeEmptyClassNames,
+  filterCascadeErrorClassNames,
+  filterCascadePanelClassNames,
+  filterCascadeSkeletonClassNames,
+} from './classes';
+import {
   type FilterCascadeEntry,
   type FilterCascadeLevelData,
   PanelSlotsContext,
@@ -59,7 +65,7 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
   if (level.status === 'loading') body = <LevelLoading />;
   else if (level.status === 'error')
     body = (
-      <div className='flex items-center justify-between gap-8 py-2 pl-8 text-sm text-text-secondary'>
+      <div className={filterCascadeErrorClassNames}>
         Couldn’t load
         <Button variant='ghost' color='neutral' size='small' onClick={() => retry(level.node)}>
           Retry
@@ -83,15 +89,7 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
         data-slot='filter-cascade-level'
         data-level={level.depth}
         data-testid={testId}
-        className={cn(
-          // Figma `select-menu`: the `DropdownMenu` panel, 320px wide.
-          'flex w-320 shrink-0 flex-col gap-1 overflow-y-auto overscroll-none',
-          'max-h-[min(400px,var(--available-height))]',
-          'rounded-12 border border-border-primary-light bg-bg-surface-2 p-8 shadow-md',
-          // Each next level overlaps the previous panel's edge, as nested menus do.
-          'not-first:-ml-4',
-          className,
-        )}
+        className={cn(filterCascadePanelClassNames, className)}
       >
         {top && header}
         {body}
@@ -114,7 +112,7 @@ const LevelLoading: FC = () => {
       className='flex flex-col gap-1'
     >
       {[64, 48, 56].map(width => (
-        <div key={width} className='flex items-center gap-8 px-8 py-8'>
+        <div key={width} className={filterCascadeSkeletonClassNames}>
           <Skeleton width='16px' height='16px' rounded='full' />
           <Skeleton width={`${width}%`} height='12px' rounded={4} />
         </div>
@@ -227,7 +225,7 @@ export const FilterCascadeEmpty: FC<FilterCascadeEmptyProps> = ({
       {...props}
       data-slot='filter-cascade-empty'
       data-testid={testId}
-      className={cn('px-8 py-10 text-center text-sm text-text-secondary', className)}
+      className={cn(filterCascadeEmptyClassNames, className)}
     >
       {children ?? 'No results'}
     </div>
