@@ -17,7 +17,7 @@ import {
   segmentedControlItemClasses,
   segmentedControlRecipe,
 } from '../../../../recipes';
-import { PreviewPicker, PreviewPickerOption } from '../../../primitives/preview.primitive';
+import { PreviewPicker, PreviewPickerOption } from './preview.primitive';
 
 // The primitive of the "createPreview" page, as the page writes it: a density picker that previews
 // an option on hover and on the arrow keys, and keeps it on a click or Enter.

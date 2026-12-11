@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as ImageCropperStories from './ImageCropper.stories';
 
 <Meta of={ImageCropperStories} />
@@ -24,7 +24,6 @@ import {
   ImageCropperViewport,
 } from '@wallarm-org/behaviors/react';
 import { cropImage } from '@wallarm-org/behaviors';
-import { cn } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -52,23 +51,16 @@ import {
   ImageCropperSelection,
   ImageCropperViewport,
 } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
-
-const frame = 'relative w-280 overflow-hidden rounded-12 bg-bg-surface-2';
-const viewport =
-  'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-grab data-panning:cursor-grabbing';
-const image = 'block size-full select-none data-[state=loading]:invisible data-[state=error]:invisible';
-const selection = cn(focusRingClasses, 'focus-visible:ring-inset');
 
 export const AvatarCropper = ({ src }: { src: string }) => {
   const [crop, setCrop] = useState<ImageCrop | null>(null);
   const handleCropChange = (next: ImageCrop | null) => setCrop(next);
   return (
     <ImageCropperRoot data-testid='avatar-cropper' onCropChange={handleCropChange}>
-      <ImageCropperFrame className={frame}>
-        <ImageCropperViewport className={viewport}>
-          <ImageCropperImage src={src} alt='' className={image} />
-          <ImageCropperSelection className={selection} />
+      <ImageCropperFrame>
+        <ImageCropperViewport>
+          <ImageCropperImage src={src} alt='' />
+          <ImageCropperSelection />
         </ImageCropperViewport>
       </ImageCropperFrame>
     </ImageCropperRoot>
@@ -80,15 +72,15 @@ export const AvatarCropper = ({ src }: { src: string }) => {
 
 ## Styling
 
-The parts write the inline styles the cropper needs to work: the frame's `aspect-ratio`, the viewport's size, `overflow` and `touch-action`, the image's `transform`, and the selection's position and size. Everything else is yours. There is no ImageCropper recipe, so the stories use the DS ImageCropper's own token classes:
+The parts write the inline styles the cropper needs to work: the frame's `aspect-ratio`, the viewport's size, `overflow` and `touch-action`, the image's `transform`, and the selection's position and size. Everything else is yours: style the parts by `data-slot` (`image-cropper-frame`, `image-cropper-viewport`, …) and by the state attributes they write; the [Parts](#imagecropper-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `ImageCropperFrame`: `relative overflow-hidden rounded-12 bg-bg-surface-2` and a width. The rounding is only visual: the crop stays a rectangle.
-- `ImageCropperViewport`: absolute and centered with `-translate-*-1/2`, with `cursor-grab` and `data-panning:cursor-grabbing`.
-- `ImageCropperImage`: `block size-full`. Hide it while `data-state` is `loading` or `error`.
-- `ImageCropperSelection`: `focusRingClasses` plus `focus-visible:ring-inset`. The frame clips an outer ring.
-- `ImageCropperGrid`: an empty `div`. Draw the thirds as four children with `border-border-primary/60`, as the Basic story does.
+- `ImageCropperFrame`: give it a width, `position: relative` and `overflow: hidden`. Rounded corners are only a look: the crop stays a rectangle.
+- `ImageCropperViewport`: absolute and centered in the frame, with a grab cursor that turns to grabbing on `data-panning`.
+- `ImageCropperImage`: `display: block` at the viewport's full size. Hide it while `data-state` is `loading` or `error`.
+- `ImageCropperSelection`: draw the focus ring inside it; the frame clips an outer one.
+- `ImageCropperGrid`: an empty box over the selection. Draw the thirds yourself, like four children, two lines each way, as the Basic story does.
 
-The root writes `data-state` (`loading`, `loaded` or `error`) and `data-panning` while a drag runs. The [Parts](#imagecropper-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+The root writes `data-state` (`loading`, `loaded` or `error`) and `data-panning` while a drag runs.
 
 ## Build your own
 
@@ -130,6 +122,8 @@ Pass `zoom` and `onZoomChange(zoom, details)` to own the zoom, for example to sh
 
 Without `zoom`, set `defaultZoom` to start zoomed in. A new image `src` resets the zoom to `defaultZoom`.
 
+<Example of={ImageCropperStories.DefaultZoom} />
+
 ## Save the crop
 
 `onCropChange(crop, details)` reports every move, with a reason like `drag` or `wheel`. It reports `null` when a new `src` starts loading and when the image fails. Pass the crop to `cropImage(source, crop, { width, height })`. It resolves to a PNG `Blob` at that exact size, or `null` when it fails. Without `width` and `height`, the size is the crop's, rounded. Set `type` to `image/jpeg` or `image/webp` for another format. The source is a URL, a `Blob` or a loaded `<img>`. An image from another origin needs CORS headers on its server, or `cropImage` resolves to `null`; a `Blob` needs none. To reset, remount the root with a new `key`.
@@ -155,7 +149,11 @@ With a pointer, drag to move the image. The mouse wheel zooms by 0.1 at the poin
 
 ## Accessibility
 
-There is no APG pattern for a cropper; the ARIA follows Zag's image cropper. The root is a `group` named "Image cropper", with an `aria-description` of the zoom and the crop, and `aria-busy` until the image loads. `ImageCropperSelection` is a `slider` with the role description "2d slider", the name "Position image", and an `aria-valuetext` with the crop position and zoom. It also describes its keys. Before the image loads, it has `aria-disabled` and no tab stop. The image and the grid are hidden from assistive technology.
+There is no APG pattern for a cropper; the ARIA follows Zag's image cropper. The root is a `group` named "Image cropper", with an `aria-description` of the zoom and the crop, and `aria-busy` until the image loads. `ImageCropperSelection` is a `slider` with the role description "2d slider", the name "Position image", and an `aria-valuetext` with the crop position and zoom. It also describes its keys. Before the image loads, and when it fails, it has `aria-disabled` and no tab stop.
+
+<Example of={ImageCropperStories.BrokenImage} />
+
+ The image and the grid are hidden from assistive technology.
 
 Pass `aria-label` or `aria-valuetext` to `ImageCropperSelection` to replace the built-in ones. The image has no name of its own, so leave its `alt` empty.
 

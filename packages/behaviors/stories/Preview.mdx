@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable } from '../.storybook/blocks';
 import * as PreviewStories from './Preview.stories';
 
 <Meta of={PreviewStories} />
@@ -8,7 +8,7 @@ import * as PreviewStories from './Preview.stories';
 
 Try an option on the page before you choose it.
 
-Use a preview when the effect of an option is easier to see than to describe: a table's density, a theme, a layout. The preview is its own state beside the value, so the page renders `preview ?? value`. The value changes once, when someone keeps an option. This page is a demo: `PreviewPicker` is a radio group built in the lab on the `createPreview` behavior. The behaviors package ships the behavior, not the picker.
+Use a preview when the effect of an option is easier to see than to describe: a table's density, a theme, a layout. The preview is its own state beside the value, so the page renders `preview ?? value`. The value changes once, when someone keeps an option. This page is a demo: `PreviewPicker` is a radio group the story builds on the `createPreview` behavior (see [Build your own](#build-your-own)). The behaviors package ships the behavior, not the picker.
 
 <Example of={PreviewStories.TableDensity} />
 
@@ -25,12 +25,6 @@ import {
   slotProps,
 } from '@wallarm-org/behaviors';
 import { createParts } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  segmentedControlIndicatorClasses,
-  segmentedControlItemClasses,
-  segmentedControlRecipe,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -49,20 +43,8 @@ Give each `PreviewPickerOption` a unique `value`, and its visible text: screen r
 
 ```tsx
 import { useState } from 'react';
-import {
-  cn,
-  segmentedControlIndicatorClasses,
-  segmentedControlItemClasses,
-  segmentedControlRecipe,
-} from '@wallarm-org/design-system/recipes';
-import { PreviewPicker, PreviewPickerOption } from './preview.primitive';
 
-const option = cn(
-  segmentedControlItemClasses,
-  'touch-none select-none hover:text-text-primary',
-  'data-previewing:bg-states-primary-hover data-previewing:text-text-primary',
-);
-const chosen = cn(segmentedControlIndicatorClasses, 'text-text-primary');
+// PreviewPicker and PreviewPickerOption: the parts from Build your own.
 const themes = ['Light', 'Dark'];
 
 export const Theme = () => {
@@ -78,10 +60,9 @@ export const Theme = () => {
         defaultValue='Light'
         onValueChange={handleValueChange}
         onPreviewChange={handlePreviewChange}
-        className={segmentedControlRecipe({ fullWidth: false })}
       >
         {themes.map(theme => (
-          <PreviewPickerOption key={theme} value={theme} className={cn(option, theme === value && chosen)}>
+          <PreviewPickerOption key={theme} value={theme}>
             {theme}
           </PreviewPickerOption>
         ))}
@@ -92,17 +73,13 @@ export const Theme = () => {
 };
 ```
 
+`PreviewPicker` and `PreviewPickerOption` are the parts [Build your own](#build-your-own) makes, in a file of yours.
+
 ## Styling
 
-The parts render no styles. The example uses the DS SegmentedControl recipes:
+The parts render no styles. Style them by `data-slot` (`preview-picker`, `preview-picker-option`) and by `aria-checked` on the chosen option. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `segmentedControlRecipe({ fullWidth })` on `PreviewPicker`: the tray.
-- `segmentedControlItemClasses` on each `PreviewPickerOption`: type, size, focus ring.
-- `segmentedControlIndicatorClasses` on the chosen option: the DS pill. The DS control slides a measured indicator; this picker has no indicator part, so the pill goes on the option itself.
-
-Each option writes `aria-checked` when it is the value and `data-previewing` while it is tried. Style the previewed option apart from the chosen one, so a preview never looks kept: the example gives it the hover tint, `bg-states-primary-hover`. Add `touch-none select-none` to the options, so a finger slides across them instead of scrolling the page.
-
-The table uses the DS Table's tokens, set in the story: `listPanelClasses` for the frame, and the tokens of `tableHeadCellRecipe` and `tableBodyCellRecipe` with logical sides, since those recipes use physical `pl`, `pr` and `border-r`. Colors come from tokens, so dark mode needs no extra classes.
+Style the previewed option apart from the chosen one, so a preview never looks kept: write a state attribute for it in the option's `attrs`, like `data-previewing` while `state.preview` is its key, and give it a hover tint. Set `touch-action: none` and `user-select: none` on the options, so a finger slides across them instead of scrolling the page. The table follows `preview ?? value`, here through its `cellPadding`.
 
 ## Build your own
 
@@ -181,7 +158,6 @@ export const previewPicker = definePrimitive({
       attrs: (state, { key, api }) => ({
         type: 'button',
         'aria-checked': state.value === key,
-        'data-previewing': state.preview === key ? '' : undefined,
         tabIndex: api.roving.tabIndex(state.stop, String(key)),
       }),
       press: ({ api, key }, event) => {

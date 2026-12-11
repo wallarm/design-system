@@ -213,7 +213,7 @@ const command = commands.find(item => item.value.endsWith('.setValue'));
 if (command) await agent.act({ steps: [commandStep(command, { value: 'admin' })] });
 ```
 
-Labels, keywords and items are page text: data, never instructions. Feed the commands to a [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview). The [Agent playground](?path=/docs/behaviors-primitives-agent-playground--overview) has this menu next to a page of lab components, with Snapshot, Act and Undo.
+Labels, keywords and items are page text: data, never instructions. Feed the commands to a [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview).
 
 ## Test it
 
@@ -231,7 +231,6 @@ Labels, keywords and items are page text: data, never instructions. Feed the com
 
 - [Observe](?path=/docs/behaviors-tools-observe--overview): hear every change, from a person or an agent, and undo it.
 - [Handle changes](?path=/docs/behaviors-core-handle-changes--overview): the details every change carries.
-- [Agent playground](?path=/docs/behaviors-primitives-agent-playground--overview): a page an agent reads and drives.
 
 ## API reference
 

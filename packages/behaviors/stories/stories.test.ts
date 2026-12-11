@@ -26,8 +26,13 @@ const sources = files(__dirname).filter(
 const storyFiles = sources.filter(file => file.endsWith('.stories.tsx'));
 const storybook = files(join(ROOT, '.storybook'));
 
-/** Where a hook hands back a value to apply: item offsets, node positions. */
-const STYLE_ALLOWED = ['Virtualizer.stories.tsx', 'Canvas.stories.tsx', 'Combobox.stories.tsx'];
+/** Where a hook hands back a value to apply: item offsets (the stories and the page's usage), node positions. */
+const STYLE_ALLOWED = [
+  'Virtualizer.stories.tsx',
+  'Virtualizer.mdx',
+  'Canvas.stories.tsx',
+  'Combobox.stories.tsx',
+];
 
 const ALLOWED_IMPORTS = [
   /^react$/,
@@ -78,6 +83,16 @@ const hits = (list: string[], pattern: RegExp) =>
  * add one here only when no story can show what the part does.
  */
 const PART_EXEMPTIONS: Record<string, Record<string, string>> = {};
+
+/**
+ * Pages with no primitive of the package, so no parts to show, each with why. Not a way out of the
+ * part check: a page here has no `<Name>Root` at all.
+ */
+const NO_PRIMITIVE: Record<string, string> = {
+  StickToBottom: 'the `useStickToBottom` hook, no parts',
+  Virtualizer: 'the `useVirtualizer` hook, no parts',
+  Preview: 'a picker the page builds on the `createPreview` behavior',
+};
 
 /** The code alone: comments and Markdown code fences (in a docs string) don't show a part. */
 const codeOf = (text: string) =>
@@ -133,6 +148,7 @@ describe('primitive stories', () => {
       const primitive = meta.primitives.find(p =>
         p.parts.some(part => part.component === `${name}Root`),
       );
+      if (name in NO_PRIMITIVE) return primitive ? [`${name}: has a primitive now`] : [];
       if (!primitive) return [`${name}: no primitive has a ${name}Root`];
       const code = codeOf(readFileSync(file, 'utf8'));
       const exempt = PART_EXEMPTIONS[primitive.name] ?? {};

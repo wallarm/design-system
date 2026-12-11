@@ -93,7 +93,7 @@ one throws with the list of names. Most are the file name in camel case. The exc
 - One page, several primitives: `Checkbox` adds `checkboxGroup`, `Field` adds `fieldSet` and
   `nativeField`, `DateInput` adds `timeInput`. Give each its own `### Name` with its own
   `<PrimitiveAgent>` and `<PrimitiveApi>`.
-- No primitive (`StickToBottom`, `Virtualizer` are hooks; `AgentPlayground`, `Preview` are demos):
+- No primitive (`StickToBottom`, `Virtualizer` are hooks; `Preview` is a demo):
   no `## Agent` or `<PrimitiveApi>`. A hook page may end with `## API reference` and
   `<BehaviorApi names={['stickToBottom']} />`, which renders the hook's exports from `behaviors.json`.
 

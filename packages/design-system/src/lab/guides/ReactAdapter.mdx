@@ -4,8 +4,6 @@ import * as DialogStories from '../components/Dialog/Dialog.stories';
 import * as FormsStories from './examples/Forms.stories';
 import * as ListsStories from './examples/Listsandmenus.stories';
 import * as PartsStories from './examples/Partsandcomposition.stories';
-import * as StickToBottomStories from '../primitives/StickToBottom.stories';
-import * as VirtualizerStories from '../primitives/Virtualizer.stories';
 import * as AdapterStories from './examples/ReactAdapter.stories';
 
 <Meta title='Behaviors/Guides/React adapter' />
@@ -293,15 +291,11 @@ A dialog, popover or menu trigger and a menu item take a `shortcut` option of th
 
 Keeps a growing log scrolled to its end while the reader is there.
 
-<Example of={StickToBottomStories.BuildLog} />
-
 `useStickToBottom(options)` returns `ref`, `state` and `scrollToBottom`. Put `ref` on the scroller, and show a jump button that calls `scrollToBottom` while `!state.following`. It is `createStickToBottom` for React, one log for the component's lifetime. See [StickToBottom](?path=/docs/behaviors-primitives-sticktobottom--overview).
 
 ## useVirtualizer
 
 Renders only the rows in view of a long list.
-
-<Example of={VirtualizerStories.Ledger} />
 
 `useVirtualizer(options)` returns `items`, `size` and `virtualizer`. Connect the scroller with `ref={virtualizer.connect}`, and call `virtualizer.refresh()` in a layout effect when the rows change without a scroll. It returns values, not getters, so React Compiler re-renders when they change. See [Virtualizer](?path=/docs/behaviors-primitives-virtualizer--overview).
 
