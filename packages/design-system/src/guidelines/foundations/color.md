@@ -42,7 +42,10 @@ Use semantic tokens; all but `-fixed` switch with the theme. The prefix repeats:
 - If it is a raised thumb or indicator (`Slider`, `SegmentedControl`, `Radio`), use `bg-bg-surface-3`.
 - If it is a control track, use `bg-bg-primary`, never `bg-bg-surface-3`.
 - Use `bg-bg-surface-5` only for a raised strip like `Banner`.
-- Pick the level by elevation: levels 1–4 are all white in light. Separate them with borders and shadows.
+- `bg-bg-surface-4` is reserved: no component uses it. Do not pick it for a new surface.
+- Pick the level by elevation: the higher a layer sits above the page, the higher the number.
+- On light, levels 1–4 are all white. Separate them with borders and shadows.
+- On dark, shadows do not read, so each level is a step lighter than the one below. The fill carries the depth.
 
 **Status**
 

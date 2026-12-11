@@ -36,6 +36,7 @@ What does not exist:
 - If you open a `Dialog` from a `Drawer`, put the `Dialog` inside `DrawerContent`. Only a React-ancestor drawer or dialog dismisses the nested one.
 - If you nest a `Drawer` in a `Drawer`, or a `Dialog` in a `Dialog`, expect the parent to scale back. A `Dialog` over a `Drawer` does not scale the drawer.
 - If a dropdown, select, popover, calendar or tooltip sits in any overlay, use it as-is. It already paints above its host.
+- If you build your own surface, fill it by its layer (see Surface by layer).
 - If your app has its own fixed element (chat widget), keep its z-index below 40. At 40 or higher it paints over the drawer backdrop.
 - If your app has its own sticky element inside a scroll area, use `z-10`.
 - **Never** add a `z-*` class or `style={{ zIndex }}` to `DrawerContent`, `DropdownMenuContent`, `SelectPositioner`, `PopoverContent`, `HoverCardContent`, `CalendarContent` or `TooltipContent`.
@@ -120,6 +121,19 @@ An app-owned floating widget stays below the drawer backdrop.
 | `--drawer-positioner-z-index` | 50 |
 | `--toast-z-index` | 900 |
 | `--tooltip-z-index` | 1000 |
+
+### Surface by layer
+
+The higher the layer, the higher the fill. Light: border and shadow carry the depth. Dark: each level is a step lighter.
+
+| Layer | Fill |
+| --- | --- |
+| Page | `bg-bg-page-bg` |
+| In page flow (`Card`, `Table`) | `bg-bg-surface-1` |
+| Floating (`Popover`, `Drawer`, `Dialog`) | `bg-bg-surface-2` |
+| Raised part in a control | `bg-bg-surface-3` |
+
+See [Color](./color.md).
 
 ### In-flow values
 
