@@ -404,7 +404,7 @@ key: an own prop wins, and `undefined` never erases the Field's value (R56). The
 
 - The trigger is the Field's control part, as UI SDK's: it takes the Field's id, so the
   `FieldLabel`'s `for` names it and a click on the label opens the list (the browser clicks the
-  trigger; a `SelectInput`, a `div`, is focused instead). Ark gives the id to the hidden select,
+  trigger; a `SelectInput`, a `div` that `for` cannot name, is focused and clicked by the Field). Ark gives the id to the hidden select,
   so Chrome opens its native picker and other browsers focus the trigger: not copied. The hidden
   select keeps what a form reads (`name`, `form`, the value, `required`, `disabled`) and nothing
   labels it.

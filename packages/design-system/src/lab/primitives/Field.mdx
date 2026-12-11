@@ -133,7 +133,7 @@ Try the toggles above: Toggle description removes the hint, and the input loses 
 
 ## With a Select
 
-A Select inside a Field is its control: the label names the trigger and the description describes it. Pressing the label clicks the trigger, which opens the list, as UI SDK's: the label's `for` names the button. A plain button that expands a popup (a combobox's trigger, no role) is only focused, as UI SDK's, and so is a trigger `for` cannot name, like a `div` with `role="combobox"`.
+A Select inside a Field is its control: the label names the trigger and the description describes it. Pressing the label clicks the trigger, which opens the list, as UI SDK's: the label's `for` names the button. A plain button that expands a popup (a combobox's trigger, no role) is only focused, as UI SDK's. A control `for` cannot name, like a `div` with `role="combobox"`, gets what the browser gives a native one: the label focuses it, then clicks it (a read-only field's is only focused, a disabled one's neither).
 
 <Example of={FieldStories.WithSelect} />
 

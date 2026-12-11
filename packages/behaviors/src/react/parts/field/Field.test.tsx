@@ -621,14 +621,86 @@ describe('Field around a Select', () => {
     expect(screen.getByRole('listbox')).toBeTruthy();
   });
 
-  it('a label press focuses a non-button trigger, which `for` cannot name, without opening it', async () => {
+  it('a label press opens a non-button trigger, which `for` cannot name, as its click would', async () => {
+    const user = userEvent.setup();
     render(<CountryField input />);
     await act(() => Promise.resolve());
     const trigger = screen.getByTestId('country');
-    fireEvent.click(screen.getByText('Country'));
-    expect(document.activeElement).toBe(trigger);
+    await user.click(screen.getByText('Country'));
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('listbox')).toBeTruthy();
+    // A second one closes it, as a second trigger click would.
+    await user.click(screen.getByText('Country'));
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
+
+describe('Field label activation', () => {
+  function ClickField({
+    as = 'div',
+    count,
+    ...props
+  }: ComponentProps<typeof Root> & { as?: 'div' | 'button'; count: { clicks: number } }) {
+    const onClick = () => {
+      count.clicks += 1;
+    };
+    const Control = as;
+    return (
+      <Root {...props}>
+        <Label>
+          Plan <a href='#help'>help</a>
+        </Label>
+        <Control
+          role='combobox'
+          aria-expanded={false}
+          tabIndex={0}
+          data-testid='control'
+          onClick={onClick}
+        />
+      </Root>
+    );
+  }
+  const setup = async (props: Partial<ComponentProps<typeof ClickField>> = {}) => {
+    const count = { clicks: 0 };
+    render(<ClickField count={count} {...props} />);
+    await act(() => Promise.resolve());
+    return { count, control: screen.getByTestId('control'), label: screen.getByText('Plan') };
+  };
+
+  it('focuses and clicks a control `for` cannot name, once', async () => {
+    const { count, control, label } = await setup();
+    expect(label.getAttribute('for')).toBe(control.id);
+    fireEvent.click(label);
+    expect(document.activeElement).toBe(control);
+    expect(count.clicks).toBe(1);
+  });
+
+  it('leaves a labelable control to the native activation: one click', async () => {
+    const { count, label } = await setup({ as: 'button' });
+    fireEvent.click(label);
+    expect(count.clicks).toBe(1);
+  });
+
+  it('only focuses the control of a read-only field', async () => {
+    const { count, control, label } = await setup({ readOnly: true });
+    fireEvent.click(label);
+    expect(document.activeElement).toBe(control);
+    expect(count.clicks).toBe(0);
+  });
+
+  it('does nothing for a disabled field', async () => {
+    const { count, control, label } = await setup({ disabled: true });
+    fireEvent.click(label);
+    expect(document.activeElement).not.toBe(control);
+    expect(count.clicks).toBe(0);
+  });
+
+  it('activates nothing from interactive content in the label, or a secondary button', async () => {
+    const { count, control, label } = await setup();
+    fireEvent.click(screen.getByRole('link', { name: 'help' }));
+    fireEvent.click(label, { button: 1 });
+    expect(document.activeElement).not.toBe(control);
+    expect(count.clicks).toBe(0);
   });
 });
 
