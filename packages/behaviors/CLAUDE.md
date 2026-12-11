@@ -29,7 +29,7 @@ Development checks are imported from `#dev` (`package.json` `imports`): the `dev
 
 ## Size budgets
 
-`size` gzips one production bundle per entry and per `react/parts` folder (React and Floating UI left out) and fails when one is more than 3 % over `size-budget.json`. When the growth is on purpose, run `size --update` and commit the file. `pnpm --filter @wallarm-org/design-system size:twins` compares each lab twin with its DS component; it only reports.
+`size` gzips one production bundle per entry and per `react/parts` folder (React and Floating UI left out) and fails when one is more than 3 % over `size-budget.json`. It also bundles a few `./react` exports alone (`react SwitchRoot`), with 2 %, and fails when one takes in a primitive it doesn't use (`CLOSURE` in `scripts/size.ts`): a module-scope call or `displayName` in a shared file pins its neighbours, so a factory called at module scope is marked `/*! @__NO_SIDE_EFFECTS__ */` (`rslib.config.ts` keeps it through the minifier). When the growth is on purpose, run `size --update` and commit the file. `pnpm --filter @wallarm-org/design-system check:closure` does the same for lab parts and recipes; `size:twins` compares each lab twin with its DS component and only reports.
 
 ## Gates
 

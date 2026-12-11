@@ -2,6 +2,8 @@
 export interface SizeRow {
   name: string;
   size: number;
+  /** How far over its budget it may go, when not the default. */
+  tolerance?: number;
 }
 
 /**
@@ -15,10 +17,10 @@ export function sizeProblems(
 ): string[] {
   const names = new Set(rows.map(row => row.name));
   return [
-    ...rows.flatMap(({ name, size }) => {
+    ...rows.flatMap(({ name, size, tolerance: own = tolerance }) => {
       const budget = budgets[name];
       if (budget === undefined) return [`${name}: no budget; run size --update`];
-      return size > budget * (1 + tolerance)
+      return size > budget * (1 + own)
         ? [`${name}: ${size} B is over its budget of ${budget} B`]
         : [];
     }),

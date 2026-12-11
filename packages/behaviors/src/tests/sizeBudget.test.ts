@@ -9,6 +9,13 @@ describe('sizeProblems', () => {
     ]);
   });
 
+  it('takes a row’s own tolerance over the default', () => {
+    expect(sizeProblems([{ name: 'p', size: 102, tolerance: 0.02 }], { p: 100 })).toEqual([]);
+    expect(sizeProblems([{ name: 'p', size: 103, tolerance: 0.02 }], { p: 100 })).toEqual([
+      'p: 103 B is over its budget of 100 B',
+    ]);
+  });
+
   it('wants a budget for every entry and an entry for every budget', () => {
     expect(sizeProblems([{ name: 'new', size: 1 }], {})).toEqual([
       'new: no budget; run size --update',
