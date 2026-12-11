@@ -1,34 +1,12 @@
 import { type FC, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { Tabs as ArkUiTabs } from '@ark-ui/react/tabs';
-import { cva } from 'class-variance-authority';
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
+import { tabsListVariants } from '../classes';
 import { useTabsSharedContext } from '../TabsSharedContext';
 import { TabsListIndicator } from './TabsListIndicator';
 import { TabsListScrollArea } from './TabsListScrollArea';
 import { TabsListScrollButton } from './TabsListScrollButton';
-
-const tabsListVariants = cva(
-  [
-    // Layout & positioning
-    'relative flex items-center',
-    // Spacing
-    'px-24 gap-4',
-    // Shadows & borders
-    'border-b-1 border-border-primary-light',
-  ].join(' '),
-  {
-    variants: {
-      size: {
-        medium: '',
-        small: '',
-      },
-    },
-    defaultVariants: {
-      size: 'medium',
-    },
-  },
-);
 
 export interface TabsListProps {
   className?: string;

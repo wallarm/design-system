@@ -1,32 +1,8 @@
 import { type CSSProperties, type FC, type Ref, useMemo } from 'react';
 import { ScrollArea as ArkUiScrollArea } from '@ark-ui/react/scroll-area';
-import { cva } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
-
-const scrollAreaScrollbarVariants = cva(
-  'z-30 bg-transparent rounded-8 transition-opacity overflow-hidden',
-  {
-    variants: {
-      orientation: {
-        vertical: 'w-4 mr-3 my-auto',
-        horizontal: 'h-4 mb-3 mx-auto',
-      },
-    },
-  },
-);
-
-const scrollAreaScrollbarThumbVariants = cva(
-  'bg-badge-slate-dark-alt opacity-0 transition-opacity',
-  {
-    variants: {
-      orientation: {
-        vertical: 'w-4',
-        horizontal: 'h-4',
-      },
-    },
-  },
-);
+import { scrollAreaScrollbarThumbVariants, scrollAreaScrollbarVariants } from './classes';
 
 export type ScrollAreaScrollbarProps = Omit<ArkUiScrollArea.ScrollbarProps, 'className' | 'style'> &
   TestableProps & {

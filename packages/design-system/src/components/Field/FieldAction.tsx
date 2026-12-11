@@ -4,6 +4,7 @@ import type { VariantProps } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { linkVariants } from '../Link';
+import { fieldActionClassNames } from './classes';
 
 type FieldActionNativeProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
@@ -32,10 +33,7 @@ export const FieldAction: FC<FieldActionProps> = ({
     <Comp
       {...props}
       data-testid={testId}
-      className={cn(
-        linkVariants({ type, weight: 'medium', size: 'sm' }),
-        'ml-auto hover:decoration-transparent active:decoration-transparent',
-      )}
+      className={cn(linkVariants({ type, weight: 'medium', size: 'sm' }), fieldActionClassNames)}
     />
   );
 };

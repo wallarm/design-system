@@ -11,6 +11,7 @@ import {
   useDrawerContext,
   useNestedSameKindCount,
 } from '../Drawer';
+import { dialogContentClassNames } from './classes';
 import { DialogPositioner } from './DialogPositioner';
 
 type DialogContentProps = DrawerContentProps & { ref?: Ref<HTMLDivElement> };
@@ -41,16 +42,7 @@ export const DialogContent: FC<DialogContentProps> = ({
           data-has-nested-same={nestedSameKindCount > 0 ? '' : undefined}
           className={cn(
             drawerContentVariants({ isResizing: false }),
-            'flex flex-col min-h-0',
-            'slide-in-from-bottom-[25%] slide-out-to-bottom-[25%]',
-            'origin-top',
-
-            // Animations
-            'data-[has-nested-same]:scale-[calc(var(--dialog-pushed-back-scale)-(var(--nested-same-kind-count)*var(--dialog-pushed-back-ratio)))]',
-            'data-[has-nested-same]:-translate-y-[calc((var(--dialog-pushed-back-offset)/(var(--dialog-pushed-back-scale)-(var(--nested-same-kind-count)*var(--dialog-pushed-back-ratio))))*var(--nested-same-kind-count))]',
-
-            // Header
-            '**:data-[slot=drawer-header]:pt-20 **:data-[slot=drawer-header]:pb-16 **:data-[slot=drawer-header]:px-24',
+            dialogContentClassNames,
             className,
           )}
           style={
