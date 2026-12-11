@@ -1,0 +1,335 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as CustomizeStories from './examples/customize-a-behavior.stories';
+
+<Meta title='Behaviors/Core/Customize a behavior' />
+
+# Customize a behavior
+
+Change a rule, add or take away a key, refuse a change, and make a button wait for its handler.
+
+Every behavior comes with rules of its own. Roving focus decides which keys move focus, where each one goes, and which item Tab lands on. When your component needs something different, keep the behavior and change it in one place: an option, your slot's handler around the call, what the call returns, or a callback outside the component. The examples change the star rating from [Build a component](?path=/docs/behaviors-core-build-a-component--overview), built from `createChange` and `createRovingFocus` as [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) shows.
+
+Don't copy a behavior's code into your primitive. The copy stops getting fixes, and the agent bridge, the testing kit and other copies of the package on the page no longer agree with it.
+
+<Example of={CustomizeStories.NumberKeys} />
+
+## What it does
+
+- **An option** changes one rule. Most options are functions, so a rule can depend on state or on the component's own options.
+- **Your slot's handler** calls the behavior. Code before the call can take a key first, or drop it.
+- **The return value** says what the behavior did. The component decides what that means.
+- **A wrapper function** packs your change so other primitives reuse it.
+- **The change callback** (`on<Key>Change`) can refuse any change with `details.cancel()`.
+- **`useAction` and `runAction`** keep a part pending while its handler's Promise runs.
+
+## Use it
+
+Each step below changes a few lines of the rating's primitive or the code that renders it. The primitive keeps its roving focus in `api`, and the star slot calls it:
+
+```ts title="ratingPrimitive.ts"
+api: ctx => {
+  const change = createChange(ctx);
+  const roving = createRovingFocus(ctx, {
+    key: 'stop', // the state field that holds the tab stop
+    orientation: () => 'both',
+    loop: () => true,
+    preferred: state => starOf(state.value),
+    remember: false,
+  });
+  return {
+    roving,
+    set: (value: number, reason: RatingReason = 'item-press', event?: Event) =>
+      roving.keys().includes(String(value)) && change('value', value, { reason, event }),
+  };
+},
+```
+
+```ts
+star: {
+  role: 'radio',
+  focus: 'roving',
+  on: {
+    keydown: (event, ctx) => {
+      const to = ctx.api.roving.keydown(event);
+      if (to) ctx.api.set(Number(to), 'list-navigation', event);
+    },
+  },
+  bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+},
+```
+
+1. **Change a rule** in the options you pass to `createRovingFocus`.
+2. **Add or drop a key** in the star's `on.keydown`, before `ctx.api.roving.keydown(event)`.
+3. **Choose what a move does** with the key `roving.keydown` returns.
+4. **Refuse a change** in the root's `onValueChange`, from the code that renders the rating.
+
+## Change a rule
+
+Each rule a behavior follows is an option. The rating wraps from the last star to the first because it passes `loop`. To stop at either end, change that option:
+
+```ts
+loop: () => false,
+```
+
+<Example of={CustomizeStories.NoLoop} />
+
+For roving focus the rules are `orientation`, `loop`, `skipDisabled`, `preferred`, `remember`, `typeahead`, `page` and `items`. [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) has each one. The options that are functions run each time the behavior needs an answer, so they see the current state. `skipDisabled`, `remember` and `page` are plain values, read as given.
+
+One option goes further. `move` replaces every built-in key. It fits a layout the built-in keys don't describe, like a board or a keypad: `spatialMove()` covers a grid. To add one key and keep the rest, wrap the call instead.
+
+## Add a key
+
+Roving focus doesn't listen for keys by itself. The star's `on.keydown` calls `roving.keydown`, so you can handle a key before the behavior sees it. Here the number keys jump to a star:
+
+```ts
+keydown: (event, ctx) => {
+  const modified = event.ctrlKey || event.metaKey || event.altKey;
+  if (!modified && ctx.api.roving.keys().includes(event.key)) {
+    event.preventDefault();
+    ctx.api.roving.focus(event.key);
+    ctx.api.set(Number(event.key), 'list-navigation', event);
+    return;
+  }
+  const to = ctx.api.roving.keydown(event);
+  if (to) ctx.api.set(Number(to), 'list-navigation', event);
+},
+```
+
+- `roving.keys()` lists the keys the keyboard reaches, in document order. Each star's key is its value, so 4 finds the fourth star.
+- `roving.focus(key)` focuses that star and moves the tab stop to it. It returns `false` for an item that can't take focus.
+- Every other key still reaches `roving.keydown`, so the arrows, Home and End work as before.
+
+The example at the top of the page is this rating.
+
+## Take a key away
+
+To drop a key, return before the call. With this at the top of `keydown`, Home and End no longer change the rating, and the browser handles them as usual:
+
+```ts
+if (event.key === 'Home' || event.key === 'End') return;
+```
+
+## Choose what a move does
+
+`roving.keydown` moves focus, prevents the key's default and returns the key it moved to. For a key that isn't its own, it returns `undefined`.
+
+What a move means is up to the component. The rating checks the star it lands on: selection follows focus, as in a radio group. A toolbar ignores the result, so focus moves and nothing else changes. A listbox hands the key to `createSelection`, whose `followFocus` option decides.
+
+## Extend a behavior
+
+To use the number keys in other components, move them into a function. It wraps the behavior and returns it with your `keydown` in place of the original:
+
+```ts title="numberKeys.ts"
+import {
+  createRovingFocus,
+  type PrimitiveContext,
+  type RovingFocus,
+  type RovingFocusOptions,
+} from '@wallarm-org/behaviors';
+
+/** Roving focus where a digit key focuses the item whose key it is. */
+export function createNumberKeys<O, S>(
+  ctx: PrimitiveContext<O, S>,
+  options: RovingFocusOptions<S>,
+): RovingFocus {
+  const roving = createRovingFocus(ctx, options);
+  return {
+    ...roving,
+    keydown(event: KeyboardEvent) {
+      const modified = event.ctrlKey || event.metaKey || event.altKey;
+      if (!modified && roving.keys().includes(event.key) && roving.focus(event.key)) {
+        event.preventDefault();
+        return event.key;
+      }
+      return roving.keydown(event);
+    },
+  };
+}
+```
+
+- It takes the same context and options as `createRovingFocus`, so each component still passes its own rules.
+- `...roving` keeps `register`, `tabIndex`, `keys` and the rest.
+- Its `keydown` returns what the original returns, so a component treats a number key like any other move.
+
+In the primitive's `api`, call `createNumberKeys` in place of `createRovingFocus`. The star's `keydown` goes back to the two lines it had.
+
+Your `keydown` runs where your slots call it. Inside, roving focus keeps its own methods, so to change what it does by itself, use its options.
+
+## Other behaviors
+
+The other behaviors change in the same places. Their rules are options. What they decide comes back from the call, or goes through `createChange`, where a callback can refuse it:
+
+- `createRovingFocus`: `orientation`, `loop`, `skipDisabled`, `preferred`, `remember`, `typeahead`, `move`, `page`. Each move comes back from `keydown`.
+- `createSelection`: `mode`, `deselect`, `followFocus`, `order`, `disabled`. Each selection goes through `on<Key>Change`.
+- `createDisclosure`: `multiple`, `collapsible`. Each open and close goes through `on<Key>Change`.
+- `pushLayer`: `preset`, `dismissOnEscape`, `dismissOnOutsidePress`, `dismissOnFocusOutside`, `modal`, `inside`. Each dismissal comes to `onDismiss(reason, event)`.
+- `createTypeahead(timeout)`: each call returns the index to focus.
+
+A selection limit, like three toppings at most, is a rule about values. Put it where values are decided: the `disabled(key)` option for keys that may never be picked, or the change callback for a limit that depends on the current value.
+
+## Refuse a change
+
+This step needs no change to the primitive. It's for whoever renders it. Every change goes through `createChange`, which calls `on<Key>Change` before it writes. The callback can refuse. Here a form keeps its plan while it saves:
+
+```tsx title="Plan.tsx"
+import type { ChangeDetails } from '@wallarm-org/behaviors';
+import { RadioGroupItem, RadioGroupItemInput, RadioGroupRoot } from '@wallarm-org/behaviors/react';
+
+export function Plan({ saving }: { saving: boolean }) {
+  const handleValueChange = (_value: string | null, details: ChangeDetails) => {
+    if (saving) details.cancel();
+  };
+  return (
+    <RadioGroupRoot aria-label='Plan' defaultValue='free' onValueChange={handleValueChange}>
+      <RadioGroupItem value='free'>
+        <RadioGroupItemInput value='free' aria-label='Free' />
+      </RadioGroupItem>
+      <RadioGroupItem value='team'>
+        <RadioGroupItemInput value='team' aria-label='Team' />
+      </RadioGroupItem>
+    </RadioGroupRoot>
+  );
+}
+```
+
+`details.reason` says why the change came (`item-press`, `list-navigation`). `details.source` says who made it: to refuse only an agent's change, check `details.source === 'agent'`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) lists everything a callback gets. See [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview) for its parts.
+
+## Refuse a dismissal
+
+`dismissible={false}` on a dialog or popover refuses Escape, Android's back gesture, an outside press, focus leaving and an agent's close. `onDismissAttempt` hears who tried, so the app can ask. The trigger, a Close part and the app's own `open` still close it.
+
+A Close part's `action` runs first. The dialog closes once its Promise resolves, and stays open when it fails.
+
+```tsx title="EditRule.tsx"
+import { type ReactNode, useState } from 'react';
+import {
+  DialogClose,
+  DialogContent,
+  DialogPositioner,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+} from '@wallarm-org/behaviors/react';
+
+interface EditRuleProps {
+  dirty: boolean;
+  onSave: () => Promise<void>;
+  children: ReactNode;
+}
+
+export function EditRule({ dirty, onSave, children }: EditRuleProps) {
+  const [asking, setAsking] = useState(false);
+  const handleDismissAttempt = () => setAsking(true);
+  const handleOpenChange = () => setAsking(false);
+  return (
+    <DialogRoot
+      dismissible={!dirty}
+      onDismissAttempt={handleDismissAttempt}
+      onOpenChange={handleOpenChange}
+    >
+      <DialogTrigger>Edit rule</DialogTrigger>
+      <DialogPositioner>
+        <DialogContent>
+          <DialogTitle>Edit rule</DialogTitle>
+          {children}
+          {asking && <p role='alert'>Save your changes, or discard them.</p>}
+          <DialogClose>Discard</DialogClose>
+          <DialogClose action={onSave}>Save</DialogClose>
+        </DialogContent>
+      </DialogPositioner>
+    </DialogRoot>
+  );
+}
+```
+
+A parent's close always closes the overlays inside it, even one with `dismissible={false}`. So for an overlay inside another, set it on both. See [Dialog](?path=/docs/behaviors-primitives-dialog--overview).
+
+## Wait for a handler
+
+Outside a dialog, [Button](?path=/docs/behaviors-primitives-button--overview) (`ButtonRoot`) is a button part that waits on its `onClick`'s Promise, and `useAction` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#useaction)) gives any button the same wait. While the handler's Promise runs, the button is pending and further presses do nothing. `error` is why the last press failed, until the next one.
+
+<Example of={CustomizeStories.WaitForHandler} />
+
+```tsx title="BlockButton.tsx"
+import { useAction } from '@wallarm-org/behaviors/react';
+
+export function BlockButton({ onBlock }: { onBlock: () => Promise<void> }) {
+  const { pending, error, props } = useAction(onBlock);
+  return (
+    <>
+      <button type='button' {...props}>
+        {pending ? 'Blocking…' : 'Block IP'}
+      </button>
+      {error !== undefined && <p role='alert'>The IP wasn't blocked. Try again.</p>}
+    </>
+  );
+}
+```
+
+- Spread `props` on the button. While pending, it adds `aria-busy`, `aria-disabled` and `data-pending`. Style the wait with `data-[pending]`.
+- A handler that returns no Promise runs and is done. Nothing goes pending.
+- A rejection doesn't surface as unhandled. It lands in `error` and in `onActionError`, the hook's second argument.
+- After a second of waiting, a screen reader hears "Loading". Change it with `pendingAnnouncement`.
+
+### In your own primitive
+
+`useAction` and a dialog's Close part share `runAction`. Call it from a slot to give your own part the same wait. It runs the handler with the press's source. Take that source from `changeDetails('press', event).source`, not `sourceOf(event)`: a press the agent bridge makes is a script's click, which `sourceOf` reports as `programmatic`. A Promise calls `pending(true)`, and `pending(false)` once it settles. Then `done` runs on success, or `failed` with the reason:
+
+```ts
+import { changeDetails, runAction } from '@wallarm-org/behaviors';
+
+// In the primitive's api; `pending` and `error` are state fields that the slot's attrs read.
+save: (event: Event) =>
+  runAction(details => ctx.options().onSave?.(details), changeDetails('press', event).source, {
+    pending: pending => ctx.store.set({ pending }),
+    done: () => ctx.store.set({ error: undefined }),
+    failed: error => ctx.store.set({ error }),
+  }),
+```
+
+The handler gets `ActionDetails`: its `source` is how the part was pressed (`mouse`, `keyboard`, `agent`). A change the handler makes after an `await` reports `programmatic`. Wrap it in `withSource(details.source, …)` to keep the press's source.
+
+## Handle an event first
+
+A part runs your handler before its own, and skips its own once your handler calls `preventDefault()`. So a key the page wants back is yours to take:
+
+```tsx title="Formatting.tsx"
+import type { KeyboardEvent } from 'react';
+import { ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+
+export function Formatting({ onLeave }: { onLeave: () => void }) {
+  // ArrowLeft on the first item leaves the group instead of wrapping to the last.
+  const handleFirstKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      onLeave();
+    }
+  };
+  return (
+    <ToggleGroupRoot aria-label='Formatting' multiple>
+      <ToggleGroupItem value='bold' onKeyDown={handleFirstKeyDown}>
+        Bold
+      </ToggleGroupItem>
+      <ToggleGroupItem value='italic'>Italic</ToggleGroupItem>
+    </ToggleGroupRoot>
+  );
+}
+```
+
+A handler on the Root runs after the item's own, since the event bubbles up to it. Take a key on the part that owns it. For a shortcut that works anywhere on the page, register it with `useShortcut` instead. See [Toggle group](?path=/docs/behaviors-primitives-togglegroup--overview).
+
+## Replace one behavior
+
+When an option, a wrapper and a callback can't express it, write a behavior of your own in the same shape: `create<Thing>(ctx, options)`, returning what `api` and the slots need. Keep the others. Give it its own tests with `mount` from `@wallarm-org/behaviors/testing`.
+
+## Keep building
+
+- [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) has every roving focus option.
+- [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers `api`, slots and `on` handlers.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) goes further into callbacks, reasons and controlled state.
+- [Testing](?path=/docs/behaviors-tools-testing--overview) checks that the keyboard still matches the pattern after you change it.
+
+## API reference
+
+<BehaviorApi names={['action', 'useAction']} />

@@ -1,0 +1,193 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as PopoverStories from './Popover.stories';
+
+<Meta of={PopoverStories} />
+
+# Popover
+
+A non-modal dialog that a trigger opens and closes.
+
+Use Popover for a small panel the user works in next to what opened it, like a filter form or a set of actions. Focus moves into it, and the rest of the page stays usable. For a label only, use a tooltip; for a preview on hover, use HoverCard. The parts bring the focus, dismissal and positioning; the DS recipes bring the look.
+
+<Example of={PopoverStories.Basic} />
+
+## Import
+
+```ts
+import {
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverPositioner,
+  PopoverRoot,
+  PopoverTitle,
+  PopoverTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+PopoverRoot
+├── PopoverTrigger
+└── Portal
+    └── PopoverPositioner
+        └── PopoverContent
+            ├── PopoverTitle
+            ├── PopoverDescription
+            └── PopoverClose
+```
+
+`PopoverRoot` renders no element. `PopoverTrigger` and `PopoverClose` render a `button`, `PopoverTitle` an `h2` and `PopoverDescription` a `p`; both are optional. Put `PopoverPositioner` in a `Portal`, so no `overflow` above the trigger clips the panel. The positioner and the content are in the page only while the popover is open or animating out.
+
+Name the dialog: render a `PopoverTitle`, or give `PopoverContent` an `aria-label`.
+
+## Usage
+
+```tsx
+import {
+  PopoverClose,
+  PopoverContent,
+  PopoverPositioner,
+  PopoverRoot,
+  PopoverTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
+
+const trigger = cn(
+  buttonBaseRecipe({ size: 'large', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const close = cn(
+  buttonBaseRecipe({ size: 'small', fullWidth: false }),
+  buttonRecipe({ variant: 'secondary', color: 'neutral' }),
+);
+const panel = cn(
+  surfaceClasses,
+  'flex min-w-256 max-w-[min(var(--available-width),560px)] max-h-[min(var(--available-height),560px)] flex-col gap-12 overflow-auto',
+);
+const positioning = { offset: { mainAxis: 12 } } as const;
+
+export const Filters = () => (
+  <PopoverRoot positioning={positioning} data-testid='filters'>
+    <PopoverTrigger className={trigger}>Filters</PopoverTrigger>
+    <Portal>
+      <PopoverPositioner>
+        <PopoverContent aria-label='Filters' className={panel}>
+          <p className='text-sm text-text-primary'>Show only blocked requests.</p>
+          <PopoverClose className={close}>Done</PopoverClose>
+        </PopoverContent>
+      </PopoverPositioner>
+    </Portal>
+  </PopoverRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `filters--trigger`, `filters--positioner`, `filters--content`, `filters--close`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `surfaceClasses` on `PopoverContent`: the surface, border, radius, shadow, padding and the fade and zoom in and out. For the DS size bounds, add `min-w-256` and cap the width and height at 560px, or at the space the positioner measured if that is less.
+- `buttonBaseRecipe({ size: 'large' })` with `buttonRecipe({ variant: 'outline', color: 'neutral' })` on `PopoverTrigger`, like the DS stories' default `Button`. Any button recipe fits `PopoverClose`.
+
+The DS popover sits 12px below its trigger; pass `positioning={{ offset: { mainAxis: 12 } }}`. Without `positioning` it sits 8px below.
+
+The trigger and the content write `data-state="open"` or `"closed"`. The content and the positioner write `data-side`, `data-align` and `data-placement`, which `surfaceClasses` reads to slide in from the trigger's side. The positioner sets `--available-width`, `--available-height` and `--transform-origin`. The content sets `--layer-index`. The [Parts](#popover-parts) table lists every attribute. The content stays in the page until its exit animation ends. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createParts(popover, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { popover } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Filters,
+  Trigger: FiltersButton,
+  Positioner: FiltersPositioner,
+  Content: FiltersPanel,
+  Close: FiltersDone,
+} = createParts(popover, {
+  root: null,
+  trigger: { as: 'button', slot: 'filters-button' },
+  positioner: 'div',
+  content: 'div',
+  title: 'h2',
+  description: 'p',
+  close: 'button',
+});
+```
+
+`root: null` renders no element, as `PopoverRoot` does. `{ as, slot }` also changes the part's `data-slot`, here to `filters-button`. Each part keeps the events, ARIA and state attributes of its slot.
+
+The published `PopoverContent` does one more thing: a popover or tooltip opened inside it nests in its layer, as its child. A content from `createParts` does not. To keep it, wrap it as `Popover.tsx` in `react/parts/popover/` does, with `useLayerParent`, `LayerParentContext` and the root's `api.layer()`.
+
+## Nested
+
+A popover opened from inside another one is its child. A press in the child doesn't close the parent. Escape closes the child first. Closing the parent closes the child too, with the reason `parent-close`.
+
+<Example of={PopoverStories.Nested} />
+
+## Controlled
+
+Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChange` runs before the change, with the reason, like `trigger-press`, `close-press`, `escape-key`, `outside-press`, `focus-out` or `parent-close`. If you don't store the new value, nothing changes. Call `details.cancel()` to keep it as it is.
+
+<Example of={PopoverStories.VetoChange} />
+
+A popover opened from your own code still moves focus in. `defaultOpen` opens it at mount and moves no focus. `onOpenChangeComplete(open)` runs after the enter animation ends, and after the exit animation ends and the content unmounts.
+
+## Dismissal
+
+Escape, a press outside, and focus moving out each close it. Set `closeOnEscape={false}` to keep it open on Escape; the key is still taken, so no layer below closes. Set `closeOnOutsidePress={false}` to keep it open on a press outside and on focus moving out.
+
+While it holds unsaved work, set `dismissible={false}`. Escape, a press outside, focus moving out and an agent's close are then refused; the trigger, `PopoverClose` and your own code still close it. `onDismissAttempt(details)` hears Escape, a press outside and an agent's close, so you can ask "Discard changes?".
+
+## Focus
+
+On open, focus moves to the element with `data-autofocus` or `autofocus`, else the first tabbable element, else the content itself. `initialFocus` chooses: `'content'`, `'none'` (focus stays where it is), a CSS selector inside the content, an element or a function. A panel beside a field the person keeps typing in takes `'none'`:
+
+<Example of={PopoverStories.PassivePanel} />
+
+On close by Escape, `PopoverClose` or a press on nothing focusable, focus goes back to the trigger. `finalFocus` returns it somewhere else: a selector, an element, a function, or `'none'` to leave it. A press on something focusable outside leaves focus there, and a right press outside doesn't move it back.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Enter / Space', 'On the trigger: opens or closes it. Opening moves focus in.'],
+    ['Tab', 'Moves through the content. Past the last element, focus goes to what follows the trigger, and the popover closes.'],
+    ['Shift+Tab', 'From the first element, back to the trigger; the popover stays open. Tab goes back in.'],
+    ['Escape', 'Closes it and gives focus back to the trigger. In a nested popover, only the innermost one closes.'],
+  ]}
+/>
+
+The content is portaled to the end of the page, but Tab moves as if it sat right after the trigger.
+
+Give the trigger a `shortcut`, like `"mod+k"`, and those keys toggle it while it is in the page. The trigger writes them to `aria-keyshortcuts`.
+
+## Accessibility
+
+There is no WAI-ARIA pattern for a non-modal popover; it is a [dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) that does not trap focus or hide the page. `PopoverContent` is a `dialog` with `tabindex="-1"`. `PopoverTrigger` has `aria-haspopup="dialog"` and `aria-expanded`, and `aria-controls` pointing at the content while it is in the page.
+
+Name the dialog with a `PopoverTitle`, `aria-label` or `aria-labelledby`. While `PopoverTitle` and `PopoverDescription` render, the content is `aria-labelledby` and `aria-describedby` them, from the first render. A trigger with only an icon needs its own `aria-label`. A disabled `PopoverTrigger` with `focusableWhenDisabled` stays in the tab order with `aria-disabled`, so a tooltip can say why; presses do nothing.
+
+<Example of={PopoverStories.TitledPanel} />
+
+A `<form method="dialog">` in the content closes the popover when it submits, as in Dialog.
+
+## Agent
+
+<PrimitiveAgent name='popover' />
+
+An agent opens or closes it with `setOpen(true)` or `setOpen(false)`. The change reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. An agent's open leaves the person's focus where it is. An agent's close counts as a dismissal, so `dismissible={false}` refuses it.
+
+## API reference
+
+<PrimitiveApi name='popover' />

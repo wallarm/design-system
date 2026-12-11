@@ -1,0 +1,119 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as ResizableStories from './Resizable.stories';
+
+<Meta of={ResizableStories} />
+
+# Resizable
+
+Panels that share a space, split by lines a person drags or moves with keys.
+
+Use Resizable for a split view: a list beside its details, an editor over a terminal, a sidebar that collapses. The panels always fill the group together, so growing one shrinks its neighbour. To size a single box against the page by one edge, like a drawer or a nav panel, there is no neighbour to share with: its edge is [`bindSizeHandle`](?path=/docs/behaviors-behaviors-moving-and-resizing-bindsizehandle--overview), not Resizable.
+
+<Example of={ResizableStories.Basic} />
+
+## Import
+
+```ts
+import { ResizableHandle, ResizablePanel, ResizableRoot } from '@wallarm-org/behaviors/react';
+import { resizableHandleRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+ResizableRoot
+├── ResizablePanel
+├── ResizableHandle
+└── ResizablePanel
+```
+
+Each handle sits between two panels and resizes them. Give each panel an `id`: the controller, the layout's saved entry and `useResizableState` name panels by it. Name each handle with `aria-label` after the panel before it (`Resize logs`). Nest a `ResizableRoot` inside a panel for a grid; handles of two groups that meet drag together.
+
+## Usage
+
+```tsx
+import { ResizableHandle, ResizablePanel, ResizableRoot } from '@wallarm-org/behaviors/react';
+import { resizableHandleRecipe } from '@wallarm-org/design-system/recipes';
+
+export const SplitView = () => (
+  <ResizableRoot data-testid='split-view' className='h-240'>
+    <ResizablePanel id='logs' defaultSize={40} minSize={20} maxSize={80}>
+      Logs
+    </ResizablePanel>
+    <ResizableHandle aria-label='Resize logs' className={resizableHandleRecipe()} />
+    <ResizablePanel id='details'>Details</ResizablePanel>
+  </ResizableRoot>
+);
+```
+
+Sizes are percent as numbers (`40`), or strings with a unit: `'30%'`, `'240px'`, `'16rem'`, `'20em'`, `'30vh'` or `'25vw'`. A panel without `defaultSize` shares what's left. `onLayoutChange(layout, details)` runs on every frame of a drag and every key, with each panel's percent in order and the reason `drag`, `step-key`, `collapse`, `resize` or `imperative`; `details.cancel()` keeps the layout. `onLayoutCommit` runs once the pointer lifts or the key comes up: save there. `layout` controls the group.
+
+## Styling
+
+The parts write the flex layout and each panel's size as `--resizable-panel-size`, without a render while dragging. Put `resizableHandleRecipe({ orientation })` on each handle, with the group's `orientation`: a 1px line with a brand bar on hover, focus and drag (`data-hovering`, `data-dragging`). A panel writes `data-collapsed` when collapsed, the group `data-dragging` during a drag; the [Parts](#resizable-parts) table lists every attribute. Give the root a height, and put padding and scrolling on a box inside each panel.
+
+## Build your own
+
+The parts are `createParts(resizable, { root: 'div', panel: 'div', handle: 'div' })`. The lab twin renames their `data-slot`s to the DS ones:
+
+```ts
+import { resizable } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const Split = createParts(resizable, {
+  root: { as: 'div', slot: 'resizable-panel-group' },
+  panel: { as: 'div', slot: 'resizable-panel' },
+  handle: { as: 'div', slot: 'resizable-handle' },
+});
+```
+
+## Collapsible
+
+`collapsible` lets a panel close below its `minSize`, down to `collapsedSize` (0 by default): by dragging past half the way there, by Enter on its handle, or a double-click. At 0, its content leaves the tab order. `doubleClick: 'reset'` makes a double-click put the panel back to its `defaultSize` instead, as the DS does; `false` turns it off.
+
+<Example of={ResizableStories.Collapsible} />
+
+## Nested
+
+<Example of={ResizableStories.Nested} />
+
+## Controller
+
+`createResizableController()` resizes the group from outside: `getLayout()`, `getIds()`, `setLayout(layout)`, `collapse(id)`, `expand(id)`, `resize(id, size)`, `isCollapsed(id)` and `getPixelSize(id)`. Changes report the reason `imperative`.
+
+<Example of={ResizableStories.Controller} />
+
+## Saved layout
+
+`autoSaveId` saves the layout when an interaction ends and restores it on the next visit, one entry per set of panel ids. `storage` takes anything with `getItem` and `setItem`, like a cookie store a server reads to render the saved sizes first.
+
+<Example of={ResizableStories.Saved} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`ArrowLeft` / `ArrowRight`', 'Moves a vertical line by `step` (1 %); Up and Down move a horizontal one.'],
+    ['`Shift` + arrow', 'Moves it by `largeStep` (10 %).'],
+    ['`Home` / `End`', 'Moves it as far as the panels allow.'],
+    ['`Enter`', 'Collapses the panel before it, or the one after when only that one can; again restores it.'],
+    ['`F6` / `Shift` + `F6`', "Moves focus to the group's next or previous handle."],
+  ]}
+/>
+
+Right to left, Left and Right swap. Alt, Control and Meta with an arrow stay the browser's.
+
+## Accessibility
+
+Each handle is a [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/): `role="separator"`, focusable, with `aria-valuenow` (the size of the panel before it), `aria-valuemin`, `aria-valuemax` and `aria-controls` on that panel. It joins the tab order once the group has laid out its panels, never in the server's HTML. Name every handle.
+
+## Agent
+
+<PrimitiveAgent name='resizable' />
+
+An agent calls `setLayout`, `collapse` or `expand`. It moves panels only across the handles a person could drag, and its changes reach `onLayoutChange` with `details.source === 'agent'`.
+
+## API reference
+
+<PrimitiveApi name='resizable' />

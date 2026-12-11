@@ -1,0 +1,194 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as ScrollAreaStories from './ScrollArea.stories';
+
+<Meta of={ScrollAreaStories} />
+
+# ScrollArea
+
+A native scroller with the DS scrollbar in place of the browser's.
+
+Use ScrollArea when a region scrolls on its own, like a long list in a panel. The browser still does the scrolling, so the wheel, touch, the keyboard and find in page work as usual. The parts measure the content and drive the thumbs; the DS recipes bring the look.
+
+<Example of={ScrollAreaStories.Vertical} />
+
+## Import
+
+```ts
+import {
+  ScrollAreaContent,
+  ScrollAreaCorner,
+  ScrollAreaRoot,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  focusRingClasses,
+  scrollbarRecipe,
+  scrollbarThumbRecipe,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+ScrollAreaRoot
+├── ScrollAreaViewport
+│   └── ScrollAreaContent
+├── ScrollAreaScrollbar
+│   └── ScrollAreaThumb
+├── ScrollAreaScrollbar orientation='horizontal'
+│   └── ScrollAreaThumb
+├── ScrollAreaCorner
+└── ScrollAreaScrollToEnd
+```
+
+The viewport is the real scroller. Give the root a size, and the viewport the root's full size with `overflow: auto`. Add one `ScrollAreaScrollbar` per axis you style; `orientation` defaults to `'vertical'`. Each `ScrollAreaThumb` takes its bar's orientation. Add `ScrollAreaCorner` only with both bars, and `ScrollAreaScrollToEnd` for a log that sticks to its end.
+
+## Usage
+
+```tsx
+import {
+  ScrollAreaContent,
+  ScrollAreaRoot,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  focusRingClasses,
+  scrollbarRecipe,
+  scrollbarThumbRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const viewport = cn(focusRingClasses, 'size-full overflow-auto [&::-webkit-scrollbar]:hidden');
+const bar = cn(
+  scrollbarRecipe({ orientation: 'vertical' }),
+  'absolute end-3 top-4 bottom-4 mr-0 touch-none select-none not-data-overflow-y:opacity-0',
+);
+const thumb = cn(
+  scrollbarThumbRecipe({ orientation: 'vertical' }),
+  'h-(--thumb-height) data-hover:opacity-50',
+);
+
+export const Events = ({ events }: { events: string[] }) => (
+  <ScrollAreaRoot data-testid='events' className='relative h-320 w-320'>
+    <ScrollAreaViewport className={viewport}>
+      <ScrollAreaContent>
+        {events.map(event => (
+          <div key={event}>{event}</div>
+        ))}
+      </ScrollAreaContent>
+    </ScrollAreaViewport>
+    <ScrollAreaScrollbar className={bar}>
+      <ScrollAreaThumb className={thumb} />
+    </ScrollAreaScrollbar>
+  </ScrollAreaRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `events--viewport`, `events--content`, `events--scrollbar`, `events--thumb`.
+
+## Styling
+
+The parts write no layout. Put the DS recipes on them and place the bars yourself:
+
+- `scrollbarRecipe({ orientation })` on `ScrollAreaScrollbar`: the 4px track, its rounding and the gap from the edge. Add `absolute` and the edge: `end-3 top-4 bottom-4` for the vertical bar, `start-4 end-4 bottom-4` for the horizontal one. The vertical recipe has a physical `mr-3`; swap it for `end-3 mr-0` so right-to-left pages keep the gap.
+- `scrollbarThumbRecipe({ orientation })` on `ScrollAreaThumb`: the thumb color, hidden by default. Add `data-hover:opacity-50` to show it, and its length: `h-(--thumb-height)` or `w-(--thumb-width)`.
+- `focusRingClasses` on `ScrollAreaViewport`. It can take focus, so it needs a visible ring.
+
+The viewport hides the browser's own scrollbar with an inline `scrollbar-width: none`. Old WebKit ignores it, so add `[&::-webkit-scrollbar]:hidden`, as above. A bar without overflow on its axis keeps a 20px thumb; hide it with `not-data-overflow-y:opacity-0` or `not-data-overflow-x:opacity-0`.
+
+The primitive writes its state without a render:
+
+- On the bars, thumbs and corner: `data-hover` while the pointer is over the root. On the bars and thumbs: `data-dragging` during a drag. The bar also gets `data-scrolling` while its axis scrolls, cleared 1000ms after the last scroll.
+- On the bar: `--thumb-height` or `--thumb-width`, in pixels. A thumb is at least 20px. The thumb's own `transform` moves it along the track.
+- On the viewport: `data-at-top`, `data-at-bottom`, `data-at-left` and `data-at-right` at each edge, within 1px. Also `--scroll-area-overflow-y-start` and `-end` and their `x` versions: how far the content reaches past each edge. Use them for edge shadows or fades.
+- On the corner: `data-state="visible"` while both axes overflow, and its size as `--corner-width` and `--corner-height`. Both are `0px` otherwise.
+
+The root, viewport, content, bars and corner write `data-overflow-x` and `data-overflow-y`. They are measured before the first paint. The [Parts](#scrollarea-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createScrollAreaParts({ … })`, a `createParts(scrollArea, …)` that also passes each bar's orientation to its thumb. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { createScrollAreaParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: LogView,
+  Viewport: LogViewport,
+  Content: LogLines,
+  Scrollbar: LogScrollbar,
+  Thumb: LogThumb,
+} = createScrollAreaParts({
+  root: { as: 'div', slot: 'log-view' },
+  viewport: 'div',
+  content: 'div',
+  scrollbar: 'div',
+  thumb: 'div',
+  corner: 'div',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `log-view`. Each part keeps the behavior of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Both axes
+
+Add a horizontal bar and `ScrollAreaCorner`. Each bar measures its own axis. Stop the bars short of the corner where they meet: here the vertical bar ends at `bottom-12` and the horizontal one at `end-8`.
+
+<Example of={ScrollAreaStories.BothAxes} />
+
+## Nested
+
+An area inside another area works on its own: each root measures its own viewport and shows its own thumbs. The outer viewport holds the inner one, which is focusable, so only the inner viewport is a tab stop.
+
+<Example of={ScrollAreaStories.Nested} />
+
+## Stick to the end
+
+A chat or a log follows its newest lines. Set `stickToEnd` on the root: the area starts at the end and follows the content as it grows. A wheel, a touch or a key going up lets go, so the reader can read; scrolling back within `stickThreshold` pixels of the end (24 by default, 70 in the DS Conversation) sticks again. While text is selected inside, it stays still.
+
+`ScrollAreaScrollToEnd` is the "Jump to latest" button. It has `data-visible` while the view is away from the end, and `inert` otherwise, so hide it with `not-data-visible:hidden` or fade it out. Pressing it scrolls to the end and sticks again. The root has `data-sticking` while it follows.
+
+The parts are `presentation`, so put `role="log"` and its name on a wrapper inside `ScrollAreaContent`. The same engine runs on a plain scroller through `useStickToBottom`, for a log that isn't a ScrollArea.
+
+<Example of={ScrollAreaStories.ChatLog} />
+
+## Pointer
+
+- **Dragging a thumb** scrolls the content as far along as the thumb moves along its track. Text doesn't get selected meanwhile. A mouse move with no button down or a context menu ends the drag; Escape does not.
+- **Pressing the track** jumps so the thumb centers on the pointer, then drags from there. Only the main button presses.
+- **A wheel over a bar** scrolls the viewport on that bar's axis, and the page once the viewport is at that edge. A wheel in lines scrolls 16px a line. Ctrl and the wheel is left to the browser, for zoom.
+- **Hover** counts any pointer, touch too.
+
+## Keyboard
+
+The primitive adds no keys. The viewport is a native scroller, so the browser scrolls it once it has focus.
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves to the viewport while it overflows and holds nothing focusable. When it holds a focusable element, that element takes Tab instead.'],
+    ['Down Arrow / Up Arrow', 'The browser scrolls the focused viewport down or up.'],
+    ['Right Arrow / Left Arrow', 'The browser scrolls the focused viewport sideways, when its content is wider.'],
+    ['Page Down / Page Up', 'The browser scrolls by about a viewport.'],
+    ['Home / End', 'The browser scrolls to the start or the end.'],
+  ]}
+/>
+
+A viewport that doesn't overflow gets `tabindex="-1"`, so a browser can't make it a stop. Set `tabStop={false}` on the root to leave the viewport's `tabindex` alone, as an active-descendant list (Select, DropdownMenu) does.
+
+## Accessibility
+
+There is no APG pattern for a scroll area. The root, viewport and content have the `presentation` role, so a screen reader reads the content as if the area weren't there. The bars and thumbs have no role and no keys; they are for the pointer. Keyboard users scroll the viewport itself, which is why it is a tab stop while it overflows. Give it a visible focus ring.
+
+## Agent
+
+<PrimitiveAgent name='scrollArea' />
+
+## API reference
+
+<PrimitiveApi name='scrollArea' />

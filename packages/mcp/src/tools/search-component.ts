@@ -133,7 +133,7 @@ export const words = (text: string): string[] =>
     .map(singular);
 
 /** Share of query words found in `field` (prefix match for words of 4+ letters). */
-const coverage = (query: string[], field: string[]): number => {
+export const coverage = (query: string[], field: string[]): number => {
   if (query.length === 0 || field.length === 0) return 0;
   const hits = query.filter(q => field.some(f => f === q || (q.length >= 4 && f.startsWith(q))));
   return hits.length / query.length;

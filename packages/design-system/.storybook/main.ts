@@ -4,7 +4,15 @@ import { fileURLToPath } from 'node:url';
 
 const config: StorybookConfig = {
   framework: getAbsolutePath('storybook-react-rsbuild'),
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)', '../src/**/*.mdx'],
+  // The Behaviors Lab (src/lab) loads only under `storybook:lab` (STORYBOOK_LAB=1), so the
+  // deployed Storybook, the e2e build and the Claude Design export never see it.
+  stories: [
+    '../src/!(lab)/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    '../src/!(lab)/**/*.mdx',
+    ...(process.env.STORYBOOK_LAB === '1'
+      ? ['../src/lab/**/*.stories.@(js|jsx|mjs|ts|tsx)', '../src/lab/**/*.mdx']
+      : []),
+  ],
   addons: [getAbsolutePath('@storybook/addon-docs'), getAbsolutePath('@storybook/addon-themes')],
   docs: {
     // The sidebar entry reads "Overview" instead of Storybook's default "Docs".
@@ -31,6 +39,32 @@ const config: StorybookConfig = {
   rsbuildFinal: async (config, { configType }) => {
     if (configType === 'PRODUCTION' && config.output) {
       config.output.assetPrefix = '/design-system/storybook/';
+    }
+
+    // The lab's DS halves import the whole DS through `import * as DS from '…/index'`. Once React
+    // Compiler memoizes a story on that namespace, Rspack builds every module the barrel
+    // re-exports, and the cycle check reports the library's own cycles (Table, FilterInput) that
+    // the per-component imports of the DS stories never reach. Like a consumer's dist, the library
+    // is not the lab's to check: the lab build leaves src/components out of the cycle check.
+    if (process.env.STORYBOOK_LAB === '1') {
+      const existing = config.tools?.rspack;
+      config.tools = {
+        ...config.tools,
+        rspack: [
+          ...(Array.isArray(existing) ? existing : existing ? [existing] : []),
+          (rspackConfig, { rspack }) => {
+            rspackConfig.plugins = rspackConfig.plugins?.map(plugin =>
+              // `instanceof` would miss it: the shared config holds its own copy of @rspack/core.
+              plugin?.constructor.name === rspack.CircularDependencyRspackPlugin.name
+                ? new rspack.CircularDependencyRspackPlugin({
+                    failOnError: true,
+                    exclude: /node_modules|packages\/design-system\/(dist|src\/components)\//,
+                  })
+                : plugin,
+            );
+          },
+        ],
+      };
     }
 
     return config;

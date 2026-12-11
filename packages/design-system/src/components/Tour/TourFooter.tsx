@@ -1,36 +1,14 @@
 import type { FC } from 'react';
 import { Tour as ArkUiTour, useTourContext } from '@ark-ui/react';
-import { cva } from 'class-variance-authority';
 import { useTestId } from '../../utils/testId';
 import { Button } from '../Button';
 import { HStack } from '../Stack';
+import { tourFooterVariants, tourProgressVariants } from './classes';
 import { prepareActions } from './lib';
 
 export interface TourFooterProps {
   showProgress?: boolean;
 }
-
-const controlVariants = cva('flex items-center', {
-  variants: {
-    type: {
-      dialog: 'w-full px-24 py-16',
-      tooltip: 'w-full px-16 pb-16',
-    },
-    alignment: {
-      between: 'justify-between',
-      end: 'justify-end',
-    },
-  },
-});
-
-const progressVariants = cva('font-sans font-regular text-sm leading-sm', {
-  variants: {
-    type: {
-      dialog: 'text-text-secondary',
-      tooltip: 'text-text-secondary-alt',
-    },
-  },
-});
 
 export const TourFooter: FC<TourFooterProps> = () => {
   const { step, firstStep, lastStep, totalSteps } = useTourContext();
@@ -43,12 +21,12 @@ export const TourFooter: FC<TourFooterProps> = () => {
   return (
     <ArkUiTour.Control
       data-testid={testId}
-      className={controlVariants({
+      className={tourFooterVariants({
         type,
         alignment: showProgressText ? 'between' : 'end',
       })}
     >
-      {showProgressText && <ArkUiTour.ProgressText className={progressVariants({ type })} />}
+      {showProgressText && <ArkUiTour.ProgressText className={tourProgressVariants({ type })} />}
 
       {!hideActions && (
         <ArkUiTour.Actions>

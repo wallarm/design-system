@@ -1,0 +1,145 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as SwipeStories from './examples/create-swipe-actions.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/createSwipeActions' />
+
+# createSwipeActions
+
+Swipe a row aside to the buttons under it, as a mail app does.
+
+`createSwipeActions` puts actions behind each row of a list: Flag and Delete under a message, Mute under an alert. A swipe uncovers them, a long swipe runs the first one at once, and the arrow keys reach them without a pointer.
+
+<Example of={SwipeStories.Basic} />
+
+## What it does
+
+- **Swipe.** A press becomes a swipe once it moves 8 pixels across. A press that moves up or down first stays a scroll, and a press that never moves stays a click.
+- **Open or snap back.** Let go past half of the buttons and the row stays open; short of half, it slides back. A flick, 0.3 pixels per millisecond or faster, opens or closes the row the way it went.
+- **Full swipe.** With `onFullSwipe`, a swipe past `fullSwipe` of the row's width (0.6 by default) runs the side's first action when you let go. Without it, the row resists past its buttons.
+- **One row at a time.** Opening a row closes the one that was open. A press anywhere outside the open row closes it, and a tap on it does too.
+- **Keyboard.** Left and Right open the buttons on the side the row would swipe toward and focus the first; then they move between buttons. Heading back toward the row's content from the edge, or Escape, closes them and puts focus back on the row.
+- **No render per move.** The swipe is a draft in state, and `bindContent` paints its offset as `--swipe-x` on the content.
+- **Right to left.** `start` and `end` follow the row's direction, so the sides swap in right-to-left text.
+
+## Use it
+
+Import `createSwipeActions` from `@wallarm-org/behaviors`. Keep the open row and the draft in state, both starting at `null`, and create it in `api`:
+
+```ts
+import {
+  createSwipeActions,
+  definePrimitive,
+  type SwipeDraft,
+  type SwipeOpen,
+  type SwipeSide,
+  slotProps,
+} from '@wallarm-org/behaviors';
+
+interface InboxState {
+  open: SwipeOpen | null;
+  swiping: SwipeDraft | null;
+}
+
+const inbox = definePrimitive({
+  name: 'inbox',
+  state: (): InboxState => ({ open: null, swiping: null }),
+  api: ctx => ({
+    swipe: createSwipeActions<InboxState>(ctx, { key: 'open', draft: 'swiping' }),
+  }),
+  slots: {
+    // See below.
+  },
+});
+```
+
+A `SwipeOpen` is `{ key, side }`: the row that shows its buttons, and on which side. A `SwipeDraft` is the row a pointer is moving: its `key`, its offset `x` in pixels, and `full` while letting go would run the first action.
+
+### Wire the parts
+
+A row has three parts: the row itself, which hears the press and the keys; its content, which moves; and the buttons on each side, under the content:
+
+```ts
+row: {
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: () => ({ tabIndex: 0 }),
+  on: {
+    pointerdown: (event, { el, api, props }) => api.swipe.pointerdown(event, props.value, el),
+    keydown: (event, { api, props }) => {
+      api.swipe.keydown(event, props.value);
+    },
+  },
+  bind: (el, { api, props }) => api.swipe.bindRow(el, props.value),
+},
+content: {
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, { api, props }) => api.swipe.contentAttrs(state, props.value),
+  bind: (el, { api, props }) => api.swipe.bindContent(el, props.value),
+},
+actions: {
+  props: slotProps<{ row: string; side: SwipeSide }>({ row: true, side: true }),
+  attrs: (state, { api, props }) => api.swipe.actionsAttrs(state, props.row, props.side),
+  bind: (el, { api, props }) => api.swipe.bindActions(el, props.row, props.side),
+},
+```
+
+`bindActions` lets a swipe measure each side: how far a row opens is the width of its buttons. A side with no buttons never opens.
+
+### Style it
+
+- Move the content with `transform: translateX(var(--swipe-x, 0px))` and a transition, and turn the transition off under `data-swiping`, so the row follows the pointer and slides when it lets go.
+- `data-swipe` on the content names the side it uncovers. Show only that side's buttons, so the other side never peeks through.
+- `data-full` on the content is set while letting go would run the first action: stretch that button across the row to say so.
+- `actionsAttrs` makes the hidden side `inert`, so Tab skips buttons nobody can see.
+- Give the row `touch-action: pan-y`, so a finger scrolls the list up and down and swipes the rows across.
+
+The example styles the list with `cardRecipe`, the row with `focusRingClasses`, and the buttons with `buttonBaseRecipe` and `buttonRecipe` from `@wallarm-org/design-system/recipes`.
+
+## Run an action on a long swipe
+
+`onFullSwipe` runs when a swipe past `fullSwipe` of the row's width lets go. Run the side's first action there and return `true`; return `false` to only open the row. The row closes either way it ran:
+
+```ts
+const swipe = createSwipeActions<InboxState>(ctx, {
+  key: 'open',
+  draft: 'swiping',
+  onFullSwipe: (key, side) => {
+    if (side !== 'end') return false;
+    deleteMessage(key);
+    return true;
+  },
+  fullSwipe: () => 0.5,
+});
+```
+
+## Open and close from code
+
+`show(key, side)` opens a row and returns whether it could: a side without buttons, or a disabled row, doesn't open. Pass `{ focus: true }` to focus its first button. `close()` closes the open row; `{ focus: true }` puts focus back on the row. `open()` reads which row is open.
+
+## Disable a row
+
+`disabled(key)` says a row can't be swiped. A new press, `show` and the arrow keys leave it alone, and a row disabled while a pointer swipes it goes back when the pointer lets go, without running its action.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['ArrowLeft / ArrowRight', 'On a row: opens the buttons on the side the row would move toward and focuses the first. On a button: moves to the next one, or closes the buttons when it heads back toward the content.'],
+    ['Escape', 'Closes the open buttons and puts focus back on the row.'],
+  ]}
+/>
+
+## Related
+
+- [bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview): the pointer session a swipe runs on.
+- [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview): the same draft-in-state pattern for boxes.
+
+## Differences from UI SDK
+
+- Its offset is `style(state, key)`, painted by `bindContent`, not part of `contentAttrs`: our attrs carry no style.
+- `actionsAttrs` sets `inert` to `true`, as React 19 reads an empty string as false.
+- A swipe under way ends as canceled when the primitive disconnects.
+
+## API reference
+
+<BehaviorApi names={['swipeActions']} />

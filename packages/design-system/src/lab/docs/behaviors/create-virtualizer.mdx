@@ -1,0 +1,336 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as VirtualizerStories from './examples/create-virtualizer.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/createVirtualizer' />
+
+# createVirtualizer
+
+Render only the rows in view, so a list of any length stays fast.
+
+`createVirtualizer` lets people scroll through lists far longer than a page could hold: an attack log with thousands of lines, every invoice of a year, a long list of options. It works out which rows are in view and where each one goes, so you render a few dozen elements however long the list is. In React, the [useVirtualizer](#react) hook wraps it.
+
+<Example of={VirtualizerStories.Notes} />
+
+## What it does
+
+You keep the list's data. `createVirtualizer` tells you which rows to render and where to place them:
+
+- **Rows in view.** It reads the scroller's position and size on every scroll and resize. It returns the rows in view and 4 more past each edge.
+- **A full scrollbar.** It adds up every row's size, so the box the rows sit in is as tall as the whole list.
+- **Rows of any size.** A row starts at an estimated size and is measured once it renders. The rows after it move to fit. When a row above the view changes size, the scroller moves with it, so what you see stays still. A resize is recorded in the next frame, not inside the `ResizeObserver` callback.
+- **Jumping.** It scrolls any row into view, rendered or not. A far jump lands on estimates, so it scrolls again as the rows up to the target measure. A smooth `scrollToIndex`, or one the scroller's `scroll-behavior: smooth` makes smooth, keeps aiming at its row until it arrives, someone scrolls, or the scroll ends.
+- **Landing.** After a jump of the scroller itself, like a dragged scrollbar or a restored position, the rows in view render for the first time. Measuring them leaves the scroller where it was put.
+- **Loading more.** It asks for the next page as the end of the list comes near.
+- **Find in page.** With `findable`, the browser's find in page finds every row, including the ones that aren't rendered.
+
+It adds no keys, no roles and no styles. The scroller, the box and the rows are yours.
+
+## Use it
+
+`createVirtualizer` comes from `@wallarm-org/behaviors`. It takes only options, so it works on its own or in a primitive's `api`.
+
+### Create the virtualizer
+
+Start with the number of rows and an estimated size in pixels:
+
+```ts
+import { createVirtualizer } from '@wallarm-org/behaviors';
+
+const virtualizer = createVirtualizer({
+  count: () => entries.length,
+  estimate: () => 40,
+});
+```
+
+`count` is read on every update, so the list can grow. `estimate` receives the row's index, so different kinds of rows can start at different sizes. A close guess keeps the scrollbar steady.
+
+### Connect the scroller
+
+Once the scroller mounts, connect it and subscribe to changes:
+
+```ts
+const disconnect = virtualizer.connect(scroller);
+const unsubscribe = virtualizer.subscribe(render);
+```
+
+`connect` reads the scroller on every scroll and resize. `subscribe` calls `render` whenever `items()` or `size()` changes. Call `disconnect()` and `unsubscribe()` when the view goes away. `connect` takes `null` and does nothing, so in React it works as a ref: `ref={virtualizer.connect}`.
+
+### Render the rows
+
+Render `virtualizer.items()` inside a box `virtualizer.size()` pixels tall, positioned relative. Each item is a `VirtualItem`: its `index`, `key`, `start` and `size`. Place the row's element absolutely at `start`, and let the tall box give the scroller its scrollbar:
+
+```text
+scroller        connect(el), overflow: auto
+└── box         position: relative; height: size()
+    ├── row     position: absolute; top: item.start
+    └── row
+```
+
+`items()` returns the same array until its contents change, so it works as a snapshot for React's `useSyncExternalStore`. Screen readers see only the rendered rows, so give each row `aria-setsize` (the whole count) and `aria-posinset` (its index plus one).
+
+Call `virtualizer.refresh()` after the rows change without a scroll, like after a filter, or a `count` that grew.
+
+### In a primitive
+
+In a primitive, create the virtualizer in `api`. In `onConnect`, copy its rows into state, now and on every change from `subscribe`. Copy them now too: the scroller's `bind` connects before `subscribe` runs, so the first update has no listener. The scroller slot's `bind` connects it, and each row's `bind` measures it:
+
+```ts
+import { createVirtualizer, definePrimitive, slotProps, type VirtualItem } from '@wallarm-org/behaviors';
+
+const entryList = definePrimitive({
+  name: 'entry-list',
+  options: { entries: 'list' },
+  state: (_options: { entries: string[] }) => ({
+    items: [] as readonly VirtualItem[],
+    size: 0,
+    count: 0,
+  }),
+  api: ctx => {
+    const virtualizer = createVirtualizer({
+      count: () => ctx.options().entries.length,
+      estimate: () => 40,
+    });
+    const sync = () =>
+      ctx.store.set({
+        items: virtualizer.items(),
+        size: virtualizer.size(),
+        count: ctx.options().entries.length,
+      });
+    ctx.onConnect(() => {
+      sync();
+      return virtualizer.subscribe(sync);
+    });
+    return { virtualizer };
+  },
+  slots: {
+    root: {},
+    scroller: {
+      attrs: () => ({ tabIndex: 0 }),
+      bind: (el, { api }) => api.virtualizer.connect(el),
+    },
+    box: {
+      attrs: state => ({ role: 'list', style: { position: 'relative', height: `${state.size}px` } }),
+    },
+    row: {
+      props: slotProps<{ index: number; start: number }>({ index: true, start: true }),
+      attrs: (state, { props }) => ({
+        role: 'listitem',
+        'aria-setsize': state.count,
+        'aria-posinset': props.index + 1,
+        style: { position: 'absolute', insetInline: '0', top: `${props.start}px` },
+      }),
+      bind: (el, { api, props }) => api.virtualizer.measure(props.index, el),
+    },
+  },
+});
+```
+
+The state holds the rows to render (`items`), the box's size (`size`) and the row count for `aria-setsize` (`count`). The parts read `items` with `useRoot`, inside the root, and render one `Row` per item:
+
+```tsx
+const EntryList = createParts(entryList, { root: 'div', scroller: 'div', box: 'div', row: 'div' });
+
+// In a component inside <EntryList.Root entries={entries}>:
+const items = EntryList.useRoot(state => state.items) ?? [];
+return items.map(item => (
+  <EntryList.Row key={item.index} index={item.index} start={item.start}>
+    {entries[item.index]}
+  </EntryList.Row>
+));
+```
+
+A slot's `bind` runs once per element, so it measures the index the element first had. Key the rendered rows by `item.index`, so an element keeps its index. The virtualizer still stores each size under the row's `key`, so a sorted list keeps its measurements.
+
+### React
+
+`useVirtualizer` from `@wallarm-org/behaviors/react` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#usevirtualizer)) keeps one virtualizer for the component's lifetime. Its options always read the latest committed render's values, so a new `count` needs no new instance. It returns `items` and `size` as values, and the `virtualizer` itself:
+
+```tsx
+import { useVirtualizer } from '@wallarm-org/behaviors/react';
+
+export const Entries = ({ entries }: { entries: string[] }) => {
+  const { items, size, virtualizer } = useVirtualizer({
+    count: () => entries.length,
+    estimate: () => 40,
+  });
+
+  return (
+    <div ref={virtualizer.connect} tabIndex={0} className='h-320 overflow-auto' data-testid='entries'>
+      <div role='list' aria-label='Entries' className='relative' style={{ height: size }}>
+        {items.map(item => (
+          <div
+            key={item.key}
+            role='listitem'
+            aria-setsize={entries.length}
+            aria-posinset={item.index + 1}
+            className='absolute inset-x-0'
+            style={{ top: item.start, height: 40 }}
+          >
+            {entries[item.index]}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+```
+
+Every example on this page is built this way. The [Virtualizer](?path=/docs/behaviors-primitives-virtualizer--overview) page styles the same list with DS recipes.
+
+## Rows of any height
+
+For rows that wrap, estimate their size and measure them as they render. `measure(index, el)` measures the row now and again whenever it resizes. It returns the cleanup, so it works as a React 19 ref:
+
+```tsx
+const measureRow = (index: number) => (el: HTMLElement | null) => virtualizer.measure(index, el);
+
+<div key={item.key} ref={measureRow(item.index)} style={{ top: item.start }}>
+```
+
+The notes on top do this: each is one to four lines tall, and none has a fixed height. Fixed-size rows can skip `measure`.
+
+Give each row a stable `key` when the list sorts or filters, so a measured size follows its row rather than its index:
+
+```ts
+key: index => notes[index].id,
+```
+
+`reset()` forgets every measured size, like after a change that resizes every row at once, such as a new text size. `overscan` sets how many rows render past each edge, so a fast scroll or Tab doesn't show a gap. It is 4 unless you set it.
+
+## Jump to a row
+
+`scrollToIndex` brings a row into view. Indexes start at zero:
+
+```ts
+virtualizer.scrollToIndex(4999, { align: 'center' });
+virtualizer.scrollToIndex(count - 1, { align: 'end' });
+```
+
+`align` is a `VirtualAlign`: `'start'`, `'center'`, `'end'` or `'auto'`. The default, `'auto'`, scrolls only as far as it takes to show the row. `behavior` goes to the browser's `scrollTo`, so `'smooth'` animates the scroll. Without it, the scroller's CSS `scroll-behavior` decides. A smooth scroll, or one the CSS makes smooth, doesn't scroll again as rows measure. It keeps aiming at its row instead: the rows above it that measure move the scroller, until it arrives, someone scrolls, or the scroll ends.
+
+A jump past rows that haven't rendered lands on their estimates. As the rows up to the target measure, it scrolls again, until a scroll that isn't its own. The Center 5,000 and Last buttons of the notes on top jump this way. A row out of range, or a virtualizer that isn't connected, does nothing.
+
+## Leave room for a sticky header
+
+A header inside the scroller sits above the first row. Set `scrollMargin` to its height, so the virtualizer knows where the rows start. An item's `start` doesn't count it, so the rows' box goes right after the header and places rows at `start` as usual. It then picks the rows in view correctly, and `scrollToIndex` puts a row below the header rather than behind it:
+
+```ts
+scrollMargin: 32,
+```
+
+The log in the next section keeps its 32 pixel header in the scroller this way. Its Show line 1 button puts Line 1 right below the header.
+
+## Load more at the end
+
+Pass `onEnd` to load the next page, and `endThreshold` to say how near the end:
+
+```ts
+onEnd: () => loadMore(),
+endThreshold: 5,
+```
+
+`onEnd` runs when the rows in view come within `endThreshold` rows of the last, 10 unless you set it. It runs once per `count`, so it doesn't ask again until the list grows. After loading, the new `count` needs a `refresh()`. With `useVirtualizer`, refresh in a layout effect after the count changes:
+
+```tsx
+useLayoutEffect(() => {
+  if (count) virtualizer.refresh();
+}, [count, virtualizer]);
+```
+
+<Example of={VirtualizerStories.LoadMore} />
+
+## The page as the scroller
+
+When the page scrolls the rows, like a table in a long page, connect `document.scrollingElement`. Its scroll is heard on the document, and `scrollMargin` as a function gives the rows' offset in the page, read as what's above them grows:
+
+```ts
+const rows = createVirtualizer({
+  count: () => data.length,
+  estimate: () => 40,
+  scrollMargin: () => body.getBoundingClientRect().top + document.documentElement.scrollTop,
+});
+rows.connect(document.scrollingElement as HTMLElement);
+```
+
+With `findable`, pass `layers` too: the page's own element can't hold them.
+
+## Rows loaded above
+
+A previous page goes in above the first row. Call `prepend()` right before, then `refresh()` once the count grew: the row in view keeps its place on screen, and the scroller moves by what went in above it. It needs `key`, so it finds that row again. The browser's own scroll anchoring is off meanwhile, so the two never add up:
+
+```tsx
+useLayoutEffect(() => {
+  if (firstChanged && oldFirstStillThere) virtualizer.prepend();
+  virtualizer.refresh();
+}, [rows, virtualizer]);
+```
+
+Pair it with [createLoadMore](?path=/docs/behaviors-behaviors-lists-createloadmore--overview)'s `edge: 'start'`. The lab's DataTable recipe loads older rows this way.
+
+## Keep a row rendered
+
+`keep` returns indexes that stay rendered wherever the scroller is, like the row with focus. Without it, scrolling the focused row away would remove it, and focus would drop to the page:
+
+```ts
+keep: () => (focused === null ? [] : [focused]),
+```
+
+A list that keeps focus on the scroller and points `aria-activedescendant` at a highlighted row keeps that row the same way, so the reference always finds it.
+
+## Scroll sideways
+
+Set `horizontal: true` for a list that scrolls sideways. The virtualizer then reads `scrollLeft` and the scroller's width. `start` and `size` are horizontal: give the box the width `size()`, and place each item at `left: item.start`. `scrollToIndex` scrolls sideways too.
+
+The virtualizer reads `scrollLeft` as a distance from the left edge, which a right-to-left scroller doesn't give: past the first screen, no rows render. In a right-to-left page, give a horizontal scroller `dir="ltr"`.
+
+```ts
+const virtualizer = createVirtualizer({
+  count: () => 365,
+  estimate: () => 56,
+  horizontal: true,
+});
+```
+
+<Example of={VirtualizerStories.Horizontal} />
+
+## Find in page
+
+The browser's find in page sees only the rows a virtualizer renders. Give it each row's text with `findable`, and connect with `{ findable: true }`:
+
+```ts
+const virtualizer = createVirtualizer({
+  count: () => invoices.length,
+  estimate: () => 36,
+  findable: index => [invoices[index].id, invoices[index].customer],
+});
+
+virtualizer.connect(scroller, { findable: true });
+```
+
+Keep `findable` the text the row shows, so a row is found the same rendered or not. Pass only text worth finding, like a title rather than a timestamp. Return a list to split it into pieces.
+
+Then render that text through `findableText`, one empty element per piece, from its ref. The element holds the very text find in page searches, so the browser highlights the match in the row itself. The last argument picks the piece:
+
+```tsx
+<span ref={el => virtualizer.findableText(item.index, el, 0)} />
+<span ref={el => virtualizer.findableText(item.index, el, 1)} />
+```
+
+Rows that aren't rendered stay findable through hidden stand-ins (`hidden="until-found"`) in two layers, one at the start of the scroller and one at its end. A match scrolls the list to the row and renders it. A row that leaves `items()` gives its text back to its stand-in on its own, so a ref called with `null` works as well as a cleanup. The matched row is `found` in `items()` until the next match, until it scrolls away, or until someone presses or types in the list: mark it with `data-found` and style that. `connect`'s `layers` option puts the layers in another element, one that holds only the rows' box. The stand-ins' code loads the first time a list connects with `findable`, so lists without it don't download it. In a browser without `hidden="until-found"`, find in page sees only the rendered rows.
+
+<Example of={VirtualizerStories.FindInPage} />
+
+## Keyboard
+
+`createVirtualizer` adds no keys. A scroller with `tabIndex={0}` scrolls with the arrow keys, Page Up, Page Down, Home and End, as the examples on this page do.
+
+To move through rows one at a time, keep focus on the scroller and point `aria-activedescendant` at the highlighted row. Your `keydown` moves the highlight by index and calls `scrollToIndex`, and `keep` holds the highlighted row in the page. [createGridFocus](?path=/docs/behaviors-behaviors-focus-and-keys-creategridfocus--overview) does this for a grid, and its `reveal` option is where `scrollToIndex` goes.
+
+## Where it's used
+
+The lab [Listbox](?path=/docs/behaviors-components-listbox--overview), [Select](?path=/docs/behaviors-components-select--overview) and [TreeView](?path=/docs/behaviors-components-treeview--overview) render long lists through `useVirtualizer`. The [Combobox](?path=/docs/behaviors-primitives-combobox--overview) page has a list of 10,000 options built with it. The [Virtualizer](?path=/docs/behaviors-primitives-virtualizer--overview) page styles a plain list as a DS table.
+
+## API reference
+
+<BehaviorApi names={['virtualizer', 'useVirtualizer']} />

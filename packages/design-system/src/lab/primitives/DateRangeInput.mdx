@@ -1,0 +1,253 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as DateRangeInputStories from './DateRangeInput.stories';
+
+<Meta of={DateRangeInputStories} />
+
+# DateRangeInput
+
+Type a start and an end date in two segmented fields that work as one input.
+
+Use DateRangeInput for a period typed from the keyboard, like a report's dates or a maintenance window. Each end is a row of segments: month, day, year and, with a finer `granularity`, the time. The two fields share one focus order, so typing runs from the start into the end. The value is `[start, end]` as ISO strings. The parts bring the keys, focus, ARIA and form values; the DS recipes bring the look.
+
+<Example of={DateRangeInputStories.Dates} />
+
+## Import
+
+```ts
+import {
+  DateRangeInputClear,
+  DateRangeInputDescription,
+  DateRangeInputField,
+  DateRangeInputHiddenInput,
+  DateRangeInputLiteral,
+  DateRangeInputRoot,
+  DateRangeInputSegment,
+  DateRangeInputSeparator,
+  useDateRangeInputState,
+} from '@wallarm-org/behaviors/react';
+import { cn, inputGroupRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+DateRangeInputRoot
+├── DateRangeInputField                (the start)
+│   ├── DateRangeInputSegment
+│   └── DateRangeInputLiteral
+├── DateRangeInputSeparator
+├── DateRangeInputField end            (the end)
+│   ├── DateRangeInputSegment end
+│   └── DateRangeInputLiteral end
+├── DateRangeInputClear
+├── DateRangeInputDescription
+├── DateRangeInputHiddenInput
+└── DateRangeInputHiddenInput end
+```
+
+The segments come from the state, not from you. Read `segments.start` and `segments.end` with `useDateRangeInputState` inside the root, and render one part for each item: a `DateRangeInputSegment` with its `type` when the item is `editable`, else a `DateRangeInputLiteral` with its `index`. Every part of the end field takes `end`. Put the item's `text` inside.
+
+Give the root a name with `aria-label` or `aria-labelledby`. Render `DateRangeInputDescription` with the state's `description`, and both hidden inputs when the range goes into a form.
+
+## Usage
+
+```tsx
+import type { DateInputSegmentData, EditableType } from '@wallarm-org/behaviors';
+import {
+  DateRangeInputClear,
+  DateRangeInputDescription,
+  DateRangeInputField,
+  DateRangeInputHiddenInput,
+  DateRangeInputLiteral,
+  DateRangeInputRoot,
+  DateRangeInputSegment,
+  DateRangeInputSeparator,
+  useDateRangeInputState,
+} from '@wallarm-org/behaviors/react';
+import { cn, inputGroupRecipe } from '@wallarm-org/design-system/recipes';
+import { X } from '@wallarm-org/design-system/icons';
+
+const box = cn(
+  inputGroupRecipe({ size: 'default' }),
+  'w-360 gap-4 px-12',
+  'has-[[data-slot=date-range-input-segment]:focus]:ring-3',
+  'has-[[data-slot=date-range-input-segment]:focus]:border-border-strong-primary',
+);
+const segment = cn(
+  'px-1 text-sm text-text-primary caret-transparent outline-none cursor-text',
+  'data-placeholder:text-text-secondary hover:bg-states-primary-default-alt',
+  'focus:bg-bg-fill-brand focus:text-text-primary-alt data-placeholder:focus:text-text-primary-alt',
+);
+
+const selectSegments = (state: { segments: Record<'start' | 'end', DateInputSegmentData[]> }) =>
+  state.segments;
+const selectDescription = (state: { description: string }) => state.description;
+
+function Fields() {
+  const segments = useDateRangeInputState(selectSegments);
+  const description = useDateRangeInputState(selectDescription);
+  const renderField = (end: boolean) => (
+    <DateRangeInputField end={end} className='flex items-center'>
+      {(segments?.[end ? 'end' : 'start'] ?? []).map((item, index) =>
+        item.editable ? (
+          <DateRangeInputSegment key={item.type} type={item.type as EditableType} end={end} className={segment}>
+            {item.text}
+          </DateRangeInputSegment>
+        ) : (
+          <DateRangeInputLiteral key={index} index={index} end={end} className='text-sm text-text-primary'>
+            {item.text}
+          </DateRangeInputLiteral>
+        ),
+      )}
+    </DateRangeInputField>
+  );
+  return (
+    <>
+      {renderField(false)}
+      <DateRangeInputSeparator className='text-sm text-text-secondary'>→</DateRangeInputSeparator>
+      {renderField(true)}
+      <DateRangeInputClear className='ms-auto icon-md text-icon-primary group-data-empty/range:invisible'>
+        <X size='md' />
+      </DateRangeInputClear>
+      <DateRangeInputDescription>{description}</DateRangeInputDescription>
+      <DateRangeInputHiddenInput />
+      <DateRangeInputHiddenInput end />
+    </>
+  );
+}
+
+export const Period = () => (
+  <DateRangeInputRoot aria-label='Period' name='period' className={cn(box, 'group/range')} data-testid='period'>
+    <Fields />
+  </DateRangeInputRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `period--field`, `period--segment`, `period--literal`, `period--separator`, `period--clear`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `inputGroupRecipe({ size })` on `DateRangeInputRoot`: the box, its border, height, hover and error border. The error border needs no extra class: the fields write `aria-invalid`, which the recipe reads. Pass the size the DS input uses: `default`, `medium`, `small` or `inline-edit`.
+- The recipe draws its focus ring and hover border for a `data-slot="input"` child, which the fields are not. Add them on the root, keyed on a focused segment: `has-[[data-slot=date-range-input-segment]:focus]:ring-3` and `…:border-border-strong-primary`.
+- The root writes `data-disabled`, `data-readonly`, `data-required`, `data-invalid` and `data-empty`. The examples fade a disabled root with `data-disabled:opacity-50` and hide Clear while the root is `data-empty`.
+
+Segments, literals, the separator and Clear have no recipe yet. The examples copy the DS date input's token classes: `data-placeholder:text-text-secondary` for an empty segment, `focus:bg-bg-fill-brand focus:text-text-primary-alt` for the focused one (add `data-placeholder:focus:text-text-primary-alt`: the attribute variant outranks `focus:`), and `caret-transparent`, as a segment is `contenteditable`. A read-only or disabled segment writes `aria-readonly` or `aria-disabled`; style its cursor and hover from those. The [Parts](#daterangeinput-parts) table lists every attribute.
+
+Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ms-*` and `pe-*`.
+
+## Build your own
+
+The parts are `createParts(dateRangeInput, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { dateRangeInput } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: PeriodRoot,
+  Field: PeriodField,
+  Segment: PeriodSegment,
+  Literal: PeriodLiteral,
+  Separator: PeriodArrow,
+  Clear: PeriodClear,
+  Description: PeriodDescription,
+  HiddenInput: PeriodHiddenInput,
+  useRoot: usePeriodState,
+} = createParts(dateRangeInput, {
+  root: 'div',
+  field: 'div',
+  segment: 'span',
+  literal: 'span',
+  separator: { as: 'span', slot: 'period-arrow' },
+  clear: 'button',
+  description: 'span',
+  'hidden-input': 'input',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `period-arrow`. Each part keeps the keys, ARIA and state attributes of its slot. A segment is a `contenteditable` span whose every edit the primitive prevents: render it with `suppressContentEditableWarning`, as `DateRangeInputSegment` does. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Date and time
+
+Set `granularity` to `'hour'`, `'minute'` or `'second'` to add time segments to both ends. On a 12 hour clock the last segment is AM/PM: type A or P. `hourCycle` picks a 12 or 24 hour clock; the default is the locale's. A value then is `'2026-01-01T22:00'`.
+
+<Example of={DateRangeInputStories.Minutes} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the range. `onValueChange` runs once both ends are complete and the start is not after the end. A reversed range marks the root invalid and emits nothing, so the last valid range stays. A complete range that loses a segment emits `null`. `details.field` names the end that changed, `'start'` or `'end'`, and is `null` for Clear, a form reset or `setValue`.
+
+A controlled `null` leaves a partial range on screen while the user types. Once focus leaves the root, the partial range clears.
+
+<Example of={DateRangeInputStories.Controlled} />
+
+## Read-only
+
+Set `readOnly` to show a range that can't change. The segments stay spin buttons with `aria-readonly`, but leave the Tab order, and keys change nothing. `DateRangeInputClear` renders nothing.
+
+<Example of={DateRangeInputStories.ReadOnly} />
+
+## Disabled
+
+Set `disabled` to turn the whole range off. The segments leave the Tab order, Clear is disabled, the root and fields get `aria-disabled`, and the hidden inputs are disabled, so the form sends nothing.
+
+<Example of={DateRangeInputStories.Disabled} />
+
+## Clear
+
+`DateRangeInputClear` is a button named Clear. It is disabled until a segment holds something. A press empties both fields, a partial one too, emits `null` with the reason `clear-press` if there was a range, and focuses the first start segment.
+
+## Cancel a change
+
+Call `details.cancel()` in `onValueChange` to keep the current range. The segments go back to it.
+
+## Forms
+
+`name` submits both ends under one name, as two entries. Set `startName` and `endName` to submit them under their own names. `form` joins a form the root is not inside. With the hidden inputs rendered, a form reset goes back to `defaultValue` with the reason `reset`. `required` writes `aria-required` on the segments and `data-required` on the root.
+
+## Locale
+
+`locale` sets the order of the segments, the literals, the placeholders like `mm`, and the unit names that label the segments. The default is the user's browser language once the root is connected, and `'en-US'` before. Set `layout` to choose the order and literals yourself, and `segmentText` to change what a segment shows.
+
+## Paste
+
+Paste a whole date into a segment to set that end. ISO dates and dates in the locale's order both work.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves through the start segments, then the end segments, then Clear when a segment holds something.'],
+    ['0–9', 'Types into the segment. It moves to the next segment once no other digit fits, and from the last start segment to the first end segment.'],
+    ['A / P', 'In the AM/PM segment: AM or PM.'],
+    ['Right Arrow / Left Arrow', 'The next or previous segment, across both fields. No wrap at the ends. Swapped in right-to-left pages.'],
+    ['Up Arrow / Down Arrow', 'Steps the segment by one, wrapping at its ends. An empty segment starts from today.'],
+    ['Page Up / Page Down', 'Steps by a page: 5 years, 2 months, 7 days, 2 hours, 15 minutes or 15 seconds. Years, minutes and seconds land on a multiple of the page.'],
+    ['Home / End', 'The smallest or largest value of the segment.'],
+    ['Backspace / Delete', 'Removes the last digit. On an empty segment, moves back, from the end field into the start field too.'],
+    ['Enter', 'Submits the form, as in a native date input: clicks its submit button, or submits a form with at most one other text field.'],
+  ]}
+/>
+
+Set `today` to change where an empty segment's arrow keys start. A press on the box outside the segments moves focus into a segment.
+
+## Accessibility
+
+There is no APG pattern for a date range; the parts follow react-aria's date range field. `DateRangeInputRoot` is a `group` with `aria-invalid` and `aria-disabled`. Each `DateRangeInputSegment` is a `spinbutton` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext`, labelled by its unit and end, like `day, Start date`. The fields have the role `presentation`. Literals and the separator are `aria-hidden`. Each change of the focused segment's value is announced.
+
+`DateRangeInputDescription` holds the whole range as text, like `Selected Range: January 1, 2026 to January 16, 2026`. It is hidden. Once there is a range, the root and the first segment point to it with `aria-describedby`, and every segment does while the range is invalid.
+
+Name the root with `aria-label` or `aria-labelledby`. The words `Start date`, `End date` and `Clear` are English; give Clear your own `aria-label` to translate it.
+
+## Agent
+
+<PrimitiveAgent name='dateRangeInput' />
+
+An agent sets the range with `setValue([start, end])`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. A reversed range, or one the input can't show, is refused, and the range stays.
+
+## API reference
+
+<PrimitiveApi name='dateRangeInput' />

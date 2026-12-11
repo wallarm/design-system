@@ -1,9 +1,10 @@
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useEffect, useLayoutEffect, useState } from 'react';
 import './react-aria-polyfill';
 import { withThemeByDataAttribute } from '@storybook/addon-themes';
 import type { Decorator, Preview } from 'storybook-react-rsbuild';
 import { DateFormatProvider, type DateOrder, ThemeProvider, Toaster } from '../src';
 import { DocsPage } from './docs/DocsPage';
+import { formatSource } from './docs/formatSource';
 import { TOC_OPTIONS } from './docs/toc';
 import './preview.css';
 
@@ -26,12 +27,31 @@ const SingletonToaster: FC = () => {
 };
 
 const isDev = process.env.NODE_ENV === 'development';
+// The Behaviors Lab (src/lab), under `storybook:lab` only: its stories also run right to left.
+const isLab = process.env.STORYBOOK_LAB === '1';
+
+const Direction: FC<{ dir: string }> = ({ dir }) => {
+  useLayoutEffect(() => {
+    document.documentElement.dir = dir;
+  }, [dir]);
+  return null;
+};
+
+const withDirection: Decorator = (Story, { globals }) => (
+  <>
+    <Direction dir={globals.dir ?? 'ltr'} />
+    <Story />
+  </>
+);
 
 const preview: Preview = {
   parameters: {
     layout: 'centered',
     docs: {
       page: DocsPage,
+      // The lab shows each story's own code: a dynamic snippet of a story with args would print
+      // `DS.Switch` of a DS half as `Switch`.
+      source: { transform: formatSource, ...(isLab && { type: 'code' as const }) },
       // Sections and examples both belong in the table of contents.
       toc: TOC_OPTIONS,
     },
@@ -92,6 +112,80 @@ const preview: Preview = {
           // then whole example pages from src/guidelines/templates/<slug>.stories.tsx.
           'Patterns',
           'Templates',
+          // The Behaviors Lab (`storybook:lab` only), after every DS section. Its sections follow
+          // UI SDK's docs: get started, guides, core, utilities, behaviors, tools, then the
+          // primitives and what is built on them.
+          'Behaviors',
+          [
+            'Get started',
+            ['Introduction', 'Installation'],
+            'Guides',
+            [
+              'Parts and composition',
+              'Lists and menus',
+              'Popups and layers',
+              'Forms',
+              'Rendering and server',
+              'React adapter',
+              '*',
+              'Examples',
+            ],
+            'Core',
+            [
+              'Build a component',
+              'Define a primitive',
+              'Render a primitive',
+              'Style a component',
+              'Compose behaviors',
+              'Handle changes',
+              'Customize a behavior',
+              'Controllers',
+              'Forms',
+              'Reference',
+            ],
+            'Utilities',
+            [
+              'Text',
+              'Numbers',
+              'Gestures',
+              'Date',
+              'Collections',
+              'Files',
+              'Image',
+              'Platform',
+              'Preferences',
+            ],
+            'Behaviors',
+            [
+              'Focus and keys',
+              'Selection',
+              'Drag and drop',
+              [
+                'bindDrag',
+                'createReorder',
+                'createTreeReorder',
+                'createTransfer',
+                'bindDragPreview',
+                'createAutoScroll',
+                'createDragPreview',
+              ],
+              'Moving and resizing',
+              'Lists',
+              'Trees',
+              'Motion',
+              'Popups and layers',
+              'Canvas',
+            ],
+            'Tools',
+            ['Agent bridge', 'Observe', 'Testing'],
+            'Primitives',
+            'Components',
+            'Recipes',
+            'Agent-built',
+            'Canvas',
+            '*',
+            'Examples',
+          ],
         ],
       },
     },
@@ -124,6 +218,21 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    ...(isLab && {
+      dir: {
+        name: 'Direction',
+        description: 'Text direction of the page',
+        defaultValue: 'ltr',
+        toolbar: {
+          icon: 'transfer',
+          items: [
+            { value: 'ltr', title: 'Left to right' },
+            { value: 'rtl', title: 'Right to left' },
+          ],
+          dynamicTitle: true,
+        },
+      },
+    }),
   },
   tags: ['autodocs'],
 };
@@ -141,15 +250,20 @@ export const decorators: Decorator[] = [
     const dateOrder = (context.globals.dateOrder as DateOrder | undefined) ?? 'day-first';
     const hourCycleGlobal = context.globals.hourCycle as '12' | '24' | 'locale' | undefined;
     const hourCycle = hourCycleGlobal === '12' ? 12 : hourCycleGlobal === '24' ? 24 : undefined;
+    // Lab pages built on behaviors bring their own toast region; the DS Toaster's Alt+T would
+    // fight theirs. The lab's DS-vs-lab comparisons (Behaviors/Components) still need it.
+    const dsToaster =
+      !context.title.startsWith('Behaviors/') || context.title.startsWith('Behaviors/Components/');
     return (
       <ThemeProvider>
         <DateFormatProvider order={dateOrder} hourCycle={hourCycle}>
           <Story />
         </DateFormatProvider>
-        <SingletonToaster />
+        {dsToaster && <SingletonToaster />}
       </ThemeProvider>
     );
   },
+  ...(isLab ? [withDirection] : []),
 ];
 
 export default preview;

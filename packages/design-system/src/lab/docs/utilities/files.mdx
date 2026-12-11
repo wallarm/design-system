@@ -1,0 +1,168 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as FilesStories from './examples/files.stories';
+
+<Meta title='Behaviors/Utilities/Files' />
+
+# Files
+
+Decide which files a file input takes, and say why it refused the others.
+
+A file input needs the same rules in a few places: the picker's `accept`, the check after a pick or a drop, the drop zone's look while a drag is over it, and a size a person can read. These functions are those rules. They are pure and touch no DOM, so they work in the [FileInput](?path=/docs/behaviors-primitives-fileinput--overview) primitive, in an input of your own, or on a server.
+
+<Example of={FilesStories.Basic} />
+
+## What it does
+
+- `parseAccept` turns an `accept` string or list into trimmed, lowercased tokens, without empty ones. `' image/*, .PDF ,,'` becomes `['image/*', '.pdf']`.
+- `acceptsFile` checks one file against an `accept` list. An extension (`.pdf`) matches the name, in any case. A MIME type (`image/png`) or a wildcard (`image/*`) matches `file.type`. When `file.type` is empty, it uses the type a common extension arrives with, so `a.png` with no type passes `image/*`. No list accepts everything.
+- `validateFiles` splits new files into accepted and rejected ones. Each rejected file lists every reason it failed, in this order: `file-type`, `file-too-large` or `file-too-small`, `file-exists`, then the strings your `validate` returns.
+- `file-exists` is a duplicate: the same name, size and type as a held file or an earlier file of the same batch.
+- Past `maxFiles`, the whole batch is rejected as `too-many-files`, counting the held files. Files rejected for other reasons don't count. With `maxFiles` 1, the default, one new file may come even when a file is held. `validateFiles` accepts it, and the FileInput primitive swaps it in for the held one.
+- `dragStatus` judges a drag before the drop, from the only things a drag exposes: the items' MIME types and their count. It returns `'reject'` when a type is ruled out or there are more than `maxFiles` items, and `'accept'` otherwise.
+- `formatFileSize` writes a size in the locale, in steps of 1000: `1536` reads "1.5 kB", and "1,5 kB" in `de-DE`.
+- `relativePath` gives a file's path inside the folder it was picked from, like `photos/2026/a.jpg`, or just its name.
+
+## Use it
+
+1. Give the rules to the primitive. `FileInputRoot` takes the `FileRules` fields as options (`accept`, `maxFiles`, `maxSize`, `minSize`, `validate`) and runs `validateFiles` on every pick and drop. Accepted files reach `onValueChange`. Rejected ones reach `onReject` after it, and the state's `rejected` field holds them until the next pick or drop.
+
+```tsx
+import { type FileRejection, formatFileSize } from '@wallarm-org/behaviors';
+import { FileInputDropzone, FileInputHiddenInput, FileInputRoot } from '@wallarm-org/behaviors/react';
+
+const [files, setFiles] = useState<File[]>([]);
+const [rejected, setRejected] = useState<FileRejection[]>([]);
+
+<FileInputRoot
+  value={files}
+  onValueChange={setFiles}
+  onReject={setRejected}
+  accept='image/*,.pdf'
+  maxFiles={3}
+  maxSize={1_000_000}
+>
+  <FileInputHiddenInput />
+  <FileInputDropzone>Drop images or PDFs, or click</FileInputDropzone>
+</FileInputRoot>
+```
+
+2. Show the rules with the same functions. `parseAccept(accept)` lists the tokens. `formatFileSize(maxSize)` writes the limit. The hidden input's `accept` attribute is `parseAccept(accept).join(',')`, so the picker offers the same files.
+
+3. Show the results. Each `FileRejection` is `{ file, reasons }`. Write a row per accepted file with `formatFileSize(file.size)`, and a row per rejection with its reasons.
+
+## Judge a drag before the drop
+
+The primitive sets `data-dragging` on the dropzone while files are over it, with `data-drag-accept` or `data-drag-reject` from `dragStatus`. To show the status elsewhere, call `dragStatus` yourself in the dropzone's `onDragOver`. Your handler runs first, then the primitive's, unless yours calls `preventDefault()`. Read the types of the file items, and pass the room left, since the held files count toward `maxFiles`. With `maxFiles` 1, pass 1 instead: the new file replaces the held one.
+
+```tsx
+const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+  const items = Array.from(event.dataTransfer.items).filter(item => item.kind === 'file');
+  setDrag(dragStatus(items.map(item => item.type), { accept, maxFiles: maxFiles - files.length }));
+};
+// Leaving for the zone's own icon or text is still over the zone.
+const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(undefined);
+};
+const handleDrop = () => setDrag(undefined);
+
+<FileInputDropzone
+  data-drag={drag}
+  onDragOver={handleDragOver}
+  onDragLeave={handleDragLeave}
+  onDrop={handleDrop}
+/>
+```
+
+Style `data-[drag=reject]` in the danger colors, as the example above does. Names and sizes aren't readable during a drag. So an extension matches through the MIME types it usually arrives with (`.pdf` through `application/pdf`), and a type nobody could judge counts as `'accept'`. `validateFiles` has the last word after the drop.
+
+## Read a paste
+
+`pastedFiles(event)` returns the files a `paste` event carries, like a screenshot, and `pastesText(event)` whether a paste into a text field is the text's (spreadsheet cells carry a picture of themselves beside their text and HTML). The file input's dropzone uses both; a composer of your own can too:
+
+```ts
+import { pastedFiles, pastesText } from '@wallarm-org/behaviors';
+
+textarea.addEventListener('paste', event => {
+  const files = pastedFiles(event);
+  if (!files.length || pastesText(event)) return;
+  event.preventDefault();
+  attach(files);
+});
+```
+
+## Check files yourself
+
+`validateFiles(incoming, held, rules)` needs no primitive. Pass the new files, the files you hold, and the rules. Keep the accepted ones and show the rejected ones. Here a native folder picker (`webkitdirectory`) feeds it, `validate` adds a reason of its own, and `relativePath` names each file by its place in the folder:
+
+<Example of={FilesStories.Folder} />
+
+```tsx
+import { relativePath, validateFiles } from '@wallarm-org/behaviors';
+
+const rules = {
+  accept: '.md,.txt',
+  maxFiles: 50,
+  maxSize: 100_000,
+  validate: (file: File) => (file.name.startsWith('.') ? ['hidden-file'] : null),
+};
+
+const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const result = validateFiles(Array.from(event.target.files ?? []), files, rules);
+  setFiles([...files, ...result.accepted]);
+  setRejected(result.rejected);
+};
+```
+
+Leave out `maxFiles` here and the default of 1 applies: a folder of several files is rejected whole.
+
+## Write your own rule
+
+`validate(file, { accepted })` runs on every file, after the built-in checks, even on a file already rejected. Return the reasons as strings, or `null`. They join the built-in reasons in `reasons`. `accepted` holds the files of the same pick or drop accepted before this one, so a rule can compare against them:
+
+```ts
+const rules: FileRules = {
+  maxFiles: 10,
+  validate: (file, { accepted }) =>
+    accepted.some(other => other.name === file.name) ? ['same-name'] : null,
+};
+```
+
+`FileRejectionReason` keeps the built-in reasons in its type and takes any string, so a `switch` over `reasons` can map each to a message.
+
+## Check one file
+
+`acceptsFile(file, accept)` takes anything with a `name` and a `type`, not only a `File`. Use it to filter a list, or to grey out the files an `accept` rules out:
+
+```ts
+import { acceptsFile, parseAccept } from '@wallarm-org/behaviors';
+
+parseAccept('image/*, .PDF'); // ['image/*', '.pdf']
+acceptsFile({ name: 'report.PDF', type: '' }, '.pdf'); // true
+acceptsFile({ name: 'a.png', type: '' }, 'image/*'); // true: the type comes from the extension
+acceptsFile({ name: 'a.txt', type: 'text/plain' }, 'image/*'); // false
+```
+
+There is no `*/*` wildcard, and a MIME type with parameters (`text/csv; charset=utf-8`) doesn't match `text/csv`.
+
+## Show a size
+
+`formatFileSize(bytes, locale?)` uses `Intl.NumberFormat`, so the unit and the decimal sign follow the locale. A value that rounds up to 1000 moves to the next unit:
+
+```ts
+import { formatFileSize } from '@wallarm-org/behaviors';
+
+formatFileSize(512, 'en-US'); // '512 bytes'
+formatFileSize(1536, 'en-US'); // '1.5 kB'
+formatFileSize(1536, 'de-DE'); // '1,5 kB'
+formatFileSize(999_999, 'en-US'); // '1 MB'
+```
+
+## Related
+
+- [FileInput](?path=/docs/behaviors-primitives-fileinput--overview): the primitive that runs these rules on picks and drops.
+- [FileUpload](?path=/docs/behaviors-components-fileupload--overview): the DS file upload built on it.
+
+## API reference
+
+<BehaviorApi names={['files']} />

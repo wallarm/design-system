@@ -1,0 +1,263 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as CalendarStories from './Calendar.stories';
+
+<Meta of={CalendarStories} />
+
+# Calendar
+
+Pick a date or a range of dates from one or more month grids.
+
+Use Calendar when the dates should stay on the page, or inside a popover you build around it. Values are ISO strings: a date is `YYYY-MM-DD`, a range is `[start, end]`, and a month is `YYYY-MM`. No date library is needed. The parts bring the keys, focus, ARIA and labels; the DS recipes and token classes bring the look.
+
+<Example of={CalendarStories.Single} />
+
+## Import
+
+```ts
+import {
+  CalendarDay,
+  CalendarDayTrigger,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarRoot,
+  CalendarWeek,
+  CalendarWeekday,
+  useCalendarState,
+} from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+CalendarRoot
+├── CalendarHeading
+├── CalendarPrevious
+├── CalendarNext
+└── CalendarGrid            one per month, with its offset
+    ├── thead
+    │   └── CalendarWeekday
+    └── tbody
+        └── CalendarWeek
+            └── CalendarDay
+                └── CalendarDayTrigger   days of the grid's own month
+```
+
+The parts render no rows or days for you. Read a month with `useCalendarState((state, api) => api.gridState(offset, state))` in a component inside `CalendarRoot`. It gives the month's `weeks` of cells, the `weekdays` names and the `monthLabel`, `yearLabel` and `label` texts. Render one `CalendarGrid` per month, with `offset` 0 for the first. Pass the same `offset` to its `CalendarDay` and `CalendarDayTrigger` parts.
+
+Each cell has a `date`, `outside` and `hidden`. A day of the grid's own month gets a `CalendarDayTrigger`: it takes focus and picks. An `outside` day, from the month before or after, is display only, so render its number without a trigger. A `hidden` cell shows nothing: a date another visible month already shows, or any outside day with `showOutsideDays={false}`. Render an empty `<td>`. `CalendarHeading` only adds its `data-slot`; put the month and year in it.
+
+## Usage
+
+```tsx
+import type { CalendarCell } from '@wallarm-org/behaviors';
+import {
+  CalendarDay,
+  CalendarDayTrigger,
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+  CalendarRoot,
+  CalendarWeek,
+  CalendarWeekday,
+  useCalendarState,
+} from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
+import { ArrowLeft, ArrowRight } from '@wallarm-org/design-system/icons';
+
+const arrow = cn(
+  buttonBaseRecipe({ size: 'small', iconOnly: true }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+);
+const face = cn(
+  'flex size-36 items-center justify-center rounded-8 font-mono text-sm',
+  '[[data-selected]_&]:bg-bg-fill-brand [[data-selected]_&]:text-text-primary-alt',
+  '[[data-in-range]_&]:bg-states-primary-pressed',
+  '[:focus-visible_&]:ring-3 [:focus-visible_&]:ring-focus-primary',
+);
+
+function Month({ offset }: { offset: number }) {
+  const grid = useCalendarState((state, api) => api.gridState(offset, state));
+  if (!grid) return null;
+
+  const renderDay = (cell: CalendarCell) => {
+    if (cell.hidden) return <td key={cell.date} />;
+    const day = Number(cell.date.slice(8));
+    return (
+      <CalendarDay key={cell.date} value={cell.date} offset={offset}>
+        {cell.outside ? (
+          <span className='text-text-secondary'>{day}</span>
+        ) : (
+          <CalendarDayTrigger value={cell.date} offset={offset} className='p-2 outline-none'>
+            <span className={face}>{day}</span>
+          </CalendarDayTrigger>
+        )}
+      </CalendarDay>
+    );
+  };
+
+  return (
+    <div>
+      <div className='flex items-center justify-between'>
+        <CalendarHeading>{grid.label}</CalendarHeading>
+        <CalendarPrevious className={arrow}><ArrowLeft /></CalendarPrevious>
+        <CalendarNext className={arrow}><ArrowRight /></CalendarNext>
+      </div>
+      <CalendarGrid offset={offset}>
+        <thead aria-hidden='true'>
+          <tr>
+            {grid.weekdays.map((name, index) => (
+              <CalendarWeekday key={name} index={index}>{name}</CalendarWeekday>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {grid.weeks.map(week => (
+            <CalendarWeek key={week[0]?.date}>{week.map(renderDay)}</CalendarWeek>
+          ))}
+        </tbody>
+      </CalendarGrid>
+    </div>
+  );
+}
+
+export const DueDate = () => (
+  <CalendarRoot defaultValue='2026-07-20' data-testid='due-date' className={surfaceClasses}>
+    <Month offset={0} />
+  </CalendarRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `due-date--grid`, `due-date--day`, `due-date--day-trigger`, `due-date--previous`, `due-date--next`.
+
+## Styling
+
+The parts render no styles. No recipe covers the calendar grid yet, so the stories copy the class strings of the DS Calendar (`components/Calendar/CalendarHeader.tsx` and `CalendarGrid.tsx`) as consts:
+
+- `surfaceClasses` on `CalendarRoot`: the DS popover card. The stories add `flex gap-12 pb-8`, as the DS calendar lays out its months.
+- `buttonBaseRecipe({ size: 'small', iconOnly: true })` with `buttonRecipe({ variant: 'ghost', color: 'neutral' })` on `CalendarPrevious` and `CalendarNext`. They write `disabled`, so the recipe's disabled look applies at `min` and `max`.
+- A 40px `CalendarDayTrigger` holding a 36px face. The face reads the trigger's state from its parent: `[[data-selected]_&]` fills it with the brand color, `[[data-in-range]_&]` with the pressed state, and `[[data-disabled]_&]` strikes it through.
+- The focus ring goes on the face too, with `[:focus-visible_&]:ring-3`. The trigger itself keeps `outline-none`.
+- The today dot is the trigger's `::after`, colored only under `data-today`.
+
+`data-in-range` covers a complete range and the preview while the end is picked; `data-in-hover-range` is the preview alone. `data-range-start` and `data-range-end` mark the ends. `data-disabled` and `data-unavailable` mark days that can't be picked: unavailable or out of bounds. Out-of-bounds days also write `aria-invalid`. With `disabled` on the root, every day writes `data-disabled`. The root writes `data-disabled`, `data-readonly` and `data-empty`. The [Parts](#calendar-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `pe-*`.
+
+## Build your own
+
+The parts are `createParts(calendar, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { calendar } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const parts = createParts(calendar, {
+  root: 'div',
+  heading: { as: 'h2', slot: 'month-title' },
+  previous: 'button',
+  next: 'button',
+  grid: 'table',
+  weekday: 'th',
+  week: 'tr',
+  day: 'td',
+  'day-trigger': 'div',
+});
+
+export const {
+  Root: DatePad,
+  Heading: DatePadTitle,
+  Previous: DatePadPrevious,
+  Next: DatePadNext,
+  Grid: DatePadMonth,
+  Weekday: DatePadWeekday,
+  Week: DatePadWeek,
+  Day: DatePadDay,
+  DayTrigger: DatePadDayTrigger,
+} = parts;
+export const useDatePad = parts.useRoot;
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `month-title`. Each part keeps the keys, ARIA and state attributes of its slot. `useRoot` is the `useCalendarState` of your parts. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Range
+
+Set `mode='range'` and `months={2}` to show two months side by side. The first click sets the start: the value is `[start, null]`, and `onValueChange` runs with it. While the end is picked, the days between preview under the pointer or the focused day. The second click ends the range, with the two ends sorted. A click on a complete range starts a new one.
+
+From the keyboard, Enter or Space on a start moves focus to the next day and previews to it. Previous and Next turn all visible months at once. Outside days show only at the outer edges, so a date appears once on screen.
+
+<Example of={CalendarStories.Range} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the value. `onValueChange` runs before the change, for every pick, a range's start too. If you don't store the new value, the selection stays. To run code only once a pick completes the value, a single date or a range's end, use `picked`.
+
+The visible month works the same way: `month` with `onMonthChange(month, details)`, or `defaultMonth`. Without one, the calendar shows the value's month, else today's. Call `details.cancel()` in either callback to keep the current value or month.
+
+<Example of={CalendarStories.Controlled} />
+
+## Min and max
+
+`min` and `max` take ISO dates. Days outside them can't be picked, and the arrow keys stop at them. With no value and no `month`, the calendar opens on today's month moved into the bounds. Previous and Next turn `disabled` when the month beyond holds no date in bounds. `setValue` clamps each end into the bounds.
+
+<Example of={CalendarStories.MinMax} />
+
+## Unavailable dates
+
+`unavailable` takes an ISO date, `{ from, to }`, `{ weekday: [0, 6] }`, `{ before }`, `{ after }`, a function of the date, or a list of these. Unavailable days stay focusable, but a click or Enter picks nothing. Their label starts with "Not available".
+
+A range may span unavailable dates by default. Set `allowUnavailable={false}` to refuse such an end: the start stays, and the preview doesn't reach past the gap.
+
+<Example of={CalendarStories.UnavailableDates} />
+
+## Read only
+
+`readOnly` keeps the days focusable and lets the months turn, but nothing picks a date. Use it to show a value that can't change here. `disabled` goes further: no day takes Tab, Previous and Next are disabled, and nothing picks.
+
+<Example of={CalendarStories.ReadOnly} />
+
+## Locale and weeks
+
+`locale` sets the language of the month, weekday and day labels. Without it, the calendar reads the page's `lang` once it mounts, and uses `'en-US'` before. `weekStartsOn` sets the first day of the week, 0 for Sunday (the default). `weekdayFormat` writes the weekday headers: `'short'` (Sun, the default), `'narrow'` (S), `'long'` (Sunday) or `'two-letter'` (Su). `fixedWeeks` gives every month six rows; without it, a month has as many rows as it needs. `showOutsideDays={false}` hides the days of the months around.
+
+## Today
+
+The calendar reads today in the runtime's time zone, or in `timeZone`, when it mounts. It reads it again when the page becomes visible and on focus in a grid, so a tab left open past midnight moves on. The day trigger writes `data-today`, and its cell `aria-current="date"`. Pass `today` to fix the date, as the stories do.
+
+## In a popover
+
+Read the api with `useCalendarState((_state, api) => api)` in a component inside the root. Call `api.onOpen()` each time the popover opens: it shows the value's month with the tab stop on its start. `api.goToToday()` shows today's month and focuses today. `api.clear()` empties the value and focuses today. A value with a time, like `2026-07-20T09:30`, keeps its time on a new pick; set `timed` to give every single-mode pick a time.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves to the one day that takes Tab across all months: the day focused last, else the value\'s start, else today, else the first day that can be picked.'],
+    ['Right Arrow / Left Arrow', 'The next or previous day. Swapped in right-to-left pages.'],
+    ['Down Arrow / Up Arrow', 'The same weekday in the next or previous week.'],
+    ['Page Down / Page Up', 'The same day in the next or previous month.'],
+    ['Shift + Page Down / Page Up', 'The same day in the next or previous year.'],
+    ['Home / End', 'The first or the last day of the visible months.'],
+    ['Enter / Space', 'Picks the focused day. In a range, a start picked this way moves focus to the next day.'],
+  ]}
+/>
+
+A key that moves past the visible months turns them: forward, the new month shows first; backward, it shows last. The month change reaches `onMonthChange` with the reason `list-navigation`. The keys stop at `min` and `max`, and ignore Ctrl and Cmd. Escape is left to the popover around the calendar.
+
+## Accessibility
+
+Calendar follows the grid in the [WAI-ARIA date picker dialog example](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/). Each `CalendarGrid` is a `grid` with `aria-roledescription="calendar month"`, named by its month and year. It writes `aria-multiselectable` in range mode, and `aria-readonly` or `aria-disabled` when set. `CalendarWeekday` is a `columnheader` with the full weekday name as its `aria-label`. `CalendarDay` is a `gridcell` with `aria-selected`, `aria-disabled` and `aria-current`. `CalendarDayTrigger` is a `button` with a full label, like "Choose Wednesday, July 8, 2026" or "Starting range from Friday, July 10, 2026".
+
+`CalendarPrevious` and `CalendarNext` are labelled "Previous month" and "Next month". Each change of the value is announced, a range as "start – end". Hide the weekday row from screen readers with `aria-hidden` on `thead`, as the examples do: the day labels already name the weekday.
+
+## Agent
+
+<PrimitiveAgent name='calendar' />
+
+An agent sets the value with `setValue`, as an ISO date or a `[start, end]` tuple, and the visible month with `setMonth`. The changes reach `onValueChange` and `onMonthChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses them too. `setValue` clamps the dates into `min` and `max`. It refuses text that isn't a date and, in range mode, a value that isn't a `[start, end]` pair, and returns `false`.
+
+## API reference
+
+<PrimitiveApi name='calendar' />

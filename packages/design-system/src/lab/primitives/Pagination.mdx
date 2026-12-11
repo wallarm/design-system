@@ -1,0 +1,250 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as PaginationStories from './Pagination.stories';
+
+<Meta of={PaginationStories} />
+
+# Pagination
+
+Navigate pages with buttons, links or your router.
+
+Use Pagination when knowing your place in a list helps: going back to page two, jumping to the last page, choosing a page size. The primitive counts the pages and decides which page numbers show and where the gaps go. Every page and step is a native button or link, so there is no keyboard model to learn. The DS recipes bring the look.
+
+<Example of={PaginationStories.Basic} />
+
+## Import
+
+```ts
+import {
+  PaginationEllipsis,
+  PaginationFirst,
+  PaginationItem,
+  PaginationLast,
+  PaginationLink,
+  PaginationList,
+  PaginationNext,
+  PaginationPrevious,
+  PaginationRoot,
+} from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+PaginationRoot
+└── PaginationList
+    ├── PaginationItem
+    │   └── PaginationPrevious
+    ├── PaginationItem
+    │   └── PaginationLink
+    ├── PaginationItem
+    │   └── PaginationEllipsis
+    ├── PaginationItem
+    │   └── PaginationLink
+    └── PaginationItem
+        └── PaginationNext
+```
+
+`PaginationRoot` is the `nav`: name it with `aria-label`. `PaginationList` is the `ul`, and `PaginationItem` is each `li`, around a page, a step or an ellipsis. You never write the `li` yourself.
+
+`PaginationList` takes a function child: `({ items, page, pageCount }) => …`. `items` holds page numbers and the strings `'ellipsis-start'` and `'ellipsis-end'`. Render a `PaginationLink page={item}` for each number and a `PaginationEllipsis` for each gap, and key each `PaginationItem` by the item itself, so a page keeps its element (and focus) as the range moves.
+
+`PaginationLink` shows its page number unless you give it children. `PaginationEllipsis` shows “…” unless you give it children. Give `PaginationPrevious`, `PaginationNext`, `PaginationFirst` and `PaginationLast` text or an `aria-label`.
+
+Pass `pageCount`, or `total` (items) with `pageSize` (10 by default). There is always at least one page.
+
+## Usage
+
+```tsx
+import {
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationList,
+  PaginationNext,
+  PaginationPrevious,
+  PaginationRoot,
+} from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';
+
+const step = (hasNonTextEnd: boolean) =>
+  cn(
+    buttonBaseRecipe({ size: 'medium', iconOnly: false, loading: false, hasNonTextEnd, fullWidth: false }),
+    buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+    'aria-disabled:opacity-50 aria-disabled:pointer-events-none',
+  );
+const page = cn(
+  'inline-flex size-32 shrink-0 items-center justify-center rounded-8 text-sm font-medium text-text-primary',
+  'hover:bg-states-primary-hover active:bg-states-primary-pressed data-[current]:bg-states-primary-active',
+  'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
+);
+
+export const Results = () => (
+  <PaginationRoot data-testid='results' aria-label='Search results' pageCount={12}>
+    <PaginationList className='flex items-center gap-2'>
+      {({ items }) => (
+        <>
+          <PaginationItem>
+            <PaginationPrevious className={step(false)}>Previous</PaginationPrevious>
+          </PaginationItem>
+          {items.map(item => (
+            <PaginationItem key={item}>
+              {typeof item === 'number' ? (
+                <PaginationLink page={item} className={page} />
+              ) : (
+                <PaginationEllipsis className='inline-flex size-32 items-center justify-center text-text-secondary' />
+              )}
+            </PaginationItem>
+          ))}
+          <PaginationItem>
+            <PaginationNext className={step(true)}>Next</PaginationNext>
+          </PaginationItem>
+        </>
+      )}
+    </PaginationList>
+  </PaginationRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `results--list`, `results--item`, `results--link`, `results--ellipsis`, `results--previous`, `results--next`, `results--first`, `results--last`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `buttonBaseRecipe({ size, … })` with `buttonRecipe({ variant: 'ghost', color: 'neutral' })` on the steps, as the DS uses its ghost Button. Set `hasNonTextEnd: true` on Next when it ends with an arrow icon, and `iconOnly: true` on an icon-only step.
+- `separatorRecipe({ orientation: 'vertical' })` between a page size control and the pages.
+
+A step at its end stays focusable, so it has no `disabled`: dim it with `aria-disabled:` classes. Pages are `paginationItemRecipe({ size })`, a 32px (or 24px `small`) square with a hover state and a focus ring. It marks the page by `data-selected` and dims by `disabled`, so add `data-[current]:bg-states-primary-active` and the `aria-disabled:` classes. The ellipsis is `paginationEllipsisRecipe({ size })`.
+
+The current `PaginationLink` has `aria-current="page"` and `data-current`. A step at its end, and every page and step of a disabled root, has `aria-disabled="true"` and `data-disabled`. The [Parts](#pagination-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createParts(pagination, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { pagination } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Pager,
+  List: PagerList,
+  Item: PagerItem,
+  Link: PagerPage,
+  Previous: PagerBack,
+  Next: PagerForward,
+  Ellipsis: PagerGap,
+  useRoot: usePager,
+} = createParts(pagination, {
+  root: 'nav',
+  list: 'ul',
+  item: 'li',
+  link: { as: 'button', slot: 'pager-page' },
+  previous: 'button',
+  next: 'button',
+  first: 'button',
+  last: 'button',
+  ellipsis: 'div',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `pager-page`. Each part keeps the ARIA and state attributes of its slot. Generated parts have a fixed element (the library's `PaginationLink` and steps switch to `a` with `getHref`) and render only their children, so give each page its number. Your `List` takes plain children: read the range with `usePager((state, api) => api.items())` inside the root and map it yourself.
+
+## Small
+
+Pass `size: 'small'` to the button recipes and use 24px pages and gaps, for dense places.
+
+<Example of={PaginationStories.Small} />
+
+## Siblings and boundaries
+
+`siblings` sets how many pages show on each side of the current one. `boundaries` sets how many always show at each end. Both default to 1. A gap of one page shows that page instead of an ellipsis. The range has the same length on every page of a given count, so pages don't shift under the pointer while you page.
+
+<Example of={PaginationStories.ManyPages} />
+
+## First and last
+
+`PaginationFirst` and `PaginationLast` go to the ends. Like Previous and Next, each is `aria-disabled` at its end, stays in the tab order and does nothing when pressed.
+
+<Example of={PaginationStories.FirstAndLast} />
+
+## Total and page size
+
+Pass `total` and `pageSize` instead of `pageCount`. Own the size with `pageSize` and `onPageSizeChange`, or start it with `defaultPageSize`. When a new size leaves the page past the end, the page goes back to 1 after the commit, with the reason `page-size-reset`. The reset never runs on mount, or when `total` changes. A page past the end, like after `total` shrinks, reads as the last page.
+
+<Example of={PaginationStories.PageSize} />
+
+## Controlled
+
+Pass `page` and `onPageChange(page, details)` to own the page. Every change carries a reason: `item-press` for a page, `previous-press`, `next-press`, `first-press` or `last-press` for a step, `imperative` from the api, and `page-size-reset`. `details.pageSize` is the page size in effect. Call `details.cancel()` to keep the page, like while a form has unsaved changes. A canceled change also stops a link from navigating.
+
+<Example of={PaginationStories.Controlled} />
+
+## Disabled
+
+Set `disabled` on the root, like while results load: every page and step does what a step at its end does, and the root gets `data-disabled`. The api, and so an agent, still changes the page.
+
+<Example of={PaginationStories.Disabled} />
+
+## Links
+
+Pass `getHref(page)` to map each page to a URL. Pages and steps then render as `a` elements, which work before JavaScript loads. A click changes the page and follows the link. A modified or middle click leaves the page as it is, so the browser can open the link elsewhere. A step at its end loses its `href`, gets `role="link"` and `tabindex="-1"`, and keeps focus if it had it. While the browser follows a step's link, the step keeps its `href`, so Next can't point one page further.
+
+<Example of={PaginationStories.Links} />
+
+## Router links
+
+Render your router's link with `asChild` on a page or a step. The part's click handler runs first: when the change is canceled or the step is at its end, it calls `preventDefault()`, and the router leaves the link alone. Read the page from the URL and pass it as `page`, so the route controls the pagination. A link that takes an `href` gets it from `getHref`. TanStack Router's `Link` builds its `href` from `to` and drops the one it's given: without `to` it points at the current route and marks itself current. Give each one its `to`, leave `getHref` off, and pass `disabled` to a step at its end.
+
+<Example of={PaginationStories.RouterLinks} />
+
+## Coming from Ark UI
+
+The DS Pagination is built on Ark UI. These are the same things here:
+
+<KeyTable
+  rows={[
+    ['Ark UI', 'Behaviors'],
+    ['`Pagination.Root`', '`PaginationRoot`, a `nav`'],
+    ['`count`', '`total` (items), or `pageCount` (pages)'],
+    ['`pageSize`, `defaultPageSize`, `onPageSizeChange`', 'the same names; the callback is `(pageSize, details)`'],
+    ['`siblingCount`, `boundaryCount`', '`siblings`, `boundaries`'],
+    ['`onPageChange({ page, pageSize })`', '`onPageChange(page, details)`: `details.pageSize`, `reason`, `event`, `cancel()`'],
+    ['`Pagination.Context` and `api.pages`', 'the function child of `PaginationList`: `({ items, page, pageCount })`, or `usePaginationState`'],
+    ['`{ type: "page", value }`, `{ type: "ellipsis" }`', 'a page number, `"ellipsis-start"`, `"ellipsis-end"`'],
+    ['`Pagination.Item type="page" value={n}`', '`PaginationLink page={n}`, inside a `PaginationItem` (the `li`)'],
+    ['`Pagination.Ellipsis index={i}`', '`PaginationEllipsis`, no index'],
+    ['`Pagination.PrevTrigger`, `Pagination.NextTrigger`', '`PaginationPrevious`, `PaginationNext`'],
+    ['`Pagination.FirstTrigger`, `Pagination.LastTrigger`', '`PaginationFirst`, `PaginationLast`'],
+    ['`type="link"` with `getPageUrl`', '`getHref(page)`'],
+    ['a natively `disabled` step at its end', '`aria-disabled="true"` and `data-disabled`; it stays focusable'],
+    ['a page past the end marks no page current', 'it reads as the last page'],
+  ]}
+/>
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves through the steps and the pages, in order. A button step at its end stays a stop; a link step at its end leaves the order. The ellipsis is skipped.'],
+    ['Enter / Space', 'Presses the focused button. A link follows on Enter.'],
+  ]}
+/>
+
+There are no arrow keys: every page and step is its own tab stop.
+
+## Accessibility
+
+There is no WAI-ARIA pattern for pagination. It follows the common practice: `PaginationRoot` is a `nav` landmark, named with `aria-label`, like `Search results`; the pages are a list of buttons or links; the current page has `aria-current="page"`. Pages are named by their number. Name the steps with their text or an `aria-label`, like `Next page`. The ellipsis is `aria-hidden`. No part writes a `role`, except a link that does nothing, which is `role="link"` without an `href`.
+
+## Agent
+
+<PrimitiveAgent name='pagination' />
+
+An agent calls `setPage` with a page number, `setPageSize` with a size, or `next`, `previous`, `first` and `last`. The change reaches `onPageChange` or `onPageSizeChange` with `details.source === 'agent'` and the reason `imperative`. `details.cancel()` refuses it. An agent's step can also find a component on another page and page there first.
+
+## API reference
+
+<PrimitiveApi name='pagination' />

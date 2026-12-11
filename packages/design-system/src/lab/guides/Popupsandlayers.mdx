@@ -1,0 +1,236 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
+import * as PopupStories from './examples/Popupsandlayers.stories';
+
+<Meta title='Behaviors/Guides/Popups and layers' />
+
+# Popups and layers
+
+Place popup content, decide what closes it, and know where focus goes.
+
+Popover, Dialog, Menu, Tooltip and HoverCard work the same way. A root holds the open state, a trigger opens it, and the content renders in a `Portal`. Every open popup is a layer on one stack. The stack decides which popup Escape closes, which presses count as outside, and which popup sits on top.
+
+## Render a popup
+
+A popup has the same parts in every primitive: `Root`, `Trigger`, `Positioner` and `Content`, with the positioner in a `Portal`:
+
+```tsx
+import {
+  PopoverClose,
+  PopoverContent,
+  PopoverPositioner,
+  PopoverRoot,
+  PopoverTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import { cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
+
+const content = cn(surfaceClasses, 'min-w-256 max-h-(--available-height)');
+
+export const ProjectDetails = () => (
+  <PopoverRoot positioning={{ placement: 'bottom-start', offset: { mainAxis: 12 } }}>
+    <PopoverTrigger>Details</PopoverTrigger>
+    <Portal>
+      <PopoverPositioner>
+        <PopoverContent aria-label='Project details' className={content}>
+          <p>Last updated today.</p>
+          <PopoverClose>Done</PopoverClose>
+        </PopoverContent>
+      </PopoverPositioner>
+    </Portal>
+  </PopoverRoot>
+);
+```
+
+- **`Portal`** renders its children into `document.body`, or into the `container` you pass. Out there, no `overflow: hidden` or stacking context of the page clips the popup.
+- **`Positioner`** places the content next to the trigger and follows scroll and resize while the popup is open. A dialog's positioner only frames the panel: it doesn't follow a trigger.
+- **`Content`** is the panel. It mounts on open and unmounts once its exit animation ends. `onOpenChangeComplete` hears both ends.
+
+Keep a popover that holds a form in a `Portal`. Rendered in place inside another form, it nests forms, and development builds warn (`WDS-B041`).
+
+## Place the content
+
+Pass `positioning` to the root of a Popover, Menu, Tooltip or HoverCard. Click each button:
+
+<Example of={PopupStories.Placement} />
+
+<KeyTable
+  rows={[
+    ['`placement`', 'A side and an optional alignment: `top`, `bottom-start`, `left-end`. `inline-start` and `inline-end` follow the reading direction. Default `bottom`.'],
+    ['`gutter`', 'The gap to the trigger, in pixels. Default 8.'],
+    ['`offset`', '`mainAxis` replaces `gutter`. `crossAxis` shifts the content along its side.'],
+    ['`flip`', 'Flips to the opposite side when there is no room. Default true.'],
+    ['`overflowPadding`', 'The space kept from the window\'s edge when flipping, shifting and sizing. Default 8.'],
+    ['`sameWidth`', 'Makes the content as wide as the trigger, like a select list.'],
+    ['`strategy`', '`absolute` (default) or `fixed`.'],
+  ]}
+/>
+
+The content also shifts along its side to stay in the window. To place the content against another element, Popover takes `anchor`. To open a menu at a point, like a context menu, Menu takes `anchorPoint`.
+
+The positioner tells your styles where the content landed:
+
+<KeyTable
+  rows={[
+    ['`data-side`, `data-align`, `data-placement`', 'The side and alignment after a flip, on the positioner and on the content. Slide the content in from that side.'],
+    ['`--available-width`, `--available-height`', 'The room between the trigger and the window\'s edge. Cap the content with `max-h-(--available-height)`.'],
+    ['`--reference-width`, `--reference-height`', 'The trigger\'s size.'],
+    ['`--transform-origin`', 'The point the content grows from, next to the trigger.'],
+  ]}
+/>
+
+The recipes slide the content in from its `data-side`. `surfaceClasses` and `tooltipRecipe` also grow it from `--transform-origin`; add `origin-(--transform-origin)` to `menuPanelClasses`.
+
+## Stack popups
+
+A popup opened inside another one's content is its child, wherever its `Portal` renders it. The parts pass the parent's layer down through React context, so nesting works without setup:
+
+- A press inside the child doesn't close the parent.
+- Escape closes the top popup only. Press it again for the next one.
+- When the parent closes, the child closes with it, with reason `parent-close`.
+- The child stacks above the parent: each content gets its depth in the stack as `--layer-index`, and the positioner copies the content's `z-index`. The recipes compute `z-index` from `--layer-index`.
+
+Open Edit rule, then Rule help:
+
+<Example of={PopupStories.Layers} />
+
+```tsx
+<DialogContent className={panel}>
+  <DialogTitle>Edit rule</DialogTitle>
+  <PopoverRoot>
+    <PopoverTrigger>Rule help</PopoverTrigger>
+    <Portal>
+      <PopoverPositioner>
+        <PopoverContent aria-label='Rule help panel' className={content}>…</PopoverContent>
+      </PopoverPositioner>
+    </Portal>
+  </PopoverRoot>
+</DialogContent>
+```
+
+A popover opened inside a modal dialog stays usable: the dialog makes the rest of the page inert, not its own children.
+
+## Decide what closes it
+
+A person can close a popup three ways: Escape, a press outside it, and focus moving out. The callback hears each one with its reason: `escape-key`, `outside-press` or `focus-out`. A choice made inside, like Close (`close-press`) or a menu item (`item-press`), is not a dismissal.
+
+Each primitive lets you turn off what it supports:
+
+<KeyTable
+  rows={[
+    ['Popover, Dialog', '`closeOnEscape` and `closeOnOutsidePress`. `closeOnOutsidePress` also covers focus moving out of a popover and of a non-modal dialog.'],
+    ['Menu', '`closeOnInteractOutside`, for both an outside press and focus moving out.'],
+    ['Tooltip', '`closeOnEscape`, `closeOnPointerDown` and `closeOnScroll`. A press outside never closes a tooltip by itself.'],
+  ]}
+/>
+
+With `closeOnEscape={false}`, the popup still takes the key, so no popup under it closes either.
+
+To keep a Popover or Dialog open while it holds unsaved work, pass `dismissible={false}`. It refuses Escape, outside presses, focus leaving and an agent's close; its trigger, Close parts and your own code still close it. `onDismissAttempt` hears each refused attempt on purpose, so you can ask "Discard changes?":
+
+```tsx
+import type { DismissAttemptDetails } from '@wallarm-org/behaviors';
+
+const handleDismissAttempt = (details: DismissAttemptDetails) => {
+  setConfirmReason(details.reason);
+};
+
+<DialogRoot dismissible={!saved} onDismissAttempt={handleDismissAttempt}>
+  …
+</DialogRoot>;
+```
+
+To refuse one reason only, cancel the change in `onOpenChange`, as [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) shows with `outside-press`.
+
+## Focus
+
+**On open.** A popover and a dialog move focus into their content a frame after they open: to an element with `autofocus`, else to the first tabbable element, else to the content itself. A dialog takes `initialFocus`, a function that returns the element to focus. A popover rendered open with `defaultOpen` moves no focus. A menu's content takes focus, and the arrows move its highlight. A tooltip and a hover card never move focus.
+
+**Tab.** A modal dialog keeps Tab and Shift+Tab inside. A popover's content sits at the end of the page, so Tab moves as if it sat right after its trigger: Tab past its last element goes on to what follows the trigger, and the popover closes.
+
+**On close.** Focus goes back to the trigger. When the trigger is gone, it goes to what had focus before the popup opened. It stays where it is in three cases:
+
+- Focus itself moved out (`focus-out`).
+- The outside press landed on something that takes focus, like a text field.
+- It was a right press.
+
+Pass `finalFocus`, a function that returns an element, to send focus somewhere else. Popover, Dialog and Menu take it. A menu opened at a point, like a context menu, gives focus back only when `finalFocus` is given.
+
+Open Filters and close it in different ways. The line reads why it closed and where focus went:
+
+<Example of={PopupStories.FocusReturn} />
+
+```tsx
+const searchField = () => document.querySelector<HTMLElement>('#rule-search');
+
+<PopoverRoot finalFocus={searchField}>…</PopoverRoot>;
+```
+
+## Modal dialogs
+
+A dialog is modal by default (`modal`, default true). A frame after it opens, it traps focus, locks the page's scroll and makes everything outside it `inert`. A focus move out of a modal dialog is pulled back, not a close. With `modal={false}`, the page stays usable, and focus moving out closes the dialog.
+
+Each popup's page covers its own keys and roles: [Popover](?path=/docs/behaviors-primitives-popover--overview), [Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview), [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview) and [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview).
+
+## Import layer.css first
+
+A modal dialog adds one CSS rule while it is open: `overscroll-behavior: contain` on itself and everything in it, so reaching the end of a list inside it never scrolls the page. The rule sits in the `wds-behaviors` cascade layer.
+
+`@wallarm-org/behaviors/layer.css` declares that layer and holds the same rule. Import it first in your global stylesheet:
+
+```css
+/* src/styles.css */
+@import '@wallarm-org/behaviors/layer.css';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@wallarm-org/design-system/theme';
+```
+
+Declared first, the layer is the lowest, so any style of yours wins over it. And server-rendered markup has the rule before it hydrates. [Installation](?path=/docs/behaviors-get-started-installation--overview) covers the rest of the stylesheet.
+
+## Overlays from other code
+
+Some things must keep working whatever opens on top of them: a toast region, a media player, a chat widget from another package. A modal dialog would make them inert, and a press in them would close a popover. `bindPersistentLayer(el)` marks an element as one of those. While it's bound:
+
+- Modal layers leave it usable, whether they opened before it or after.
+- A press or focus inside it never dismisses a layer. Escape still closes the top one.
+
+It returns a function that undoes both. The behaviors toast region binds itself this way.
+
+A widget you don't own renders its own element, under the dialog's backdrop. Wrap it in an element of yours, show that element in the browser's top layer (above every `z-index`), and bind it. Check Show the chat widget, open the modal, and press Support chat:
+
+<Example of={PopupStories.AboveModals} />
+
+```tsx
+import type { ReactNode } from 'react';
+import { bindPersistentLayer } from '@wallarm-org/behaviors';
+
+// React 19 runs the cleanup a ref callback returns when the element leaves.
+const keepAboveModals = (wrapper: HTMLDivElement | null) => {
+  if (!wrapper) return undefined;
+  wrapper.showPopover();
+  const release = bindPersistentLayer(wrapper);
+  return () => {
+    release();
+    wrapper.hidePopover();
+  };
+};
+
+// The browser's popover box taken off the wrapper: the widget keeps its own position.
+const aboveModals = 'inset-auto m-0 size-0 overflow-visible border-0 bg-transparent p-0';
+
+export const AboveModals = ({ children }: { children: ReactNode }) => (
+  <div popover='manual' ref={keepAboveModals} className={aboveModals}>
+    {children}
+  </div>
+);
+```
+
+A popup of ours opened from inside the widget renders under the top-layer wrapper. Give its `Portal` a `container` inside the wrapper, or keep that widget out of the top layer.
+
+To see what's open, `activeLayers()` lists the open layers of every copy of the package, oldest first, each with its `owner` (`'dialog'`, `'menu'`). `topLayer()` is the one Escape goes to, and `subscribeLayers(listener)` hears every change. Use them for diagnostics and analytics. Dismissal already goes to the right layer.
+
+## Next
+
+- Refuse one kind of close, or tell a person's change from an agent's: [Handle changes](?path=/docs/behaviors-core-handle-changes--overview).
+- Put a popup's parts together with your own elements: [Parts and composition](?path=/docs/behaviors-guides-parts-and-composition--overview).

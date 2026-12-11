@@ -84,6 +84,8 @@ export const componentMetadataSchema = z.object({
   docs: z.array(componentDocSchema).optional(),
   /** The component guide (`<Name>.guide.md`); optional — older DS versions and unguided components lack it. */
   guide: componentGuideSchema.optional(),
+  /** What its e2e tests check, by their titles; a `*` is any text. */
+  guarantees: z.array(z.string()).optional(),
 });
 
 export type ComponentMetadata = z.infer<typeof componentMetadataSchema>;
@@ -112,6 +114,33 @@ export const iconMetadataSchema = z.object({
 
 export type IconMetadata = z.infer<typeof iconMetadataSchema>;
 
+/** One export of `@wallarm-org/design-system/recipes`: the DS look without Ark. @experimental */
+export const recipeMetadataSchema = z.object({
+  name: z.string(),
+  kind: z.enum(['recipe', 'classes', 'util']),
+  /** The visual role, from the export's JSDoc. */
+  role: z.string(),
+  /** Variant key → options (empty for `classes` and `util`). */
+  variants: z.record(z.string(), z.array(z.string())),
+  defaults: z.record(z.string(), z.string()),
+  /** Package-relative file the recipe is defined in. */
+  source: z.string(),
+  import: z.literal('@wallarm-org/design-system/recipes'),
+});
+
+export type RecipeMetadata = z.infer<typeof recipeMetadataSchema>;
+
+/** A component built on behaviors and DS recipes, as a whole: the story and the files it needs. @experimental */
+export const compositionMetadataSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  code: z.string(),
+  /** The files beside the story; `path` is relative to it. */
+  files: z.array(z.object({ path: z.string(), code: z.string() })),
+});
+
+export type CompositionMetadata = z.infer<typeof compositionMetadataSchema>;
+
 export const designSystemMetadataSchema = z.object({
   version: z.string(),
   generatedAt: z.string(),
@@ -119,6 +148,9 @@ export const designSystemMetadataSchema = z.object({
   tokens: z.array(tokenCategorySchema),
   /** Icons from `@wallarm-org/design-system/icons`; optional — older DS versions lack it. */
   icons: z.array(iconMetadataSchema).optional(),
+  /** Optional: metadata from a DS build before `./recipes` existed has none. */
+  recipes: z.array(recipeMetadataSchema).optional(),
+  compositions: z.array(compositionMetadataSchema).optional(),
 });
 
 export type DesignSystemMetadata = z.infer<typeof designSystemMetadataSchema>;
@@ -166,3 +198,77 @@ export const guidelinesMetadataSchema = z.object({
 });
 
 export type GuidelinesMetadata = z.infer<typeof guidelinesMetadataSchema>;
+
+/** A React part of a behaviors primitive: its component, `data-slot`, role and the states it writes. */
+export const behaviorPartSchema = z.object({
+  slot: z.string(),
+  component: z.string(),
+  dataSlot: z.string(),
+  role: z.string().optional(),
+  states: z.array(z.string()),
+  vars: z.array(z.string()),
+});
+
+const stabilitySchema = z.enum(['stable', 'experimental']);
+
+/** One primitive of `@wallarm-org/behaviors` (`behaviors.json` `primitives[]`). @experimental */
+export const primitiveDocSchema = z.object({
+  name: z.string(),
+  summary: z.string(),
+  stability: stabilitySchema,
+  example: z.string().optional(),
+  options: z.array(z.object({ name: z.string(), kind: z.string().optional(), doc: z.string() })),
+  api: z.array(z.object({ name: z.string(), doc: z.string() })),
+  reasons: z.array(z.string()),
+  parts: z.array(behaviorPartSchema),
+  agent: z
+    .object({
+      actions: z.array(z.string()),
+      closed: z.boolean(),
+      reveals: z.boolean(),
+      secret: z.boolean(),
+    })
+    .optional(),
+  /** What the tests of its React parts check, by their titles; a `*` is any text. */
+  guarantees: z.array(z.string()).optional(),
+});
+
+export type PrimitiveDoc = z.infer<typeof primitiveDocSchema>;
+
+/** One module of `@wallarm-org/behaviors` and its exports (`behaviors.json` `behaviors[]`). @experimental */
+export const behaviorDocSchema = z.object({
+  name: z.string(),
+  file: z.string(),
+  summary: z.string(),
+  exports: z.array(
+    z.object({
+      name: z.string(),
+      kind: z.string(),
+      signature: z.string(),
+      /** An interface's own members, each as it is declared. */
+      members: z.array(z.object({ signature: z.string(), doc: z.string() })).optional(),
+      doc: z.string(),
+      stability: stabilitySchema,
+      /** The package entry it is imported from, like `./react`. */
+      entry: z.string(),
+    }),
+  ),
+});
+
+export type BehaviorDoc = z.infer<typeof behaviorDocSchema>;
+
+/** `@wallarm-org/behaviors/dist/metadata/behaviors.json`. @experimental */
+export const behaviorsMetadataSchema = z.object({
+  version: z.string(),
+  primitives: z.array(primitiveDocSchema),
+  behaviors: z.array(behaviorDocSchema),
+  /** Hand-written guides; `text` is the Markdown after the `# ` title. */
+  guides: z.array(z.object({ topic: z.string(), title: z.string(), text: z.string() })),
+  /** JSON Schemas of `ListData` and `MenuData`. */
+  schemas: z.object({
+    listData: z.record(z.string(), z.unknown()),
+    menuData: z.record(z.string(), z.unknown()),
+  }),
+});
+
+export type BehaviorsMetadata = z.infer<typeof behaviorsMetadataSchema>;

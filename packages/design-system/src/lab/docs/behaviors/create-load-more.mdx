@@ -1,0 +1,194 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as LoadMoreStories from './examples/create-load-more.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/createLoadMore' />
+
+# createLoadMore
+
+Ask for the next page of a list once per page, when people reach its end.
+
+`createLoadMore` is the gate behind an infinite list: events, hosts, search results that arrive a page at a time. People reach the end of the list in two ways: the highlight lands on the last row, or the list scrolls near its bottom. Both happen many times per page: every key press at the end, every scroll event. The gate turns them into one `onLoadMore` call per page, holds off while a page loads, and asks again after a page fails. Most of the time you don't call it yourself: [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Select](?path=/docs/behaviors-primitives-select--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) and a flat [Tree](?path=/docs/behaviors-primitives-tree--overview) take `onLoadMore` and `status` and run it for you. Call it directly in a list of your own.
+
+<Example of={LoadMoreStories.InfiniteList} />
+
+## What it does
+
+The gate keeps nothing in your state. It remembers the count, the last row and the search text it last asked at.
+
+- **Once per page.** `reached()` calls `onLoadMore`, then ignores more calls until the list has another count, another last row or another `query`.
+- **Never while loading.** While `status()` returns `loading`, `reached()` does nothing.
+- **Retry after a failure.** While `status()` returns `error`, every `reached()` asks again, so the next key press or scroll retries the page.
+- **A new query starts over.** When `reached()` sees a count below the one it last asked at, the gate re-arms, so the new query's pages ask again, even when one lands on the old count. With `last`, a new list that lands on the same count with another last row asks again too.
+- **Scrolling.** `bind(el)` calls `reached()` whenever something inside `el`, or `el` itself, scrolls to within 40 pixels of its end.
+- **No more pages.** While `onLoadMore()` returns `undefined`, nothing pages. Leave the callback out once the last page is in.
+
+Each option is a function, read on every call. Point them at your primitive's options, and a prop that changes needs no rebind.
+
+## Use it
+
+`createLoadMore` comes from `@wallarm-org/behaviors`, along with the `ListStatus` type.
+
+### Create the gate in `api`
+
+Create it once in the primitive's `api`, so every press and scroll reaches the same gate. Read the list from the options: the rows loaded so far, the status, and the callback:
+
+```ts
+import { createLoadMore, definePrimitive, type ListStatus, slotProps } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+interface FeedOptions {
+  rows: string[];
+  status?: ListStatus;
+  onLoadMore?: () => void;
+}
+
+const feed = definePrimitive({
+  name: 'feed',
+  options: { rows: 'list', status: 'string', onLoadMore: 'callback' },
+  state: (_options: FeedOptions) => ({ highlighted: null as string | null }),
+  api: ctx => {
+    const more = createLoadMore({
+      count: () => ctx.options().rows.length,
+      status: () => ctx.options().status,
+      onLoadMore: () => ctx.options().onLoadMore,
+      last: () => ctx.options().rows.at(-1),
+    });
+    const highlight = (row: string | undefined) => {
+      if (row === undefined) return;
+      ctx.store.set({ highlighted: row });
+      if (row === ctx.options().rows.at(-1)) more.reached();
+    };
+    return { more, highlight };
+  },
+  slots: {
+    root: {
+      role: 'listbox',
+      attrs: (state, view) => ({
+        tabIndex: 0,
+        'aria-activedescendant':
+          state.highlighted === null ? undefined : view.id('item', state.highlighted),
+      }),
+      bind: (el, ctx) => ctx.api.more.bind(el),
+    },
+    item: {
+      role: 'option',
+      focus: 'active-descendant',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (state, view) => ({
+        id: view.id('item', view.key),
+        'aria-selected': state.highlighted === view.key,
+      }),
+      press: ctx => ctx.api.highlight(String(ctx.key)),
+    },
+  },
+});
+
+export const Feed = createParts(feed, { root: 'div', item: 'div' });
+```
+
+The state needs only the highlight. The gate's two inputs go to two slots:
+
+- **The highlight.** Whatever moves the highlight calls `more.reached()` when it lands on the last row. The example above does it for a click; the live example also runs it from Up, Down, Home and End on the root.
+- **The scroller.** The root's `bind` returns `more.bind(el)`, so the listener comes off when the root unmounts. Scroll events don't bubble: the gate listens in the capture phase, so a scroller anywhere inside the root counts.
+
+Nothing runs on `bind`. A first page too short to scroll pages by the highlight only.
+
+### Feed it a pager
+
+The consumer holds the rows and the status. Set `status` to `loading` before you fetch, and back to `idle`, or `error`, when the page lands:
+
+```tsx
+const [rows, setRows] = useState(firstPage);
+const [status, setStatus] = useState<ListStatus>('idle');
+
+async function handleLoadMore() {
+  setStatus('loading');
+  const page = await fetchPage(rows.length / PAGE);
+  setRows(current => [...current, ...page]);
+  setStatus('idle');
+}
+
+return (
+  <Feed.Root
+    aria-label='Events'
+    aria-busy={status === 'loading'}
+    rows={rows}
+    status={status}
+    onLoadMore={rows.length >= TOTAL ? undefined : handleLoadMore}
+  >
+    {rows.map(row => (
+      <Feed.Item key={row} value={row}>
+        {row}
+      </Feed.Item>
+    ))}
+  </Feed.Root>
+);
+```
+
+`status` is optional: `undefined` counts as `idle`. Without it the gate still asks once per page, but it can't retry: a page that fails is never asked for again at that count and last row.
+
+## Retry a failed page
+
+Set `status` to `error` when a page fails. The gate then asks again on the next `reached()`, from a key or a scroll, at the same count and last row. Show what happened in a row at the end of the list.
+
+<Example of={LoadMoreStories.Retry} />
+
+## A new query
+
+A search or a filter replaces the list. The gate sees the change only when `reached()` runs. If it runs while the new list is shorter than the count it last asked at, the gate starts over. But the new list may never be shorter when the user reaches its end: a new query's first 40 rows after the old one asked at 40. Without `last`, the gate tells pages apart by the count only, so that list doesn't ask. Pass `last`, the key of the list's last row, and the new last row makes it ask:
+
+```ts
+createLoadMore({
+  count: () => ctx.options().rows.length,
+  status: () => ctx.options().status,
+  onLoadMore: () => ctx.options().onLoadMore,
+  last: () => ctx.options().rows.at(-1),
+});
+```
+
+When the list has a search text, pass it as `query` too. A changed text asks again at the same count and last row, since a new search's first page can be as long as the last ask. [Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) pass theirs:
+
+```ts
+createLoadMore({
+  count: () => ctx.options().rows.length,
+  status: () => ctx.options().status,
+  onLoadMore: () => ctx.options().onLoadMore,
+  query: () => ctx.store.get().query,
+});
+```
+
+## Pick the scroller
+
+`bind(el, accept)` takes a filter. Only a scroll whose target passes `accept` counts, like only the top panel of a nested list:
+
+```ts
+bind: (el, ctx) => ctx.api.more.bind(el, target => target.matches('[data-load-more]')),
+```
+
+## A previous page at the top
+
+`edge: 'start'` asks when a scroller comes within 40 pixels of its top, like older messages or a table's previous page; `last` then reads the first row's key, so a page that landed asks again. Bind it to `document` when the page itself scrolls the list. Keep the rows in view still with the virtualizer's `prepend()`:
+
+```ts
+const older = createLoadMore({
+  count: () => rows.length,
+  status: () => status,
+  onLoadMore: () => loadPrevious,
+  last: () => rows[0]?.id,
+  edge: 'start',
+});
+const unbind = older.bind(document);
+```
+
+## In a primitive
+
+[Listbox](?path=/docs/behaviors-primitives-listbox--overview) runs one gate over its root. `onLoadMore` runs when focus moves onto the last enabled option, when End or Down Arrow presses against it, or when the root's scroller nears its end. `status='loading'` sets `aria-busy` on the root, and a status that turns `loading` or `error` is announced politely. The same `onLoadMore` and `status` page [Select](?path=/docs/behaviors-primitives-select--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) and the root rows of a flat [Tree](?path=/docs/behaviors-primitives-tree--overview).
+
+<Example of={LoadMoreStories.InListbox} />
+
+For a list that renders only some rows, [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) has a `clamped` callback for a key that presses against the end of the data. [createVirtualizer](?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview) renders such a list, and [createAsyncOptions](?path=/docs/behaviors-behaviors-lists-createasyncoptions--overview) loads the options of a search.
+
+## API reference
+
+<BehaviorApi names={['loadMore']} />

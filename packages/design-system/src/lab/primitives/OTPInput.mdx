@@ -1,0 +1,195 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as OTPInputStories from './OTPInput.stories';
+
+<Meta of={OTPInputStories} />
+
+# OTPInput
+
+Enter a short code one character per cell.
+
+Use OTPInput for a code that arrives by mail, text message or an authenticator app. Each cell is a native input, and a hidden input holds the whole code for a form. The parts bring the focus moves, the checks and the ARIA; the DS classes bring the look.
+
+<Example of={OTPInputStories.Basic} />
+
+## Import
+
+```ts
+import {
+  OtpInputControl,
+  OtpInputHiddenInput,
+  OtpInputInput,
+  OtpInputRoot,
+} from '@wallarm-org/behaviors/react';
+import { cn, fieldLabelClasses } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+OtpInputRoot
+├── OtpInputControl
+│   ├── OtpInputInput index={0}
+│   ├── …
+│   └── OtpInputInput index={count - 1}
+└── OtpInputHiddenInput
+```
+
+Render one `OtpInputInput` per cell, with `index` from 0 to `count - 1`. `count` is 6 by default. Groups and separators are your own markup inside `OtpInputControl`; hide a separator with `aria-hidden`.
+
+`OtpInputHiddenInput` holds the joined code. It renders no styles, so hide it with `sr-only`. To label the code, point a `<label>` at the hidden input: set its id through the root's `ids` prop. A click on the label moves focus to the cell that takes Tab.
+
+## Usage
+
+```tsx
+import {
+  OtpInputControl,
+  OtpInputHiddenInput,
+  OtpInputInput,
+  OtpInputRoot,
+} from '@wallarm-org/behaviors/react';
+import { cn, fieldLabelClasses } from '@wallarm-org/design-system/recipes';
+
+const cell = cn(
+  'h-36 w-32 rounded-8 border border-border-primary bg-component-input-bg',
+  'font-mono text-sm text-center text-text-primary outline-none',
+  'focus:border-border-strong-primary focus:ring-3 focus:ring-focus-primary',
+  'data-invalid:border-border-strong-danger data-disabled:opacity-50',
+);
+
+export const VerificationCode = () => (
+  <div className='flex flex-col gap-4'>
+    <label htmlFor='verification-code' className={fieldLabelClasses}>
+      Verification code
+    </label>
+    <OtpInputRoot
+      name='code'
+      placeholder=''
+      ids={{ 'hidden-input': () => 'verification-code' }}
+      data-testid='verification'
+    >
+      <OtpInputControl className='flex items-center gap-8'>
+        <OtpInputInput index={0} className={cell} />
+        <OtpInputInput index={1} className={cell} />
+        <OtpInputInput index={2} className={cell} />
+        <OtpInputInput index={3} className={cell} />
+        <OtpInputInput index={4} className={cell} />
+        <OtpInputInput index={5} className={cell} />
+      </OtpInputControl>
+      <OtpInputHiddenInput className='sr-only' />
+    </OtpInputRoot>
+  </div>
+);
+```
+
+`data-testid` on the root cascades to the parts: `verification--control`, `verification--input`, `verification--hidden-input`.
+
+## Styling
+
+The parts render no styles. The stories use `otpInputGroupClasses` for a group and `otpInputSeparatorClasses` for the dash. `otpInputCellClasses` joins the cells' corners with physical `l` and `r` sides, so the stories copy it with logical ones:
+
+- A group is a row of cells with a small shadow. Inside it, cells overlap their borders by one pixel and round only the outer corners. A dash in `text-text-secondary` sits between groups.
+- A cell is 32 by 36 pixels on `bg-component-input-bg`, in `font-mono`. Hover, focus and the danger state change its border; focus adds the `focus-primary` ring, or `focus-destructive` when invalid.
+- `fieldLabelClasses` goes on the label, and `fieldErrorClasses` on an error message.
+
+The cells show `○` while empty and unfocused. The DS shows nothing, so the stories pass `placeholder=''`.
+
+`OtpInputRoot` writes `data-complete`, `data-disabled`, `data-invalid` and `data-readonly`. Each `OtpInputInput` writes `data-filled`, `data-index`, `data-complete`, `data-invalid` and `data-disabled`. The [Parts](#otpinput-parts) table lists them. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `-ms-px` and `rounded-s-8`.
+
+## Build your own
+
+The parts are `createParts(otpInput, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { otpInput } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: CodeInput,
+  Control: CodeCells,
+  Input: CodeCell,
+  HiddenInput: CodeValue,
+} = createParts(otpInput, {
+  root: 'div',
+  control: 'div',
+  input: { as: 'input', slot: 'code-cell' },
+  'hidden-input': 'input',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `code-cell`. Each part keeps the keys, ARIA and state attributes of its slot. The cells must stay `input` elements: the primitive writes their values and reads their selection. To ship a styled component, wrap each part in one file that merges its classes first and the consumer's `className` after it with `cn`.
+
+## Numeric
+
+`type` is `'numeric'` by default, so a letter is refused. `'alphabetic'` takes letters only and `'alphanumeric'` takes both. A `pattern` replaces `type`: it is tested over the cell's whole string. A refused key or paste calls `onValueInvalid(value, { index })` with the rejected text and the focused cell.
+
+Set `otp` to add `autocomplete="one-time-code"` and a digit keyboard, so the phone can offer a code it just received.
+
+<Example of={OTPInputStories.Numeric} />
+
+## Invalid
+
+Set `invalid` when the code is wrong. Every cell gets `aria-invalid="true"`, and the parts write `data-invalid`. Show the message yourself, under the cells.
+
+<Example of={OTPInputStories.Invalid} />
+
+## Disabled
+
+`disabled` disables every cell and the hidden input. `readOnly` keeps the cells focusable, but typing, Backspace, Delete and paste change nothing.
+
+<Example of={OTPInputStories.Disabled} />
+
+## Masked
+
+Set `mask` to make the cells `type="password"`. Use it only for a code worth hiding: a reader copying a code off a screen needs to see it.
+
+<Example of={OTPInputStories.Masked} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the code. `value` is one string per cell, and `details.valueAsString` is the joined code. `onValueChange` runs before the change; if you don't store the new value, the cells keep the old one. `details.cancel()` keeps it too.
+
+`onValueCommit` runs when the last empty cell fills, not on mount and not while the code stays full. Clear a cell and fill it again, and it runs again.
+
+<Example of={OTPInputStories.Controlled} />
+
+## Paste
+
+A paste is checked whole, after `sanitizeValue` if you pass one. An invalid paste changes nothing. A valid one fills from the focused cell a frame later, and focus moves to the first empty cell. An OS autofill that types the whole code into one cell also fills from there, a frame later. `sanitizeValue` doesn't run on it.
+
+## Forms
+
+The hidden input carries `name`, `form` and `required`, and every change fires a bubbling `input` event on it. Enter submits the form when every cell is filled and `name` is set. `autoSubmit` submits as soon as the code is complete, and `blurOnComplete` blurs the focused cell then. `autoFocus` focuses the first cell on mount, and `selectOnFocus` selects a cell's character when it takes focus.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves into the code, to the first empty cell (the last cell when every cell is filled). The cells are one Tab stop.'],
+    ['A character', 'Fills the focused cell, then moves to the next one. A character the cell already holds moves on without a change.'],
+    ['Backspace', 'On a filled cell: clears it, shifts the later characters left and steps back. On an empty cell: steps back and clears that cell.'],
+    ['Delete', 'Clears the focused cell and shifts the later characters left. Focus stays.'],
+    ['Left Arrow', 'The previous cell.'],
+    ['Right Arrow', 'The next cell, but never past the first empty one.'],
+    ['Home / End', 'The first cell, or the last filled cell.'],
+    ['Enter', 'Submits the form when every cell is filled and the root has a `name`.'],
+  ]}
+/>
+
+A click on a cell past the first empty one focuses the first empty one. The keys in this table do nothing with Ctrl, Alt or Meta held, or during IME composition. A paste with Ctrl+V or Cmd+V still works. The arrows don't follow the page direction: Right Arrow always moves to the next cell.
+
+## Accessibility
+
+There is no WAI-ARIA pattern for a code input, so each cell is a native input with its own name. The default name is `pin code 1 of 6`; change it with `translations={{ inputLabel: (index, count) => … }}`. Numeric cells are `type="tel"`, masked ones `type="password"`, and every cell has `autocapitalize="none"` and an `enterkeyhint`. The hidden input is `aria-hidden` and leaves the Tab order.
+
+Give the code a visible label pointed at the hidden input, as in Basic. The cells keep their own names, so a screen reader doesn't read the label on a cell; to add it, put it in `inputLabel`. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+## Agent
+
+<PrimitiveAgent name='otpInput' />
+
+An agent fills the code with `setValue`, as text like `'123456'` or one string per cell. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. A code the agent completes calls `onValueCommit` once; a partial one calls nothing. The agent reads only whether the code is filled, never the code.
+
+## API reference
+
+<PrimitiveApi name='otpInput' />

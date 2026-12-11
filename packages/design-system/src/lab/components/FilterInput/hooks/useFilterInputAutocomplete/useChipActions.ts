@@ -1,0 +1,74 @@
+import type { Dispatch, RefObject, SetStateAction } from 'react';
+import { flushSync } from 'react-dom';
+import type { MenuState } from '../../../../../components/FilterInput/types';
+import { chipIdToConditionIndex } from '../../lib';
+
+interface UseChipActionsDeps {
+  effectiveInsertIndexRef: RefObject<number>;
+  inputRef: RefObject<HTMLInputElement | null>;
+  removeCondition: (chipId: string) => void;
+  clearAll: () => void;
+  resetMenuAnchor: () => void;
+  resetState: () => void;
+  setInsertIndex: Dispatch<SetStateAction<number | null>>;
+  setInsertAfterConnector: Dispatch<SetStateAction<boolean>>;
+  setMenuState: Dispatch<SetStateAction<MenuState>>;
+}
+
+/**
+ * Imperative chip/menu commands exposed by FilterInput's autocomplete:
+ * - removing a single chip (with insertIndex compensation)
+ * - clearing all chips
+ * - clicking a gap between chips to insert a new condition there
+ * - closing the menu (used by external consumers like the connector chip)
+ */
+export const useChipActions = ({
+  effectiveInsertIndexRef,
+  inputRef,
+  removeCondition,
+  clearAll,
+  resetMenuAnchor,
+  resetState,
+  setInsertIndex,
+  setInsertAfterConnector,
+  setMenuState,
+}: UseChipActionsDeps) => {
+  const handleChipRemove = (chipId: string) => {
+    const chipCondIdx = chipIdToConditionIndex(chipId);
+    if (chipCondIdx !== null && chipCondIdx < effectiveInsertIndexRef.current) {
+      setInsertIndex(prev => (prev != null ? prev - 1 : prev));
+    }
+    removeCondition(chipId);
+    resetMenuAnchor();
+    setMenuState('closed');
+    inputRef.current?.focus();
+  };
+
+  const handleClear = () => {
+    clearAll();
+    resetState();
+  };
+
+  const handleGapClick = (conditionIndex: number, afterConnector: boolean) => {
+    // Drop any in-progress building chip first — AS-970 made them
+    // long-lived, so without this reset the gap click would relocate
+    // the half-built chip to the new index.
+    resetState();
+    // Unmount the menu (flushSync + closed-then-field) so getAnchorRect
+    // reads the new input position after the DOM commits.
+    flushSync(() => {
+      setInsertIndex(conditionIndex);
+      setInsertAfterConnector(afterConnector);
+      resetMenuAnchor();
+      setMenuState('closed');
+    });
+    setMenuState('field');
+    inputRef.current?.focus();
+  };
+
+  const closeAutocompleteMenu = () => {
+    setMenuState('closed');
+  };
+
+  return { handleChipRemove, handleClear, handleGapClick, closeAutocompleteMenu };
+};

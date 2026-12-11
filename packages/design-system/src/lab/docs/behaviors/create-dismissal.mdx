@@ -1,0 +1,174 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as DismissalStories from './examples/create-dismissal.stories';
+
+<Meta title='Behaviors/Behaviors/Popups and layers/createDismissal' />
+
+# createDismissal
+
+Decide whether a dismissal may close a layer.
+
+`createDismissal` gives a layer two options, `dismissible` and `onDismissAttempt`. A person can close a popup without meaning to: a stray click on the backdrop, an Escape meant for something else. While the layer holds unsaved work, pass `dismissible: false`. Escape, outside presses, focus leaving and an agent's close are then refused, and `onDismissAttempt` hears about each try made on purpose, so you can ask "Discard changes?". Triggers and Close parts still close it. [Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview) and [Drawer](?path=/docs/behaviors-primitives-drawer--overview) all use it.
+
+<Example of={DismissalStories.DirtyForm} />
+
+## What it does
+
+`createDismissal(options, rules)` returns one method, `allows(reason, event)`. Your layer asks it before every close. It returns `true` to close, or `false` to stay open.
+
+- **Refuses dismissals.** With `dismissible: false`, it refuses `escape-key`, `outside-press`, `focus-out`, `imperative` and `swipe`.
+- **Lets the rest through.** Any other reason closes it: `trigger-press`, `close-press`, `item-press`, `parent-close`. `dismissible` never refuses a parent layer's close; only a rule can.
+- **Tells you of a try.** A refused `escape-key`, `outside-press`, `imperative` or `swipe` calls `onDismissAttempt` with the `reason`, the `source` (`'keyboard'`, `'mouse'`, `'agent'`…) and the `event`.
+- **Stays quiet on focus leaving.** `focus-out` is refused without a call: focus moving away is not a try to close it.
+- **Reads options live.** `options` is a getter, called on every `allows()`. Flip `dismissible` with your form's dirty state, and the next close sees it.
+
+## Use it
+
+Import `createDismissal` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the layer it guards. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Declare the options
+
+`dismissible` and `onDismissAttempt` are options of your primitive. Declare their kinds, so the adapters keep them off the DOM:
+
+```ts
+import {
+  type DismissAttemptDetails,
+  definePrimitive,
+} from '@wallarm-org/behaviors';
+
+interface EditDialogOptions {
+  defaultOpen?: boolean;
+  dismissible?: boolean;
+  onDismissAttempt?: (details: DismissAttemptDetails) => void;
+}
+
+const editDialog = definePrimitive({
+  name: 'edit-dialog',
+  state: (options: EditDialogOptions) => ({ open: options.defaultOpen ?? false }),
+  options: { open: 'boolean', dismissible: 'boolean', onDismissAttempt: 'callback' },
+  // …
+});
+```
+
+Your options type can extend `DismissOptions` instead of listing the two fields.
+
+### Ask before a dismissal closes it
+
+Pass `ctx.options` as the getter. Then push a layer with [pushLayer](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview), and ask `allows()` in its `onDismiss`:
+
+```ts
+import { createChange, createDismissal, pushLayer, trapFocus } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const change = createChange(ctx);
+  const dismissal = createDismissal(ctx.options);
+  const setOpen = (open: boolean, reason = 'imperative', event?: Event) =>
+    change('open', open, { reason, event });
+  return {
+    setOpen,
+    bindContent: (el: HTMLElement) => {
+      const layer = pushLayer({
+        preset: 'dialog',
+        element: el,
+        modal: () => true,
+        onDismiss: (reason, event) => {
+          if (dismissal.allows(reason, event)) setOpen(false, reason, event);
+        },
+      });
+      const untrap = trapFocus(() => [el]);
+      return () => {
+        untrap();
+        layer.remove();
+      };
+    },
+  };
+},
+```
+
+Pass the `event`. `onDismissAttempt` gets it, and the `source` comes from it.
+
+### Close parts skip it
+
+A trigger or a Close part closes on purpose. Its `press` calls `setOpen` straight away, never `allows()`:
+
+```ts
+slots: {
+  content: {
+    role: 'dialog',
+    present: state => state.open,
+    attrs: () => ({ 'aria-modal': true, tabIndex: -1 }),
+    bind: (el, ctx) => ctx.api.bindContent(el),
+  },
+  close: {
+    attrs: () => ({ type: 'button' }),
+    press: (ctx, event) => ctx.api.setOpen(false, 'close-press', event),
+  },
+},
+```
+
+### Pass the dirty state
+
+The consumer turns `dismissible` off while the form is dirty, and shows a prompt in `onDismissAttempt`. The example renders it with `createParts` and the DS dialog recipes:
+
+```tsx
+const [dirty, setDirty] = useState(false);
+const [refused, setRefused] = useState<DismissAttemptReason | null>(null);
+
+const handleInput = () => setDirty(true);
+const handleDismissAttempt = (details: DismissAttemptDetails) => setRefused(details.reason);
+
+return (
+  <EditDialog.Root dismissible={!dirty} onDismissAttempt={handleDismissAttempt}>
+    <EditDialog.Trigger className={trigger}>Edit rule</EditDialog.Trigger>
+    <Portal>
+      <EditDialog.Backdrop className={backdropClasses} />
+      <EditDialog.Positioner className={positioner}>
+        <EditDialog.Content aria-labelledby='edit-rule-title' className={panel}>
+          {/* … the form, and the prompt while `refused` is set … */}
+          <EditDialog.Close className={secondary}>Discard</EditDialog.Close>
+          <EditDialog.Close className={primary}>Save</EditDialog.Close>
+        </EditDialog.Content>
+      </EditDialog.Positioner>
+    </Portal>
+  </EditDialog.Root>
+);
+```
+
+## Let an agent close it
+
+An agent closes a layer the way a person would. Give the `api` a `dismiss()` that asks `allows('imperative')`, and point the agent's `setOpen` action at it. `dismissible: false` then refuses the agent too, and `onDismissAttempt` gets `reason: 'imperative'`. A closed layer has nothing to refuse:
+
+```ts
+dismiss: (event?: Event) =>
+  (!ctx.store.get().open || dismissal.allows('imperative', event)) && setOpen(false),
+```
+
+```ts
+agent: {
+  actions: { setOpen: (api, open: boolean) => (open ? api.setOpen(true) : api.dismiss()) },
+},
+```
+
+Your own `setOpen(false)` never asks `allows()`, so your code can always close it. Dialog, Popover and Drawer expose the same `dismiss()`. See [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview).
+
+## Refuse more with rules
+
+The second argument, `DismissRules`, refuses closes beyond `dismissible`. `refusal(reason)` returns `'attempt'` to refuse and call `onDismissAttempt`, `'silent'` to refuse without a word, or `undefined` to leave it to `dismissible`. Dialog uses it while a Close action runs: Escape, outside presses and an agent's close are refused without a word, and a parent's close still goes through:
+
+```ts
+const dismissal = createDismissal(ctx.options, {
+  refusal: reason => (store.get().running && reason !== 'parent-close' ? 'silent' : undefined),
+});
+```
+
+A rule sees only the reasons you pass to `allows()`. A close that never asks it, like a Close part's press here, is never refused. `'attempt'` still stays quiet on `focus-out`.
+
+## On the built-in layers
+
+[Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview) and [Drawer](?path=/docs/behaviors-primitives-drawer--overview) take `dismissible` and `onDismissAttempt` as options. The Dialog page shows them on unsaved changes. A drawer dragged closed is a `swipe`: with `dismissible: false`, it settles on its smallest snap point and `onDismissAttempt` gets `reason: 'swipe'`.
+
+`dismissible` decides only whether a dismissal may close the layer. Whether a dismissal happens at all is the layer's: `closeOnEscape: false` or `closeOnOutsidePress: false` stop it before `allows()` runs, so `onDismissAttempt` hears nothing.
+
+## API reference
+
+<BehaviorApi names={['dismissal']} />

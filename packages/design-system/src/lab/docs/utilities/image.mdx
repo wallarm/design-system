@@ -1,0 +1,133 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ImageStories from './examples/image.stories';
+
+<Meta title='Behaviors/Utilities/Image' />
+
+# Image
+
+Cut a region out of an image and encode it as a new image.
+
+`cropImage` draws a region of an image on a canvas and resolves with the encoded `Blob`. Use it after someone picks a crop, like an avatar from a photo, and upload the `Blob` it returns. The region is in the image's own pixels, whatever size the image shows at on the page. The [ImageCropper primitive](?path=/docs/behaviors-primitives-imagecropper--overview) reports a crop in exactly that shape.
+
+<Example of={ImageStories.Basic} />
+
+## What it does
+
+- Draws the exact region you pass, fractions included, at an integer output size, with `high` image smoothing.
+- Makes the output the region's size, rounded, unless you pass `width` and `height`.
+- Encodes PNG by default. JPEG and WebP take a `quality` from 0 to 1, 0.92 by default.
+- Takes a loaded `<img>` and draws it as is, without decoding it again. Takes a `File` or another `Blob` through an object URL, and revokes the URL when it's done. Takes a URL string and loads it with `crossOrigin = 'anonymous'`.
+- Resolves with `null` when it can't make the image: the `<img>` isn't loaded, there's no 2D context, the browser clamps the canvas size, the canvas is tainted, or the image doesn't decode.
+- Rejects with a `RangeError` for a region with no area or a non-finite field, and for an output size that isn't a positive integer.
+
+## Use it
+
+Keep the region in state: the image cropper's `onCropChange` reports it in the image's pixels, or `null` before the image loads. When the person saves, call `cropImage` and send the `Blob`. Check for `null` first:
+
+```tsx
+import { useState } from 'react';
+import { cropImage, type ImageCrop } from '@wallarm-org/behaviors';
+import {
+  ImageCropperFrame,
+  ImageCropperImage,
+  ImageCropperRoot,
+  ImageCropperSelection,
+  ImageCropperViewport,
+} from '@wallarm-org/behaviors/react';
+
+export const AvatarCropper = ({ src }: { src: string }) => {
+  const [crop, setCrop] = useState<ImageCrop | null>(null);
+  const handleCropChange = (next: ImageCrop | null) => setCrop(next);
+  const handleSave = async () => {
+    if (!crop) return;
+    const blob = await cropImage(src, crop, { width: 256, height: 256 });
+    if (!blob) return;
+    const body = new FormData();
+    body.append('avatar', blob, 'avatar.png');
+    await fetch('/api/avatar', { method: 'POST', body });
+  };
+  return (
+    <>
+      <ImageCropperRoot onCropChange={handleCropChange}>
+        <ImageCropperFrame>
+          <ImageCropperViewport>
+            <ImageCropperImage src={src} alt='' />
+            <ImageCropperSelection />
+          </ImageCropperViewport>
+        </ImageCropperFrame>
+      </ImageCropperRoot>
+      <button type='button' onClick={handleSave}>
+        Save
+      </button>
+    </>
+  );
+};
+```
+
+The frame and viewport need classes to size and center them. Take them from [Usage](?path=/docs/behaviors-primitives-imagecropper--overview#usage) on the ImageCropper primitive page. The [Save the crop](?path=/docs/behaviors-primitives-imagecropper--overview#save-the-crop) example on the ImageCropper page does this.
+
+## The source
+
+An `ImageSource` is an `<img>`, a `Blob` or a URL string:
+
+```ts
+// The <img> on the page, already loaded: drawn as is.
+const fromImage = imageRef.current && (await cropImage(imageRef.current, crop));
+
+// A file from <input type="file">: decoded into a new image.
+const file = input.files?.[0];
+const fromFile = file && (await cropImage(file, crop));
+
+// A URL: loaded anonymously. Another origin needs CORS, or the canvas is tainted and you get null.
+const fromUrl = await cropImage('https://cdn.example.com/photo.jpg', crop);
+```
+
+An `<img>` that hasn't finished loading gives `null`, and nothing is drawn. The live example above passes its `<img>` through a ref.
+
+## Output size
+
+Leave out `width` and `height`, and the output is the region's size, rounded, at least 1 pixel. Pass them to scale it, like a 256 pixel avatar from a large photo:
+
+```ts
+const avatar = await cropImage(photo, crop, { width: 256, height: 256 });
+```
+
+Each side is separate: one you leave out stays the region's size. It doesn't follow the other at the region's ratio. So pass both, at the region's ratio, or the image stretches.
+
+## File type and quality
+
+`type` is `'image/png'` (the default), `'image/jpeg'` or `'image/webp'`. `quality` goes to the encoder for JPEG and WebP:
+
+```ts
+const blob = await cropImage(photo, crop, { type: 'image/webp', quality: 0.9 });
+```
+
+The browser decides which types it can write. Read `blob.type` to see what you got. JPEG has no transparency.
+
+## Errors
+
+A bad argument throws. A browser that can't make the image gives `null`:
+
+```ts
+try {
+  const blob = await cropImage(photo, crop, { width: 256, height: 256 });
+  if (!blob) console.warn('This image could not be cropped.');
+} catch (error) {
+  // RangeError: a region with no area or a non-finite field, or a width or height
+  // that isn't a positive integer.
+}
+```
+
+## Differences from UI SDK
+
+Our `cropImage` has no rotation, flips, `shape: 'circle'` or `name`. It resolves with a `Blob`, not a `File`, and doesn't take a `<canvas>` or an `ImageBitmap`.
+
+## Used by
+
+- [ImageCropper primitive](?path=/docs/behaviors-primitives-imagecropper--overview): reports the crop that `cropImage` takes.
+- [ImageCropper component](?path=/docs/behaviors-components-imagecropper--overview): the lab cropper, saved with `cropImage`.
+
+## API reference
+
+<BehaviorApi names={['cropImage']} />

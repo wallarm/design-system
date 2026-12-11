@@ -1,0 +1,152 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
+import * as StickToBottomStories from './StickToBottom.stories';
+
+<Meta of={StickToBottomStories} />
+
+# StickToBottom
+
+Keep a growing log scrolled to its end while the reader is there.
+
+Use it for content that streams in: a build log, an assistant's answer, a feed of events. While the reader is at the end, new content scrolls into view. When they scroll up to read, it lets go and leaves them where they are. It is a hook, `useStickToBottom`, over the `createStickToBottom` behavior, with no parts: you render the scroller and the jump button yourself.
+
+<Example of={StickToBottomStories.BuildLog} />
+
+## Import
+
+```ts
+import { useStickToBottom } from '@wallarm-org/behaviors/react';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cardRecipe,
+  cn,
+  focusRingClasses,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+card
+├── scroller        ref, role="log", aria-label, tabIndex={0}
+│   └── rows
+└── jump button     while !state.following, calls scrollToBottom
+```
+
+The hook returns `ref`, `state` and `scrollToBottom`. Put `ref` on the element with the scrollbar: give it a height and `overflow-auto`. Put the rows straight inside it, or inside one wrapper. The behavior watches each row's size and each new row as it arrives, so a row that grows a word at a time keeps the end in view too.
+
+## Usage
+
+```tsx
+import { useRef } from 'react';
+import { useMergedRef, useStickToBottom } from '@wallarm-org/behaviors/react';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cardRecipe,
+  cn,
+  focusRingClasses,
+} from '@wallarm-org/design-system/recipes';
+
+const card = cn(cardRecipe({ color: 'primary' }), 'h-auto gap-0 py-0');
+const scroller = cn(focusRingClasses, 'h-240 overflow-auto py-8 ring-inset');
+const line = 'px-16 font-mono text-xs leading-20 text-text-primary';
+const jump = cn(
+  buttonBaseRecipe({ size: 'small', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+
+export const BuildOutput = ({ lines }: { lines: string[] }) => {
+  const scroller = useRef<HTMLDivElement>(null);
+  const { ref, state, scrollToBottom } = useStickToBottom();
+  const scrollerRef = useMergedRef<HTMLDivElement>(scroller, ref);
+  const handleJump = () => {
+    scrollToBottom({ behavior: 'smooth' });
+    // The button leaves the page, so the log takes its focus.
+    scroller.current?.focus();
+  };
+
+  return (
+    <div className={card} data-testid='build-output'>
+      <div ref={scrollerRef} role='log' aria-label='Build output' tabIndex={0} className={scroller}>
+        {lines.map((text, index) => (
+          <div key={index} className={line}>{text}</div>
+        ))}
+      </div>
+      {!state.following && (
+        <button type='button' className={jump} onClick={handleJump}>
+          Jump to latest
+        </button>
+      )}
+    </div>
+  );
+};
+```
+
+The jump button leaves the page when it is pressed, so `handleJump` moves focus to the log. `useMergedRef` puts the hook's `ref` and your own on the same scroller. A log only grows at its end, so the row's index is a stable key.
+
+## Styling
+
+The hook renders nothing and writes no `data-*` attributes; style from `state`. It only sets `overflow-anchor: none` on the scroller, because the browser's own scroll anchoring would fight the following.
+
+- `cardRecipe({ color })` on the frame, with `h-auto gap-0 py-0` so the header and the log sit flush.
+- `focusRingClasses` with `ring-inset` on the scroller. It takes focus for its keys, so it needs a visible ring inside the card's clipped edge.
+- `buttonBaseRecipe({ size, fullWidth })` and `buttonRecipe({ variant: 'outline', color: 'neutral' })` on the jump button. The story places it in a wrapper with `bg-bg-surface-2`, because the outline button's hover overlay sets its own position and its fill is see-through in the dark theme.
+
+There is no DS log component, so the header and the rows use token classes: `border-border-primary-light` under the header, `text-text-secondary` for the status, `font-mono text-xs text-text-primary` for a line. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+`useStickToBottom` is `createStickToBottom` from `@wallarm-org/behaviors` for React. Use the behavior itself outside React, or in a primitive of your own:
+
+```ts
+import { createStickToBottom } from '@wallarm-org/behaviors';
+
+const log = createStickToBottom({ onChange: render });
+const disconnect = log.connect(scroller);
+jumpButton.onclick = () => log.scrollToBottom({ behavior: 'smooth' });
+```
+
+`connect` returns its cleanup, so a primitive connects it from the scroller slot's `bind`. The behavior has more than the hook returns:
+
+- `get()` returns the state, the same object until something changes. `subscribe(listener)` calls `listener` on each change and returns a function that stops it.
+- `release()` stops following, as if the reader scrolled up. Use it with `scrollToBottom` for a Follow output toggle.
+- `prepend()` keeps the distance from the end through the next growth. Rows added above keep their place without it. Call it right before adding content whose rows it can't track, like one block that grows at its top.
+
+## State
+
+`state` has three fields:
+
+- `following`: whether new content scrolls into view. It turns `false` once the reader scrolls up, and `true` again when they scroll back to the end or call `scrollToBottom`.
+- `atBottom`: whether the end is in view now, within `threshold`.
+- `unseen`: whether content arrived below while the log was not following. It clears when the end comes back into view. The story's status reads "Paused, new lines below" while it is set.
+
+While the log is not following, the rows in view stay still as rows are added or removed above them, in every browser.
+
+## Options
+
+`useStickToBottom(options)` takes:
+
+- `threshold`: how close to the end, in pixels, still counts as at the bottom. The default is 24.
+- `initial`: whether it follows from the start. The default is `true`, and the scroller starts at its end. Pass `false` to leave the scroll position alone, so a new scroller opens at its top. It follows once the reader scrolls to the end.
+- `onChange(state)`: runs each time the state changes.
+
+The hook makes one log for the component's lifetime, and its `ref` never changes, so a render never reconnects the scroller. Options are read on every use, so a later `threshold` or `onChange` applies.
+
+## Keyboard
+
+These keys work while the log has focus. Give the scroller `tabIndex={0}` so keyboard users can reach it.
+
+<KeyTable
+  rows={[
+    ['Up Arrow / Page Up / Home', 'Scrolls up and stops following at once, before the next line lands.'],
+    ['Down Arrow / Page Down / End', 'Scrolls down. Reaching the end follows again.'],
+  ]}
+/>
+
+A wheel going up stops following at once too. Any other scroll up, like a swipe or a drag of the scrollbar, stops it when the scroll lands. A key a field inside the log uses (an input, a textarea, a select or editable text), or one a widget inside handles first with `preventDefault()`, leaves following alone.
+
+## Accessibility
+
+Give the scroller `role="log"` and a name with `aria-label`. A screen reader then announces each new entry without moving focus.

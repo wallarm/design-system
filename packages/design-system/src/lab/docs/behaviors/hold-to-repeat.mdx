@@ -1,0 +1,220 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as RepeatStories from './examples/hold-to-repeat.stories';
+
+<Meta title='Behaviors/Behaviors/Moving and resizing/holdToRepeat' />
+
+# holdToRepeat
+
+Press and hold to repeat, like a stepper's arrows.
+
+`holdToRepeat` makes a button act once when it's pressed and keep acting while it's held. Use it for the plus and minus beside a quantity, a zoom button, or a scroll arrow. You give it the element and what one step does. It calls that step on the press, then again and again until the press ends.
+
+<Example of={RepeatStories.Quantity} />
+
+## What it does
+
+A hold needs nothing in your state. `holdToRepeat` runs the timers, and your state keeps only what a step changes.
+
+- **A step on the press.** The step runs as the pointer goes down, so a quick tap counts too.
+- **Then a steady pace.** After `delay`, 400 milliseconds by default, the step runs again every `interval`, 60 milliseconds by default.
+- **It stops on its own.** Releasing the pointer anywhere, a `pointercancel`, or leaving the element ends the hold. Coming back doesn't restart it. A finger is different: the browser captures a touch, so sliding off the button doesn't end the hold, and lifting the finger does.
+- **A limit stops it too.** Return `false` from the step and the hold ends, like at the end of a range.
+- **The main button only.** A right-click or a middle-click is ignored.
+- **One cleanup.** The function it returns removes its listener and stops a hold that's running.
+
+`holdToRepeat` listens to pointers only. Keys, and the click that follows a press, are yours. [Keys and clicks](#keys-and-clicks) shows the two lines that cover them.
+
+## Use it
+
+Import `holdToRepeat` from `@wallarm-org/behaviors`. It works on any element, inside a primitive or on its own. In a primitive, the steps go in `api` and each button binds them in its slot's `bind`. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The steps below build the counter at the top of this page.
+
+### Keep the value in state
+
+Keep the value and its bounds. The step reads them, and the buttons read them to say when they can't step:
+
+```ts
+interface CounterState {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+}
+
+const canStep = (state: CounterState, direction: number) =>
+  direction > 0 ? state.value < state.max : state.value > state.min;
+
+state: (options: CounterOptions): CounterState => ({
+  value: options.value ?? options.defaultValue ?? 0,
+  min: options.min ?? 0,
+  max: options.max ?? 10,
+  step: options.step ?? 1,
+}),
+sync: options => ({ min: options.min ?? 0, max: options.max ?? 10, step: options.step ?? 1 }),
+```
+
+### Write one step
+
+A step changes the value once and returns whether the hold should go on. It returns `false` when it can't step, and also when the step it just took reached the bound, so the hold ends right there:
+
+```ts
+import { createChange, definePrimitive, holdToRepeat } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const change = createChange(ctx);
+  const step = (direction: 1 | -1, event: Event) => {
+    const state = ctx.store.get();
+    if (!canStep(state, direction)) return false;
+    const next = Math.min(state.max, Math.max(state.min, state.value + direction * state.step));
+    const reason = direction > 0 ? 'increment-press' : 'decrement-press';
+    change('value', next, { reason, event });
+    return canStep(ctx.store.get(), direction);
+  };
+  const bindStepper = (el: HTMLElement, direction: 1 | -1) =>
+    holdToRepeat(el, event => step(direction, event));
+  return { step, bindStepper };
+},
+```
+
+- The step gets an event every time. It's the `pointerdown` that started the hold, for the first step and for every repeat.
+- `change` saves the value through `onValueChange`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) covers it. The reasons `increment-press` and `decrement-press` take a mouse or pointer event.
+- A first step that returns `false` never starts the timer.
+
+### Bind the buttons
+
+Each button calls `holdToRepeat` from its slot's `bind`, and returns the cleanup:
+
+```ts
+increment: {
+  role: 'button',
+  focus: 'native',
+  attrs: state => ({ type: 'button', 'aria-disabled': !canStep(state, 1) || undefined }),
+  on: {
+    click: (event, { api }) => {
+      if (event.detail === 0) api.step(1, event);
+    },
+  },
+  bind: (el, { api }) => api.bindStepper(el, 1),
+},
+```
+
+The decrement slot is the same with `-1`. `aria-disabled` marks a button at its bound and keeps it focusable, so a keyboard user's focus stays put. The step checks the bound itself, so a press there does nothing.
+
+Render it with `createParts`. Give each button a name where you render it:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const Counter = createParts(counter, { root: 'div', decrement: 'button', increment: 'button' });
+
+<Counter.Root aria-label='Quantity' min={0} max={10} defaultValue={1}>
+  <Counter.Decrement aria-label='Remove one'>
+    <Minus />
+  </Counter.Decrement>
+  <Counter.Increment aria-label='Add one'>
+    <Plus />
+  </Counter.Increment>
+</Counter.Root>
+```
+
+Give the buttons `touch-action: none` (`touch-none`) when a finger should hold them rather than scroll the page.
+
+## Keys and clicks
+
+`holdToRepeat` steps on `pointerdown`. The browser still sends a click when the pointer lifts, and a key press sends only that click. The click handler above tells them apart by `event.detail`:
+
+- A click after a pointer press has a `detail` of 1 or more. The press already stepped, so the click does nothing.
+- A click from Enter or Space, or from a screen reader, has a `detail` of 0. It steps once.
+
+Browsers click a button on each Enter keydown and on Space release. So holding Enter steps at the system's key repeat rate, and holding Space steps once.
+
+Without that handler, the buttons work only with a pointer.
+
+## Stop at a limit
+
+Return `false` from the step to end the hold. The counter above stops at 10 this way, and a press on a button that's already at its bound never starts:
+
+```ts
+holdToRepeat(button, () => {
+  if (zoom >= 400) return false;
+  zoom += 5;
+  return zoom < 400;
+});
+```
+
+Return `true` to keep going. The step must return a boolean: a step that returns nothing ends the hold after the first step.
+
+## Change the pace
+
+`delay` is how long a press waits before it repeats. `interval` is the time between repeats. Both are in milliseconds:
+
+<Example of={RepeatStories.Pace} />
+
+```ts
+const bindStepper = (el: HTMLElement, direction: 1 | -1) => {
+  const { delay, interval } = ctx.options();
+  return holdToRepeat(el, event => step(direction, event), { delay, interval });
+};
+```
+
+The options are read once, when `holdToRepeat` binds. To change the pace later, bind again. [NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) waits 300 milliseconds and repeats every 50.
+
+## Use it on its own
+
+Outside a primitive, call it with any element and keep the cleanup:
+
+```ts
+import { holdToRepeat } from '@wallarm-org/behaviors';
+
+const unbind = holdToRepeat(scrollDown, () => {
+  list.scrollBy(0, 24);
+  return true;
+});
+
+// Later
+unbind();
+```
+
+## bindRepeat
+
+`bindRepeat` is UI SDK's full version, for a button outside a primitive or one that should repeat from the keyboard too. It's built on [bindHold](?path=/docs/behaviors-behaviors-moving-and-resizing-bindhold--overview):
+
+<Example of={RepeatStories.BindRepeat} />
+
+```ts
+import { bindRepeat } from '@wallarm-org/behaviors';
+
+const unbind = bindRepeat(zoomIn, { onStep: () => zoomBy(5) });
+```
+
+- **Keys repeat too.** Space or Enter steps on keydown and repeats at `delay` and `repeat` while held, not at the system's key repeat rate. `keys: []` leaves keys to the browser's click.
+- **A finger waits.** A finger or a pen steps on release, or once held, so a scroll that starts on the button never steps.
+- **Off the button pauses.** Repeats wait while the pointer is off the element and go on when it comes back.
+- **Clicks are handled.** A click with no press behind it, like a screen reader's, steps once; the click after a press doesn't step again.
+- **More hooks.** `disabled`, `onPress`, `onEnd` with the step `count`, and `data-holding` and `data-held` on the element.
+
+## Differences from UI SDK
+
+`bindRepeat` is the port and has none in behavior. `holdToRepeat` is ours, the pointer part only, and [NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) keeps it:
+
+- Keys are left to you, through the click, as [above](#keys-and-clicks). Holding Enter repeats at the key repeat rate, not at `delay` and `interval`.
+- A mouse leaving the element ends the hold. `bindRepeat` pauses it and goes on when the pointer comes back. A finger is captured, so its hold lasts until it lifts.
+- A finger steps as it goes down, so a scroll that starts on the button can step once. Give the button `touch-none`.
+- There are no `data-holding` or `data-held` attributes, no `onEnd`, no step `count` and no `disabled` option. Check the bound in the step.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Enter', 'Steps once, through the click handler of the slot. Held, it steps at the key repeat rate.'],
+    ['Space', 'Steps once, on release, through the same click handler. `holdToRepeat` itself listens to no keys.'],
+  ]}
+/>
+
+## Used by
+
+[NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) binds its increment and decrement triggers with `holdToRepeat`. [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) lists it with the other behaviors to reach for first.
+
+## API reference
+
+<BehaviorApi names={['repeat']} />

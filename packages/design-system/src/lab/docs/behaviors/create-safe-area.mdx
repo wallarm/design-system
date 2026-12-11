@@ -1,0 +1,195 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as SafeAreaStories from './examples/create-safe-area.stories';
+
+<Meta title='Behaviors/Behaviors/Popups and layers/createSafeArea' />
+
+# createSafeArea
+
+Let the pointer cross other items on its way to an open submenu without switching to them.
+
+A submenu opens beside its trigger. The shortest way to a lower item in it is a diagonal line, and that line crosses the items below the trigger. Each one would take the hover and close the submenu. `createSafeArea` tells you which of those moves to ignore: the ones heading for the submenu. [Menu](?path=/docs/behaviors-primitives-menu--overview) uses it for its submenus.
+
+<Example of={SafeAreaStories.DiagonalPath} />
+
+## What it does
+
+You call `start()` when the pointer leaves the trigger, and ask `contains()` on each later move over another item:
+
+- **The triangle.** Its apex is the point where the pointer left the trigger. Its base is the submenu's near edge, 8 px longer at each end. A move inside it is held.
+- **Toward the submenu only.** A move that gets farther from the near edge is not held, even inside the triangle.
+- **Until the pointer rests.** Each held move restarts a timer. If no move comes for `restTimeout` (100 ms by default), it calls the `onRest` you passed, and stops holding.
+- **Either side.** The near edge is the submenu's left edge when it sits to the right of the apex, else its right edge. So a submenu that opens to the left, as in right to left, works the same.
+
+What it never does: open, close or highlight anything. It only answers. The decision stays in your code.
+
+## Use it
+
+Import `createSafeArea` from `@wallarm-org/behaviors`. It is a plain object with no state in the store, so create it in the primitive's `api`, once per instance. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep the state
+
+The example keeps the hovered item and whether the submenu is open:
+
+```ts
+interface FileMenuState {
+  highlighted: string | null;
+  open: boolean;
+}
+
+state: (): FileMenuState => ({ highlighted: null, open: false }),
+```
+
+### Ask before you switch
+
+Every hover goes through one function. While the submenu is open, it asks `contains()` first. `onRest` calls the same function again: by then the area has stopped holding, so the switch goes through.
+
+```ts
+import { createSafeArea, definePrimitive } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const safeArea = createSafeArea();
+  let submenu: HTMLElement | null = null;
+  const hover = (value: string, event: PointerEvent): void => {
+    const point = { x: event.clientX, y: event.clientY };
+    if (ctx.store.get().open && safeArea.contains(point, () => hover(value, event))) return;
+    safeArea.stop();
+    ctx.store.set({ highlighted: value, open: value === 'share' });
+  };
+  return {
+    hover,
+    leaveTrigger(event: PointerEvent) {
+      if (!ctx.store.get().open || !submenu) return;
+      safeArea.start({ x: event.clientX, y: event.clientY }, submenu, 'x');
+    },
+    enterSubmenu() {
+      safeArea.stop();
+    },
+    toggle() {
+      ctx.store.set({ open: !ctx.store.get().open, highlighted: 'share' });
+    },
+    bindSubmenu(el: HTMLElement) {
+      submenu = el;
+      return () => {
+        if (submenu === el) submenu = null;
+        safeArea.stop();
+      };
+    },
+  };
+},
+```
+
+`start()` takes the point, the submenu element and the axis (`'x'` by default). It reads the submenu's box on each `contains()`, so a submenu that moves is followed. Call `stop()` once the pointer reaches the submenu, and when the submenu unmounts.
+
+### Connect the slots
+
+The items report `pointermove`. The trigger also reports `pointerleave`, which starts the area, and opens the submenu on a press, so a keyboard can reach it too. The submenu reports `pointerenter`, which stops it, and binds its element:
+
+```ts
+slots: {
+  root: { role: 'group' },
+  item: {
+    props: slotProps<{ value: string }>({ value: true }),
+    attrs: (state, view) => ({
+      type: 'button',
+      'data-highlighted': state.highlighted === view.key || undefined,
+    }),
+    on: {
+      pointermove: (event, ctx) => ctx.api.hover(String(ctx.key), event),
+    },
+  },
+  trigger: {
+    attrs: (state, view) => ({
+      type: 'button',
+      'aria-haspopup': 'true',
+      'aria-expanded': state.open,
+      'aria-controls': state.open ? view.id('submenu') : undefined,
+      'data-highlighted': state.highlighted === 'share' || undefined,
+    }),
+    press: ctx => ctx.api.toggle(),
+    on: {
+      pointermove: (event, ctx) => ctx.api.hover('share', event),
+      pointerleave: (event, ctx) => ctx.api.leaveTrigger(event),
+    },
+  },
+  submenu: {
+    role: 'group',
+    present: state => state.open,
+    attrs: (_state, view) => ({ id: view.id('submenu') }),
+    on: {
+      pointerenter: (_event, ctx) => ctx.api.enterSubmenu(),
+    },
+    bind: (el, ctx) => ctx.api.bindSubmenu(el),
+  },
+},
+```
+
+Render it with `createParts` and style it with the DS menu recipes, as the example does:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import { cn, menuItemRecipe, menuPanelClasses } from '@wallarm-org/design-system/recipes';
+
+const FileMenu = createParts(fileMenu, {
+  root: 'div',
+  item: 'button',
+  trigger: 'button',
+  submenu: 'div',
+});
+
+// The submenu sits beside the panel, not inside it: the panel clips what overflows it.
+const layout = 'flex items-start gap-4';
+const panel = cn(menuPanelClasses, 'w-176');
+const item = cn(menuItemRecipe({ variant: 'default' }), 'w-full text-start');
+const subpanel = cn(menuPanelClasses, 'w-160');
+
+export const FileActions = () => (
+  <FileMenu.Root aria-label='File' className={layout} data-testid='file-menu'>
+    <div className={panel}>
+      <FileMenu.Trigger className={item}>Share</FileMenu.Trigger>
+      <FileMenu.Item value='rename' className={item}>
+        Rename
+      </FileMenu.Item>
+    </div>
+    <FileMenu.Submenu aria-label='Share' className={subpanel}>
+      {/* … */}
+    </FileMenu.Submenu>
+  </FileMenu.Root>
+);
+```
+
+## Without it
+
+Here `leaveTrigger` never starts the area, so `contains()` always returns `false`. Every item the pointer crosses takes the hover:
+
+<Example of={SafeAreaStories.WithoutSafeArea} />
+
+## Rest longer
+
+The rest timer decides how long the pointer may pause inside the triangle before the item under it wins. Raise it for a slow hand:
+
+```ts
+const safeArea = createSafeArea({ restTimeout: 300 });
+```
+
+## A popup above or below
+
+Pass `'y'` as the third argument when the popup opens above or below its trigger, like a menu bar's menu. The near edge is then the popup's top or bottom, and the base is 8 px longer at the left and right ends:
+
+```ts
+safeArea.start({ x: event.clientX, y: event.clientY }, popup, 'y');
+```
+
+## Check the state
+
+`active()` returns `true` from `start()` until `stop()`, or until the pointer has rested and `onRest` ran.
+
+## In Menu
+
+[Menu](?path=/docs/behaviors-primitives-menu--overview) starts the area when a mouse leaves a submenu's trigger item, with the apex 5 px back toward the parent menu. Touch and pen don't start it. It stops the area when the pointer enters the submenu, when a submenu opens by any other way than a hover, and when the menu unmounts. A 100 ms close timer runs beside it, as in Ark: a pointer that has not reached the submenu 100 ms after leaving the trigger item closes it, held or not. Try it in the [Submenu](?path=/docs/behaviors-primitives-menu--submenu) story.
+
+Related: [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) closes the menu on Escape and outside presses, and [`autoPosition`](?path=/docs/behaviors-behaviors-popups-and-layers-autoposition--overview) places the submenu beside its trigger.
+
+## API reference
+
+<BehaviorApi names={['safeArea']} />

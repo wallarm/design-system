@@ -1,0 +1,232 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as MenuStories from './Menu.stories';
+
+<Meta of={MenuStories} />
+
+# Menu
+
+A list of actions that opens from a button or a right click.
+
+Use a Menu for commands and settings that don't need to stay on screen, like a row's actions or a view switch. To pick a value for a form, use a select instead. Focus stays on the menu while the arrows move a highlight. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+
+<Example of={MenuStories.Basic} />
+
+## Import
+
+```ts
+import {
+  MenuContent,
+  MenuItem,
+  MenuPositioner,
+  MenuRoot,
+  MenuTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, menuItemRecipe, menuPanelClasses } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+MenuRoot
+├── MenuTrigger (or MenuContextTrigger)
+└── Portal
+    └── MenuPositioner
+        └── MenuContent
+            ├── MenuItemGroup
+            │   ├── MenuItemGroupLabel
+            │   └── MenuItem
+            ├── MenuSeparator
+            ├── MenuCheckboxItem
+            │   └── MenuItemIndicator
+            ├── MenuRadioItemGroup
+            │   └── MenuRadioItem
+            │       └── MenuItemIndicator
+            └── MenuRoot (a submenu)
+                ├── MenuTriggerItem
+                └── Portal › MenuPositioner › MenuContent
+```
+
+`MenuRoot` renders no element. Put `MenuPositioner` in a `Portal`. Give every item a `value` that is unique in its menu: the highlight, `onSelect` and the item ids use it.
+
+The content is named by its trigger through `aria-labelledby`, so name the trigger. A `MenuItemGroup` is named by the `MenuItemGroupLabel` inside it.
+
+## Usage
+
+```tsx
+import {
+  MenuContent,
+  MenuItem,
+  MenuPositioner,
+  MenuRoot,
+  MenuTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, menuItemRecipe, menuPanelClasses } from '@wallarm-org/design-system/recipes';
+
+const trigger = cn(
+  buttonBaseRecipe({ size: 'large', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const panel = cn(menuPanelClasses, 'max-h-(--available-height) origin-(--transform-origin)');
+const item = menuItemRecipe({ variant: 'default' });
+const positioning = { placement: 'bottom-start', gutter: 4 } as const;
+
+export const RowActions = ({ onAction }: { onAction: (value: string) => void }) => (
+  <MenuRoot data-testid='row-actions' positioning={positioning} onSelect={onAction}>
+    <MenuTrigger className={trigger}>Actions</MenuTrigger>
+    <Portal>
+      <MenuPositioner>
+        <MenuContent className={panel}>
+          <MenuItem value='rename' className={item}>Rename</MenuItem>
+          <MenuItem value='duplicate' className={item}>Duplicate</MenuItem>
+        </MenuContent>
+      </MenuPositioner>
+    </Portal>
+  </MenuRoot>
+);
+```
+
+`MenuRoot` has no element, but its `data-testid` cascades to the parts: `row-actions--trigger`, `row-actions--content`, `row-actions--item`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `buttonBaseRecipe` and `buttonRecipe({ variant: 'outline', color: 'neutral' })` on `MenuTrigger`, as the DS `DropdownMenu` stories do with `Button`.
+- `menuPanelClasses` on `MenuContent`: the surface, border, shadow, padding and the open and close animation. Add `max-h-(--available-height)` and `origin-(--transform-origin)` from the positioner's variables.
+- `menuItemRecipe({ variant })` on every item, checkbox item, radio item and trigger item. It reads `data-highlighted` and `data-disabled`. `destructive` colors an action like Log out.
+- `menuItemIndicatorClasses` on `MenuItemIndicator`, holding a `Check` icon.
+- `menuGroupLabelRecipe()` on `MenuItemGroupLabel`.
+- `separatorRecipe({ orientation: 'horizontal', spacing: 4 })` with `mx-8 w-auto` on `MenuSeparator`.
+
+Some DS pieces have no recipe yet. The stories copy their token classes: the radio row's selected fill (`data-[state=checked]:bg-states-primary-active`), the shortcut hint on the end side and the submenu chevron. Pass `positioning={{ placement: 'bottom-start', gutter: 4 }}` for the DS placement; the default is `bottom-start` with an 8px gap.
+
+Items write `data-highlighted`, `data-disabled` and `data-value`; checkbox and radio items add `data-state="checked"` or `"unchecked"`. The content writes `data-state` and `data-side`. The [Parts](#menu-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. Use logical classes like `ms-auto` and `ps-8` for right to left.
+
+## Build your own
+
+The plain parts are `createParts(menu, …)`. Call it yourself to give them your own names or elements:
+
+```ts
+import { menu } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Trigger: ActionsButton,
+  Positioner: ActionsPositioner,
+  Item: Action,
+  Separator: ActionsDivider,
+} = createParts(menu, {
+  root: null,
+  trigger: 'button',
+  positioner: 'div',
+  content: 'div',
+  item: { as: 'div', slot: 'action' },
+  'checkbox-item': 'div',
+  'radio-item': 'div',
+  'item-indicator': 'div',
+  'context-trigger': 'div',
+  'trigger-item': 'div',
+  'item-group': 'div',
+  'item-group-label': 'div',
+  separator: 'hr',
+});
+```
+
+Name an element for every slot; `root: null` renders none, as the published root does. `{ as, slot }` also changes the part's `data-slot`, here to `action`. Each part keeps the keys, ARIA and state attributes of its slot, and finds the nearest menu root, so these parts work inside a `MenuRoot`. `MenuRoot`, `MenuContent`, the groups, the checkbox and radio items and `MenuItemIndicator` add context on top of their slots: submenus, layers, group labels and the checked state. Use those from `@wallarm-org/behaviors/react`, and wrap them to rename them. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Submenu
+
+Put a `MenuRoot` inside a `MenuContent`, with `MenuTriggerItem` as its first part. Hover opens the submenu after 200 ms, and leaving closes it after 100 ms. On the way to the submenu the pointer can cross another row without closing it. Right Arrow, Enter and Space open it on its first item. The submenu opens on the end side of its row with no gap, whatever `placement` and `gutter` say. Its `offset.crossAxis` still applies: the story passes `-9` so the first row lines up with the row that opened it, as in the DS.
+
+<Example of={MenuStories.Submenu} />
+
+Choosing an item in a submenu closes every menu and gives focus back to the root trigger.
+
+## Checkbox items
+
+`MenuCheckboxItem` toggles on click, Enter or Space, and the menu stays open. Pass `checked` and `onCheckedChange(checked, details)` to own the value, or `defaultChecked`. An uncontrolled value is kept while the menu is closed, but a submenu's is lost when its root closes, so control `checked` there. `MenuItemIndicator` is `hidden` while its item is unchecked.
+
+<Example of={MenuStories.CheckboxItems} />
+
+## Radio group
+
+`MenuRadioItemGroup` checks one `MenuRadioItem` at a time, and the menu stays open. Pass `value` and `onValueChange(value, details)`, or `defaultValue`. In an uncontrolled group, `details.cancel()` keeps the old value. An uncontrolled group needs `defaultValue` to keep its value when the menu reopens.
+
+<Example of={MenuStories.RadioGroup} />
+
+## Context menu
+
+`MenuContextTrigger` opens the menu at the pointer on a right click, or on a touch held for 700 ms. It has no role or tab stop of its own: give it `tabIndex={0}` so Shift+F10 and the Menu key can open it, under the area with the first item highlighted. A second right click while open leaves the menu in place. Opened at a point, a close gives focus back only to `finalFocus`.
+
+<Example of={MenuStories.Context} />
+
+Always leave another way to reach the same actions: a right click is easy to miss.
+
+## Select and close
+
+`onSelect(value, details)` on `MenuRoot` runs when an item is chosen by click, Enter, Space or its shortcut. The menu then closes; call `details.cancel()` to keep it open. Each item also takes its own `onSelect(details)`.
+
+`closeOnSelect={false}` on the root keeps it open after a plain item. An item's own `closeOnSelect` wins. Checkbox and radio items stay open unless theirs is `true`.
+
+## Pending actions
+
+`onAction(value, details)` on `MenuRoot` runs for every plain item, in submenus too. Return a Promise and the item goes pending until it settles: it gets `data-pending`, `aria-busy` and `aria-disabled`, the menu stays open and choosing it again waits. It closes once the Promise resolves. A rejection keeps it open, with the reason in the state's `errors[value]` (`useMenuState(s => s.errors)`) until the next try. An item's `onSelect` may return a Promise too. After a second, screen readers hear `pendingAnnouncement` (`'Loading'` by default; `''` says nothing). An `open()` of another popup is no wait: the menu closes at once.
+
+## One menu for many triggers
+
+Give each `MenuTrigger` a `value` and a `payload`, like a table row's id and data: the menu opens for the trigger pressed, and `api.payload()` is its payload. A press on another trigger while open takes the menu over: it moves there and `onPayloadChange(payload, details)` runs, with no `onOpenChange`. Only the trigger it is open for has `aria-expanded="true"`, and it names the content. `details.cancel()` keeps the previous payload.
+
+<Example of={MenuStories.RowActions} />
+
+## Modal and Tab
+
+`modal` is `'pointer'` by default (UI SDK's): an outside press closes the menu and never reaches what it hit. `true` also makes the rest of the page inert, locks scroll and keeps Tab inside. `false` lets the press through, as Ark's and the DS DropdownMenu's. `tab` is `'close'` by default: Tab closes the whole menu and focus moves on from the trigger, as a native menu. `'trap'` keeps Tab inside the content, as the DS DropdownMenu does.
+
+A root menu also closes when the window loses focus (`window-blur`, like a click into an iframe), and any menu closes when its trigger stops rendering (`anchor-hidden`, like a row scrolled out of a virtual list). Neither moves focus.
+
+## Shortcuts
+
+`shortcut` on an item, like `shortcut='mod+b'`, selects it while its menu is open and writes `aria-keyshortcuts`. `mod` is Command on Apple platforms and Control elsewhere. Showing the keys is up to you; the Basic story draws them with `kbdRecipe`. `shortcut` on `MenuTrigger` opens the menu on its first item, or closes it.
+
+## Disabled items
+
+Add `disabled` to an item. It gets `aria-disabled` and `data-disabled`, the arrows skip it, and a click or Enter does nothing. A disabled `MenuTriggerItem` doesn't open its submenu.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Enter / Space / Down Arrow', 'On the trigger: opens the menu with the first item highlighted.'],
+    ['Up Arrow', 'On the trigger: opens the menu with the last item highlighted.'],
+    ['Down Arrow / Up Arrow', 'Highlights the next or previous enabled item.'],
+    ['Home / End', 'Highlights the first or the last enabled item.'],
+    ['Enter / Space', 'Chooses the highlighted item, or opens its submenu. Space continues a typeahead search under way.'],
+    ['Right Arrow', 'Opens the highlighted submenu on its first item. Left Arrow in right-to-left pages.'],
+    ['Left Arrow', 'Closes a submenu and highlights its row again. Right Arrow in right-to-left pages.'],
+    ['Escape', 'Closes one menu level. Closing the root gives focus back to the trigger.'],
+    ['Tab', "Closes the menu, and focus moves on from the trigger. With `tab='trap'` or `modal`, moves between focusable elements inside the content instead, and focus never leaves the open menu."],
+    ['A letter', 'Highlights the next item whose text starts with the typed letters. A pause of 350 ms starts a new search.'],
+    ['Shift+F10 / Menu', 'On a focused context trigger: opens the menu under it, first item highlighted.'],
+  ]}
+/>
+
+The arrows stop at the ends. Set `loop` to wrap. Typeahead matches the item's text, or its `valueText` when given.
+
+## Accessibility
+
+Menu follows the [WAI-ARIA menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/). `MenuTrigger` is a button with `aria-haspopup="menu"` and `aria-expanded`. `MenuContent` is a `menu` that keeps focus and names the highlighted item with `aria-activedescendant`. Items are `menuitem`, `menuitemcheckbox` or `menuitemradio`, with `aria-checked` on the last two. Groups are `group`s labelled by their label, and `MenuSeparator` is a `separator`.
+
+Name the trigger; the menu takes its name from it. An item with only an icon needs its own `aria-label`. The parts generate their ids.
+
+## Agent
+
+<PrimitiveAgent name='menu' />
+
+An agent opens or closes the menu with `setOpen`, which reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it. To run an action, the agent presses an item by its text: a closed menu opens itself first, and `onSelect` gets `details.source === 'agent'`. The person's focus stays where it was. `setChecked` changes a checkbox or radio item of an open menu through its `onCheckedChange`, without `onSelect` and without closing it.
+
+## API reference
+
+<PrimitiveApi name='menu' />

@@ -1,0 +1,215 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TrapStories from './examples/trap-focus.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/trapFocus' />
+
+# trapFocus
+
+Keep Tab inside one or more containers while a layer is open.
+
+`trapFocus` is for a layer that people must finish or close before they go back to the page: a modal [Dialog](?path=/docs/behaviors-primitives-dialog--overview), a step of a [Tour](?path=/docs/behaviors-primitives-tour--overview), a panel of your own. While it is on, Tab and Shift+Tab wrap around inside the containers, and focus that lands outside them is pulled back in.
+
+<Example of={TrapStories.RenameProject} />
+
+## What it does
+
+You pass a function that returns the containers. `trapFocus` starts one frame later and runs until you call the release it returns.
+
+- **Focus moves in.** When focus is not inside a container yet, it moves to the first element with `autofocus` or `data-autofocus`, else the first Tab stop without `data-no-autofocus`, else the first container itself. If that element can't take focus, like a disabled button, the first container takes it. An input it focuses has its text selected.
+- **Tab wraps.** Tab on the last stop goes to the first, and Shift+Tab on the first goes to the last. Between stops, the browser moves focus as usual.
+- **Focus comes back.** Focus that lands outside, by a click or by code, goes back to the last element focused inside.
+- **Traps stack.** The trap started last is the one that acts. The ones below it wait, and act again once it is released.
+- **Browser quirks.** Positive `tabindex` values, radio groups and Safari, which tabs only between text fields, all stay inside.
+- **Nothing else.** It doesn't return focus, make the page inert, lock scrolling or close on Escape. That's yours to do.
+
+## Use it
+
+Import `trapFocus` from `@wallarm-org/behaviors`. Call it in the `bind` of the part that holds the layer, and return its release, so the trap lives exactly as long as the part. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep open in state
+
+The panel renders only while it is open:
+
+```ts
+interface RenamePanelState {
+  open: boolean;
+}
+
+state: (): RenamePanelState => ({ open: false }),
+```
+
+### Trap in the content's bind
+
+`bindContent` starts the trap when the content mounts. Its cleanup releases the trap and gives focus back to the trigger:
+
+```ts
+import { definePrimitive, trapFocus } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  let trigger: HTMLElement | null = null;
+  return {
+    setOpen(open: boolean) {
+      ctx.store.set({ open });
+    },
+    bindTrigger(el: HTMLElement) {
+      trigger = el;
+      return () => {
+        trigger = null;
+      };
+    },
+    bindContent(el: HTMLElement) {
+      const release = trapFocus(() => [el]);
+      return () => {
+        release();
+        trigger?.focus();
+      };
+    },
+  };
+},
+```
+
+This cleanup always focuses the trigger. When focus may have moved somewhere on purpose by then, check it first, as [Is focus in a trap](#is-focus-in-a-trap) shows.
+
+The containers are a function, read on every Tab, so it can return elements that mount later. A `null` in the list is skipped.
+
+### Connect the parts
+
+The content is present while `open` is true and binds `bindContent`. Give it `tabIndex: -1`, so it can hold focus when it has no stops:
+
+```ts
+content: {
+  role: 'dialog',
+  present: state => state.open,
+  attrs: (_state, view) => ({
+    id: view.id('content'),
+    tabIndex: -1,
+    'aria-labelledby': view.id('title'),
+  }),
+  on: {
+    keydown: (event, ctx) => {
+      if (event.key === 'Escape') ctx.api.setOpen(false);
+    },
+  },
+  bind: (el, ctx) => ctx.api.bindContent(el),
+},
+```
+
+The trigger binds `bindTrigger` and toggles `open` in `press`. Render the parts with `createParts`:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const RenamePanel = createParts(renamePanel, {
+  root: 'div',
+  trigger: 'button',
+  content: 'div',
+  title: 'h2',
+  close: 'button',
+});
+```
+
+The example at the top of this page is this primitive, styled with `surfaceClasses`, `inputRecipe` and `buttonRecipe`.
+
+## Choose where focus starts
+
+`initialFocus` picks the element focus moves to. It also is where focus is pulled back to when nothing inside was focused yet:
+
+```ts
+const release = trapFocus(() => [el], {
+  initialFocus: () => el.querySelector<HTMLElement>('[name="description"]'),
+});
+```
+
+When it returns `null`, the default above applies. When it returns `false`, focus stays where it is at the start, and focus that later lands outside goes back to the default. When focus is already inside a container at the start, it stays where it is. Dialog resolves its own `initialFocus` option (`'none'` is `false`) and passes it through here.
+
+## Several containers
+
+A trap can span containers that are apart in the page. Tab goes through the stops of each container in the order you list them, then wraps. A container may be a Tab stop itself, like a button. Tour traps its step and the element the step points at this way:
+
+<Example of={TrapStories.SeveralContainers} />
+
+```ts
+bindContent(el: HTMLElement) {
+  const release = trapFocus(() => [el, target]);
+  return () => {
+    release();
+    target?.focus();
+  };
+},
+```
+
+## Layers inside the trap
+
+A menu or popover opened from a modal often renders in a portal, outside the trap's container. `contains` says which nodes count as inside too: focus there isn't pulled back, and Tab there is left to that layer. Dialog passes its layer's `contains`:
+
+```ts
+trapFocus(() => [el], { contains: node => layer.contains(node) });
+```
+
+Toast regions always count as inside, so a keyboard user can reach a toast while a modal is open.
+
+## Stacked traps
+
+A second trap pauses the first: only the newest one moves focus. When you release it, the first one acts again, without moving focus. A trap started in the same frame as one its `contains` covers, like a modal that opens with a nested modal, goes below it.
+
+```ts
+const outer = trapFocus(() => [dialog]);
+// Later, a confirmation opens on top.
+const inner = trapFocus(() => [confirm]);
+// Tab now wraps inside `confirm`.
+inner();
+// Tab wraps inside `dialog` again.
+```
+
+Traps are shared through a global record, so two copies of the package on one page stack together.
+
+## Record what had focus
+
+`onActivate` runs at the start, one frame after the call, with the element that had focus just before the trap moved it. Dialog keeps it as a place to return focus to:
+
+```ts
+let before: Element | null = null;
+const release = trapFocus(() => [el], {
+  onActivate: active => {
+    before = active;
+  },
+});
+```
+
+A release before that frame cancels the trap: `onActivate` never runs and focus never moves. React's StrictMode, which binds twice, and an open followed by a close in one frame both rely on it.
+
+## Is focus in a trap
+
+`insideActiveTrap(node)` is `true` when the node is inside a container of any trap that has started, paused ones included. An open popover with no trap doesn't count. Overlays use it to decide whether focus is safe to take over: Dialog returns focus on close only when focus is on the page, inside it, or inside a trap.
+
+```ts
+import { insideActiveTrap } from '@wallarm-org/behaviors';
+
+const active = document.activeElement;
+const safe = !active || active === document.body || el.contains(active) || insideActiveTrap(active);
+if (safe) trigger.focus();
+```
+
+To decide where focus goes when a layer closes, use [`createReturnFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview).
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves to the next stop. On the last stop, wraps to the first.'],
+    ['Shift+Tab', 'Moves to the previous stop. On the first stop, or on a container itself, wraps to the last.'],
+    ['Tab on an element that is not a stop', 'Moves to the stop after it, or before it with Shift, wrapping at the ends.'],
+    ['Tab in a container with no stops', 'Keeps focus on the container.'],
+  ]}
+/>
+
+Tab outside every container, like in a menu that `contains` accepts, is left alone.
+
+## Used by
+
+[Dialog](?path=/docs/behaviors-primitives-dialog--overview) (modal only) and [Tour](?path=/docs/behaviors-primitives-tour--overview). [Toast](?path=/docs/behaviors-primitives-toast--overview) reads `insideActiveTrap` to send focus back into a modal. [createReturnFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview) puts focus back when the trap ends, and [tabbables](?path=/docs/behaviors-behaviors-focus-and-keys-tabbables--overview) decides what the trap counts as focusable.
+
+## API reference
+
+<BehaviorApi names={['focusTrap']} />

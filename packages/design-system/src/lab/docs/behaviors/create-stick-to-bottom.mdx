@@ -1,0 +1,293 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as StickStories from './examples/create-stick-to-bottom.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/createStickToBottom' />
+
+# createStickToBottom
+
+Follow new content at the end of a log, and let go when the reader scrolls up.
+
+`createStickToBottom` keeps a growing log scrolled to its end, so people see each new line as it arrives: a build log, an assistant's answer as it's written, a feed of events. When they scroll up to read, it lets go and leaves them where they are. It tells you when they fall behind, so you can offer a way back.
+
+<Example of={StickStories.Basic} />
+
+## What it does
+
+You keep three yes or no values in state: whether the log is following, whether its end is in view, and whether something arrived below. `createStickToBottom` keeps them up to date and scrolls for you:
+
+- **Following.** While the reader is at the end, new content scrolls into view. That includes a row that grows a word at a time, not only new rows.
+- **Letting go.** A wheel or a key that scrolls up stops following at once, before the next line lands. Any other scroll up, like a swipe or a drag of the scrollbar, stops it when the scroll lands. Scrolling back to the end follows again.
+- **Holding still.** While it's not following, the rows in view stay where they are, even when rows above them are added or removed.
+- **Catching up.** `unseen` turns on when content arrives out of sight, so you can show a button that jumps back.
+- **Scroll anchoring.** It sets `overflow-anchor: none` on the scroller, so the browser's own anchoring never fights it.
+- **Selecting text.** While the reader selects text inside the log, new content doesn't move it (ours, the DS Conversation's).
+
+## Use it
+
+`createStickToBottom` comes from `@wallarm-org/behaviors`. On its own, it only needs the element that scrolls:
+
+```ts
+import { createStickToBottom } from '@wallarm-org/behaviors';
+
+const stick = createStickToBottom();
+const disconnect = stick.connect(scroller);
+```
+
+Call `disconnect()` when the scroller leaves the page. In a primitive, the steps below do that for you. The example above is that primitive, with three parts: the log, a jump button and a Follow output toggle.
+
+### Keep its state in your store
+
+`StickToBottomState` holds the three values. Make it the state your parts render from, or add it to yours:
+
+```ts
+import { definePrimitive, type StickToBottomState } from '@wallarm-org/behaviors';
+
+const buildLog = definePrimitive({
+  name: 'build-log',
+  state: (): StickToBottomState => ({ following: true, atBottom: true, unseen: false }),
+  api: ctx => {
+    // See below.
+  },
+  slots: {
+    // See below.
+  },
+});
+```
+
+### Add the behavior
+
+Create it in `api`. `onChange` runs each time one of the three values changes, so copy them into your store there:
+
+```ts
+api: ctx => {
+  const stick = createStickToBottom({
+    onChange: state => ctx.store.set(state),
+  });
+  return { stick };
+},
+```
+
+`stick.get()` reads the values at any time, and returns the same object until one of them changes. To listen from somewhere else, `stick.subscribe(listener)` calls `listener` on every change and returns a function that stops it.
+
+### Connect the scroller
+
+The scroller is the element with the scrollbar. Give it a height and `overflow: auto`, and connect it from the slot's `bind`. `connect` returns its own cleanup, so the log disconnects when the element goes away:
+
+```ts
+log: {
+  attrs: () => ({ role: 'log', tabIndex: 0, style: { overflow: 'auto' } }),
+  bind: (el, { api }) => api.stick.connect(el),
+},
+```
+
+Put the rows straight inside the scroller, or inside one wrapper, the way a scroll area holds its content. The behavior watches each row's size, and each new row as it arrives. `tabIndex: 0` lets keyboard users focus the log and scroll it with the keys below. The log starts at the end: `connect` scrolls it down right away.
+
+### Make the parts
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const BuildLog = createParts(buildLog, { root: 'div', log: 'div', jump: 'button' });
+
+<BuildLog.Root>
+  <BuildLog.Log aria-label='Build output' className='h-240'>
+    {lines.map(line => (
+      <div key={line.id}>{line.text}</div>
+    ))}
+  </BuildLog.Log>
+  <BuildLog.Jump>Jump to latest</BuildLog.Jump>
+</BuildLog.Root>;
+```
+
+The example styles the root with `cardRecipe`, the log with `focusRingClasses` and `ring-inset`, and the jump button with `buttonBaseRecipe` and `buttonRecipe({ variant: 'outline', color: 'neutral' })` from `@wallarm-org/design-system/recipes`.
+
+## Jump back to the end
+
+`scrollToBottom` scrolls to the end and follows again. It jumps there at once, or pass `behavior: 'smooth'` to glide:
+
+```ts
+stick.scrollToBottom({ behavior: 'smooth' });
+```
+
+The three values decide when to show a jump button:
+
+- `following` is `false` once the reader has scrolled up, or after `release()`.
+- `atBottom` is `true` while the end is in view, within `threshold`.
+- `unseen` is `true` when content arrived below while the log wasn't following. It clears when the end comes back into view.
+
+Show the button while the log isn't following and the end is out of view, and mark it while `unseen` is set:
+
+```ts
+jump: {
+  attrs: state => ({
+    type: 'button',
+    hidden: state.following || state.atBottom,
+    'data-unseen': state.unseen || undefined,
+  }),
+  press: ({ api }) => api.jump(),
+},
+```
+
+The button hides itself when it's pressed, so move focus to the log as well. The example keeps the scroller from `bind` and focuses it in `jump`:
+
+```ts
+api: ctx => {
+  let scroller: HTMLElement | undefined;
+  const stick = createStickToBottom({ onChange: state => ctx.store.set(state) });
+  return {
+    stick,
+    connect(el: HTMLElement) {
+      scroller = el;
+      const disconnect = stick.connect(el);
+      return () => {
+        disconnect();
+        scroller = undefined;
+      };
+    },
+    jump() {
+      stick.scrollToBottom({ behavior: 'smooth' });
+      scroller?.focus();
+    },
+  };
+},
+```
+
+The log slot then binds with `bind: (el, { api }) => api.connect(el)`.
+
+## Let go from code
+
+`release` stops following, as if the reader had scrolled up. Scrolling back to the end, or calling `scrollToBottom`, follows again. The pair makes a Follow output toggle. Its `aria-pressed` comes from `following`, and a dot shows on it while `unseen` is set:
+
+```ts
+follow: {
+  attrs: state => ({
+    type: 'button',
+    'aria-pressed': state.following,
+    'data-unseen': state.unseen || undefined,
+  }),
+  press: ({ api, store }) => {
+    if (store.get().following) {
+      api.stick.release();
+    } else {
+      api.stick.scrollToBottom({ behavior: 'smooth' });
+    }
+  },
+},
+```
+
+The toggle stays in view when it's pressed, so it keeps focus: it calls `scrollToBottom` straight away, not the jump that focuses the log. This log changes several times a second, so it sets `aria-live='off'`. See [What's read out](#whats-read-out).
+
+<Example of={StickStories.FollowOutput} />
+
+## Start where the reader is
+
+To open a log at its current position instead of jumping to the end, pass `initial: false`. The log follows once the reader scrolls to the end. Start your store's `following` at `false` too, so the two agree before the first change:
+
+```ts
+const stick = createStickToBottom({ initial: false, threshold: 48 });
+```
+
+`threshold` is how close to the end, in pixels, still counts as being at the bottom. It's 24 by default. A larger value makes it easier to land at the end with a quick flick.
+
+## Read options late
+
+`options` can also be a function. It's read on every use, so a primitive can pass its own options through and a later `threshold` or `onChange` applies without a new log. `initial` is read once, when the log is created. The example passes its `onStateChange` option this way, to show the status in its header:
+
+```ts
+const stick = createStickToBottom(() => ({
+  initial: ctx.options().initial,
+  threshold: ctx.options().threshold,
+  onChange: state => {
+    ctx.store.set(state);
+    ctx.options().onStateChange?.(state);
+  },
+}));
+```
+
+## Load older content
+
+Rows added above the current ones keep the reader's place on their own, with nothing to call. While the log isn't following, it remembers the first row in view and keeps that row where it was as rows go in or come out above it. The examples keep their latest 120 lines and drop older ones from the top: scroll up and the lines in view stay put.
+
+When the older content isn't separate rows, like one block of text that grows at its top, call `prepend` right before you add it. The log then keeps the same distance from the end through the next change:
+
+```ts
+stick.prepend();
+setTranscript(older + transcript);
+```
+
+## In React
+
+`useStickToBottom` from `@wallarm-org/behaviors/react` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#usesticktobottom)) wraps `createStickToBottom` for a component that has no primitive. It returns a `ref` for the scroller, the `state` and `scrollToBottom`. It makes one log for the component's lifetime, and its `ref` never changes, so a render never reconnects the scroller:
+
+```tsx
+import { useStickToBottom } from '@wallarm-org/behaviors/react';
+
+const { ref, state, scrollToBottom } = useStickToBottom({ threshold: 48 });
+const handleJump = () => scrollToBottom({ behavior: 'smooth' });
+```
+
+The [StickToBottom](?path=/docs/behaviors-primitives-sticktobottom--overview) page builds a build log on it.
+
+## What's read out
+
+Give the scroller `role="log"` and a screen reader announces each new entry as it arrives, without moving focus. A few choices keep that useful:
+
+- Give the log an accessible name, such as `aria-label="Build output"`.
+- A log that changes very often, like build output, can set `aria-live="off"` and say what matters in a short status line instead.
+- While an answer streams in a word at a time, set `aria-busy="true"` on the log until it ends, so a screen reader waits for the whole answer.
+
+## Keyboard
+
+These keys work while the log has focus.
+
+<KeyTable
+  rows={[
+    ['Up Arrow / Page Up / Home', 'Scrolls up and stops following at once.'],
+    ['Down Arrow / Page Down / End', 'Scrolls down. Reaching the end follows again.'],
+  ]}
+/>
+
+A key that a field inside the log uses (an input, a textarea, a select or editable text), or one a widget inside handles first with `preventDefault()`, leaves following alone.
+
+## On a ScrollArea
+
+A [ScrollArea](?path=/docs/behaviors-primitives-scrollarea--overview) runs this same engine with `stickToEnd`: its root takes `stickThreshold`, writes `data-sticking`, and its `ScrollAreaScrollToEnd` part is the jump button. Use that when the log wears the DS scrollbar, and `createStickToBottom` or `useStickToBottom` on a plain scroller.
+
+## Related
+
+- [StickToBottom](?path=/docs/behaviors-primitives-sticktobottom--overview): the `useStickToBottom` hook in a build log.
+- [createAutoScroll](?path=/docs/behaviors-behaviors-drag-and-drop-createautoscroll--overview): scrolls a list while a drag nears its edge.
+
+## API reference
+
+<BehaviorApi names={['stickToBottom']} />
+
+### State
+
+`onChange` receives these three fields, and `get()` returns them.
+
+<KeyTable
+  head={['Field', 'Means']}
+  rows={[
+    ['`following`', 'Whether new content scrolls into view.'],
+    ['`atBottom`', 'Whether the end is in view now, within `threshold`.'],
+    ['`unseen`', "Whether content arrived below while the log wasn't following. Clears at the end."],
+  ]}
+/>
+
+### Methods
+
+`createStickToBottom` returns these methods (`StickToBottom`). Keep them on your `api` so slots can reach them.
+
+<KeyTable
+  head={['Method', 'Does']}
+  rows={[
+    ['`connect(el)`', "Follows `el`'s end and watches its rows. Returns a function that disconnects it."],
+    ['`get()`', 'The current state. The same object until something changes.'],
+    ['`subscribe(listener)`', 'Calls `listener` whenever `get()` changes. Returns a function that stops it.'],
+    ['`scrollToBottom({ behavior })`', "Scrolls to the end and follows again. Pass `behavior: 'smooth'` to glide there."],
+    ['`release()`', 'Stops following, as if the reader scrolled up.'],
+    ['`prepend()`', 'Keeps the distance from the end through the next growth, for content added above.'],
+  ]}
+/>

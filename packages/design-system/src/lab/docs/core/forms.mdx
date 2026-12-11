@@ -1,0 +1,236 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as FormsStories from './examples/forms.stories';
+
+<Meta title='Behaviors/Core/Forms' />
+
+# Forms
+
+Make a control of your own take part in the form around it.
+
+A native `<input>` knows its form by itself: a reset puts its default back, a disabled `<fieldset>` disables it, and its value submits with the form. A control built from a `div` or from buttons knows none of this. These helpers give it the same: `afterReset` and `watchFieldsets` follow the form, `writeValue` and `dispatchChange` keep a native input part in step with the control's value, and `setComponentValidity` makes the control's own check block a submit. A field around it reads the browser's message as `FieldValidity`.
+
+<Example of={FormsStories.Basic} />
+
+## What it does
+
+- `afterReset(event, run)` runs `run` once a form reset has put every control back. It waits a task, and does nothing when the reset was canceled.
+- `watchFieldsets(el, listener)` calls `listener` with whether a disabled `<fieldset>` around `el` disables it, now and on every change. A control in the fieldset's first `<legend>` stays enabled, as a native one does. It also hears a move out of a fieldset.
+- `setComponentValidity(input, message)` sets a native control's custom validity from a component's check, and tells the fields around it. An empty message gives back the message your app had set.
+- `writeValue(input, value)` writes a text control's value from code and fires nothing. With `{ asUser: true }` it writes it the way typing would and fires `input`.
+- `dispatchChange(el)` fires `input` and `change` on the element a microtask later, so form listeners and fields hear a user's change.
+- `hideOnLeave(el, hide)` turns a shown password back into a password field when its form submits or resets, and when the page goes away.
+- `watchValue(el, listener)` calls `listener` whenever a text field's value may have changed: typing, a write to `value` from code (a controlled framework's or an app's), and a form reset.
+- `textFieldApi(ctx, change, slot)` is the value model of your own text field primitive: changes with reasons, a canceled keystroke put back, a reset back to `defaultValue`, and `data-filled`. `focusFromSurroundings` focuses the field when its group's own text or icons are pressed.
+
+## Use it
+
+The example is the rating from [Build a component](?path=/docs/behaviors-core-build-a-component--overview), made a form control.
+
+1. Add the form's state. The fieldset's say goes in its own key, so the app's `disabled` option still works:
+
+```ts
+interface RatingState {
+  value: number;
+  stop: string | null;
+  disabled: boolean;
+  fieldsetDisabled: boolean;
+}
+
+const isDisabled = (state: RatingState) => state.disabled || state.fieldsetDisabled;
+```
+
+2. In `api`, bind the root to its form. Put the default back after a reset, and follow the fieldsets:
+
+```ts
+import { afterReset, createChange, watchFieldsets } from '@wallarm-org/behaviors';
+
+const change = createChange(ctx);
+// …
+bindRoot(el: HTMLElement) {
+  const form = el.closest('form');
+  const onReset = (event: Event) =>
+    afterReset(event, () => {
+      change('value', ctx.options().defaultValue ?? 0, { reason: 'reset', event });
+      syncInput();
+    });
+  form?.addEventListener('reset', onReset);
+  const unwatch = watchFieldsets(el, fieldsetDisabled => ctx.store.set({ fieldsetDisabled }));
+  return () => {
+    form?.removeEventListener('reset', onReset);
+    unwatch();
+  };
+},
+```
+
+A change with the reason `reset` reports the source `programmatic`. The form resets its native input too, so `syncInput` writes the value back even when it didn't change.
+
+3. Keep a native input in step with the value. It carries the value to the form and the control's own check to the browser:
+
+```ts
+import { setComponentValidity, writeValue } from '@wallarm-org/behaviors';
+
+let input: HTMLInputElement | undefined;
+const syncInput = () => {
+  if (!input) return;
+  const { value } = ctx.store.get();
+  writeValue(input, String(value));
+  const missing = ctx.options().required && value === 0;
+  setComponentValidity(input, missing ? 'Pick a rating.' : '');
+};
+// …
+bindInput(el: HTMLInputElement) {
+  input = el;
+  syncInput();
+  const unsubscribe = ctx.store.subscribe(syncInput);
+  return () => {
+    unsubscribe();
+    input = undefined;
+  };
+},
+```
+
+4. After a user's change, fire `input` and `change` from that input, and refuse changes while disabled:
+
+```ts
+import { dispatchChange } from '@wallarm-org/behaviors';
+
+set(value: number, reason: RatingReason, event?: Event) {
+  if (isDisabled(ctx.store.get()) || !roving.keys().includes(String(value))) return false;
+  const done = change('value', value, { reason, event });
+  if (done) dispatchChange(input);
+  return done;
+},
+```
+
+5. Call the binds from the slots, and read `isDisabled` where the slots read `disabled`:
+
+```ts
+slots: {
+  root: {
+    role: 'radiogroup',
+    attrs: state => ({
+      'aria-disabled': isDisabled(state) || undefined,
+      'data-disabled': isDisabled(state) ? '' : undefined,
+    }),
+    bind: (el, ctx) => ctx.api.bindRoot(el),
+  },
+  // star: as in Build a component, with isDisabled(state).
+  input: {
+    attrs: () => ({ tabIndex: -1, 'aria-hidden': true }),
+    on: { focus: (_event, ctx) => ctx.api.focusStars() },
+    bind: (el, ctx) => ctx.api.bindInput(el as HTMLInputElement),
+  },
+},
+```
+
+A blocked submit focuses the first invalid control, here the hidden input. Its `focus` handler hands focus on to the stars, through the roving focus:
+
+```ts
+focusStars() {
+  const [first] = roving.keys();
+  if (first) roving.focus(ctx.store.get().stop ?? first);
+},
+```
+
+6. Render the parts. The input takes the form `name`. Keep it rendered: hide it with opacity, not `display: none`, or the browser can't point at it. Put it over the stars, so the browser's message points at them. Don't make it `type='hidden'`: a hidden input takes no part in validation.
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const Rating = createParts(rating, { root: 'div', star: 'button', input: 'input' });
+
+<form>
+  <fieldset disabled={locked}>
+    <Rating.Root required className='relative inline-flex'>
+      {/* stars */}
+      <Rating.Input name='rating' className='pointer-events-none absolute inset-0 opacity-0' />
+    </Rating.Root>
+  </fieldset>
+</form>;
+```
+
+A disabled fieldset also disables the native input, so the browser skips its check and leaves its value out of the submit, as it does for any native control.
+
+## Show the browser's message
+
+Put the control in a `FieldRoot`. Once a submit finds a control in it invalid, the field's state holds a `FieldValidity`: `valid`, the browser's `message` in the user's language, and the `ValidityState` `flags` that are set, which a `FieldError` `match` reads to show a message per problem. It follows the control from then on, and is `null` before that and after a form reset. The field only reads it: show the message yourself.
+
+```tsx
+import { FieldError, FieldLabel, FieldRoot, useFieldState } from '@wallarm-org/behaviors/react';
+
+function RatingError() {
+  const message = useFieldState(state =>
+    state.validity?.valid === false ? state.validity.message : null,
+  );
+  return message ? <FieldError>{message}</FieldError> : null;
+}
+
+<FieldRoot required>
+  <FieldLabel>Detection accuracy</FieldLabel>
+  <Rating.Root required>{/* stars and input */}</Rating.Root>
+  <RatingError />
+</FieldRoot>;
+```
+
+The field reads the message again on each `input` and `change` inside it, and on each `setComponentValidity` call that changes a message. In the example, a click on a star clears the error at once. The [Field](?path=/docs/behaviors-primitives-field--overview) page has the rest of the field's parts.
+
+## Set a check of your own
+
+`setComponentValidity(input, message)` takes an `<input>`, `<select>` or `<textarea>`. A non-empty message blocks the submit, as a native problem does. An empty one gives back the message your app had set with `setCustomValidity`, unless the app set another one since. A call with the message already held does nothing.
+
+```ts
+setComponentValidity(input, text && !parsed ? 'Enter a valid date.' : '');
+```
+
+## Write a text field's value
+
+`writeValue(el, value)` writes an `<input>` or `<textarea>` from code. By default it fires no event and writes only when the value differs, like a hidden input that mirrors a component's value. `{ asUser: true }` writes it the way typing would and fires `input`, so React's `onChange`, form libraries and fields hear it. Both go past React's value tracker, so an `input` event you fire later still reaches `onChange`.
+
+<Example of={FormsStories.WriteValue} />
+
+`dispatchChange(el, types?)` fires the events without writing. It sends `input` and then `change` a microtask later, after a controlled component has rendered the new value, and nothing once `el` is gone. A control with a continuous value can pass `['input']` while it changes and `['change']` when the interaction ends, like a native range input.
+
+## Follow a text field's value
+
+`watchValue(el, listener)` hears what no event reports: React writing a controlled `value`, an app clearing a chat box after sending, a form reset. `listener` gets the source, `input`, `write` or `reset`. Use it for what depends on the text, like `data-filled` on a wrapper or a textarea that fits its text. It returns the cleanup; the last one takes its hook off the element.
+
+```ts
+import { watchValue } from '@wallarm-org/behaviors';
+
+const stop = watchValue(textarea, () => wrapper.toggleAttribute('data-filled', textarea.value !== ''));
+```
+
+A text field primitive of your own gets the whole model from `textFieldApi`, as the [Input](?path=/docs/behaviors-primitives-input--overview) and [PasswordInput](?path=/docs/behaviors-primitives-passwordinput--overview) primitives do: its `internal.bind(el)` in the slot's `bind`, and `getValue`, `setValue`, `clear` and `focus` for the api and the agent. Its reasons are `InputValueChangeReason`: `input-change`, `clear-press`, `reset` and `imperative`.
+
+## Hide a shown password
+
+A shown password is plain text, which browsers offer to autofill and keep in the page's history. `hideOnLeave(el, hide)` turns the `<input>` back into a password field before the page's submit handlers run, after a reset, and when the page goes away. Then it calls `hide`, so your state agrees. A submit or reset of another form leaves it alone.
+
+<Example of={FormsStories.HideOnLeave} />
+
+```tsx
+import { useState } from 'react';
+import { hideOnLeave } from '@wallarm-org/behaviors';
+
+const [visible, setVisible] = useState(false);
+const [leave] = useState(() => (el: HTMLInputElement | null) => {
+  if (el) return hideOnLeave(el, () => setVisible(false));
+});
+
+<input ref={leave} type={visible ? 'text' : 'password'} aria-label='Password' />;
+```
+
+## Used by
+
+[Select](?path=/docs/behaviors-primitives-select--overview), [Slider](?path=/docs/behaviors-primitives-slider--overview), [Number input](?path=/docs/behaviors-primitives-numberinput--overview), [Toggle group](?path=/docs/behaviors-primitives-togglegroup--overview), [Token input](?path=/docs/behaviors-primitives-tokeninput--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) follow fieldsets with `watchFieldsets`. Combobox, Autocomplete and Token input reset with `afterReset`. [Date input](?path=/docs/behaviors-primitives-dateinput--overview) and Combobox fire `dispatchChange` after a user's change. `useNativeField` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#usenativefield)) writes an agent's value with `writeValue(el, value, { asUser: true })` when it can't insert it as an edit. The [Field](?path=/docs/behaviors-primitives-field--overview) holds `FieldValidity`. The [PasswordInput](?path=/docs/behaviors-primitives-passwordinput--overview) primitive hides a shown password itself, with cancelable reasons; `hideOnLeave` is for a password field you build by hand. [Input](?path=/docs/behaviors-primitives-input--overview), Textarea and PasswordInput hold their value with `textFieldApi`.
+
+## Next
+
+- The rating this page starts from: [Build a component](?path=/docs/behaviors-core-build-a-component--overview).
+- Labels, descriptions, errors and fieldsets: [Forms guide](?path=/docs/behaviors-guides-forms--overview).
+- How the reset's change reaches the callbacks: [Handle changes](?path=/docs/behaviors-core-handle-changes--overview).
+
+## API reference
+
+<BehaviorApi names={['form', 'fieldValidity', 'writeValue', 'value', 'textField']} />

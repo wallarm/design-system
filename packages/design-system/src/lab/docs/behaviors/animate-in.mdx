@@ -1,0 +1,265 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as AnimateInStories from './examples/animate-in.stories';
+
+<Meta title='Behaviors/Behaviors/Motion/animateIn' />
+
+# animateIn
+
+Play CSS animations as an element enters, and wait for them to end before it leaves.
+
+`animateIn` and `animateOut` play your CSS transitions as an element arrives and as it leaves, and keep it on the page until its exit has finished. Use them for notices that fade in and out, rows that drop into a list, and banners that come and go. `whenExitEnds` is the lighter sibling: it waits for a CSS keyframe exit, the way the overlays and [Accordion](?path=/docs/behaviors-primitives-accordion--overview) keep their content mounted while it closes.
+
+<Example of={AnimateInStories.Basic} />
+
+## What it does
+
+You keep in state which elements are on the page and which are leaving. The functions mark each element so your CSS can animate it:
+
+- **Entering.** `animateIn` puts `data-starting-style` on the element for its first frame, then takes it off, so CSS transitions from that look to the element's own.
+- **Leaving.** `animateOut` takes `data-starting-style` off, puts `data-ending-style` on, waits for the animations the exit starts on the element and inside it, then calls you back so you can remove it. One that was already running inside, like a progress bar, or is paused, like a countdown under the pointer, doesn't hold the exit.
+- **Never stuck.** A timeout from the computed CSS durations ends the wait, so an infinite or stuck animation can't keep the element on the page.
+- **Out of the way.** A leaving element is `inert`, so it can't be clicked or focused while it goes.
+- **A change of mind.** `animateIn` on an element whose own transitions are still running lets them ease back from where they are.
+- **Your CSS decides.** With nothing to animate there's nothing to wait for: the callback runs before `animateOut` returns. Turn transitions off for reduced motion, and the element appears and leaves at once.
+
+## Use it
+
+Import the functions from `@wallarm-org/behaviors`. They take an element, and each returns a function that stops it:
+
+```ts
+import { animateIn, animateOut } from '@wallarm-org/behaviors';
+
+const stopEntering = animateIn(el);
+```
+
+When the element should leave, stop the entrance in case it's still running, and start the exit. Remove the element in the callback:
+
+```ts
+stopEntering();
+const stopExiting = animateOut(el, () => remove(key));
+```
+
+Here, `remove` is your own function. In a primitive, these calls go in the slot's `bind`, which hands you the element. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The example above is a stack of notices.
+
+### Keep leaving items in state
+
+`value` holds the keys of the notices on the page. `leaving` holds the ones on their way out:
+
+```ts
+interface NoticesState {
+  value: string[];
+  leaving: string[];
+}
+```
+
+In the primitive's `api`, dismissing a notice only marks it as leaving. Removing it drops it from both lists. `value` is a controlled key, so `createChange` reports the removal to `onValueChange`, and the parent renders one notice fewer:
+
+```ts
+api: ctx => {
+  const change = createChange(ctx);
+  return {
+    dismiss(key: string) {
+      const { leaving } = ctx.store.get();
+      if (!leaving.includes(key)) ctx.store.set({ leaving: [...leaving, key] });
+    },
+    remove(key: string) {
+      const { value, leaving } = ctx.store.get();
+      ctx.store.set({ leaving: leaving.filter(k => k !== key) });
+      change('value', value.filter(k => k !== key), { reason: 'exit-end' });
+    },
+  };
+},
+```
+
+### Start the entrance
+
+Call `animateIn` when the notice's element binds. It returns its own cleanup, so the smallest version is one line:
+
+```ts
+notice: {
+  role: 'status',
+  props: slotProps<{ value: string }>({ value: true }),
+  bind: el => animateIn(el),
+},
+```
+
+### Play the exit
+
+Now follow the store. When the notice's key shows up in `leaving`, swap the entrance for the exit, and remove the notice once it has played:
+
+```ts
+bind: (el, ctx) => {
+  const key = String(ctx.key);
+  let stop = animateIn(el);
+  const unsubscribe = ctx.store.subscribe(() => {
+    if (!ctx.store.get().leaving.includes(key) || el.hasAttribute('data-ending-style')) return;
+    stop();
+    stop = animateOut(el, () => ctx.api.remove(key));
+  });
+  return () => {
+    unsubscribe();
+    stop();
+  };
+},
+```
+
+Checking for `data-ending-style` keeps a later change to the store from starting the exit twice. The cleanup calls whichever function is current, so an element that unmounts early stops cleanly.
+
+### Write the styles
+
+Give the element its resting look and a transition. Then describe where it comes from and where it goes. The example styles a DS Card with the recipes:
+
+```ts
+import { cardRecipe, cn } from '@wallarm-org/design-system/recipes';
+
+const notice = cn(
+  cardRecipe({ color: 'primary', interactive: false, disabled: false }),
+  'transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none',
+  'data-[starting-style]:translate-y-8 data-[starting-style]:opacity-0',
+  'data-[ending-style]:opacity-0',
+);
+```
+
+The reduced motion class matters: without a transition, `animateOut` has nothing to wait for and calls you back at once.
+
+## Move focus before it leaves
+
+A leaving element is `inert` from the moment `animateOut` starts, and focus can't stay inside it. When someone dismisses a notice from its own button, move focus first. The example sends it back to the Add notice button:
+
+```ts
+if (el.contains(document.activeElement)) {
+  document.getElementById(ctx.id('add'))?.focus();
+}
+stop();
+stop = animateOut(el, () => ctx.api.remove(key));
+```
+
+`inert` comes off again if the exit stops. If the element was `inert` before the exit, or your own code sets `inert` during it, that stays.
+
+## Change your mind
+
+Something that's leaving can come back, like a banner on its way out when the connection drops again. Stop the exit and start the entrance:
+
+```ts
+stop();
+stop = leaving ? animateOut(el, () => ctx.api.remove(key)) : animateIn(el);
+```
+
+Here, `leaving` is whether the element should go, read from the store. Stopping an exit takes `data-ending-style` and `inert` off. `animateIn` then lets the transitions still running ease back from where they are. On an element at rest, it jumps to the starting look, with what's inside it, and plays the whole entrance again.
+
+## Skip the first paint
+
+Items on the page from the start already look right, and an entrance on page load is noise. Start one only for items added later:
+
+```ts
+let stop = ctx.api.isNew(key) ? animateIn(el) : undefined;
+```
+
+Here, `isNew` is your own method, for example a set of the keys `add` created. Call `stop?.()` where the code above calls `stop()`.
+
+## Close the gap
+
+A row that fades out still holds its space until it's removed, and the rows below jump up. To let them slide, shrink the row as it leaves. A grid row with one child can animate its height from `0fr` to `1fr` without measuring anything:
+
+```ts
+const row = cn(
+  'grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300',
+  'data-[starting-style]:grid-rows-[0fr] data-[starting-style]:opacity-0',
+  'data-[ending-style]:grid-rows-[0fr] data-[ending-style]:opacity-0',
+);
+// Its one child: `min-h-0 overflow-hidden`.
+```
+
+Keep padding and borders on the child's own children, since the child shrinks only as far as its padding. The same classes grow a new row open as it enters. `animateOut` waits for every transition, delayed ones too: give the height a delay, and the row fades first, then closes. For a panel that opens and closes in place, [bindPanel](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) measures the height for you.
+
+## Know when it's in
+
+`animateIn` takes a second argument that runs once the entrance has finished:
+
+```ts
+const stop = animateIn(el, () => el.style.removeProperty('height'));
+```
+
+Use it for work that waits for the element to settle, like letting go of a size you held while it grew. [bindPanel](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) does this. If you stop the entrance first, the callback doesn't run.
+
+## Keyframe exits
+
+An element styled by `data-state` with CSS keyframes needs only `whenExitEnds`. Keep a `mounted` key that outlives `open`, render the part while `mounted`, and turn `mounted` off when the exit ends:
+
+<Example of={AnimateInStories.Keyframes} />
+
+```ts
+const exits = new WeakMap<HTMLElement, () => void>();
+const stopExit = (el: HTMLElement) => {
+  exits.get(el)?.();
+  exits.delete(el);
+};
+
+content: {
+  present: state => state.mounted,
+  attrs: (state, view) => ({
+    id: view.id('content'),
+    'data-state': state.open ? 'open' : 'closed',
+  }),
+  update: (el, ctx) => {
+    if (el.getAttribute('data-state') !== 'closed') return stopExit(el);
+    if (exits.has(el)) return;
+    let ended = false;
+    const cancel = whenExitEnds(el, () => {
+      ended = true;
+      exits.delete(el);
+      ctx.store.set({ mounted: false });
+    });
+    if (!ended) exits.set(el, cancel);
+  },
+  bind: el => () => stopExit(el),
+},
+```
+
+`update` runs after each render, so the check sees `data-state="closed"` on the page and the exit keyframes already running. Opening sets `open` and `mounted` together. The panel uses the DS popover's classes: `animate-in fade-in-0`, and `data-[state=closed]:animate-out data-[state=closed]:fade-out-0`.
+
+`whenExitEnds` ignores CSS transitions and what's inside the element: only keyframe animations on the element count. In a DOM without `getAnimations`, it listens for `animationend` and `animationcancel` instead. `settled(el)` is the same wait as a promise.
+
+## Leave together
+
+Parts that leave as one, like a popup's content and its backdrop, use `animateOutTogether`. Each keeps its ending style until the last one finishes, so a shorter exit doesn't snap back to the open look while the others still play. `done` runs once:
+
+```ts
+const stop = animateOutTogether([content, backdrop], () => ctx.store.set({ mounted: false }));
+```
+
+## How long it waits
+
+`whenFinished(el, done, { transitions, subtree })` is the wait under all of these. `animateIn` and `animateOut` call it with both options on. A few rules keep the wait short:
+
+- **A timeout.** The wait ends after the longest transition or animation in the element's computed styles, delay included, plus 50 milliseconds. A popup's `::backdrop` counts too. An infinite animation counts for one round.
+- **Script animations** count for the time they have left.
+- **Scroll-driven animations** don't count, since they have no end in time.
+- **Nothing running** means the callback runs right away, before the function returns.
+- **Transitions and children** count only with `transitions: true` and `subtree: true`. `whenExitEnds` leaves both off.
+
+`animates(el)` says whether the element has a CSS animation in its computed style. It reads `animation-name` only, so a transition doesn't count.
+
+## Keep it on the page
+
+Usually you remove the element in the `animateOut` callback. Until your framework renders that, it keeps `data-ending-style` and `inert`, so it can't flash back to its resting look. When the element is still on the page two frames later, both come off, so an element you keep mounted goes back to normal. With nothing to animate, both come off before the callback runs.
+
+## Attributes
+
+<KeyTable
+  head={['Attribute', 'When']}
+  rows={[
+    ['`data-starting-style`', 'For the first frame after `animateIn`. Style the look it enters from.'],
+    ['`data-ending-style`', 'From `animateOut` until the element is removed or the exit stops. Style the look it leaves to.'],
+    ['`inert`', 'As long as `data-ending-style`. An element that was `inert` before, or that your code makes `inert` during the exit, keeps it.'],
+  ]}
+/>
+
+## Used by
+
+The overlays wait for their content's exit with `whenExitEnds`: [Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview), [Select](?path=/docs/behaviors-primitives-select--overview), [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), [Trigger menu](?path=/docs/behaviors-primitives-triggermenu--overview) and [Tour](?path=/docs/behaviors-primitives-tour--overview). So does [Accordion](?path=/docs/behaviors-primitives-accordion--overview) for a closing item. [bindPanel](?path=/docs/behaviors-behaviors-motion-bindpanel--overview) runs `animateIn` and `animateOut` for a panel that opens and closes in place. Related: [createDisclosure](?path=/docs/behaviors-behaviors-motion-createdisclosure--overview) and [createFlip](?path=/docs/behaviors-behaviors-motion-createflip--overview).
+
+## API reference
+
+<BehaviorApi names={['presence']} />

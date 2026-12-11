@@ -1,8 +1,8 @@
 import type { FC, ReactNode } from 'react';
 import { useTourContext } from '@ark-ui/react';
-import { cva } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
+import { tourMediaVariants } from './classes';
 
 export interface TourMediaProps {
   children?: ReactNode;
@@ -10,15 +10,6 @@ export interface TourMediaProps {
 }
 
 const VIDEO_RE = /\.(mp4|webm|ogg)$/i;
-
-const mediaVariants = cva('w-full overflow-clip', {
-  variants: {
-    type: {
-      dialog: 'shrink-0',
-      tooltip: '',
-    },
-  },
-});
 
 export const TourMedia: FC<TourMediaProps> = ({ children, className }) => {
   const { step } = useTourContext();
@@ -32,7 +23,7 @@ export const TourMedia: FC<TourMediaProps> = ({ children, className }) => {
   const isVideo = src && VIDEO_RE.test(src);
 
   return (
-    <div data-testid={testId} className={cn(mediaVariants({ type }), className)}>
+    <div data-testid={testId} className={cn(tourMediaVariants({ type }), className)}>
       {src ? (
         isVideo ? (
           <video

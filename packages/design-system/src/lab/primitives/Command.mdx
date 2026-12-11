@@ -1,0 +1,196 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as CommandStories from './Command.stories';
+
+<Meta of={CommandStories} />
+
+# Command
+
+A search field over a list that is always open. Focus stays in the field.
+
+Use Command for a command palette or a quick jump list, like the DS Command. The arrows move a highlight over the items, and Enter clicks the highlighted one. Filtering is yours: keep the query in state and render the items that match. The parts bring the keys, focus and ARIA; you bring the look.
+
+<Example of={CommandStories.Basic} />
+
+## Import
+
+```ts
+import {
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandRoot,
+} from '@wallarm-org/behaviors/react';
+import { cn, kbdRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+CommandRoot
+├── CommandInput
+└── CommandList
+    ├── CommandGroup
+    │   ├── CommandGroupLabel
+    │   ├── CommandItem
+    │   └── CommandItem
+    ├── CommandItem
+    └── CommandEmpty
+```
+
+`CommandInput` is the field and `CommandList` holds the items. Items can sit in a `CommandGroup` or straight in the list. Give each `CommandItem` a unique `value`; an item without one gets a generated key. Render `CommandEmpty` yourself when nothing matches.
+
+Name the field with `aria-label` or a `<label>`.
+
+## Usage
+
+```tsx
+import { useState } from 'react';
+import { CommandInput, CommandItem, CommandList, CommandRoot } from '@wallarm-org/behaviors/react';
+import { cn } from '@wallarm-org/design-system/recipes';
+
+const PAGES = ['Scanner', 'Cloud WAF', 'API Security'];
+
+const panel = cn(
+  'flex w-560 flex-col overflow-hidden rounded-12',
+  'border border-border-primary-light bg-bg-surface-2 shadow-xl',
+);
+const field = cn(
+  'h-48 border-b border-border-primary-light bg-transparent px-16',
+  'text-base text-text-primary outline-none placeholder:text-text-hint',
+);
+const item = cn(
+  'flex cursor-pointer rounded-6 px-8 py-6 text-sm text-text-primary',
+  'data-highlighted:bg-states-primary-hover data-disabled:opacity-50',
+);
+
+export const JumpTo = () => {
+  const [query, setQuery] = useState('');
+  const pages = PAGES.filter(page => page.toLowerCase().includes(query.toLowerCase()));
+
+  return (
+    <CommandRoot query={query} onQueryChange={setQuery} className={panel} data-testid='jump-to'>
+      <CommandInput aria-label='Jump to' placeholder='Search…' className={field} />
+      <CommandList className='p-8'>
+        {pages.map(page => (
+          <CommandItem key={page} value={page} className={item}>
+            {page}
+          </CommandItem>
+        ))}
+      </CommandList>
+    </CommandRoot>
+  );
+};
+```
+
+`data-testid` on the root cascades to the parts: `jump-to--input`, `jump-to--list`, `jump-to--item`.
+
+## Styling
+
+The parts render no styles. The stories use the DS Command recipes:
+
+- The root is the panel: `commandPanelRecipe()`.
+- The field sits in `commandInputRowRecipe()` with a `Search` icon; the list is `commandListRecipe()`.
+- `CommandItem` reads `data-highlighted` for `bg-states-primary-hover` and `data-disabled` for `opacity-50`. `commandItemRecipe` takes booleans and adds a hover fill, so the stories use its tokens on the attributes instead. Don't add a hover style: moving the pointer already moves the highlight.
+- `CommandGroupLabel` is `commandGroupLabelRecipe()` with `text-xs font-medium text-text-secondary`.
+- The footer is `commandFooterRecipe()`.
+- Its hints are `kbdRecipe({ size: 'xsmall' })` chips. The footer is your own markup, not a part.
+
+The highlighted item also gets `aria-selected="true"`. The [Parts](#command-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `text-start` and `ms-auto`.
+
+## Build your own
+
+The parts are `createCommandParts({ … })`, a wrapper of `createParts(command, …)` that gives an item or a group without a `value` its own key. Call it to give the parts your own names or elements:
+
+```ts
+import { createCommandParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Palette,
+  Input: PaletteSearch,
+  List: PaletteList,
+  Item: PaletteAction,
+  Group: PaletteSection,
+  GroupLabel: PaletteSectionLabel,
+  Empty: PaletteEmpty,
+} = createCommandParts({
+  root: 'div',
+  input: 'input',
+  list: 'div',
+  item: { as: 'div', slot: 'palette-action' },
+  group: 'div',
+  'group-label': 'div',
+  empty: 'div',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `palette-action`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Run an item
+
+Enter calls `.click()` on the highlighted item, so its `onClick` runs, and a link item (`asChild` with an `<a>`) follows its link. A click on an item takes no focus: typing goes on in the field. A disabled item takes no highlight, and a click on a disabled link is prevented.
+
+<Example of={CommandStories.RunItem} />
+
+## No auto highlight
+
+By default the first enabled item is highlighted on mount and whenever the list or the query changes. Set `autoHighlight={false}` to highlight nothing until an arrow key. A highlighted item that is filtered out or disabled then loses the highlight.
+
+<Example of={CommandStories.NoAutoHighlight} />
+
+## No loop
+
+The arrows wrap at the ends. Set `loop={false}` to stop there.
+
+<Example of={CommandStories.NoLoop} />
+
+## Controlled query
+
+Pass `query` and `onQueryChange(query, details)` to own the search text, as the examples do to filter. `onQueryChange` runs before the change, with the reason `input-change` for typing. If you don't store the new query, the field keeps the old one. Call `details.cancel()` to refuse a change. Use `defaultQuery` for an uncontrolled start.
+
+## Controlled highlight
+
+The highlight is the `value`. Pass `value` and `onValueChange(value, details)` to own it, or `defaultValue` to start on an item. `details.reason` is `list-navigation` for the arrows, `item-hover` for the pointer, `input-change` when typing highlights the first item again, `item-removed` when the highlighted item leaves, and `imperative` for `highlight()`. `details.index` is the item's place among the mounted items, for a virtualized list to scroll to. The first item `autoHighlight` picks is a default, not a change.
+
+## Long and paged results
+
+Give each item its `index` among all the results, and the root `count`, when only some render: the items get `aria-posinset` and `aria-setsize`. `status="loading"` sets `aria-busy` on the list. `onLoadMore` runs once per page when the highlight reaches the last enabled item or the list scrolls near its end; again at the same count only after `status="error"`.
+
+<Example of={CommandStories.LoadMore} />
+
+## Result announcements
+
+Once typing pauses, screen readers hear the result count: "3 results", "No results" or "Loading". Pass `announcement(change)` to word it, or return `null` to say nothing, as the DS Command does. Filtering stays yours: Command never filters, like UI SDK's `filter: false`.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Down Arrow / Up Arrow', 'Highlights the next or previous enabled item and scrolls it into view. Focus stays in the field.'],
+    ['Enter', 'Clicks the highlighted item. Does nothing while an input method is composing text.'],
+    ['Cmd / Ctrl / Alt + Enter', 'Left to an app shortcut that claims it, like one from `useShortcut`. Otherwise clicks the highlighted item.'],
+    ['Cmd / Ctrl / Alt + Arrow', 'Left to the field, to move the caret.'],
+    ['Home / End, Page Up / Page Down, Escape', 'Left to the field. Close a dialog around the command on Escape yourself.'],
+  ]}
+/>
+
+The arrows wrap at the ends unless `loop={false}`. With no items, they do nothing. A pointer move over an item highlights it without scrolling.
+
+## Accessibility
+
+Command follows the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), with a listbox that is always open. `CommandInput` is a `combobox` with `aria-expanded="true"`, `aria-autocomplete="list"`, `aria-controls` pointing at the list while it is in the page, and `aria-activedescendant` naming the highlighted item. `CommandList` is a `listbox` with `aria-labelledby` set to the field's id and `aria-busy` while `status` is `loading`. Each `CommandItem` is an `option` with `aria-selected` on the highlighted one and `aria-disabled` when disabled. A `CommandGroup` is a `group` labelled by its `CommandGroupLabel`. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+Name the field. Escape is not handled here; it is left to a dialog around the command.
+
+## Agent
+
+<PrimitiveAgent name='command' />
+
+An agent sets the search text with `setQuery`. It reaches `onQueryChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. `run` clicks an item by its visible text, or the highlighted one with no argument, so the item's own `onClick` runs. The agent can't run a disabled item or one the query hides; it is told to set the query first. An item marked `data-agent-confirm` needs a person's approval first.
+
+## API reference
+
+<PrimitiveApi name='command' />

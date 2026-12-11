@@ -40,7 +40,7 @@ Use semantic tokens; all but `-fixed` switch with the theme. The prefix repeats:
 - If it sits in page flow (`Card`), use `bg-bg-surface-1`.
 - If it floats over content (`Popover`, `DropdownMenu`, `Drawer`), use `bg-bg-surface-2`.
 - If it is a raised thumb or indicator (`Slider`, `SegmentedControl`, `Radio`), use `bg-bg-surface-3`.
-- If it is a control track, use `bg-bg-primary`, never `bg-bg-surface-3`.
+- If it is a control track (`SegmentedControl`), use `bg-bg-primary`, never `bg-bg-surface-3`. A slider's rail and thumb are `sliderTrackClasses` and `sliderThumbClasses`.
 - Use `bg-bg-surface-5` only for a raised strip like `Banner`.
 - Pick the level by elevation: levels 1–4 are all white in light. Separate them with borders and shadows.
 

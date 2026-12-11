@@ -1,0 +1,205 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as AccordionStories from './Accordion.stories';
+
+<Meta of={AccordionStories} />
+
+# Accordion
+
+A stack of headers, each showing or hiding its own section.
+
+Use Accordion when a page has several sections and people read only one or two of them, like an FAQ or a long form. Reach for Tabs when people switch between a few sections often. The parts bring the keys, focus, ARIA and the open and close animation hooks; the styles come from the DS Accordion classes.
+
+<Example of={AccordionStories.Single} />
+
+## Import
+
+```ts
+import {
+  AccordionContent,
+  AccordionHeading,
+  AccordionIndicator,
+  AccordionItem,
+  AccordionRoot,
+  AccordionTrigger,
+} from '@wallarm-org/behaviors/react';
+import {
+  accordionContentInnerRecipe,
+  accordionContentRecipe,
+  accordionIndicatorRecipe,
+  accordionTriggerRecipe,
+  accordionTriggerTitleRecipe,
+  cn,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+AccordionRoot
+└── AccordionItem
+    ├── AccordionHeading
+    │   └── AccordionTrigger
+    │       └── AccordionIndicator
+    └── AccordionContent
+```
+
+Give `AccordionItem`, `AccordionTrigger`, `AccordionIndicator` and `AccordionContent` the same `value`. Put each `AccordionTrigger` inside an `AccordionHeading`. The trigger's text names its section, so the header needs no `aria-label`. Set `defaultValue` to open sections at first; without one, every section starts closed.
+
+## Usage
+
+```tsx
+import {
+  AccordionContent,
+  AccordionHeading,
+  AccordionIndicator,
+  AccordionItem,
+  AccordionRoot,
+  AccordionTrigger,
+} from '@wallarm-org/behaviors/react';
+import {
+  accordionContentInnerRecipe,
+  accordionContentRecipe,
+  accordionIndicatorRecipe,
+  accordionTriggerRecipe,
+  accordionTriggerTitleRecipe,
+  cn,
+} from '@wallarm-org/design-system/recipes';
+import { ChevronRight } from '@wallarm-org/design-system/icons';
+
+const trigger = accordionTriggerRecipe({ variant: 'primary' });
+const title = cn(accordionTriggerTitleRecipe({ variant: 'primary' }), 'text-start');
+const indicator = accordionIndicatorRecipe({ variant: 'primary' });
+const content = cn(accordionContentRecipe({ variant: 'primary' }), 'motion-reduce:animate-none!');
+
+export const Faq = () => (
+  <AccordionRoot defaultValue={['shipping']} collapsible data-testid='faq'>
+    <AccordionItem value='shipping'>
+      <AccordionHeading>
+        <AccordionTrigger value='shipping' className={trigger}>
+          <AccordionIndicator value='shipping' className={indicator}>
+            <ChevronRight />
+          </AccordionIndicator>
+          <span className={title}>Shipping</span>
+        </AccordionTrigger>
+      </AccordionHeading>
+      <AccordionContent value='shipping' className={content}>
+        <div className={accordionContentInnerRecipe()}>We ship in two days.</div>
+      </AccordionContent>
+    </AccordionItem>
+  </AccordionRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `faq--item`, `faq--heading`, `faq--trigger`, `faq--indicator`, `faq--content`.
+
+## Styling
+
+The parts render no styles. The stories put the DS Accordion recipes on them: `accordionTriggerRecipe`, `accordionTriggerTitleRecipe`, `accordionIndicatorRecipe`, `accordionContentRecipe` and `accordionContentInnerRecipe`, each with its `variant` (`primary`, `secondary`, `section`):
+
+- `AccordionTrigger`: the row, hover and pressed fills, the focus ring and the disabled look. The recipe reads a native `disabled`. A disabled trigger stays focusable and writes `aria-disabled` and `data-disabled` instead, so add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent`.
+- `AccordionIndicator`: the chevron. It writes `data-state="open"` or `"closed"`; rotate it on `data-[state=open]`.
+- `AccordionContent`: `overflow-hidden` and the DS `ds-accordion-down` and `ds-accordion-up` keyframes on `data-state`. Add `motion-reduce:animate-none!`: the keyframe classes outrank a plain `motion-reduce:` one. The panel writes its measured open height as `--height`, which the keyframes read. Put padding on a box inside the panel, since the panel's own height animates from 0.
+- `AccordionItem` and `AccordionHeading`: nothing in the primary look. The section look (the Multiple story) makes the item a grid with a bottom border and puts the heading in its first cell.
+
+A panel open at mount writes no `data-state` until it changes, so it doesn't animate in. A closing panel stays shown until its close animation ends, then leaves the page (or hides, with `keepMounted`). Items, indicators and panels of a disabled item write `data-disabled`. The [Parts](#accordion-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*`, `pe-*` and `text-start`.
+
+## Build your own
+
+The parts are `createParts(accordion, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { accordion } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Faq,
+  Item: FaqItem,
+  Heading: FaqHeading,
+  Trigger: FaqQuestion,
+  Indicator: FaqChevron,
+  Content: FaqAnswer,
+} = createParts(accordion, {
+  root: 'div',
+  item: 'div',
+  heading: 'div',
+  trigger: { as: 'button', slot: 'faq-question' },
+  indicator: 'span',
+  content: 'div',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `faq-question`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its classes first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Collapsible
+
+By default one section is always open: pressing the open header does nothing, and that header writes `aria-disabled="true"`. Set `collapsible` to let it close, leaving none open.
+
+<Example of={AccordionStories.Collapsible} />
+
+## Multiple
+
+Set `multiple` to open and close sections on their own. Open sections can always close then, with or without `collapsible`. This story uses the DS section look.
+
+<Example of={AccordionStories.Multiple} />
+
+## Disabled item
+
+Pass `disabled` to every part of the item: `AccordionItem`, `AccordionTrigger`, `AccordionIndicator` and `AccordionContent`. The trigger stays focusable, as the APG asks: Tab and the arrows reach it, it writes `aria-disabled="true"` and `data-disabled`, and a click, Enter or Space does nothing. `disabled` on `AccordionRoot` disables every item. Set `focusableWhenDisabled={false}` on the root for native `disabled` triggers that Tab and the arrows skip, as Ark (and the DS `Accordion`) do.
+
+<Example of={AccordionStories.DisabledItem} />
+
+## Heading level
+
+Each `AccordionHeading` is a `heading` with `aria-level` 3. Set `headingLevel` to fit the page's outline, from 1 to 6. This story also uses the DS secondary look.
+
+<Example of={AccordionStories.HeadingLevel} />
+
+## Cancel a change
+
+Pass `value` and `onValueChange(value, details)` to own the open sections. `onValueChange` runs before the change. If you don't store the new value, nothing opens or closes. Call `details.cancel()` to keep the current value, also when the accordion is uncontrolled.
+
+<Example of={AccordionStories.VetoChange} />
+
+## Expand all
+
+`AccordionRoot` takes a `controller` from `createAccordionController()`. Besides `getValue`, `setValue`, `isOpen`, `open` and `close`, it has `toggle(value)`, `openAll()` (only with `multiple`; it opens every enabled item) and `closeAll()` (it leaves disabled items and the one a single, non-collapsible accordion keeps open). Each reports the reason `imperative`, and `details.cancel()` refuses it.
+
+An `AccordionItem` takes `onOpenChange(open, details)`, which runs before the root's `onValueChange` and can cancel the change, and `onOpenChangeComplete(open)`, which runs once its panel has finished opening or closing, after any animation. Load a section's data on its first open there.
+
+A closed panel leaves the page once its close animation ends, as in UI SDK. Set `keepMounted` on the root, or on one `AccordionContent`, to keep closed panels in the page, hidden, as Ark (and the DS `Accordion`) do. A trigger points at its panel with `aria-controls` only while the panel is in the page.
+
+<Example of={AccordionStories.ExpandAll} />
+
+## Find in page
+
+Set `findable` to keep closed panels searchable with the browser's find. A closed panel is then `hidden="until-found"`, and a match opens its section with the reason `find-in-page`, unless `onValueChange` cancels it. A disabled item's panel is not findable. Put padding inside the panel: a closed findable panel keeps its box.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves to the next header. Every header is in the tab order, disabled ones included.'],
+    ['Enter / Space', 'Opens or closes the focused section. The open section stays open unless the accordion is multiple or collapsible.'],
+    ['Down Arrow / Up Arrow', 'Moves focus to the next or previous enabled header.'],
+    ['Home / End', 'Moves focus to the first or the last enabled header.'],
+  ]}
+/>
+
+The arrows only move focus; they don't open sections. They wrap at the ends. Left and Right Arrow do nothing.
+
+## Accessibility
+
+Accordion follows the [WAI-ARIA accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/). Each `AccordionHeading` is a `heading` with `aria-level`. Each `AccordionTrigger` is a button with `aria-expanded` and `aria-controls` pointing at its panel. Each `AccordionContent` is a `region` labelled by its trigger. `AccordionIndicator` is `aria-hidden`. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+A trigger with only an icon needs its own `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='accordion' />
+
+An agent opens sections by their header text or value with `setValue`, `open` and `close`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too: the step fails, and the agent is told the accordion changed nothing. An agent can't open a disabled item, or close the open section when one must stay open.
+
+## API reference
+
+<PrimitiveApi name='accordion' />

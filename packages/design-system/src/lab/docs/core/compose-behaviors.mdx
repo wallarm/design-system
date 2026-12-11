@@ -1,0 +1,715 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ComposeStories from './examples/compose-behaviors.stories';
+
+<Meta title='Behaviors/Core/Compose behaviors' />
+
+# Compose behaviors
+
+Build one component from several behaviors that share its state.
+
+A behavior is one job a component does, written once as a function of the primitive's context: one tab stop with arrow keys, a selection, a layer that closes on Escape. You call it in the primitive's `api`, next to the state field it changes, and wire it to the parts in the slots. You never write its keys again. This page builds a tag picker from five behaviors, one at a time, then a filtered list on `createListbox`.
+
+<Example of={ComposeStories.TagPickerExample} />
+
+## What it does
+
+- **One store.** Each behavior reads and writes its own state field. Here roving focus writes `stop`, the selection writes `value`, and the primitive writes `open` and `mounted`.
+- **One change path.** `createChange` and `createSelection` both call `on<Key>Change(value, details)` first. A parent can control `value` or `open`, and cancel any change with `details.cancel()`.
+- **Layers own dismissal.** `pushLayer` decides whether Escape, an outside press or focus leaving belongs to this layer or to one opened inside it. The trigger counts as inside, so pressing it toggles the list.
+- **Presence.** `mounted` outlives `open`: the list stays in the page with `data-state="closed"` while its exit animation plays, then `whenExitEnds` unmounts it.
+- **Slots wire it.** A behavior returns what the slots need: `tabIndex` for `attrs`, `keydown` for `on`, `register` for `bind`, `press` for `press`.
+
+## Start with a selection
+
+The tag list's `value` is a list of keys. `createSelection` toggles a key in it on each press. Create `tagList.ts`:
+
+```ts title="tagList.ts"
+import {
+  type ChangeDetails,
+  createSelection,
+  definePrimitive,
+  type SelectionReason,
+  slotProps,
+} from '@wallarm-org/behaviors';
+
+interface TagListOptions {
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[], details: ChangeDetails<SelectionReason>) => void;
+}
+
+interface TagListState {
+  value: string[];
+}
+
+export const tagList = definePrimitive({
+  name: 'tag-list',
+  state: (options: TagListOptions): TagListState => ({
+    value: options.value ?? options.defaultValue ?? [],
+  }),
+  controlled: ['value'],
+  options: { value: 'list' },
+  api: ctx => ({
+    selection: createSelection(ctx, { key: 'value', mode: () => 'multiple' }),
+  }),
+  slots: {
+    root: { role: 'listbox', attrs: () => ({ 'aria-multiselectable': true }) },
+    option: {
+      role: 'option',
+      focus: 'native',
+      props: slotProps<{ value: string }>({ value: true }),
+      attrs: (_state, view) => ({
+        type: 'button',
+        'aria-selected': view.api.selection.isSelected(String(view.key)),
+      }),
+      press: (ctx, event) => ctx.api.selection.press(String(ctx.key), event),
+    },
+  },
+});
+```
+
+- `key: 'value'` names the state field the selection owns. `mode` is a function, so an option can switch it.
+- `press(key, event)` toggles the key in `multiple` mode. It writes through `createChange`, so `onValueChange` hears reason `item-press`.
+- `isSelected(key)` is pure, so `attrs` can call it on every render.
+- Each option's `value` is its key: `view.key` in `attrs`, `ctx.key` in `press`.
+
+Render the parts with `createParts` and style them with the DS recipes:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import { cn, menuItemRecipe, menuPanelClasses } from '@wallarm-org/design-system/recipes';
+import { tagList } from './tagList';
+
+const TagList = createParts(tagList, { root: 'div', option: 'button' });
+
+const list = cn(menuPanelClasses, 'w-240 shadow-none');
+const item = cn(
+  menuItemRecipe({ variant: 'default', inset: false }),
+  'justify-between aria-selected:bg-states-primary-active not-aria-selected:[&_svg]:invisible',
+);
+
+export const Tags = () => (
+  <TagList.Root aria-label='Tags' defaultValue={['security']} className={list} data-testid='tags'>
+    <TagList.Option value='backend' className={item}>Backend</TagList.Option>
+    <TagList.Option value='frontend' className={item}>Frontend</TagList.Option>
+    <TagList.Option value='security' className={item}>Security</TagList.Option>
+  </TagList.Root>
+);
+```
+
+<Example of={ComposeStories.SelectionOnly} />
+
+## Give the list one tab stop
+
+A listbox takes one tab stop, and the arrows move between its options. `createRovingFocus` does that. It keeps the key of the option that holds the tab stop in a state field of its own. Add `stop` to the state:
+
+```ts
+interface TagListState {
+  value: string[];
+  stop: string | null;
+}
+
+state: (options: TagListOptions): TagListState => ({
+  value: options.value ?? options.defaultValue ?? [],
+  stop: null,
+}),
+```
+
+Create the behavior in `api`, beside the selection:
+
+```ts
+api: ctx => ({
+  roving: createRovingFocus(ctx, {
+    key: 'stop',
+    preferred: state => state.value[0] ?? null,
+    typeahead: () => true,
+  }),
+  selection: createSelection(ctx, { key: 'value', mode: () => 'multiple' }),
+}),
+```
+
+Then connect the option slot. Set `focus` to `'roving'`, add `tabIndex` to `attrs`, and add `on.keydown` and `bind`:
+
+```ts
+option: {
+  role: 'option',
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => ({
+    'aria-selected': view.api.selection.isSelected(String(view.key)),
+    tabIndex: view.api.roving.tabIndex(state.stop, String(view.key)),
+  }),
+  press: (ctx, event) => ctx.api.selection.press(String(ctx.key), event),
+  on: { keydown: (event, ctx) => ctx.api.roving.keydown(event) },
+  bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+},
+```
+
+- `register` joins an option when it mounts and returns the cleanup. `bind` returns it, so an option leaves when it unmounts.
+- `preferred` puts the stop on a selected option until focus has moved in the list, so Tab lands on Security. Without it, Tab lands on the first option.
+- `tabIndex(stop, key)` gives the stop `0` and the rest `-1`. Before any option registers, every option is `0`, so the list stays reachable by Tab.
+- `keydown` moves focus for the arrows, Home and End, and returns the key it moved to. Up and Down move by default (`orientation`), and the ends don't wrap (`loop`).
+- `typeahead: () => true` moves focus to the next option whose label starts with what you type. That is `createTypeahead`, run by roving focus over the registered options.
+- Focus and selection stay apart: the arrows move focus, and Space or Enter selects.
+
+Render the options as `div`s now: the stop, not the element, makes them focusable.
+
+<Example of={ComposeStories.RovingFocus} />
+
+## Open it from a trigger
+
+Now put the list in a popup. Three more behaviors join: `createChange` for `open`, `pushLayer` for dismissal, and `whenExitEnds` for the exit animation. Add `open` and `mounted` to the state and the options:
+
+```ts
+import {
+  type ChangeDetails,
+  createChange,
+  createRovingFocus,
+  createSelection,
+  type LayerDismissReason,
+  definePrimitive,
+  type Layer,
+  pushLayer,
+  slotProps,
+  whenExitEnds,
+} from '@wallarm-org/behaviors';
+
+type TagPickerOpenReason = 'trigger-press' | LayerDismissReason;
+
+interface TagPickerOptions {
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[], details: ChangeDetails) => void;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean, details: ChangeDetails<TagPickerOpenReason>) => void;
+}
+
+interface TagPickerState {
+  value: string[];
+  open: boolean;
+  /** In the page: while open, and after a close until the exit animation ends. */
+  mounted: boolean;
+  stop: string | null;
+}
+```
+
+The `api` keeps the two behaviors from before, and adds the popup's methods:
+
+```ts
+export const tagPicker = definePrimitive({
+  name: 'tag-picker',
+  state: (options: TagPickerOptions): TagPickerState => {
+    const open = options.open ?? options.defaultOpen ?? false;
+    return { value: options.value ?? options.defaultValue ?? [], open, mounted: open, stop: null };
+  },
+  controlled: ['value', 'open'],
+  options: { value: 'list', open: 'boolean' },
+  api: ctx => {
+    const change = createChange(ctx);
+    let trigger: HTMLElement | null = null;
+    let exiting: (() => void) | undefined;
+    const setOpen = (open: boolean, reason: TagPickerOpenReason, event?: Event) =>
+      change('open', open, { reason, event });
+    // An open shows the list at once; a close keeps it until `whenExitEnds` (in `exit`).
+    ctx.onConnect(() =>
+      ctx.store.subscribe(() => {
+        const { open, mounted } = ctx.store.get();
+        if (open && !mounted) ctx.store.set({ mounted: true });
+      }),
+    );
+    return {
+      setOpen,
+      roving: createRovingFocus(ctx, {
+        key: 'stop',
+        preferred: state => state.value[0] ?? null,
+        typeahead: () => true,
+      }),
+      selection: createSelection(ctx, { key: 'value', mode: () => 'multiple' }),
+      bindTrigger(el: HTMLElement) {
+        trigger = el;
+        return () => {
+          trigger = null;
+        };
+      },
+      bindContent(el: HTMLElement) {
+        let layer: Layer | null = null;
+        const sync = () => {
+          const { open } = ctx.store.get();
+          if (open && !layer) {
+            // Reopened during the exit: it stays.
+            exiting?.();
+            exiting = undefined;
+            layer = pushLayer({
+              preset: 'popover',
+              owner: 'tag-picker',
+              element: el,
+              inside: () => (trigger ? [trigger] : []),
+              onDismiss: (reason, event) => {
+                setOpen(false, reason, event);
+                if (reason === 'escape-key') trigger?.focus();
+              },
+            });
+          } else if (!open && layer) {
+            layer.remove();
+            layer = null;
+          }
+        };
+        sync();
+        const unsubscribe = ctx.store.subscribe(sync);
+        return () => {
+          unsubscribe();
+          exiting?.();
+          exiting = undefined;
+          layer?.remove();
+        };
+      },
+      // From the content's `update`, after a render: it shows `data-state="closed"` by now, so the
+      // exit animation is the one running.
+      exit(el: HTMLElement) {
+        if (ctx.store.get().open || exiting) return;
+        exiting = whenExitEnds(el, () => ctx.store.set({ mounted: false }));
+      },
+    };
+  },
+  agent: {
+    actions: {
+      setOpen: (api, open: boolean) => api.setOpen(open, 'trigger-press'),
+      setValue: (api, value: string[]) => api.selection.set(value),
+    },
+    closed: true,
+  },
+  slots: {
+    // …
+  },
+});
+```
+
+The slots: a trigger that toggles `open`, a content that is the layer, and the options from before.
+
+```ts
+slots: {
+  root: {},
+  trigger: {
+    role: 'button',
+    focus: 'native',
+    attrs: (state, view) => ({
+      type: 'button',
+      'aria-haspopup': 'listbox',
+      'aria-expanded': state.open,
+      'aria-controls': state.mounted ? view.id('content') : undefined,
+    }),
+    press: (ctx, event) => ctx.api.setOpen(!ctx.store.get().open, 'trigger-press', event),
+    bind: (el, ctx) => ctx.api.bindTrigger(el),
+  },
+  content: {
+    role: 'listbox',
+    present: state => state.mounted,
+    attrs: (state, view) => ({
+      id: view.id('content'),
+      'aria-multiselectable': true,
+      'data-state': state.open ? 'open' : 'closed',
+    }),
+    bind: (el, ctx) => ctx.api.bindContent(el),
+    update: (el, ctx) => ctx.api.exit(el),
+  },
+  option: {
+    // The option slot from the step before.
+  },
+},
+```
+
+- **`pushLayer` while open.** The content's `bind` pushes a layer when `open` turns true and removes it when it turns false. `onDismiss` hears `escape-key`, `outside-press`, `focus-out` or `parent-close`, and the picker closes with that reason. `inside` lists the trigger, so pressing it is no outside press.
+- **`whenExitEnds` after the render.** Call it once the element shows its exit state. `update` runs after each commit, when the content already has `data-state="closed"`, so the exit animation is the one running. In a store subscription it would run before the render, find nothing animating and unmount at once.
+- **Focus.** After Escape, the picker focuses the trigger. An outside press leaves focus where the press put it.
+- **Agents.** `closed: true` tells the agent bridge that the value is always one of the options, so it refuses a name that isn't one.
+
+Render it with a trigger and the DS menu panel. That is the picker at the top of this page:
+
+```tsx
+const TagPicker = createParts(tagPicker, {
+  root: 'div',
+  trigger: 'button',
+  content: 'div',
+  option: 'div',
+});
+
+<TagPicker.Root value={value} onValueChange={handleValueChange} className='relative'>
+  <TagPicker.Trigger className={trigger}>Tags</TagPicker.Trigger>
+  <TagPicker.Content aria-label='Tags' className={panel}>
+    <TagPicker.Option value='backend' className={item}>Backend</TagPicker.Option>
+    <TagPicker.Option value='security' className={item}>Security</TagPicker.Option>
+  </TagPicker.Content>
+</TagPicker.Root>
+```
+
+`menuPanelClasses` animates `data-state="open"` in and `data-state="closed"` out, so the exit needs no CSS of its own.
+
+## Check the behavior
+
+Test the primitive without React. `mount` renders it from markup with one tag per slot, and `checkPattern` holds it to the WAI-ARIA listbox pattern. Here is the tag list from the second step:
+
+```ts title="tagList.test.ts"
+import { expect, it } from '@rstest/core';
+import { checkPattern, mount } from '@wallarm-org/behaviors/testing';
+import { tagList } from './tagList';
+
+const markup = `
+  <root aria-label="Tags">
+    <option value="backend">Backend</option>
+    <option value="frontend">Frontend</option>
+    <option value="security">Security</option>
+  </root>`;
+
+it('arrows move focus and Space selects', async () => {
+  const view = mount(tagList, {}, markup);
+  try {
+    await view.keys('Tab', 'ArrowDown', 'Space');
+    expect(view.state.value).toEqual(['frontend']);
+    expect(view.changes.at(-1)).toMatchObject({
+      key: 'value',
+      reason: 'item-press',
+      source: 'keyboard',
+    });
+
+    await checkPattern(view.root, 'listbox');
+  } finally {
+    view.unmount();
+  }
+});
+```
+
+- `view.keys` presses keys on the focused element. `Tab` moves into the markup.
+- `view.changes` lists every change, with its `reason` and `source`.
+- `checkPattern` checks the roles, the names, one tab stop, the arrows, Home, End and typeahead. It throws one error that lists every problem.
+
+[Testing](?path=/docs/behaviors-tools-testing--overview) covers the rest of the kit.
+
+## A filtered list
+
+`createListbox` is a highlight that the arrows, PageUp and PageDown move over options, filtered by a query. It runs on the list engine of [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), [Command](?path=/docs/behaviors-primitives-command--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview) and [Select](?path=/docs/behaviors-primitives-select--overview). With `focus: 'virtual'` focus stays in the field, and `aria-activedescendant` names the highlighted option. Choosing is yours.
+
+Start with the state and the `api`. `highlighted` is the behavior's field, `query` is what it filters by, and `chosen` is the primitive's own:
+
+```ts title="fruitSearch.ts"
+import {
+  type ChangeDetails,
+  createChange,
+  createListbox,
+  definePrimitive,
+  type ListboxBehavior,
+  slotProps,
+} from '@wallarm-org/behaviors';
+
+interface FruitSearchOptions {
+  onChosenChange?: (chosen: string | null, details: ChangeDetails) => void;
+}
+
+interface FruitSearchState {
+  query: string;
+  highlighted: string | null;
+  chosen: string | null;
+}
+
+interface FruitSearchApi {
+  search: (query: string) => void;
+  choose: (key: string, event?: Event) => void;
+  listbox: ListboxBehavior<FruitSearchState>;
+}
+
+export const fruitSearch = definePrimitive({
+  name: 'fruit-search',
+  state: (_options: FruitSearchOptions): FruitSearchState => ({
+    query: '',
+    highlighted: null,
+    chosen: null,
+  }),
+  api: (ctx): FruitSearchApi => {
+    const change = createChange(ctx);
+    return {
+      search: query => ctx.store.set({ query }),
+      choose: (key, event) => change('chosen', key, { reason: 'item-press', event }),
+      listbox: createListbox(ctx, {
+        key: 'highlighted',
+        focus: 'virtual',
+        query: () => ctx.store.get().query,
+        filter: () => 'contains',
+      }),
+    };
+  },
+  slots: {
+    // …
+  },
+});
+```
+
+The field keeps focus. It writes the query, chooses on Enter and passes every other key to the listbox:
+
+```ts
+root: {},
+input: {
+  role: 'combobox',
+  focus: 'native',
+  attrs: (state, { api }) => ({
+    'aria-activedescendant': api.listbox.activeId(state),
+    'aria-autocomplete': 'list',
+  }),
+  on: {
+    input: (event, { api }) => api.search((event.target as HTMLInputElement).value),
+    keydown(event, { api, store }) {
+      const { highlighted } = store.get();
+      if (event.key === 'Enter' && highlighted !== null) api.choose(highlighted, event);
+      else api.listbox.keydown(event);
+    },
+  },
+},
+list: { role: 'listbox' },
+```
+
+Each option hands its view to the listbox. `shows` hides an option the query filters out, `attrs` writes its `id`, `data-highlighted` and `aria-disabled`, and `bind` registers it:
+
+```ts
+option: {
+  role: 'option',
+  focus: 'active-descendant',
+  props: slotProps<{ value: string; label?: string; disabled?: boolean }>({
+    value: true,
+    label: true,
+    disabled: 'boolean',
+  }),
+  present: (_state, view) => view.api.listbox.shows(view),
+  attrs: (state, view) => view.api.listbox.attrs(state, view),
+  on: {
+    click: (event, { api, key }) => api.choose(key ?? '', event),
+    pointermove: (event, { api, key }) => api.listbox.highlight(key ?? null, { event }),
+  },
+  bind: (el, ctx) => ctx.api.listbox.bind(el, ctx),
+},
+```
+
+`createParts` needs a `root` slot for its `Root`, even an empty one. Render it with the DS input and menu recipes. `menuItemRecipe` already styles `data-highlighted`:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import { inputRecipe } from '@wallarm-org/design-system/recipes';
+
+const FruitSearch = createParts(fruitSearch, {
+  root: 'div',
+  input: 'input',
+  list: 'div',
+  option: 'div',
+});
+
+<FruitSearch.Root onChosenChange={handleChosenChange} className='flex w-240 flex-col gap-4'>
+  <FruitSearch.Input
+    aria-label='Fruit'
+    placeholder='Search fruit'
+    className={inputRecipe({ error: false, size: 'default' })}
+  />
+  <FruitSearch.List aria-label='Fruit' className={list}>
+    <FruitSearch.Option value='apple' className={item}>Apple</FruitSearch.Option>
+    <FruitSearch.Option value='apricot' className={item}>Apricot</FruitSearch.Option>
+  </FruitSearch.List>
+</FruitSearch.Root>
+```
+
+<Example of={ComposeStories.FilteredList} />
+
+- **Filtering.** `filter` is `'contains'` (the default), `'startsWith'`, `false` to keep every option, or a function of the item and the query. A function that returns a number, like `fuzzyFilter`, also ranks data items, best first. A filtered-out option's `present` is false, so it leaves the page.
+- **Mounted or data.** These options register as they mount. Pass `items: () => data` instead, and the listbox knows options a virtualizer hasn't rendered.
+- **Real focus.** With `focus: 'real'` (the default) the highlight moves focus to the option, and Home, End and typing an option's name move it too. With `'virtual'` those keys stay with the field.
+- **Reuse first.** For a field with a list, render [Combobox](?path=/docs/behaviors-primitives-combobox--overview) (a chosen value) or [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) (the text is the value) before you compose your own.
+
+## Select a range with Shift
+
+`createSelection` selects a range when the press says Shift. It needs the keys in list order: pass `order`, and roving focus has them. This is how [Listbox](?path=/docs/behaviors-primitives-listbox--overview) does it.
+
+```ts
+api: ctx => {
+  const roving = createRovingFocus(ctx, { key: 'stop', typeahead: () => true });
+  return {
+    roving,
+    selection: createSelection(ctx, {
+      key: 'value',
+      mode: () => 'multiple',
+      order: () => roving.keys(),
+    }),
+  };
+},
+```
+
+In the option slot, pass the modifier from the press, and extend the range when Shift moves focus:
+
+```ts
+press: (ctx, event) => {
+  const modifiers = event as Partial<MouseEvent> | undefined;
+  ctx.api.selection.press(String(ctx.key), event, { shift: Boolean(modifiers?.shiftKey) });
+},
+on: {
+  keydown: (event, ctx) => {
+    const from = String(ctx.key);
+    const moved = ctx.api.roving.keydown(event);
+    if (moved !== undefined && event.shiftKey)
+      ctx.api.selection.press(moved, event, { shift: true, from });
+  },
+},
+```
+
+<Example of={ComposeStories.ShiftRanges} />
+
+## Let selection follow focus
+
+In a radio group or automatic tabs, moving focus selects. Pass `followFocus`, and tell the selection where focus moved. `focusMoved` does nothing without `followFocus`, and it writes reason `list-navigation`. [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview) and [Tabs](?path=/docs/behaviors-primitives-tabs--overview) do this.
+
+```ts
+selection: createSelection(ctx, {
+  key: 'value',
+  mode: () => 'single',
+  followFocus: () => true,
+}),
+
+// In the item slot:
+on: {
+  keydown: (event, ctx) => {
+    const moved = ctx.api.roving.keydown(event);
+    if (moved !== undefined) ctx.api.selection.focusMoved(moved, event);
+  },
+},
+```
+
+## Type to find without roving focus
+
+Roving focus runs typeahead for you. Anywhere else, call `createTypeahead` yourself. It returns a function of the key, the labels and the current index. It returns the index of the match, or `-1`. The query clears after 500 ms by default.
+
+```ts
+import { createTypeahead, isTypeaheadKey, labelOf } from '@wallarm-org/behaviors';
+
+const find = createTypeahead();
+
+// In a keydown handler, over the items' elements:
+if (isTypeaheadKey(event)) {
+  const index = find(event.key, items.map(labelOf), items.indexOf(current));
+  if (index !== -1) items[index].focus();
+}
+```
+
+`labelOf` reads what a user would type: the item's visible text, or its `aria-label` when it shows none.
+
+## A grid of cells
+
+Rows and columns need a tab stop that moves in two directions. `createGridFocus(ctx, { key, rows, cols })` keeps the active cell, and `createCellRange(ctx, { key, grid, rows, cols })` selects a rectangle around it with Shift and the arrows, a drag, or Shift with a press. Both work by index, so they reach rows a virtualizer hasn't rendered. Wire them as above: `bind`, `on.keydown` and `tabIndex` in `attrs` on the cell slot, plus `on.pointerdown` and `cellAttrs` for the range. See [createGridFocus](?path=/docs/behaviors-behaviors-focus-and-keys-creategridfocus--overview) and [createCellRange](?path=/docs/behaviors-behaviors-selection-createcellrange--overview).
+
+## Pick a behavior before writing one
+
+Before you write a handler, look for the behavior. When the same interaction repeats in several components, write it once in their shape: `create<Thing>(ctx, options)`, returning what `api` and the slots need, binding through a slot's `bind` with a cleanup.
+
+<table>
+  <thead>
+    <tr>
+      <th>Job</th>
+      <th>Behavior</th>
+      <th>Wire it in</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>One tab stop, arrows, Home and End, typeahead</td>
+      <td><a href='?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview'><code>createRovingFocus</code></a></td>
+      <td>item <code>bind</code> (<code>register</code>), <code>on.keydown</code>, <code>attrs</code> (<code>tabIndex</code>)</td>
+    </tr>
+    <tr>
+      <td>Type to find</td>
+      <td><a href='?path=/docs/behaviors-behaviors-focus-and-keys-createtypeahead--overview'><code>createTypeahead</code></a></td>
+      <td>a <code>keydown</code> handler</td>
+    </tr>
+    <tr>
+      <td>One tab stop over rows and columns of cells</td>
+      <td><a href='?path=/docs/behaviors-behaviors-focus-and-keys-creategridfocus--overview'><code>createGridFocus</code></a></td>
+      <td>cell <code>bind</code>, <code>on.keydown</code>, <code>attrs</code> (<code>tabIndex</code>)</td>
+    </tr>
+    <tr>
+      <td>Single or multiple selection, with Shift ranges</td>
+      <td><a href='?path=/docs/behaviors-behaviors-selection-createselection--overview'><code>createSelection</code></a></td>
+      <td>item <code>press</code>, <code>attrs</code> (<code>isSelected</code>)</td>
+    </tr>
+    <tr>
+      <td>A rectangle of cells, as in a spreadsheet</td>
+      <td><a href='?path=/docs/behaviors-behaviors-selection-createcellrange--overview'><code>createCellRange</code></a></td>
+      <td>cell <code>bind</code>, <code>on.keydown</code>, <code>on.pointerdown</code>, <code>attrs</code> (<code>cellAttrs</code>)</td>
+    </tr>
+    <tr>
+      <td>A highlight over options, filtered by a query</td>
+      <td><a href='?path=/docs/behaviors-behaviors-lists-createlistbox--overview'><code>createListbox</code></a></td>
+      <td>option <code>bind</code>, <code>attrs</code>, <code>present</code>; the focused element's <code>keydown</code></td>
+    </tr>
+    <tr>
+      <td>Long lists</td>
+      <td><a href='?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview'><code>createVirtualizer</code></a></td>
+      <td><code>connect(el)</code> in the scroller's <code>bind</code></td>
+    </tr>
+    <tr>
+      <td>Following a growing log to its end</td>
+      <td><a href='?path=/docs/behaviors-behaviors-lists-createsticktobottom--overview'><code>createStickToBottom</code></a></td>
+      <td><code>connect(el)</code> in the scroller's <code>bind</code></td>
+    </tr>
+    <tr>
+      <td>A tree's keys</td>
+      <td><a href='?path=/docs/behaviors-behaviors-trees-createtreenavigation--overview'><code>createTreeNavigation</code></a></td>
+      <td>row <code>on.keydown</code>, over roving focus</td>
+    </tr>
+    <tr>
+      <td>Escape, outside press, nesting, <code>--layer-index</code></td>
+      <td><a href='?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview'><code>pushLayer</code></a></td>
+      <td>content <code>bind</code> while open</td>
+    </tr>
+    <tr>
+      <td>Positioning next to a trigger</td>
+      <td><a href='?path=/docs/behaviors-behaviors-popups-and-layers-autoposition--overview'><code>autoPosition</code></a></td>
+      <td>positioner <code>bind</code></td>
+    </tr>
+    <tr>
+      <td>Focus kept inside a modal</td>
+      <td><a href='?path=/docs/behaviors-behaviors-focus-and-keys-trapfocus--overview'><code>trapFocus</code></a>, <code>inertOutside</code>, <a href='?path=/docs/behaviors-behaviors-popups-and-layers-lockscroll--overview'><code>lockScroll</code></a></td>
+      <td>content <code>bind</code> while open</td>
+    </tr>
+    <tr>
+      <td>Stay mounted until the exit animation ends</td>
+      <td><code>whenExitEnds</code>, on the <a href='?path=/docs/behaviors-behaviors-motion-animatein--overview'><code>animateIn</code></a> page</td>
+      <td>content <code>update</code>, after a close</td>
+    </tr>
+    <tr>
+      <td>A panel that animates open and shut, and that find in page can open</td>
+      <td><a href='?path=/docs/behaviors-behaviors-motion-bindpanel--overview'><code>bindPanel</code></a></td>
+      <td>panel <code>bind</code>, <code>hiddenAttrs</code> in <code>attrs</code></td>
+    </tr>
+    <tr>
+      <td>Open items, as in an accordion or a tree</td>
+      <td><a href='?path=/docs/behaviors-behaviors-motion-createdisclosure--overview'><code>createDisclosure</code></a></td>
+      <td>trigger <code>press</code></td>
+    </tr>
+    <tr>
+      <td>Drag to move, drag to resize</td>
+      <td><a href='?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview'><code>createMove</code></a>, <a href='?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview'><code>createResize</code></a></td>
+      <td>item <code>on.pointerdown</code>, <code>bindStyle</code> in <code>bind</code></td>
+    </tr>
+    <tr>
+      <td>An option shown before it's chosen</td>
+      <td><a href='?path=/docs/behaviors-behaviors-moving-and-resizing-createpreview--overview'><code>createPreview</code></a></td>
+      <td>option <code>on.pointerdown</code> and <code>on.keydown</code></td>
+    </tr>
+  </tbody>
+</table>
+
+[`holdToRepeat`](?path=/docs/behaviors-behaviors-moving-and-resizing-holdtorepeat--overview) repeats a stepper's press while it's held. `announce` says text a screen reader must hear.
+
+## API reference
+
+<BehaviorApi names={['rovingFocus', 'selection', 'typeahead', 'listbox']} />
+
+## Keep building
+
+- [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers `state`, `api` and the slots these behaviors plug into.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) goes further into `createChange`: callbacks, controlled keys and `cancel()`.
+- [Customize a behavior](?path=/docs/behaviors-core-customize-a-behavior--overview) changes one of these behaviors' rules.
+- Primitives built this way: [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Tabs](?path=/docs/behaviors-primitives-tabs--overview), [Radio group](?path=/docs/behaviors-primitives-radiogroup--overview), [Toggle group](?path=/docs/behaviors-primitives-togglegroup--overview), [Toolbar](?path=/docs/behaviors-primitives-toolbar--overview), [Tree](?path=/docs/behaviors-primitives-tree--overview) and [Accordion](?path=/docs/behaviors-primitives-accordion--overview) use roving focus. [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview), Listbox, Radio group, Tabs, Toggle group and Tree use the selection.

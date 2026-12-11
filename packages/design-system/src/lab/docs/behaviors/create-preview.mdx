@@ -1,0 +1,241 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as PreviewStories from './examples/create-preview.stories';
+
+<Meta title='Behaviors/Behaviors/Moving and resizing/createPreview' />
+
+# createPreview
+
+Let people try an option before they choose it, with a hover, a slide or the arrow keys.
+
+`createPreview` lets people try an option before they keep it: a table's density, a theme, a layout. Pointing at an option shows it, choosing keeps it, and moving away puts the page back. The preview is its own state beside the value, so the page renders `preview ?? value`.
+
+<Example of={PreviewStories.Hover} />
+
+## What it does
+
+You keep the chosen option in state, and next to it the option being tried, which is `null` most of the time. `createPreview` fills in that second field for you:
+
+- **Trying.** `show` previews an option and `clear` puts the page back. Call them from a hover, from the arrow keys, or from code.
+- **Pressing and sliding.** A press on one option follows the pointer across the others and previews each in turn. Letting go on an option chooses it. Letting go anywhere else puts the page back.
+- **Keyboard.** Enter or Space keeps the option it was pressed on, and Escape puts the page back.
+- **One change per choice.** A preview leaves your value alone. The value changes once, when someone chooses.
+- **Announcements.** When the arrow keys preview an option, screen readers hear its name and how to keep it.
+- **Rules.** Options that can't be tried, the words screen readers hear, and a callback for each preview are each one option.
+
+## Use it
+
+`createPreview` comes from `@wallarm-org/behaviors`. It lives in a [primitive](?path=/docs/behaviors-core-define-a-primitive--overview)'s `api`, next to the state it changes. The steps below build the density picker above.
+
+### Keep the preview in state
+
+Next to the chosen value, add a field for the option being tried, and start it at `null`:
+
+```ts
+interface DensityState {
+  value: string;
+  preview: string | null;
+  /** The option holding the tab stop, for roving focus. */
+  stop: string | null;
+}
+```
+
+Both fields hold an option's key. Wherever the page reads the value, read `preview ?? value` instead.
+
+### Add the behavior
+
+Call `createPreview` in `api`. `key` names the preview field, and `slot` names the parts that are the options. `choose` is how the behavior asks for a new value, so connect it to your [change](?path=/docs/behaviors-core-handle-changes--overview). `set` does the same for the preview, so `onPreviewChange` hears it:
+
+```ts
+api: ctx => {
+  const change = createChange(ctx);
+  return {
+    roving: createRovingFocus(ctx, {
+      key: 'stop',
+      orientation: () => 'horizontal',
+      loop: () => true,
+      preferred: state => state.value,
+      remember: false,
+    }),
+    preview: createPreview<DensityState>(ctx, {
+      key: 'preview',
+      slot: 'option',
+      value: () => ctx.store.get().value,
+      set: (value, details) => change('preview', value, details),
+      choose: (key, details) => change('value', key, details),
+    }),
+  };
+},
+```
+
+`value` tells the behavior which option is chosen now. Trying that one would change nothing, so it previews as `null`. Add `controlled: ['value', 'preview']` to the primitive, and list both keys in its `options` schema (`value: 'string', preview: 'string'`), so a page can control both.
+
+### Connect the options
+
+Each option hands its hover, its click and its keys to the behavior. The options share one Tab stop with [`createRovingFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview), which moves focus on the arrow keys:
+
+```ts
+option: {
+  role: 'radio',
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, { key, api }) => ({
+    type: 'button',
+    'aria-checked': state.value === key,
+    'data-previewing': state.preview === key ? '' : undefined,
+    tabIndex: api.roving.tabIndex(state.stop, String(key)),
+  }),
+  press: ({ api, key }, event) => api.preview.choose(String(key), { event }),
+  on: {
+    pointerenter: (event, { api, key }) =>
+      api.preview.show(String(key), { reason: 'item-hover', event }),
+    pointerleave: (event, { api }) => api.preview.clear({ reason: 'item-hover', event }),
+    keydown: (event, { api, key }) => {
+      if (api.preview.keydown(event, String(key))) return;
+      const moved = api.roving.keydown(event);
+      if (moved) api.preview.show(moved, { reason: 'list-navigation', event });
+    },
+  },
+  bind: (el, { api, key }) => api.roving.register(String(key), el, { disabled: false }),
+},
+```
+
+Then make the parts with `createParts(densityPicker, { root: 'div', option: 'button' })`, and keep the value and the preview in your state from `onValueChange` and `onPreviewChange`.
+
+- `keydown` takes Enter, Space and Escape, and returns `true` when it handled the key. It prevents the key's default, so Enter never also clicks the button.
+- Every other key goes on to roving focus. When an arrow moves focus, `roving.keydown` returns the key it moved to, and `show` previews it. The reason `list-navigation` is what gets the preview [read out](#whats-read-out).
+- `press` chooses on a click. `choose` keeps the option and ends the preview in one step.
+
+### Put the page back when focus leaves
+
+A preview from the arrow keys stays until something ends it. Clear it when focus leaves the group, on the root:
+
+```ts
+root: {
+  role: 'radiogroup',
+  on: {
+    focusout: (event, { el, api }) => {
+      if (el.contains(event.relatedTarget as Node | null)) return;
+      api.preview.clear({ reason: 'focus-out', event });
+    },
+  },
+},
+```
+
+### Style the preview
+
+The parts render no styles. The example uses the DS SegmentedControl recipes: `segmentedControlRecipe` on the root, `segmentedControlItemClasses` on each option, and `segmentedControlIndicatorClasses` on the chosen one. Style the previewed option apart from the chosen one, so a preview never looks kept:
+
+```ts
+const option = cn(
+  segmentedControlItemClasses,
+  'data-previewing:bg-states-primary-hover data-previewing:text-text-primary',
+);
+```
+
+## Press and slide
+
+`pointerdown` starts a press that follows the pointer across the options. Call it instead of the hover handlers. Its third argument is the surface, the element that holds every option, here their parent:
+
+```ts
+press: ({ api, key }, event) => {
+  if ((event as MouseEvent).detail === 0) api.preview.choose(String(key), { event });
+},
+on: {
+  pointerdown: (event, { el, api, key }) => {
+    if (event.button === 0) el.focus({ preventScroll: true });
+    api.preview.pointerdown(event, String(key), el.parentElement ?? el);
+  },
+},
+```
+
+<Example of={PreviewStories.Slide} />
+
+The slide prevents the press's default, so the option doesn't take focus by itself: `pointerdown` focuses it, and the arrows go on from there. The slide chooses on release, so `press` only chooses on a click with no pointer (`detail` 0), which is what a screen reader sends. Add `touch-none select-none` to the options, so a finger slides over them instead of scrolling the page.
+
+A slide measures the options once, when the press starts. Letting go over an option chooses it. Letting go over the chosen one, or away from them all, only ends the preview, and so does Escape. While the pointer is down, `dragging()` returns `true`. Check it in `focusout`, so a slide's preview stays until the press ends:
+
+```ts
+if (api.preview.dragging() || el.contains(event.relatedTarget as Node | null)) return;
+```
+
+The lab's [Preview primitive](?path=/docs/behaviors-primitives-preview--overview) is built this way, and lets an agent suggest an option too.
+
+## Turn an option off
+
+`disabled` keeps an option from being tried or chosen:
+
+```ts
+disabled: key => key === 'compact',
+```
+
+`show` previews nothing for a disabled option, and `choose` and Enter on it choose nothing. The behavior leaves the option's look and its `aria-disabled` to you. Pass `{ disabled: true }` to `roving.register` too, to skip it with the arrows.
+
+## Respond to a preview
+
+With `set` connected to a change and `onPreviewChange` in the primitive's options, the page gets the previewed key, or `null`, each time it changes. `details.reason` says why:
+
+<KeyTable
+  rows={[
+    ['`item-hover`', 'A hover, or a press and slide, moved onto an option or off it. Also a slide that ended off the options or was canceled with Escape.'],
+    ['`item-press`', 'Someone chose an option, which ends the preview, or let go of a slide over the chosen one.'],
+    ['`escape-key`', 'Escape put the page back.'],
+    ['`focus-out`', 'Yours to pass to `clear` when focus leaves the group.'],
+    ['`list-navigation`', 'Yours to pass to `show` after an arrow key. The only reason that is read out.'],
+    ['`imperative`', 'Code called `show` or `clear` without a reason.'],
+  ]}
+/>
+
+`show` and `clear` report the reason you pass them. Call `details.cancel()` in `onPreviewChange` to refuse a preview: `set` then returns `false` and the preview stays as it was. `onValueChange` always gets `item-press`.
+
+Without `set`, the behavior writes the preview straight to its state field, and no callback hears it.
+
+## Preview from code
+
+The same methods work without an event:
+
+```ts
+api.preview.show('compact');
+api.preview.choose();
+api.preview.clear();
+```
+
+`show` returns whether the preview changed. Passing `null`, the chosen option or a disabled one ends the preview. `choose` keeps the key you pass, or the option being previewed when you pass none, then ends the preview. It returns whether the choice was accepted. `clear` returns whether there was a preview to end. Without a reason, each reports `imperative`.
+
+## What's read out
+
+When `show` gets the reason `list-navigation`, screen readers hear `Previewing Compact. Enter to keep it.` through `announce`. `label` names the option, which is its key by default, and `message` writes the sentence:
+
+```ts
+label: key =>
+  [...ctx.parts()].find(part => part.slot === 'option' && part.key === key)?.el.textContent ?? key,
+message: label => `Trying ${label}. Enter keeps it, Escape puts it back.`,
+```
+
+The example reads each option's text. Hover and slide previews stay quiet, so a slide across five options isn't five announcements.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Enter / Space', 'Chooses the option it was pressed on and ends the preview, even when another option is previewed.'],
+    ['Escape', 'Puts the page back. With no preview showing, the key is left for what is around the options, like a popover.'],
+    ['Escape, while sliding', 'Ends the slide and puts the page back.'],
+  ]}
+/>
+
+The arrow keys are yours. The examples on this page give them to roving focus and preview the option focus lands on. Moving onto the chosen option previews nothing.
+
+## Used by
+
+- [Preview](?path=/docs/behaviors-primitives-preview--overview): a radio group that previews with the arrows and a slide.
+
+## Related
+
+- [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview): the arrow keys that move between options.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview): `createChange`, which fires `onValueChange` and `onPreviewChange`.
+- [bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview): following the pointer when a slide isn't enough.
+
+## API reference
+
+<BehaviorApi names={['preview']} />

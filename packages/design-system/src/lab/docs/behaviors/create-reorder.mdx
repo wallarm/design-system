@@ -1,0 +1,351 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ReorderStories from './examples/create-reorder.stories';
+
+<Meta title='Behaviors/Behaviors/Drag and drop/createReorder' />
+
+# createReorder
+
+Reorder a list or a grid by dragging an item or by moving it with the keyboard.
+
+`createReorder` lets people put things in the order they want: songs in a play queue, apps on a home screen, fields in a form. They drag an item into place with a mouse, finger or pen, or pick it up with the keyboard and move it with the arrows.
+
+<Example of={ReorderStories.Queue} />
+
+## What it does
+
+You keep the order in state, as an array of keys. `createReorder` changes it for you:
+
+- **Dragging.** A press becomes a drag once the pointer travels 3 pixels, so a click stays a click. The other items make room as the pointer passes their middles. Escape puts everything back.
+- **Keyboard.** Space or Enter picks up the focused item. The arrows, Home and End move it, and Space or Enter drops it.
+- **One change per move.** While an item moves, the list shows a draft order. Your callback hears about the new order once, on drop.
+- **Focus.** After a keyboard move, focus stays on the item, even when React renders it as a new element.
+- **Announcements.** Screen readers hear the pickup, each step, and the drop.
+- **Rules.** Grids, groups that move together, items that can't be picked up, and a dragged copy are each one option.
+
+## Use it
+
+Import `createReorder` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the state it changes. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The steps below build the seasons list further down.
+
+### Keep the order in state
+
+The order is a `string[]` of item keys. Add a second field for the move in progress, and start it at `null`:
+
+```ts
+import type { ReorderDraft } from '@wallarm-org/behaviors';
+
+interface RankingState {
+  value: string[];
+  focused: string | null;
+  moving: ReorderDraft | null;
+}
+```
+
+`focused` is for [roving focus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview), which moves focus between the items until one is picked up.
+
+### Add the behavior
+
+Call `createReorder` in `api` and tell it which slot holds the items and which fields to use. `set` is how it asks for a new order, so connect it to your [change](?path=/docs/behaviors-core-handle-changes--overview):
+
+```ts
+import { createChange, createReorder, createRovingFocus } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const change = createChange(ctx);
+  return {
+    roving: createRovingFocus(ctx, { key: 'focused' }),
+    reorder: createReorder<RankingState>(ctx, {
+      slot: 'item',
+      key: 'value',
+      draft: 'moving',
+      set: (value, details) => change('value', value, details),
+    }),
+  };
+},
+```
+
+### Render the order
+
+Render the items from `reorder.order(state)`. It reads the draft while an item moves and the committed value the rest of the time, so the list shows each step as it happens. Read it with `useRoot`, in a component inside the root:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const Ranking = createParts(ranking, { root: 'div', item: 'div' });
+
+function SeasonItems() {
+  const order = Ranking.useRoot((state, api) => api.reorder.order(state)) ?? [];
+  return (
+    <>
+      {order.map(season => (
+        <Ranking.Item key={season} value={season}>
+          {season}
+        </Ranking.Item>
+      ))}
+    </>
+  );
+}
+
+export const Seasons = () => (
+  <Ranking.Root aria-label='Favorite seasons' defaultValue={['Spring', 'Summer', 'Autumn', 'Winter']}>
+    <SeasonItems />
+  </Ranking.Root>
+);
+```
+
+Keep each item's key stable when the order changes, so React moves the element instead of making a new one.
+
+### Connect the items
+
+Each item joins the list in its slot's `bind`. Its `keydown` runs the reorder handler before the roving focus handler, so the arrows move focus until someone picks up an item:
+
+```ts
+import { slotProps } from '@wallarm-org/behaviors';
+
+slots: {
+  root: { role: 'listbox', attrs: () => ({ 'aria-roledescription': 'sortable list' }) },
+  item: {
+    role: 'option',
+    focus: 'roving',
+    props: slotProps<{ value: string }>({ value: true }),
+    attrs: (state, view) => {
+      const key = String(view.key);
+      return {
+        'aria-roledescription': 'sortable item',
+        'aria-selected': view.api.reorder.moving(state, key),
+        tabIndex: view.api.roving.tabIndex(state.focused, key),
+        'data-dragging': view.api.reorder.dragging(state, key) || undefined,
+        style: { touchAction: 'none', userSelect: 'none' },
+      };
+    },
+    on: {
+      keydown: (event, ctx) => {
+        if (!ctx.api.reorder.keydown(event, String(ctx.key))) ctx.api.roving.keydown(event);
+      },
+      pointerdown: (event, ctx) => ctx.api.reorder.pointerdown(event, String(ctx.key)),
+    },
+    bind: (el, ctx) => {
+      const cleanups = [
+        ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+        ctx.api.reorder.bind(el, ctx),
+      ];
+      return () => cleanups.forEach(cleanup => cleanup());
+    },
+  },
+},
+```
+
+The list is a `listbox` of `option`s, with `aria-roledescription` on the list ("sortable list") and on each item, and `aria-selected` on the item that's picked up. Give each item an `aria-describedby` that points to short keyboard instructions, as the play queue at the top does. `touch-action: none` lets a finger drag the item instead of scrolling the page.
+
+<Example of={ReorderStories.Seasons} />
+
+`keydown` returns `true` when it handled the key. While an item is picked up it handles every key, so focus stays on the item. Home and End move the item to either end, and Tab puts it back and moves on through the page.
+
+### Keep the item under the pointer
+
+While a pointer drags an item, the behavior writes `--drag-x` and `--drag-y` onto its element: how far to translate it so it stays under the pointer while the list reorders around it. Use them in your classes, with the `data-dragging` attribute the item sets from `reorder.dragging(state, key)`:
+
+```ts
+const row = cn(
+  menuItemRecipe({ variant: 'default', inset: false }),
+  'relative data-dragging:z-10 data-dragging:shadow-lg',
+  'data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)]',
+);
+```
+
+`--drag-x` and `--drag-y` go away on drop. `reorder.moving(state, key)` tells you which items are picked up, by the pointer or the keyboard. `reorder.dragging(state, key)` is true only while a pointer drags them.
+
+## Reorder a grid
+
+The items run top to bottom by default. Add `orientation` for items that wrap into rows:
+
+```ts
+orientation: () => 'grid',
+```
+
+<Example of={ReorderStories.Grid} />
+
+In a grid, Up and Down move the item by a row, counting the items on the first row. A row up from the first row, or down from the last, stays put. A drag goes after every row above the pointer and every item on its row whose middle it has passed.
+
+For a single row, use `'horizontal'`. Give the roving focus the same orientation, and set `aria-orientation="horizontal"` on the listbox. Left and Right swap in a right to left layout.
+
+## Move several at once
+
+Add `group` to move a selection together. It receives the picked-up item's key and returns every key that moves with it:
+
+```ts
+group: key => {
+  const { selected } = ctx.store.get();
+  return selected.includes(key) ? selected : [key];
+},
+```
+
+<Example of={ReorderStories.Group} />
+
+The group is read when the item is picked up. It gathers into one block where the picked-up item is, keeps the list's order, and leaves disabled items behind. `reorder.moving(state, key)` is true for every item in the group.
+
+A press that something else already handled with `preventDefault()` doesn't start a drag. That lets a checkbox inside an item take its press without also picking up the item.
+
+## Drag by a handle
+
+When an item holds its own controls, like a switch or a menu button, make the list a plain `list` and give each item a handle button. The item joins the list in its `bind`, and the handle takes the keys and the press, with the item's key. `FIELDS` holds each field's name:
+
+```ts
+field: {
+  role: 'listitem',
+  props: slotProps<{ value: string }>({ value: true }),
+  bind: (el, ctx) => ctx.api.reorder.bind(el, ctx),
+},
+handle: {
+  role: 'button',
+  focus: 'native',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (_state, view) => ({
+    type: 'button',
+    'aria-label': `Reorder ${FIELDS[String(view.key)]?.label}`,
+    style: { touchAction: 'none' },
+  }),
+  on: {
+    keydown: (event, ctx) => {
+      ctx.api.reorder.keydown(event, String(ctx.key));
+    },
+    pointerdown: (event, ctx) => ctx.api.reorder.pointerdown(event, String(ctx.key)),
+  },
+},
+```
+
+Focus returns to the handle after a keyboard move. The [form builder](#form-builder) below works this way.
+
+## Drag a copy
+
+In a list that scrolls, an item that moves with a translate can be clipped at the list's edge. Add `preview` to drag a copy above the page instead:
+
+```ts
+preview: true,
+createAutoScroll: { edge: 40, speed: 12 },
+```
+
+<Example of={ReorderStories.Preview} />
+
+The item itself stays in the list, in the order the drop would give, so you can style it as a placeholder. With a copy, it doesn't get `--drag-x` and `--drag-y`. When a group moves, the copy gets `data-drag-count` and `--drag-count` for a count badge. [bindDragPreview](?path=/docs/behaviors-behaviors-drag-and-drop-binddragpreview--overview) makes the copy.
+
+A drag with a copy scrolls the list when it's held near an edge. `createAutoScroll` takes the `edge` and `speed` of [createAutoScroll](?path=/docs/behaviors-behaviors-drag-and-drop-createautoscroll--overview), or `false` to turn scrolling off.
+
+## Keep an item from being picked up
+
+`disabled` stops an item from being picked up, by the pointer or the keyboard. It receives the item's key and props:
+
+```ts
+disabled: item => item.key === ctx.options().pinned,
+```
+
+It doesn't hold the item's place: other items still move past it. The [What's read out](#whats-read-out) example pins a track this way.
+
+## Move from code
+
+`move` changes the order at once, like a menu's Move to top item:
+
+```ts
+reorder.move('Serve', 0);
+```
+
+It returns whether the change went through, and screen readers hear where the item landed. For controls that work one step at a time, use `grab(key)`, `moveTo(index)`, and `drop()` or `cancel()`. They follow the same draft as the keyboard. `moveTo` counts places among the items left once the moving group is taken out.
+
+<Example of={ReorderStories.Buttons} />
+
+## Respond to a move
+
+`set` receives the new order and a `details` object with a `reason`:
+
+<KeyTable
+  head={['Reason', 'When']}
+  rows={[
+    ['`drag`', 'A pointer dropped the item.'],
+    ['`move-key`', 'The keyboard, or your own controls, dropped the item.'],
+    ['`imperative`', 'Your code called `move`.'],
+  ]}
+/>
+
+A drop that leaves the item where it started changes nothing. Return `false` from `set` to refuse a move. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback, and the item goes back where it was.
+
+## Keep the draft until the value arrives
+
+When a parent controls the order, its new value can arrive after the drop. `createReorder` keeps the dropped order on screen until it does, so the list never flashes its old order in between. A parent that passes the value back after a save keeps the dropped order until it does; one that keeps the old value shows it again a second later.
+
+The owner can also change the order while an item is up. The draft picks up the new order and keeps the moving item where the person put it. If the picked-up item is gone, the move ends.
+
+For a drag of your own, `settleDraft` does the same handoff. Call it after you commit a draft. Pass the store, a getter for the value, the value from before the commit, and a cleanup that clears the draft. Here `store` is `ctx.store` and `moving` is the draft your drag keeps in state:
+
+```ts
+import { settleDraft } from '@wallarm-org/behaviors';
+
+const { value: before, moving } = store.get();
+if (moving && change('value', moving.order, { reason: 'drag', event })) {
+  settleDraft(
+    store,
+    () => store.get().value,
+    before,
+    () => {
+      if (store.get().moving === moving) store.set({ moving: null });
+    },
+  );
+}
+```
+
+When the value has already changed, as in a store you own, the cleanup runs at once. Otherwise it runs when the new value arrives, or a second later if it never does, and only once. It returns a function that stops the wait without clearing, for when your component goes away. Check that the draft is still the one you dropped, since another move can start before the value arrives. To keep focus on an element your own move put somewhere new, use `keepFocus`, from the same package ([createReturnFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview) documents it).
+
+## What's read out
+
+Screen readers hear each step, in sentences like "Picked up Spring, position 1 of 4." `label` names an item when its text holds more than its name, and `message` writes the sentence. `reorderMessage` is the default wording, in English, so you can reword one kind of message and keep the rest:
+
+```ts
+import { reorderMessage } from '@wallarm-org/behaviors';
+
+label: key => TITLES[key],
+message: message =>
+  message.type === 'move' ? `${message.label}, track ${message.position}.` : reorderMessage(message),
+```
+
+<Example of={ReorderStories.Messages} />
+
+`message` receives the `type` (`grab`, `move`, `drop` or `cancel`), the item's `key` and `label`, how many items move together as `count`, its `position` from 1, and the list's `total`. Without `label`, the name is the item's text. A group reads as "3 items".
+
+Announcements are assertive. When several come in one turn, screen readers hear the latest. The play queue at the top of this page says "Night Bus Home plays next." when a song drops in first place.
+
+## Examples
+
+### Home screen
+
+A grid of app icons. `orientation: () => 'grid'` lets Up and Down move an app a row, and [spatialMove](?path=/docs/behaviors-behaviors-focus-and-keys-spatialmove--overview) moves focus between apps in all four directions until one is picked up. The number of columns comes from the layout, so the grid works at any width.
+
+<Example of={ReorderStories.Apps} />
+
+### Form builder
+
+The fields of a form, each with a grip and a Required switch. The list is a plain `list`, the grip is a button that takes the keys and the press, and the switch keeps its own clicks. Dragging a row anywhere but the grip does nothing.
+
+<Example of={ReorderStories.Form} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`Space` or `Enter`', "Picks up the focused item, or drops the one that's picked up."],
+    ['Arrow keys, while moving', 'Move the item one place: Up and Down in a list, Left and Right in a row, all four in a grid, where Up and Down move it a row.'],
+    ['`Home` or `End`, while moving', 'Moves the item to the start or the end.'],
+    ['`Escape`', 'Puts the item back where it was. It also ends a drag with the pointer.'],
+    ['`Tab`, while moving', 'Puts the item back and moves focus on.'],
+  ]}
+/>
+
+Space or Enter with Alt, Control or Command doesn't pick up an item. Before an item is picked up, the arrow keys are yours. The examples on this page use them to move focus between items.
+
+## Used by
+
+[SortableList](?path=/docs/behaviors-agent-built-sortablelist--overview) reorders its rows with `createReorder`, with or without `preview`. [DashboardGrid](?path=/docs/behaviors-agent-built-dashboardgrid--overview) speaks in the words of its messages.
+
+## API reference
+
+`createReorder` returns the methods below. Keep them on your `api` so slots can reach them. `Reorder` is the type of what it returns.
+
+<BehaviorApi names={['reorder', 'draft']} />

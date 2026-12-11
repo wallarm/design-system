@@ -1,0 +1,262 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { DEV_CODES } from '@wallarm-org/behaviors';
+import { BehaviorApi, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+
+<Meta title='Behaviors/Core/Reference' />
+
+# Reference
+
+Find the helper for a task, where each export lives, the package's metadata, and what a development warning's code means.
+
+Behaviors has not reached 1.0, so any export can still change between releases. The ones marked `experimental` in the API blocks are the likeliest to.
+
+## State and parts
+
+`definePrimitive` puts a component's state, methods and parts together. Inside its `api`, ask for a change with `createChange`:
+
+```ts
+import { createChange } from '@wallarm-org/behaviors';
+
+const change = createChange(ctx);
+
+return {
+  mute: (event?: Event) => change('muted', true, { reason: 'mute-press', event }),
+};
+```
+
+Calling `mute` first calls the app's `onMutedChange(true, details)`. Then it writes the store, unless the app controls `muted` or called `details.cancel()`.
+
+- [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers options, slots, events and cleanup.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) covers callbacks, controlled state and reasons.
+- [Render a primitive](?path=/docs/behaviors-core-render-a-primitive--overview) turns the slots into React parts with `createParts`.
+
+## Add an interaction
+
+Say you're building a row of buttons. `createRovingFocus` gives the row one Tab stop, and the arrow keys move between the buttons. Inside the primitive's `api`:
+
+```ts
+import { createRovingFocus } from '@wallarm-org/behaviors';
+
+const roving = createRovingFocus(ctx, {
+  key: 'stop',
+  orientation: () => 'horizontal',
+  loop: () => true,
+});
+```
+
+`key` names the state key that holds the focused item. [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) shows how to connect it to the buttons. [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) uses it in a multi-select list.
+
+For other interactions, start here:
+
+<KeyTable
+  head={['I want to…', 'Start with']}
+  rows={[
+    ['Choose one or more items', '[createSelection](?path=/docs/behaviors-behaviors-selection-createselection--overview), [createListbox](?path=/docs/behaviors-behaviors-lists-createlistbox--overview)'],
+    ['Jump to an item by typing', '[createTypeahead](?path=/docs/behaviors-behaviors-focus-and-keys-createtypeahead--overview)'],
+    ['Add keyboard shortcuts', '[createShortcuts](?path=/docs/behaviors-behaviors-focus-and-keys-createshortcuts--overview)'],
+    ['Drag, move or resize an element', '[bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview), [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview), [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview)'],
+    ['Render a long list', '[createVirtualizer](?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview)'],
+    ['Navigate and expand nested items', '[createTreeCollection](?path=/docs/behaviors-behaviors-trees-createtreecollection--overview), [createTreeNavigation](?path=/docs/behaviors-behaviors-trees-createtreenavigation--overview)'],
+    ['Animate a panel opening and closing', '[bindPanel](?path=/docs/behaviors-behaviors-motion-bindpanel--overview), [animateIn](?path=/docs/behaviors-behaviors-motion-animatein--overview)'],
+    ['Position and dismiss a popup', '[autoPosition](?path=/docs/behaviors-behaviors-popups-and-layers-autoposition--overview), [pushLayer](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview), [createDismissal](?path=/docs/behaviors-behaviors-popups-and-layers-createdismissal--overview)'],
+    ['Pan, zoom or connect items on a canvas', '[createViewport](?path=/docs/behaviors-behaviors-canvas-createviewport--overview), [createConnect](?path=/docs/behaviors-behaviors-canvas-createconnect--overview)'],
+    ['Work with dates and numbers', '[Date](?path=/docs/behaviors-utilities-date--overview), [Numbers](?path=/docs/behaviors-utilities-numbers--overview)'],
+  ]}
+/>
+
+## Use a helper on its own
+
+Some helpers need no primitive. After a copy succeeds, tell a screen reader:
+
+```ts
+import { announce } from '@wallarm-org/behaviors';
+
+announce('Copied');
+```
+
+[Platform](?path=/docs/behaviors-utilities-platform--overview) covers announcements, keyboard shortcuts and the on-screen keyboard. [Text](?path=/docs/behaviors-utilities-text--overview) covers matching, ranking and the user's language. [Testing](?path=/docs/behaviors-tools-testing--overview) shows how to check what you built.
+
+## Entry points
+
+The package has four code entries and two file entries. Import from the entry that holds the export: there is no barrel that re-exports everything.
+
+- `@wallarm-org/behaviors`: the framework-free core, with no React. The kernel (`definePrimitive`, `createChange`, `createController`), the behaviors (`createRovingFocus`, `createSelection`, `autoPosition`), collections, text, dates, and every primitive. The development codes `DEV_CODES`, `DevCode` and `DevChange` are here too.
+- `@wallarm-org/behaviors/react`: React parts on the core. `createParts` binds a primitive's slots to elements, `usePrimitive` runs one in a component, and the ready parts (`TabsRoot`, `MenuTrigger`, `DialogContent`) live here with `Slot`, `Portal` and `OverlayHost`. A `Portal` without a `container` renders where the nearest `Portal` or `PortalContainerContext` does, else in the body. Only this entry imports React.
+- `@wallarm-org/behaviors/testing`: the testing kit. `fixture` and `mount` set up a primitive, `keys`, `click` and `typeText` drive it, `checkPattern`, `checkComponent`, `checkDirection` and `checkServer` check it, and `collectNameWarnings` fails a test that left development warnings.
+- `@wallarm-org/behaviors/agent`: the agent bridge. `createAgent`, `agentTools` and `registerTools` let an AI agent read and drive the page; `observe`, `createHistory` and `isAgentEvent` follow what it did.
+- `@wallarm-org/behaviors/layer.css`: one stylesheet. Import it first in the app's global stylesheet. It declares the `wds-behaviors` cascade layer before every other layer, so any app style wins over the rules behaviors adds at runtime.
+- `@wallarm-org/behaviors/metadata/behaviors.json`: every primitive, behavior and guide as data. The API blocks on these pages and the design system's MCP server read it.
+
+```ts
+import { createRovingFocus, definePrimitive } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+import { checkPattern, fixture } from '@wallarm-org/behaviors/testing';
+import { createAgent } from '@wallarm-org/behaviors/agent';
+```
+
+```css
+@import '@wallarm-org/behaviors/layer.css';
+```
+
+Only `.css` files have import side effects. A bundler may drop any module you don't import from.
+
+Each export's block in an API reference names its entry, like `@wallarm-org/behaviors/react`. [Installation](?path=/docs/behaviors-get-started-installation--overview) covers setting the package up.
+
+## Read behaviors.json
+
+`behaviors.json` is the package's reference as data. It is written by the package build from the source, its TSDoc and its tests, so it always matches the code it ships with. Use it for tooling: a docs page, a lint rule, or an agent that needs a primitive's parts.
+
+```ts
+import metadata from '@wallarm-org/behaviors/metadata/behaviors.json';
+
+const tabs = metadata.primitives.find(primitive => primitive.name === 'tabs');
+const trigger = tabs?.parts.find(part => part.slot === 'trigger');
+// trigger: { slot: 'trigger', component: 'TabsTrigger', dataSlot: 'tabs-trigger', role: 'tab', states: [...], vars: [] }
+```
+
+It has five keys:
+
+- `version`: the package version.
+- `primitives`: one entry per primitive. `name`, `summary` and `stability`. `options`: each option's `name`, `kind` and `doc`. `api`: the members of its `api`, with a `doc`. `reasons`: the change reasons it reports. `parts`: each part's `slot`, React `component`, `dataSlot`, `role`, the `data-*` `states` it writes and the CSS `vars` it sets. `agent`: the agent's `actions`, and whether its value is `closed` (always one of its items), whether it `reveals` other components, and whether it is `secret`. `guarantees`: the titles of its parts' tests.
+- `behaviors`: one entry per source module. `name`, `file` and `summary`, then `exports`: each export's `name`, `kind` (`function`, `const`, `type` or `interface`), `signature`, `doc`, `stability` and `entry`. An interface also lists its `members`.
+- `guides`: each guide's `topic`, `title` and `text`, as Markdown.
+- `schemas`: the JSON Schemas of `listData` and `menuData`, the list and menu data that `ListItems` renders.
+
+The `name` of a primitive is the name it is exported under: `tabs`, `menu`, `switchPrimitive`, `toastRegion`. `entry` is the `exports` key in `package.json`: `.` is `@wallarm-org/behaviors`, `./react` is `@wallarm-org/behaviors/react`.
+
+## Development warnings
+
+In development, behaviors checks how a component is used and reports a mistake with a stable code, like `WDS-B020`. A code never gets another meaning, so you can search for it.
+
+- A warning prints with `console.warn` as `message (WDS-B0xx)`. The component keeps working.
+- An error is thrown as `message (WDS-B0xx)`. It is a mistake the component can't run with, like a part outside its Root.
+- The checks run when the bundler resolves the `development` export condition and `process.env.NODE_ENV` is not `production`. Every other build gets empty stubs, so a production bundle ships none of the checks.
+- A few errors also throw in production, without the code: a part outside its Root (`WDS-B026`), a part for a slot that doesn't exist (`WDS-B020`), `asChild` without a single child (`WDS-B027`), and the Tree, Canvas and TokenInput parts that must sit inside an item or a token.
+
+<table>
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    {Object.entries(DEV_CODES).map(([code, meaning]) => (
+      <tr key={code}>
+        <td>
+          <code>{code}</code>
+        </td>
+        <td>
+          {meaning.split('`').map((text, index) => (index % 2 ? <code key={index}>{text}</code> : text))}
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+`WDS-B012` and `WDS-B013` are reserved. `WDS-B009`, `WDS-B014` to `WDS-B019` and the other gaps are unused.
+
+### Controlled state and changes
+
+Warnings, from `definePrimitive` and `createChange`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) covers controlled state.
+
+- `WDS-B001`: a controlled option, like `value`, was defined and became `undefined`. The component keeps its last value. Warns once per key.
+- `WDS-B002`: the component asked for a change of a controlled key, and a second later the option still holds the old value. Update it in the `on<Key>Change` callback, or call `details.cancel()`.
+- `WDS-B003`: both `value` and `defaultValue` were passed (or `open` and `defaultOpen`).
+- `WDS-B004`: a change reported a reason with a DOM event its reason map doesn't list.
+- `WDS-B008`: a change callback called `details.event.preventDefault()`. That stops the browser's default, like a link navigating, not the change. Call `details.cancel()`. Warns once per callback.
+
+### Options and data
+
+Warnings.
+
+- `WDS-B005`: an option is ignored in the current mode. A Select with `multiple` renders a content node disabled; a Tree's `onLoadMore` pages flat `items` only.
+- `WDS-B006`: list or menu data passed to `ListItems` has entries that can't render. They are left out, and the warning lists them.
+- `WDS-B007`: two items of one list share a value. Arrow keys skip one, and choosing it picks the other.
+
+### Names and focus
+
+Warnings. `B010`, `B011` and `B029` are checked a task after the part's element attaches, once per element. `B028` warns when the part renders, once per part and role.
+
+- `WDS-B010`: a control has no accessible name. Add text, `aria-label` or `aria-labelledby`.
+- `WDS-B011`: a `<label for>` names an id that no element has.
+- `WDS-B028`: a hand-written part sets a `role` other than its slot's, so its keyboard and ARIA no longer match.
+- `WDS-B029`: a part can't take focus the way its slot's `focus` says. A `native` slot renders an element that isn't focusable, a `roving` or `tab-stop` slot has no `tabindex`, or an `active-descendant` slot has no `id`.
+
+### Parts and slots
+
+Errors, thrown when a part is made or rendered. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) and [Render a primitive](?path=/docs/behaviors-core-render-a-primitive--overview) cover slots and parts.
+
+- `WDS-B020`: `createParts` or `usePart` named a slot the primitive doesn't have. When a slot name is one or two letters off, the message suggests it.
+- `WDS-B021`: a slot's `on` handles an event the React adapter doesn't know.
+- `WDS-B022`: a consumer `id` on a part whose id other parts reference, like a trigger an `aria-labelledby` points at. Set it through the Root's `ids` instead.
+- `WDS-B023`: a slot's `attrs` set `data-slot`, `data-testid` or a `data-analytics-*` attribute. The kernel and the consumer own those.
+- `WDS-B024`: a part that inherits a required prop renders outside the part it inherits from. TokenInput's token parts throw it outside `renderToken`.
+- `WDS-B025`: a slot with a focusable role, like `option` or `tab`, declares no `focus`.
+- `WDS-B026`: a part renders outside its Root, or outside the part it belongs to (a Tree item's parts outside `TreeItem`, `CanvasPort` outside `CanvasNode`).
+- `WDS-B027`: `asChild` got something other than a single React element.
+
+### Controllers, actions, overlays
+
+Warnings.
+
+- `WDS-B030`: a controller method was called before its component attached. It does nothing. Warns once per method.
+- `WDS-B031`: an action passed to `runAction` failed. Its error is in the part's state, and the warning prints it.
+- `WDS-B032`: a controller method needs an option the component doesn't have, like an accordion's `openAll()` without `multiple`. It does nothing and returns `false`.
+- `WDS-B040`: an overlay opened, like a `confirm()` dialog, and a second later no host renders it. Render an `OverlayHost`.
+- `WDS-B041`: a Dialog's or Popover's content renders inside a `<form>`, so its fields join that form. Render it in a `Portal`.
+- `WDS-B060`: a keyboard shortcut is registered twice in the same scope. The newest one wins.
+
+### Agent
+
+Warnings. [Agent bridge](?path=/docs/behaviors-tools-agent-bridge--overview) covers the bridge.
+
+- `WDS-B050`: a `data-agent-*` attribute is one or two letters off an agent mark, like `data-agent-confim`. It does nothing, and the warning names the mark you likely meant.
+- `WDS-B051`: `registerTools` couldn't register a tool with the browser's WebMCP. A denied permission or an abort doesn't warn.
+
+## Inspect in the console
+
+In development, behaviors puts `__WDS__` on the page's global object. Call it from the browser console:
+
+- `__WDS__.changes()` lists the accepted changes, the newest last, each a `DevChange`: `component`, `id`, `key`, `value`, `reason` and `source`. Pass `{ component: 'menu' }` to filter.
+- `__WDS__.warnings()` lists the development warnings printed so far.
+- `__WDS__.layers()` lists the open layers, each with its `owner` and stack `index`.
+- `__WDS__.shortcuts()` lists the registered keyboard shortcuts.
+
+The changes and warnings lists keep the last 500 entries. Two copies of the package on one page share them.
+
+## Test for warnings
+
+`collectNameWarnings` from `@wallarm-org/behaviors/testing` collects the name, label, reason map, prevented-change and focus warnings (`WDS-B004`, `B008`, `B010`, `B011`, `B029`). Fail a test that left any:
+
+```ts
+import { afterEach, expect } from '@rstest/core';
+import { collectNameWarnings } from '@wallarm-org/behaviors/testing';
+
+const drain = collectNameWarnings();
+const later = globalThis.setTimeout;
+
+afterEach(async () => {
+  // The name check runs a task after mount: wait one before unmounting.
+  await new Promise(resolve => later(resolve));
+  expect(drain()).toEqual([]);
+});
+```
+
+[Testing](?path=/docs/behaviors-tools-testing--overview) has the full setup file.
+
+## Primitive internals
+
+A few exports are pieces of one primitive, exported for a primitive of your own that needs the same thing. The primitive pages use them already:
+
+- **`itemIcon`.** The icon part every component with items shares, like `MenuItemIcon`, `SelectItemIcon` and `TabsTabIcon`. It is hidden from assistive technology, so an icon never joins the item's name or its typeahead text. It marks its item with `data-has-icon` and the list with `data-has-icons`, so items without an icon can line up. See [Menu](?path=/docs/behaviors-primitives-menu--overview).
+- **`selectLevels`.** [Select](?path=/docs/behaviors-primitives-select--overview)'s items as a tree. `parentKey(branch)` is the key of a branch's parent option row in a multiple select, and `isParentKey(key)` tells such a key apart from an item's value.
+- **`toastTimers`.** When [Toast](?path=/docs/behaviors-primitives-toast--overview)s close on their own. The toast region runs `createToastTimers`: one countdown per shown toast, only the first `max` (3 by default) running, and pause reasons (`item-hover`, `focus-in`, `page-hide`) that each clear on their own, and `hold(id, on)` for one toast whose action is pending. Paused time is kept, never reset. `toastPersists(toast)` is true for a toast that never closes on its own: a `loading` one, an `Infinity` duration, or a delay `setTimeout` can't hold.
+- **`spotlightPath`.** The clip path of the [Tour](?path=/docs/behaviors-primitives-tour--overview) backdrop. `spotlightPath(rect, size, radius)` draws the viewport, then the target's rounded rectangle the other way round, so the nonzero rule cuts a hole and presses in it reach the page. The tour grows the target by `SPOTLIGHT_OFFSET` and rounds it by `SPOTLIGHT_RADIUS`.
+- **`sheet` and `snapPoints`.** The sheet a [Drawer](?path=/docs/behaviors-primitives-drawer--overview)'s content becomes, and where it can rest. They export the types `DrawerSide`, `PhysicalSide` and `SnapPoint`.
+
+<BehaviorApi names={['itemIcon', 'selectLevels', 'toastTimers', 'spotlightPath', 'sheet', 'snapPoints']} />
+
+## API reference
+
+<BehaviorApi names={['devCodes', 'dev']} />

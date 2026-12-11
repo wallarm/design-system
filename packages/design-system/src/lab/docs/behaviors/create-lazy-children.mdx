@@ -1,0 +1,273 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as LazyChildrenStories from './examples/create-lazy-children.stories';
+
+<Meta title='Behaviors/Behaviors/Trees/createLazyChildren' />
+
+# createLazyChildren
+
+Load a branch's children when it opens, once per branch.
+
+`createLazyChildren` is the loader behind a tree or a cascade whose branches come from the server: a file explorer, a folder picker, a scope filter that lists a deployment's applications. You give it a `load` function and an `onChange` callback. It calls `load` once per key, gives each load its own `AbortController`, keeps the children it got and reports a `LoadStatus` for every key: `'loading'`, `'error'` or `'ready'`. It doesn't know about opening, rows or focus. You decide when to call `load(key)`, usually when a branch opens.
+
+<Example of={LazyChildrenStories.Explorer} />
+
+## What it does
+
+- **One load per key.** `load(key)` starts a load and returns `true`. While that key is loading, or once it's loaded or failed, `load(key)` does nothing and returns `false`.
+- **Caches the children.** A loaded key keeps its children for good: `children(key)` returns them. Nothing clears or reloads them.
+- **A signal per key.** Each load gets its own `AbortController`. Your `load` gets its `signal`, so it can pass it to `fetch`.
+- **A sync answer is ready at once.** When `load` returns an array, not a promise, the key goes straight to `'ready'`, with no `'loading'` step.
+- **Fails on a throw or a rejection.** The key's status is `'error'` and `children(key)` stays `undefined`. Only `retry(key)` loads it again.
+- **Reports each change.** `onChange(key, status)` runs when a load starts (`'loading'`), and when it ends (`'ready'` or `'error'`). By then `status(key)` and `children(key)` already give the new values.
+- **Aborts and forgets.** `abort()` aborts every running load, `abort(key)` only that key's (the Tree primitive's second open of a loading branch cancels it). Their results are ignored and `onChange` isn't called for them. Their keys are forgotten, so the next `load(key)` starts them again.
+
+## Use it
+
+Everything here comes from `@wallarm-org/behaviors`, and `createParts` from `@wallarm-org/behaviors/react`. The behavior lives in a primitive's `api`. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The example is the file tree from [createTreeNavigation](?path=/docs/behaviors-behaviors-trees-createtreenavigation--overview), with folders that load.
+
+### Keep the statuses in state
+
+The tree needs the open folders and each folder's status. Take the load function as an option, and a callback that hands the loaded children back:
+
+```ts
+import {
+  type ChangeDetails,
+  createDisclosure,
+  createLazyChildren,
+  createRovingFocus,
+  createTreeNavigation,
+  definePrimitive,
+  type LoadStatus,
+  slotProps,
+  type TreeItemData,
+  visibleTreeRows,
+} from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+interface LazyTreeOptions {
+  items: TreeItemData[];
+  loadChildren: (key: string, details: { signal: AbortSignal }) => Promise<TreeItemData[]>;
+  onLoad?: (key: string, children: TreeItemData[]) => void;
+  expanded?: string[];
+  defaultExpanded?: string[];
+  onExpandedChange?: (expanded: string[], details: ChangeDetails) => void;
+}
+
+const lazyTree = definePrimitive({
+  name: 'lazyTree',
+  state: (options: LazyTreeOptions) => ({
+    stop: null as string | null,
+    expanded: options.expanded ?? options.defaultExpanded ?? [],
+    loads: {} as Record<string, LoadStatus>,
+  }),
+  controlled: ['expanded'],
+  options: { items: 'value', loadChildren: 'action', onLoad: 'callback', expanded: 'list' },
+  // api and slots below
+});
+```
+
+### Load the open branches in the api
+
+Create it next to the tree's other behaviors. `onChange` copies the status into the store and hands loaded children to `onLoad`. Load in `onConnect`: every open branch, now and after each change of the store. Calling `load` for a key it already knows is free. The cleanup aborts what's still running:
+
+```ts
+api: ctx => {
+  const roving = createRovingFocus(ctx, { key: 'stop', typeahead: () => true });
+  const expanded = createDisclosure(ctx, {
+    key: 'expanded',
+    multiple: () => true,
+    collapsible: () => true,
+  });
+  const rows = () => visibleTreeRows(ctx.options().items, ctx.store.get().expanded);
+  const navigation = createTreeNavigation({ roving, rows, expanded });
+  const lazy = createLazyChildren<TreeItemData>({
+    load: (key, details) => ctx.options().loadChildren(key, details),
+    onChange: (key, status) => {
+      ctx.store.set({ loads: { ...ctx.store.get().loads, [key]: status } });
+      if (status === 'ready') ctx.options().onLoad?.(key, lazy.children(key) ?? []);
+    },
+  });
+  ctx.onConnect(() => {
+    const loadOpen = () => {
+      for (const key of ctx.store.get().expanded) lazy.load(key);
+    };
+    loadOpen();
+    const stop = ctx.store.subscribe(loadOpen);
+    return () => {
+      stop();
+      lazy.abort();
+    };
+  });
+  const retry = (key: string) => lazy.status(key) === 'error' && lazy.retry(key);
+  return { roving, expanded, navigation, retry };
+},
+```
+
+Loading from the store, not from a click, covers every way a branch opens: a click, Right Arrow, `*`, and a parent that controls `expanded`. It loads branches that start open too.
+
+### Show the status on the row
+
+The item slot is the one from createTreeNavigation, with the status as attributes. `aria-busy` tells a screen reader the row is still loading. `data-loading` and `data-error` are for styling. Pressing a failed branch retries it instead of closing it:
+
+```ts
+item: {
+  role: 'treeitem',
+  focus: 'roving',
+  props: slotProps<{ value: string; parent: string | null; branch: boolean }>({
+    value: true,
+    parent: true,
+    branch: true,
+  }),
+  attrs: (state, { api, key, props }) => {
+    const load = state.loads[String(key)];
+    return {
+      tabIndex: api.roving.tabIndex(state.stop, String(key)),
+      'aria-expanded': props.branch ? state.expanded.includes(String(key)) : undefined,
+      'aria-busy': load === 'loading' ? 'true' : undefined,
+      'data-loading': load === 'loading' ? '' : undefined,
+      'data-error': load === 'error' ? '' : undefined,
+    };
+  },
+  press: (ctx, event) => {
+    if (!ctx.props.branch || ctx.api.retry(String(ctx.key))) return;
+    ctx.api.expanded.toggle(String(ctx.key), event);
+  },
+  on: { keydown: (event, ctx) => ctx.api.navigation.keydown(event) },
+  bind: (el, ctx) =>
+    ctx.api.roving.register(String(ctx.key), el, {
+      disabled: false,
+      fallback: ctx.props.parent ?? undefined,
+    }),
+},
+```
+
+### Put the children in the tree
+
+A branch whose children aren't loaded is an item with `children: []`. Keep what `onLoad` hands back, put it in place and pass the result as `items`, so `rows()` and the rendered rows see the same tree:
+
+```tsx
+const LazyTree = createParts(lazyTree, { root: 'div', item: 'div' });
+
+const withLoaded = (items: TreeItemData[], loaded: Record<string, TreeItemData[]>): TreeItemData[] =>
+  items.map(item => {
+    const children = item.children && loaded[item.value];
+    return children ? { ...item, children: withLoaded(children, loaded) } : item;
+  });
+
+const [expanded, setExpanded] = useState<string[]>([]);
+const [loaded, setLoaded] = useState<Record<string, TreeItemData[]>>({});
+const items = withLoaded(roots, loaded);
+const handleLoad = (key: string, children: TreeItemData[]) =>
+  setLoaded(current => ({ ...current, [key]: children }));
+
+<LazyTree.Root
+  aria-label='Files'
+  items={items}
+  loadChildren={loadFolder}
+  onLoad={handleLoad}
+  expanded={expanded}
+  onExpandedChange={setExpanded}
+>
+  {visibleTreeRows(items, expanded).map(({ item, parent, level }) => (
+    <LazyTree.Item
+      key={item.value}
+      value={item.value}
+      parent={parent}
+      branch={item.children !== undefined}
+      aria-level={level}
+    >
+      {item.label}
+      <span className='hidden in-data-loading:flex'>Loading…</span>
+      <span className='hidden in-data-error:flex'>Couldn’t load. Press to retry.</span>
+    </LazyTree.Item>
+  ))}
+</LazyTree.Root>;
+```
+
+The children a load returns can be branches too, with `children: []`. In the example, components inside src loads the same way.
+
+## Pass the signal on
+
+`load` gets `{ signal }`. Pass it to `fetch`, so an aborted load stops on the network too. A load that ignores the signal still can't land: once aborted, its result is dropped.
+
+```ts
+const loadFolder = async (key: string, { signal }: { signal: AbortSignal }) => {
+  const response = await fetch(`/api/files?folder=${encodeURIComponent(key)}`, { signal });
+  if (!response.ok) throw new Error(response.statusText);
+  return (await response.json()) as TreeItemData[];
+};
+```
+
+Throw on a bad response, as here: a rejection is the only way `load` says it failed.
+
+## Retry a failed branch
+
+A failed key stays failed. `load(key)` returns `false` for it, so opening it again doesn't reload it. Call `retry(key)`: it loads a failed key, or one never asked, and returns `true`. For a key that's loading or loaded it does nothing and returns `false`. In the example, open archive: the first load fails. Press it again and it loads.
+
+```ts
+const retry = (key: string) => lazy.status(key) === 'error' && lazy.retry(key);
+```
+
+The check on `status` keeps a press on a branch that was never opened from loading it. Without it, `retry` would start that load too. A press on a failed branch retries it instead of closing it. Left Arrow (Right Arrow in RTL) still closes it.
+
+## Children you already have
+
+`load` may return an array instead of a promise. The key is `'ready'` at once, and `onChange` runs once, with `'ready'`. Use it for children kept in memory, or in a test:
+
+```ts
+import { createLazyChildren, type TreeItemData } from '@wallarm-org/behaviors';
+
+const cache = new Map<string, TreeItemData[]>([['src', [{ value: 'src/index.ts', label: 'index.ts' }]]]);
+const lazy = createLazyChildren<TreeItemData>({
+  load: key => cache.get(key) ?? [],
+  onChange: (key, status) => console.log(key, status), // 'src' 'ready'
+});
+lazy.load('src'); // true, and status('src') is 'ready' right away
+```
+
+## Without a primitive
+
+The behavior needs no store: it keeps the statuses, the children and the controllers itself. Read them with `status(key)` and `children(key)` from `onChange`:
+
+```ts
+import { createLazyChildren, type TreeItemData } from '@wallarm-org/behaviors';
+
+// Each folder row is a <li data-key="…"> with a nested <ul> for its children.
+const rowOf = (key: string) => document.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+
+const lazy = createLazyChildren<TreeItemData>({
+  load: loadFolder,
+  onChange: (key, status) => {
+    const row = rowOf(key);
+    row?.setAttribute('aria-busy', String(status === 'loading'));
+    if (status !== 'ready') return;
+    const list = row?.querySelector('ul');
+    list?.replaceChildren(
+      ...(lazy.children(key) ?? []).map(child => {
+        const item = document.createElement('li');
+        item.dataset.key = child.value;
+        item.textContent = child.label;
+        return item;
+      }),
+    );
+  },
+});
+
+const handleOpen = (event: MouseEvent) => {
+  const key = (event.target as HTMLElement).closest<HTMLElement>('[data-key]')?.dataset.key;
+  if (key) lazy.load(key);
+};
+document.addEventListener('click', handleOpen);
+// When the tree goes away:
+document.removeEventListener('click', handleOpen);
+lazy.abort();
+```
+
+## Where it runs
+
+The [Tree](?path=/docs/behaviors-primitives-tree--overview) primitive loads a branch's children with it through its `loadChildren` option, when the branch first opens with none; see its [File browser](?path=/docs/behaviors-primitives-tree--file-browser) story. The [Select](?path=/docs/behaviors-primitives-select--overview) primitive loads its `lazy` nodes with it, through the `loadChildren` option. A lazy node loads when it's first highlighted, or when it's on a selected path. Unmounting aborts the running loads. The [Select component](?path=/docs/behaviors-components-select--scope-filter) shows it in its Scope filter story, and a failed load in [Load error](?path=/docs/behaviors-components-select--load-error).
+
+## API reference
+
+<BehaviorApi names={['lazyChildren']} />

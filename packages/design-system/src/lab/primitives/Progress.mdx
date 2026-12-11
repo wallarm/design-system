@@ -1,0 +1,97 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as ProgressStories from './Progress.stories';
+
+<Meta of={ProgressStories} />
+
+# Progress
+
+Show how far a task has come.
+
+Use Progress for work that moves toward done: an upload, an import, a scan. For a reading within bounds that isn't a task, like disk usage, use [Meter](?path=/docs/behaviors-primitives-meter--overview). The root writes the progressbar role and its range; the DS recipes bring the look.
+
+<Example of={ProgressStories.Basic} />
+
+## Import
+
+```ts
+import {
+  ProgressIndicator,
+  ProgressLabel,
+  ProgressRoot,
+  ProgressTrack,
+  ProgressValue,
+} from '@wallarm-org/behaviors/react';
+import { progressIndicatorPartRecipe, progressTrackRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+ProgressRoot
+├── ProgressLabel
+├── ProgressTrack
+│   └── ProgressIndicator
+└── ProgressValue
+```
+
+Every part goes inside `ProgressRoot`, which is the progressbar. A `ProgressLabel` names it; without one, give the root an `aria-label`.
+
+## Usage
+
+```tsx
+import {
+  ProgressIndicator,
+  ProgressLabel,
+  ProgressRoot,
+  ProgressTrack,
+  ProgressValue,
+} from '@wallarm-org/behaviors/react';
+import { progressIndicatorPartRecipe, progressTrackRecipe } from '@wallarm-org/design-system/recipes';
+
+export const Upload = ({ percent }: { percent: number }) => (
+  <ProgressRoot value={percent} data-testid='upload-progress' className='flex flex-col gap-6'>
+    <ProgressLabel>Uploading logs</ProgressLabel>
+    <ProgressTrack className={progressTrackRecipe({ size: 'sm' })}>
+      <ProgressIndicator className={progressIndicatorPartRecipe({ size: 'sm' })} />
+    </ProgressTrack>
+    <ProgressValue />
+  </ProgressRoot>
+);
+```
+
+## Styling
+
+The parts render no styles. Put `progressTrackRecipe` on the track and `progressIndicatorPartRecipe` on the indicator, with the same `size` and `color`. The indicator sets its own `width` inline from the value; while indeterminate it has none, and the recipe draws the DS sweep on `data-indeterminate`. Every part carries `data-indeterminate`, `data-progressing` or `data-complete`, and the root sets `--progress-value` for styles that follow the value. See [Parts](#progress-parts).
+
+## Build your own
+
+The parts are `createParts(progress, { root: 'div', track: 'div', indicator: 'div', label: 'span', value: 'span' })`. `ProgressValue` adds the formatted text as its children. For a text outside the bar, as the DS Progress has, render the parts with `usePrimitive` and `usePart` under one handle and read the text with `useSlotState(handle, state => formatGaugeValue(state.value, state))`.
+
+## Indeterminate
+
+A `value` of `null`, or none, means the task is under way but how far is unknown. The root drops `aria-valuenow` and `aria-valuetext`.
+
+<Example of={ProgressStories.Indeterminate} />
+
+## Value label
+
+`format` sets the visible text: `Intl.NumberFormat` options or a function. `getValueLabel` sets what screen readers hear when the number says too little, like "3 of 12 files". A value outside `min` and `max` reads as the nearest bound, and `value >= max` is complete.
+
+<Example of={ProgressStories.ValueLabel} />
+
+## Accessibility
+
+The root writes `role="progressbar"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow` (clamped, left out while indeterminate) and `aria-valuetext`, the formatted value ([WAI-ARIA progressbar](https://www.w3.org/TR/wai-aria-1.2/#progressbar)). `ProgressValue` is `aria-hidden`, so the value isn't read twice. Name the bar with `ProgressLabel` or `aria-label`; in development an unnamed one warns. The value formats in the page's `lang` once mounted, English on the server; `locale` fixes it.
+
+Two options keep another component's markup: `valueText={false}` leaves `aria-valuetext` off, for a bar whose `aria-label` already is the value, and `live` on `ProgressValue` makes the text a polite live region instead of hiding it. The DS Progress twin uses both.
+
+## Agent
+
+<PrimitiveAgent name='progress' />
+
+An agent reads the value and the status; there is nothing to change.
+
+## API reference
+
+<PrimitiveApi name='progress' />

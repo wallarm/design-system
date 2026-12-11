@@ -2,9 +2,9 @@ import type { FC, HTMLAttributes } from 'react';
 import { useFieldContext } from '@ark-ui/react/field';
 import { useFieldsetContext } from '@ark-ui/react/fieldset';
 import { OctagonAlert } from '../../icons';
-import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { Text } from '../Text';
+import { fieldErrorClassNames } from './classes';
 
 type FieldErrorProps = HTMLAttributes<HTMLDivElement>;
 
@@ -25,7 +25,7 @@ export const FieldError: FC<FieldErrorProps> = ({ children, ...props }) => {
       data-testid={testId}
       role='alert'
       data-slot='field-error'
-      className={cn('flex gap-4 text-text-danger')}
+      className={fieldErrorClassNames}
     >
       <OctagonAlert size='md' className='self-start my-2' />
 

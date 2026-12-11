@@ -26,7 +26,7 @@ function findCvaCallsInFile(sourceFile: SourceFile): CallExpression[] {
   return calls;
 }
 
-function extractVariantsFromConfig(configObj: ObjectLiteralExpression): VariantMetadata[] {
+export function extractVariantsFromConfig(configObj: ObjectLiteralExpression): VariantMetadata[] {
   const results: VariantMetadata[] = [];
   const variantsProp = configObj.getProperty('variants');
   if (!variantsProp || !variantsProp.isKind(SyntaxKind.PropertyAssignment)) return results;
@@ -61,7 +61,7 @@ function extractVariantsFromConfig(configObj: ObjectLiteralExpression): VariantM
   return results;
 }
 
-function extractDefaultVariants(configObj: ObjectLiteralExpression): Record<string, string> {
+export function extractDefaultVariants(configObj: ObjectLiteralExpression): Record<string, string> {
   const defaults: Record<string, string> = {};
   const defaultsProp = configObj.getProperty('defaultVariants');
   if (!defaultsProp || !defaultsProp.isKind(SyntaxKind.PropertyAssignment)) return defaults;

@@ -263,6 +263,16 @@ jobs:
           restore-keys: |
             turbo-typecheck-${{ runner.os }}-
 
+      # Behaviors package gates ride the cheapest slot (test:harness is a few node --test files)
+      - name: Behaviors build, public types, compiler audit, size budgets and bundle closure
+        if: matrix.check == 'test:harness'
+        run: pnpm --filter @wallarm-org/behaviors build && pnpm --filter @wallarm-org/behaviors check:types && pnpm --filter @wallarm-org/behaviors compiler:audit && pnpm --filter @wallarm-org/behaviors size && pnpm --filter @wallarm-org/design-system check:closure && pnpm --filter @wallarm-org/design-system size:twins
+
+      # Same slot, after its build: the docs' TSDoc and page budgets, then the package as npm would ship it
+      - name: Behaviors docs and packed package
+        if: matrix.check == 'test:harness'
+        run: pnpm --filter @wallarm-org/behaviors docs:check && pnpm --filter @wallarm-org/behaviors check:packed
+
       - name: Run ${{ matrix.check }}
         env:
           CHANGED_SINCE: ${{ needs.setup.outputs.unit-changed-since }}
@@ -341,6 +351,9 @@ jobs:
 
       - name: Prune Turborepo cache
         run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
+
+      - name: Check the design-system dist has no lab code
+        run: pnpm --filter=@wallarm-org/design-system check:no-lab
 
       - name: Check CodeSnippet consumer bundles
         run: pnpm --filter=@wallarm-org/design-system test:bundles
@@ -449,6 +462,76 @@ jobs:
             packages/design-system/test-results/
             packages/design-system/playwright-report/
           if-no-files-found: ignore
+
+  # ========================================
+  # Lab Accessibility (browser gate)
+  # ========================================
+  # The lab twins against their DS components in Chromium (axe, ARIA snapshots, APG keys).
+  # Lab stories load only under STORYBOOK_LAB=1, so this builds its own Storybook on the
+  # built-packages artifact; not gated by E2E_PATHS since behaviors changes reach it too.
+  lab-a11y:
+    name: Lab Accessibility
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.setup.outputs.playwright-version }}-noble
+      options: --shm-size=2gb
+    needs: [setup, build]
+    if: needs.setup.outputs.should-update-screenshots != 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Cache node_modules
+        uses: actions/cache@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+            packages/configs/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            node-modules-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Real-browser count gates (layout reads, style writes, forced layouts per drag move) in the
+      # container's Chromium; behaviors sources only, so before the artifact.
+      - name: Behaviors browser gates
+        run: pnpm --filter=@wallarm-org/behaviors test:browser
+
+      - name: Download built packages artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: built-packages
+          path: packages
+
+      - name: Build the lab Storybook
+        run: pnpm --filter=@wallarm-org/design-system build-storybook -o storybook-lab
+        env:
+          STORYBOOK_LAB: '1'
+
+      - name: Serve the lab Storybook & run lab:a11y
+        run: |
+          # The build's assetPrefix is /design-system/storybook/
+          mkdir -p storybook-lab-serve/design-system/storybook
+          cp -r packages/design-system/storybook-lab/* storybook-lab-serve/design-system/storybook/
+          pnpm exec http-server storybook-lab-serve -p 6007 &
+          timeout 60 bash -c 'until curl -fs http://localhost:6007/design-system/storybook/iframe.html; do sleep 1; done'
+          pnpm --filter=@wallarm-org/design-system lab:a11y
+        env:
+          STORYBOOK_URL: http://localhost:6007/design-system/storybook
 
   # ========================================
   # Report Unit Test Results

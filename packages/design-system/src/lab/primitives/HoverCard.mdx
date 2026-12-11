@@ -1,0 +1,169 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as HoverCardStories from './HoverCard.stories';
+
+<Meta of={HoverCardStories} />
+
+# HoverCard
+
+A card that a link shows on hover or focus, after a short delay.
+
+Use HoverCard for a preview of what a link points to, like a person's name in a table that shows their role and status. The card only adds to the link: everything in it must also be reachable from the link's page. For a card the user opens with a click and works in, use Popover. The parts bring the timing, dismissal and positioning; the DS recipes bring the look.
+
+<Example of={HoverCardStories.Basic} />
+
+## Import
+
+```ts
+import {
+  HoverCardContent,
+  HoverCardPositioner,
+  HoverCardRoot,
+  HoverCardTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses, surfaceClasses } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+HoverCardRoot
+├── HoverCardTrigger
+└── Portal
+    └── HoverCardPositioner
+        └── HoverCardContent
+```
+
+`HoverCardRoot` renders no element. `HoverCardTrigger` renders a `button`; the trigger is usually a link, so pass `asChild` and put the `<a href>` inside. Put `HoverCardPositioner` in a `Portal`, so no `overflow` above the trigger clips the card. The positioner and the content are in the page only while the card is open or fading out.
+
+## Usage
+
+```tsx
+import {
+  HoverCardContent,
+  HoverCardPositioner,
+  HoverCardRoot,
+  HoverCardTrigger,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses, surfaceClasses } from '@wallarm-org/design-system/recipes';
+
+const link = cn(
+  'text-sm text-text-link-default underline decoration-transparent hover:text-text-link-hover hover:decoration-current',
+  focusRingClasses,
+);
+const card = cn(surfaceClasses, 'flex w-320 max-w-(--available-width) flex-col gap-6');
+const positioning = { placement: 'bottom-start', offset: { mainAxis: 12 } } as const;
+
+export const UserLink = () => (
+  <HoverCardRoot positioning={positioning} data-testid='user-card'>
+    <HoverCardTrigger asChild>
+      <a href='/users/jane' className={link}>Jane Cooper</a>
+    </HoverCardTrigger>
+    <Portal>
+      <HoverCardPositioner>
+        <HoverCardContent className={card}>Security engineer</HoverCardContent>
+      </HoverCardPositioner>
+    </Portal>
+  </HoverCardRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `user-card--trigger`, `user-card--positioner`, `user-card--content`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `surfaceClasses` on `HoverCardContent`: the surface, border, radius, shadow, padding and the fade and zoom in and out. Add `w-320 max-w-(--available-width)` for the DS card width.
+- `focusRingClasses` on the trigger, if your link has no ring of its own.
+
+The trigger is `linkRecipe` with `focusRingClasses`, since the DS link has no ring. The card title, description and attribute rows have no recipe: the examples copy the token classes of the DS `HoverCardTitle`, `HoverCardDescription` and `Attribute`, and put `badgeRecipe` and `separatorRecipe` inside the card.
+
+The trigger and the content write `data-state="open"` or `"closed"`. The content and the positioner write `data-side`, `data-align` and `data-placement`, which `surfaceClasses` reads to slide in from the trigger's side. The positioner sets `--available-width`, `--available-height` and `--transform-origin`. The [Parts](#hovercard-parts) table lists every attribute. The content stays in the page until its exit animation ends. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createParts(hoverCard, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { hoverCard } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Preview,
+  Trigger: PreviewLink,
+  Positioner: PreviewPositioner,
+  Content: PreviewCard,
+} = createParts(hoverCard, {
+  root: null,
+  trigger: { as: 'a', slot: 'preview-link' },
+  positioner: 'div',
+  content: 'div',
+});
+```
+
+`root: null` renders no element, as `HoverCardRoot` does. `{ as, slot }` also changes the part's `data-slot`, here to `preview-link`. Each part keeps the events and state attributes of its slot.
+
+The published `HoverCardContent` does one more thing: a popover or tooltip opened inside it nests in the card's layer, as its child. A content from `createParts` does not. To keep it, wrap it as `HoverCard.tsx` in `react/parts/hoverCard/` does, with `useLayerParent`, `LayerParentContext` and the root's `api.layer()`.
+
+## Delays
+
+The card opens 600ms after the pointer enters the trigger, or after the trigger takes focus. It closes 300ms after the pointer leaves the trigger and the card. Set `openDelay` and `closeDelay`, in ms, to change them. There is no safe triangle: the close delay is the time to cross the gap to the card, so keep it at least a few hundred ms.
+
+<Example of={HoverCardStories.Delays} />
+
+Moving from the trigger to the card, or back, within the close delay keeps it open. A leave before the open delay ends opens nothing and calls nothing. Coming back while the card fades out reopens it at once, with `reopen: true` in the details. A touch never opens it: touch has no hover, so the tap follows the link.
+
+## Controlled
+
+Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChange` runs before the change, with the reason: `trigger-hover`, `trigger-focus`, `focus-out`, `escape-key`, `outside-press`, `parent-close` (the layer it was opened from closed) or `imperative` (`setOpen` on the api, or an agent). If you don't store the new value, nothing changes. Store `true` from your own code to open it; it then closes on Escape, an outside press, or a pointer that enters and leaves.
+
+<Example of={HoverCardStories.Controlled} />
+
+`onOpenChangeComplete(open)` runs after the enter animation ends, and after the exit animation ends and the card unmounts.
+
+## Tab flow
+
+`tab` is `'native'` by default, as the DS: focus stays on the trigger, and Tab goes on to the page. `tab='flow'` (UI SDK's default, ours only by option) makes actions in the card reachable: Tab on the trigger of an open card moves into it, Tab past its last element goes on to what follows the trigger, Shift+Tab goes back, and focus leaving both closes it with `focus-out`.
+
+<Example of={HoverCardStories.FlowTab} />
+
+## Disabled and other closes
+
+`disabled` never opens the card and closes an open one (reason `disabled`); the trigger stays a link. It also closes when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`).
+
+## One card for many links
+
+Give each `HoverCardTrigger` a `value` and a `payload`: the card opens for the link hovered or focused, and `api.payload()` is its payload. Moving to another link while the card is open hands it over at once, with `onPayloadChange(payload, details)` and no `onOpenChange`; only that link has `data-state="open"`.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', "Focus on the trigger opens the card after `openDelay`. Focus stays on the trigger; the card never takes it, unless `tab='flow'`."],
+    ['Tab / Shift+Tab away', 'Closes it at once if focus opened it. Once the pointer has entered the trigger or the card, it stays until the pointer leaves.'],
+    ['Escape', 'Closes the open card, with the reason `escape-key`. Not while it waits out its close delay: it closes when the delay ends.'],
+  ]}
+/>
+
+The trigger is your link, so Enter follows it as usual.
+
+## Accessibility
+
+There is no WAI-ARIA pattern for a hover card, and the parts add no roles. The trigger gets no ARIA and no id: it stays a plain link, named by its text. The content has no role and `tabindex="-1"`, and focus never moves into it unless `tab='flow'`.
+
+The card is portaled to the end of the page, so links in it are not next to the trigger in the Tab order, and nothing tells a screen reader that it opened. Keep what the card shows on the page the link opens. Don't put the only way to do something in a hover card.
+
+An outside press closes it, with the reason `outside-press`. A press on the trigger or in the card does not, and neither does a press while it waits out its close delay.
+
+## Agent
+
+<PrimitiveAgent name='hoverCard' />
+
+An agent opens or closes the card with `setOpen(true)` or `setOpen(false)`. The change reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too.
+
+## API reference
+
+<PrimitiveApi name='hoverCard' />

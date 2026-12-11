@@ -1,0 +1,175 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as ToolbarStories from './Toolbar.stories';
+
+<Meta of={ToolbarStories} />
+
+# Toolbar
+
+A row of controls that the keyboard reaches with one Tab.
+
+Use a Toolbar to group the commands of one area, like the buttons above an editor. Tab enters it once, the arrows move between its controls, and the next Tab leaves it. Each control still acts on its own: a button clicks, a link follows, a toggle presses. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+
+<Example of={ToolbarStories.MixedControls} />
+
+## Import
+
+```ts
+import {
+  ToolbarGroup,
+  ToolbarInput,
+  ToolbarItem,
+  ToolbarLink,
+  ToolbarRoot,
+  ToolbarSeparator,
+} from '@wallarm-org/behaviors/react';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  separatorRecipe,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+ToolbarRoot
+├── ToolbarItem
+├── ToolbarInput
+├── ToggleRoot / ToggleGroupRoot   (join on their own)
+├── ToolbarSeparator
+└── ToolbarGroup
+    ├── ToolbarItem
+    └── ToolbarLink
+```
+
+Name the root with `aria-label` or `aria-labelledby`. Every control in the toolbar must be one of its parts, a `ToggleRoot` or a `ToggleGroupRoot`: a plain button inside it keeps its own tab stop. `ToolbarItem` renders a `button`; give it `type='button'`. `ToolbarLink` renders an `a`, `ToolbarInput` an `input`. Render another control through `ToolbarItem asChild`. `ToolbarGroup` is a named `role="group"` of related items. `ToolbarSeparator` is optional; the arrows skip it.
+
+## Usage
+
+```tsx
+import { ToolbarItem, ToolbarRoot, ToolbarSeparator } from '@wallarm-org/behaviors/react';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  separatorRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const item = cn(
+  buttonBaseRecipe({ size: 'large', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
+  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
+);
+const line = separatorRecipe({ orientation: 'vertical' });
+
+export const History = () => (
+  <ToolbarRoot aria-label='History' className='flex items-center gap-4' data-testid='history'>
+    <ToolbarItem type='button' className={item}>Undo</ToolbarItem>
+    <ToolbarItem type='button' className={item}>Redo</ToolbarItem>
+    <ToolbarSeparator className={line} />
+    <ToolbarItem type='button' className={item}>Save</ToolbarItem>
+  </ToolbarRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `history--item` and `history--separator`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `buttonBaseRecipe({ size, iconOnly, hasNonTextEnd, fullWidth })` and `buttonRecipe({ variant, color })` on `ToolbarItem`: the DS Button look, with its hover, focus ring and disabled look. The examples use `variant: 'ghost'` and `color: 'neutral'`. The recipes read a native `disabled`. A disabled item stays focusable and writes `aria-disabled` and `data-disabled` instead, so add `aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:before:hidden aria-disabled:bg-transparent!`.
+- `separatorRecipe({ orientation })` on `ToolbarSeparator`: the line. It runs across the toolbar, so a horizontal toolbar takes `orientation: 'vertical'`.
+- Layout on `ToolbarRoot`: `flex items-center gap-4` for a row, `flex flex-col items-start gap-4` for a column.
+
+The root and items write `data-orientation` and `data-disabled`. The separator writes the orientation it is drawn in: `vertical` in a horizontal toolbar. Inside a part, `useToolbarState(state => state.orientation)` reads the toolbar's orientation. A toggle item writes `data-state="on"` when pressed; the toggle group in the example adds DS ToggleButton's ghost, neutral pressed colors on it. The [Parts](#toolbar-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createParts(toolbar, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { toolbar } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: ActionBar,
+  Item: Action,
+  Separator: ActionDivider,
+} = createParts(toolbar, {
+  root: 'div',
+  item: { as: 'button', slot: 'action' },
+  separator: 'div',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `action`. Give each `Action` a unique `value`: it is the item's key for the tab stop. The published `ToolbarItem` fills `value` with an id of its own when you leave it out. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`.
+
+## Toggles inside
+
+A `ToggleRoot` or a `ToggleGroupRoot` inside a `ToolbarRoot` joins it on its own, through the toolbar's roving scope: one tab stop for the whole toolbar, its arrows, and its `disabled`. Don't wrap them in a `ToolbarItem`. The toggles still press on Enter, Space or a click and write `aria-pressed` and `data-pressed`. A toggle portalled out of the toolbar (in a popover) would join it too: pass `scope={null}` to keep it out. A member of a primitive of your own reads the scope with `useToolbarScope()` and passes it as its `scope` option.
+
+```tsx
+const toggle = cn(item, 'data-[pressed]:overlay data-[pressed]:bg-states-primary-active');
+
+<ToolbarRoot aria-label='Editor' className='flex items-center gap-4'>
+  <ToolbarItem type='button' className={item}>Cut</ToolbarItem>
+  <ToggleGroupRoot aria-label='Text style' multiple className='flex gap-4'>
+    <ToggleGroupItem value='bold' className={toggle}>Bold</ToggleGroupItem>
+    <ToggleGroupItem value='italic' className={toggle}>Italic</ToggleGroupItem>
+  </ToggleGroupRoot>
+  <ToggleRoot aria-label='Wrap' className={toggle}>Wrap</ToggleRoot>
+</ToolbarRoot>
+```
+
+## Fields, links and groups
+
+A `ToolbarInput` keeps the arrows that move its caret. Left and Right Arrow leave it only from the end they point at, with nothing selected; Home and End always stay in it, and Up and Down too in a number field. When the arrows move focus into it, the caret goes to the end they came from, so the same arrow again moves on. Shift with an arrow selects text and never moves focus. Disabled, the field turns `readOnly` with `aria-disabled` and keeps focus. Its `value` is its text; style it with `inputRecipe` like a DS Input. Only a `ToolbarInput` keeps keys: a field rendered through `ToolbarItem asChild` doesn't. A disabled `ToolbarLink` keeps focus with `aria-disabled` and doesn't navigate. `disabled` on a `ToolbarGroup` disables every item in it, the toggles too.
+
+<Example of={ToolbarStories.Fields} />
+
+## Vertical
+
+Set `orientation='vertical'` to use Up and Down Arrow. Left and Right Arrow then do nothing. Lay the root out as a column; the separators are drawn horizontal.
+
+<Example of={ToolbarStories.Vertical} />
+
+## Separators and disabled items
+
+The arrows skip separators. A disabled `ToolbarItem` stays in their reach, as the APG asks: it writes `aria-disabled="true"`, and its presses and keys stop at the item: Enter, Space, a click, or ArrowDown on a menu trigger rendered through it does nothing, its own `onClick` doesn't run, and a link doesn't navigate. The arrows along the toolbar still move. Set `focusableWhenDisabled={false}` on the root, or on one item, for native `disabled` buttons the arrows skip, as Ark (and the DS `Toolbar`) do. Set `loop={false}` to stop the arrows at the first and last item.
+
+<Example of={ToolbarStories.Separators} />
+
+Set `disabled` on `ToolbarRoot` to disable every item, the toggles that joined it too. The root writes `data-disabled`, every item `aria-disabled="true"`, and the toolbar keeps one tab stop, so a keyboard user can still find out what it holds.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves into the toolbar, to the item focused last (the first enabled item at first). The next Tab leaves the toolbar.'],
+    ['Right Arrow / Left Arrow', 'In a horizontal toolbar: the next or previous enabled item. Swapped in right-to-left pages.'],
+    ['Down Arrow / Up Arrow', 'In a vertical toolbar: the next or previous enabled item.'],
+    ['Home / End', 'The first or the last enabled item. In a field: the start or the end of its text.'],
+    ['Right Arrow / Left Arrow in a field', 'Moves the caret; leaves the field only from the end the arrow points at, with nothing selected.'],
+    ['Enter / Space', 'The focused control acts natively: a button clicks, a toggle item presses, a link follows on Enter.'],
+  ]}
+/>
+
+The arrows only move focus; they never click. They wrap at the ends unless `loop={false}`. A clicked item takes the tab stop. If the focused item is removed, focus moves to the new tab stop.
+
+## Accessibility
+
+Toolbar follows the [WAI-ARIA toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/). `ToolbarRoot` is a `toolbar` with `aria-orientation`. `ToolbarSeparator` is a `separator` with an `aria-orientation` across the toolbar. Items keep the role of the element they render: a button, a link, a toggle button with `aria-pressed`.
+
+Name the toolbar with `aria-label` or `aria-labelledby`, which matters most when a page has more than one. An item with only an icon needs its own `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='toolbar' />
+
+The toolbar has no agent actions of its own. An agent presses the controls inside it, and each control reports through its own callbacks.
+
+## API reference
+
+<PrimitiveApi name='toolbar' />

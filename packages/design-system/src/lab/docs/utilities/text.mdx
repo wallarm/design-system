@@ -1,0 +1,368 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as TextStories from './examples/text.stories';
+
+<Meta title='Behaviors/Utilities/Text' />
+
+# Text
+
+Match, rank and highlight what someone typed, in their language.
+
+A search field needs to know which items match, which match best and which letters to mark. A chat box wants earlier messages back on Up Arrow. A mention menu needs the text before the caret and where the caret sits on screen. These helpers do that work for the primitives, and you can call them in your own components. Most are pure and run on a server. The ones that take an element need a DOM.
+
+<Example of={TextStories.HighlightMatches} />
+
+## What it does
+
+- `matchRanges` finds what a query matched in a label, and `matchSegments` splits the label into pieces to render.
+- Matching folds case and accents the way the user's language does, through `Intl.Collator`: `lodz` finds `Łódź` in English.
+- `fuzzyScore` and `fuzzyFilter` score a match from 0 to 1, so a list can drop the misses and put the best first.
+- `pathSearch` searches a tree and returns each match with its path from the root.
+- `createInputHistory` brings back earlier values with Up and Down Arrow.
+- `textFieldAdapter`, `createCaretRects`, `insertText` and `textDiff` read and write the text around the caret of an `<input>` or a `<textarea>`.
+- `filterCodec`, `filterToken` and `toText` turn filter text like `status:active` into tokens and back.
+- `isComposing` tells a key handler to leave an input method's keys alone.
+- `createUndoStack` keeps an undo history that groups a run of typing.
+- `pageLocale`, `bindPageLocale` and `localeOf` give a component the page's language.
+
+## Use it
+
+1. Find the ranges the query matched. Pick the mode your filter uses.
+
+```ts
+import { matchRanges } from '@wallarm-org/behaviors';
+
+matchRanges('Settings', 'set', 'startsWith'); // [{ start: 0, end: 3 }]
+matchRanges('Łódź', 'lodz', 'contains'); // [{ start: 0, end: 4 }]
+matchRanges('Settings', 'zz', 'contains'); // []
+```
+
+2. Split the label with `matchSegments` and wrap each matched piece in `<mark>`. The label keeps its own case and accents.
+
+```tsx
+import { matchRanges, matchSegments } from '@wallarm-org/behaviors';
+
+const mark = '[&_mark]:bg-transparent [&_mark]:font-semibold [&_mark]:text-text-primary';
+
+/** A label with what the query matched marked. */
+export const Highlight = ({ text, query }: { text: string; query: string }) => (
+  <span className={mark}>
+    {matchSegments(text, matchRanges(text, query, 'contains')).map((segment, index) =>
+      segment.match ? (
+        <mark key={index}>{segment.text}</mark>
+      ) : (
+        <span key={index}>{segment.text}</span>
+      ),
+    )}
+  </span>
+);
+```
+
+The primitives do this for you. `ComboboxItemText` and `AutocompleteItemText` mark the matched letters with `<mark>`. Style them with `[&_mark]:*`, as the example does.
+
+## Matching modes
+
+`matchRanges(text, query, mode)` takes three modes:
+
+- `'contains'`: the first place the query appears.
+- `'startsWith'`: the query at the start of the text, after any leading spaces.
+- `'fuzzy'`: the whole query where it appears, at the start of a word if it can. Otherwise each letter of the query, in order. Spaces in the query only split words.
+
+An empty query, or one with only spaces, matches nothing. A range is a `MatchRange`, with `start` and `end` as `slice` takes them. A piece from `matchSegments` is a `MatchSegment`, with `text` and `match`. In the example, press each mode and type `k`, then `dh`.
+
+## The user's language
+
+Matching folds text with `Intl.Collator` at base sensitivity, in the browser's language. Folding keeps every character in its place, so a range in the folded text is the same range in the label.
+
+```ts
+import { createFolder, foldText, setMatchLocale } from '@wallarm-org/behaviors';
+
+foldText('Łódź'); // 'lodz' in English
+createFolder('sv').fold('Malmö'); // 'malmö': Swedish keeps ö apart from o
+createFolder('en').fold('Malmö'); // 'malmo'
+
+setMatchLocale('sv'); // every match on the page now folds as Swedish
+setMatchLocale(); // back to the user's language
+```
+
+`foldText` uses the user's language and follows the browser's `languagechange` event. `createFolder(locale)` folds in another language without changing the page. `setMatchLocale(locale)` changes the language for every match, ranking and tree search on the page.
+
+## Rank results
+
+`fuzzyScore(text, query)` scores a match from 0 to 1. The same text scores 1. Then come, in order: a prefix, a word that starts with the query, any other substring, and last the query's letters in order. So `gp` finds `Git push`. An empty query scores 1 for every text.
+
+`fuzzyFilter({ label, keywords }, query)` scores an item. A keyword match counts a little less than a label match, so the label wins a tie. Drop the zeros and sort the rest:
+
+```ts
+import { fuzzyFilter } from '@wallarm-org/behaviors';
+
+interface Command {
+  label: string;
+  keywords?: string[];
+}
+
+/** The commands that match `query`, best first. */
+export const rank = (commands: Command[], query: string) =>
+  commands
+    .map(command => ({ command, score: fuzzyFilter(command, query) }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(entry => entry.command);
+```
+
+<Example of={TextStories.RankCommands} />
+
+Combobox and Autocomplete take `filter: 'fuzzy'` and rank with `fuzzyFilter` themselves, and so does each trigger of a TriggerMenu. See [Combobox](?path=/docs/behaviors-primitives-combobox--overview) and [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview).
+
+## Search a tree
+
+`pathSearch(nodes, query, options)` searches a tree of `PathNode`s and returns a flat list in tree order. Each `PathMatch` holds the node's `value`, the `path` of values and the `labels` from the root, and the `ranges` of its own label that matched, as `[start, end]` pairs.
+
+```ts
+import { PATH_SEPARATOR, type PathNode, pathSearch } from '@wallarm-org/behaviors';
+
+const places: PathNode[] = [
+  {
+    value: 'eu',
+    label: 'Europe',
+    children: [
+      { value: 'ams', label: 'Amsterdam' },
+      { value: 'ber', label: 'Berlin' },
+    ],
+  },
+];
+
+pathSearch(places, 'am').map(match => match.labels.join(PATH_SEPARATOR));
+// ['Europe › Amsterdam']
+```
+
+- Only leaves match by default. Pass `branches: true` to match branches too.
+- `mode` is `'contains'` (the default) or `'startsWith'`. `match(label, node)` replaces the test with your own.
+- Disabled nodes match, and the search goes through them.
+- A node with `content: true` never matches: it has no value to pick.
+- An empty query returns no matches.
+
+[Select](?path=/docs/behaviors-primitives-select--overview) searches its nested levels this way.
+
+## Find an item by typing
+
+Typing on a focused list moves to the next item that starts with what was typed. Roving focus and most list primitives already do it. For a list of your own, see [createTypeahead](?path=/docs/behaviors-behaviors-focus-and-keys-createtypeahead--overview).
+
+`labelOf(el)` gives the text to search an item by. It skips text marked `aria-hidden`, like a shortcut hint, and falls back to `aria-label` for an item with only an icon:
+
+```ts
+import { labelOf } from '@wallarm-org/behaviors';
+
+// <button>Copy <kbd aria-hidden="true">⌘C</kbd></button>
+labelOf(button); // 'Copy'
+```
+
+## Earlier values with the arrows
+
+`createInputHistory(options)` steps through earlier values, like a terminal or a chat box. Up Arrow brings back the previous value and Down Arrow the next. Down Arrow past the newest brings back what was being typed.
+
+<Example of={TextStories.ChatHistory} />
+
+It takes three functions:
+
+- `entries()`: the earlier values, oldest first.
+- `read()`: the value the field shows now.
+- `write(value, event)`: shows a value. Return `false` when the change was canceled.
+
+Call `keydown(event)` from the field's keydown handler. It returns `true` when it brought a value back, and then it has called `preventDefault()` and moved the caret to the end. Here `sent` holds the sent messages and `field` is the textarea's ref:
+
+```tsx
+import { createInputHistory } from '@wallarm-org/behaviors';
+
+const history = createInputHistory({
+  entries: () => sent.current,
+  read: () => field.current?.value ?? '',
+  write: value => {
+    if (field.current) field.current.value = value;
+  },
+});
+
+const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  history.keydown(event.nativeEvent);
+};
+```
+
+- In a `<textarea>`, the arrows reach the history only from the first or the last line, so they still move the caret between lines. In a text, search, URL or phone `<input>`, they always do. Pass `atEdge(direction, event)` to decide yourself.
+- It skips a key with a modifier, a key already handled, a key while an input method composes, a read-only field, and a field with `aria-expanded="true"` or `data-open`. So an open menu keeps the arrows.
+- Edits to a value brought back last until `entries()` changes, like after a send. `reset()` starts again from the newest value.
+- Pass `getEntryKey(entry)`, like a message id, to keep the place when the list is rebuilt from the same messages.
+
+Inside a primitive, create it in `api` and call `api.history.keydown(event)` from the field's slot in `on.keydown`. Report the change with the reason `history-key`.
+
+## The caret in a text field
+
+A menu that opens at the caret, like `@` mentions, reads the text before the caret, finds where the caret is on screen, and replaces a range so Cmd+Z undoes it. `TextEditorAdapter` is that contract, and TriggerMenu reads every editor through it. It has `element`, `textBefore(length)`, `selection()`, `rectAt(offset)`, `replace(range, content)`, `subscribe(listener)` and `composing()`, plus optional `tokens` and `submit`.
+
+`textFieldAdapter(field)` is the adapter for an `<input>` or a `<textarea>`. TriggerMenu builds it for its own input. Wrap a code editor's API in the same shape to use it there.
+
+```ts
+import { textFieldAdapter } from '@wallarm-org/behaviors';
+
+/** Replaces the word before the caret with `word`, as one step Cmd+Z undoes. */
+export function completeWord(field: HTMLTextAreaElement, word: string) {
+  const editor = textFieldAdapter(field);
+  const selection = editor.selection();
+  const before = editor.textBefore(50);
+  if (!selection || !before) return;
+  const start = before.offset + before.text.search(/\S*$/);
+  editor.replace({ start, end: selection.end }, word);
+}
+```
+
+`textBefore` and `selection` return `null` while the field isn't focused. `subscribe(listener)` reports each `EditorChange`: an `input` with its `range` and `inserted` text, a `selection` move, and `compositionstart` and `compositionend`. An input is `user: true` only when a person typed, pasted or dictated it, never for the adapter's own `replace`.
+
+The adapter is built from three helpers you can call alone:
+
+- `createCaretRects(field)` returns `rectAt(offset)`: the caret's rectangle in viewport coordinates, or `null` once the field is out of the page. Where the browser can't measure a field's text itself, it measures a hidden copy of the field and caches the result.
+- `insertText(field, range, text)` replaces a range as one native edit, through `execCommand`, so the browser can undo it. Writing `value` would empty the browser's undo stack.
+- `textDiff(before, after)` returns the `range` of `before` that changed and the `inserted` text: `textDiff('hello world', 'hello there world')` is `{ range: { start: 6, end: 6 }, inserted: 'there ' }`.
+
+## A trigger before the caret
+
+TriggerMenu opens when a trigger, like `@` or `/`, comes before the caret. Each entry of its `triggers` option is a `TriggerRule` with what it lists:
+
+```ts
+import type { TriggerRule } from '@wallarm-org/behaviors';
+
+const mention: TriggerRule = { char: '@' };
+const command: TriggerRule = { char: '/', boundary: 'start' };
+const date: TriggerRule = { char: '@', spaces: 2 }; // '@next Wednesday'
+```
+
+- `char`: the text that starts a match. It can be longer than one character, like `[[`.
+- `boundary`: where a match may start. `'word'` (the default): the start, after a space, an opening bracket or quote, or a token. `'line'`: the start of a line. `'start'`: the very start only. `'anywhere'`: mid-word too.
+- `spaces`: whether the query may hold spaces, or up to how many words. Two spaces in a row end it. Default `false`.
+- `pattern`: the characters a query may hold, tested one at a time. Default letters, digits, marks, `_`, `-` and `.`.
+- `maxLength`: the longest query. Default 50.
+
+A trigger followed by a space is just text. Full-width forms an input method commits, like `＠`, count as the trigger. A match is a `TriggerMatch`: the `trigger`, its `start`, the caret as `end`, and the `query` between them. TriggerMenu passes it to `insert` and to `onSelect` as `details.match`. See [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview).
+
+## Filter tokens and token values
+
+A [TokenInput](?path=/docs/behaviors-primitives-tokeninput--overview) value is a `TokenInputValue`: text and `Token`s in order. A codec writes it as text for the clipboard, a form or a draft, and reads it back. `defaultCodec` writes a token as `[@label](type:value)`. `toText(value, codec)` writes a value, and `isToken(segment)` tells a token from text.
+
+```ts
+import { defaultCodec, toText } from '@wallarm-org/behaviors';
+
+toText(['Ask ', { type: 'mention', value: 'u1', label: 'Anna' }]);
+// 'Ask [@Anna](mention:u1)'
+defaultCodec.parse('Ask [@Anna](mention:u1)');
+// ['Ask ', { type: 'mention', value: 'u1', label: 'Anna', id: <generated> }]
+```
+
+`filterCodec(fields)` reads a filter bar's text, like `status:active code>200`, into filter tokens. A field you list, with an operator it takes, becomes a token. An unknown field stays text. A value its field rejects stays as a token with `status: 'unresolved'`, so the user sees it. Fields are shaped like the DS FilterInput's.
+
+```ts
+import { type FilterField, filterCodec, toText } from '@wallarm-org/behaviors';
+
+const fields: FilterField[] = [
+  { name: 'status', label: 'Status', type: 'enum', options: ['active', 'blocked'] },
+  { name: 'code', label: 'Code', type: 'integer', operators: ['=', '!=', '>'] },
+];
+const codec = filterCodec(fields);
+
+const value = codec.parse('status:active code>abc foo:bar');
+// [Status = active] ' ' [Code > abc, unresolved] ' foo:bar'
+toText(value, codec); // 'status:active code>abc foo:bar'
+```
+
+The grammar is `field:value` (for `=`), `field!=value`, `field>=value`, `field<=value`, `field>value` and `field<value`. A value with a space or a quote is written in quotes. `filterToken(parts, fields)` builds a token from `{ field, operator, value }`, `filterTokenParts(token)` reads one back, and `filterTokenProblems(parts, fields)` lists what's wrong. Pass the codec as `codec` to TokenInput so copy, paste and the form value use it.
+
+## Input method composition
+
+While an input method composes, like a Japanese or Chinese keyboard, Enter picks a candidate and an `input` event carries a half-typed word. `isComposing(event)` says so, and a handler should leave the event alone. It takes a DOM event or a React one. Safari ends a composition with `isComposing` false, so key code 229 counts too.
+
+```ts
+import { isComposing } from '@wallarm-org/behaviors';
+
+const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  if (event.key === 'Enter' && !isComposing(event)) send();
+};
+```
+
+The chat example above sends this way. Combobox, Autocomplete, Select, Menu, Command, NumberInput, OTPInput, TokenInput and TriggerMenu check it in their key handlers.
+
+## Undo that groups typing
+
+`createUndoStack(initial, options)` keeps an undo history for any state: a token field's value, a board, a drawing. Call `record(state, { group })` after each edit. Edits of the same `group` within `groupDelay` milliseconds (500 by default) join one entry, like a run of typing. An edit without a group is its own entry. `limit` keeps 100 entries by default.
+
+```ts
+import { createUndoStack } from '@wallarm-org/behaviors';
+
+const stack = createUndoStack('');
+stack.record('h', { group: 'insert' });
+stack.record('he', { group: 'insert' }); // joins the entry above
+stack.seal(); // the next edit starts a new entry, like after a caret jump
+stack.record('he ', { group: 'insert' });
+
+stack.undo(); // 'he'
+stack.undo(); // ''
+stack.undo(); // undefined: nothing left to undo
+```
+
+`canUndo()` and `canRedo()` say whether a step is there. `redo()` steps forward. `map(update)` rewrites every entry, and `reset(state)` starts over, like after a controlled value from outside. TokenInput keeps its own undo history this way, since the browser doesn't see its edits.
+
+## The page's language
+
+Components that format or match text read the language from the page, not from the server. `pageLocale(el)` reads the nearest `lang` attribute, else the user's language. It accepts tags like `en_US` and `en-US@posix`, which every `Intl` constructor rejects. It returns `undefined` on a server.
+
+A primitive keeps the language in state. Give the state a `pageLocale` field, read it in the root's `bind` with `bindPageLocale`, and format with `localeOf(state)`:
+
+```ts
+import { bindPageLocale, definePrimitive, localeOf } from '@wallarm-org/behaviors';
+
+interface PriceState {
+  amount: number;
+  locale: string | null;
+  pageLocale: string | null;
+}
+
+export const price = definePrimitive({
+  name: 'price',
+  state: (options: { amount: number; locale?: string }): PriceState => ({
+    amount: options.amount,
+    locale: options.locale ?? null,
+    pageLocale: null,
+  }),
+  api: () => ({}),
+  slots: {
+    root: {
+      attrs: state => ({
+        'aria-label': new Intl.NumberFormat(localeOf(state), {
+          style: 'currency',
+          currency: 'EUR',
+        }).format(state.amount),
+      }),
+      bind: (el, { store }) => bindPageLocale(el, pageLocale => store.set({ pageLocale })),
+    },
+  },
+});
+```
+
+`localeOf(state)` is `state.locale ?? state.pageLocale ?? 'en-US'`. It stays English until `bind` runs, so the server's markup never depends on the server's language, and the first client render matches it. `bindPageLocale` reads once, when the element is in the document. Combobox and Calendar read the page's language this way.
+
+Numbers and dates have their own helpers: `formatDate`, `parseDate` and the [NumberInput](?path=/docs/behaviors-primitives-numberinput--overview) and [Calendar](?path=/docs/behaviors-primitives-calendar--overview) primitives.
+
+## API reference
+
+<BehaviorApi
+  names={[
+    'match',
+    'fuzzy',
+    'pathSearch',
+    'inputHistory',
+    'caret',
+    'textEditor',
+    'triggerMatch',
+    'filterTokens',
+    'tokenInputModel',
+    'locale',
+    'events',
+    'undoStack',
+  ]}
+/>

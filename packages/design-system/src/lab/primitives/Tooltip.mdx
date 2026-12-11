@@ -1,0 +1,204 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as TooltipStories from './Tooltip.stories';
+
+<Meta of={TooltipStories} />
+
+# Tooltip
+
+A short description of its trigger, shown on hover after a delay or at once on keyboard focus.
+
+Use a Tooltip to name an icon button or to add a few words about a control. It holds text only: it never takes focus, so a link or a button inside it can't be reached from the keyboard. Put anything the reader must press in a popover. The parts bring the timing, dismissal and ARIA; the DS recipes bring the look.
+
+<Example of={TooltipStories.Basic} />
+
+## Import
+
+```ts
+import {
+  Portal,
+  TooltipContent,
+  TooltipPositioner,
+  TooltipRoot,
+  TooltipTrigger,
+} from '@wallarm-org/behaviors/react';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  tooltipRecipe,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+TooltipRoot
+├── TooltipTrigger
+└── Portal
+    └── TooltipPositioner
+        └── TooltipContent
+```
+
+`TooltipRoot` renders no element. `TooltipTrigger` renders a `button`; render your own button or link through `asChild`. Put `TooltipPositioner` in a `Portal`, so no `overflow: hidden` ancestor clips the content. The content's text is the trigger's description, not its name: an icon-only trigger still needs its own `aria-label`.
+
+## Usage
+
+```tsx
+import type { PositionOptions } from '@wallarm-org/behaviors';
+import {
+  Portal,
+  TooltipContent,
+  TooltipPositioner,
+  TooltipRoot,
+  TooltipTrigger,
+} from '@wallarm-org/behaviors/react';
+import {
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+  tooltipRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const positioning: PositionOptions = { offset: { mainAxis: 6 } };
+const button = cn(
+  buttonBaseRecipe({ size: 'large', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+const tip = tooltipRecipe({ hasNonTextEnd: false });
+
+export const CopyLink = () => (
+  <TooltipRoot positioning={positioning} data-testid='copy'>
+    <TooltipTrigger className={button}>Copy</TooltipTrigger>
+    <Portal>
+      <TooltipPositioner>
+        <TooltipContent className={tip}>Copies the link</TooltipContent>
+      </TooltipPositioner>
+    </Portal>
+  </TooltipRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `copy--trigger`, `copy--positioner`, `copy--content`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `tooltipRecipe({ hasNonTextEnd })` on `TooltipContent`: the dark bubble, the type, and the enter and exit animations. Pass `hasNonTextEnd: true` when an element, like a `Kbd`, ends the content: the end padding shrinks.
+- `buttonBaseRecipe` and `buttonRecipe` on `TooltipTrigger`, or any control of your own through `asChild`.
+
+The content writes `data-state="open"` or `"closed"` and `data-side`. The recipe reads both: it fades and zooms in, slides in from the trigger's side, and plays its exit animation on `data-state="closed"`. The content stays mounted until that animation ends. The positioner writes `--transform-origin`, so the zoom grows from the trigger. The [Parts](#tooltip-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+The DS Tooltip sits 6px from its trigger and keeps 8px from the viewport edge. The primitive keeps the same 8px from the edge, but its default gap is 8px, so pass `positioning={{ offset: { mainAxis: 6 } }}` to match the DS, as every story here does.
+
+## Build your own
+
+The parts are `createParts(tooltip, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { tooltip } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Hint,
+  Trigger: HintTrigger,
+  Positioner: HintPositioner,
+  Content: HintBubble,
+} = createParts(tooltip, {
+  root: null,
+  trigger: { as: 'button', slot: 'hint-trigger' },
+  positioner: 'div',
+  content: 'div',
+});
+```
+
+`root: null` renders no element, as `TooltipRoot` does. `{ as, slot }` also changes the part's `data-slot`, here to `hint-trigger`. Each part keeps the events, ARIA and state attributes of its slot. The published `TooltipContent` also passes `parentLayer={useLayerParent()}`, so inside a popover Escape closes the tooltip first. Do the same on your content part. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Group
+
+Tooltips hand over to each other. While one is open, or waiting out its close delay, hovering another trigger opens that one at once and closes the first. Only one tooltip is open at a time on the page, so the triggers need no shared wrapper.
+
+<Example of={TooltipStories.Group} />
+
+## Interactive
+
+Set `interactive` to let the pointer move from the trigger onto the content: the tooltip stays open while the pointer is over it, and closes `closeDelay` after it leaves. Without it, the content lets the pointer through, and the tooltip closes `closeDelay` after the pointer leaves the trigger, even when the pointer is over the content. The content still never takes focus, so keep it text.
+
+<Example of={TooltipStories.Interactive} />
+
+## Keyboard shortcut
+
+Add a shortcut to the label with a `kbd` that has `data-slot="kbd"` and `kbdRecipe({ size: 'small' })`. Inside the content, the tooltip recipe recolors it for the dark bubble. Pass `hasNonTextEnd: true`, because the `kbd` ends the content.
+
+<Example of={TooltipStories.WithKbd} />
+
+## Delays
+
+`openDelay` is the hover time before it opens, 400ms by default. `closeDelay` is the time before it closes once the pointer leaves, 150ms by default. Leaving before `openDelay` ends never opens it. Coming back while it waits to close keeps it open. Focus and blur skip both delays.
+
+## Dismissal
+
+It closes on Escape, on a press on the trigger, on a scroll anywhere in the page, when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`). Turn each off with `closeOnEscape`, `closeOnPointerDown` and `closeOnScroll`. A click on the trigger, Enter on a button included, closes it even with `closeOnPointerDown={false}`. After Escape or a press closes a tooltip the pointer opened, it stays closed until the pointer leaves the trigger and comes back.
+
+## Type: label or description
+
+By default the trigger is described only while the tooltip is open, and the content leaves the page on close, as Ark's and the DS's. Set `type` to keep the content in the page, `hidden` while closed, so it always resolves: `type='label'` names the trigger (`aria-labelledby`), for an icon button with no name of its own; `type='description'` describes it (`aria-describedby`). UI SDK's default, which names a trigger only when it has no name, is not ours.
+
+<Example of={TooltipStories.Label} />
+
+## Toggleable and closeOnPress
+
+`toggleable` makes a press open and close it, touch included, and a press that opens it announces its text; a press keeps one the pointer opened, and one a press opened stays when the pointer leaves. It is for an info button whose only job is the tip. `closeOnPress` is UI SDK's name for `closeOnPointerDown` and wins over it; `closeOnPress={false}` also keeps it open on the click, like a copy button whose tooltip turns into "Copied".
+
+<Example of={TooltipStories.Toggleable} />
+
+## One tooltip for many triggers
+
+Give each `TooltipTrigger` a `value` and a `payload`: the tooltip opens for the trigger hovered or focused, and its payload is `api.payload()`. Moving to another trigger while it is open hands it over at once, with `onPayloadChange(payload, details)` and no `onOpenChange`; only that trigger is described.
+
+<Example of={TooltipStories.SharedTriggers} />
+
+## Touch and focus
+
+Only a mouse or a pen opens it on hover; a touch never does. Focus opens it only after a key press, or when no input came before the focus, as a screen reader moves it. A click or a script's `focus()` doesn't open it.
+
+## Disabled
+
+Set `disabled` to keep it closed. Turning it on while the tooltip is open closes it. Turned off again, it opens on the next hover.
+
+## Controlled
+
+Pass `open` and `onOpenChange(open, details)` to own the state. `onOpenChange` runs before the change, with `details.reason`; the [Reasons](#tooltip-reasons) list has every one. If you don't store the new value, the state stays. Call `details.cancel()` to refuse the change. `defaultOpen` opens it at mount, uncontrolled. `onOpenChangeComplete` runs once the enter animation ends, or once the exit animation ends and the content unmounts.
+
+## Shared trigger
+
+A button can be the trigger of a tooltip and of a popover at once: nest the two triggers with `asChild`, in either order. The button keeps the popover's `id` and `aria-controls`, and gets the tooltip's `aria-describedby` while the tooltip is open. A press on it closes the tooltip and opens the popover. A tooltip inside an open popover closes first on Escape, then the popover does.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves focus to the trigger and opens its tooltip at once. Moving focus away closes it.'],
+    ['Escape', 'Closes the tooltip, unless `closeOnEscape={false}`. Focus stays on the trigger.'],
+    ['Enter / Space', 'Activate the trigger as a click does, which closes the tooltip.'],
+  ]}
+/>
+
+The tooltip has no keys of its own and never takes focus.
+
+## Accessibility
+
+Tooltip follows the [WAI-ARIA tooltip pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/). `TooltipContent` has the `tooltip` role and a generated `id`. While it is open, the trigger is `aria-describedby` that id. Once it closes and its exit animation ends, the content leaves the DOM. The trigger is `type="button"` on a button, and gets no `type` on a link through `asChild`.
+
+A tooltip describes; it doesn't name. Give an icon-only trigger its own `aria-label`. Don't put the only copy of important information in a tooltip: touch users never see it.
+
+## Agent
+
+<PrimitiveAgent name='tooltip' />
+
+An agent opens or closes a tooltip with `setOpen`, and finds it by its trigger's label. The change reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. A disabled tooltip stays closed. A closed tooltip whose trigger is already listed, like a Button, is left out of the agent's snapshot: it would only repeat the trigger's label.
+
+## API reference
+
+<PrimitiveApi name='tooltip' />

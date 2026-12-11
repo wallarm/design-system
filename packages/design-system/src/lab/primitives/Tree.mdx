@@ -1,0 +1,198 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as TreeStories from './Tree.stories';
+
+<Meta of={TreeStories} />
+
+# Tree
+
+Show nested items, like files in folders, with branches that open and close.
+
+Use Tree for a hierarchy people browse or pick from: a file list, a set of endpoints, a category picker. It can select one row or several, and it can check rows with tri-state checkboxes. It keys like the DS TreeView: each pressable row is a tab stop. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+
+<Example of={TreeStories.ExpandCollapse} />
+
+## Import
+
+```ts
+import {
+  TreeCheckbox,
+  TreeGroup,
+  TreeItem,
+  TreeRoot,
+  TreeRow,
+  TreeToggle,
+} from '@wallarm-org/behaviors/react';
+import { checkboxClasses, cn, focusRingClasses, treeRowRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+TreeRoot
+├── TreeItem (branch)
+│   ├── TreeRow
+│   │   ├── TreeToggle
+│   │   └── TreeCheckbox
+│   └── TreeGroup
+│       └── TreeItem
+│           └── TreeRow
+└── TreeItem
+    └── TreeRow
+```
+
+Give every `TreeItem` a unique `value`. A `TreeItem` with children sets `branch`, holds a `TreeToggle` in its row and its children in a `TreeGroup`. A nested `TreeItem` finds its parent by itself. `TreeRow` is the item's own line, not its subtree: a click there presses the item. `TreeCheckbox` is optional. Name the root with `aria-label`, and name each `TreeToggle` and `TreeCheckbox` with `aria-label` too.
+
+## Usage
+
+```tsx
+import { TreeGroup, TreeItem, TreeRoot, TreeRow, TreeToggle } from '@wallarm-org/behaviors/react';
+import { cn, treeRowRecipe } from '@wallarm-org/design-system/recipes';
+import { SquareMinus, SquarePlus } from '@wallarm-org/design-system/icons';
+
+const item =
+  'outline-none [&:focus-visible>[data-slot=tree-view-row]]:ring-3 [&:focus-visible>[data-slot=tree-view-row]]:ring-focus-primary';
+const look = 'min-h-28 text-xs text-text-primary data-disabled:opacity-50';
+const branchRow = cn(treeRowRecipe({ interactive: true }), look, 'ps-8');
+const leafRow = cn(treeRowRecipe(), look, 'ps-24');
+const toggle = 'flex shrink-0 items-center text-text-secondary';
+const group = 'data-[state=closed]:hidden';
+
+export const Files = () => (
+  <TreeRoot aria-label='Files' defaultExpanded={['src']} data-testid='files'>
+    <TreeItem value='src' branch className={item}>
+      <TreeRow className={branchRow}>
+        <TreeToggle aria-label='Toggle src' className={toggle}>
+          <SquarePlus size='xs' className='group-data-[state=open]/row:hidden' />
+          <SquareMinus size='xs' className='group-data-[state=closed]/row:hidden' />
+        </TreeToggle>
+        src
+      </TreeRow>
+      <TreeGroup className={group}>
+        <TreeItem value='index' className={item}>
+          <TreeRow className={leafRow}>index.ts</TreeRow>
+        </TreeItem>
+      </TreeGroup>
+    </TreeItem>
+  </TreeRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `files--item`, `files--row`, `files--toggle`, `files--group`, `files--checkbox`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `treeRowRecipe({ interactive, selected, disabled })` on `TreeRow`: the row's box, hover and pressed looks. Pass `interactive: true` to a row that presses: a branch, or any row of a selectable tree. The recipe sets `group/row`, so the toggle's icons can read the row's `data-state`.
+- Selected and disabled come from the row's own attributes: `data-selected` and `data-disabled`. Style them with `data-selected:bg-states-primary-default-alt` and `data-disabled:opacity-50`, the colors the recipe's `selected` and `disabled` variants use.
+- `checkboxClasses` on `TreeCheckbox`: the box by its `data-state` (`checked`, `indeterminate`, `unchecked`). Put a `Check` and a `Minus` icon inside and hide the one that doesn't match. Its hover, pressed and focus looks read `data-hover`, `data-active` and `data-focus-visible`, which `TreeCheckbox` doesn't write, so add `focusRingClasses`: the checkbox takes focus.
+
+The text, indent, connector rails and focus ring have no recipe. The stories use the DS TreeView's own classes. The indent is the row's start padding, 16px per level, so a selected row fills the whole width. Each `TreeGroup` draws its level's rail with a `before:` line 14px in from that level's start. A focused `TreeItem` holds its subtree, so the stories put the ring on its row.
+
+`TreeRow` writes `data-state="open"` or `"closed"` on a branch, and `TreeGroup` writes the same. A closed `TreeGroup` stays mounted and is `inert`; hide it with `data-[state=closed]:hidden`. The [Parts](#tree-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `start-*`.
+
+## Build your own
+
+The parts are `createParts(tree, …)`. `TreeItem` adds a context on top, so nested items find their parent and the other parts find their item. Parts you make with `createParts(tree, …)` yourself have no such context: each part then takes the item's `value`, and each item its `parent`, by hand. To rename the parts, wrap the exported ones:
+
+```tsx
+import type { ComponentProps } from 'react';
+import { TreeItem, TreeRow } from '@wallarm-org/behaviors/react';
+import { cn, treeRowRecipe } from '@wallarm-org/design-system/recipes';
+
+export const FileNode = TreeItem;
+
+export function FileRow({ className, ...props }: ComponentProps<typeof TreeRow>) {
+  return <TreeRow {...props} className={cn(treeRowRecipe({ interactive: true }), className)} />;
+}
+```
+
+`useTreeItem()` returns the enclosing item's `value`, `branch`, `disabled` and `selectable`. `useTreeState(select)` reads the root's state, like `state.expanded` or `api.checkedOf(state, value)`, so a wrapper can draw its own icons. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Disabled items
+
+Add `disabled` to a `TreeItem`. Its row gets `data-disabled`, it is no tab stop, a press does nothing, and its toggle and checkbox are disabled. A click still focuses it. `disabled` on `TreeRoot` disables every item. In the first example, utils is disabled.
+
+## Single selection
+
+Set `selectable` to select rows. A press (a click, Enter or Space) selects a row; pressing it again clears it. Every enabled row is then a tab stop. Selecting a branch row doesn't open it: its toggle and Right Arrow do. Pass `value` and `onValueChange(value, details)` to own it; `null` selects none.
+
+<Example of={TreeStories.SingleSelect} />
+
+Add `selectable={false}` to an item that can't be selected, like a folder in a file picker. It gets no `aria-selected` and no tab stop, and a press does nothing; its toggle still opens it.
+
+## Multiple selection
+
+Add `multiple` to select any set of rows. Each press toggles its row, with or without Shift: there are no ranges. `value` is then an array.
+
+<Example of={TreeStories.MultiSelect} />
+
+## Checks
+
+Put a `TreeCheckbox` in each row and pass `checked` and `onCheckedChange`, or `defaultChecked`. Checking a branch checks everything under it that is enabled. A branch with only some of it checked is `indeterminate`. Each enabled checkbox is a tab stop after its row. Space checks it. Enter goes on to its row, as a key the row doesn't take goes on to the rows around it: in the example below, Enter on a fruit's checkbox closes Fruit. A click on the checkbox never presses the row.
+
+<Example of={TreeStories.TriStateChecks} />
+
+`checkStrategy` sets how checks cascade and what `checked` lists:
+
+- `'leaf'` (default): the checked leaves.
+- `'branch'`: every fully checked item, branches and leaves.
+- `'trunk'`: the topmost fully checked items only.
+- `'independent'`: no cascade; each checkbox checks only its own item.
+
+## Controlled branches
+
+Pass `expanded` and `onExpandedChange(value, details)` to own the open branches, or `defaultExpanded` to set them once. The reason is `item-press` for a row press (a click, Enter or Space), `trigger-press` for a toggle, `list-navigation` for Right and Left Arrow and `*`, and `imperative` for an api or agent call and for `current` opening its ancestors. If you don't store the new value, the branches stay as they are. Call `details.cancel()` in any change callback to keep the current value.
+
+## Flat mode
+
+Pass the whole tree as data in `items` for a long list that renders only some rows, like a virtualized window. Render the rows of `visibleTreeRows(items, expanded)` from `@wallarm-org/behaviors` as sibling `TreeItem`s, with no `TreeGroup`. When you don't own `expanded`, read it inside the root with `useTreeState(state => state.expanded)`. Level, place, branch and `disabled` come from the data, and the items get `aria-level`, `aria-posinset` and `aria-setsize`.
+
+Flat mode is the full APG tree: one tab stop, and Up, Down, Home, End, Right, Left, `*` and typeahead over every row that shows, mounted or not. `onHighlight(value, details)` reports each move, so you can scroll to `details.index`. The toggle is `aria-hidden`. With a `TreeCheckbox` in the rows, Space checks the row and the treeitem carries `aria-checked`. `onLoadMore` and `status` page the root rows, in flat mode only.
+
+## Actions, the current page and lazy children
+
+These three come from UI SDK's tree. The example below uses all of them, with the APG keys.
+
+- `onAction(value, details)` runs when a row is pressed (a click, Enter or Space), after its selection or branch change: open a file, go to a page. `details.source` says how, like `"mouse"`, `"keyboard"` or `"agent"`. With `onAction`, every enabled row presses, so in the nested mode every row is a tab stop. Return a Promise to mark the item pending until it settles: it gets `data-pending` and `aria-busy`, presses on it wait, and after a second "Loading" is said.
+- `current` names the item of the page shown now. It gets `aria-current="page"` and `data-current`, its ancestors open (at first, and whenever `current` changes), and with the APG keys it takes the tab stop. In the nested mode the ancestors open once its row mounts. Opening happens only then, so Left Arrow on it still closes its parent.
+- `loadChildren(value, { signal })` loads a branch's children the first time it opens with none: a `branch` item with no nested items, or `children: []` in `items`. The item shows `data-loading` and `aria-busy`, and the branch opens once the Promise resolves; render the children yourself before it does. A rejection marks the item `data-failed`, and the next open tries again. Opening it again while it loads cancels through `signal`. "Loading" and "Couldn’t load …" are said.
+
+<Example of={TreeStories.FileBrowser} />
+
+## APG keys in the nested mode
+
+Set `navigation="apg"` for a nested tree that keys as the APG tree, like flat mode: one tab stop, and Up, Down, Home, End, Right, Left, `*` and typeahead over the rows that show. The toggle is `aria-hidden`, and with a `TreeCheckbox` Space checks the row. The default, `"rows"`, keys like the DS TreeView, which keeps it. Set it once: it is read when the rows mount.
+
+## Keyboard
+
+The keys of the nested mode, as the DS TreeView:
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves to the next pressable row: every enabled branch, or in a selectable tree every enabled row. With checkboxes, each enabled checkbox follows its row.'],
+    ['Enter / Space', 'Presses the focused row: selects it in a selectable tree, else opens or closes a branch.'],
+    ['Right Arrow', 'Opens a closed branch. Focus stays.'],
+    ['Left Arrow', 'Closes an open branch. Focus stays.'],
+    ['Space on a checkbox', 'Checks or unchecks it. Enter there goes on to its row.'],
+  ]}
+/>
+
+Up, Down, Home, End, `*` and letters do nothing between rows, unless `navigation="apg"`. A key a row doesn't take goes on to the rows around it: Left Arrow on a leaf closes its parent. Keys on a focused toggle are its row's. Right opens and Left closes in right-to-left pages too.
+
+## Accessibility
+
+Tree follows the [WAI-ARIA tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/), keyed like the DS TreeView; flat mode follows it fully. `TreeRoot` is a `tree`, with `aria-multiselectable` when `selectable` and `multiple`. Each `TreeItem` is a `treeitem` with `aria-expanded` on a branch, `aria-selected` in a selectable tree and `aria-disabled` when disabled. `TreeGroup` is a `group`. `TreeCheckbox` is a `checkbox` with `aria-checked`, `mixed` while some of its branch is checked. `TreeToggle` is a `button` out of the Tab order.
+
+Name the tree with `aria-label` or `aria-labelledby`. Name each toggle and checkbox: they hold only icons.
+
+## Agent
+
+<PrimitiveAgent name='tree' />
+
+An agent selects with `setValue`, checks with `setChecked` and opens branches with `setExpanded`, each by the items' labels or values. `setExpanded` refuses an item with no children. The change reaches `onValueChange`, `onCheckedChange` or `onExpandedChange` with `details.source === 'agent'`. The reason is `item-press` for `setValue` and `setChecked`, and `imperative` for `setExpanded`. `details.cancel()` refuses it, and the agent is told the change did not take.
+
+## API reference
+
+<PrimitiveApi name='tree' />

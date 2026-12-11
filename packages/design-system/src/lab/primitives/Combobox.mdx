@@ -1,0 +1,233 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as ComboboxStories from './Combobox.stories';
+
+<Meta of={ComboboxStories} />
+
+# Combobox
+
+A text field that filters a list and holds the item you choose, or several.
+
+Use a Combobox when people find a choice by typing, like a region among dozens. The text is only a search: the value is an item or nothing. Deleting all the text clears the value, and closing the list with text nobody chose puts the value's label back. Focus stays in the field while the arrows move a highlight through the list. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+
+<Example of={ComboboxStories.Single} />
+
+## Import
+
+```ts
+import {
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxRoot,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  fieldLabelClasses,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+ComboboxRoot
+├── ComboboxLabel
+├── ComboboxValueIcon
+├── ComboboxInput
+├── ComboboxTrigger
+├── ComboboxClear
+└── ComboboxContent
+    ├── ComboboxList
+    │   ├── ComboboxItem
+    │   │   ├── ComboboxItemIcon
+    │   │   ├── ComboboxItemText
+    │   │   └── ComboboxItemIndicator
+    │   └── ComboboxCreate
+    └── ComboboxEmpty
+```
+
+With `multiple`, the field is a `ComboboxChips` around the input, with one `ComboboxChip` per value:
+
+```text
+ComboboxChips
+├── ComboboxChip
+│   └── ComboboxChipRemove
+├── ComboboxChipsOverflow
+└── ComboboxInput
+```
+
+Give each `ComboboxItem` a unique `value`. Its text is its label, or set `label` when the item holds more than its name. `ComboboxLabel` names the input; without one, give the input an `aria-label`. Name every button that shows only an icon: `ComboboxTrigger`, `ComboboxClear` and each `ComboboxChipRemove`. Put `ComboboxContent` in a `Portal` when it must leave the root's box.
+
+## Usage
+
+```tsx
+import {
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxRoot,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  fieldLabelClasses,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+} from '@wallarm-org/design-system/recipes';
+
+const field = inputRecipe({ error: false, size: 'default' });
+const panel = cn(menuPanelClasses, 'w-240 max-h-240');
+const list = 'flex flex-col gap-1';
+const item = cn(
+  menuItemRecipe({ variant: 'default', inset: false }),
+  'data-selected:bg-states-primary-active [&[hidden]]:hidden',
+);
+
+export const RegionPicker = () => (
+  <ComboboxRoot data-testid='region' className='flex w-240 flex-col gap-4'>
+    <ComboboxLabel className={fieldLabelClasses}>Region</ComboboxLabel>
+    <ComboboxInput placeholder='Start typing…' className={field} />
+    <ComboboxContent className={panel}>
+      <ComboboxList className={list}>
+        <ComboboxItem value='fra' className={item}>Frankfurt</ComboboxItem>
+        <ComboboxItem value='sin' className={item}>Singapore</ComboboxItem>
+      </ComboboxList>
+    </ComboboxContent>
+  </ComboboxRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `region--input`, `region--item`, `region--content`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them, as the DS Select does:
+
+- `fieldLabelClasses` on `ComboboxLabel`.
+- `inputRecipe({ error, size })` on `ComboboxInput`, or on `ComboboxChips` with `multiple`. The chips' box needs `h-auto` and `flex-wrap`, and a `focus-within` ring, since the focus is on the input inside it.
+- `menuPanelClasses` on `ComboboxContent`. The content writes `min-width: max-content` inline, so set its width with `w-*`, not `min-w-*`.
+- `menuItemRecipe({ variant, inset })` on `ComboboxItem` and `ComboboxCreate`. It reads `data-highlighted` and `data-disabled`. Add `data-selected:bg-states-primary-active` for the selected row, and `[&[hidden]]:hidden`: an item that doesn't match gets `hidden`, which the recipe's `flex` would override.
+- `menuItemIndicatorClasses` on `ComboboxItemIndicator`, with a `Check` icon. It renders only while its item is selected.
+- `tagRecipe` with `badgeRecipe({ size: 'large', … })` on `ComboboxChip` and `ComboboxChipsOverflow`, as the DS `Tag` composes them. Add `[&[hidden]]:hidden` there too: chips that don't fit get `hidden`.
+- `checkboxClasses` for the check boxes of `multiple`. The recipe reads `data-state`, which these parts don't write: `ComboboxItemIndicator keepMounted` writes `data-selected`, and `ComboboxSelectAll` writes `data-checked` or `data-indeterminate`. The Multiple story maps them with a few classes.
+
+`ComboboxItemText` wraps what the text matched in `<mark data-matched>`; the stories make it bold. `ComboboxEmpty` writes `data-empty` while no item matches, so hide it with `not-data-empty:hidden`. The root, input, trigger and content write `data-state="open"` or `"closed"`; the stories turn the chevron with it. The [Parts](#combobox-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `end-*`.
+
+## Build your own
+
+The parts are `createComboboxParts(…)`, which is `createParts(combobox, …)` plus marks in `ItemText` and an id for each `Group`. Call it yourself to give the parts your own names or elements. It takes every slot:
+
+```ts
+import { createComboboxParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: RegionPicker,
+  Input: RegionInput,
+  Content: RegionPanel,
+  List: RegionList,
+  Item: Region,
+} = createComboboxParts({
+  root: 'div', label: 'label', input: 'input',
+  trigger: 'button', clear: 'button',
+  content: 'div', list: 'div',
+  item: { as: 'div', slot: 'region' },
+  'item-indicator': 'span', 'item-text': 'span',
+  'item-icon': 'span', 'value-icon': 'span',
+  'select-all': 'div', group: 'div', 'group-label': 'div',
+  separator: 'div', empty: 'div', status: 'div',
+  create: 'div', value: 'span',
+  'form-input': 'input', 'value-input': 'input',
+  chips: 'div', chip: 'div',
+  'chip-remove': 'button', 'chips-overflow': 'span',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `region`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Icons
+
+`ComboboxItemIcon` holds an item's icon. Screen readers skip it, and so do the label and the filter. `ComboboxValueIcon` shows a copy of the chosen item's icon next to the input, and renders only while there is one. The Single story above uses both.
+
+## Create an item
+
+`ComboboxCreate` is an option that offers the typed text as a new item. It shows once the text has `minLength` characters (1 by default) and no item has it as its label. Choosing it calls `onCreate(text)`; add the item and select it there. When `onCreate` returns a Promise, the option writes `data-pending` and `aria-busy` until it settles. With `autoHighlight`, the first match is highlighted as you type, so Enter takes it.
+
+<Example of={ComboboxStories.CreateOption} />
+
+## Multiple
+
+Set `multiple` to hold several values. The list stays open as items toggle, and the input empties after each choice (set `keepQuery` to keep it). Render a `ComboboxChip` per value inside `ComboboxChips`. `ComboboxChipsOverflow` with `text` folds the chips that don't fit on the first line into "+N more". `ComboboxSelectAll` toggles every item the text matches. `maxSelected` disables the other items once that many are chosen. `ComboboxClear` empties the value and the text.
+
+<Example of={ComboboxStories.Multiple} />
+
+## Virtualized
+
+Pass the items as data with `items`, and mount only the rows in view with `useVirtualizer`. Give each `ComboboxItem` its `index`. The highlight still reaches rows that aren't mounted, and `onHighlight` gets the index to scroll to. Filter the data yourself and pass `filter={false}`, so the rows and the list agree.
+
+<Example of={ComboboxStories.Virtualized} />
+
+## Search a tree
+
+`pathItems(nodes)` turns a tree into one list of its leaves. Each leaf keeps its own label, with its path as a keyword, so a search finds it through any level. Pass `keywords` and `label` to each `ComboboxItem`. `filter` takes `"contains"` (the default), `"startsWith"`, `"fuzzy"`, a function, or `false`.
+
+<Example of={ComboboxStories.Levels} />
+
+## Custom values
+
+Set `allowCustomValue` to accept text that matches no item. Enter with nothing highlighted takes it; without `multiple`, so does closing the list. With `multiple`, Enter adds the text as a chip even while the list stays closed.
+
+## Keyboard
+
+In the input:
+
+<KeyTable
+  rows={[
+    ['Down Arrow / Up Arrow', 'Opens a closed list on its first or last item. In an open list, moves the highlight to the next or previous item.'],
+    ['Alt + Down Arrow', 'Opens the list without moving the highlight.'],
+    ['Alt + Up Arrow', 'Closes the list.'],
+    ['Home / End', 'In an open list: the first or the last item. In a closed one, they move the caret.'],
+    ['Page Down / Page Up', 'In an open list: 10 items down or up.'],
+    ['Enter', 'In an open list, chooses the highlighted item. With none highlighted: the item whose label is the text, else the create option, else the text itself with `allowCustomValue`.'],
+    ['Escape', 'Closes the list and puts the value\'s label back in the input. If deleting the text cleared the value, Escape brings the value back too.'],
+    ['Tab', 'Closes the list and moves on.'],
+    ['Backspace', 'With `multiple`, in an empty input: removes the last chip.'],
+    ['Left Arrow', 'With `multiple`, with the caret at the start: moves to the last chip. Right Arrow in right-to-left pages.'],
+  ]}
+/>
+
+On a chip:
+
+<KeyTable
+  rows={[
+    ['Left Arrow / Right Arrow', 'The previous or next chip. Past the last chip, back to the input. Swapped in right-to-left pages.'],
+    ['Backspace / Delete', 'Removes the chip. Focus moves to the chip before it, or after it, or to the input.'],
+    ['Escape', 'Back to the input.'],
+  ]}
+/>
+
+Typing or a click on the input opens the list. The arrows wrap at the ends of the list; set `loop={false}` to stop there. On Apple platforms, Ctrl + N and Ctrl + P move the highlight too.
+
+Focus leaving the input closes the list. Some touch browsers, like iOS in-app webviews, blur the input before a tap's click, so during a touch press on the list the close waits for the press to end, and the tap still picks the item.
+
+## Accessibility
+
+Combobox follows the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) with list autocomplete. `ComboboxInput` is a `combobox` with `aria-autocomplete="list"`, `aria-expanded`, and `aria-controls` pointing at the list. The highlighted item is named by `aria-activedescendant`, since focus stays in the input. `ComboboxList` is the `listbox`, with `aria-multiselectable` under `multiple`. Each `ComboboxItem` is an `option` with `aria-selected`. With `multiple`, `ComboboxChips` is a horizontal `toolbar` named by the label, and each `ComboboxChip` is a `group` named by its value's label. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+Name the input with `ComboboxLabel` or `aria-label`. Name each `ComboboxChipRemove`, like "Remove Frankfurt", and every icon-only `ComboboxTrigger` and `ComboboxClear`.
+
+## Agent
+
+<PrimitiveAgent name='combobox' />
+
+An agent chooses an item by its value or its visible label with `setValue`, and writes the text with `setQuery`. A value that isn't an item is refused, unless `allowCustomValue`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` stops it too.
+
+## API reference
+
+<PrimitiveApi name='combobox' />

@@ -1,0 +1,32 @@
+// Rstest Snapshot v1
+
+exports[`APG pattern baseline > dialog 1`] = `
+[
+  "div#_r_[role=dialog]: Tab keeps focus on div#_r_[role=dialog]; it moves through the dialog's 2 tab stops, wrapping at the ends (APG dialog (modal)).",
+  "div#_r_[role=dialog]: Shift+Tab keeps focus on div#_r_[role=dialog]; it moves through the dialog's 2 tab stops, wrapping at the ends (APG dialog (modal)).",
+  "div#_r_[role=dialog]: Escape with keyCode 229 (IME composing) changed the widget; a composing keydown never acts.",
+]
+`;
+
+exports[`APG pattern baseline > listbox 1`] = `
+[
+  "div#select:_r_:content[role=listbox]: aria-labelledby points at "select:_r_:label", which isn't in the page; every id reference names a real element (ARIA).",
+  "div#select:_r_:content[role=listbox]: has no accessible name; give it aria-label or aria-labelledby (APG listbox).",
+  "div#select:_r_:content[role=listbox]: has 3 tab stops (div#select:_r_:content[role=listbox], div#scroll-area-_r_[role=presentation], div#scroll-area-_r_:viewport[role=presentation]); a composite has one, and arrows move within it (APG listbox).",
+]
+`;
+
+exports[`APG pattern baseline > menu 1`] = `
+[
+  "div#menu:_r_:content[role=menu]: has 2 tab stops (div#menu:_r_:content[role=menu], div#scroll-area-_r_:viewport[role=presentation]); a composite has one, and arrows move within it (APG menu).",
+  "div#menu:_r_:content[role=menu]: Escape with keyCode 229 (IME composing) changed the widget; a composing keydown never acts.",
+  "button#menu:_r_:trigger: Enter with keyCode 229 (IME composing) changed the widget; a composing keydown never acts.",
+  "button#menu:_r_:trigger: Enter should open its menu (APG menu button).",
+]
+`;
+
+exports[`APG pattern baseline > tabs 1`] = `
+[
+  "div#tabs:_r_:list[role=tablist]: has 2 tab stops (button#tabs:_r_:trigger-one[role=tab], button#tabs:_r_:trigger-three[role=tab]); a composite has one, and arrows move within it (APG tabs).",
+]
+`;

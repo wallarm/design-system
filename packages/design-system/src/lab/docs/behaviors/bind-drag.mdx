@@ -1,0 +1,291 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as DragStories from './examples/bind-drag.stories';
+
+<Meta title='Behaviors/Behaviors/Drag and drop/bindDrag' />
+
+# bindDrag
+
+Follow a pointer from press to release to build a drag of your own, with a threshold and a way to cancel.
+
+`bindDrag` follows one pointer from the moment it presses an element until it lifts. Use it to build a drag of your own: the divider between two panes, the handle of a before and after slider, a dial that turns. It tells you where the pointer is, and you decide what that means.
+
+<Example of={DragStories.Sidebar} />
+
+## What it does
+
+You keep the value the drag changes in state, such as a width, a position or a volume. `bindDrag` reports the pointer so you can update it:
+
+- **One pointer, start to finish.** It follows the pointer that pressed, outside the element, outside the window, and while the element moves on the page.
+- **One report a frame.** `onMove` runs at most once per frame, with the latest position and how far the pointer moved since the last report.
+- **Clicks stay clicks.** With a `threshold`, a press that barely moves reports no moves and still clicks what it pressed. After a real drag, the click from the release is swallowed, so the drag never presses what it ends on, like a link.
+- **No native drag.** The browser's own drag of an image or a link under the press never starts.
+- **Canceling.** `onEnd` says whether the drag finished or was canceled, by Escape when you turn it on, or by the browser taking the pointer for a scroll.
+- **No limits.** With `lock`, a mouse can keep dragging past the edge of the screen.
+
+`bindDrag` only tracks the pointer. You decide what each position means, and you add the keyboard controls.
+
+To drag items around a surface, resize boxes, or sort a list, start with [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview), [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview) or [createReorder](?path=/docs/behaviors-behaviors-drag-and-drop-createreorder--overview). They follow the pointer the same way and bring the keyboard and the announcements with them.
+
+## Use it
+
+Import `bindDrag` and `dragThreshold` from `@wallarm-org/behaviors`. A drag starts in a primitive's `api`, from a `pointerdown` handler. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape. The steps below build a splitter: two panes with a divider between them.
+
+### Keep the size in state
+
+Keep the size people chose, and add a second field for the drag in progress. Start it at `null`:
+
+```ts
+interface SplitState {
+  size: number;
+  draft: number | null;
+}
+```
+
+`size` is the first pane's width in percent. `draft` holds the width while the divider is dragged, so a canceled drag has a size to go back to.
+
+### Follow the pointer
+
+Call `bindDrag` from a pointer handler, with the element, the `pointerdown` event and your callbacks. Keep its cleanup, and call it when the instance disconnects, so a drag never outlives its component:
+
+```ts
+import { bindDrag, createChange, dragThreshold } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const { store } = ctx;
+  const change = createChange(ctx);
+  let stop: (() => void) | undefined;
+  ctx.onConnect(() => () => stop?.());
+  return {
+    pointerdown(event: PointerEvent, el: HTMLElement) {
+      const root = el.parentElement;
+      if (event.button !== 0 || !root) return;
+      stop?.();
+      stop = bindDrag(el, event, {
+        threshold: dragThreshold,
+        cancelOnEscape: true,
+        onMove: ({ x }) => {
+          const box = root.getBoundingClientRect();
+          store.set({ draft: clampSplit(((x - box.left) / box.width) * 100) });
+        },
+        onEnd: (end, canceled) => {
+          const { draft } = store.get();
+          stop = undefined;
+          store.set({ draft: null });
+          if (!canceled && draft !== null) change('size', draft, { reason: 'drag', event: end });
+        },
+      });
+    },
+  };
+},
+```
+
+`onMove` runs at most once a frame. `x` and `y` are the pointer's position in the viewport, so measure the container during the move to turn one into a size. `onEnd` runs when the pointer lifts, with the pointer event and a flag that says whether the drag was canceled. A move that is still waiting for its frame runs first, so the last position is never lost. The returned cleanup stops tracking without calling `onEnd`.
+
+`change` saves the new size through `onSizeChange`. [Handle changes](?path=/docs/behaviors-core-handle-changes--overview) covers it.
+
+### Connect the divider
+
+The divider's slot hands the press to the drag and the keys to your own handler. Its role and values tell assistive technology what it is and where it stands:
+
+```ts
+divider: {
+  role: 'separator',
+  focus: 'tab-stop',
+  attrs: state => ({
+    tabIndex: 0,
+    'aria-orientation': 'vertical',
+    'aria-valuenow': state.draft ?? state.size,
+    'aria-valuemin': 20,
+    'aria-valuemax': 80,
+    style: { touchAction: 'none' },
+  }),
+  on: {
+    pointerdown: (event, ctx) => ctx.api.pointerdown(event, ctx.el),
+    keydown: (event, ctx) => ctx.api.keydown(event),
+  },
+},
+```
+
+Give the divider an accessible name where you render it. `touch-action: none` lets a finger drag the divider instead of scrolling the page.
+
+The keys are yours to choose. This splitter moves 5 percent on Left and Right, through the same change a drag ends with:
+
+```ts
+keydown(event: KeyboardEvent) {
+  const by = ({ ArrowLeft: -5, ArrowRight: 5 } as Record<string, number>)[event.key];
+  if (!by) return;
+  event.preventDefault();
+  change('size', clampSplit(store.get().size + by), { reason: 'keyboard', event });
+},
+```
+
+Render it with `createParts`. The panes read `--split`, which the root's `attrs` set from `state.draft ?? state.size`:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const Split = createParts(split, { root: 'div', divider: 'div' });
+
+<Split.Root className='flex'>
+  <div className='w-(--split) shrink-0'>Files</div>
+  <Split.Divider aria-label='Resize panes' />
+  <div className='flex-1'>Editor</div>
+</Split.Root>
+```
+
+<Example of={DragStories.Splitter} />
+
+## Tell a click from a drag
+
+`threshold` is how far the pointer travels, along either axis, before `onMove` starts. Pass `dragThreshold`, which is 3 CSS pixels, to wait for the same few pixels the other behaviors wait for:
+
+```ts
+threshold: dragThreshold,
+```
+
+Until the pointer passes the threshold, the press is still a click, and what was pressed receives it. A press can end below the threshold, so don't assume every `onEnd` follows a move. The splitter checks for a draft before it saves.
+
+`threshold` is 0 unless you set it, so moves are reported from the first one. With or without it, a release after the pointer has traveled 3 pixels counts as a drag, and the click it sends is swallowed.
+
+`isDrag(dx, dy)` answers the same question for a movement of your own: whether it reaches `dragThreshold` on either axis.
+
+```ts
+import { isDrag } from '@wallarm-org/behaviors';
+
+isDrag(2, 1); // false
+isDrag(0, -3); // true
+```
+
+## Cancel a drag
+
+Set `cancelOnEscape` and Escape ends the drag as canceled. `onEnd` runs with `canceled` set to `true` and the last pointer event:
+
+```ts
+cancelOnEscape: true,
+onEnd: (end, canceled) => (canceled ? restore() : commit(end)),
+```
+
+The key press stops there, so a popup around the element stays open. With a `threshold`, Escape only counts once the pointer has passed it. Before that, the key goes wherever it normally would.
+
+`canceled` is also `true` when the browser takes over the pointer, as it does to scroll the page under a finger. Give a draggable surface `touch-action: none` when dragging should take precedence over scrolling.
+
+## Collapse past a threshold
+
+A sidebar resizes between its minimum and maximum widths, and can collapse, but never rests in between. The sidebar at the top of this page collapses in one step, once the pointer is closer to the collapsed width than to the minimum:
+
+```ts
+onMove: ({ x }) => {
+  const pointer = Math.round(x - grab);
+  const width = Math.min(limit(), Math.max(MIN_WIDTH, pointer));
+  store.set({ draft: pointer < COLLAPSE_AT ? 0 : width });
+},
+```
+
+`grab` is where the pointer took hold of the divider, `COLLAPSE_AT` is the point halfway between the collapsed width and the minimum, and `limit()` measures how wide the sidebar can get. A draft of 0 means collapsed, and the release saves whatever the draft says.
+
+## Decide whether a drag starts
+
+`onStart` runs once, on the first move past the threshold, before that move's `onMove`. Return `false` when the drag can't start, like on a locked control:
+
+```ts
+onStart: () => !ctx.options().locked,
+```
+
+Returning `false` stops tracking without calling `onEnd`.
+
+## Drag without limits
+
+For a scrubber, pointer lock lets the user keep dragging past the edge of the screen. Set `lock`, and read the distance moved instead of the pointer's position:
+
+```ts
+let exact = ctx.store.get().value;
+drags.start(el, event, {
+  threshold: dragThreshold,
+  lock: true,
+  onStart: () => !ctx.options().locked,
+  onMove: ({ movementX, event: moved }) => {
+    exact = clamp(exact + movementX / 2);
+    change('value', Math.round(exact), { reason: 'drag', event: moved });
+  },
+  onEnd: () => undefined,
+});
+```
+
+The lock starts once a mouse has traveled 3 pixels, so a plain click never hides the cursor. A finger or a pen is followed without a lock. If the browser can't lock the pointer, tracking continues with pointer capture. Keep the exact value between moves and round only what you store: `movementX` is small, and rounding each step loses it.
+
+<Example of={DragStories.ScrubLabel} />
+
+The sample passed to `onMove` is reused. Read `x`, `y`, `movementX`, `movementY`, `locked` and `event` during the callback instead of saving the object for later.
+
+## One drag at a time
+
+`createDragSession` runs one drag at a time for a component. `drags` above is one. Check `accepts` first, then `start` with `bindDrag`'s options:
+
+```ts
+import { createDragSession, dragThreshold } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const drags = createDragSession(cancel => ctx.onConnect(() => cancel));
+  return {
+    pointerdown(event: PointerEvent, el: HTMLElement) {
+      if (!drags.accepts(event)) return;
+      // onMove and onEnd as with bindDrag.
+      drags.start(el, event, { threshold: dragThreshold, onMove, onEnd });
+    },
+  };
+},
+```
+
+- `accepts` takes only the main button. It refuses a second finger or pen, a press whose default a handler already prevented, and the press of the running drag bubbling up to a part around it.
+- A new press of the same pointer type means the running drag missed its release. `accepts` ends that drag as canceled first.
+- The function you pass gets a cleanup. Call it when the component goes away: a running drag ends as canceled, so its draft goes back. `cancel()` does the same at any time.
+
+`createDragSession` and `isDrag` are experimental.
+
+## Fit a native control
+
+Three options make a drag behave like a native control. All default to `true`:
+
+- `coalesce: false` reports each `pointermove` as it comes, like a slider whose every move changes its value.
+- `capture: false` follows the pointer on the document only, so `:hover`, the cursor and the release's click go to what is under the pointer.
+- `swallowClick: false` lets the click after a drag through, like a release on a slider's tick that clicks it.
+
+## Build a bigger drag
+
+A drag of your own can use the same helpers the sorting behaviors use:
+
+- [bindDragPreview](?path=/docs/behaviors-behaviors-drag-and-drop-binddragpreview--overview) makes a copy of an element that follows the pointer.
+- [createAutoScroll](?path=/docs/behaviors-behaviors-drag-and-drop-createautoscroll--overview) scrolls when the pointer comes near an edge.
+- `keepFocus` puts focus back after you move a focused element. [createReturnFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview) documents it.
+- `settleDraft` keeps a draft on screen while a value that a parent controls catches up. [createReorder](?path=/docs/behaviors-behaviors-drag-and-drop-createreorder--overview#keep-the-draft-until-the-value-arrives) shows it.
+
+## Examples
+
+### Before and after slider
+
+Two versions of a photo with a handle between them. The press itself moves the handle, so this drag has no `threshold`: the position updates on `pointerdown` and again on every `onMove`. The slider uses `touch-action: pan-y`, which keeps a vertical swipe for scrolling the page.
+
+<Example of={DragStories.BeforeAfter} />
+
+### Volume dial
+
+A dial that turns as the pointer circles it. `onMove` reads `x` and `y`, works out the angle from the dial's center, and adds the change in angle to the volume. With `threshold`, a click on the dial leaves the volume alone. With `cancelOnEscape`, `onEnd` puts the volume back to where the drag began.
+
+<Example of={DragStories.Dial} />
+
+## Keyboard
+
+<KeyTable
+  rows={[['`Escape`, while dragging', 'Ends the drag as canceled, when `cancelOnEscape` is `true`.']]}
+/>
+
+Every other key is yours. The examples on this page give each handle a role, a place in the Tab order, and arrow keys that make the same change as a drag.
+
+## Used by
+
+[Slider](?path=/docs/behaviors-primitives-slider--overview) and [ScrollArea](?path=/docs/behaviors-primitives-scrollarea--overview) run their drags through `createDragSession`. [Drawer](?path=/docs/behaviors-primitives-drawer--overview) resizes and swipes to dismiss with `bindDrag`, and [RadialMenu](?path=/docs/behaviors-agent-built-radialmenu--overview) follows its press with it. [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview), [createResize](?path=/docs/behaviors-behaviors-moving-and-resizing-createresize--overview), [createReorder](?path=/docs/behaviors-behaviors-drag-and-drop-createreorder--overview), [createConnect](?path=/docs/behaviors-behaviors-canvas-createconnect--overview) and [createLasso](?path=/docs/behaviors-behaviors-selection-createlasso--overview) follow the pointer the same way.
+
+## API reference
+
+<BehaviorApi names={['drag']} />

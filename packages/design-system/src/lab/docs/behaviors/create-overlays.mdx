@@ -1,0 +1,242 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as OverlayStories from './examples/create-overlays.stories';
+
+<Meta title='Behaviors/Behaviors/Popups and layers/createOverlays' />
+
+# createOverlays
+
+Open a confirm or a toast from any code, and render it in one place.
+
+Some overlays aren't opened by a trigger on the page. A save handler shows a toast when the request ends. A delete action asks "Delete it?" and waits for the answer. That code has no component tree to render into. `createOverlays` is a registry for these overlays: plain code adds an entry, and a host component mounted once near the root renders it. `confirm()` and the shared toast store open into the shared registry, `overlays`. `OverlayHost` renders the confirms, and a `ToastRegion` renders the toasts.
+
+<Example of={OverlayStories.Confirm} />
+
+## What it does
+
+- **One registry.** `overlays` is shared by every copy of the package in the page, so a host and its remotes see the same entries. `createOverlays()` makes a separate one, for a separate host, like one inside an iframe.
+- **Entries by type.** Each entry has an `id`, a `type` (`'confirm'`, `'toaster'`) and the `data` its renderer needs. Ids are the type and a number, like `confirm-3`.
+- **Hosts render, core doesn't.** The registry renders nothing. A host subscribes, renders the entries of its type and removes each one once it has finished closing.
+- **A missing host is reported.** In development, an entry that no host renders after one second warns `WDS-B040`: `A confirm opened, but no host renders it.`
+- **Answers come back as promises.** `confirm()` resolves `true` or `false`. An overlay's `open()` resolves with the reason, the source and the `returnValue` of its close.
+
+## Use it
+
+### Mount the host once
+
+Render `OverlayHost` ([React adapter](?path=/docs/behaviors-guides-react-adapter--overview#overlayhost)) near the root of the app. It renders every `confirm()` of the registry it gets, the shared `overlays` by default:
+
+```tsx
+import { OverlayHost } from '@wallarm-org/behaviors/react';
+
+export function App() {
+  return (
+    <>
+      <Routes />
+      <OverlayHost />
+    </>
+  );
+}
+```
+
+`OverlayHost` renders only entries of type `confirm`. Toasts have their own host, a [`ToastRegion`](#toasts-from-plain-code).
+
+### Ask from anywhere
+
+`confirm(options)` asks a question and resolves with the answer. It works in an event handler, a data hook or any module:
+
+```ts
+import { confirm } from '@wallarm-org/behaviors';
+
+async function deleteRule(id: string) {
+  const yes = await confirm({
+    title: 'Delete rule?',
+    description: "Requests it blocked will pass. This can't be undone.",
+    confirmLabel: 'Delete',
+    tone: 'destructive',
+  });
+  if (yes) await api.rules.delete(id);
+}
+```
+
+`ConfirmOptions` has `title`, `description`, `confirmLabel` (`Continue` by default), `cancelLabel` (`Cancel` by default) and `tone` (`'default'` or `'destructive'`). Only the Close part with `value="confirm"` answers `true`. Cancel, Escape and every other close answer `false`.
+
+Questions go one at a time. A second `confirm()` waits until the first one is answered and gets its own answer.
+
+Pass a signal to withdraw a question nobody needs answered anymore, like one a closed page asked. `confirm(options, { signal })` resolves `false` when the signal aborts: an open dialog closes, and a waiting question never opens.
+
+### Style the dialog
+
+The default dialog is an unstyled alert dialog. Pass your own as `confirm`. It gets an `entry` and renders an alert dialog on `entry.controller`. Its agreeing Close has `value="confirm"`, and it calls `entry.done()` once it has finished closing. The question is `entry.payload`. The example at the top of this page uses this one, with the DS Dialog recipes:
+
+```tsx
+import type { ConfirmEntry, ConfirmOptions } from '@wallarm-org/behaviors';
+import {
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogPositioner,
+  DialogRoot,
+  DialogTitle,
+  OverlayHost,
+  Portal,
+} from '@wallarm-org/behaviors/react';
+
+function ConfirmDialog({ entry }: { entry: ConfirmEntry }) {
+  const question = (entry.payload ?? {}) as Partial<ConfirmOptions>;
+  const handleOpenChangeComplete = (open: boolean) => {
+    if (!open) entry.done();
+  };
+  return (
+    <DialogRoot
+      controller={entry.controller}
+      role='alertdialog'
+      onOpenChangeComplete={handleOpenChangeComplete}
+    >
+      <Portal>
+        <DialogBackdrop className={backdropClasses} />
+        <DialogPositioner className={positioner}>
+          <DialogContent className={panel}>
+            <DialogTitle className={title}>{question.title}</DialogTitle>
+            <DialogClose className={cancel}>{question.cancelLabel ?? 'Cancel'}</DialogClose>
+            <DialogClose
+              value='confirm'
+              className={agree[question.tone ?? 'default']}
+              data-agent-human={question.requiresHuman ? question.title : undefined}
+            >
+              {question.confirmLabel ?? 'Continue'}
+            </DialogClose>
+          </DialogContent>
+        </DialogPositioner>
+      </Portal>
+    </DialogRoot>
+  );
+}
+
+<OverlayHost confirm={ConfirmDialog} />;
+```
+
+The host opens the dialog through `entry.open()` once it is mounted. Call `entry.done()` from `onOpenChangeComplete`, not `onOpenChange`, so the exit animation plays before the entry goes. [Dialog](?path=/docs/behaviors-primitives-dialog--overview) covers the parts and the recipes.
+
+## Your own alert dialog
+
+An alert dialog that is already in the page can answer too. `createConfirm()` returns a `confirm` with its own `controller`. Pass it to `DialogRoot` and give the agreeing Close `value="confirm"`. The question is the dialog's `payload()`:
+
+```tsx
+import { createConfirm } from '@wallarm-org/behaviors';
+import { DialogClose, DialogContent, DialogRoot, DialogTitle, useDialogState } from '@wallarm-org/behaviors/react';
+
+type Question = { name: string };
+export const confirmLeave = createConfirm<Question>();
+
+function Name() {
+  const name = useDialogState((_state, api) => (api.payload() as Question | undefined)?.name);
+  return <>{name}</>;
+}
+
+<DialogRoot controller={confirmLeave.controller} role='alertdialog'>
+  <DialogContent>
+    <DialogTitle>
+      Leave <Name />?
+    </DialogTitle>
+    <DialogClose>Stay</DialogClose>
+    <DialogClose value='confirm'>Leave</DialogClose>
+  </DialogContent>
+</DialogRoot>;
+
+if (await confirmLeave({ name: 'Acme' })) navigate('/');
+```
+
+An idle dialog opens at once, in the press that asked. While the dialog isn't in the page, the question goes to the registry's host instead. `createConfirm({ overlays })` picks the registry; the shared `overlays` is the default.
+
+## Toasts from plain code
+
+`sharedToastStore()` is the toast store every copy of the package shares. Push to it from any code. Each toast in it is a `toaster` entry in `overlays`, and a connected `ToastRegion` is their host:
+
+<Example of={OverlayStories.ToastFromCode} />
+
+```ts
+import { defaultToastDuration, sharedToastStore } from '@wallarm-org/behaviors';
+
+const toasts = sharedToastStore<{ title: string }>();
+
+export async function publishRules() {
+  const id = toasts.create({ type: 'loading', duration: Infinity, content: { title: 'Publishing…' } });
+  await api.rules.publish();
+  toasts.update(id, {
+    type: 'success',
+    duration: defaultToastDuration('success'),
+    content: { title: 'Rules published' },
+  });
+}
+```
+
+The store holds data only: no timers and no focus. `create()` adds a toast, newest first, or updates the one with the same `id`. `update()` merges into a toast, or creates it when it's missing. `dismiss(id)` closes one toast, `dismiss()` closes all, and a closed toast leaves after `REMOVE_DELAY` (200 ms). `defaultToastDuration(type)` is 2000 ms for `success`, `Infinity` for `loading` and 5000 ms otherwise. The region runs the timers for the toasts it shows.
+
+Render the region once, near the root, with the same store:
+
+```tsx
+const list = useSyncExternalStore(toasts.subscribe, toasts.toasts, toasts.toasts);
+
+<ToastRegion store={toasts}>
+  {list.map(toast => (
+    <ToastRoot key={toast.id} value={toast.id}>
+      <ToastTitle>{toast.content.title}</ToastTitle>
+      <ToastClose aria-label='Close' />
+    </ToastRoot>
+  ))}
+</ToastRegion>;
+```
+
+`createToastStore()` makes a separate store, like the [Toast](?path=/docs/behaviors-primitives-toast--overview) page's. Its toasts don't join the registry.
+
+## Open any overlay from code
+
+These overlay primitives have `open(options)` in their api: [Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Popover](?path=/docs/behaviors-primitives-popover--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview), [Select](?path=/docs/behaviors-primitives-select--overview), [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview) and [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview). Reach it with a controller from `createController()`, passed as the `controller` option. [Controllers](?path=/docs/behaviors-core-controllers--overview) covers them.
+
+```tsx
+import { createController, type DialogApi } from '@wallarm-org/behaviors';
+
+export const renameDialog = createController<DialogApi>();
+
+<DialogRoot controller={renameDialog}>…</DialogRoot>;
+
+const { reason, returnValue } = await renameDialog.open({ payload: { row: 3 } });
+if (returnValue === 'saved') refresh();
+```
+
+- **`OpenOptions`.** `payload` is what `api.payload()` returns until the close. Aborting `signal` closes the overlay with the reason `imperative`. A signal aborted already opens nothing.
+- **`OpenResult`.** `open()` resolves at the next close with its `reason`, its `source` and its `returnValue`. A refused open resolves at once with `imperative`. An overlay that unmounts while open resolves with `unmount`.
+- **`CloseOptions`.** A close carries `returnValue`. A Close part's `value` sets it, and so does `setOpen(false, reason, event, { returnValue })`.
+
+## Your own overlay type
+
+A host for another type follows the same steps: subscribe, render the entries of its type, and count itself with `attachHost(type)` while mounted, so the `WDS-B040` warning stays quiet:
+
+```tsx
+import { overlays } from '@wallarm-org/behaviors';
+
+const id = overlays.mount('sheet', { rule: 'r-42' });
+// Once the sheet has finished closing:
+overlays.unmount(id);
+
+function SheetHost() {
+  const entries = useSyncExternalStore(overlays.subscribe, overlays.entries, overlays.entries);
+  useLayoutEffect(() => overlays.attachHost('sheet'), []);
+  return entries.filter(entry => entry.type === 'sheet').map(entry => <Sheet key={entry.id} entry={entry} />);
+}
+```
+
+`entries()` returns the same array until something changes, so it works as a `useSyncExternalStore` snapshot. `hasHost(type)` says whether a host of that type is attached, and `hasHost()` whether any host is.
+
+## Agents
+
+`confirm({ requiresHuman: true })` asks for a person's answer. The default dialog marks its agreeing button `data-agent-human` with the title. An agent's press on it is refused with `Needs a person: <title>`, and the question stays open until a person answers. Your own `confirm` renderer must set the mark itself, as the one in [Style the dialog](#style-the-dialog) does.
+
+## Related
+
+[pushLayer](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) puts every open overlay on one stack, so Escape and outside presses reach the right one. [Dialog](?path=/docs/behaviors-primitives-dialog--overview) and [Toast](?path=/docs/behaviors-primitives-toast--overview) are the primitives these hosts render.
+
+## API reference
+
+<BehaviorApi names={['overlays', 'confirm', 'overlay', 'toaster', 'OverlayHost']} />

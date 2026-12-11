@@ -1,0 +1,163 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as RenderStories from './examples/render-a-primitive.stories';
+
+<Meta title='Behaviors/Core/Render a primitive' />
+
+# Render a primitive
+
+Turn a primitive's slots into parts, pass its options, and read its state.
+
+A primitive has state, an api and slots, but no markup. An **adapter** renders it. The React adapter ships in the same package: `createParts` from `@wallarm-org/behaviors/react` turns each slot into a component, so there is nothing else to install. The testing kit's `mount` renders the same primitive with no framework. Shipped parts like `TabsTrigger` are made this way, so you can make your own set of the same primitive. This page renders `tabs`; a primitive you write with [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) renders the same way.
+
+<Example of={RenderStories.RenamedParts} />
+
+## What it does
+
+- `createParts(primitive, elements)` returns one component per slot you map, named in Pascal case: the `root` slot becomes `Root`, a `trigger` slot becomes `Trigger`.
+- `Root` creates the instance and shares it with the parts inside. Its props are the primitive's options, next to the element's own props.
+- Each part writes its slot's role, ARIA, `data-*` attributes and handlers, merged with the props you pass. `className`, `ref` and `data-*` land on the element.
+- Each part writes `data-slot`: the primitive's name and the slot, like `tabs-trigger`, or the name a `{ as, slot }` spec gives.
+- `data-testid` on `Root` cascades to the parts: `sections--list`, `sections--trigger`.
+- Attributes come from state alone, so the server and the first client render write the same HTML. DOM work waits for the browser.
+
+## Use it
+
+1. Import the primitive from the package root and `createParts` from `/react`.
+2. Map every slot you render to an element: a tag, or `{ as, slot }` to set the tag and the `data-slot`. A slot the primitive doesn't have throws `WDS-B020` with the closest name.
+3. Render `Root` around the other parts. A part outside its `Root` throws `WDS-B026`.
+
+```tsx
+import { tabs } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Sections,
+  List: SectionList,
+  Trigger: SectionTab,
+  Indicator: SectionLine,
+  Content: SectionPanel,
+  useRoot: useSections,
+} = createParts(tabs, {
+  root: 'div',
+  list: 'div',
+  trigger: { as: 'button', slot: 'section-tab' },
+  indicator: 'span',
+  content: 'div',
+});
+```
+
+### Pass options
+
+The primitive's options become `Root`'s props. Everything else goes to the element. The class names here come from the DS tabs recipes, as in the example above:
+
+```tsx
+<Sections defaultValue='overview' onValueChange={onSectionChange} className={root}>
+  <SectionList aria-label='Sections' className={list}>
+    <SectionTab value='overview' className={tab}>Overview</SectionTab>
+    <SectionTab value='settings' className={tab}>Settings</SectionTab>
+    <SectionLine className={line} />
+  </SectionList>
+  <SectionPanel value='overview'>Overview panel</SectionPanel>
+  <SectionPanel value='settings'>Settings panel</SectionPanel>
+</Sections>
+```
+
+A part takes its slot's inputs as props, like the `value` that ties a tab to its panel.
+
+### Read the state
+
+`createParts` also returns `useRoot(select)`, renamed `useSections` above. `select(state, api, id)` reads the nearest `Root`'s state and api, and the component re-renders when the state changes. Call it from a component inside `Root`:
+
+```tsx
+export const SelectedSection = () => {
+  const value = useSections(state => state.value);
+  return <span>{value}</span>;
+};
+```
+
+Outside a `Root` it returns `undefined`.
+
+### Keep a part mounted
+
+A part whose slot's `present` is false unmounts. Give it `keepMounted` to keep it in the page instead: `true` hides it with `hidden`, and `'inert'` keeps its box with `inert` and `aria-hidden`, so the layout doesn't move. Both add `data-hidden` to style. The clear button here keeps a field's width while the field is empty, as DS SearchInput's does:
+
+<Example of={RenderStories.KeptMounted} />
+
+```tsx
+<SearchClear keepMounted='inert' aria-label='Clear' className='data-hidden:invisible'>
+  <X size='md' />
+</SearchClear>
+```
+
+A slot with a `keepMounted` prop of its own, like Combobox's clear, keeps that meaning.
+
+## Write the root yourself
+
+`createParts` is enough when each slot is one element. When the root needs logic of its own, create the instance with `usePrimitive(primitive, options)` and render the root slot with `usePart(handle, 'root', slotProps, props, tag)`. Generated parts inside find this instance.
+
+<Example of={RenderStories.HandWrittenRoot} />
+
+```tsx
+import type { ReactNode } from 'react';
+import { tabs } from '@wallarm-org/behaviors';
+import { usePart, usePrimitive } from '@wallarm-org/behaviors/react';
+
+export const LogSections = ({ children }: { children: ReactNode }) => {
+  const handle = usePrimitive(tabs, { defaultValue: 'logs' });
+  return usePart(handle, 'root', {}, { children });
+};
+```
+
+`usePrimitive` creates one instance for the component's lifetime, passes it each render's options, and connects it while mounted. `useSlotState(handle, select, options)` reads its state. The [React adapter](?path=/docs/behaviors-guides-react-adapter--overview) section documents these hooks and `usePart`.
+
+## Render without a framework
+
+`mount` from `@wallarm-org/behaviors/testing` renders a primitive from markup, wired the way `createParts` wires it. Each tag is a slot, and its attributes are the slot's props. It needs a DOM, like jsdom.
+
+```ts
+import { tabs } from '@wallarm-org/behaviors';
+import { mount } from '@wallarm-org/behaviors/testing';
+
+const view = mount(
+  tabs,
+  { defaultValue: 'a' },
+  '<root><list aria-label="Settings"><trigger value="a">A</trigger><trigger value="b">B</trigger></list></root>',
+);
+await view.keys('Tab', 'ArrowRight');
+view.state.value; // 'b'
+view.unmount();
+```
+
+The view drives the parts with keys, clicks and typing, and records each change with its details. [Testing](?path=/docs/behaviors-tools-testing--overview) covers the rest.
+
+## Render on the server
+
+A primitive is server safe when creating it reads no DOM, clock or randomness, and its slots' attributes read state alone, not options or the DOM. Its DOM work (`bind`) runs only once the element is in the page. Then its parts render with `renderToString` like any React component, and hydrate without a mismatch.
+
+`checkServer` from `/testing` holds a primitive to that. It takes `mount`'s markup, needs no DOM, returns the HTML, and throws one error that lists every read it found:
+
+```ts
+import { tabs } from '@wallarm-org/behaviors';
+import { checkServer } from '@wallarm-org/behaviors/testing';
+
+const markup =
+  '<root><list aria-label="Settings">' +
+  '<trigger value="a">Account</trigger><trigger value="b">Password</trigger>' +
+  '</list><content value="a">A</content><content value="b">B</content></root>';
+const html = checkServer(tabs, { defaultValue: 'b' }, markup);
+```
+
+[Rendering and server](?path=/docs/behaviors-guides-rendering-and-server--overview) covers server components, portals and right-to-left pages.
+
+## Where it's used
+
+Every shipped part set is `createParts` over a primitive, for example [Tabs](?path=/docs/behaviors-primitives-tabs--overview), [ToggleGroup](?path=/docs/behaviors-primitives-togglegroup--overview) and [Switch](?path=/docs/behaviors-primitives-switch--overview). Each primitive page shows its own set under Build your own. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) writes a primitive of your own, a star rating, and its parts come from `createParts` the same way.
+
+Next, [Style a component](?path=/docs/behaviors-core-style-a-component--overview) styles the parts from the attributes they render.
+
+## API reference
+
+The hooks and part types are in the [React adapter](?path=/docs/behaviors-guides-react-adapter--overview) section.
+
+<BehaviorApi names={['mount', 'checkServer']} />

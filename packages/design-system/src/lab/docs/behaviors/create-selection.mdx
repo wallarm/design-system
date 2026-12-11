@@ -1,0 +1,337 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as SelectionStories from './examples/create-selection.stories';
+
+<Meta title='Behaviors/Behaviors/Selection/createSelection' />
+
+# createSelection
+
+Keep track of which items are selected: one, many, or a range.
+
+`createSelection` lets people pick what they want to act on: files to attach, rows to delete, the active tab. They select one item, toggle more, sweep a range with Shift, or take everything at once. It powers the selection of [Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Tabs](?path=/docs/behaviors-primitives-tabs--overview), [RadioGroup](?path=/docs/behaviors-primitives-radiogroup--overview), [ToggleGroup](?path=/docs/behaviors-primitives-togglegroup--overview), [Tree](?path=/docs/behaviors-primitives-tree--overview) and the group of [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview).
+
+<Example of={SelectionStories.Files} />
+
+## What it does
+
+You keep the selection in one state field. `createSelection` changes it for you:
+
+- **One or many.** In `'single'` mode the field holds `string | null`. In `'multiple'` mode it holds `string[]`.
+- **Ranges.** Shift selects from an anchor to the pressed item, like a file manager. The anchor is the item pressed last without Shift, so a range can grow and shrink.
+- **Select all.** One call adds every enabled key.
+- **Items that stay out.** `disabled` keys are skipped by presses, ranges and select all.
+- **Changes you can stop.** Every write goes through `createChange`. The primitive's `onValueChange(value, details)` hears it first, a parent can control the field, and `details.cancel()` keeps the old value.
+- **Your handlers.** You decide which click or key calls which method, so one behavior fits a list, a tree or a row of tabs.
+
+For a block of cells in a grid, use [`createCellRange`](?path=/docs/behaviors-behaviors-selection-createcellrange--overview). To select with a drawn rectangle, add [`createLasso`](?path=/docs/behaviors-behaviors-selection-createlasso--overview).
+
+## Use it
+
+Import `createSelection` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to [`createRovingFocus`](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview), which moves focus between the items. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape, and [Compose behaviors](?path=/docs/behaviors-core-compose-behaviors--overview) wires a selection into a popup list.
+
+### Keep the selection in state
+
+Add a field for the selected keys. `value` is controlled by default, so a parent can own it with `value` and `onValueChange`:
+
+```ts
+import type { ChangeDetails } from '@wallarm-org/behaviors';
+
+interface FileListOptions {
+  value?: string[];
+  defaultValue?: string[];
+  onValueChange?: (value: string[], details: ChangeDetails) => void;
+  locked?: string[];
+}
+
+interface FileListState {
+  value: string[];
+  stop: string | null;
+}
+
+state: (options: FileListOptions): FileListState => ({
+  value: options.value ?? options.defaultValue ?? [],
+  stop: null,
+}),
+controlled: ['value'],
+options: { value: 'list', locked: 'list' },
+```
+
+`stop` belongs to roving focus: it holds the item with the Tab stop.
+
+### Add the behavior
+
+Call `createSelection` in `api`. `key` names the state field, and `mode` says how many items can be selected:
+
+```ts
+import { createRovingFocus, createSelection, definePrimitive, slotProps } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const isLocked = (key: string) => ctx.options().locked?.includes(key) ?? false;
+  const roving = createRovingFocus(ctx, { key: 'stop', orientation: () => 'vertical' });
+  const selection = createSelection(ctx, {
+    key: 'value',
+    mode: () => 'multiple',
+    order: () => roving.keys(),
+    disabled: isLocked,
+  });
+  return { roving, selection, isLocked };
+},
+```
+
+- `mode`, `order` and `disabled` are functions, so they read options or state when they run.
+- `order` lists the keys in list order. Shift ranges read it. Without it, a range is only the pressed key.
+- `roving.keys()` is the order the keyboard reaches, so Listbox passes it too.
+
+### Connect the items
+
+Each item reads `isSelected` or the state in `attrs`, and calls `press` from its slot's `press`. A slot's `press` runs on a click, and on Enter or Space from the keyboard:
+
+```ts
+file: {
+  role: 'option',
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => {
+    const key = String(view.key);
+    const locked = view.api.isLocked(key);
+    return {
+      'aria-selected': state.value.includes(key),
+      'aria-disabled': locked || undefined,
+      'data-disabled': locked ? '' : undefined,
+      tabIndex: view.api.roving.tabIndex(state.stop, key),
+    };
+  },
+  press: (ctx, event) => {
+    const modifiers = event as MouseEvent | undefined;
+    ctx.api.selection.press(String(ctx.key), event, {
+      shift: Boolean(modifiers?.shiftKey),
+      meta: Boolean(modifiers?.metaKey || modifiers?.ctrlKey),
+    });
+  },
+  bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),
+},
+```
+
+`data-disabled` gives a locked file the recipe's disabled look. This is the listbox pattern: the root has `role: 'listbox'` and `aria-multiselectable`, each item is an `option` with `aria-selected`. `tabIndex` and `bind` are the focus wiring from [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview).
+
+`press(key, event, modifiers)` returns whether the result is in effect: `false` for a disabled key or a canceled change. Each change reaches `onValueChange` with reason `'item-press'`.
+
+Render it with `createParts` and style the rows with the DS list recipes:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import { cn, menuItemRecipe, menuPanelClasses } from '@wallarm-org/design-system/recipes';
+
+const FileList = createParts(fileList, { root: 'div', file: 'div' });
+
+const list = cn(menuPanelClasses, 'w-240 shadow-none');
+const file = cn(
+  menuItemRecipe({ variant: 'default', inset: false }),
+  'aria-selected:bg-states-primary-active',
+);
+
+export const Files = () => (
+  <FileList.Root aria-label='Files' className={list} locked={['logo.svg']} data-testid='file-list'>
+    <FileList.File value='budget.xlsx' className={file}>budget.xlsx</FileList.File>
+    <FileList.File value='logo.svg' className={file}>logo.svg</FileList.File>
+    <FileList.File value='notes.md' className={file}>notes.md</FileList.File>
+  </FileList.Root>
+);
+```
+
+## Select one
+
+In `'single'` mode the field holds one key or `null`. A press selects the item. Pressing the selected item keeps it, unless `deselect` is on: then it clears it, as in a ToggleGroup:
+
+```ts
+selection: createSelection(ctx, {
+  key: 'value',
+  mode: () => (ctx.options().multiple ? 'multiple' : 'single'),
+  deselect: () => ctx.options().deselectable ?? true,
+}),
+```
+
+With `mode` read from an option, one primitive does both, as ToggleGroup, Listbox and Tree do. The state type is then `string | string[] | null`.
+
+## Select many
+
+In `'multiple'` mode, a press toggles one item and keeps the others, with or without Ctrl. Shift turns the press into a range.
+
+## Select a range
+
+`press(key, event, { shift: true })` selects from the anchor to `key`:
+
+- The anchor is the item pressed last without Shift.
+- Extending again from the same anchor replaces the range, so it can shrink as well as grow.
+- With `meta: true` too, the range adds to what was selected when the anchor was set. Without it, the range replaces the selection.
+- With no anchor yet, the range starts at `from`, the item focus left, or else at the key itself.
+- `disabled` keys inside the range stay out.
+
+The file list at the top of this page passes Ctrl or ⌘ as `meta`. For Shift with the arrows, use what roving focus returns: the key focus moved to.
+
+```ts
+on: {
+  keydown: (event, ctx) => {
+    const from = String(ctx.key);
+    const moved = ctx.api.roving.keydown(event);
+    if (moved !== undefined && event.shiftKey) {
+      ctx.api.selection.press(moved, event, { shift: true, from });
+    }
+  },
+},
+```
+
+A plain press that is refused (a canceled change, or a disabled key) leaves the anchor where it was. A Shift press sets the anchor only when there is none yet, and keeps it even if its change is canceled.
+
+### Toggle a range
+
+Pass `toggleRange: () => true` for checkbox rows, as DS Table and Selection select them. A Shift press then gives the whole range the pressed item's new state and keeps the rest: Shift on an unchecked row checks every row from the anchor to it, and Shift on a checked row unchecks them. The pressed item becomes the anchor, so the next range starts there. Before any press sets an anchor, a Shift press toggles just the item, as in DS. `disabled` keys stay as they are.
+
+```ts
+createSelection(ctx, { key: 'value', mode: () => 'multiple', order, toggleRange: () => true });
+```
+
+## Select all
+
+`selectAll(keys, event)` adds every enabled key of `keys` to the selection, with reason `'list-navigation'`, as UI SDK's. It returns `false` in single mode, or when no key is enabled. Call it from Ctrl+A or ⌘+A after preventing the browser's default:
+
+```ts
+if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+  event.preventDefault();
+  ctx.api.selection.selectAll(ctx.api.roving.keys(), event);
+  return;
+}
+```
+
+`selectAll` only adds. To clear everything, call `set([])`.
+
+## Select as focus moves
+
+With `followFocus`, `focusMoved(key, event)` selects only that key, with reason `'list-navigation'`. Without it, or for a disabled key, `focusMoved` does nothing and returns `false`. RadioGroup and automatic Tabs call it with the key roving focus moved to:
+
+```ts
+selection: createSelection(ctx, { key: 'value', mode: () => 'single', followFocus: () => true }),
+
+on: {
+  keydown: (event, ctx) => {
+    const moved = ctx.api.roving.keydown(event);
+    if (moved !== undefined) ctx.api.selection.focusMoved(moved, event);
+  },
+},
+```
+
+## Cancel a change
+
+`createSelection` asks before it writes. The primitive's `on<Key>Change` gets the new value and `details`, and `details.cancel()` keeps the old one. This list never selects more than three files:
+
+<Example of={SelectionStories.AtMostThree} />
+
+```tsx
+const handleLimitedChange = (next: string[], details: ChangeDetails) => {
+  if (next.length > 3) details.cancel();
+};
+
+<FileList.Root aria-label='Files to attach' onValueChange={handleLimitedChange}>…</FileList.Root>
+```
+
+When the field is controlled, the store keeps the parent's value. If the callback doesn't cancel, `press` returns `true`: the parent got the request and decides.
+
+## Set it from code
+
+`set(keys, event)` selects exactly `keys` with reason `'imperative'`. Single mode keeps the first key, or none. It's how an agent's `setValue` reaches the selection:
+
+```ts
+agent: {
+  actions: {
+    setValue: (api, value: string | string[] | null) =>
+      api.selection.set(value === null ? [] : [value].flat()),
+  },
+},
+```
+
+`set` doesn't check `disabled`, and it leaves the anchor where it was. `keysOf()` returns the selected keys as an array in both modes. A controlled key that no item has is kept as it is, never rewritten. `isSelected(key)` checks one key.
+
+## The selection model
+
+`createSelection` writes one state field through `createChange`. When your selection lives somewhere else, like a set of rows in a table, use the model under it. `createKeySelection` reads and writes keys through callbacks and keeps the anchor:
+
+```ts
+import { createKeySelection } from '@wallarm-org/behaviors';
+
+let selected: string[] = [];
+const model = createKeySelection<'press'>({
+  keys: () => selected,
+  set: next => {
+    selected = next;
+    return true;
+  },
+  order: () => ['a', 'b', 'c', 'd'],
+  selectable: key => key !== 'b',
+});
+
+model.replace('a', { reason: 'press' }); // ['a']
+model.extend('d', { from: null, additive: false }, { reason: 'press' }); // ['a', 'c', 'd']
+model.toggle('c', { reason: 'press' }); // ['a', 'd']
+model.toggleAll({ reason: 'press' }); // ['a', 'd', 'c']
+model.toggleAll({ reason: 'press' }); // []
+model.anchor(); // 'c'
+model.resetAnchor();
+```
+
+- `toggle` adds or removes one key and moves the anchor to it. `replace` selects only the key.
+- `extend(to, { from, additive })` selects the range from the anchor, as Shift does above. With `toggle: true` it gives the range the new state of `to` instead, as `toggleRange` does, and moves the anchor to `to`.
+- `toggleAll` selects every selectable key in `order`, or clears them once they all are.
+- `set` returns whether the change went through. When it returns `false`, the anchor doesn't move.
+- A change that leaves the same keys in the same order doesn't call `set`.
+
+## Range math
+
+The model is built on pure functions over keys in list order. Use them to test a selection without a DOM, or to build one of your own:
+
+```ts
+import { allToggled, isSameKeys, keysBetween, rangeSelection, toggledKeys } from '@wallarm-org/behaviors';
+
+const order = ['a', 'b', 'c', 'd', 'e', 'f'];
+
+keysBetween(order, 'd', 'b'); // ['b', 'c', 'd']: either direction
+keysBetween(order, 'x', 'b'); // []: a key not in the list
+
+const anchor = { key: 'c', base: ['f', 'a'] };
+rangeSelection(order, anchor, 'e', { additive: true, selectable: () => true }); // ['f', 'a', 'c', 'd', 'e']
+rangeSelection(order, anchor, 'e', { additive: false, selectable: () => true }); // ['c', 'd', 'e']
+
+toggledKeys(['a', 'c'], 'b'); // ['a', 'c', 'b']
+toggledKeys(['a', 'c'], 'a'); // ['c']
+
+allToggled(['a'], ['a', 'b', 'd']); // ['a', 'b', 'd']
+allToggled(['a', 'b', 'd'], ['a', 'b', 'd']); // []
+
+isSameKeys(['a', 'b'], ['b', 'a']); // false: order counts
+```
+
+- `keysBetween(order, from, to)` is the keys from `from` to `to`, both included.
+- `rangeSelection(order, anchor, to, { additive, selectable })` is the selection a Shift range makes: the anchor's `base` when `additive`, plus the keys between the anchor and `to` that `selectable` allows.
+- `toggledKeys(selected, key)` adds `key` at the end, or removes it.
+- `allToggled(selected, selectable)` selects every selectable key, or none once they all are. Other keys keep their state.
+- `isSameKeys(a, b)` is true for the same keys in the same order.
+
+## Keyboard
+
+You choose the keys. These are the ones the file list at the top of this page wires, with the method each calls:
+
+<KeyTable
+  rows={[
+    ['Space or Enter', 'The slot\'s `press` calls `press(key)`: it toggles the focused file.'],
+    ['Shift + Up Arrow, Down Arrow, Home or End', '`press(moved, event, { shift: true, from })` grows or shrinks the range to the file focus moved to.'],
+    ['Up Arrow, Down Arrow, Home, End', '`roving.keydown` moves focus. The selection stays.'],
+    ['Ctrl + A or ⌘ + A', '`selectAll(roving.keys())` adds every file but the locked one.'],
+  ]}
+/>
+
+## Used by
+
+[Listbox](?path=/docs/behaviors-primitives-listbox--overview), [Tabs](?path=/docs/behaviors-primitives-tabs--overview), [RadioGroup](?path=/docs/behaviors-primitives-radiogroup--overview), [ToggleGroup](?path=/docs/behaviors-primitives-togglegroup--overview), [Tree](?path=/docs/behaviors-primitives-tree--overview) and the group of [Checkbox](?path=/docs/behaviors-primitives-checkbox--overview). [Canvas](?path=/docs/behaviors-primitives-canvas--overview) toggles its selected nodes with `toggledKeys`.
+
+## API reference
+
+<BehaviorApi names={['selection', 'selectionModel', 'listboxRange']} />

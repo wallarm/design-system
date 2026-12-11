@@ -1,0 +1,254 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as PositionStories from './examples/position.stories';
+
+<Meta title='Behaviors/Behaviors/Popups and layers/autoPosition' />
+
+# autoPosition
+
+Place a floating element next to its reference, and keep it there while the page moves.
+
+`autoPosition` is what puts a popup beside the thing it belongs to: a [Popover](?path=/docs/behaviors-primitives-popover--overview) under its trigger, a [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview) over its button, a [Menu](?path=/docs/behaviors-primitives-menu--overview) at the pointer. It opens on the side you ask for, flips when there is no room, shifts to stay on screen and follows its reference as the page scrolls. It writes the same attributes and CSS variables as Ark's popper, so DS classes that read them work as is.
+
+<Example of={PositionStories.Placements} />
+
+## What it does
+
+You pass the reference, the floating element and the options. `autoPosition` places it and keeps placing it until you call the `stop()` it returns.
+
+- **Beside the reference.** It opens on the side in `placement`, `bottom` by default, `gutter` pixels away, 8 by default.
+- **Room at the edges.** When that side doesn't fit, it flips to the opposite one. It also shifts along the reference to stay `overflowPadding` pixels inside the viewport and any clipping ancestor, 8 by default.
+- **Following.** Scrolling, a window resize and a resize of either element place it again.
+- **Any reference.** An element, or a `VirtualReference`: anything with `getBoundingClientRect()`, like a point.
+- **Right to left.** `inline-start` and `inline-end` turn into `left` or `right` from the floating element's direction.
+- **Styling hooks.** It writes the side it got as `data-side`, `data-align` and `data-placement`, and the room left, the reference's size and the point to animate from as CSS variables.
+
+Opening, closing, dismissal and focus stay yours. Pair it with [`pushLayer`](?path=/docs/behaviors-behaviors-popups-and-layers-pushlayer--overview) for Escape and outside presses, or use [Popover](?path=/docs/behaviors-primitives-popover--overview), which does all of it.
+
+## Use it
+
+Import `autoPosition` from `@wallarm-org/behaviors`. Call it in the `bind` of the part that floats, and return its `stop()`, so it runs exactly as long as the part is mounted. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep the placement in state
+
+The popup renders only while it is open. The placement is a controlled state key, so the owner can change it while the popup is open:
+
+```ts
+import { definePrimitive, type PositionOptions } from '@wallarm-org/behaviors';
+
+type PanelPlacement = NonNullable<PositionOptions['placement']>;
+
+interface PlacedPopoverState {
+  open: boolean;
+  placement: PanelPlacement;
+}
+
+const placedPopover = definePrimitive({
+  name: 'placed-popover',
+  controlled: ['placement'],
+  options: { placement: 'string' },
+  state: (options: { placement?: PanelPlacement }): PlacedPopoverState => ({
+    open: false,
+    placement: options.placement ?? 'bottom',
+  }),
+  // api and slots below
+});
+```
+
+### Place the positioner in its bind
+
+The trigger's bind keeps the reference. The positioner's bind places itself against it:
+
+```ts
+import { autoPosition } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  let trigger: HTMLElement | null = null;
+  return {
+    bindTrigger(el: HTMLElement) {
+      trigger = el;
+      return () => {
+        trigger = null;
+      };
+    },
+    bindPositioner(el: HTMLElement) {
+      const reference = trigger;
+      if (!reference) return;
+      let { placement } = ctx.store.get();
+      let stop = autoPosition(reference, el, { placement, gutter: 12 });
+      // autoPosition reads its options once: place again when the placement changes.
+      const unsubscribe = ctx.store.subscribe(() => {
+        const next = ctx.store.get().placement;
+        if (next === placement) return;
+        placement = next;
+        stop();
+        stop = autoPosition(reference, el, { placement, gutter: 12 });
+      });
+      return () => {
+        unsubscribe();
+        stop();
+      };
+    },
+  };
+},
+```
+
+`autoPosition` sets the positioner's inline `position`, `top`, `left`, `translate`, `z-index`, `isolation` and `min-width` (or `width` with `sameWidth`). The `z-index` is the one computed on its first child, so put the layer's z-index on the content. It moves the element with the `translate` property (`translate: var(--x) var(--y)`), not `transform`, so an open animation on `transform` (the DS `animate-in zoom-in`) composes with it: a content that is its own floating element scales in place instead of flying in from the corner. Don't set your own `translate` on it.
+
+### Connect the parts
+
+The positioner wraps the content. Both are present while `open` is true. Give the content `data-floating-content`: `autoPosition` copies `data-side`, `data-align` and `data-placement` onto each direct child that has it, so the panel's styles know the side:
+
+```ts
+positioner: {
+  present: state => state.open,
+  bind: (el, ctx) => ctx.api.bindPositioner(el),
+},
+content: {
+  role: 'dialog',
+  present: state => state.open,
+  attrs: (_state, view) => ({
+    id: view.id('content'),
+    tabIndex: -1,
+    'data-floating-content': '',
+  }),
+},
+```
+
+Render the positioner in a `Portal`, so no `overflow: hidden` ancestor clips it:
+
+```tsx
+import { createParts, Portal } from '@wallarm-org/behaviors/react';
+
+const PlacedPopover = createParts(placedPopover, {
+  root: 'div',
+  trigger: 'button',
+  positioner: 'div',
+  content: 'div',
+  close: 'button',
+});
+
+<PlacedPopover.Root placement={placement}>
+  <PlacedPopover.Trigger>Open</PlacedPopover.Trigger>
+  <Portal>
+    <PlacedPopover.Positioner>
+      <PlacedPopover.Content aria-label='Placement'>…</PlacedPopover.Content>
+    </PlacedPopover.Positioner>
+  </Portal>
+</PlacedPopover.Root>
+```
+
+The example at the top of this page is this primitive, styled with `surfaceClasses`, `buttonRecipe` and `segmentedControlRecipe`. Its text reads `data-side` with `group-data-[side=top]:inline`.
+
+## Placements
+
+`placement` is a `Placement`: a `Side` (`top`, `right`, `bottom` or `left`) alone, which centers the element on the reference, or with `-start` or `-end`, which lines it up with the reference's start or end edge:
+
+```ts
+autoPosition(trigger, el, { placement: 'bottom-start' });
+```
+
+`data-side` is the side it got after any flip, `data-align` is `start`, `center` or `end`, and `data-placement` is both, like `top-end`.
+
+## Right to left
+
+`InlineSide` is `inline-start` or `inline-end`, alone or with `-start` or `-end`. `autoPosition` reads the floating element's `direction` on every compute: `inline-end` is `right` left to right and `left` right to left. Pick inline-end in the example above, then switch Direction in the toolbar to right to left, to see it.
+
+`resolvePlacement(placement, rtl)` does the same turn on its own, for a placement you need before the first compute. [Tour](?path=/docs/behaviors-primitives-tour--overview) stores a step's placement with it:
+
+```ts
+import { resolvePlacement } from '@wallarm-org/behaviors';
+
+resolvePlacement('inline-start', false); // 'left'
+resolvePlacement('inline-start-end', true); // 'right-end'
+resolvePlacement('top', true); // 'top'
+```
+
+## Gaps
+
+`gutter` is the gap to the reference. `offset.mainAxis` replaces it when given, and `offset.crossAxis` moves the element along the reference, as in Ark:
+
+```ts
+autoPosition(trigger, el, { placement: 'bottom-start', offset: { mainAxis: 12, crossAxis: -4 } });
+```
+
+## Room at the edges
+
+With `flip: false`, the element stays on its side even when it doesn't fit. `overflowPadding` is the room kept from the viewport's edges when it flips, shifts and measures the room left:
+
+```ts
+autoPosition(trigger, el, { placement: 'top', flip: false, overflowPadding: 16 });
+```
+
+## Size it to the room left
+
+`autoPosition` writes these CSS variables on the floating element:
+
+- `--available-width` and `--available-height`: the room left on its side, inside `overflowPadding`.
+- `--reference-width` and `--reference-height`: the reference's size.
+- `--transform-origin`: the point on the reference's near edge, in line with its center, for an entrance animation. See below.
+
+The example's panel caps its height with `max-h-[var(--available-height)]`. `sameWidth: true` makes the element as wide as the reference, through `--reference-width`, for a list under a wide trigger. Without it, the element is at least `max-content` wide.
+
+## Animate from the reference
+
+`--transform-origin` and `data-side` are what an entrance animation needs. `surfaceClasses`, the DS popover surface the example uses, already reads both: it scales in from `origin-(--transform-origin)` and slides in from the reference with `data-[side=bottom]:slide-in-from-top-2` and the like. For your own panel:
+
+```ts
+const panel =
+  'animate-in fade-in-0 zoom-in-95 origin-(--transform-origin) ' +
+  'data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2';
+```
+
+Put these on the content, not on the positioner: the positioner's `transform` is where `autoPosition` moves it.
+
+## Anchor to a point
+
+A `VirtualReference` is any object with `getBoundingClientRect()`. Give it `contextElement`, the element whose scroll parents it follows. [Menu](?path=/docs/behaviors-primitives-menu--overview) opens a context menu, or its `anchorPoint`, at a point this way:
+
+```ts
+import { autoPosition, type VirtualReference } from '@wallarm-org/behaviors';
+
+const at = (x: number, y: number, area: Element): VirtualReference => ({
+  getBoundingClientRect: () => ({ x, y, left: x, top: y, right: x, bottom: y, width: 0, height: 0 }),
+  contextElement: area,
+});
+
+const stop = autoPosition(at(event.clientX, event.clientY, area), menu, { placement: 'right-start' });
+```
+
+## Fixed strategy
+
+`strategy` is `absolute` by default: the element is placed relative to its offset parent. Pass `fixed` to place it relative to the viewport, for a reference inside a `position: fixed` container, like a fixed header:
+
+```ts
+autoPosition(trigger, el, { strategy: 'fixed' });
+```
+
+## Hear each placement
+
+`onUpdate` runs after each compute with the `Placement` it got and a `ReferenceRect`: the reference's box relative to the floating element's offset parent. Tour draws its spotlight from it:
+
+```ts
+autoPosition(target, el, {
+  placement: 'bottom',
+  onUpdate: ({ placement, reference }) => {
+    el.dataset.flipped = String(!placement.startsWith('bottom'));
+    // reference: { x, y, width, height }, to draw around the target.
+  },
+});
+```
+
+A compute that finishes after `stop()` doesn't move the element, write its attributes or call `onUpdate`.
+
+## When the reference hides
+
+`onAnchorHidden` runs once each time a reference element still in the page stops rendering, like a trigger a breakpoint hides or a row a virtual list recycles (UI SDK's). The floating element stays where it was meanwhile. The menu, tooltip and hover card close with the reason `anchor-hidden` from it. A reference never seen rendering, or one that left the page, never calls it.
+
+## In the primitives
+
+[Popover](?path=/docs/behaviors-primitives-popover--overview), [Tooltip](?path=/docs/behaviors-primitives-tooltip--overview), [HoverCard](?path=/docs/behaviors-primitives-hovercard--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview) and [Select](?path=/docs/behaviors-primitives-select--overview) take a `positioning` option, which they pass on to `autoPosition`. Popover also takes `anchor`, an element to place against instead of the trigger. [Tour](?path=/docs/behaviors-primitives-tour--overview) takes `positioning` per step. [Combobox](?path=/docs/behaviors-primitives-combobox--overview), [Autocomplete](?path=/docs/behaviors-primitives-autocomplete--overview) and [TriggerMenu](?path=/docs/behaviors-primitives-triggermenu--overview) place their lists with it too. [Popups and layers](?path=/docs/behaviors-guides-popups-and-layers--overview) shows it with the other layer rules.
+
+## API reference
+
+<BehaviorApi names={['position']} />

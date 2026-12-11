@@ -1,0 +1,134 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
+import * as VirtualizerStories from './Virtualizer.stories';
+
+<Meta of={VirtualizerStories} />
+
+# Virtualizer
+
+Render a long list by rendering only the rows in view.
+
+Use `useVirtualizer` when a list has thousands of rows and rendering all of them is slow. It is a hook, not a set of parts: you render the scroller, the box and the rows yourself. It renders the rows in view and 4 more past each edge, and estimates the rest.
+
+<Example of={VirtualizerStories.Ledger} />
+
+## Import
+
+```ts
+import { useVirtualizer } from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses, listPanelClasses } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+scroller        ref={virtualizer.connect}
+└── box         position: relative; height: size
+    ├── row     position: absolute; top: item.start
+    └── row
+```
+
+The hook returns `items`, `size` and `virtualizer`. Connect the scroller with `ref={virtualizer.connect}`. Give the box inside it the height `size`, so the scrollbar spans every row. Render one row per entry in `items`, keyed by `item.key`, at `top: item.start`.
+
+`count` and `estimate` are functions. `count` is read on every update, so the list can grow. `estimate` is a row's size in pixels before it is measured.
+
+## Usage
+
+```tsx
+import { useVirtualizer } from '@wallarm-org/behaviors/react';
+import { cn, focusRingClasses, listPanelClasses } from '@wallarm-org/design-system/recipes';
+
+const ROW = 41;
+const scroller = cn(listPanelClasses, focusRingClasses, 'h-320 overflow-auto bg-bg-surface-2');
+const row = cn(
+  'absolute inset-x-0 flex items-center px-16',
+  'border-b border-border-primary-light text-sm text-text-primary',
+);
+
+export const Entries = ({ entries }: { entries: string[] }) => {
+  const { items, size, virtualizer } = useVirtualizer({
+    count: () => entries.length,
+    estimate: () => ROW,
+  });
+
+  return (
+    <div ref={virtualizer.connect} tabIndex={0} className={scroller} data-testid='entries'>
+      <div role='list' aria-label='Entries' className='relative' style={{ height: size }}>
+        {items.map(item => (
+          <div
+            key={item.key}
+            role='listitem'
+            aria-setsize={entries.length}
+            aria-posinset={item.index + 1}
+            className={row}
+            style={{ top: item.start, height: ROW }}
+          >
+            {entries[item.index]}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+```
+
+## Styling
+
+The hook renders nothing, so every class is yours. The Ledger story uses the DS Table look:
+
+- `listPanelClasses` on the scroller: the rounded table frame. Add the height and `overflow-auto` after it with `cn`.
+- `focusRingClasses` on the scroller, since it takes focus.
+- The rows use the DS Table body cell tokens, as `tableBodyCellRecipe` styles a cell, not a row: `border-b border-border-primary-light`, `bg-bg-surface-2`, `text-sm text-text-primary` and `hover:overlay-states-primary-hover`. It drops the border on the last row, as the frame draws that edge.
+
+Rows are absolutely positioned, so the box needs `relative`. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+`useVirtualizer` wraps [createVirtualizer](?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview) from `@wallarm-org/behaviors`, which has no framework. It keeps one virtualizer for the component's lifetime, and its options always read the latest committed render's values. Use `createVirtualizer` directly outside React: connect it to the scroller, render `items()` inside a box `size()` tall, and re-render when `subscribe` calls back.
+
+## Rows of different sizes
+
+When rows differ in height, measure each rendered row: `ref={el => virtualizer.measure(item.index, el)}`. A measured row moves every row after it, and its size is measured again when it resizes. Pass `key` so a measured size follows its row when the list sorts or filters. Fixed-size rows can skip `measure`. `virtualizer.reset()` forgets every measured size, like after a change that resizes every row.
+
+## Load more
+
+Pass `onEnd` to load the next page. It runs when the rows in view come within `endThreshold` rows of the last (10 by default), once per `count`. When `count` grows, it can run again.
+
+## Scroll to a row
+
+`virtualizer.scrollToIndex(index, { align })` scrolls a row into view. `align` is `'auto'` (only as far as it takes), `'start'`, `'center'` or `'end'`. A far jump lands on estimates, so it scrolls again as the rows up to it measure, until someone else scrolls. With a sticky header in the scroller, set `scrollMargin` to its height: the row then shows below it.
+
+## Keep a row rendered
+
+Return indexes from `keep` to render rows wherever the scroller is, like the row with focus. Scrolling it away then doesn't drop focus to the page.
+
+## Rows changed without a scroll
+
+Call `virtualizer.refresh()` in a layout effect when the rows change without a scroll, like after a filter. It reads the list again.
+
+## Horizontal
+
+Set `horizontal` to virtualize columns. The virtualizer reads `scrollLeft` and the scroller's width, and `size` is the width of every row together. Position rows with `left: item.start`.
+
+## Find in page
+
+The browser's find can't see rows that aren't rendered. Pass `findable(index)`, the text each row shows, and connect with `virtualizer.connect(el, { findable: true })`. Unrendered rows then stay findable through hidden stand-ins around the rows. Render an empty element in each row with `ref={el => virtualizer.findableText(item.index, el)}`: it holds the row's text, so the browser highlights the match in the row itself. A match scrolls the list to the row and marks it with `found` on its item.
+
+## Keyboard
+
+The hook adds no keys. A focusable scroller (`tabIndex={0}`) takes the browser's scroll keys:
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves focus to the scroller.'],
+    ['Down Arrow / Up Arrow', 'Scrolls a little down or up.'],
+    ['Page Down / Page Up, Space', 'Scrolls by about a page.'],
+    ['Home / End', 'Scrolls to the first or the last row.'],
+  ]}
+/>
+
+When the rows themselves take focus, like options in a listbox, give the list its own keys and use `scrollToIndex` and `keep` to show and keep the focused row.
+
+## Accessibility
+
+Screen readers see only the rendered rows. Give each row `aria-setsize` (the whole count) and `aria-posinset` (its index plus one), as the Ledger story does, so the position reads right. Name the list with `aria-label`. A scroller with `tabIndex={0}` lets keyboard users scroll it.

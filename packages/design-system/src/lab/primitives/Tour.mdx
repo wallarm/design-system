@@ -1,0 +1,249 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as TourStories from './Tour.stories';
+
+<Meta of={TourStories} />
+
+# Tour
+
+A guided walk through the page, one step at a time.
+
+Use Tour for a feature a person would not find alone, like a new button in a toolbar. A dialog step shows a card in the middle of the page. A tooltip step rings its target, dims the rest of the page and points a card at the target. The parts bring the steps, focus, dismissal and ARIA; the DS recipes bring the look. The parts never decide who sees the tour or how often: that is the app's job.
+
+<Example of={TourStories.Basic} />
+
+## Import
+
+```ts
+import {
+  Portal,
+  TourAction,
+  TourBackdrop,
+  TourClose,
+  TourContent,
+  TourDescription,
+  TourPositioner,
+  TourProgress,
+  TourRoot,
+  TourSpotlight,
+  TourTitle,
+} from '@wallarm-org/behaviors/react';
+import {
+  backdropClasses,
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+TourRoot
+└── Portal
+    ├── TourBackdrop
+    ├── TourSpotlight
+    └── TourPositioner
+        └── TourContent
+            ├── TourTitle
+            ├── TourDescription
+            ├── TourProgress
+            ├── TourAction
+            └── TourClose
+```
+
+`TourRoot` renders no element and has no trigger: open it with `open` or `defaultOpen`. Put the other parts in a `Portal`. One `TourContent` serves every step, so render the current step's text in it yourself: control `step` with `onStepChange`, or read it with `useTourState`. Give every step a `TourTitle`: the content is labelled by it. `TourDescription` is optional; when it is there, the content is described by it. You can have several `TourAction` parts, each with its own `action`.
+
+Each step in `steps` has a unique `id`, and a `target` or a `type`:
+
+- `type`: `'dialog'`, `'tooltip'` or `'wait'`. Without one, a step with a `target` is a tooltip step, and one without is a dialog step.
+- `target`: a function that returns the element to show, like `() => ref.current`.
+- `positioning`: the tooltip card's `placement`, `offset`, `gutter` and `flip`. The default is `bottom`, 10px from the ring.
+- `backdrop`: `false` hides the dimmed layer on this step. The default is `true`.
+- `effect`: runs when the step is entered. See [Wait for a press](#wait-for-a-press).
+
+## Usage
+
+```tsx
+import { useRef, useState } from 'react';
+import {
+  Portal,
+  TourAction,
+  TourBackdrop,
+  TourContent,
+  TourPositioner,
+  TourRoot,
+  TourSpotlight,
+  TourTitle,
+} from '@wallarm-org/behaviors/react';
+import {
+  backdropClasses,
+  buttonBaseRecipe,
+  buttonRecipe,
+  cn,
+} from '@wallarm-org/design-system/recipes';
+
+const layer =
+  'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]';
+const ring = cn('border-2 border-border-strong-brand pointer-events-none', layer);
+const card = cn(
+  'flex w-320 flex-col gap-12 rounded-16 bg-component-tooltip-bg p-16 text-text-primary-alt shadow-md',
+  layer,
+);
+const next = cn(
+  buttonBaseRecipe({ size: 'small', fullWidth: false }),
+  buttonRecipe({ variant: 'primary', color: 'brand' }),
+);
+const button = cn(
+  buttonBaseRecipe({ size: 'large', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+
+export const SearchHint = () => {
+  const searchRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const steps = [{ id: 'search', target: () => searchRef.current }];
+  function start() {
+    setOpen(true);
+  }
+
+  return (
+    <>
+      <button type='button' className={button} onClick={start}>Show me</button>
+      <button type='button' ref={searchRef} className={button}>Search</button>
+      <TourRoot data-testid='hint' steps={steps} open={open} onOpenChange={setOpen}>
+        <Portal>
+          <TourBackdrop className={backdropClasses} />
+          <TourSpotlight className={ring} />
+          <TourPositioner className={layer}>
+            <TourContent className={card}>
+              <TourTitle className='text-lg font-medium'>Find rules by name</TourTitle>
+              <TourAction action='dismiss' className={next}>Got it</TourAction>
+            </TourContent>
+          </TourPositioner>
+        </Portal>
+      </TourRoot>
+    </>
+  );
+};
+```
+
+`data-testid` on the root cascades to the parts: `hint--backdrop`, `hint--spotlight`, `hint--content`, `hint--action`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `backdropClasses` on `TourBackdrop`: the dimmed, blurred layer, its fade and its z-index.
+- `buttonBaseRecipe` with `buttonRecipe` on each `TourAction` and on `TourClose`. The DS uses `size: 'large'` and `color: 'neutral'` on a dialog step, `size: 'small'` and `color: 'neutral-alt'` on a tooltip step, and `variant: 'primary', color: 'brand'` for the last button.
+
+The DS Tour recipes cover the rest. Each takes `type: 'dialog' | 'tooltip'`:
+
+- `tourSpotlightRecipe()` on `TourSpotlight`: the brand border, a 5px outline 3px out, and `animate-pulse`.
+- `tourPositionerRecipe` on `TourPositioner`; the dialog one centers the card.
+- `tourContentRecipe` on `TourContent`: the 400px surface card, or the dark tooltip surface.
+- `tourBodyRecipe`, `tourFooterRecipe` (with `alignment: 'between'`) and `tourProgressRecipe`. The tooltip body uses physical `pl`/`pr`, so the examples write it as `ps-16 pe-48`.
+- The title is `text-lg font-medium`, the description `text-sm`.
+
+The recipes use `z-50`. The spotlight, the positioner and the content need a z-index above the backdrop: the examples replace it with the backdrop's layer formula, so the tour also sits above a lab drawer it opens over.
+
+The parts write their geometry inline. `TourBackdrop` is `fixed` over the page; on a tooltip step it gets a `clip-path` with a hole around the target, so presses in the hole reach the target. `TourSpotlight` gets `position: absolute`, its box 8px around the target and an 8px radius. On a tooltip step, `TourPositioner` gets its position next to the ring. On a dialog step it gets none: center it yourself, like `fixed inset-0 flex items-center justify-center`.
+
+`TourPositioner` and `TourContent` write `data-type` (`dialog` or `tooltip`) and `data-placement`, which is `center` on a dialog step. `TourContent` writes `data-step` with the step's id. `TourBackdrop` and `TourContent` write `data-state="open"` or `"closed"`; the backdrop stays until its fade-out ends. A Next or Back action with no step to go to is a native `disabled` button with `data-disabled`. The shown target gets `data-tour-highlighted`. The [Parts](#tour-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `end-*`.
+
+## Build your own
+
+The parts are `createParts(tour, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { tour } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Walkthrough,
+  Backdrop: WalkthroughBackdrop,
+  Spotlight: WalkthroughSpotlight,
+  Positioner: WalkthroughPositioner,
+  Content: WalkthroughCard,
+  Title: WalkthroughTitle,
+  Description: WalkthroughText,
+  Close: WalkthroughClose,
+  Action: WalkthroughAction,
+  Progress: WalkthroughProgress,
+} = createParts(tour, {
+  root: null,
+  backdrop: 'div',
+  spotlight: 'div',
+  positioner: 'div',
+  content: { as: 'section', slot: 'walkthrough-card' },
+  title: 'h2',
+  description: 'p',
+  close: 'button',
+  action: 'button',
+  progress: 'div',
+});
+```
+
+`root: null` keeps the root without an element. `{ as, slot }` also changes the part's `data-slot`, here to `walkthrough-card`. Each part keeps the keys, ARIA and state attributes of its slot. Two parts do a little more in the shipped set: `TourContent` makes an overlay opened inside a step nest in the tour's layer, and `TourProgress` shows "N of M" when it has no children. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`.
+
+## Actions and status
+
+`TourAction` takes an `action`: `'next'`, `'previous'`, `'dismiss'`, `'skip'` or a function that gets `{ next, previous, dismiss, skip, goto }`. A `'next'` action is disabled on the last step, but `next()` there, from a function action, an effect or an agent, closes the tour as `completed`. Dismiss closes it as `completed` on the last step and as `dismissed` before it. Skip closes it as `skipped`. The Basic example shows Skip and Start on the first step, and a `dismiss` action named Finish on the last one.
+
+`onOpenChange(open, details)` gets `details.status`: `started` on an open from `start()`, then `completed`, `skipped`, `dismissed` or `not-found` on the close. `details.step` is the step it closed on. `onStepChange(step, details)` gets `details.index` and `details.total`, which count every step. Call `details.cancel()` in either callback to keep the tour open or keep the step.
+
+`TourProgress` shows "N of M" over the steps that show something: wait steps don't count.
+
+## Wait for a press
+
+A step's `effect` runs when the step is entered, and the cleanup it returns runs when the step is left. It gets `show`, `next`, `goto`, `dismiss` and the step's `target`. Until the effect calls `show()`, the previous step stays on screen. Here the effect shows the step at once and calls `next()` when the target is pressed, so the step needs no Next button.
+
+<Example of={TourStories.WaitForPress} />
+
+```ts
+import type { TourEffectArgs } from '@wallarm-org/behaviors';
+
+function nextOnTargetPress({ show, next, target }: TourEffectArgs) {
+  show();
+  const el = target?.();
+  el?.addEventListener('click', next);
+  return () => el?.removeEventListener('click', next);
+}
+```
+
+A `wait` step shows nothing: no card, no ring, no backdrop. Its effect runs and must call `next()`, `goto(id)` or `dismiss()` to move on, like after a page loads.
+
+## Missing target
+
+When a step's `target` returns `null`, the tour waits for the element to appear in the page and shows nothing meanwhile. Once the target is there, the tour scrolls it into view and shows the step. After three seconds without it, the tour closes with the reason `anchor-hidden` and the status `not-found`. It stops even when `details.cancel()` is called.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab / Shift+Tab', 'Moves focus through the card and the target, and stays there while a step shows.'],
+    ['Right Arrow', 'In the card: the next step. Does nothing on the last step.'],
+    ['Left Arrow', 'In the card: the previous step. Does nothing on the first step.'],
+    ['Escape', 'Closes the tour as `dismissed`.'],
+  ]}
+/>
+
+When a step shows, focus moves to the first focusable element in the card. When the tour closes, focus goes back to what was focused when it opened, with a visible ring only after a key. In right-to-left pages, Left Arrow goes to the next step and Right Arrow to the previous one. An arrow a child of the card already handled (`event.preventDefault()`) doesn't move. Set `keyboardNavigation={false}` to turn the arrows off, and `closeOnEscape={false}` to keep the tour on Escape.
+
+A press on the backdrop closes the tour as `dismissed`; a press in the ring around the target doesn't. Set `closeOnInteractOutside={false}` to keep the tour on a backdrop press.
+
+## Accessibility
+
+There is no WAI-ARIA tour pattern; each step is an [alert dialog](https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/). `TourContent` is an `alertdialog` with `aria-modal="true"`, `aria-live="polite"` and `aria-atomic="true"`, so a screen reader reads each new step. It is labelled by `TourTitle` and described by `TourDescription` while they are in the page; without them, it has no dangling references. Ids are generated.
+
+`TourClose` is named "close tour". A `TourAction` has no `aria-label`: its visible text is its name. Give an icon-only action an `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='tour' />
+
+An agent opens the tour with `setOpen(true)` and closes it with `setOpen(false)`, which closes it as `dismissed`. `next`, `previous` and `goto(id)` move between steps. The changes reach `onOpenChange` and `onStepChange` with `details.source === 'agent'` and the reason `imperative`. `details.cancel()` refuses them, as it does any other change.
+
+## API reference
+
+<PrimitiveApi name='tour' />

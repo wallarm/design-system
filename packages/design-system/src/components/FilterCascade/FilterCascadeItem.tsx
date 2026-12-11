@@ -11,6 +11,7 @@ import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { dropdownMenuItemVariants } from '../DropdownMenu';
 import { dropdownMenuItemIndicatorClassName } from '../DropdownMenu/classes';
+import { filterCascadeItemClassNames } from './classes';
 import { type FilterCascadeEntry, useFilterCascadeContext } from './FilterCascadeContext';
 
 const ItemContext = createContext<FilterCascadeEntry | null>(null);
@@ -63,7 +64,7 @@ export const FilterCascadeItem: FC<FilterCascadeItemProps> = ({
         data-testid={testId}
         className={cn(
           dropdownMenuItemVariants({ variant: 'default' }),
-          'items-start gap-4 data-[state=checked]:bg-states-primary-active',
+          filterCascadeItemClassNames,
           className,
         )}
       >

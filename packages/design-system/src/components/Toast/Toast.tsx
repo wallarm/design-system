@@ -1,31 +1,16 @@
 import type { ReactElement, ReactNode } from 'react';
 import { cloneElement, isValidElement } from 'react';
 import { Toast as ArkToast } from '@ark-ui/react/toast';
-import { cva } from 'class-variance-authority';
 import { CircleCheck, Info, OctagonAlert, type SvgIconProps, TriangleAlert } from '../../icons';
 import { cn } from '../../utils/cn';
 import { TestIdProvider } from '../../utils/testId';
 import { Loader } from '../Loader';
+import { toastVariants } from './classes';
 import { ToastClose } from './ToastClose';
 import { ToastDescription } from './ToastDescription';
 import { ToastIcon } from './ToastIcon';
 import { ToastProgress } from './ToastProgress';
 import { ToastTitle } from './ToastTitle';
-
-const toastVariants = cva(
-  'group relative flex min-w-[256px] max-w-[560px] items-start gap-12 rounded-16 bg-component-toast-bg text-text-primary-alt p-12 pl-16 shadow-lg transition-all',
-  {
-    variants: {
-      variant: {
-        extended: 'flex-col',
-        simple: 'flex-row items-center',
-      },
-    },
-    defaultVariants: {
-      variant: 'simple',
-    },
-  },
-);
 
 // Icon mapping based on toast type
 const toastIconMap: Record<

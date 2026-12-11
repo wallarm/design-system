@@ -1,0 +1,20 @@
+import { buttonBaseRecipe, buttonRecipe, cn, focusRingClasses } from '../../../recipes';
+
+export const speedDialClasses = 'relative inline-flex items-center gap-8';
+export const speedDialTriggerClasses = cn(
+  buttonBaseRecipe({ size: 'large', iconOnly: true, fullWidth: false }),
+  buttonRecipe({ variant: 'primary', color: 'brand' }),
+  focusRingClasses,
+  'rounded-full [&_svg]:transition-transform data-[state=open]:[&_svg]:rotate-45',
+);
+export const speedDialActionsClasses = cn(
+  'flex items-center gap-8',
+  'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-left-2',
+  'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
+);
+export const speedDialActionClasses = cn(
+  buttonBaseRecipe({ size: 'medium', iconOnly: false, fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+  focusRingClasses,
+  'rounded-full',
+);

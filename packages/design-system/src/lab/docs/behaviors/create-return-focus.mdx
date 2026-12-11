@@ -1,0 +1,213 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ReturnStories from './examples/create-return-focus.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/createReturnFocus' />
+
+# createReturnFocus
+
+Choose where focus goes when an overlay closes.
+
+`createReturnFocus` gives a keyboard user their place back when an overlay closes: a popover, a menu, a dialog. Focus usually goes back to the trigger. But the trigger can leave the page while the overlay is open, like a row's button when the row is deleted. Then the browser drops focus on the page itself. This behavior finds the next best place. [Popover](?path=/docs/behaviors-primitives-popover--overview), [Dialog](?path=/docs/behaviors-primitives-dialog--overview), [Menu](?path=/docs/behaviors-primitives-menu--overview), [Select](?path=/docs/behaviors-primitives-select--overview) and [Tour](?path=/docs/behaviors-primitives-tour--overview) all use it.
+
+<Example of={ReturnStories.TriggerRemoved} />
+
+## What it does
+
+You give it two getters, `trigger` and `content`. It moves focus only when you call `restore()`, and tries these places in order:
+
+- **`finalFocus`.** When you pass it and it returns an element, focus goes there first.
+- **The trigger.** If it's still in the page and can take focus. These two take focus from anywhere, even from an element focused while the overlay was open.
+- **What had focus.** The element that had focus when the overlay opened. When a field in the content took focus as it mounted, like with React's `autoFocus`, that is the element focus came from, such as the button that opened it. This step and the ones after it run only while focus is lost: on the page body, inside the closing content, or on an element that is gone, `inert` or hidden.
+- **The overlay it opened from.** An overlay opened from inside another one returns where that one would.
+- **A neighbour.** The tabbable element that came after the trigger, else the one before it, found from where the trigger used to sit.
+
+It never returns focus inside its own content. When an element refuses focus, like a disabled button, the next one gets a turn. If the element focus went to leaves the page as the close renders, it tries again a task later.
+
+## Use it
+
+Import `createReturnFocus` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the `open` state it follows. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep the elements
+
+The behavior asks for the trigger and the content when it needs them. Keep both in the `api` closure, and give it getters:
+
+```ts
+import { createReturnFocus, definePrimitive } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  let trigger: HTMLElement | null = null;
+  let content: HTMLElement | null = null;
+  const returns = createReturnFocus({
+    trigger: () => trigger,
+    content: () => content,
+  });
+  // …
+},
+```
+
+A trigger that unmounts sets its element back to `null`, so the behavior moves on to the next place:
+
+```ts
+bindTrigger: (el: HTMLElement) => {
+  trigger = el;
+  return () => {
+    if (trigger === el) trigger = null;
+  };
+},
+```
+
+### Open and close
+
+Call `opened()` as it opens, before focus moves in: that is when it records what had focus. Call `closed()` as it closes, and `restore()` once the content has left the page:
+
+```ts
+const setOpen = (open: boolean, restore = false) => {
+  if (ctx.store.get().open === open) return;
+  if (open) returns.opened();
+  else returns.closed();
+  ctx.store.set({ open });
+  // A frame later, once the content has left the page.
+  if (!open && restore) requestAnimationFrame(() => returns.restore());
+};
+```
+
+Whether a close gives focus back is yours. Here Escape and Done pass `restore`. A press on the trigger doesn't: focus is on it already. The built-in Popover also skips it after a press on something focusable outside, so focus stays where the press put it.
+
+### Bind the content
+
+The content binds as it mounts. Call `opened()` again there, for content that mounts open; while open, a second call keeps what the first recorded. Then push a layer with `pushLayer` for Escape and outside presses, and pass it to `bind()`:
+
+```ts
+import { type LayerDismissReason, pushLayer, tabbables } from '@wallarm-org/behaviors';
+
+bindContent: (el: HTMLElement) => {
+  content = el;
+  returns.opened();
+  const layer = pushLayer({
+    preset: 'popover',
+    element: el,
+    inside: () => (trigger ? [trigger] : []),
+    onDismiss: (reason: LayerDismissReason) => setOpen(false, reason === 'escape-key'),
+  });
+  const unreturn = returns.bind(layer);
+  requestAnimationFrame(() => tabbables(el)[0]?.focus());
+  return () => {
+    layer.remove();
+    unreturn();
+    if (content === el) content = null;
+  };
+},
+```
+
+`bind()` does three things. It notes where the trigger sits, so the neighbour step can find what came after it once it's gone. It lets an overlay opened from inside this one return where this one would. And it keeps focus in the content while it stays open. Without `bind()`, there is no neighbour to fall back to.
+
+### Keep focus inside while open
+
+The element that has focus can leave while the overlay stays open: a row is deleted, a button turns disabled, a section collapses or goes `inert`. The browser then drops focus on the page, and Escape and Tab stop working. While the overlay is open, `bind()` gives focus to the content a task later. A list that moves focus to an item of its own goes first. It checks the focused element only after a change to it or around it, so writing a style to place the overlay never forces a style read.
+
+The same watch is `keepFocusInside(el, open)`, for a popup of your own that doesn't use `createReturnFocus`. `focusLost(el)` tells you whether focus on `el` is lost: it's the page, or an element that is gone, disabled, `inert` or hidden.
+
+### Connect the slots
+
+The slots call the `api`. The content slot is `present` only while open, so it binds on open and unbinds on close:
+
+```ts
+slots: {
+  root: {},
+  trigger: {
+    attrs: (state, view) => ({
+      type: 'button',
+      'aria-haspopup': 'dialog',
+      'aria-expanded': state.open,
+      'aria-controls': state.open ? view.id('content') : undefined,
+    }),
+    press: ctx => ctx.api.setOpen(!ctx.store.get().open),
+    bind: (el, ctx) => ctx.api.bindTrigger(el),
+  },
+  content: {
+    role: 'dialog',
+    present: state => state.open,
+    attrs: (_state, view) => ({ id: view.id('content'), tabIndex: -1 }),
+    bind: (el, ctx) => ctx.api.bindContent(el),
+  },
+  done: {
+    attrs: () => ({ type: 'button' }),
+    press: ctx => ctx.api.setOpen(false, true),
+  },
+},
+```
+
+Render it with `createParts` and style it with the DS recipes, as the example does:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
+
+const SharePanel = createParts(sharePanel, {
+  root: 'div',
+  trigger: 'button',
+  content: 'div',
+  done: 'button',
+});
+
+const trigger = cn(
+  buttonBaseRecipe({ size: 'medium', fullWidth: false }),
+  buttonRecipe({ variant: 'outline', color: 'neutral' }),
+);
+
+export const Share = () => (
+  <SharePanel.Root className='relative flex flex-col items-start gap-12' data-testid='share-panel'>
+    <SharePanel.Trigger className={trigger}>Share</SharePanel.Trigger>
+    <SharePanel.Content aria-label='Share' className={cn(surfaceClasses, 'flex flex-col gap-12')}>
+      <SharePanel.Done className={trigger}>Done</SharePanel.Done>
+    </SharePanel.Content>
+  </SharePanel.Root>
+);
+```
+
+## Send focus somewhere else
+
+Pass `finalFocus` to choose the place yourself. It comes first, so it takes focus even while the trigger is still there. When it returns nothing, or an element that can't take focus, the order goes on from the trigger. Popover, Dialog, Menu and Select take it as an option and pass it through:
+
+```ts
+const returns = createReturnFocus({
+  trigger: () => trigger,
+  content: () => content,
+  finalFocus: () => ctx.options().finalFocus?.(),
+});
+```
+
+## Leave focus alone
+
+Only `finalFocus` and the trigger take focus from anywhere. The other places wait for focus to be lost. So when the trigger is gone and something else took focus while the overlay closed, like a field your code focused, focus stays there.
+
+`restore()` returns `false` when nothing took focus. `target()` tells you where focus would go now, without moving it.
+
+## Show the focus ring
+
+Pass `focusVisible` to `restore()`. It goes to the browser's `focus()` as a hint for the focus ring, and a browser without the option decides on its own. A modal Dialog passes `true` when the last input before the close was a key, and `false` after a pointer, so a mouse close leaves no ring on the trigger:
+
+```ts
+returns.restore({ focusVisible: true });
+```
+
+## Overlays inside overlays
+
+An overlay opened from inside another one records an element inside it as what had focus. When that element is gone, it returns where the outer overlay would, through the layer you passed to `bind()`. A dialog opened from a popover whose trigger was removed returns focus to what came after that trigger.
+
+`closed()` keeps the same chain until the task ends. So an overlay that opens as another closes, like a dialog a menu item opens, can still follow the menu back to its trigger.
+
+## API reference
+
+`createReturnFocus` returns a `ReturnFocus` object with five methods:
+
+- **`opened()`** records what had focus. Call it as the overlay opens, and again as content that mounts open binds.
+- **`bind(layer)`** notes where the trigger sits and links the layer for overlays opened from inside. It returns a cleanup.
+- **`closed()`** marks the close. An overlay that opens in the same task can still return where this one would.
+- **`target()`** tells you where focus would go now. It moves nothing.
+- **`restore(options)`** gives focus back, and returns `false` when nothing took it. `options.focusVisible` is the focus ring hint.
+
+The options are the `trigger` and `content` getters and the optional `finalFocus`.
+
+<BehaviorApi names={['returnFocus', 'keepFocus']} />

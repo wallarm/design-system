@@ -1,0 +1,230 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as NumberStories from './examples/number.stories';
+
+<Meta title='Behaviors/Utilities/Numbers' />
+
+# Numbers
+
+Show and read numbers in someone's language.
+
+`@wallarm-org/behaviors` formats and parses numbers through `Intl.NumberFormat`, so `1234.5` shows as `1,234.5` in `en-US` and `1.234,5` in `de-DE`, and typed text reads back in the same format. The helpers are plain functions that run without a DOM. The [Number input](?path=/docs/behaviors-primitives-numberinput--overview) primitive uses them, so a field of your own reads numbers the way it does. `normalizeSliderValues` puts a slider's values on its step grid, inside its bounds. Dates have their own page, [Date](?path=/docs/behaviors-utilities-date--overview), and matching typed text is on [Text](?path=/docs/behaviors-utilities-text--overview).
+
+<Example of={NumberStories.Basic} />
+
+## What it does
+
+- `formatNumber(value, locale, options)` shows a value in the locale: separators, currency, percent and unit text. It returns an empty string for `NaN` and `Infinity`.
+- `numberFormatter(locale, options)` returns the `Intl.NumberFormat` itself. It is built once per locale and options, then reused.
+- `parseNumber(text, locale, options)` reads text typed in the locale's format. It returns `NaN` when the text isn't a number in that locale and format.
+- `isPartialNumber(text, locale, options, allowNegative)` says whether text can still become a number while someone types: `-`, `1.`, `$1,0`.
+- `normalizeSliderValues(values, range)` snaps each slider value onto the step grid and keeps it between its neighbours and the bounds.
+
+## Use it
+
+1. Import the helpers from the root entry:
+
+```ts
+import {
+  formatNumber,
+  isPartialNumber,
+  normalizeSliderValues,
+  numberFormatter,
+  parseNumber,
+} from '@wallarm-org/behaviors';
+```
+
+2. Pass the same locale and options to every call for one field. Formatting and parsing agree only when they share them.
+
+3. In a field, refuse a keystroke only when the text it would leave can't become a number. Read the value on blur, and show it formatted:
+
+```ts
+import { formatNumber, isPartialNumber, parseNumber } from '@wallarm-org/behaviors';
+
+const options = { maximumFractionDigits: 2 };
+
+/** Whether to accept the text a keystroke would leave in the field. */
+export const accepts = (next: string, locale: string) =>
+  next === '' || isPartialNumber(next, locale, options, false);
+
+/** On blur: the value the text means, and the text to show for it. */
+export function commit(text: string, locale: string): { value: number | null; text: string } {
+  const value = parseNumber(text, locale, options);
+  if (Number.isNaN(value)) return { value: null, text: '' };
+  return { value, text: formatNumber(value, locale, options) };
+}
+```
+
+The example above does step 3 in `onChange`: text that fails `isPartialNumber` never reaches state.
+
+## Format
+
+`formatNumber` takes any `Intl.NumberFormatOptions`: currencies, percents, units, compact counts.
+
+```ts
+import { formatNumber } from '@wallarm-org/behaviors';
+
+formatNumber(1234.5, 'de-DE'); // "1.234,5"
+formatNumber(1234.5, 'en-US', { style: 'currency', currency: 'EUR' }); // "€1,234.50"
+formatNumber(1234.5, 'de-DE', { style: 'currency', currency: 'EUR' }); // "1.234,50 €"
+formatNumber(0.45, 'de-DE', { style: 'percent' }); // "45 %"
+formatNumber(Number.NaN, 'en-US'); // ""
+```
+
+Use the same text for a control's `aria-valuetext`, so screen readers hear what's shown.
+
+Use `numberFormatter` when you need more than the text, like `formatToParts` for a currency sign alone:
+
+```ts
+import { numberFormatter } from '@wallarm-org/behaviors';
+
+const euro = { style: 'currency', currency: 'EUR' } as const;
+
+/** The currency sign alone, like "€", for a field's prefix. */
+export const currencySign = (locale: string) =>
+  numberFormatter(locale, euro)
+    .formatToParts(0)
+    .find(part => part.type === 'currency')?.value ?? '';
+```
+
+## Parse
+
+`parseNumber` reads the locale's digits (Arabic-Indic and other numbering systems too), its group and decimal separators, minus signs, and currency, percent and unit text. A percent format divides by 100.
+
+```ts
+import { parseNumber } from '@wallarm-org/behaviors';
+
+parseNumber('1.234,5', 'de-DE'); // 1234.5
+parseNumber('1.234,50 €', 'de-DE', { style: 'currency', currency: 'EUR' }); // 1234.5
+parseNumber('45 %', 'de-DE', { style: 'percent' }); // 0.45
+parseNumber('٣٫٥', 'ar-EG'); // 3.5
+parseNumber('-', 'de-DE'); // NaN
+```
+
+It reads text only in the locale you pass. It never guesses another one: `parseNumber('1,5', 'en-US')` is `15`, because `,` groups digits in `en-US`.
+
+## Typing a number
+
+`isPartialNumber` accepts text on its way to a number. Pass `false` as `allowNegative` to refuse a minus sign:
+
+```ts
+import { isPartialNumber } from '@wallarm-org/behaviors';
+
+isPartialNumber('-', 'de-DE'); // true
+isPartialNumber('-', 'de-DE', undefined, false); // false
+isPartialNumber('1,', 'de-DE'); // true
+isPartialNumber('1a', 'en-US'); // false
+isPartialNumber('+1', 'en-US'); // false
+```
+
+Where UI SDK and Zag read the same text differently, these helpers follow Zag. A percent is rounded to the decimals its format shows, plus two. A minus after the digits is not a number. While typing, a plus sign is refused, and so is a decimal separator in a format with no decimals.
+
+## In the Number input
+
+You rarely call these helpers yourself: the [Number input](?path=/docs/behaviors-primitives-numberinput--overview) primitive does. Its input slot calls `isPartialNumber` on `beforeinput` and refuses the keystroke when it fails. With `formatOptions`, it reads typed text with `parseNumber` and shows the value with `formatNumber`. Without them, it reads text with `parseFloat` and shows `String(value)`. `locale` defaults to `en-US`. So pass `formatOptions` whenever `locale` isn't `en-US`: without them, `1,5` typed in `de-DE` passes `isPartialNumber` but reads as `1`.
+
+```tsx
+import {
+  NumberInputControl,
+  NumberInputDecrementTrigger,
+  NumberInputIncrementTrigger,
+  NumberInputInput,
+  NumberInputRoot,
+} from '@wallarm-org/behaviors/react';
+
+export function Price() {
+  return (
+    <NumberInputRoot
+      defaultValue={1234.5}
+      step={0.01}
+      locale='de-DE'
+      formatOptions={{ style: 'currency', currency: 'EUR' }}
+    >
+      <NumberInputControl>
+        <NumberInputDecrementTrigger aria-label='Less'>−</NumberInputDecrementTrigger>
+        <NumberInputInput aria-label='Price' />
+        <NumberInputIncrementTrigger aria-label='More'>+</NumberInputIncrementTrigger>
+      </NumberInputControl>
+    </NumberInputRoot>
+  );
+}
+```
+
+`numberOf(text, { formatOptions, locale })` reads a text the way the primitive does, outside the component.
+
+## Slider values
+
+`normalizeSliderValues` snaps a slider's values the way Ark does for a controlled and a default value. Each value lands on the step grid counted from its lower neighbour (`minStepsBetweenThumbs × step` above it, else `min`), stays under its upper neighbour, and stays inside the bounds. It also drops floating point noise.
+
+```ts
+import { normalizeSliderValues } from '@wallarm-org/behaviors';
+
+const zoom = { min: 1, max: 3, step: 0.1, minStepsBetweenThumbs: 0 };
+
+normalizeSliderValues([1 + 0.1 + 0.1], zoom); // [1.2], not [1.2000000000000002]
+normalizeSliderValues([0.5], zoom); // [1]
+normalizeSliderValues([3.5], zoom); // [3]
+
+const spaced = { min: 0, max: 100, step: 1, minStepsBetweenThumbs: 5 };
+normalizeSliderValues([20, 22], spaced); // [17, 25]
+```
+
+The [Slider](?path=/docs/behaviors-primitives-slider--overview) primitive doesn't call it: its own `setValue` snaps and sorts. The lab [Slider](?path=/docs/behaviors-components-slider--overview) passes its `value` and `defaultValue` through it before they reach `SliderRoot`.
+
+## Gauge values
+
+`formatGaugeValue(value, settings)` is the text a [Progress](?path=/docs/behaviors-primitives-progress--overview) or [Meter](?path=/docs/behaviors-primitives-meter--overview) value part shows: a percent `format` reads where the value sits between `min` and `max` (clamped), any other style the value itself, a function whatever it returns, and an empty string for no value. Read it from the primitive's state with `useSlotState` when you render the text outside the root, as the lab Progress does.
+
+```ts
+import { formatGaugeValue } from '@wallarm-org/behaviors';
+
+const settings = { min: 0, max: 60, format: undefined, locale: 'en-US', getValueLabel: undefined, valueText: true };
+formatGaugeValue(30, settings); // '50%'
+formatGaugeValue(90, settings); // '100%'
+formatGaugeValue(null, settings); // ''
+```
+
+## Ranges and parts
+
+`formatNumberRange(start, end, locale, format)` writes a range the way the locale does, with what both ends share written once. `formatNumberToParts(value, locale, format)` splits a value into its digits and symbols, for styling them apart. Both take a function of the value in place of the options.
+
+```ts
+import { formatNumberRange, formatNumberToParts } from '@wallarm-org/behaviors';
+
+formatNumberRange(5, 10, 'en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }); // "$5 – $10"
+formatNumberRange(-0.05, -0.02, 'en-US', { style: 'percent' }); // "-5% – -2%"
+formatNumberToParts(1234.5, 'en-US').map(part => part.type); // ['integer', 'group', 'integer', 'decimal', 'fraction']
+```
+
+## Steps and bounds
+
+The step math under the Slider and Number input primitives, for a numeric control of your own. The step grid starts at `min` (at 0 when `min` is `-Infinity`) and drops floating point noise, so three steps of 0.1 are 0.3.
+
+- `clamp(value, min, max)`, `roundTo(value, decimals)`, `decimalsOf(value)` and `wrap(value, min, max)`: `wrap(370, 0, 360)` is 10.
+- `stepValue(value, steps, range)` moves whole steps; a value off the grid moves onto it first. `maxOnGrid(range)` is the highest value on the grid.
+- `stepFromKey(event, { orientation, dir, arrows })` reads the APG slider and spinbutton keys into a move: arrows step, Shift and Page Up or Down take the large step, Alt the small one, Home and End go to the bounds. Right to left flips Left and Right on a horizontal control. It returns `null` for other keys and while an input method composes.
+- `stepBy(value, move, range)` applies a move. With `range.snap`, a step stops at the first snap point it reaches.
+- `scrubTo(value, range)` puts a dragged value on the nearest snap point within its threshold, or else on the grid. `{ ease: true }` pulls toward the point instead of jumping.
+- `fractionOf(value, range, scale)` and `valueAt(fraction, range, scale)` map between a value and a position from 0 to 1, evenly, on a `'log'` scale, or through your own `to` and `from`.
+
+```ts
+import { stepBy, stepFromKey } from '@wallarm-org/behaviors';
+
+const range = { min: 0, max: 100, step: 5, largeStep: 20 };
+
+/** The value a key leaves, or null when the control leaves the key alone. */
+export function onKey(event: KeyboardEvent, value: number) {
+  const move = stepFromKey(event, { dir: 'rtl' });
+  return move && stepBy(value, move, range);
+}
+```
+
+## Used by
+
+- [Number input](?path=/docs/behaviors-primitives-numberinput--overview): `formatNumber`, `parseNumber` and `isPartialNumber`.
+- The lab [Slider](?path=/docs/behaviors-components-slider--overview): `normalizeSliderValues`.
+- Progress and Meter, and the lab [Progress](?path=/docs/behaviors-components-progress--overview): `formatGaugeValue`.
+
+## API reference
+
+<BehaviorApi names={['number', 'numberSteps', 'sliderValues', 'gauge']} />

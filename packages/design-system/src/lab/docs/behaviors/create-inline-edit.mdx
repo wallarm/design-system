@@ -1,0 +1,54 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as InlineEditStories from './examples/create-inline-edit.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/createInlineEdit' />
+
+# createInlineEdit
+
+Edit a value where it's shown: a cell, a title, a file's name.
+
+`createInlineEdit` runs one edit at a time across the values you give it ids for. Enter or F2 starts editing with the text, typing starts over with what's typed, and a double click starts too. Enter or leaving saves; Escape puts the value back; focus goes back to where editing started. In React, `useInlineEdit` holds the state and returns `editing` (the id, or `null`) and `edit`.
+
+<Example of={InlineEditStories.Basic} />
+
+## What it does
+
+- **Saves through `commit`.** Return `false` to keep editing, like for an empty name. Return a Promise and the edit is `pending()` until it settles: another Enter and a blur wait, a rejection keeps editing, and Escape drops the late answer.
+- **Skips unchanged values.** A value equal to the shown one ends without `commit`, unless `commitUnchanged`.
+- **Edits more than text.** `draft` reads the value of an editor that isn't a text input, like a select or a date; `bindInput` is then optional.
+- **Lets a popup inside go first.** An Escape a popup in the editor already took (`defaultPrevented`) doesn't cancel the edit; `stopEscape: false` lets the Escape go on; with `preventEscape: false` too, a dialog around closes on it (the layers skip a prevented Escape).
+- **Decides what saves.** `submitOn` is `both` (default), `enter`, `blur` or `none`: under `enter` leaving cancels, under `none` leaving does nothing (an editor that saves as its popup closes). `submitKey` changes the key, like Cmd/Ctrl+Enter in a textarea; `tab: 'native'` lets Tab move on and the blur decide.
+- **Returns focus.** After Enter or Escape, to the element that started the edit, or to `returnFocus(id)` when that one was replaced.
+
+## Use it
+
+Wire the value's keys and double click, and the input's keys, blur and `bindInput`:
+
+```tsx
+import { useInlineEdit } from '@wallarm-org/behaviors/react';
+
+const { editing, edit } = useInlineEdit({ value: id => names[id], commit: (id, text) => rename(id, text) });
+```
+
+In a primitive, call `createInlineEdit(ctx, { key: 'editing', … })` in `api` with a state key for the id. `onCancel` hears a cancel and its reason.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Enter / F2', 'On the value: starts editing with its text.'],
+    ['A character', 'On the value: starts editing with that character.'],
+    ['Enter', 'In the input: saves (`submitKey`, `submitOn`).'],
+    ['Escape', 'In the input: puts the value back.'],
+    ['Tab', 'In the input: saves and goes back (`tab: "save"`), or moves on (`"native"`).'],
+  ]}
+/>
+
+## Differences from UI SDK
+
+Ported from UI SDK's `createInlineEdit`. Ours adds the async `commit`, `draft`, `commitUnchanged`, `submitOn`, `submitKey`, `tab`, `stopEscape`, `preventEscape`, `onCancel` and `returnFocus`, and leaves an Escape a popup took. The lab InlineEdit twin (`Behaviors/Components/InlineEdit`) is the DS `InlineEdit` on it.
+
+## API reference
+
+<BehaviorApi names={['inlineEdit']} />

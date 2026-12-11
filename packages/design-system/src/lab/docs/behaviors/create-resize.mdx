@@ -1,0 +1,318 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as ResizeStories from './examples/create-resize.stories';
+
+<Meta title='Behaviors/Behaviors/Moving and resizing/createResize' />
+
+# createResize
+
+Resize boxes from their edges and corners, and drag them to a new place.
+
+`createResize` lets people change the size of a box by pulling its edges and corners: a widget on a dashboard, a crop on an image, a window on a desktop. They can also drag the box itself to move it. Limits like a smallest size, a ratio or an area to stay inside are one option each.
+
+<Example of={ResizeStories.Basic} />
+
+## What it does
+
+You keep each box in state as `{ x, y, width, height }`. `createResize` changes those boxes for you:
+
+- **Handles.** Each edge and corner can be a handle, named by compass point: `n`, `e`, `s`, `w`, `ne`, `nw`, `se` and `sw`. Dragging the box itself is the `move` handle.
+- **A click stays a click.** A press becomes a drag once the pointer moves 3 pixels (`dragThreshold`).
+- **One change per drag.** While the pointer moves, the box is painted straight from the store, so your component doesn't render. The box changes once, on drop, rounded to `step`. Escape puts it back, and so do `pointercancel` and the component going away mid-drag.
+- **Keyboard.** Arrows on a focused handle move its edges one `step`, and Shift with an arrow one `largeStep`. On an edge handle, Home and End take the box to its smallest and largest, and Page Up and Page Down move the edge one `largeStep`.
+- **Announcements.** After each change, screen readers hear "Frame resized to 136 by 96." or "Frame moved to 92, 52."
+- **Rules.** `min`, `max`, `aspect`, `bounds`, `step` and `snap` each shape the box.
+
+## Use it
+
+Import `createResize` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the state it changes. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep boxes in state
+
+Boxes are a record, one entry for each box people can resize. Add a second field for the drag in progress, and start it at `null`:
+
+```ts
+import type { ResizeBox, ResizeDraft } from '@wallarm-org/behaviors';
+
+interface FrameState {
+  boxes: Record<string, ResizeBox>;
+  draft: ResizeDraft | null;
+}
+```
+
+### Add the behavior
+
+Call `createResize` in `api` and return it as `resize`. `boxes` reads every box from state. `draft` names the field for the drag. `set` is how the behavior asks for new boxes, so connect it to a change from `createChange`:
+
+```ts
+import { createChange, createResize, definePrimitive } from '@wallarm-org/behaviors';
+
+const frame = definePrimitive({
+  name: 'frame',
+  options: { defaultBox: 'value' },
+  state: (options: { defaultBox: ResizeBox }): FrameState => ({
+    boxes: { frame: options.defaultBox },
+    draft: null,
+  }),
+  api: ctx => {
+    const change = createChange(ctx);
+    return {
+      resize: createResize<FrameState>(ctx, {
+        boxes: state => state.boxes,
+        draft: 'draft',
+        set: (value, details) => change('boxes', value, details),
+        min: () => ({ width: 64, height: 40 }),
+        bounds: () => ({ left: 0, top: 0, right: 320, bottom: 200 }),
+        step: () => 4,
+      }),
+    };
+  },
+  slots: { /* below */ },
+});
+```
+
+`change('boxes', …)` calls the `onBoxesChange` option with the new boxes and the reason. For a primitive with a single box, build the record in `boxes` and take it apart in `set`:
+
+```ts
+boxes: state => ({ crop: state.crop }),
+set: (value, details) => change('crop', value.crop, details),
+```
+
+### Connect the box
+
+The box slot paints itself in `bind` with `bindStyle`. It places the box from state with `left`, `top`, `width` and `height`, and paints the draft over them while a pointer drags, without a render. A press on the box starts a move:
+
+```ts
+box: {
+  on: {
+    pointerdown: (event, { el, api }) => api.resize.pointerdown(event, 'frame', 'move', el),
+  },
+  bind: (el, { api }) => api.resize.bindStyle(el, 'frame'),
+},
+```
+
+The box is positioned absolutely, so render it inside a container with `position: relative`. `bindStyle` uses physical `left` and `top`, so `x` grows to the right in both directions.
+
+### Add handles
+
+A handle is a part inside the box. It tells the behavior which edge or corner it pulls:
+
+```ts
+import { type ResizeHandle, slotProps } from '@wallarm-org/behaviors';
+
+handle: {
+  props: slotProps<{ handle: ResizeHandle }>({ handle: true }),
+  attrs: (_state, { api, props }) => ({
+    type: 'button',
+    ...api.resize.handleAttrs(props.handle),
+  }),
+  on: {
+    pointerdown: (event, { el, api, props }) =>
+      api.resize.pointerdown(event, 'frame', props.handle, el),
+    keydown: (event, { api, props }) => {
+      api.resize.keydown(event, 'frame', props.handle);
+    },
+  },
+  bind: (el, { api, props }) => api.resize.bindHandle(el, props.handle),
+},
+```
+
+`handleAttrs` sets `data-resize-handle`, so your styles can place each handle on its edge. `bindHandle` paints the matching cursor from `resizeCursors` and turns off touch scrolling. A press on a handle is never also a move of the box around it.
+
+Render the parts with `createParts(frame, { root: 'div', box: 'div', handle: 'button' })`. Render handles as buttons with a name, like "Resize bottom right". The button makes the handle focusable and gives screen readers something to say. Use as many handles as the design needs: a window might have all eight, a widget only the bottom right corner.
+
+## Keep a shape
+
+Set `aspect` to hold the width over the height while the box is resized:
+
+```ts
+aspect: () => ctx.options().aspect,
+```
+
+<Example of={ResizeStories.Ratio} />
+
+A corner follows whichever edge moved further. An edge handle grows the other side about the box's middle. When `aspect` returns `undefined`, people can still hold Shift while they drag a handle to keep the ratio the box had when the drag started. On an edge, the other side grows about the middle, as it does with `aspect`.
+
+## Set a smallest and largest size
+
+`min` and `max` limit how small and how large a box gets. Both receive the box's key:
+
+```ts
+min: () => ({ width: 96, height: 54 }),
+max: () => ({ width: 256, height: 144 }),
+```
+
+The smallest size is 1 by 1 unless you set `min`. When a handle pulls past the smallest size, the far edge stays put.
+
+## Stay inside an area
+
+`bounds` keeps the whole box inside an area, such as the image under a crop. A move stops at its edges too:
+
+```ts
+bounds: () => ({ left: 0, top: 0, right: 320, bottom: 200 }),
+```
+
+## Snap to a grid
+
+`step` is the grid a dropped box lands on, and how far an arrow moves an edge. `largeStep` is how far Shift with an arrow, or Page Up and Page Down, moves it:
+
+```ts
+step: () => 16,
+largeStep: () => 64,
+```
+
+`step` is 1 unless you set it, and `largeStep` is ten steps. Keys move edges by the step, but don't round the box to the grid: a box with a ratio keeps its exact size.
+
+## Snap to what's near
+
+To pull a box's edges onto something near while it's dragged, like another box's edge, pass `snap`. It runs on every step of a drag with the box after the limits, and returns the box to use. Add `guides` to show what it lined up with:
+
+```ts
+snap: (box, { key, handle, event }) => {
+  const edge = event.altKey ? undefined : nearestRight(key, box);
+  return edge
+    ? { ...box, width: edge - box.x, guides: [{ x1: edge, y1: 0, x2: edge, y2: 200 }] }
+    : box;
+},
+```
+
+Here `nearestRight` is your own function. `handle` is the handle being pulled, or `move`, and `event` is the pointer move, so a held key like Alt can turn snapping off. The guides come back on the draft as `draft.guides`, each a `SnapGuide` line from `x1, y1` to `x2, y2` in your box units. `snap` shapes pointer drags only: keys still move by `step`. [Snap to what's near](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview#snap-to-whats-near) on the createMove page has a slot that draws a guide.
+
+## Resize on a scaled surface
+
+When the surface is zoomed, pass `scale`, the screen pixels one unit takes, so the edge keeps up with the pointer. `disabled` locks a box in place, for moving and resizing alike:
+
+```ts
+scale: () => ctx.store.get().zoom,
+disabled: key => key === 'notes',
+```
+
+The [ResizeWindows](?path=/docs/behaviors-canvas-resizewindows--overview) example shows both on a scaled desktop.
+
+## Resize from code
+
+Two methods change a box without a pointer:
+
+```ts
+api.resize.resizeTo('frame', { x: 92, y: 52, width: 136, height: 96 });
+api.resize.resizeBy('frame', 'se', 40, 40);
+```
+
+<Example of={ResizeStories.FromCode} />
+
+`resizeBy` pulls a handle by an offset, the way an arrow key does, so it keeps your limits and skips a `disabled` box. `resizeTo` writes the box you give it as is. Both return whether the box changed, report the reason `imperative`, and announce the new size. Here Grow and Reset are slots whose `press` calls them.
+
+## Draw a new box
+
+`surfacePointerdown(event, key, at, surface)` starts a new box from a press on empty space. `key` names the new box, and `at` is the point pressed, in box units:
+
+```ts
+stage: {
+  on: {
+    pointerdown: (event, { el, api }) => {
+      if (event.target !== el) return;
+      const rect = el.getBoundingClientRect();
+      api.resize.surfacePointerdown(
+        event,
+        api.nextKey(),
+        { x: event.clientX - rect.left, y: event.clientY - rect.top },
+        el,
+      );
+    },
+  },
+},
+```
+
+Here `api.nextKey()` is your own function that makes a key. The drag pulls a corner out from the point, within `min`, `max` and `bounds`, and Shift keeps the box square. The drop adds the box through `set` with the reason `drag`. A press that doesn't move draws nothing, Escape cancels, and a key that's `disabled` draws nothing. Until the drop, the box is only in the draft, so paint a slot from `draft.box` to show it. Drawing needs a pointer: offer a button that calls `resizeTo` with a new key too. The [Resize](?path=/docs/behaviors-canvas-resize--overview) example has one under Draw.
+
+## Show the size while dragging
+
+`resize.box(state, key)` returns the box as it shows now: the draft during a drag, the one in state otherwise. `resize.dragging(state, key)` returns the handle being pulled, for styling. The size label in the example at the top paints `box` from the store in its `bind`, so it follows the pointer without a render:
+
+```ts
+size: {
+  bind: (el, { api, store }) => {
+    const paint = () => {
+      const box = api.resize.box(store.get(), 'frame');
+      el.textContent = box ? `${Math.round(box.width)} × ${Math.round(box.height)}` : '';
+    };
+    paint();
+    return store.subscribe(paint);
+  },
+},
+```
+
+## Respond to a resize
+
+`set` gets every box and a `details` object with a `reason`:
+
+<KeyTable
+  rows={[
+    ['Reason', 'When'],
+    ['drag', 'A pointer let go of a handle or the box, or drew a new box.'],
+    ['resize-key', 'A key on a handle changed the box.'],
+    ['imperative', 'Your code called resizeTo or resizeBy.'],
+  ]}
+/>
+
+Return `false` from `set` to refuse the change. The box stays where it was, and nothing is announced. A change that leaves the box as it is doesn't reach `set` at all.
+
+## Follow a drag
+
+Boxes change once, on the drop. To show a drag somewhere else while it happens, like on another person's screen, pass `onDraftChange`. It runs with the draft when a drag starts and on every step, then with `null` when it ends, before a drop commits:
+
+```ts
+onDraftChange: draft => channel.send({ type: 'resizing', draft }),
+```
+
+Here `channel` is whatever carries your updates. The draft has the box's `key`, the `handle` being pulled and the `box` as it looks now.
+
+## What's read out
+
+After each change, screen readers hear a sentence, assertively. `label` names the box, and defaults to its key. `message` writes the sentence:
+
+```ts
+label: key => titles[key],
+message: ({ label, handle, box }) =>
+  handle === 'move' ? `${label} moved.` : `${label} is ${box.width} by ${box.height}.`,
+```
+
+`message` gets a `ResizeMessage`: the `key`, its `label`, the `handle` used and the new `box`. `resizeMessage` is the default wording, in English: "Frame resized to 136 by 96." or "Frame moved to 92, 52."
+
+## Compute a box yourself
+
+`resizeBox(from, handle, dx, dy, limits)` is the math under a drag. It returns the box a handle makes when its edges move by `dx` and `dy`, within `ResizeLimits`: `bounds`, `min`, `max` and `aspect`. It touches no state, so it also runs in a test or on a server:
+
+```ts
+import { resizeBox } from '@wallarm-org/behaviors';
+
+resizeBox({ x: 68, y: 40, width: 136, height: 96 }, 'w', 10, 10);
+// { x: 78, y: 40, width: 126, height: 96 }
+```
+
+`resizeCursors` maps each handle to its CSS cursor, like `nwse-resize` for `se` and `move` for `move`, for handles you style yourself.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Arrow keys', 'Move the focused handle’s edges one step.'],
+    ['Shift + Arrow', 'Move them one largeStep, ten steps by default.'],
+    ['Home / End', 'On an edge handle: the smallest or the largest box, from `min` and `max` or `bounds`. End does nothing without a largest size.'],
+    ['Page Up / Page Down', 'On an edge handle: one largeStep. Up and down for `n` and `s`; grow and shrink for `e` and `w`.'],
+    ['Alt, Ctrl or ⌘ + Arrow', 'Left alone, for a shortcut of your own or the browser’s.'],
+    ['Escape, while dragging', 'Ends the drag and puts the box back.'],
+    ['Shift, while dragging a handle', 'Keeps the ratio the box had when the drag started.'],
+    ['Shift, while drawing', 'Keeps a new box square.'],
+  ]}
+/>
+
+An edge handle answers the arrows along its own axis: Left and Right for `e` and `w`, Up and Down for `n` and `s`. A corner answers all four. To move a box from the keyboard, call `resize.keydown(event, key, 'move')` from the box's own `keydown` and make the box focusable. A key on a handle inside it is never also the box's.
+
+## Used by
+
+The [Resize](?path=/docs/behaviors-canvas-resize--overview), [ResizeRatio](?path=/docs/behaviors-canvas-resizeratio--overview) and [ResizeWindows](?path=/docs/behaviors-canvas-resizewindows--overview) examples in Behaviors/Canvas build on `createResize`, next to the [Canvas](?path=/docs/behaviors-primitives-canvas--overview) primitive. [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview) moves boxes without resizing them, and [bindDrag](?path=/docs/behaviors-behaviors-drag-and-drop-binddrag--overview) is the pointer drag underneath.
+
+## API reference
+
+<BehaviorApi names={['resize']} />

@@ -1,0 +1,209 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as LassoStories from './examples/create-lasso.stories';
+
+<Meta title='Behaviors/Behaviors/Selection/createLasso' />
+
+# createLasso
+
+Select several items at once by dragging a rectangle across them.
+
+`createLasso` lets people select many things in one drag: files in a folder, seats on a seat map, nodes on a canvas. They press on the surface and drag, and everything the rectangle touches is selected when they let go. [Canvas](?path=/docs/behaviors-primitives-canvas--overview) uses it for its nodes, started with Shift and a drag on empty space.
+
+<Example of={LassoStories.Files} />
+
+## What it does
+
+You keep the selected keys in state. `createLasso` changes them for you:
+
+- **Drawing.** A press becomes a rectangle once the pointer moves 3 pixels (`dragThreshold`), so a click stays a click. An item is in as soon as the rectangle overlaps it. Sharing an edge doesn't count.
+- **Adding.** With Shift held when the drag starts, the rectangle adds to what was already selected. Without it, the rectangle replaces the selection.
+- **One change per drag.** While someone draws, the rectangle and the items it touches are painted straight from the store, so your component doesn't render. The selection changes once, on release.
+- **Canceling.** Escape removes the rectangle and leaves the selection as it was. So does `pointercancel`, or the component going away mid-drag.
+- **Announcements.** Screen readers hear how many items were selected: "2 items selected."
+- **Rules.** `selectable` keeps items out of the rectangle's reach, like seats that are taken.
+
+## Use it
+
+`createLasso` and `LassoDraft` come from `@wallarm-org/behaviors`. The behavior lives in a primitive's `api`, next to the state it changes.
+
+### Keep the selection in state
+
+The selection is a list of keys. Add a second field for the rectangle being drawn, and start it at `null`:
+
+```ts
+import type { LassoDraft } from '@wallarm-org/behaviors';
+
+interface FilesState {
+  selected: string[];
+  lasso: LassoDraft | null;
+}
+```
+
+A `LassoDraft` holds the rectangle's `left`, `top`, `right` and `bottom` in pixels from the surface's top left corner, and the `keys` it would select right now.
+
+### Add the behavior
+
+Call `createLasso` in `api` and return it as `lasso`. `draft` names the state field for the rectangle, `selected` reads the selection, and `set` is how the behavior asks for a new one, so connect it to a change from `createChange`:
+
+```ts
+import { createChange, createLasso, definePrimitive, slotProps } from '@wallarm-org/behaviors';
+
+const files = definePrimitive({
+  name: 'files',
+  state: (): FilesState => ({ selected: [], lasso: null }),
+  api: ctx => {
+    const change = createChange(ctx);
+    return {
+      lasso: createLasso<FilesState>(ctx, {
+        draft: 'lasso',
+        selected: () => ctx.store.get().selected,
+        set: (keys, details) => change('selected', keys, details),
+      }),
+    };
+  },
+  slots: {
+    // The surface, the items and the rectangle: see below.
+  },
+});
+```
+
+### Connect the surface
+
+The surface is the element people draw on, with the items inside it. Start the rectangle when a press lands on the surface itself, which is its empty space:
+
+```ts
+root: {
+  role: 'group',
+  on: {
+    pointerdown: (event, { el, api }) => {
+      if (event.target === el) api.lasso.pointerdown(event, el);
+    },
+  },
+},
+```
+
+Style the surface with `position: relative`, so the rectangle sits inside it, and `touch-action: none` and `user-select: none`, so a drag doesn't scroll the page or select text. The example uses the classes `relative touch-none select-none`. Only the main button starts a rectangle.
+
+### Join the items
+
+Each item joins with `bindItem` in its slot's `bind`, under its key. The cleanup it returns takes the item out again:
+
+```ts
+file: {
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, { props }) => ({
+    type: 'button',
+    'aria-pressed': state.selected.includes(props.value),
+  }),
+  bind: (el, { api, props }) => api.lasso.bindItem(el, props.value),
+},
+```
+
+Items are measured once, when the drag starts, so drawing doesn't measure the page on every move. The rectangle's keys come out in document order, after any keys Shift keeps.
+
+### Render the rectangle
+
+The rectangle is a part of its own, inside the surface. Keep it rendered: `bindStyle` places it during a drag and hides it with `display:none` the rest of the time.
+
+```ts
+lasso: {
+  attrs: () => ({ 'aria-hidden': 'true' }),
+  bind: (el, { api }) => api.lasso.bindStyle(el),
+},
+```
+
+Then make the parts with `createParts(files, { root: 'div', file: 'button', lasso: 'div' })`.
+
+The rectangle follows the pointer past the surface's edges. Add `overflow: hidden` to the surface to clip it there. The example's surface is a DS Card, which already clips.
+
+## Show what the rectangle touches
+
+While the rectangle touches an item, `bindItem` writes `data-lassoed` on it, and removes it when the drag ends. Style it for a highlight that follows the drag. The files above get a strong border:
+
+```ts
+const file = cn(
+  cardRecipe({ color: 'primary', interactive: true, disabled: false }),
+  'data-lassoed:border-border-strong-primary',
+  'aria-pressed:border-border-brand aria-pressed:bg-bg-light-brand',
+);
+```
+
+With Shift, that includes the items selected before the drag. To ask in code, `lasso.touches(state, key)` says whether an item is in the selection the rectangle would make right now, and `lasso.style(state)` returns the rectangle's `style` string that `bindStyle` paints.
+
+## Add to the selection
+
+Shift is read when the press starts. If it's held, the behavior calls `selected` and keeps those keys in the new selection, along with everything the rectangle touches. Without Shift, the rectangle's items become the whole selection. A rectangle that touches nothing clears it.
+
+## Skip some items
+
+Add `selectable` to keep items out of the rectangle's reach, such as locked layers or seats that are taken. It's asked once per item, when the drag starts:
+
+```ts
+selectable: key => !ctx.options().taken.includes(key),
+```
+
+<Example of={LassoStories.SeatMap} />
+
+## Start from an item
+
+When items fill the surface, there is little empty space to press on. Leave out the check for `event.target`, and a drag can start anywhere, even on an item. The seat map does this:
+
+```ts
+pointerdown: (event, { el, api }) => api.lasso.pointerdown(event, el),
+```
+
+A press that lifts before it moves 3 pixels is still a click, so the item's own press runs as usual. The click that follows a drag is swallowed, so the item under the pointer isn't pressed when the rectangle ends on it.
+
+## Clear on a click
+
+The rectangle only changes the selection after a drag. To clear it when someone clicks the surface's empty space, add a `click` handler next to `pointerdown`. The files example does this:
+
+```ts
+click: (event, { el, api }) => {
+  if (event.target === el && !event.shiftKey) api.clear(event);
+},
+```
+
+Here `clear` is a method of the example's own `api`: `change('selected', [], { reason: 'clear-press', event })`. Because the click after a drag is swallowed, it runs for plain clicks only.
+
+## Respond to a selection
+
+`set` receives the new keys and a `details` object. Its `reason` is always `'lasso'`, and its `event` is the pointer event that ended the drag. Through a change, the component's `onSelectedChange` gets them:
+
+```tsx
+<FileGrid.Root aria-label='Files' onSelectedChange={handleSelectedChange}>
+```
+
+Return `false` from `set` to refuse the selection: the selection stays as it was and nothing is announced. A change returns `false` when the callback calls `details.cancel()`. A drag that ends on the same keys, in the same order, as the selection now doesn't call `set` at all, so a second drag over the same items is silent too.
+
+## What's read out
+
+When a selection goes through, screen readers hear a short sentence, "3 items selected." by default. `message` receives the number of selected keys and writes your own. The seat map counts seats:
+
+```ts
+message: count => `${count} ${count === 1 ? 'seat' : 'seats'} selected.`,
+```
+
+The default wording is in English. The sentence goes through `announce`, which `setAnnouncer` can replace.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Shift, held as the drag starts', 'Adds the rectangle\'s items to the selection.'],
+    ['Escape, while drawing', 'Removes the rectangle and keeps the selection as it was.'],
+  ]}
+/>
+
+Drawing a rectangle takes a pointer, so give the items their own keys as well. In the examples, each item is a `button` with `aria-pressed` and a `press` that toggles its key: Tab reaches it, and Space or Enter adds or removes it. For a large set, walk the items with the arrows: [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) with [spatialMove](?path=/docs/behaviors-behaviors-focus-and-keys-spatialmove--overview), as Canvas does.
+
+## Related
+
+- [createViewport](?path=/docs/behaviors-behaviors-canvas-createviewport--overview) and [createMove](?path=/docs/behaviors-behaviors-moving-and-resizing-createmove--overview): the other canvas behaviors.
+- [createSelection](?path=/docs/behaviors-behaviors-selection-createselection--overview): selection by click, Shift and the keyboard, to pair with the rectangle.
+- [Handle changes](?path=/docs/behaviors-core-handle-changes--overview): `createChange`, reasons and `details.cancel()`.
+
+## API reference
+
+<BehaviorApi names={['lasso']} />

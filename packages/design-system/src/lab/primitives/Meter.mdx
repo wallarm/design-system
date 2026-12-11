@@ -1,0 +1,82 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as MeterStories from './Meter.stories';
+
+<Meta of={MeterStories} />
+
+# Meter
+
+Show a reading within known bounds.
+
+Use Meter for a value that sits between a minimum and a maximum and isn't a task: disk or quota usage, a score, a rate limit's headroom. For a task moving toward done, use [Progress](?path=/docs/behaviors-primitives-progress--overview). It shares Progress's parts and recipes; it has no indeterminate state and no status.
+
+<Example of={MeterStories.Basic} />
+
+## Import
+
+```ts
+import {
+  MeterIndicator,
+  MeterLabel,
+  MeterRoot,
+  MeterTrack,
+  MeterValue,
+} from '@wallarm-org/behaviors/react';
+import { progressIndicatorPartRecipe, progressTrackRecipe } from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+MeterRoot
+├── MeterLabel
+├── MeterValue
+└── MeterTrack
+    └── MeterIndicator
+```
+
+Every part goes inside `MeterRoot`, which is the meter. A `MeterLabel` names it; without one, give the root an `aria-label`.
+
+## Usage
+
+```tsx
+import { MeterIndicator, MeterLabel, MeterRoot, MeterTrack } from '@wallarm-org/behaviors/react';
+import { progressIndicatorPartRecipe, progressTrackRecipe } from '@wallarm-org/design-system/recipes';
+
+export const Disk = ({ used }: { used: number }) => (
+  <MeterRoot value={used} data-testid='disk-meter' className='flex flex-col gap-6'>
+    <MeterLabel>Data disk</MeterLabel>
+    <MeterTrack className={progressTrackRecipe({ size: 'sm' })}>
+      <MeterIndicator className={progressIndicatorPartRecipe({ size: 'sm' })} />
+    </MeterTrack>
+  </MeterRoot>
+);
+```
+
+## Styling
+
+The parts render no styles. The Progress recipes fit: `progressTrackRecipe` on the track and `progressIndicatorPartRecipe` on the indicator, which sets its `width` inline. Pick a `color` for the reading yourself, like `red` near full. The root sets `--meter-value` for a ring or an arc of your own. See [Parts](#meter-parts).
+
+## Build your own
+
+The parts are `createParts(meter, { root: 'div', track: 'div', indicator: 'div', label: 'span', value: 'span' })`; `MeterValue` adds the formatted text as its children.
+
+## Units
+
+A percent `format` (the default) reads where the value sits between `min` and `max`; any other style reads the value itself. `getValueLabel` sets what screen readers hear, like "750 of 1000 requests".
+
+<Example of={MeterStories.Units} />
+
+## Accessibility
+
+The root writes `role="meter"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow` (clamped to the bounds) and `aria-valuetext` ([WAI-ARIA meter](https://www.w3.org/TR/wai-aria-1.2/#meter)). `MeterValue` is `aria-hidden`, so the value isn't read twice. Name the meter with `MeterLabel` or `aria-label`; in development an unnamed one warns. A missing or non-numeric value reads as `min`.
+
+## Agent
+
+<PrimitiveAgent name='meter' />
+
+An agent reads the value; there is nothing to change.
+
+## API reference
+
+<PrimitiveApi name='meter' />

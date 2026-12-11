@@ -1,0 +1,192 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as IndicatorStories from './examples/bind-indicator.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/bindIndicator' />
+
+# bindIndicator
+
+Keep an indicator over a list's active item, without a render.
+
+`bindIndicator` moves a decoration, like the line under the selected tab or the pill behind a checked segment, to the active item of a list. It measures the item inside the list and hands you its box. You write the box to the indicator's style. React never renders for it, so the indicator stays in place while the list resizes, wraps or flips to right to left. [Tabs](?path=/docs/behaviors-primitives-tabs--overview) runs its `TabsIndicator` on it.
+
+<Example of={IndicatorStories.Segmented} />
+
+## What it does
+
+- **Measures the active item.** It reads the item's box inside the list and calls `write` with it. Without an active item, or without a list, it calls `write(undefined)`.
+- **Waits for the items.** The first measure runs in a microtask after `bind`, once the items in the same commit have bound.
+- **Follows changes.** It measures again whenever `subscribe` calls back, whenever the list or an item changes size, and whenever a `dir` attribute changes in the document.
+- **Layout pixels.** The box comes from layout offsets, so a transform or a scrolled ancestor doesn't move it. An indicator inside a scaled list still lines up.
+- **Hidden lists.** While an ancestor hides the list, it doesn't measure. The last box stays, so showing the list again doesn't animate from nothing.
+- **Hover, optionally.** With `followHover`, the indicator follows the item under a mouse or pen, and goes back to the active item when the pointer leaves the list.
+
+## Use it
+
+Import `bindIndicator` from `@wallarm-org/behaviors`. It runs in a slot's `bind`, which returns its cleanup. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Know the active item
+
+The state needs a field that says which item is active. The example above is a radio group, so it's the checked `value`. Give each item an `id` built from its key, so the indicator can find it:
+
+```ts
+interface SegmentsState {
+  value: string | null;
+  stop: string | null;
+}
+
+option: {
+  role: 'radio',
+  focus: 'roving',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, view) => {
+    const key = String(view.key);
+    const checked = state.value === key;
+    return {
+      type: 'button',
+      id: view.id('option', key),
+      'aria-checked': checked,
+      'data-state': checked ? 'checked' : 'unchecked',
+      tabIndex: view.api.roving.tabIndex(state.stop, key),
+    };
+  },
+  press: ctx => ctx.store.set({ value: String(ctx.key) }),
+  // keydown and bind: createRovingFocus, with `preferred: state => state.value`.
+},
+```
+
+`stop` and the arrows come from [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview). `bindIndicator` needs only `value`.
+
+### Bind the indicator
+
+Add an `indicator` slot. Its element goes inside the list, so `list` is its parent:
+
+```ts
+import { bindIndicator, definePrimitive, slotProps } from '@wallarm-org/behaviors';
+
+const BOX_VARS = [
+  ['--left', 'left'],
+  ['--top', 'top'],
+  ['--width', 'width'],
+  ['--height', 'height'],
+] as const;
+
+indicator: {
+  props: slotProps<{ followHover?: boolean }>({ followHover: true }),
+  attrs: () => ({ 'aria-hidden': 'true' }),
+  bind: (el, ctx) =>
+    bindIndicator({
+      list: () => el.parentElement,
+      active: () => {
+        const { value } = ctx.store.get();
+        return value === null ? undefined : document.getElementById(ctx.id('option', value));
+      },
+      itemSelector: '[role="radio"]',
+      subscribe: listener => ctx.store.subscribe(listener),
+      followHover: () => Boolean(ctx.props.followHover),
+      write: box => {
+        for (const [name, side] of BOX_VARS) {
+          if (box) el.style.setProperty(name, `${box[side]}px`);
+          else el.style.removeProperty(name);
+        }
+        el.hidden = !box;
+      },
+    }),
+},
+```
+
+- `list` is the element the items are in. The indicator is positioned in it.
+- `active` returns the item to cover, or nothing.
+- `itemSelector` matches the items. It picks which elements are watched for size, and which ones hover follows.
+- `subscribe` is the store's. Each call measures again and picks up items that came or left.
+- `write` gets the box: `left`, `top`, `width` and `height`, plus `right` and `bottom`, the distance to the far edges of the list's scrollable area. All are layout pixels from the list's padding edge.
+- `followHover` is read each time the pointer moves onto an item and on each measure, so it can come from a prop.
+
+The indicator is decorative: `aria-hidden` keeps it out of the accessibility tree. `hidden` hides it until it has a box.
+
+### Style it
+
+The tabs' `TabsIndicator` and the radio group's `RadioGroupIndicator` already do all of this, with Ark's contract: an inline `position: absolute`, the box as `--left`, `--top`, `--width` and `--height`, `hidden` while nothing is selected or the box is empty, `data-activation-direction` set before a move, and `data-moving` with an inline transition only while the selection moves. Reach for `bindIndicator` in a primitive of your own.
+
+Write the box to CSS variables and let the recipe place it. The DS recipes read `--left`, `--top`, `--width` and `--height`, as Ark's indicator wrote them:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  segmentedControlIndicatorClasses,
+  segmentedControlItemClasses,
+  segmentedControlRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const Segments = createParts(segments, { root: 'div', option: 'button', indicator: 'span' });
+
+const track = cn(segmentedControlRecipe({ fullWidth: false }), 'relative');
+const pill = cn(
+  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
+  segmentedControlIndicatorClasses,
+);
+const option = cn(
+  segmentedControlItemClasses,
+  'hover:data-[state=unchecked]:text-text-primary data-[state=checked]:text-text-primary',
+);
+
+export const View = () => (
+  <Segments.Root aria-label='View' defaultValue='Board' className={track} data-testid='segments'>
+    <Segments.Indicator className={pill} />
+    <Segments.Option value='List' className={option}>List</Segments.Option>
+    <Segments.Option value='Board' className={option}>Board</Segments.Option>
+  </Segments.Root>
+);
+```
+
+The box is measured inside the list, so the list must position the indicator. The segmented control recipe isn't positioned: add `relative`, or the pill lands against some other ancestor. The tabs list recipe is already `relative`. The item recipe is `relative` too, so the labels paint above the pill. It has no checked text color, so `option` adds one from `data-state`. The transition slides the pill. The first placement doesn't animate, because the indicator is `hidden` until it's measured.
+
+## Follow the hover
+
+Set `followHover` on the indicator to preview where a click would land. Touch never moves it, and disabled items (`disabled` or `aria-disabled="true"`) are passed over. This list uses the DS Tabs recipes:
+
+<Example of={IndicatorStories.FollowHover} />
+
+```tsx
+const line = cn(
+  'absolute transition-[left,width] duration-150 motion-reduce:transition-none',
+  tabsIndicatorRecipe({ variant: 'default' }),
+);
+
+<Segments.Root aria-label='Time range' defaultValue='Last 24 hours' className={tabsListRecipe({ size: 'medium' })}>
+  {/* a Segments.Option for each range, with tabsTriggerRecipe({ size: 'medium' }) */}
+  <Segments.Indicator followHover className={line} />
+</Segments.Root>
+```
+
+## Right to left
+
+`left` is always measured from the list's left edge, so the same `left-(--left)` places the indicator in both directions. A `dir` change anywhere in the document measures again, since it moves every item without resizing one.
+
+<Example of={IndicatorStories.RightToLeft} />
+
+## Vertical lists
+
+Use `top` and `height` for a column of items. The box has every side, so only the classes change:
+
+```ts
+const verticalLine = cn(
+  'absolute -end-1 top-(--top) h-(--height) w-2 bg-border-strong-brand',
+  'transition-[top,height] duration-150 motion-reduce:transition-none',
+);
+```
+
+The [Tabs](?path=/docs/behaviors-primitives-tabs--overview) Vertical example uses it.
+
+## Clean up
+
+`bindIndicator` returns a cleanup: it unsubscribes, stops watching sizes and `dir`, and removes the hover listeners. Return it from `bind`. It is safe to call before the first measure, as StrictMode does when it binds twice.
+
+## Used by
+
+[Tabs](?path=/docs/behaviors-primitives-tabs--overview), for `TabsIndicator`. Related: [createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) moves the tab stop the indicator follows.
+
+## API reference
+
+<BehaviorApi names={['indicator']} />

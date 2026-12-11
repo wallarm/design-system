@@ -1,0 +1,206 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import * as TriggerMenuStories from './TriggerMenu.stories';
+
+<Meta of={TriggerMenuStories} />
+
+# TriggerMenu
+
+Suggestions that open at the caret when you type a trigger, like `@` or `/`.
+
+Use a TriggerMenu in a message or prompt field to insert people, commands or other values into the text. It opens when a trigger is typed at the start or after a space, narrows as you type, and inserts the choice. Focus stays in the field while the arrows move a highlight. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+
+<Example of={TriggerMenuStories.Textarea} />
+
+## Import
+
+```ts
+import {
+  TriggerMenuContent,
+  TriggerMenuEmpty,
+  TriggerMenuHint,
+  TriggerMenuInput,
+  TriggerMenuList,
+  TriggerMenuRoot,
+  TriggerMenuStatus,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+  textareaHeightRecipe,
+  textareaPaddingRecipe,
+} from '@wallarm-org/design-system/recipes';
+```
+
+## Composition
+
+```text
+TriggerMenuRoot
+├── TriggerMenuInput
+├── TriggerMenuHint
+├── TriggerMenuStatus
+└── TriggerMenuContent
+    ├── TriggerMenuEmpty
+    └── TriggerMenuList
+        ├── TriggerMenuGroup
+        │   ├── TriggerMenuGroupLabel
+        │   └── TriggerMenuItem
+        │       └── TriggerMenuItemIcon
+        ├── TriggerMenuSeparator
+        └── TriggerMenuItem
+```
+
+`TriggerMenuRoot` renders no element. It holds the `triggers`: each one has a `char` and its `items`. `TriggerMenuInput` is the field, a `<textarea>`; name it with `aria-label` or a `<label>`. The list takes the field's name. A `TriggerMenuList` without children renders the current trigger's `items` for you; compose `TriggerMenuItem`, `TriggerMenuGroup` and `TriggerMenuSeparator` parts when you need custom rows. `TriggerMenuEmpty` shows its children only while nothing matches, and rendering it keeps the menu open with no matches. `TriggerMenuHint` and `TriggerMenuStatus` are optional.
+
+## Usage
+
+```tsx
+import {
+  TriggerMenuContent,
+  TriggerMenuInput,
+  TriggerMenuList,
+  TriggerMenuRoot,
+} from '@wallarm-org/behaviors/react';
+import {
+  cn,
+  inputRecipe,
+  menuItemRecipe,
+  menuPanelClasses,
+  textareaHeightRecipe,
+  textareaPaddingRecipe,
+} from '@wallarm-org/design-system/recipes';
+
+const field = cn(
+  inputRecipe({ error: false, size: 'default' }),
+  textareaPaddingRecipe({ size: 'default' }),
+  textareaHeightRecipe({ size: 'default' }),
+  '[scrollbar-width:thin] block h-auto w-320',
+);
+const panel = cn(menuPanelClasses, 'w-240 max-h-240');
+const row = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
+const rowProps = () => ({ className: row });
+
+const people = [
+  { value: 'ada', label: 'Ada Lovelace' },
+  { value: 'alan', label: 'Alan Turing' },
+];
+
+export const Message = () => (
+  <TriggerMenuRoot triggers={[{ char: '@', items: people }]} data-testid='message'>
+    <TriggerMenuInput aria-label='Message' className={field} />
+    <TriggerMenuContent className={panel}>
+      <TriggerMenuList itemProps={rowProps} />
+    </TriggerMenuContent>
+  </TriggerMenuRoot>
+);
+```
+
+Choosing Ada Lovelace replaces `@` and what you typed after it with `@Ada Lovelace `: the trigger, the label and a space. `onSelect(value, details)` gets the item's `value`, `details.trigger` and `details.arguments`; call `details.preventDefault()` to skip the insertion, or `details.insert()` to insert your own text. A trigger's `insert` changes what replaces the match for all its items.
+
+The root renders no element, so `data-testid` on it only names the parts: `message--input`, `message--content`, `message--list`, `message--item`.
+
+## Styling
+
+The parts render no styles. Put the DS recipes on them:
+
+- `inputRecipe({ error, size })` with `textareaPaddingRecipe({ size })` and `textareaHeightRecipe({ size })` on `TriggerMenuInput`: the DS Textarea look, with `[scrollbar-width:thin]` as the DS Textarea adds it. `inputRecipe` sets `h-36`; add `h-auto` so a `TokenInputEditor` grows with its text. A `<textarea>` keeps its height and scrolls.
+- `menuPanelClasses` on `TriggerMenuContent`: the DS menu panel.
+- `menuItemRecipe({ variant })` on each row, through the list's `itemProps`. It styles `data-highlighted` and `data-disabled`. The list hides rows that don't match with `hidden`, which the recipe's `flex` overrides, so add `[&[hidden]]:hidden`.
+- `menuGroupLabelRecipe` on `TriggerMenuGroupLabel`, and `separatorRecipe` on `TriggerMenuSeparator`, when you use them.
+
+`TriggerMenuContent` places itself under the trigger's place in the text: `side='bottom'` and `align='start'` by default, 4px away. It writes `data-side`, `data-align` and `--available-height`. Put it in a `Portal` when it must leave the page's flow.
+
+No recipe covers the hint, the empty text or the status. The stories use tokens: `text-sm text-text-secondary` for the hint, the color of a placeholder, and the same with a menu row's padding for `TriggerMenuEmpty`. `TriggerMenuStatus` gets `sr-only`. The [Parts](#triggermenu-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+
+## Build your own
+
+The parts are `createTriggerMenuParts({ … })`. It adds what the root, list, empty, status and hint parts need on top of `createParts(triggerMenu, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { createTriggerMenuParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Mentions,
+  Input: MentionsInput,
+  Content: MentionsPopup,
+  List: MentionsList,
+  Item: Mention,
+} = createTriggerMenuParts({
+  root: null,
+  input: 'textarea',
+  content: 'div',
+  list: 'div',
+  item: { as: 'div', slot: 'mention' },
+  'item-icon': 'span',
+  group: 'div',
+  'group-label': 'div',
+  separator: 'div',
+  empty: 'div',
+  status: 'div',
+  hint: 'span',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `mention`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Triggers
+
+A trigger matches where its `boundary` allows: `'word'` by default, at the start of the text, after whitespace, an opening bracket or quote, or a token. So a `/` inside a URL or an `@` inside an email opens nothing. `'start'` matches only at the start of the text, `'line'` at the start of any line, and `'anywhere'` mid-word too.
+
+The query is the text after the trigger, up to the caret. A space ends it unless `spaces` allows it. `pattern` sets the characters it may hold, and `maxLength` its length (50 by default). `filter` narrows the items: `'contains'` by default, `'startsWith'`, `'fuzzy'`, your own function, or `false`.
+
+## Commands with arguments
+
+An item with `arguments` asks for each one in order once it is chosen, like `/model <name>`. `TriggerMenuHint` shows the arguments still to type as ghost text at the caret. Tab accepts the highlighted suggestion and moves to the next argument, or finishes after the last one. Enter finishes once only optional arguments remain; a `required` argument blocks it until it has a value. Backspace past an argument's start goes back to the previous one. An argument without `items` is free text, and no list shows.
+
+An item's `after` decides what happens next: `'compose'` closes the menu, `'continue'` lists the same trigger's items again, and `'submit'` asks the editor to send. Tab never submits.
+
+## Token input
+
+Put `TriggerMenuRoot` inside a `TokenInputRoot` and leave out `TriggerMenuInput`: the menu follows the `TokenInputEditor`, and choosing inserts a token of the trigger's `type` (`'mention'` by default). For another editor, pass a `TextEditorAdapter` as `editor`.
+
+<Example of={TriggerMenuStories.InTokenInput} />
+
+## Loading items
+
+A trigger's `items` can be a loader, called with the query and an `AbortSignal`. A newer query aborts the older load, so a stale load never lands. While a load runs, the list gets `aria-busy` and `TriggerMenuEmpty` gets `data-loading`. For items you load yourself, pass `status`.
+
+When `onSelect` returns a Promise in a token editor, the token goes in at once as pending, and is updated with what the Promise resolves to or removed if it rejects. After a second, screen readers hear `pendingAnnouncement`.
+
+## Keyboard
+
+The keys work in the field while a match is active. Focus never leaves the field.
+
+<KeyTable
+  rows={[
+    ['Down Arrow / Up Arrow', 'Moves the highlight to the next or previous item. Alt or Cmd with an arrow moves the caret instead.'],
+    ['Page Down / Page Up', 'Moves the highlight 10 items.'],
+    ['Ctrl+N / Ctrl+P', 'On Apple devices: the next or previous item.'],
+    ['Enter', 'Inserts the highlighted item. In an argument, accepts it and finishes once only optional arguments remain. With Shift, Alt, Ctrl or Cmd, Enter stays the field\'s.'],
+    ['Tab', 'Inserts the highlighted item. In an argument, accepts it and moves to the next argument, or finishes after the last one.'],
+    ['Escape', 'Closes the menu. The match stays closed until its trigger is deleted or retyped.'],
+    ['Home / End', 'Closes the menu and moves the caret.'],
+    ['Ctrl+Space', 'Reopens the match at the caret, even one closed with Escape. Set `shortcut` to change it.'],
+    ['Backspace', 'Past an argument\'s start, goes back to the previous argument or the item.'],
+  ]}
+/>
+
+The first match is highlighted, so Enter and Tab choose it. Set `autoHighlight={false}` to wait for an arrow key, like in a single-line field where Enter submits. The arrows wrap at the ends; set `loop={false}` to stop there. Moving the caret out of the match closes the menu.
+
+## Accessibility
+
+The field stays a `textbox` with `aria-autocomplete="list"`, `aria-haspopup="listbox"`, and `aria-controls` while the menu is open. After an arrow key, `aria-activedescendant` points at the highlighted item. An `<input>`, through `asChild`, is a `combobox` with `aria-expanded`, as in the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/). `TriggerMenuList` is a `listbox` named like the field, and each item is an `option`. Separators are hidden from screen readers.
+
+`TriggerMenuStatus` is a polite live region. Without children, it says the count and the keys a moment after typing pauses. Keep it in the page, hidden with `sr-only`. `TriggerMenuHint` is `aria-hidden`.
+
+## Agent
+
+<PrimitiveAgent name='triggerMenu' />
+
+An agent opens or closes the menu with `setOpen`. Opening needs a match at the caret. The change reaches `onOpenChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it. `insert` replaces the current match with text or a token, or writes at the caret without one, focusing an editor that has no caret first. It skips `onSelect`. `choose` picks an item of the open menu by its value, as Enter on it does, so `onSelect` runs; the step fails when the menu is closed or the item is missing or disabled.
+
+## API reference
+
+<PrimitiveApi name='triggerMenu' />

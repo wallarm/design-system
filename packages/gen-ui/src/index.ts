@@ -21,6 +21,7 @@ export {
   unique,
   type Values,
 } from './core/define';
+export { checkEntry } from './core/entry';
 export {
   formatNumber,
   formatTime,
@@ -31,3 +32,5 @@ export {
   type TimeFormat,
   timeFormat,
 } from './core/format';
+export { type GateOptions, type GateStep, gateActions } from './core/gate';
+export { type GuardedProps, guarded } from './render/guarded';
