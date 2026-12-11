@@ -1,1 +1,606 @@
 /* Avatar, Meter, Progress, ImageCropper, Canvas, Virtualizer, StickToBottom, Preview. */
+
+/* A readout under a demo: a value, a status, a count. */
+:where([data-story-root] output) {
+    color: var(--bh-muted-foreground);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Avatar: the plate is the story's own element around the parts; the image and the fallback
+   share its one grid cell and swap with `hidden`. */
+:where(:has(> [data-slot='avatar-image'])) {
+    display: inline-grid;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--bh-muted);
+}
+
+:where([data-slot='avatar-image'], [data-slot='avatar-fallback']) {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+}
+
+:where([data-slot='avatar-image']) {
+    object-fit: cover;
+}
+
+:where([data-slot='avatar-fallback']) {
+    display: grid;
+    place-items: center;
+    color: var(--bh-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* A plain toggle button in a demo, like Lock zoom, while it is on. */
+:where([data-story-root] button:not([data-slot])[aria-pressed='true']) {
+    background: var(--bh-accent);
+    box-shadow: inset 0 1px 2px oklch(0 0 0 / 10%);
+}
+
+/* Meter and Progress: a label and a value over a rounded track; the indicator writes its width. */
+:where([data-slot='meter'], [data-slot='progress']) {
+    display: grid;
+    gap: 0.5rem;
+    width: 20rem;
+    max-width: 100%;
+}
+
+:where([data-slot='meter'], [data-slot='progress']) > :where(div:not([data-slot])) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+:where([data-slot='meter-label'], [data-slot='progress-label']) {
+    font-weight: 500;
+}
+
+:where([data-slot='meter-value'], [data-slot='progress-value']) {
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+:where([data-slot='meter-track'], [data-slot='progress-track']) {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--bh-primary) 20%, transparent);
+}
+
+:where([data-slot='meter-indicator'], [data-slot='progress-indicator']) {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--bh-primary);
+    transition: width var(--bh-duration) var(--bh-ease);
+}
+
+/* Indeterminate: no width, a sweep. */
+@keyframes bh-progress-sweep {
+    from {
+        translate: -100% 0;
+    }
+    to {
+        translate: 250% 0;
+    }
+}
+
+:where([data-slot='progress-indicator'][data-indeterminate]) {
+    width: 40%;
+    animation: bh-progress-sweep 1.2s var(--bh-ease) infinite;
+}
+
+/* ImageCropper: a rounded window; the viewport centered in it, the image filling the viewport. */
+:where([data-slot='image-cropper']) {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+}
+
+:where([data-slot='image-cropper-frame']) {
+    position: relative;
+    width: 17.5rem;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: calc(var(--bh-radius) * 1.5);
+    background: var(--bh-muted);
+}
+
+:where([data-slot='image-cropper'][data-state='error'] [data-slot='image-cropper-frame'])::after {
+    content: 'The image failed to load';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--bh-muted-foreground);
+    font-size: 0.875rem;
+}
+
+:where([data-slot='image-cropper-viewport']) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    cursor: grab;
+}
+
+:where([data-slot='image-cropper-viewport'][data-panning]) {
+    cursor: grabbing;
+}
+
+:where([data-slot='image-cropper-image']) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+}
+
+:where([data-slot='image-cropper-image']:is([data-state='loading'], [data-state='error'])) {
+    visibility: hidden;
+}
+
+/* The frame clips an outer ring, so the selection's sits inside it. */
+:where([data-slot='image-cropper-selection']:focus-visible) {
+    outline-offset: -3px;
+}
+
+/* The thirds: two lines each way. */
+:where([data-slot='image-cropper-grid']) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    & > :where(span) {
+        position: absolute;
+        border: 0 solid oklch(1 0 0 / 60%);
+    }
+
+    & > :where(span:nth-child(-n + 2)) {
+        inset-block: 0;
+        border-inline-start-width: 1px;
+    }
+
+    & > :where(span:nth-child(n + 3)) {
+        inset-inline: 0;
+        border-top-width: 1px;
+    }
+
+    & > :where(span:nth-child(1)) {
+        inset-inline-start: 33.333%;
+    }
+
+    & > :where(span:nth-child(2)) {
+        inset-inline-start: 66.667%;
+    }
+
+    & > :where(span:nth-child(3)) {
+        top: 33.333%;
+    }
+
+    & > :where(span:nth-child(4)) {
+        top: 66.667%;
+    }
+}
+
+/* The saved crop. */
+:where([data-story-root] > img) {
+    width: 8rem;
+    height: 8rem;
+    border-radius: 9999px;
+    object-fit: contain;
+}
+
+/* Canvas: a dotted surface that scales with the zoom, nodes as small cards, ports and edges in
+   the muted foreground, the controls as a floating row of ghost icon buttons. */
+:where([data-slot='canvas']) {
+    align-self: stretch;
+    box-sizing: border-box;
+    max-width: 75rem;
+    height: 26rem;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) * 1.5);
+    background-color: var(--bh-muted);
+    background-image: radial-gradient(var(--bh-input) 1px, transparent 1px);
+    background-size: calc(16px * var(--canvas-zoom, 1)) calc(16px * var(--canvas-zoom, 1));
+    cursor: grab;
+}
+
+:where([data-slot='canvas'][data-panning]) {
+    cursor: grabbing;
+}
+
+:where([data-slot='canvas'][data-connecting]) {
+    cursor: crosshair;
+}
+
+/* The edges' svg draws in world coordinates from the world's corner. */
+:where([data-slot='canvas-world'] > svg) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+}
+
+:where([data-slot='canvas-edge']) {
+    stroke: var(--bh-muted-foreground);
+}
+
+:where([data-slot='canvas-wire']) {
+    stroke: var(--bh-foreground);
+}
+
+:where([data-slot='canvas-wire'][data-snapped]) {
+    stroke-dasharray: none;
+}
+
+:where([data-slot='canvas-node']) {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    padding: 0 1rem;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-sm);
+    font-weight: 500;
+    cursor: default;
+}
+
+:where([data-slot='canvas-node'][data-lassoed]) {
+    background: var(--bh-accent);
+}
+
+:where([data-slot='canvas-node'][data-selected]) {
+    border-color: var(--bh-primary);
+    background: var(--bh-accent);
+}
+
+:where([data-slot='canvas-node'][data-dragging]) {
+    box-shadow: var(--bh-shadow-md);
+    cursor: grabbing;
+}
+
+:where([data-slot='canvas-port']) {
+    position: absolute;
+    top: 50%;
+    box-sizing: border-box;
+    width: 0.75rem;
+    height: 0.75rem;
+    translate: 0 -50%;
+    border: 2px solid var(--bh-background);
+    border-radius: 9999px;
+    background: var(--bh-muted-foreground);
+    transition:
+        scale var(--bh-duration) var(--bh-ease),
+        background-color var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='canvas-port'][data-side='left']) {
+    left: -7px;
+}
+
+:where([data-slot='canvas-port'][data-side='right']) {
+    right: -7px;
+}
+
+:where([data-slot='canvas-port']:hover, [data-slot='canvas-port'][data-connect='target']) {
+    scale: 1.5;
+}
+
+:where([data-slot='canvas-port'][data-connect='candidate']) {
+    background: color-mix(in oklch, var(--bh-primary) 60%, transparent);
+}
+
+:where([data-slot='canvas-port']:is([data-connect='source'], [data-connect='target'])) {
+    background: var(--bh-primary);
+}
+
+:where([data-slot='canvas-unlink']) {
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border-radius: 9999px;
+    color: var(--bh-muted-foreground);
+
+    & > :where(svg) {
+        font-size: 0.75rem;
+    }
+}
+
+:where([data-slot='canvas-unlink']:hover) {
+    color: var(--bh-foreground);
+}
+
+:where([data-slot='canvas-lasso']) {
+    box-sizing: content-box;
+    border: 1px solid var(--bh-primary);
+    border-radius: 4px;
+    background: color-mix(in oklch, var(--bh-primary) 10%, transparent);
+}
+
+/* The control row floats in the corner. */
+:where([data-slot='canvas'] > div:not([data-slot])) {
+    position: absolute;
+    inset-inline-end: 0.75rem;
+    bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0.25rem;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-md);
+    cursor: default;
+}
+
+:where([data-slot='canvas-zoom-in'], [data-slot='canvas-zoom-out'], [data-slot='canvas-fit']) {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+:where([data-slot='canvas-zoom']) {
+    width: 3rem;
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+/* Virtualizer: the scroller is the element around a list whose rows know their place; the rows
+   take `top` (or `left`) and a size from the hook, inline. */
+:where([data-story-root] :has(> [role='list'] > [role='listitem'][aria-posinset])) {
+    display: block;
+    box-sizing: border-box;
+    width: 22.5rem;
+    max-width: 100%;
+    height: 20rem;
+    overflow: auto;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-background);
+}
+
+:where([data-story-root] :has(> [role='list'] > [role='listitem'][aria-posinset]):focus-visible) {
+    outline-offset: -2px;
+}
+
+:where([role='list']:has(> [role='listitem'][aria-posinset])) {
+    position: relative;
+    margin: 0;
+    padding: 0;
+}
+
+:where([role='list'] > [role='listitem'][aria-posinset]) {
+    position: absolute;
+    inset-inline: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--bh-border);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+:where([role='list'] > [role='listitem'][aria-posinset]:hover) {
+    background: var(--bh-accent);
+}
+
+:where([role='list'] > [role='listitem'][aria-posinset]:last-child) {
+    border-bottom: 0;
+}
+
+/* A row of its own height, measured. */
+:where([role='list'] > [role='listitem'][aria-posinset]:not([style*='height'], [style*='width'])) {
+    align-items: flex-start;
+    padding-block: 0.625rem;
+}
+
+/* A found row. */
+:where([role='list'] > [role='listitem'][aria-posinset][aria-current='true']) {
+    background: var(--bh-accent);
+    font-weight: 500;
+}
+
+:where([role='list'] > [role='listitem'][aria-posinset] button) {
+    height: 1.75rem;
+    padding: 0 0.75rem;
+}
+
+/* A horizontal list: columns across the scroller's height. */
+:where([data-story-root] :has(> [role='list'] > [role='listitem'][style*='left'])) {
+    width: 30rem;
+    height: 5rem;
+}
+
+:where([role='list']:has(> [role='listitem'][style*='left'])) {
+    height: 100%;
+}
+
+:where([role='list'] > [role='listitem'][aria-posinset][style*='left']) {
+    inset-inline: auto;
+    inset-block: 0;
+    justify-content: center;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--bh-border);
+}
+
+/* A sticky header above the rows. */
+:where([data-story-root] :has(> [role='list'] > [role='listitem'][aria-posinset]) > p) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 2rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--bh-border);
+    background: var(--bh-muted);
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* StickToBottom: a framed log with a header; the jump button floats over its end. */
+:where([data-story-root] section:has(> [role='log'])) {
+    position: relative;
+    box-sizing: border-box;
+    width: 30rem;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) * 1.5);
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-sm);
+
+    & > :where(header) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 1rem;
+        border-bottom: 1px solid var(--bh-border);
+        font-weight: 500;
+    }
+
+    & > :where(header) > :where(span + span) {
+        color: var(--bh-muted-foreground);
+        font-weight: 400;
+    }
+
+    & > :where([role='log']) {
+        box-sizing: border-box;
+        height: 15rem;
+        overflow: auto;
+        padding-block: 0.5rem;
+    }
+
+    & > :where([role='log']:focus-visible) {
+        outline-offset: -2px;
+    }
+
+    & > :where([role='log']) > :where(div) {
+        padding: 0 1rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem;
+        line-height: 1.25rem;
+    }
+
+    & > :where([role='log']) > :where(p) {
+        margin: 0 0 0.75rem;
+        padding: 0 1rem;
+    }
+
+    & > :where([role='log']) > :where(p:first-child) {
+        color: var(--bh-muted-foreground);
+    }
+
+    /* The jump button: the one with an icon. */
+    & > :where(button:has(> svg)) {
+        position: absolute;
+        bottom: 3.75rem;
+        left: 50%;
+        translate: -50% 0;
+        height: 2rem;
+        background: var(--bh-background);
+        box-shadow: var(--bh-shadow-md);
+    }
+
+    & > :where(header + [role='log'] + button:has(> svg):last-child) {
+        bottom: 0.75rem;
+    }
+
+    & > :where(div:not([role]), button:not(:has(> svg))) {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0.5rem 1rem;
+    }
+}
+
+/* Preview: a segmented tray; the chosen option is raised. The table follows the density. */
+:where([data-slot='preview-picker']) {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--bh-radius);
+    background: var(--bh-muted);
+}
+
+:where([data-slot='preview-picker-option']) {
+    height: 1.875rem;
+    padding: 0 0.75rem;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-muted-foreground);
+    touch-action: none;
+    user-select: none;
+}
+
+:where([data-slot='preview-picker-option']:hover) {
+    color: var(--bh-foreground);
+}
+
+:where([data-slot='preview-picker-option'][aria-checked='true']) {
+    border-color: var(--bh-border);
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-sm);
+    color: var(--bh-foreground);
+}
+
+/* `cellPadding` sets the rows' height, so the cells take only their sides here. */
+:where([data-story-root] > table) {
+    width: 37.5rem;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    border-spacing: 0;
+    font-size: 0.875rem;
+
+    & :where(th, td) {
+        padding-inline: 1rem;
+        border-bottom: 1px solid var(--bh-border);
+        text-align: start;
+        transition: padding var(--bh-duration) var(--bh-ease);
+    }
+
+    & :where(th) {
+        background: var(--bh-muted);
+        color: var(--bh-muted-foreground);
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    & :where(tr:last-child > td) {
+        border-bottom: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where([data-slot='progress-indicator'][data-indeterminate]) {
+        animation: none;
+        translate: 75% 0;
+    }
+}

@@ -78,7 +78,7 @@ export const openSettings = () =>
   agent.act({ steps: [{ ref: 'Rule sections', action: 'setValue', args: ['Settings'] }] });
 ```
 
-DS components are built on Ark today, so the bridge doesn't see them until they move onto behaviors. On a page that mixes both, only the parts built on behaviors are in `agent.snapshot()`. The [Agent playground](?path=/docs/behaviors-primitives-agent-playground--overview) tries the bridge on the lab components.
+DS components are built on Ark today, so the bridge doesn't see them until they move onto behaviors. On a page that mixes both, only the parts built on behaviors are in `agent.snapshot()`.
 
 ## DS component or behaviors?
 

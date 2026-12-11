@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as AvatarStories from './Avatar.stories';
 
 <Meta of={AvatarStories} />
@@ -8,7 +8,7 @@ import * as AvatarStories from './Avatar.stories';
 
 Show a person's photo, with a fallback while it loads or when it fails.
 
-Use Avatar for a person in a comment, a member list or an account menu. The fallback holds initials or an icon until the photo loads, and stays when there is no photo or it breaks. The parts track the image's status; the DS classes bring the look.
+Use Avatar for a person in a comment, a member list or an account menu. The fallback holds initials or an icon until the photo loads, and stays when there is no photo or it breaks. The parts track the image's status; you bring the look.
 
 <Example of={AvatarStories.Basic} />
 
@@ -16,13 +16,6 @@ Use Avatar for a person in a comment, a member list or an account menu. The fall
 
 ```ts
 import { AvatarFallback, AvatarImage, AvatarRoot } from '@wallarm-org/behaviors/react';
-import {
-  avatarFallbackRecipe,
-  avatarImageClasses,
-  avatarPlateRecipe,
-  avatarRecipe,
-  cn,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -39,23 +32,12 @@ AvatarRoot
 
 ```tsx
 import { AvatarFallback, AvatarImage, AvatarRoot } from '@wallarm-org/behaviors/react';
-import {
-  avatarFallbackRecipe,
-  avatarImageClasses,
-  avatarPlateRecipe,
-  avatarRecipe,
-  cn,
-} from '@wallarm-org/design-system/recipes';
-
-const plate = avatarPlateRecipe({ size: 'lg' });
-const image = cn(plate, avatarImageClasses);
-const fallback = cn(plate, avatarFallbackRecipe({ size: 'lg', initials: true }));
 
 export const UserPhoto = ({ src }: { src?: string }) => (
   <AvatarRoot data-testid='user'>
-    <span className={avatarRecipe({ size: 'lg' })}>
-      <AvatarImage src={src} alt='Ada Lovelace' className={image} />
-      <AvatarFallback className={fallback}>AL</AvatarFallback>
+    <span>
+      <AvatarImage src={src} alt='Ada Lovelace' />
+      <AvatarFallback>AL</AvatarFallback>
     </span>
   </AvatarRoot>
 );
@@ -65,13 +47,9 @@ export const UserPhoto = ({ src }: { src?: string }) => (
 
 ## Styling
 
-The parts render no styles. The stories use the DS Avatar recipes at its default `lg` size (32px):
+The parts render no styles. Style them by `data-slot` (`avatar-image`, `avatar-fallback`), by the state attributes they write and by your plate element; the [Parts](#avatar-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- On your plate element: `avatarRecipe`, an `inline-grid` with the plate's radius, so the image and the fallback share one grid cell.
-- On `AvatarImage`: `avatarPlateRecipe` for the size and radius, plus `avatarImageClasses`: `object-cover` and a tint under a transparent photo.
-- On `AvatarFallback`: the same plate, plus `avatarFallbackRecipe` (`size`, and `initials: true` for text, `false` for an icon).
-
-Both parts write the `hidden` attribute, and a display class like `inline-flex` overrides it. The image and fallback recipes add `data-[state=hidden]:hidden`; add it yourself to your own classes. `data-state` is `visible` or `hidden`; the [Parts](#avatar-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+Put the image and the fallback in one grid cell of your plate, so they swap in place. Both parts write `data-state` (`visible` or `hidden`) and the `hidden` attribute; a `display` of your own overrides `hidden`, so keep it hidden on `[data-state='hidden']`. Give the image `object-fit: cover`, so a photo of any shape fills the plate.
 
 ## Build your own
 
@@ -104,7 +82,9 @@ Pass `onStatusChange(status, details)` to learn when the photo loads or fails. I
 
 The parts write no role or ARIA. `AvatarImage` is a plain `img`: give it an `alt` with the person's name, or `alt=''` when the name is visible next to it. While the status isn't `loaded`, the image is `hidden`, so a screen reader reads the fallback's text instead.
 
-Initials don't name a person. When no name is visible nearby, put `role='img'` and an `aria-label` on your plate element, and `aria-hidden` on the fallback, as the DS Avatar does.
+Initials don't name a person. When no name is visible nearby, put `role='img'` and an `aria-label` on your plate element, give the image `alt=''` and the fallback `aria-hidden`, as the DS Avatar does.
+
+<Example of={AvatarStories.Named} />
 
 ## Agent
 

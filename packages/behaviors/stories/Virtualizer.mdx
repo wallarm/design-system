@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable } from '../.storybook/blocks';
 import * as VirtualizerStories from './Virtualizer.stories';
 
 <Meta of={VirtualizerStories} />
@@ -16,7 +16,6 @@ Use `useVirtualizer` when a list has thousands of rows and rendering all of them
 
 ```ts
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses, listPanelClasses } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -36,14 +35,8 @@ The hook returns `items`, `size` and `virtualizer`. Connect the scroller with `r
 
 ```tsx
 import { useVirtualizer } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses, listPanelClasses } from '@wallarm-org/design-system/recipes';
 
-const ROW = 41;
-const scroller = cn(listPanelClasses, focusRingClasses, 'h-320 overflow-auto bg-bg-surface-2');
-const row = cn(
-  'absolute inset-x-0 flex items-center px-16',
-  'border-b border-border-primary-light text-sm text-text-primary',
-);
+const ROW = 40;
 
 export const Entries = ({ entries }: { entries: string[] }) => {
   const { items, size, virtualizer } = useVirtualizer({
@@ -52,15 +45,14 @@ export const Entries = ({ entries }: { entries: string[] }) => {
   });
 
   return (
-    <div ref={virtualizer.connect} tabIndex={0} className={scroller} data-testid='entries'>
-      <div role='list' aria-label='Entries' className='relative' style={{ height: size }}>
+    <div ref={virtualizer.connect} tabIndex={0} data-testid='entries'>
+      <div role='list' aria-label='Entries' style={{ height: size }}>
         {items.map(item => (
           <div
             key={item.key}
             role='listitem'
             aria-setsize={entries.length}
             aria-posinset={item.index + 1}
-            className={row}
             style={{ top: item.start, height: ROW }}
           >
             {entries[item.index]}
@@ -74,13 +66,11 @@ export const Entries = ({ entries }: { entries: string[] }) => {
 
 ## Styling
 
-The hook renders nothing, so every class is yours. The Ledger story uses the DS Table look:
+The hook renders nothing, so every style is yours, except the values it hands back: the box's `size` and each row's `start`, which you set inline. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `listPanelClasses` on the scroller: the rounded table frame. Add the height and `overflow-auto` after it with `cn`.
-- `focusRingClasses` on the scroller, since it takes focus.
-- The rows use the DS Table body cell tokens, as `tableBodyCellRecipe` styles a cell, not a row: `border-b border-border-primary-light`, `bg-bg-surface-2`, `text-sm text-text-primary` and `hover:overlay-states-primary-hover`. It drops the border on the last row, as the frame draws that edge.
-
-Rows are absolutely positioned, so the box needs `relative`. Colors come from tokens, so dark mode needs no extra classes.
+- The scroller: a fixed height and `overflow: auto`. It takes focus for its keys, so give it a focus ring.
+- The box: `position: relative`, so the rows place themselves in it.
+- A row: `position: absolute` across the box's width, at `top: item.start`. A horizontal list's columns sit at `left: item.start`, across its height.
 
 ## Build your own
 
@@ -90,17 +80,31 @@ Rows are absolutely positioned, so the box needs `relative`. Colors come from to
 
 When rows differ in height, measure each rendered row: `ref={el => virtualizer.measure(item.index, el)}`. A measured row moves every row after it, and its size is measured again when it resizes. Pass `key` so a measured size follows its row when the list sorts or filters. Fixed-size rows can skip `measure`. `virtualizer.reset()` forgets every measured size, like after a change that resizes every row.
 
+<Example of={VirtualizerStories.VariableRows} />
+
 ## Load more
 
 Pass `onEnd` to load the next page. It runs when the rows in view come within `endThreshold` rows of the last (10 by default), once per `count`. When `count` grows, it can run again.
+
+<Example of={VirtualizerStories.LoadMore} />
 
 ## Scroll to a row
 
 `virtualizer.scrollToIndex(index, { align })` scrolls a row into view. `align` is `'auto'` (only as far as it takes), `'start'`, `'center'` or `'end'`. A far jump lands on estimates, so it scrolls again as the rows up to it measure, until someone else scrolls. With a sticky header in the scroller, set `scrollMargin` to its height: the row then shows below it.
 
+<Example of={VirtualizerStories.ScrollToRow} />
+
 ## Keep a row rendered
 
 Return indexes from `keep` to render rows wherever the scroller is, like the row with focus. Scrolling it away then doesn't drop focus to the page.
+
+<Example of={VirtualizerStories.KeepFocused} />
+
+## Rows added above
+
+Call `virtualizer.prepend()` right before rows go in above the first, like an earlier page of messages, and give the rows a `key` of their own, so the row in view is found again. Once the count grows, the rows in view keep their place on screen: the scroller moves by what went in above them.
+
+<Example of={VirtualizerStories.LoadEarlier} />
 
 ## Rows changed without a scroll
 
@@ -110,9 +114,13 @@ Call `virtualizer.refresh()` in a layout effect when the rows change without a s
 
 Set `horizontal` to virtualize columns. The virtualizer reads `scrollLeft` and the scroller's width, and `size` is the width of every row together. Position rows with `left: item.start`.
 
+<Example of={VirtualizerStories.Horizontal} />
+
 ## Find in page
 
 The browser's find can't see rows that aren't rendered. Pass `findable(index)`, the text each row shows, and connect with `virtualizer.connect(el, { findable: true })`. Unrendered rows then stay findable through hidden stand-ins around the rows. Render an empty element in each row with `ref={el => virtualizer.findableText(item.index, el)}`: it holds the row's text, so the browser highlights the match in the row itself. A match scrolls the list to the row and marks it with `found` on its item.
+
+<Example of={VirtualizerStories.FindInPage} />
 
 ## Keyboard
 
@@ -131,4 +139,4 @@ When the rows themselves take focus, like options in a listbox, give the list it
 
 ## Accessibility
 
-Screen readers see only the rendered rows. Give each row `aria-setsize` (the whole count) and `aria-posinset` (its index plus one), as the Ledger story does, so the position reads right. Name the list with `aria-label`. A scroller with `tabIndex={0}` lets keyboard users scroll it.
+Screen readers see only the rendered rows. Give each row `aria-setsize` (the whole count) and `aria-posinset` (its index plus one), as the stories do, so the position reads right. Name the list with `aria-label`. A scroller with `tabIndex={0}` lets keyboard users scroll it.

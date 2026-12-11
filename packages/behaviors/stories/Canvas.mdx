@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as CanvasStories from './Canvas.stories';
 
 <Meta of={CanvasStories} />
@@ -8,7 +8,7 @@ import * as CanvasStories from './Canvas.stories';
 
 A node editor: nodes on a surface that pans and zooms, wired port to port, moved and selected by pointer or keyboard.
 
-Use Canvas for a small graph a person edits by hand, like the steps of a pipeline. Every node, edge and the viewport are data you pass in; the parts bring the gestures, the keys, the focus and the announcements, and the DS tokens bring the look. The primitive is experimental.
+Use Canvas for a small graph a person edits by hand, like the steps of a pipeline. Every node, edge and the viewport are data you pass in; the parts bring the gestures, the keys, the focus and the announcements, and you bring the look. The primitive is experimental.
 
 <Example of={CanvasStories.NodeEditor} />
 
@@ -30,7 +30,6 @@ import {
   CanvasZoomIn,
   CanvasZoomOut,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cardRecipe, cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -46,10 +45,11 @@ CanvasRoot
 │       ├── CanvasPort side='in'
 │       └── CanvasPort side='out'
 ├── CanvasLasso
-├── CanvasZoomOut
-├── CanvasZoom
-├── CanvasZoomIn
-├── CanvasFit
+├── div
+│   ├── CanvasZoomOut
+│   ├── CanvasZoom
+│   ├── CanvasZoomIn
+│   └── CanvasFit
 └── CanvasInstructions
 ```
 
@@ -72,20 +72,12 @@ import {
   CanvasRoot,
   CanvasWorld,
 } from '@wallarm-org/behaviors/react';
-import { cardRecipe, cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
 
 const nodes: CanvasNodeData[] = [
   { id: 'start', label: 'Start', inputs: false, outputs: true },
   { id: 'end', label: 'End', inputs: true, outputs: false },
 ];
 const start: CanvasEdgeData[] = [{ id: 'start:out->end:in', from: 'start:out', to: 'end:in' }];
-const node = cn(
-  cardRecipe({ color: 'primary', interactive: false, disabled: false }),
-  focusRingClasses,
-  'h-auto min-w-0 flex-row items-center overflow-visible px-16 py-0 data-selected:bg-bg-light-brand',
-);
-const port =
-  'absolute top-1/2 size-12 -translate-y-1/2 rounded-full bg-bg-strong-primary data-[side=left]:-left-7 data-[side=right]:-right-7';
 
 export const Flow = () => {
   const [edges, setEdges] = useState(start);
@@ -99,19 +91,18 @@ export const Flow = () => {
       edges={edges}
       onEdgesChange={handleEdgesChange}
       data-testid='flow'
-      className='h-320 rounded-12 bg-bg-surface-2'
     >
       <CanvasWorld>
-        <svg width='1' height='1' className='pointer-events-none absolute top-0 left-0 overflow-visible'>
+        <svg width='1' height='1' fill='none'>
           {edges.map(edge => (
-            <CanvasEdge key={edge.id} value={edge.id} strokeWidth={2} className='stroke-border-strong-primary' />
+            <CanvasEdge key={edge.id} value={edge.id} strokeWidth={2} />
           ))}
         </svg>
         {nodes.map(item => (
-          <CanvasNode key={item.id} value={item.id} className={node}>
+          <CanvasNode key={item.id} value={item.id}>
             {item.label}
-            {item.inputs && <CanvasPort side='in' className={port} />}
-            {item.outputs && <CanvasPort side='out' className={port} />}
+            {item.inputs && <CanvasPort side='in' />}
+            {item.outputs && <CanvasPort side='out' />}
           </CanvasNode>
         ))}
       </CanvasWorld>
@@ -125,22 +116,15 @@ export const Flow = () => {
 
 ## Styling
 
-The parts write layout styles only. The root is `position: relative` with `overflow: hidden`, so give it a height. Each node is absolute at its position with the `nodeSize` box, 140 × 48 by default. An edge starts and ends at the vertical middle of a node's left or right edge: center the ports there. An unlink sits at its edge's middle. The lasso shows only while it is drawn.
+The parts write layout styles only. The root is `position: relative` with `overflow: hidden`, so give it a height. Each node is absolute at its position with the `nodeSize` box, 140 × 48 by default. An edge starts and ends at the vertical middle of a node's left or right edge: center the ports there. An unlink sits at its edge's middle. The lasso shows only while it is drawn. Put the `svg` that holds the edges at the world's top left, `1` × `1` with `overflow: visible` and no pointer events, so the paths draw in world coordinates.
 
-There is no DS Canvas, so the example builds the look from recipes and tokens:
-
-- `cardRecipe({ color: 'primary', interactive: false, disabled: false })` with `focusRingClasses` on `CanvasNode`, made a row with `overflow-visible` so the ports show.
-- `buttonBaseRecipe({ size: 'inline-edit', iconOnly: true, hasNonTextEnd: false, fullWidth: false })` with `buttonRecipe({ variant: 'ghost', color: 'neutral' })` on `CanvasZoomOut`, `CanvasZoomIn` and `CanvasFit`: the ghost icon button.
-- Tokens for the rest: `stroke-border-strong-primary` on the edges, `bg-bg-strong-primary` on the ports, `bg-bg-surface-2` with a dot grid on the root.
-
-Style the states the parts write:
+Style the parts by `data-slot` (`canvas`, `canvas-world`, `canvas-node`, `canvas-port`, …), by the state attributes they write and by their CSS variables; the [Parts](#canvas-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source. The states:
 
 - `data-selected` on a selected node, `data-lassoed` on a node the lasso touches, `data-dragging` on a node being dragged.
 - `data-side` (`left` or `right`) on a port, and `data-connect` while a wire is out: `source` on its port, `candidate` on a port that can take it, `target` on the port it snapped to.
 - `data-snapped` on `CanvasWire` once it lands on a port, and `data-connecting` on the root while a wire is out.
+- `data-canvas-empty` on the world: its empty space, where a press pans or starts a lasso.
 - `--canvas-zoom` on the root, to scale a background grid with the zoom.
-
-The [Parts](#canvas-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
 
 ## Build your own
 
@@ -195,11 +179,21 @@ export const {
 
 Each of `positions`, `edges`, `selection` and `viewport` has a `default…` prop and an `on…Change(value, details)` callback. Pass the value with its callback to own it. The callback runs before the change; if you don't store the new value, nothing changes.
 
-With neither `viewport` nor `defaultViewport`, the canvas fits every node a frame after mounting. Pass either to start somewhere else. Zoom stays between 10% and 400%.
+With neither `viewport` nor `defaultViewport`, the canvas fits every node a frame after mounting. Pass either to start somewhere else. Zoom stays between 10% and 400%. `nodeSize` sets every node's box, here 160 × 56.
+
+<Example of={CanvasStories.Controlled} />
 
 ## Cancel a change
 
 Call `details.cancel()` in a callback to keep the current value, like a locked layout in `onPositionsChange`. It works for every change, the fit on mount included.
+
+<Example of={CanvasStories.LockedLayout} />
+
+## Empty
+
+A canvas can start with no nodes. It takes new `nodes` as they come, each with its position: here the page owns the positions and adds one for each new step.
+
+<Example of={CanvasStories.Empty} />
 
 ## Keyboard
 
@@ -227,7 +221,7 @@ C and 1 do nothing with Ctrl, ⌘ or Alt held, so ⌘C stays copy. Tab while con
 
 There is no WAI-ARIA pattern for a node editor. The canvas reads as a [listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) of nodes. `CanvasWorld` is a `listbox` with `aria-multiselectable`, the name "Nodes" and the role description "canvas", described by `CanvasInstructions`. Each `CanvasNode` is an `option` with `aria-selected` and the role description "node", and its `aria-description` lists its links, like "Connected to search." or "Not connected.".
 
-Ports, the wire, the lasso and the zoom text are `aria-hidden`. The control buttons are named "Zoom out", "Zoom in" and "Fit all nodes", and each unlink "Disconnect prompt from search", from the node keys. Moves, the zoom keys and connections are announced in a live region.
+Ports, the wire, the lasso and the zoom text are `aria-hidden`. The control buttons are named "Zoom out", "Zoom in" and "Fit all nodes". The unlinks are a pointer's way to do what Delete on a node does: they sit inside the nodes' listbox, so they are `aria-hidden` and out of the tab order. Moves, the zoom keys and connections are announced in a live region.
 
 Write the keys in `CanvasInstructions`, in the page's language. The part names above are fixed English text.
 
