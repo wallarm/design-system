@@ -16,7 +16,7 @@ The canonical job list is [`CLAUDE.md` → Pipeline Jobs](../../CLAUDE.md#pipeli
 
 `check-pr-title` and `require-migration` live in their own workflow, `.github/workflows/pr-title.yml`, triggered on `pull_request` — they are **not** part of `main.yml` and do not gate any job below.
 
-The main CI/CD pipeline lives in `.github/workflows/main.yml`, triggered on `push` to any branch (`branches: ['**']`) plus `workflow_dispatch`, and consists of 10 jobs:
+The main CI/CD pipeline lives in `.github/workflows/main.yml`, triggered on `push` to any branch (`branches: ['**']`) plus `workflow_dispatch`, and consists of 13 jobs:
 
 ```
 setup → quality (lint | typecheck | test ×3) → build → e2e (4 shards; fewer on branches) → unit-test-report / e2e-report
@@ -39,6 +39,7 @@ main only:                                        → publish-code-connect
 | `e2e-update-screenshots` | Auto-update visual snapshots (4 shards) | Any branch, `[update-screenshots]` in head commit |
 | `screenshot-specs` | Maps the changed baselines to their specs for `e2e`, which runs only those against the new baselines | After e2e-update-screenshots |
 | `commit-screenshots` | Commits the verified screenshots back to the branch (`[skip ci]` on main); `screenshot-commit-status` reports the run on the bot commit | After e2e |
+| `screenshot-commit-status` | Posts the run's quality/E2E result on the bot commit as a `CI/CD Pipeline` commit status, so the PR head shows it | After commit-screenshots pushed a commit |
 | `release` | Runs `semantic-release` for design-system, mcp, and migrator, publishes to npm | Stable on main, RC on `feature/*`/`feat/*`/`fix/*` |
 | `publish-code-connect` | Publishes Figma Code Connect templates (`FIGMA_ACCESS_TOKEN`) | main branch, only when a stable release is due |
 
