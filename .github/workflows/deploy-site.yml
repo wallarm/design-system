@@ -30,12 +30,9 @@ env:
   PNPM_VERSION: "10.33.2"
 
 jobs:
-  deploy:
-    name: Deploy docs and Storybook
+  build:
+    name: Build docs and Storybook
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -96,6 +93,18 @@ jobs:
         with:
           path: ./site
 
+  # Its own job: deploy-pages looks the artifact up by name, and in the same job
+  # right after the upload the lookup can still find none. Re-running a failed
+  # deploy then reuses the build's artifact instead of uploading a second one,
+  # which deploy-pages would reject as a duplicate.
+  deploy:
+    name: Deploy docs and Storybook
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
