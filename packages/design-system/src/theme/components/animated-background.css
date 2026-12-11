@@ -11,13 +11,18 @@
         U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* The base is the neutral Frame gray, held as its own token: the pixel background
+   stays gray under the Branded frame style, which repaints
+   `--color-component-app-shell-bg` orange. */
 :root {
+    --animated-bg-base: var(--color-slate-100);
     --animated-bg-dot: var(--color-slate-500);
     --animated-bg-accent-dot: var(--color-red-400);
     --animated-bg-caught-dot: var(--color-green-500);
 }
 
 [data-theme="dark"] {
+    --animated-bg-base: var(--color-neutral-975);
     --animated-bg-dot: var(--color-neutral-500);
     --animated-bg-accent-dot: var(--color-red-400);
     --animated-bg-caught-dot: var(--color-green-300);
