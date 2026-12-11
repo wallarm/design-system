@@ -162,7 +162,7 @@ export const surfaceClasses = popoverSurfaceClassNames;
  * Frame of an always-visible, in-flow list or table, like a transfer list's two panels. Add the
  * padding and the scroll after it with `cn`. @experimental
  */
-export const listPanelClasses = tableContainerVariants();
+export const listPanelClasses = /* @__PURE__ */ tableContainerVariants();
 /** Panel of a dropdown menu, select or combobox list. @experimental */
 export const menuPanelClasses = dropdownMenuClassNames;
 /**
@@ -195,7 +195,7 @@ export const buttonBasePartRecipe = (props?: Parameters<typeof buttonBaseVariant
 // The `disabled:` look of `buttonVariants`, per variant and color, for `aria-disabled` and
 // `data-disabled`. `!` beats its `hover:not-disabled:` and `active:not-disabled:` fills.
 // ponytail: `neutral-alt` keeps its plain `active:` fill on press, as native `disabled` can't.
-const buttonPartVariants = cva('', {
+const buttonPartVariants = /* @__PURE__ */ cva('', {
   variants: {
     variant: { primary: '', outline: '', ghost: '', secondary: '' },
     color: {
@@ -257,7 +257,7 @@ export const buttonPartRecipe = (props?: Parameters<typeof buttonVariants>[0]): 
  * Toggle button colors on top of `buttonBaseRecipe` (`variant`, `color`, `active`), as
  * `ToggleButton`. Style the pressed look from `active`, the part's own pressed state. @experimental
  */
-export const toggleButtonRecipe = cva('disabled:opacity-50', {
+export const toggleButtonRecipe = /* @__PURE__ */ cva('disabled:opacity-50', {
   variants: {
     variant: {
       outline: 'border-1 disabled:opacity-50 not-focus:shadow-xs',
@@ -460,7 +460,7 @@ export const sliderRangeClasses = sliderRangeClassNames;
 /** Slider handle, the focusable `role="slider"` element itself. @experimental */
 export const sliderThumbClasses = sliderThumbClassNames;
 /** Slider root layout: label row, control and markers in a column. @experimental */
-export const sliderRootClasses = sliderVariants();
+export const sliderRootClasses = /* @__PURE__ */ sliderVariants();
 /** Box around a slider's track and thumbs that takes the pointer. @experimental */
 export const sliderControlClasses = sliderControlClassNames;
 /** Row of value markers under a slider. @experimental */
@@ -634,7 +634,7 @@ export const focusRingClasses =
   'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';
 // tailwind-merge doesn't know the DS radius steps and `icon-*`. `utils/cn` stays without them: DS
 // components rely on it as it is.
-const merge = extendTailwindMerge<'icon'>({
+const merge = /* @__PURE__ */ extendTailwindMerge<'icon'>({
   extend: {
     theme: { radius: [(value: string) => /^\d+$/.test(value)] },
     classGroups: { icon: [{ icon: [() => true] }] },
