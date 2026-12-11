@@ -93,7 +93,7 @@ Oracle bugs (recon `toast.md` §2; probe `2026-12-01-behaviors-lab-step10-measur
 | O3 | region label "Notifications, bottom (alt+T)" | "Notifications" + `aria-keyshortcuts="Alt+T"` |
 | O4 | Escape on a focused toast dismisses a `closable: false` one | Escape respects `closable` (and a `defaultPrevented` press) |
 | O5 | an omitted `type` is info, an explicit `undefined` has no icon | **copied** (info), with `undefined` normalised to info |
-| O6 | toasts past three are hidden by CSS and expire unseen | they wait unrendered with timers stopped, and show as one leaves |
+| O6 | toasts past three are hidden by CSS and expire unseen | they wait hidden at their stack place (behind three open toasts) with timers stopped, and slide in as one in front starts closing |
 | O7 | `update` on a removed id creates it again | **copied** (upsert is the DS contract) |
 | O8 | the progress bar keeps its own clock: not restarted with the timer, and sized by a stale default after an update (3 % vs the timer's 15 %, probe row 6) | the bar is the behaviors `ToastProgress` part: a CSS animation over `--toast-duration` (no rAF), seeked to the kernel timer, frozen on `data-paused`, back to 0 on a restart. A toast that never expires gets no bar (DS's never grows there) |
 | O9 | a second `Toaster` (ClickToCopy stories) renders every toast twice | only the first mounted `Toaster` renders; the next takes over when it unmounts |

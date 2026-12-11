@@ -205,6 +205,10 @@ Not breaking: `toaster.create` / `update(id, o)` / `dismiss(id?)` / `isVisible`,
 the same object), `Toaster`, `ToastActions` (+ the new `ToastActionsProps`), every option key but
 `priority`, the `{id}--icon|title|description|actions|close` test ids, upsert by `id`.
 
+Not breaking: the 4th toast slides in from its stack slot as the front one starts closing instead of
+popping in; toasts past three are rendered hidden (`visibility: hidden`, out of the a11y tree, as DS
+main's `display: none`). DS fixes the same in PR #566.
+
 ## tour-api (Tour)
 
 All rows report-only: 0 consumer uses (recon `tour.md`).

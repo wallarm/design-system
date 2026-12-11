@@ -451,13 +451,17 @@ describe('durations and the store (R158)', () => {
     expect(toaster.isVisible('b')).toBe(false);
   });
 
-  it('a fourth toast waits unrendered with its timer stopped (O6)', () => {
+  it('a fourth toast waits hidden with its timer stopped, and shows as the front one closes (O6)', () => {
     render(<Toaster />);
     create({ id: 'first', title: '1', duration: 1000 });
     for (const id of ['a', 'b', 'c']) create({ id, title: id, duration: STATIC });
-    expect(byId('first')).toBeNull();
+    expect(byId('first')?.style.visibility).toBe('hidden');
+    expect(byId('first')?.style.getPropertyValue('--index')).toBe('3');
     advance(5000);
     expect(toaster.isVisible('first')).toBe(true);
+    act(() => toaster.dismiss('c'));
+    expect(byId('c')).toHaveAttribute('data-state', 'closed');
+    expect(byId('first')?.style.visibility).toBe('');
   });
 
   it('the progress bar follows the kernel timer, freezes while paused and restarts with it (O8)', () => {
@@ -612,13 +616,20 @@ describe('types and exports', () => {
 
 // ---- Look parity: each type simple and extended, and a collapsed stack of 3 ----
 
-// The DS region class reads the lab token with the old selector.
-const CLASS_ALIASES = Object.fromEntries(
-  REGION_CLASSES.split(' ').map(token => [
-    token.replaceAll('[data-slot=toast]', '[data-scope=toast][data-part=root]'),
-    token,
-  ]),
-);
+// The DS region class reads the lab token with the old selector. DS main still hides toasts past
+// three with `display: none` and transitions no `visibility`; the lab hides them by the region's
+// inline style (`visibility: hidden`, out of the a11y tree as well), as DS PR #566 does.
+const CLASS_ALIASES = {
+  ...Object.fromEntries(
+    REGION_CLASSES.split(' ').map(token => [
+      token.replaceAll('[data-slot=toast]', '[data-scope=toast][data-part=root]'),
+      token,
+    ]),
+  ),
+  '[&_[data-scope=toast][data-part=root]:nth-child(n+4)]:hidden': '',
+  '[&_[data-scope=toast][data-part=root]]:[transition-property:translate,scale,opacity,height,box-shadow]':
+    '[&_[data-slot=toast]]:[transition-property:translate,scale,opacity,height,box-shadow,visibility]',
+};
 const PARITY = {
   aliases: {
     'toast-group': 'toast-region',

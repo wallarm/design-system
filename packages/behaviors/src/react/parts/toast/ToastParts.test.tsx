@@ -205,11 +205,14 @@ describe('toast duration', () => {
     add('first', 4000);
     run(1500);
     add('second', Infinity);
-    expect(byId('first')).toBeNull();
+    expect(byId('first')?.style.visibility).toBe('hidden');
+    // Its bar holds while its timer waits (O6).
+    expect(bar('first')).toHaveAttribute('data-paused', '');
     run(10_000);
     act(() => store.dismiss('second'));
     act(() => rs.advanceTimersByTime(REMOVE_DELAY));
     expect(duration('first')).toBe('4000ms');
+    expect(bar('first')).not.toHaveAttribute('data-paused');
     expect(clock(bar('first') as HTMLElement).animation.currentTime).toBe(1500);
   });
 });
