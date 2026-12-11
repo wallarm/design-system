@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as ComboboxStories from './Combobox.stories';
 
 <Meta of={ComboboxStories} />
@@ -8,7 +8,7 @@ import * as ComboboxStories from './Combobox.stories';
 
 A text field that filters a list and holds the item you choose, or several.
 
-Use a Combobox when people find a choice by typing, like a region among dozens. The text is only a search: the value is an item or nothing. Deleting all the text clears the value, and closing the list with text nobody chose puts the value's label back. Focus stays in the field while the arrows move a highlight through the list. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+Use a Combobox when people find a choice by typing, like a region among dozens. The text is only a search: the value is an item or nothing. Deleting all the text clears the value, and closing the list with text nobody chose puts the value's label back. Focus stays in the field while the arrows move a highlight through the list. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={ComboboxStories.Single} />
 
@@ -23,13 +23,6 @@ import {
   ComboboxList,
   ComboboxRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  fieldLabelClasses,
-  inputRecipe,
-  menuItemRecipe,
-  menuPanelClasses,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -41,17 +34,24 @@ ComboboxRoot
 ├── ComboboxInput
 ├── ComboboxTrigger
 ├── ComboboxClear
+├── ComboboxFormInput
 └── ComboboxContent
     ├── ComboboxList
+    │   ├── ComboboxSelectAll
+    │   ├── ComboboxGroup
+    │   │   ├── ComboboxGroupLabel
+    │   │   └── ComboboxItem
+    │   ├── ComboboxSeparator
     │   ├── ComboboxItem
     │   │   ├── ComboboxItemIcon
     │   │   ├── ComboboxItemText
     │   │   └── ComboboxItemIndicator
     │   └── ComboboxCreate
+    ├── ComboboxStatus
     └── ComboboxEmpty
 ```
 
-With `multiple`, the field is a `ComboboxChips` around the input, with one `ComboboxChip` per value:
+With `multiple`, the field is a `ComboboxChips` around the input, with one `ComboboxChip` per value, and a form gets one `ComboboxValueInput` per value:
 
 ```text
 ComboboxChips
@@ -74,30 +74,15 @@ import {
   ComboboxList,
   ComboboxRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  fieldLabelClasses,
-  inputRecipe,
-  menuItemRecipe,
-  menuPanelClasses,
-} from '@wallarm-org/design-system/recipes';
-
-const field = inputRecipe({ error: false, size: 'default' });
-const panel = cn(menuPanelClasses, 'w-240 max-h-240');
-const list = 'flex flex-col gap-1';
-const item = cn(
-  menuItemRecipe({ variant: 'default', inset: false }),
-  'data-selected:bg-states-primary-active [&[hidden]]:hidden',
-);
 
 export const RegionPicker = () => (
-  <ComboboxRoot data-testid='region' className='flex w-240 flex-col gap-4'>
-    <ComboboxLabel className={fieldLabelClasses}>Region</ComboboxLabel>
-    <ComboboxInput placeholder='Start typing…' className={field} />
-    <ComboboxContent className={panel}>
-      <ComboboxList className={list}>
-        <ComboboxItem value='fra' className={item}>Frankfurt</ComboboxItem>
-        <ComboboxItem value='sin' className={item}>Singapore</ComboboxItem>
+  <ComboboxRoot data-testid='region'>
+    <ComboboxLabel>Region</ComboboxLabel>
+    <ComboboxInput placeholder='Start typing…' />
+    <ComboboxContent>
+      <ComboboxList>
+        <ComboboxItem value='fra'>Frankfurt</ComboboxItem>
+        <ComboboxItem value='sin'>Singapore</ComboboxItem>
       </ComboboxList>
     </ComboboxContent>
   </ComboboxRoot>
@@ -108,17 +93,11 @@ export const RegionPicker = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them, as the DS Select does:
+The parts render no styles. Style them by `data-slot` (`combobox-input`, `combobox-content`, `combobox-item`, …), by the state attributes they write and by their CSS variables; the [Parts](#combobox-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `fieldLabelClasses` on `ComboboxLabel`.
-- `inputRecipe({ error, size })` on `ComboboxInput`, or on `ComboboxChips` with `multiple`. The chips' box needs `h-auto` and `flex-wrap`, and a `focus-within` ring, since the focus is on the input inside it.
-- `menuPanelClasses` on `ComboboxContent`. The content writes `min-width: max-content` inline, so set its width with `w-*`, not `min-w-*`.
-- `menuItemRecipe({ variant, inset })` on `ComboboxItem` and `ComboboxCreate`. It reads `data-highlighted` and `data-disabled`. Add `data-selected:bg-states-primary-active` for the selected row, and `[&[hidden]]:hidden`: an item that doesn't match gets `hidden`, which the recipe's `flex` would override.
-- `menuItemIndicatorClasses` on `ComboboxItemIndicator`, with a `Check` icon. It renders only while its item is selected.
-- `tagRecipe` with `badgeRecipe({ size: 'large', … })` on `ComboboxChip` and `ComboboxChipsOverflow`, as the DS `Tag` composes them. Add `[&[hidden]]:hidden` there too: chips that don't fit get `hidden`.
-- `checkboxClasses` for the check boxes of `multiple`. The recipe reads `data-state`, which these parts don't write: `ComboboxItemIndicator keepMounted` writes `data-selected`, and `ComboboxSelectAll` writes `data-checked` or `data-indeterminate`. The Multiple story maps them with a few classes.
+An item writes `data-highlighted`, `data-selected` and `data-disabled`; one that doesn't match the text gets `hidden`, and so do chips that don't fit, so keep `hidden` winning when you give them a `display`. `ComboboxItemIndicator` renders only while its item is selected; with `keepMounted` it stays and writes `data-selected`, to draw a check box. `ComboboxSelectAll` writes `data-checked`, `data-indeterminate` or `data-unchecked`. `ComboboxItemText` wraps what the text matched in a `mark` with `data-matched`. `ComboboxEmpty` writes `data-empty` while no item matches; hide it without. `ComboboxCreate` writes `data-pending` while its `onCreate` runs.
 
-`ComboboxItemText` wraps what the text matched in `<mark data-matched>`; the stories make it bold. `ComboboxEmpty` writes `data-empty` while no item matches, so hide it with `not-data-empty:hidden`. The root, input, trigger and content write `data-state="open"` or `"closed"`; the stories turn the chevron with it. The [Parts](#combobox-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `end-*`.
+The root, input, trigger and content write `data-state="open"` or `"closed"`: turn the chevron with it, and animate the content, which stays in the page until its exit animation ends. The content writes `min-width: max-content` inline and the positioning variables, like `--reference-width` and `--available-height`. With `multiple`, the focus is on the input inside `ComboboxChips`, so ring the box with `:focus-within`.
 
 ## Build your own
 
@@ -149,7 +128,7 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `region`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `region`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Icons
 
@@ -167,6 +146,13 @@ Set `multiple` to hold several values. The list stays open as items toggle, and 
 
 <Example of={ComboboxStories.Multiple} />
 
+
+## Groups
+
+Wrap items in a `ComboboxGroup` with a `ComboboxGroupLabel`: the group is a `group` named by its label, and it hides, label and all, while none of its items match. `ComboboxSeparator` draws a rule between groups, hidden from screen readers. The arrows run across the groups as one list.
+
+<Example of={ComboboxStories.Groups} />
+
 ## Virtualized
 
 Pass the items as data with `items`, and mount only the rows in view with `useVirtualizer`. Give each `ComboboxItem` its `index`. The highlight still reaches rows that aren't mounted, and `onHighlight` gets the index to scroll to. Filter the data yourself and pass `filter={false}`, so the rows and the list agree.
@@ -182,6 +168,26 @@ Pass the items as data with `items`, and mount only the rows in view with `useVi
 ## Custom values
 
 Set `allowCustomValue` to accept text that matches no item. Enter with nothing highlighted takes it; without `multiple`, so does closing the list. With `multiple`, Enter adds the text as a chip even while the list stays closed.
+
+<Example of={ComboboxStories.CustomValue} />
+
+## Loading
+
+For results a server filters, pass `filter={false}` and set `status` to `'loading'` while they load: the list is `aria-busy`, and `ComboboxEmpty` and `ComboboxStatus` write `data-loading`. `ComboboxStatus` is a polite live region: with your own words in it, they replace the count screen readers hear once typing pauses. `onLoadMore` runs when the highlight or scrolling reaches the last item.
+
+<Example of={ComboboxStories.AsyncSearch} />
+
+## Forms
+
+Set `name` to submit the value. Without `multiple`, render a `ComboboxFormInput`: a visually hidden input that submits, resets and validates it, so `required` stops a form with no value and focus goes to the field. With `multiple`, render a `ComboboxValueInput` per value: each submits under `name`. `maxSelected` disables the other items once that many are chosen. `ComboboxValue` is a place for a summary of the value, like the chosen labels. A form reset returns to `defaultValue`.
+
+<Example of={ComboboxStories.Forms} />
+
+## Disabled and read-only
+
+`disabled` disables the combobox like a native input: no focus, no changes, nothing submitted. `readOnly` keeps it focusable and its value submitted, and opens the list, but nothing changes.
+
+<Example of={ComboboxStories.States} />
 
 ## Keyboard
 

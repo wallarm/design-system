@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as AutocompleteStories from './Autocomplete.stories';
 
 <Meta of={AutocompleteStories} />
@@ -8,7 +8,7 @@ import * as AutocompleteStories from './Autocomplete.stories';
 
 A text field that suggests values as you type.
 
-Use Autocomplete when the text itself is the value and suggestions only help to type it, like a search box or a city field. Any text is valid, and choosing a suggestion only fills it in. To pick one item from a fixed list, use Combobox. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+Use Autocomplete when the text itself is the value and suggestions only help to type it, like a search box or a city field. Any text is valid, and choosing a suggestion only fills it in. To pick one item from a fixed list, use Combobox. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={AutocompleteStories.Basic} />
 
@@ -25,13 +25,6 @@ import {
   AutocompleteList,
   AutocompleteRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  fieldLabelClasses,
-  inputRecipe,
-  menuItemRecipe,
-  menuPanelClasses,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -71,36 +64,22 @@ import {
   AutocompleteList,
   AutocompleteRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  fieldLabelClasses,
-  inputRecipe,
-  menuItemRecipe,
-  menuPanelClasses,
-} from '@wallarm-org/design-system/recipes';
-
-const field = inputRecipe({ error: false });
-const panel = cn(menuPanelClasses, 'w-240 max-h-240');
-const item = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
-const match = '[&_mark]:bg-transparent [&_mark]:font-semibold [&_mark]:text-text-primary';
 
 const CITIES = ['Berlin', 'Bern', 'Lisbon'];
 
 export const CityField = () => (
-  <AutocompleteRoot data-testid='city' className='flex w-240 flex-col gap-4'>
-    <AutocompleteLabel className={fieldLabelClasses}>City</AutocompleteLabel>
-    <AutocompleteInput placeholder='Start typing…' className={field} />
-    <AutocompleteContent className={panel}>
-      <AutocompleteList className='flex flex-col gap-1'>
+  <AutocompleteRoot data-testid='city'>
+    <AutocompleteLabel>City</AutocompleteLabel>
+    <AutocompleteInput placeholder='Start typing…' />
+    <AutocompleteContent>
+      <AutocompleteList>
         {CITIES.map(city => (
-          <AutocompleteItem key={city} value={city} className={item}>
-            <AutocompleteItemText className={match}>{city}</AutocompleteItemText>
+          <AutocompleteItem key={city} value={city}>
+            <AutocompleteItemText>{city}</AutocompleteItemText>
           </AutocompleteItem>
         ))}
       </AutocompleteList>
-      <AutocompleteEmpty className='px-8 py-6 text-sm text-text-secondary not-data-empty:hidden'>
-        No matches
-      </AutocompleteEmpty>
+      <AutocompleteEmpty>No matches</AutocompleteEmpty>
     </AutocompleteContent>
   </AutocompleteRoot>
 );
@@ -110,23 +89,11 @@ export const CityField = () => (
 
 ## Styling
 
-The parts render no styles. The DS look is an Input over a Select's dropdown:
+The parts render no styles. Style them by `data-slot` (`autocomplete-input`, `autocomplete-content`, `autocomplete-item`, …), by the state attributes they write and by their CSS variables; the [Parts](#autocomplete-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `fieldLabelClasses` on `AutocompleteLabel`.
-- `inputRecipe({ error })` on `AutocompleteInput`. Pass `error: true` for a field with an error.
-- `menuPanelClasses` on `AutocompleteContent`: the surface, border, shadow, padding and the open and close animation by `data-state`. Add a width and a `max-h-*` so a long list scrolls.
-- `menuItemRecipe({ variant: 'default' })` on `AutocompleteItem`. It reads `data-highlighted` and `data-disabled`.
-- `menuGroupLabelRecipe()` on `AutocompleteGroupLabel`.
+A suggestion that doesn't match gets `hidden`; keep it hidden when you give items a `display`. An item writes `data-highlighted` and `data-disabled`. `AutocompleteItemText` wraps what the text matched in a `mark` with `data-matched`. `AutocompleteEmpty` is always in the page and writes `data-empty` while nothing matches (and `data-loading` while loading): hide it without `data-empty`. The input, trigger and content write `data-state="open"` or `"closed"`; animate the content on it, and it stays in the page until its exit animation ends.
 
-Three pieces have no recipe:
-
-- A suggestion that doesn't match gets the `hidden` attribute, and the recipe's `flex` overrides it. Add `[&[hidden]]:hidden` to the item.
-- `AutocompleteItemText` wraps what the text matched in `<mark>`. Style it with `[&_mark]:*`, as the stories do: bold, on the row's own background.
-- `AutocompleteEmpty` is always in the page and writes `data-empty` when nothing matches. Hide it with `not-data-empty:hidden`. Use `text-sm text-text-secondary`.
-
-The DS Select puts 1px between rows. Give `AutocompleteList` and `AutocompleteGroup` `flex flex-col gap-1` for the same rhythm.
-
-The content opens below the field, 4px off, aligned to its start edge. It writes `--reference-width`, so `w-(--reference-width)` matches the field's width. The input, trigger and content write `data-state="open"` or `"closed"`. The [Parts](#autocomplete-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `-end-*`.
+The content opens below the field, 4px off, aligned to its start edge. It writes `--reference-width`, so `min-width: var(--reference-width)` matches the field's width, and `--available-height` to cap a long list.
 
 ## Build your own
 
@@ -161,7 +128,7 @@ export const {
 });
 ```
 
-Every slot needs an element. `{ as, slot }` also changes the part's `data-slot`, here to `search-suggestion`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+Every slot needs an element. `{ as, slot }` also changes the part's `data-slot`, here to `search-suggestion`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Inline completion
 
@@ -185,11 +152,23 @@ Pass `value` and `onValueChange(value, details)` to own the text. `details.reaso
 
 Enter with no suggestion highlighted closes the list and calls `onSubmit(value, details)`. The surrounding form submits next, unless you call `preventDefault()` on `details.event`. Enter on a highlighted suggestion only fills it in. Set `submitOnSelect` to submit on a chosen suggestion too, like a search box.
 
+`AutocompleteTrigger` opens and closes every suggestion; `AutocompleteClear` empties the field. `AutocompleteItemIcon` puts an icon in a suggestion, hidden from screen readers and from the filter, and `AutocompleteSeparator` draws a rule between groups.
+
+<Example of={AutocompleteStories.SearchBox} />
+
 The field is the form control: set `name` to submit the text, and `required`, `disabled` or `readOnly` as on a native input. A form reset returns uncontrolled text to `defaultValue`.
+
+<Example of={AutocompleteStories.Forms} />
 
 ## Data and loading
 
-Pass the suggestions as `items` to filter them without rendering every one, and `emptyItems` for what to show while the field is empty, like recent searches with `openOnFocus`. Set `status` to `'loading'` or `'error'` for `AutocompleteEmpty` and `AutocompleteStatus`; the list writes `aria-busy` while loading. `onLoadMore` runs when the highlight or scrolling reaches the last suggestion.
+Pass the suggestions as `items` to filter them without rendering every one, and `emptyItems` for what to show while the field is empty, like recent searches with `openOnFocus`. Render the items of the list that shows: here the story owns the text, so it knows which.
+
+<Example of={AutocompleteStories.RecentSearches} />
+
+Set `status` to `'loading'` or `'error'` for `AutocompleteEmpty` and `AutocompleteStatus`; the list writes `aria-busy` while loading. `AutocompleteStatus` is a polite live region: with your own words in it, they replace the count screen readers hear. `onLoadMore` runs when the highlight or scrolling reaches the last suggestion.
+
+<Example of={AutocompleteStories.Loading} />
 
 While an input method composes, the list keeps its last filter, and Enter chooses nothing.
 

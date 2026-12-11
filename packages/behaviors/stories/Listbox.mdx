@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as ListboxStories from './Listbox.stories';
 
 <Meta of={ListboxStories} />
@@ -24,13 +24,6 @@ import {
   ListboxItemText,
   ListboxRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  focusRingClasses,
-  menuItemIndicatorClasses,
-  menuItemRecipe,
-  menuPanelClasses,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -57,33 +50,15 @@ import {
   ListboxItemText,
   ListboxRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  focusRingClasses,
-  menuItemIndicatorClasses,
-  menuItemRecipe,
-  menuPanelClasses,
-} from '@wallarm-org/design-system/recipes';
-import { Check } from '@wallarm-org/design-system/icons';
-
-const list = cn(menuPanelClasses, 'w-240 shadow-none');
-const item = cn(
-  menuItemRecipe({ variant: 'default', inset: false }),
-  'data-[state=checked]:bg-states-primary-active',
-  focusRingClasses,
-);
-const check = cn(menuItemIndicatorClasses, '[&[hidden]]:hidden');
 
 const FRUIT = ['Apple', 'Banana', 'Cherry'];
 
 export const Fruit = () => (
-  <ListboxRoot aria-label='Fruit' defaultValue='banana' className={list} data-testid='fruit'>
+  <ListboxRoot aria-label='Fruit' defaultValue='banana' data-testid='fruit'>
     {FRUIT.map(name => (
-      <ListboxItem key={name} value={name.toLowerCase()} className={item}>
+      <ListboxItem key={name} value={name.toLowerCase()}>
         <ListboxItemText>{name}</ListboxItemText>
-        <ListboxItemIndicator className={check}>
-          <Check />
-        </ListboxItemIndicator>
+        <ListboxItemIndicator>✓</ListboxItemIndicator>
       </ListboxItem>
     ))}
   </ListboxRoot>
@@ -94,15 +69,9 @@ export const Fruit = () => (
 
 ## Styling
 
-The parts render no styles. The DS has no Listbox component, so the stories draw the DS Select list:
+The parts render no styles. Style them by `data-slot` (`listbox`, `listbox-item`, `listbox-item-indicator`, …), by the state attributes they write and by their CSS variables; the [Parts](#listbox-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `menuPanelClasses` on `ListboxRoot`: the panel's border, radius, padding and 1px row gap. Add `shadow-none` and a width: the list sits in the page, not over it.
-- `menuItemRecipe({ variant, inset })` on `ListboxItem`: type, padding, hover and focus tint, and the disabled look. It reads the `data-disabled` the option writes. Add `data-[state=checked]:bg-states-primary-active` for the selected row, as `SelectOption` does, and `focusRingClasses`: focus is real here, and the tint alone doesn't show it on a selected row.
-- `menuItemIndicatorClasses` on `ListboxItemIndicator`, holding a `Check`. The indicator writes `hidden` when a single option isn't selected; add `[&[hidden]]:hidden`, since the recipe's `flex` overrides it.
-- `checkboxClasses` on `ListboxItemIndicator` with `multiple`. Every indicator shows then, with `data-state="checked"` or `"unchecked"`. Hide the check of an unchecked box: `[&[data-state=unchecked]_svg]:hidden`.
-- `menuGroupLabelRecipe({ inset: false })` on `ListboxGroupLabel`.
-
-A rule between groups has no part. Render an `<hr role='none'>` with `separatorRecipe({ orientation: 'horizontal', spacing: 4 })`, inset with `mx-8 w-auto`. The root writes `data-orientation` and `data-disabled`. The [Parts](#listbox-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+The root writes `data-orientation` and `data-disabled`. An option writes `data-state="checked"` or `"unchecked"` and `data-disabled`, and so do its text and description. Focus is real here, on the option itself, so show it with `:focus-visible`. `ListboxItemIndicator` is `hidden` while a single option isn't selected; with `multiple` it always shows, with `data-state`, so it can draw a check box. A rule between groups has no part: render an `<hr role='none'>`.
 
 ## Build your own
 
@@ -145,6 +114,12 @@ Type a letter to move focus to the next option that starts with it. Letters type
 
 <Example of={ListboxStories.Typeahead} />
 
+## Descriptions
+
+`ListboxItemDescription` adds a line under the option's text. The option is named by its text and described by the description, so a screen reader hears both.
+
+<Example of={ListboxStories.Descriptions} />
+
 ## Groups
 
 Wrap options in `ListboxGroup` with a `ListboxGroupLabel`. The group is a `group` named by its label. The arrows, typeahead and ranges run across the groups as one list.
@@ -173,11 +148,15 @@ Pass `value` and `onValueChange(value, details)` to own the selection. `onValueC
 
 A single listbox keeps its option when you press it again. Set `deselectable` to clear the value to `null` instead.
 
+<Example of={ListboxStories.Deselectable} />
+
 ## Long lists
 
 For a list that renders only some rows (a virtualized window), pass every option as `items`, `{ value, label?, disabled? }[]`. The keys, typeahead, ranges and Ctrl+A then run over `items`, mounted or not. `onHighlight(value, details)` reports each keyboard move with `details.index`, so you can scroll that row into the window. Give each `ListboxItem` its `index` to set `aria-posinset` and `aria-setsize`.
 
 For a paged list, `onLoadMore` runs once per page: when focus moves onto the last enabled option, when End or Down Arrow presses against it, or when the root's scroller nears its end. Set `status='loading'` to mark the root `aria-busy`. After `status='error'`, the same keys ask again.
+
+<Example of={ListboxStories.LoadMore} />
 
 ## Keyboard
 

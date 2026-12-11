@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as TreeStories from './Tree.stories';
 
 <Meta of={TreeStories} />
@@ -8,7 +8,7 @@ import * as TreeStories from './Tree.stories';
 
 Show nested items, like files in folders, with branches that open and close.
 
-Use Tree for a hierarchy people browse or pick from: a file list, a set of endpoints, a category picker. It can select one row or several, and it can check rows with tri-state checkboxes. It keys like the DS TreeView: each pressable row is a tab stop. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+Use Tree for a hierarchy people browse or pick from: a file list, a set of endpoints, a category picker. It can select one row or several, and it can check rows with tri-state checkboxes. It keys like the DS TreeView: each pressable row is a tab stop. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={TreeStories.ExpandCollapse} />
 
@@ -23,7 +23,6 @@ import {
   TreeRow,
   TreeToggle,
 } from '@wallarm-org/behaviors/react';
-import { checkboxClasses, cn, focusRingClasses, treeRowRecipe } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -47,30 +46,17 @@ Give every `TreeItem` a unique `value`. A `TreeItem` with children sets `branch`
 
 ```tsx
 import { TreeGroup, TreeItem, TreeRoot, TreeRow, TreeToggle } from '@wallarm-org/behaviors/react';
-import { cn, treeRowRecipe } from '@wallarm-org/design-system/recipes';
-import { SquareMinus, SquarePlus } from '@wallarm-org/design-system/icons';
-
-const item =
-  'outline-none [&:focus-visible>[data-slot=tree-view-row]]:ring-3 [&:focus-visible>[data-slot=tree-view-row]]:ring-focus-primary';
-const look = 'min-h-28 text-xs text-text-primary data-disabled:opacity-50';
-const branchRow = cn(treeRowRecipe({ interactive: true }), look, 'ps-8');
-const leafRow = cn(treeRowRecipe(), look, 'ps-24');
-const toggle = 'flex shrink-0 items-center text-text-secondary';
-const group = 'data-[state=closed]:hidden';
 
 export const Files = () => (
   <TreeRoot aria-label='Files' defaultExpanded={['src']} data-testid='files'>
-    <TreeItem value='src' branch className={item}>
-      <TreeRow className={branchRow}>
-        <TreeToggle aria-label='Toggle src' className={toggle}>
-          <SquarePlus size='xs' className='group-data-[state=open]/row:hidden' />
-          <SquareMinus size='xs' className='group-data-[state=closed]/row:hidden' />
-        </TreeToggle>
+    <TreeItem value='src' branch>
+      <TreeRow>
+        <TreeToggle aria-label='Toggle src'>▸</TreeToggle>
         src
       </TreeRow>
-      <TreeGroup className={group}>
-        <TreeItem value='index' className={item}>
-          <TreeRow className={leafRow}>index.ts</TreeRow>
+      <TreeGroup>
+        <TreeItem value='index'>
+          <TreeRow>index.ts</TreeRow>
         </TreeItem>
       </TreeGroup>
     </TreeItem>
@@ -82,15 +68,9 @@ export const Files = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`tree-view`, `tree-view-item`, `tree-view-row`, `tree-view-toggle`, …), by the state attributes they write and by their CSS variables; the [Parts](#tree-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `treeRowRecipe({ interactive, selected, disabled })` on `TreeRow`: the row's box, hover and pressed looks. Pass `interactive: true` to a row that presses: a branch, or any row of a selectable tree. The recipe sets `group/row`, so the toggle's icons can read the row's `data-state`.
-- Selected and disabled come from the row's own attributes: `data-selected` and `data-disabled`. Style them with `data-selected:bg-states-primary-default-alt` and `data-disabled:opacity-50`, the colors the recipe's `selected` and `disabled` variants use.
-- `checkboxClasses` on `TreeCheckbox`: the box by its `data-state` (`checked`, `indeterminate`, `unchecked`). Put a `Check` and a `Minus` icon inside and hide the one that doesn't match. Its hover, pressed and focus looks read `data-hover`, `data-active` and `data-focus-visible`, which `TreeCheckbox` doesn't write, so add `focusRingClasses`: the checkbox takes focus.
-
-The text, indent, connector rails and focus ring have no recipe. The stories use the DS TreeView's own classes. The indent is the row's start padding, 16px per level, so a selected row fills the whole width. Each `TreeGroup` draws its level's rail with a `before:` line 14px in from that level's start. A focused `TreeItem` holds its subtree, so the stories put the ring on its row.
-
-`TreeRow` writes `data-state="open"` or `"closed"` on a branch, and `TreeGroup` writes the same. A closed `TreeGroup` stays mounted and is `inert`; hide it with `data-[state=closed]:hidden`. The [Parts](#tree-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `start-*`.
+`TreeRow` writes `data-state="open"` or `"closed"` on a branch, `data-selected` and `data-disabled`; `TreeGroup` writes the same `data-state`. A closed `TreeGroup` stays mounted and is `inert`: hide it by its `data-state`. The item writes `data-current`, `data-loading`, `data-failed` and `data-pending`, and `aria-level`, which a flat tree can indent by. `TreeCheckbox` writes `data-state` (`checked`, `indeterminate`, `unchecked`): put a check and a dash in it and show the one that matches. A focused `TreeItem` holds its subtree, so draw the focus ring on its row: `[data-slot=tree-view-item]:focus-visible > [data-slot=tree-view-row]`.
 
 ## Build your own
 
@@ -99,20 +79,21 @@ The parts are `createParts(tree, …)`. `TreeItem` adds a context on top, so nes
 ```tsx
 import type { ComponentProps } from 'react';
 import { TreeItem, TreeRow } from '@wallarm-org/behaviors/react';
-import { cn, treeRowRecipe } from '@wallarm-org/design-system/recipes';
 
 export const FileNode = TreeItem;
 
-export function FileRow({ className, ...props }: ComponentProps<typeof TreeRow>) {
-  return <TreeRow {...props} className={cn(treeRowRecipe({ interactive: true }), className)} />;
+export function FileRow(props: ComponentProps<typeof TreeRow>) {
+  return <TreeRow data-testid='file-row' {...props} />;
 }
 ```
 
-`useTreeItem()` returns the enclosing item's `value`, `branch`, `disabled` and `selectable`. `useTreeState(select)` reads the root's state, like `state.expanded` or `api.checkedOf(state, value)`, so a wrapper can draw its own icons. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`useTreeItem()` returns the enclosing item's `value`, `branch`, `disabled` and `selectable`. `useTreeState(select)` reads the root's state, like `state.expanded` or `api.checkedOf(state, value)`, so a wrapper can draw its own icons. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Disabled items
 
-Add `disabled` to a `TreeItem`. Its row gets `data-disabled`, it is no tab stop, a press does nothing, and its toggle and checkbox are disabled. A click still focuses it. `disabled` on `TreeRoot` disables every item. In the first example, utils is disabled.
+Add `disabled` to a `TreeItem`. Its row gets `data-disabled`, it is no tab stop, a press does nothing, and its toggle and checkbox are disabled. A click still focuses it. In the first example, utils is disabled. `disabled` on `TreeRoot` disables every item.
+
+<Example of={TreeStories.Disabled} />
 
 ## Single selection
 
@@ -145,9 +126,13 @@ Put a `TreeCheckbox` in each row and pass `checked` and `onCheckedChange`, or `d
 
 Pass `expanded` and `onExpandedChange(value, details)` to own the open branches, or `defaultExpanded` to set them once. The reason is `item-press` for a row press (a click, Enter or Space), `trigger-press` for a toggle, `list-navigation` for Right and Left Arrow and `*`, and `imperative` for an api or agent call and for `current` opening its ancestors. If you don't store the new value, the branches stay as they are. Call `details.cancel()` in any change callback to keep the current value.
 
+<Example of={TreeStories.ControlledBranches} />
+
 ## Flat mode
 
 Pass the whole tree as data in `items` for a long list that renders only some rows, like a virtualized window. Render the rows of `visibleTreeRows(items, expanded)` from `@wallarm-org/behaviors` as sibling `TreeItem`s, with no `TreeGroup`. When you don't own `expanded`, read it inside the root with `useTreeState(state => state.expanded)`. Level, place, branch and `disabled` come from the data, and the items get `aria-level`, `aria-posinset` and `aria-setsize`.
+
+<Example of={TreeStories.FlatMode} />
 
 Flat mode is the full APG tree: one tab stop, and Up, Down, Home, End, Right, Left, `*` and typeahead over every row that shows, mounted or not. `onHighlight(value, details)` reports each move, so you can scroll to `details.index`. The toggle is `aria-hidden`. With a `TreeCheckbox` in the rows, Space checks the row and the treeitem carries `aria-checked`. `onLoadMore` and `status` page the root rows, in flat mode only.
 
