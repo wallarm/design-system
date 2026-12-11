@@ -76,7 +76,7 @@ To update visual regression test screenshots in CI:
 
 3. **Protection against loops**:
    - The bot commit message does not contain `[update-screenshots]`, so it never re-triggers regeneration
-   - A verification E2E run against the new baselines is started via `gh workflow run` (non-`main` branches) or by the deploy-key push itself (`main`)
+   - The bot commit gets no run of its own: before committing, the same run re-runs the specs whose baselines changed against the new baselines; after it, it releases the branch and posts the result on the bot commit as a `CI/CD Pipeline` commit status. On `main` the bot commit carries `[skip ci]` so the deploy-key push starts no run
 
 ### Manual Screenshot Updates
 

@@ -372,15 +372,20 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.setup.outputs.playwright-version }}-noble
       options: --shm-size=2gb
-    needs: [setup, build]
+    # In an [update-screenshots] run this job checks the new baselines before they are
+    # committed: only the specs whose baselines changed, against those baselines. Specs
+    # whose baselines matched were already compared by the update run.
+    needs: [setup, build, screenshot-specs]
     if: |
-      needs.setup.outputs.should-update-screenshots != 'true' &&
-      needs.setup.outputs.should-skip-e2e != 'true'
+      !cancelled() && needs.build.result == 'success' && (
+        needs.setup.outputs.should-update-screenshots == 'true' && needs.screenshot-specs.outputs.specs != '' ||
+        needs.setup.outputs.should-update-screenshots != 'true' && needs.setup.outputs.should-skip-e2e != 'true'
+      )
     strategy:
       fail-fast: false
       matrix:
-        # Fewer shards when setup narrowed the run to the affected specs
-        shard: ${{ fromJSON(needs.setup.outputs.e2e-shards) }}
+        # Fewer shards when setup (or screenshot-specs) narrowed the run to some specs
+        shard: ${{ fromJSON(needs.screenshot-specs.outputs.shards || needs.setup.outputs.e2e-shards) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -419,6 +424,14 @@ jobs:
           name: storybook-static
           path: packages/design-system/storybook-static
 
+      - name: Download new baselines
+        if: needs.setup.outputs.should-update-screenshots == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: screenshots-shard-*
+          merge-multiple: true
+          path: packages/design-system
+
       - name: Serve Storybook & Run E2E tests
         run: |
           # Set up directory structure for serving with /design-system/storybook/ base path
@@ -433,10 +446,11 @@ jobs:
 
           # Run E2E tests
           cd packages/design-system
-          # $SPECS is empty (all specs) or setup's affected list; unquoted to split into file args
+          # $SPECS is empty (all specs), setup's affected list or the specs with new baselines;
+          # unquoted to split into file args
           pnpm exec playwright test $SPECS --shard=${{ matrix.shard }}/${{ strategy.job-total }} --project=chromium
         env:
-          SPECS: ${{ needs.setup.outputs.e2e-specs }}
+          SPECS: ${{ needs.screenshot-specs.outputs.specs || needs.setup.outputs.e2e-specs }}
           CI: true
           STORYBOOK_URL: http://localhost:6006/design-system/storybook
 
@@ -503,6 +517,27 @@ jobs:
           reporter: java-junit
           fail-on-error: false
 
+  # This run's checks belong to the commit it started on; without this the PR head
+  # (the bot commit) shows none
+  screenshot-commit-status:
+    name: Report on the screenshot commit
+    runs-on: ubuntu-latest
+    needs: [quality, e2e, commit-screenshots]
+    if: always() && needs.commit-screenshots.outputs.sha != ''
+    permissions:
+      statuses: write
+    steps:
+      - name: Set the bot commit's status
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ needs.commit-screenshots.outputs.sha }}
+          STATE: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+        run: |
+          gh api "repos/${{ github.repository }}/statuses/$SHA" \
+            -f state="$STATE" -f context="CI/CD Pipeline" \
+            -f description="Quality and E2E of the [update-screenshots] run of ${GITHUB_SHA::7}: $STATE" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
   # ========================================
   # E2E Update Screenshots
   # ========================================
@@ -568,14 +603,18 @@ jobs:
           # Wait for server to be ready
           timeout 60 bash -c 'until curl -fs http://localhost:6006/design-system/storybook/iframe.html; do sleep 1; done'
 
-          # Unset CI to allow snapshot creation
+          # Unset CI for the local worker count; keep CI's retries and forbid-only explicitly
           unset CI
 
-          # Update screenshots (exit code ignored - new snapshots cause non-zero exit)
+          # Written or rewritten baselines pass (exit 0) under --update-snapshots, so a
+          # non-zero exit is a real failure (interaction, a11y, timeout) and fails the job:
+          # nothing is committed and the run shows red.
           pnpm --filter=@wallarm-org/design-system exec playwright test \
             --shard=${{ matrix.shard }}/${{ strategy.job-total }} \
             --project=chromium \
-            --update-snapshots || true
+            --retries=2 \
+            --forbid-only \
+            --update-snapshots
         env:
           STORYBOOK_URL: http://localhost:6006/design-system/storybook
 
@@ -636,17 +675,60 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # The specs whose baselines the update run wrote or rewrote, for `e2e` to check
+  screenshot-specs:
+    name: Find Specs With New Screenshots
+    runs-on: ubuntu-latest
+    needs: [e2e-update-screenshots]
+    if: always() && needs.e2e-update-screenshots.result == 'success'
+    outputs:
+      specs: ${{ steps.specs.outputs.specs }}
+      shards: ${{ steps.specs.outputs.shards }}
+    steps:
+      - name: Download all screenshot artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: screenshots-shard-*
+          merge-multiple: true
+          path: screenshots
+
+      - name: Map baselines to specs
+        id: specs
+        run: |
+          # The artifacts hold only the changed baselines. Read paths from the files, not
+          # from git, which quotes non-ASCII names. src/X/Foo.e2e.ts-snapshots/a.png → src/X/Foo.e2e.ts
+          # No artifact at all (every baseline matched) leaves no directory
+          mkdir -p screenshots
+          SPECS=$(cd screenshots && find . -name '*.png' \
+            | sed -n 's#^\./\(.*\.e2e\.ts\)-snapshots/.*#\1#p' | sort -u | xargs)
+          COUNT=$(wc -w <<< "$SPECS")
+          # Same cap as setup: at most 4 shards, fewer when there are fewer specs
+          SHARDS=$(( COUNT < 4 ? COUNT : 4 ))
+          echo "specs=$SPECS" >> "$GITHUB_OUTPUT"
+          echo "shards=$(jq -cn --argjson n "$SHARDS" '[range(1; $n + 1)]')" >> "$GITHUB_OUTPUT"
+          echo "Specs with new baselines ($COUNT): $SPECS"
+
   # ========================================
   # Commit Updated Screenshots
   # ========================================
   commit-screenshots:
     name: Commit Updated Screenshots
     runs-on: ubuntu-latest
-    needs: [e2e-update-screenshots]
-    if: always() && needs.e2e-update-screenshots.result == 'success'
+    # Only baselines `e2e` has just reproduced reach the branch. e2e is skipped only when
+    # screenshot-specs found no spec to check.
+    needs: [e2e-update-screenshots, screenshot-specs, e2e]
+    if: |
+      !cancelled() &&
+      needs.e2e-update-screenshots.result == 'success' &&
+      needs.screenshot-specs.result == 'success' &&
+      (needs.e2e.result == 'success' || needs.e2e.result == 'skipped')
     permissions:
       contents: write
-      actions: write
+    outputs:
+      # The branch head after this job, bot commit or not: `release` releases it
+      head: ${{ steps.push.outputs.head }}
+      # Set only when a bot commit was pushed
+      sha: ${{ steps.push.outputs.sha }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -664,42 +746,35 @@ jobs:
           merge-multiple: true
           path: packages/design-system
 
-      - name: Check for changes
-        id: changes
+      - name: Check the branch is still the verified commit
         run: |
-          git add .
-          if git diff --cached --quiet; then
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-            echo "No screenshot changes detected"
-          else
-            echo "has_changes=true" >> $GITHUB_OUTPUT
-            echo "Screenshot changes detected:"
-            git diff --cached --name-only
+          # The branch tip must be this run's commit, or it plus PNGs (a re-run after the
+          # bot commit). Anything else was never tested here, and `release` would ship it.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD ||
+             ! git diff --quiet "$GITHUB_SHA" HEAD -- . ':(exclude)*.png'; then
+            echo "::error::${{ github.ref_name }} moved past $GITHUB_SHA; push again with [update-screenshots]"
+            exit 1
           fi
 
       - name: Commit and push screenshots
-        if: steps.changes.outputs.has_changes == 'true'
+        id: push
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          git commit -m "${{ env.SCREENSHOT_COMMIT_MESSAGE }}"
-          git push
-
-      - name: Trigger verification run against updated screenshots
-        # A deploy-key push to main triggers its own run, so dispatch only elsewhere
-        if: steps.changes.outputs.has_changes == 'true' && github.ref_name != 'main'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Pushes made with GITHUB_TOKEN don't trigger new workflow runs (GitHub's
-          # anti-recursion rule), so the screenshot commit above never gets a real
-          # e2e pass on its own. Dispatch a fresh run explicitly instead:
-          # workflow_dispatch has no head_commit, so should-update-screenshots
-          # resolves to false and the normal `e2e` job verifies against the
-          # baselines just committed, instead of the update job's --update-snapshots
-          # run whose exit code is deliberately ignored.
-          gh workflow run main.yml --ref "${{ github.ref_name }}"
+          git add .
+          if git diff --cached --quiet; then
+            # Also on "Re-run all jobs" after a push: the branch already has these baselines
+            echo "No screenshot changes detected"
+          else
+            git diff --cached --name-only
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            # The bot commit gets no run of its own: this run has verified it. A GITHUB_TOKEN
+            # push starts none; on main the deploy-key push would, so it carries [skip ci].
+            # Not on branches: [skip ci] on a PR head also skips pr-title.yml's required checks.
+            git commit -m "${{ env.SCREENSHOT_COMMIT_MESSAGE }}${{ github.ref_name == 'main' && ' [skip ci]' || '' }}"
+            git push
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # ========================================
   # Release
@@ -756,7 +831,7 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
-    needs: [setup, build, e2e]
+    needs: [setup, build, e2e, commit-screenshots]
     # Job-level permissions replace the workflow defaults: semantic-release (contents, issues,
     # pull-requests), npm provenance (id-token), `gh workflow run deploy-site.yml` (actions)
     permissions:
@@ -765,15 +840,19 @@ jobs:
       pull-requests: write
       id-token: write
       actions: write
+    # An [update-screenshots] run releases too, once its baselines are committed and verified
     if: |
       always() &&
       needs.build.result == 'success' &&
       (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') &&
-      needs.setup.outputs.should-update-screenshots != 'true'
+      (needs.setup.outputs.should-update-screenshots != 'true' || needs.commit-screenshots.result == 'success')
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          # After commit-screenshots the branch head (the bot commit, or the head a
+          # re-run found): semantic-release skips a commit that is behind its branch
+          ref: ${{ needs.commit-screenshots.outputs.head || github.sha }}
           fetch-depth: 0
           # main only accepts pushes from repo admins and this deploy key (ruleset);
           # semantic-release pushes over SSH via `repositoryUrl` in releaserc.mjs
@@ -980,13 +1059,13 @@ jobs:
   publish-code-connect:
     name: Publish Code Connect
     runs-on: ubuntu-latest
-    needs: [setup, build, e2e]
+    needs: [setup, build, e2e, commit-screenshots]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       needs.build.result == 'success' &&
       (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') &&
-      needs.setup.outputs.should-update-screenshots != 'true'
+      (needs.setup.outputs.should-update-screenshots != 'true' || needs.commit-screenshots.result == 'success')
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
