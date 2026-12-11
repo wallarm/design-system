@@ -1,6 +1,7 @@
 /* Page, story box, native elements and the states every part shares. Storybook's docs chrome
-   shares the iframe, so only the canvas page and story content get these rules. */
-:where(body:not(.sb-main-docs)) {
+   shares the iframe, so only the canvas page (a story rendered in `#storybook-root`, which a docs
+   page leaves empty) and story content get these rules. */
+:where(body:has(> #storybook-root > *)) {
     margin: 0;
     background: var(--bh-background);
 }

@@ -26,6 +26,8 @@ const preview: Preview = {
     docs: {
       // Each story's own code, as written.
       source: { type: 'code' },
+      // The Code tab under a story's canvas shows the same source.
+      codePanel: true,
     },
     options: {
       storySort: {
