@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as CommandStories from './Command.stories';
 
 <Meta of={CommandStories} />
@@ -24,7 +24,6 @@ import {
   CommandList,
   CommandRoot,
 } from '@wallarm-org/behaviors/react';
-import { cn, kbdRecipe } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -50,33 +49,19 @@ Name the field with `aria-label` or a `<label>`.
 ```tsx
 import { useState } from 'react';
 import { CommandInput, CommandItem, CommandList, CommandRoot } from '@wallarm-org/behaviors/react';
-import { cn } from '@wallarm-org/design-system/recipes';
 
 const PAGES = ['Scanner', 'Cloud WAF', 'API Security'];
-
-const panel = cn(
-  'flex w-560 flex-col overflow-hidden rounded-12',
-  'border border-border-primary-light bg-bg-surface-2 shadow-xl',
-);
-const field = cn(
-  'h-48 border-b border-border-primary-light bg-transparent px-16',
-  'text-base text-text-primary outline-none placeholder:text-text-hint',
-);
-const item = cn(
-  'flex cursor-pointer rounded-6 px-8 py-6 text-sm text-text-primary',
-  'data-highlighted:bg-states-primary-hover data-disabled:opacity-50',
-);
 
 export const JumpTo = () => {
   const [query, setQuery] = useState('');
   const pages = PAGES.filter(page => page.toLowerCase().includes(query.toLowerCase()));
 
   return (
-    <CommandRoot query={query} onQueryChange={setQuery} className={panel} data-testid='jump-to'>
-      <CommandInput aria-label='Jump to' placeholder='Search…' className={field} />
-      <CommandList className='p-8'>
+    <CommandRoot query={query} onQueryChange={setQuery} data-testid='jump-to'>
+      <CommandInput aria-label='Jump to' placeholder='Search…' />
+      <CommandList>
         {pages.map(page => (
-          <CommandItem key={page} value={page} className={item}>
+          <CommandItem key={page} value={page}>
             {page}
           </CommandItem>
         ))}
@@ -90,16 +75,9 @@ export const JumpTo = () => {
 
 ## Styling
 
-The parts render no styles. The stories use the DS Command recipes:
+The parts render no styles. Style them by `data-slot` (`command`, `command-input`, `command-list`, `command-item`, …), by the state attributes they write and by their CSS variables; the [Parts](#command-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- The root is the panel: `commandPanelRecipe()`.
-- The field sits in `commandInputRowRecipe()` with a `Search` icon; the list is `commandListRecipe()`.
-- `CommandItem` reads `data-highlighted` for `bg-states-primary-hover` and `data-disabled` for `opacity-50`. `commandItemRecipe` takes booleans and adds a hover fill, so the stories use its tokens on the attributes instead. Don't add a hover style: moving the pointer already moves the highlight.
-- `CommandGroupLabel` is `commandGroupLabelRecipe()` with `text-xs font-medium text-text-secondary`.
-- The footer is `commandFooterRecipe()`.
-- Its hints are `kbdRecipe({ size: 'xsmall' })` chips. The footer is your own markup, not a part.
-
-The highlighted item also gets `aria-selected="true"`. The [Parts](#command-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `text-start` and `ms-auto`.
+`CommandItem` writes `data-highlighted` and `data-disabled`, and the highlighted item also gets `aria-selected="true"`. Leave hover alone: moving the pointer already moves the highlight. The search icon row and the footer of key hints in the stories are your own markup, not parts.
 
 ## Build your own
 
@@ -127,7 +105,7 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `palette-action`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `palette-action`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Run an item
 
@@ -154,6 +132,8 @@ Pass `query` and `onQueryChange(query, details)` to own the search text, as the 
 ## Controlled highlight
 
 The highlight is the `value`. Pass `value` and `onValueChange(value, details)` to own it, or `defaultValue` to start on an item. `details.reason` is `list-navigation` for the arrows, `item-hover` for the pointer, `input-change` when typing highlights the first item again, `item-removed` when the highlighted item leaves, and `imperative` for `highlight()`. `details.index` is the item's place among the mounted items, for a virtualized list to scroll to. The first item `autoHighlight` picks is a default, not a change.
+
+<Example of={CommandStories.Highlight} />
 
 ## Long and paged results
 

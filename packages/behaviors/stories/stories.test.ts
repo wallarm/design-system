@@ -27,7 +27,7 @@ const storyFiles = sources.filter(file => file.endsWith('.stories.tsx'));
 const storybook = files(join(ROOT, '.storybook'));
 
 /** Where a hook hands back a value to apply: item offsets, node positions. */
-const STYLE_ALLOWED = ['Virtualizer.stories.tsx', 'Canvas.stories.tsx'];
+const STYLE_ALLOWED = ['Virtualizer.stories.tsx', 'Canvas.stories.tsx', 'Combobox.stories.tsx'];
 
 const ALLOWED_IMPORTS = [
   /^react$/,

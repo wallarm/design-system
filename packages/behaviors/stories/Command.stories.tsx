@@ -1,6 +1,6 @@
 import { type MouseEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { CommandValueChangeDetails } from '@wallarm-org/behaviors';
+import type { ListAnnouncement } from '@wallarm-org/behaviors';
 import {
   CommandEmpty,
   CommandGroup,
@@ -10,16 +10,7 @@ import {
   CommandList,
   CommandRoot,
 } from '@wallarm-org/behaviors/react';
-import { ArrowDown, ArrowUp, CornerDownLeft, Search } from '../../icons';
-import {
-  cn,
-  commandFooterRecipe,
-  commandGroupLabelRecipe,
-  commandInputRowRecipe,
-  commandListRecipe,
-  commandPanelRecipe,
-  kbdRecipe,
-} from '../../recipes';
+import { ArrowDown, ArrowUp, CornerDownLeft, Search } from './icons';
 
 const meta = {
   title: 'Behaviors/Primitives/Command',
@@ -28,33 +19,6 @@ const meta = {
 } satisfies Meta<typeof CommandRoot>;
 
 export default meta;
-
-// The DS Command look from its recipes, laid in the page instead of a dialog. The DS item
-// reads an `active` prop; here the primitive's `data-highlighted` and `data-disabled` drive the
-// same tokens.
-const panel = cn(commandPanelRecipe(), 'max-w-full');
-const inputRow = commandInputRowRecipe();
-const searchIcon = 'shrink-0 text-text-secondary !icon-md';
-const field = cn(
-  'h-48 flex-1 bg-transparent text-base text-text-primary',
-  'outline-none placeholder:text-text-hint',
-);
-const list = cn(commandListRecipe(), 'max-h-320');
-const group = '[&:not(:first-child)]:mt-4';
-const groupLabel = cn(commandGroupLabelRecipe(), 'text-xs font-medium text-text-secondary');
-// Not `commandItemRecipe`: its `active: false` adds a hover fill, and here the pointer already
-// moves the highlight. These are its tokens, keyed on the primitive's attributes.
-const item = cn(
-  'flex w-full cursor-pointer items-center gap-8 rounded-6 px-8 py-6',
-  'text-start text-sm text-text-primary no-underline transition-colors',
-  'data-highlighted:bg-states-primary-hover data-disabled:cursor-not-allowed data-disabled:opacity-50',
-);
-const empty = 'p-8 text-sm text-text-secondary';
-const footer = commandFooterRecipe();
-const hint = 'inline-flex items-center gap-4 text-xs text-text-secondary';
-const key = kbdRecipe({ size: 'xsmall' });
-const keyIcon = '!icon-xs';
-const note = 'mb-8 text-sm text-text-secondary';
 
 const PAGES = [
   { value: 'scanner', label: 'Scanner' },
@@ -77,54 +41,47 @@ export const Basic: StoryFn<typeof meta> = () => {
   const docs = DOCS.filter(matches(query));
 
   return (
-    <CommandRoot data-testid='command' query={query} onQueryChange={setQuery} className={panel}>
-      <div className={inputRow}>
-        <Search className={searchIcon} />
-        <CommandInput aria-label='Search' placeholder='Search…' className={field} />
+    <CommandRoot data-testid='command' query={query} onQueryChange={setQuery}>
+      <div>
+        <Search />
+        <CommandInput aria-label='Search' placeholder='Search…' />
       </div>
-      <CommandList className={list}>
+      <CommandList>
         {pages.length ? (
-          <CommandGroup className={group}>
-            <CommandGroupLabel className={groupLabel}>Pages</CommandGroupLabel>
+          <CommandGroup>
+            <CommandGroupLabel>Pages</CommandGroupLabel>
             {pages.map(page => (
-              <CommandItem
-                key={page.value}
-                value={page.value}
-                disabled={page.disabled}
-                className={item}
-              >
+              <CommandItem key={page.value} value={page.value} disabled={page.disabled}>
                 {page.label}
               </CommandItem>
             ))}
           </CommandGroup>
         ) : null}
         {docs.length ? (
-          <CommandGroup className={group}>
-            <CommandGroupLabel className={groupLabel}>Docs</CommandGroupLabel>
+          <CommandGroup>
+            <CommandGroupLabel>Docs</CommandGroupLabel>
             {docs.map(doc => (
-              <CommandItem key={doc.value} value={doc.value} asChild className={item}>
+              <CommandItem key={doc.value} value={doc.value} asChild>
                 <a href={doc.href}>{doc.label}</a>
               </CommandItem>
             ))}
           </CommandGroup>
         ) : null}
-        {pages.length || docs.length ? null : (
-          <CommandEmpty className={empty}>No results</CommandEmpty>
-        )}
+        {pages.length || docs.length ? null : <CommandEmpty>No results</CommandEmpty>}
       </CommandList>
-      <div className={footer}>
-        <span className={hint}>
-          <kbd className={key}>
-            <ArrowUp className={keyIcon} />
+      <div>
+        <span>
+          <kbd>
+            <ArrowUp />
           </kbd>
-          <kbd className={key}>
-            <ArrowDown className={keyIcon} />
+          <kbd>
+            <ArrowDown />
           </kbd>
           to navigate
         </span>
-        <span className={hint}>
-          <kbd className={key}>
-            <CornerDownLeft className={keyIcon} />
+        <span>
+          <kbd>
+            <CornerDownLeft />
           </kbd>
           to select
         </span>
@@ -141,43 +98,40 @@ export const RunItem: StoryFn<typeof meta> = () => {
     setRan(event.currentTarget.textContent ?? '');
 
   return (
-    <div>
-      <p data-testid='command-ran' className={note}>
-        Ran: {ran}
-      </p>
-      <CommandRoot data-testid='command' className={panel}>
-        <div className={inputRow}>
-          <Search className={searchIcon} />
-          <CommandInput aria-label='Search actions' placeholder='Search…' className={field} />
+    <>
+      <output data-testid='command-ran'>Ran: {ran}</output>
+      <CommandRoot data-testid='command'>
+        <div>
+          <Search />
+          <CommandInput aria-label='Search actions' placeholder='Search…' />
         </div>
-        <CommandList className={list}>
+        <CommandList>
           {PAGES.map(page => (
             <CommandItem
               key={page.value}
               value={page.value}
               disabled={page.disabled}
               onClick={handleRun}
-              className={item}
             >
               {page.label}
             </CommandItem>
           ))}
         </CommandList>
       </CommandRoot>
-    </div>
+    </>
   );
 };
 
 /** `autoHighlight={false}`: nothing is highlighted, so Enter does nothing. Press Down Arrow to highlight Scanner. */
 export const NoAutoHighlight: StoryFn<typeof meta> = () => (
-  <CommandRoot data-testid='command' autoHighlight={false} className={panel}>
-    <div className={inputRow}>
-      <Search className={searchIcon} />
-      <CommandInput aria-label='Search pages' placeholder='Search…' className={field} />
+  <CommandRoot data-testid='command' autoHighlight={false}>
+    <div>
+      <Search />
+      <CommandInput aria-label='Search pages' placeholder='Search…' />
     </div>
-    <CommandList className={list}>
+    <CommandList>
       {PAGES.map(page => (
-        <CommandItem key={page.value} value={page.value} disabled={page.disabled} className={item}>
+        <CommandItem key={page.value} value={page.value} disabled={page.disabled}>
           {page.label}
         </CommandItem>
       ))}
@@ -187,14 +141,14 @@ export const NoAutoHighlight: StoryFn<typeof meta> = () => (
 
 /** `loop={false}`: press Down Arrow until API Security, then once more: the highlight stays there. Up Arrow on Scanner stays on Scanner. */
 export const NoLoop: StoryFn<typeof meta> = () => (
-  <CommandRoot data-testid='command' loop={false} className={panel}>
-    <div className={inputRow}>
-      <Search className={searchIcon} />
-      <CommandInput aria-label='Search pages' placeholder='Search…' className={field} />
+  <CommandRoot data-testid='command' loop={false}>
+    <div>
+      <Search />
+      <CommandInput aria-label='Search pages' placeholder='Search…' />
     </div>
-    <CommandList className={list}>
+    <CommandList>
       {PAGES.map(page => (
-        <CommandItem key={page.value} value={page.value} disabled={page.disabled} className={item}>
+        <CommandItem key={page.value} value={page.value} disabled={page.disabled}>
           {page.label}
         </CommandItem>
       ))}
@@ -202,12 +156,45 @@ export const NoLoop: StoryFn<typeof meta> = () => (
   </CommandRoot>
 );
 
+const says = (change: ListAnnouncement) =>
+  change.type === 'results' && !change.loading
+    ? `${change.count} ${change.count === 1 ? 'page' : 'pages'} found`
+    : undefined;
+
+/** The highlight starts on API Security (`defaultValue`), not the first item. Type `s`: once typing pauses, a screen reader hears "2 pages found", the story's `announcement`, instead of "2 results". */
+export const Highlight: StoryFn<typeof meta> = () => {
+  const [query, setQuery] = useState('');
+  const pages = PAGES.filter(matches(query));
+
+  return (
+    <CommandRoot
+      data-testid='command'
+      query={query}
+      onQueryChange={setQuery}
+      defaultValue='api'
+      announcement={says}
+    >
+      <div>
+        <Search />
+        <CommandInput aria-label='Search pages' placeholder='Search…' />
+      </div>
+      <CommandList>
+        {pages.map(page => (
+          <CommandItem key={page.value} value={page.value} disabled={page.disabled}>
+            {page.label}
+          </CommandItem>
+        ))}
+        {pages.length ? null : <CommandEmpty>No pages</CommandEmpty>}
+      </CommandList>
+    </CommandRoot>
+  );
+};
+
 const RULES = Array.from({ length: 60 }, (_, index) => ({
   value: `rule-${index + 1}`,
   label: `Rule ${index + 1}`,
 }));
 const PAGE = 20;
-const statusRow = 'p-8 text-sm text-text-secondary';
 
 /** Results paged like a server's: 20 load at first. Press Down Arrow to the last one, or scroll to the end: `onLoadMore` asks for 20 more, the list shows Loading (`status`, `aria-busy`) and they arrive. Each item has an `index`, so `aria-posinset` and `aria-setsize` (the root's `count`, 60) say where it is in all the results. The line above reads the highlight `onValueChange` reports, with its reason and index. */
 export const LoadMore: StoryFn<typeof meta> = () => {
@@ -227,10 +214,8 @@ export const LoadMore: StoryFn<typeof meta> = () => {
     setMoved(`${value} (${details.reason}, index ${details.index})`);
 
   return (
-    <div className='flex flex-col'>
-      <output data-testid='command-highlight' className={note}>
-        highlight: {moved}
-      </output>
+    <>
+      <output data-testid='command-highlight'>highlight: {moved}</output>
       <CommandRoot
         data-testid='command'
         query={query}
@@ -239,22 +224,21 @@ export const LoadMore: StoryFn<typeof meta> = () => {
         status={status}
         count={results.length}
         onLoadMore={shown < results.length ? handleLoadMore : undefined}
-        className={panel}
       >
-        <div className={inputRow}>
-          <Search className={searchIcon} />
-          <CommandInput aria-label='Search rules' placeholder='Search rules…' className={field} />
+        <div>
+          <Search />
+          <CommandInput aria-label='Search rules' placeholder='Search rules…' />
         </div>
-        <CommandList className={list}>
+        <CommandList>
           {results.slice(0, shown).map((rule, index) => (
-            <CommandItem key={rule.value} value={rule.value} index={index} className={item}>
+            <CommandItem key={rule.value} value={rule.value} index={index}>
               {rule.label}
             </CommandItem>
           ))}
-          {status === 'loading' ? <div className={statusRow}>Loading…</div> : null}
-          {results.length ? null : <CommandEmpty className={empty}>No results</CommandEmpty>}
+          {results.length ? null : <CommandEmpty>No results</CommandEmpty>}
         </CommandList>
+        {status === 'loading' ? <p>Loading…</p> : null}
       </CommandRoot>
-    </div>
+    </>
   );
 };

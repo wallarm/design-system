@@ -289,3 +289,944 @@
         color: var(--bh-accent-foreground);
     }
 }
+
+/* The other lists. Popups (Combobox, Autocomplete, Menu, TriggerMenu) share Select's panel and
+   rows; Listbox, Command and Tree sit in the page. */
+
+/* A popup panel: under its field or trigger, as wide as it at least, capped by the room left. */
+:where(
+    [data-slot='combobox-content'],
+    [data-slot='autocomplete-content'],
+    [data-slot='menu-content'],
+    [data-slot='trigger-menu-content']
+) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 12rem;
+    max-height: min(18rem, var(--available-height, 18rem));
+    overflow: auto;
+    padding: 0.25rem;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-popover);
+    box-shadow: var(--bh-shadow-md);
+    color: var(--bh-foreground);
+    font:
+        14px / 1.5 ui-sans-serif,
+        system-ui,
+        sans-serif;
+    transform-origin: var(--transform-origin);
+    outline: none;
+    z-index: calc(50 + var(--layer-index, 0));
+}
+
+:where([data-slot='combobox-content'], [data-slot='autocomplete-content']) {
+    width: max(12rem, var(--reference-width, 12rem));
+}
+
+/* The content writes `min-width: max-content`; a width sets the panel's least. */
+:where([data-slot='trigger-menu-content']) {
+    width: 12rem;
+}
+
+/* Focus stays in the field, so what scrolls is the listbox the field controls, not the panel
+   around it (a region no key would reach): the panel clips, its list scrolls. */
+:where(
+    [data-slot='combobox-content'],
+    [data-slot='autocomplete-content'],
+    [data-slot='trigger-menu-content']
+):where(:not([role='listbox'])) {
+    overflow: hidden;
+}
+
+:where(
+    [data-slot='combobox-list'],
+    [data-slot='autocomplete-list'],
+    [data-slot='trigger-menu-list']
+) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+:where(
+    [data-slot='combobox-content'][data-state='open'],
+    [data-slot='autocomplete-content'][data-state='open'],
+    [data-slot='menu-content'][data-state='open'],
+    [data-slot='trigger-menu-content'][data-state='open']
+) {
+    animation: bh-in var(--bh-duration) var(--bh-ease);
+}
+
+:where(
+    [data-slot='combobox-content'][data-state='closed'],
+    [data-slot='autocomplete-content'][data-state='closed'],
+    [data-slot='menu-content'][data-state='closed'],
+    [data-slot='trigger-menu-content'][data-state='closed']
+) {
+    animation: bh-out var(--bh-duration) var(--bh-ease) forwards;
+}
+
+/* The lists inside a panel, and their groups: rows 1px apart. */
+:where(
+    [data-slot='combobox-list'],
+    [data-slot='combobox-group'],
+    [data-slot='autocomplete-list'],
+    [data-slot='autocomplete-group'],
+    [data-slot='menu-item-group'],
+    [data-slot='menu-radio-item-group'],
+    [data-slot='trigger-menu-list'],
+    [data-slot='trigger-menu-group']
+) {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    outline: none;
+}
+
+/* A row: an item of any of the lists. */
+:where(
+    [data-slot='combobox-item'],
+    [data-slot='combobox-create'],
+    [data-slot='combobox-select-all'],
+    [data-slot='autocomplete-item'],
+    [data-slot='listbox-item'],
+    [data-slot='menu-item'],
+    [data-slot='menu-checkbox-item'],
+    [data-slot='menu-radio-item'],
+    [data-slot='menu-trigger-item'],
+    [data-slot='trigger-menu-item'],
+    [data-slot='command-item']
+) {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding: 0 0.5rem;
+    border-radius: calc(var(--bh-radius) - 4px);
+    color: inherit;
+    text-decoration: none;
+    cursor: default;
+    user-select: none;
+    outline: none;
+}
+
+/* `hidden` (a row that doesn't match, a chip that doesn't fit) wins over the row's `display`. */
+:where([data-slot][hidden]) {
+    display: none;
+}
+
+/* A highlighted row of a popup or Command, and an open submenu's row. */
+:where(
+    [data-slot='combobox-create'][data-highlighted],
+    [data-slot='menu-trigger-item'][data-state='open']
+) {
+    background: var(--bh-accent);
+    color: var(--bh-accent-foreground);
+}
+
+/* A destructive action: the stories' Log out and Delete. */
+:where([data-slot='menu-item'][data-value='logout'], [data-slot='menu-item'][data-value='delete']) {
+    color: var(--bh-destructive);
+}
+
+/* A pending action waits: the row dims and the pointer says so. */
+:where([data-slot='menu-item'][data-pending], [data-slot='combobox-create'][data-pending]) {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+/* The glyph at a row's end: a submenu's chevron, an indicator, a shortcut. */
+:where(
+    [data-slot='menu-trigger-item'] > svg:last-child,
+    [data-slot='combobox-item-indicator'],
+    [data-slot='menu-item-indicator'],
+    [data-slot='listbox-item-indicator'],
+    [data-slot$='-item'] > kbd
+) {
+    display: flex;
+    margin-inline-start: auto;
+}
+
+:where([data-slot='menu-trigger-item'] > svg:last-child) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([dir='rtl'] [data-slot='menu-trigger-item'] > svg:last-child) {
+    scale: -1 1;
+}
+
+:where([data-slot$='-item'] > kbd) {
+    color: var(--bh-muted-foreground);
+    font: inherit;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+}
+
+/* Icons in rows and beside fields are muted. */
+:where(
+    [data-slot='combobox-item-icon'],
+    [data-slot='combobox-value-icon'],
+    [data-slot='autocomplete-item-icon'],
+    [data-slot='trigger-menu-item-icon'],
+    [data-slot='combobox-create'] > svg
+) {
+    display: flex;
+    color: var(--bh-muted-foreground);
+}
+
+/* Group labels, separators, empty and status lines. */
+:where(
+    [data-slot='combobox-group-label'],
+    [data-slot='autocomplete-group-label'],
+    [data-slot='listbox-group-label'],
+    [data-slot='menu-item-group-label'],
+    [data-slot='trigger-menu-group-label'],
+    [data-slot='command-group-label']
+) {
+    padding: 0.375rem 0.5rem;
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+:where(
+    [data-slot='combobox-separator'],
+    [data-slot='autocomplete-separator'],
+    [data-slot='menu-separator'],
+    [data-slot='trigger-menu-separator'],
+    [data-slot='listbox'] > hr
+) {
+    flex-shrink: 0;
+    height: 1px;
+    margin: 0.25rem -0.25rem;
+    border: 0;
+    background: var(--bh-border);
+}
+
+:where(
+    [data-slot='combobox-empty'],
+    [data-slot='combobox-status'],
+    [data-slot='autocomplete-empty'],
+    [data-slot='autocomplete-status'],
+    [data-slot='trigger-menu-empty']:not(:empty),
+    [data-slot='trigger-menu-content'] > [data-slot='trigger-menu-status']:not(:empty),
+    [data-slot='command-empty']
+) {
+    padding: 0.375rem 0.5rem;
+    color: var(--bh-muted-foreground);
+}
+
+:where(
+    [data-slot='combobox-empty']:not([data-empty]),
+    [data-slot='autocomplete-empty']:not([data-empty])
+) {
+    display: none;
+}
+
+/* A status line at the panel's end that stays while the list scrolls. */
+:where(
+    [data-slot='combobox-content'] > [data-slot='combobox-status'],
+    [data-slot='autocomplete-content'] > [data-slot='autocomplete-status']
+) {
+    position: sticky;
+    bottom: -0.25rem;
+    margin: 0.25rem -0.25rem -0.25rem;
+    border-top: 1px solid var(--bh-border);
+    background: var(--bh-popover);
+    font-size: 0.75rem;
+}
+
+/* What the text matched, bold in place. */
+:where([data-slot$='-item-text'] mark) {
+    background: none;
+    color: inherit;
+    font-weight: 600;
+}
+
+/* A field with buttons beside it (Combobox, Autocomplete): one bordered box, the buttons bare
+   inside its end. */
+:where(
+    [data-slot='combobox'],
+    [data-slot='autocomplete'],
+    [data-story-root] > form > [data-slot='combobox'],
+    [data-story-root] > form > [data-slot='autocomplete']
+) {
+    display: grid;
+    gap: 0.5rem;
+    width: 16rem;
+}
+
+:where([data-slot='combobox-label'], [data-slot='autocomplete-label']) {
+    font-weight: 500;
+}
+
+:where(
+    [data-slot='combobox'] > div:not([data-slot]),
+    [data-slot='autocomplete'] > div:not([data-slot])
+) {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+:where(
+    [data-slot='combobox'] > div:not([data-slot]) > [data-slot='combobox-input'],
+    [data-slot='autocomplete'] > div:not([data-slot]) > [data-slot='autocomplete-input']
+) {
+    padding-inline-end: 4.25rem;
+}
+
+:where(
+    [data-slot='combobox']
+        > div:not([data-slot]):has([data-slot='combobox-value-icon']:not(:empty))
+        > [data-slot='combobox-input']
+) {
+    padding-inline-start: 2.25rem;
+}
+
+:where([data-slot='combobox-value-icon']) {
+    position: absolute;
+    inset-inline-start: 0.75rem;
+    pointer-events: none;
+}
+
+:where([data-slot='combobox-value-icon']:empty) {
+    display: none;
+}
+
+:where(
+    [data-slot='combobox-trigger'],
+    [data-slot='combobox-clear'],
+    [data-slot='autocomplete-trigger'],
+    [data-slot='autocomplete-clear']
+) {
+    position: absolute;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='combobox-trigger'], [data-slot='autocomplete-trigger']) {
+    inset-inline-end: 0.25rem;
+}
+
+:where([data-slot='combobox-clear'], [data-slot='autocomplete-clear']) {
+    inset-inline-end: 2rem;
+}
+
+:where([data-slot='combobox-trigger'] > svg, [data-slot='autocomplete-trigger'] > svg) {
+    transition: rotate var(--bh-duration) var(--bh-ease);
+}
+
+:where(
+    [data-slot='combobox-trigger'][data-state='open'] > svg,
+    [data-slot='autocomplete-trigger'][data-state='open'] > svg
+) {
+    rotate: 180deg;
+}
+
+/* Combobox with `multiple`: the chips and the input in one wrapping box, ringed while focus is
+   inside. */
+:where([data-slot='combobox']:has([data-slot='combobox-chips'])) {
+    width: 26rem;
+}
+
+:where([data-slot='combobox-chips']) {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 4.25rem 0.25rem 0.25rem;
+    border: 1px solid var(--bh-input);
+    border-radius: calc(var(--bh-radius) - 2px);
+    box-shadow: var(--bh-shadow-sm);
+}
+
+:where([dir='rtl'] [data-slot='combobox-chips']) {
+    padding: 0.25rem 0.25rem 0.25rem 4.25rem;
+}
+
+:where([data-slot='combobox-chips']:focus-within) {
+    outline: 2px solid var(--bh-ring);
+    outline-offset: 2px;
+}
+
+:where([data-slot='combobox-chips'] > [data-slot='combobox-input']) {
+    flex: 1;
+    width: auto;
+    min-width: 6rem;
+    height: 1.75rem;
+    padding: 0 0.25rem;
+    border: 0;
+    box-shadow: none;
+    outline: none;
+}
+
+:where([data-slot='combobox-chip'], [data-slot='combobox-chips-overflow']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.5rem;
+    padding: 0 0.5rem;
+    border-radius: calc(var(--bh-radius) - 4px);
+    background: var(--bh-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    outline: none;
+}
+
+:where([data-slot='combobox-chip']:focus-visible) {
+    outline: 2px solid var(--bh-ring);
+    outline-offset: 1px;
+}
+
+:where([data-slot='combobox-chip-remove']) {
+    width: 1rem;
+    height: 1rem;
+    margin-inline-end: -0.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='combobox-chip-remove'] > svg) {
+    font-size: 0.75rem;
+}
+
+/* A multiple list's indicator is a check box: kept in the page, filled while its item is selected. */
+:where([aria-multiselectable='true'] [data-slot='combobox-item-indicator']) {
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--bh-input);
+    border-radius: 4px;
+}
+
+:where([aria-multiselectable='true'] [data-slot='combobox-item-indicator'][data-selected]) {
+    border-color: var(--bh-primary);
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}
+
+:where(
+    [aria-multiselectable='true'] [data-slot='combobox-item-indicator']:not([data-selected]) > svg
+) {
+    visibility: hidden;
+}
+
+:where([data-slot='combobox-item-indicator'] > svg) {
+    font-size: 0.875rem;
+}
+
+:where([data-slot='combobox-select-all'] > svg) {
+    margin-inline-start: auto;
+}
+
+:where(
+    [data-slot='combobox-select-all']:not([data-checked]) > svg:nth-of-type(1),
+    [data-slot='combobox-select-all']:not([data-indeterminate]) > svg:nth-of-type(2)
+) {
+    display: none;
+}
+
+/* A selected row of a single list keeps a tint, apart from the highlight. */
+:where([data-slot='combobox-item'][data-selected]:not([data-highlighted])) {
+    font-weight: 500;
+}
+
+/* Combobox's virtualized list: the list scrolls a box as tall as every row; rows sit at their
+   offsets in it. */
+:where([data-slot='combobox-list']:has(> div:not([data-slot]))) {
+    display: block;
+    max-height: 15rem;
+}
+
+:where([data-slot='combobox-list'] > div:not([data-slot])) {
+    position: relative;
+}
+
+:where([data-slot='combobox-list'] > div:not([data-slot]) > [data-slot='combobox-item']) {
+    position: absolute;
+    inset-inline: 0;
+    box-sizing: border-box;
+}
+
+/* A rule's path under its name (Levels): the row is two lines. */
+:where([data-slot='combobox-item']:has(> small)) {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    padding-block: 0.25rem;
+}
+
+:where([data-slot='combobox-item'] > small) {
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+}
+
+/* A summary of the value (Forms). */
+:where([data-slot='combobox-value']) {
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+}
+
+/* A form of fields: one column, its actions a row. */
+:where([data-story-root] > form:has([data-slot='combobox'], [data-slot='autocomplete'])) {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+}
+
+:where([data-story-root] > form > div:not([data-slot])) {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Lines a story prints. */
+:where([data-story-root] > output, [data-story-root] form > output) {
+    color: var(--bh-muted-foreground);
+    font-size: 0.875rem;
+}
+
+/* Menu: an outline trigger with its chevron; a context area to right-click. */
+:where([data-slot='menu-trigger'] > svg:last-child:not(:only-child)) {
+    margin-inline-end: -0.25rem;
+    color: var(--bh-muted-foreground);
+    transition: rotate var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='menu-trigger'][data-state='open'] > svg:last-child:not(:only-child)) {
+    rotate: 180deg;
+}
+
+:where([data-slot='menu-context-trigger']) {
+    display: grid;
+    place-items: center;
+    width: 18rem;
+    height: 9rem;
+    border: 1px dashed var(--bh-border);
+    border-radius: var(--bh-radius);
+    color: var(--bh-muted-foreground);
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* A touch hold fills the area while it counts toward opening the menu. */
+:where([data-slot='menu-context-trigger'][data-holding]) {
+    background: var(--bh-accent);
+    transition: background-color var(--hold-delay, 500ms) linear;
+}
+
+:where([data-slot='menu-item-group-label'] + [data-slot]) {
+    margin-top: 0;
+}
+
+/* The row actions: each row's name beside its `⋯`. */
+:where([data-story-root] > div:has(> div > [data-slot='menu-trigger'][aria-label])) {
+    gap: 1.5rem;
+}
+
+:where([data-slot='menu-trigger'][aria-label]:has(> svg:only-child)) {
+    width: 2rem;
+    height: 2rem;
+}
+
+/* Listbox: a bordered list in the page. Focus is on the option itself, so it shows a ring. */
+:where([data-slot='listbox']) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: 15rem;
+    max-height: 18rem;
+    overflow: auto;
+    padding: 0.25rem;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-background);
+}
+
+:where([data-slot='listbox'][data-orientation='horizontal']) {
+    flex-direction: row;
+    width: auto;
+}
+
+:where([data-slot='listbox-group']) {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+:where([data-slot='listbox-item']:focus-visible) {
+    outline: 2px solid var(--bh-ring);
+    outline-offset: -2px;
+}
+
+@media (hover: hover) {
+    :where([data-slot='listbox-item']:hover:not([data-disabled])) {
+        background: var(--bh-accent);
+    }
+}
+
+:where([data-slot='listbox-item'][data-state='checked']) {
+    background: var(--bh-accent);
+    color: var(--bh-accent-foreground);
+    font-weight: 500;
+}
+
+/* A description puts the text over it: the option is two lines, the indicator at the end. */
+:where([data-slot='listbox-item']:has([data-slot='listbox-item-description'])) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 0.5rem;
+    padding-block: 0.375rem;
+}
+
+:where([data-slot='listbox-item-description']) {
+    grid-column: 1;
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+:where(
+    [data-slot='listbox-item']:has([data-slot='listbox-item-description'])
+        > [data-slot='listbox-item-indicator']
+) {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+}
+
+/* With `multiple`, the indicator is always there: a check box, checked by its `data-state`. */
+:where([data-slot='listbox'][aria-multiselectable='true'] [data-slot='listbox-item-indicator']) {
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--bh-input);
+    border-radius: 4px;
+}
+
+:where(
+    [data-slot='listbox'][aria-multiselectable='true']
+        [data-slot='listbox-item-indicator'][data-state='checked']
+) {
+    border-color: var(--bh-primary);
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}
+
+:where([data-slot='listbox-item-indicator'][data-state='unchecked'] > svg) {
+    visibility: hidden;
+}
+
+/* Command: a palette laid in the page; the field row, the list, the key hints. */
+:where([data-slot='command']) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 24rem;
+    overflow: hidden;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-popover);
+    box-shadow: var(--bh-shadow-md);
+}
+
+:where([data-slot='command'] > div:not([data-slot]):has(> [data-slot='command-input'])) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+    border-bottom: 1px solid var(--bh-border);
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='command-input']) {
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-foreground);
+    outline: none;
+}
+
+:where([data-slot='command-list']) {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: 18rem;
+    overflow: auto;
+    padding: 0.25rem;
+    outline: none;
+}
+
+:where([data-slot='command-group']) {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+:where([data-slot='command-group'] + [data-slot='command-group']) {
+    margin-top: 0.25rem;
+}
+
+:where([data-slot='command-item']) {
+    cursor: pointer;
+}
+
+/* The key hints, and a loading line under the list. */
+:where(
+    [data-slot='command'] > div:not([data-slot]):not(:has(> [data-slot='command-input'])),
+    [data-slot='command'] > p
+) {
+    display: flex;
+    gap: 1rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--bh-border);
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+}
+
+:where([data-slot='command'] > div > span) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+:where([data-slot='command'] kbd) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--bh-border);
+    border-radius: 4px;
+    background: var(--bh-muted);
+}
+
+:where([data-slot='command'] kbd > svg) {
+    font-size: 0.75rem;
+}
+
+/* Tree: rows indented by level, a rail under each open level, the focus ring on the row. */
+:where([data-slot='tree-view']) {
+    display: flex;
+    flex-direction: column;
+    width: 18rem;
+    font-size: 0.8125rem;
+}
+
+:where([data-slot='tree-view-item']) {
+    outline: none;
+}
+
+:where([data-slot='tree-view-row']) {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1.75rem;
+    padding-inline: 0.5rem;
+    border-radius: calc(var(--bh-radius) - 4px);
+    cursor: default;
+    user-select: none;
+}
+
+:where([data-slot='tree-view-row'] > svg) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='tree-view-item']:focus-visible > [data-slot='tree-view-row']) {
+    outline: 2px solid var(--bh-ring);
+    outline-offset: -2px;
+}
+
+@media (hover: hover) {
+    :where([data-slot='tree-view-row']:hover:not([data-disabled])) {
+        background: var(--bh-accent);
+    }
+}
+
+:where([data-slot='tree-view-row'][data-selected]) {
+    background: var(--bh-accent);
+    color: var(--bh-accent-foreground);
+    font-weight: 500;
+}
+
+:where([data-slot='tree-view-item'][data-current] > [data-slot='tree-view-row']) {
+    font-weight: 600;
+}
+
+/* A leaf's spacer keeps the toggle's room. */
+:where([data-slot='tree-view-row'] > span[aria-hidden='true']:empty) {
+    flex-shrink: 0;
+    width: 1rem;
+}
+
+:where([data-slot='tree-view-group']) {
+    position: relative;
+    padding-inline-start: 1rem;
+}
+
+:where([data-slot='tree-view-group']::before) {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0.875rem;
+    width: 1px;
+    background: var(--bh-border);
+    content: '';
+    pointer-events: none;
+}
+
+:where([data-slot='tree-view-group'][data-state='closed']) {
+    display: none;
+}
+
+/* Flat mode: the level from the data indents the row. */
+:where([data-slot='tree-view-item'][aria-level='2'] > [data-slot='tree-view-row']) {
+    padding-inline-start: 1.5rem;
+}
+
+:where([data-slot='tree-view-item'][aria-level='3'] > [data-slot='tree-view-row']) {
+    padding-inline-start: 2.5rem;
+}
+
+/* The toggle: a bare square plus while closed, minus while open. */
+:where([data-slot='tree-view-toggle']) {
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='tree-view-toggle'] > svg) {
+    font-size: 0.875rem;
+}
+
+:where(
+    [data-slot='tree-view-row'][data-state='open']
+        > [data-slot='tree-view-toggle']
+        > svg:first-child,
+    [data-slot='tree-view-row'][data-state='closed']
+        > [data-slot='tree-view-toggle']
+        > svg:last-child
+) {
+    display: none;
+}
+
+/* The checkbox: a box that shows the check or the dash of its `data-state`. */
+:where([data-slot='tree-view-checkbox']) {
+    display: inline-grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    border: 1px solid var(--bh-input);
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-primary-foreground);
+}
+
+:where([data-slot='tree-view-checkbox']:not([data-state='unchecked'])) {
+    border-color: var(--bh-primary);
+    background: var(--bh-primary);
+}
+
+:where([data-slot='tree-view-checkbox'] > svg) {
+    font-size: 0.75rem;
+}
+
+:where(
+    [data-slot='tree-view-checkbox']:not([data-state='checked']) > svg:first-child,
+    [data-slot='tree-view-checkbox']:not([data-state='indeterminate']) > svg:last-child
+) {
+    display: none;
+}
+
+/* A branch that loads its children spins its loader; otherwise the loader is hidden. */
+:where([data-slot='tree-view-row'] > svg:last-child:not(:first-child):not(:nth-child(2))) {
+    visibility: hidden;
+}
+
+:where([data-slot='tree-view-item'][data-loading] > [data-slot='tree-view-row'] > svg:last-child) {
+    visibility: visible;
+    animation: bh-spin 1s linear infinite;
+}
+
+@keyframes bh-spin {
+    to {
+        rotate: 360deg;
+    }
+}
+
+/* TriggerMenu: a textarea field; the hint is ghost text; the status is for screen readers unless
+   it is a line in the panel. */
+:where([data-slot='trigger-menu-input']) {
+    display: block;
+    width: 20rem;
+    min-height: 4.5rem;
+    resize: vertical;
+}
+
+:where([data-slot='trigger-menu-hint']) {
+    color: var(--bh-muted-foreground);
+    font-size: 0.875rem;
+}
+
+:where([data-story-root] > [data-slot='trigger-menu-status']) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* A TokenInput the menu follows: a bordered editor that grows with its text. The inputs theme
+   gives the TokenInput page its own look; this one only frames the menu's story. */
+:where([data-slot='token-input']) {
+    display: grid;
+    gap: 0.5rem;
+    font-weight: 500;
+}
+
+:where([data-slot='token-input-editor']) {
+    box-sizing: border-box;
+    width: 20rem;
+    min-height: 4.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--bh-input);
+    border-radius: calc(var(--bh-radius) - 2px);
+    box-shadow: var(--bh-shadow-sm);
+    font-weight: 400;
+    white-space: pre-wrap;
+}
+
+:where([data-slot='token-input-token']) {
+    padding: 0 0.25rem;
+    border-radius: 4px;
+    background: var(--bh-muted);
+    font-weight: 500;
+}

@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as TriggerMenuStories from './TriggerMenu.stories';
 
 <Meta of={TriggerMenuStories} />
@@ -8,7 +8,7 @@ import * as TriggerMenuStories from './TriggerMenu.stories';
 
 Suggestions that open at the caret when you type a trigger, like `@` or `/`.
 
-Use a TriggerMenu in a message or prompt field to insert people, commands or other values into the text. It opens when a trigger is typed at the start or after a space, narrows as you type, and inserts the choice. Focus stays in the field while the arrows move a highlight. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+Use a TriggerMenu in a message or prompt field to insert people, commands or other values into the text. It opens when a trigger is typed at the start or after a space, narrows as you type, and inserts the choice. Focus stays in the field while the arrows move a highlight. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={TriggerMenuStories.Textarea} />
 
@@ -24,14 +24,6 @@ import {
   TriggerMenuRoot,
   TriggerMenuStatus,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  inputRecipe,
-  menuItemRecipe,
-  menuPanelClasses,
-  textareaHeightRecipe,
-  textareaPaddingRecipe,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -63,24 +55,6 @@ import {
   TriggerMenuList,
   TriggerMenuRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  inputRecipe,
-  menuItemRecipe,
-  menuPanelClasses,
-  textareaHeightRecipe,
-  textareaPaddingRecipe,
-} from '@wallarm-org/design-system/recipes';
-
-const field = cn(
-  inputRecipe({ error: false, size: 'default' }),
-  textareaPaddingRecipe({ size: 'default' }),
-  textareaHeightRecipe({ size: 'default' }),
-  '[scrollbar-width:thin] block h-auto w-320',
-);
-const panel = cn(menuPanelClasses, 'w-240 max-h-240');
-const row = cn(menuItemRecipe({ variant: 'default' }), '[&[hidden]]:hidden');
-const rowProps = () => ({ className: row });
 
 const people = [
   { value: 'ada', label: 'Ada Lovelace' },
@@ -89,9 +63,9 @@ const people = [
 
 export const Message = () => (
   <TriggerMenuRoot triggers={[{ char: '@', items: people }]} data-testid='message'>
-    <TriggerMenuInput aria-label='Message' className={field} />
-    <TriggerMenuContent className={panel}>
-      <TriggerMenuList itemProps={rowProps} />
+    <TriggerMenuInput aria-label='Message' />
+    <TriggerMenuContent>
+      <TriggerMenuList />
     </TriggerMenuContent>
   </TriggerMenuRoot>
 );
@@ -103,16 +77,9 @@ The root renders no element, so `data-testid` on it only names the parts: `messa
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`trigger-menu-input`, `trigger-menu-content`, `trigger-menu-item`, …), by the state attributes they write and by their CSS variables; the [Parts](#triggermenu-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `inputRecipe({ error, size })` with `textareaPaddingRecipe({ size })` and `textareaHeightRecipe({ size })` on `TriggerMenuInput`: the DS Textarea look, with `[scrollbar-width:thin]` as the DS Textarea adds it. `inputRecipe` sets `h-36`; add `h-auto` so a `TokenInputEditor` grows with its text. A `<textarea>` keeps its height and scrolls.
-- `menuPanelClasses` on `TriggerMenuContent`: the DS menu panel.
-- `menuItemRecipe({ variant })` on each row, through the list's `itemProps`. It styles `data-highlighted` and `data-disabled`. The list hides rows that don't match with `hidden`, which the recipe's `flex` overrides, so add `[&[hidden]]:hidden`.
-- `menuGroupLabelRecipe` on `TriggerMenuGroupLabel`, and `separatorRecipe` on `TriggerMenuSeparator`, when you use them.
-
-`TriggerMenuContent` places itself under the trigger's place in the text: `side='bottom'` and `align='start'` by default, 4px away. It writes `data-side`, `data-align` and `--available-height`. Put it in a `Portal` when it must leave the page's flow.
-
-No recipe covers the hint, the empty text or the status. The stories use tokens: `text-sm text-text-secondary` for the hint, the color of a placeholder, and the same with a menu row's padding for `TriggerMenuEmpty`. `TriggerMenuStatus` gets `sr-only`. The [Parts](#triggermenu-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+`TriggerMenuContent` places itself under the trigger's place in the text: `side='bottom'` and `align='start'` by default, 4px away. It writes `data-state`, `data-side`, `data-align` and `--available-height`; put it in a `Portal` when it must leave the page's flow. A row writes `data-highlighted` and `data-disabled`; the list hides rows that don't match with `hidden`, so keep it winning when you give rows a `display`. `TriggerMenuList` passes `itemProps(item)` to each data row it renders, for your own props. `TriggerMenuEmpty` writes `data-empty` and `data-loading`. `TriggerMenuHint` is ghost text at the caret. `TriggerMenuStatus` is a live region, often visually hidden; the stories hide it outside the content.
 
 ## Build your own
 
@@ -143,13 +110,17 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `mention`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `mention`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Triggers
 
 A trigger matches where its `boundary` allows: `'word'` by default, at the start of the text, after whitespace, an opening bracket or quote, or a token. So a `/` inside a URL or an `@` inside an email opens nothing. `'start'` matches only at the start of the text, `'line'` at the start of any line, and `'anywhere'` mid-word too.
 
 The query is the text after the trigger, up to the caret. A space ends it unless `spaces` allows it. `pattern` sets the characters it may hold, and `maxLength` its length (50 by default). `filter` narrows the items: `'contains'` by default, `'startsWith'`, `'fuzzy'`, your own function, or `false`.
+
+A trigger without `items` lists the rows composed in `TriggerMenuList`: `TriggerMenuItem`s with a `value`, in `TriggerMenuGroup`s named by a `TriggerMenuGroupLabel`, with `TriggerMenuSeparator`s between them. `TriggerMenuItemIcon` puts an icon in a row, hidden from screen readers.
+
+<Example of={TriggerMenuStories.ComposedItems} />
 
 ## Commands with arguments
 
@@ -166,6 +137,8 @@ Put `TriggerMenuRoot` inside a `TokenInputRoot` and leave out `TriggerMenuInput`
 ## Loading items
 
 A trigger's `items` can be a loader, called with the query and an `AbortSignal`. A newer query aborts the older load, so a stale load never lands. While a load runs, the list gets `aria-busy` and `TriggerMenuEmpty` gets `data-loading`. For items you load yourself, pass `status`.
+
+<Example of={TriggerMenuStories.LoadingItems} />
 
 When `onSelect` returns a Promise in a token editor, the token goes in at once as pending, and is updated with what the Promise resolves to or removed if it rejects. After a second, screen readers hear `pendingAnnouncement`.
 
