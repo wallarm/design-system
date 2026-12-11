@@ -117,7 +117,8 @@ export interface Virtualizer {
   /**
    * Call right before rows go in above the first, like a previous page: once the count grows, the
    * row in view keeps its place on screen (the scroller moves by what went in above it), on the
-   * next `refresh()` or update. Ours, not UI SDK's.
+   * next `refresh()` or update. When the box the rows sit in hasn't grown yet, the scroller stops
+   * at its end, and the next `refresh()` (after the box grows) finishes the move. Ours, not UI SDK's.
    */
   prepend(): void;
 }
@@ -176,6 +177,9 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
   };
   // The row in view when `prepend` ran, and where it started then.
   let held: { key: string; start: number; offset: number; count: number } | undefined;
+  // Where `keepHeld` was headed when the scroller stopped short of it, and where it stopped: the
+  // adapter renders the taller box after the refresh that moved it, so the next refresh goes on.
+  let short: { to: number; at: number } | undefined;
   const sizeOf = (index: number) => sizes.get(keyOf(index)) ?? options.estimate(index);
   const startOf = (index: number) => starts[index] ?? 0;
 
@@ -212,10 +216,17 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     read();
     const change = startOf(index) - row.start - (offset - row.offset);
     if (!change) return;
-    if (options.horizontal) scroller.scrollLeft += change;
-    else scroller.scrollTop += change;
+    moveTo(offset + change);
+  }
+
+  // Scrolls to `to`, and remembers it when the scroller can't get that far yet.
+  function moveTo(to: number) {
+    if (!scroller) return;
+    if (options.horizontal) scroller.scrollLeft = to;
+    else scroller.scrollTop = to;
     read();
     scrolled = false;
+    short = Math.abs(offset - to) > 1 ? { to, at: offset } : undefined;
   }
 
   // The first row whose end is past `at`, by binary search.
@@ -576,6 +587,12 @@ export function createVirtualizer(options: VirtualizerOptions): Virtualizer {
     refresh() {
       dirty = true;
       read();
+      // A move `prepend` couldn't finish, unless someone scrolled since.
+      if (short) {
+        const { to, at } = short;
+        short = undefined;
+        if (Math.abs(offset - at) <= 1) moveTo(to);
+      }
       update();
       if (find) find.refresh();
       else for (const index of slots.keys()) adopt(index);
