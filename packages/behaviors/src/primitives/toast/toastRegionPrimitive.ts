@@ -28,7 +28,7 @@ export interface ToastRegionOptions {
   label?: string;
   /** Pixels between expanded toasts. Default 12. */
   gap?: number;
-  /** Toasts shown at once; later ones wait, timers stopped. Default 3. */
+  /** Open toasts shown at once; later ones wait hidden in the stack, timers stopped. Default 3. */
   max?: number;
   /** Runs when a `ToastAction`'s `onAction` throws or its Promise rejects; its toast stays open. */
   onActionError?: (error: unknown, id: string) => void;
@@ -57,7 +57,10 @@ export interface ToastActionProps {
 export type ToastRegionState = {
   expanded: boolean;
   paused: boolean;
-  /** The store's toasts, newest first: render one `toast` part per entry (past `max` renders nothing). */
+  /**
+   * The store's toasts, newest first: render one `toast` part per entry. One behind `max` open
+   * toasts renders hidden (`visibility: hidden`) at its stack place.
+   */
   toasts: readonly ToastRecord[];
   /** Toast ids whose timer a pending `ToastAction` holds. */
   held: readonly string[];
@@ -70,7 +73,7 @@ export type ToastRegionState = {
 export interface ToastRegionApi {
   /** Dismisses one toast through the store. */
   dismiss(id: string): void;
-  /** Toasts shown at once (`max`). */
+  /** Open toasts shown at once (`max`). */
   max(): number;
   /**
    * The time a toast has left, in ms, for a progress bar: the full duration until it starts and
@@ -94,6 +97,7 @@ const MAX_Z_INDEX = '2147483647';
 const TOAST_KEYS = [
   'position',
   'pointer-events',
+  'visibility',
   'bottom',
   '--opacity',
   '--remove-delay',
@@ -253,9 +257,16 @@ function paintGhosts(el: HTMLElement, frontmost: boolean, visible: boolean) {
   }
 }
 
-/** UI SDK `holdsProgress`: a closing toast's bar stops where it is, as does a paused one's. */
-const holdsProgress = (state: ToastRegionState, toast: ToastRecord | undefined) =>
-  !!toast && (toast.state !== 'open' || state.paused || state.held.includes(toast.id));
+/**
+ * UI SDK `holdsProgress`: a closing toast's bar stops where it is, as does a paused one's. Ours:
+ * so does one past `max`, whose timer waits (O6).
+ */
+const holdsProgress = (state: ToastRegionState, toast: ToastRecord | undefined, max: number) =>
+  !!toast &&
+  (toast.state !== 'open' ||
+    state.paused ||
+    state.held.includes(toast.id) ||
+    state.toasts.indexOf(toast) >= max);
 
 /** UI SDK `buttonAttrs`, written on the pressed element. */
 function markPending(el: HTMLElement, pending: boolean) {
@@ -281,9 +292,8 @@ function createRegion(
   const toastEls = new Map<string, HTMLElement>();
   const heights = new Map<string, number>();
   const mounted = new Set<string>();
-  // Toasts that waited past `max`, unrendered. Zag renders them hidden (the DS hides them with
-  // CSS), already mounted, so one that moves up into the stack shows at its place with no enter.
-  const waited = new Set<string>();
+  // Entered toasts unbound while still listed (StrictMode's rebind): they bind again mounted.
+  const rebound = new Set<string>();
   // Bound progress bars, with the countdown start they were placed for.
   const bars = new Map<string, { el: HTMLElement; began: number }>();
   const pending = new Map<string, number>();
@@ -309,26 +319,34 @@ function createRegion(
     if (region && (firstHeight !== undefined || !toasts.length)) {
       write(region, { '--first-height': pixels(firstHeight ?? 0) }, ['--first-height']);
     }
+    const max = options().max ?? 3;
     let before = 0;
+    let open = 0;
     toasts.forEach((toast, index) => {
       const height = heights.get(toast.id) ?? 0;
       const el = toastEls.get(toast.id);
       if (el) {
         const visible = toast.state === 'open';
-        write(
-          el,
-          toastStyle({
-            index,
-            count: toasts.length,
-            offset: index * gap + before,
-            height,
-            mounted: mounted.has(toast.id),
-            stacked: expanded,
-            visible,
-            duration: toast.type === 'loading' ? Number.MAX_SAFE_INTEGER : toast.duration,
-          }),
-          TOAST_KEYS,
-        );
+        const style = toastStyle({
+          index,
+          count: toasts.length,
+          offset: index * gap + before,
+          height,
+          mounted: mounted.has(toast.id),
+          stacked: expanded,
+          visible,
+          duration: toast.type === 'loading' ? Number.MAX_SAFE_INTEGER : toast.duration,
+        });
+        // Behind `max` open toasts: hidden at its stack place, so when one in front starts
+        // closing it fades and slides in from there (the DS hides it the same way, by CSS).
+        if (open >= max) {
+          Object.assign(style, {
+            '--opacity': '0',
+            visibility: 'hidden',
+            'pointer-events': 'none',
+          });
+        }
+        write(el, style, TOAST_KEYS);
         // UI SDK: on the toast too, for a bar that reads it there.
         write(
           el,
@@ -339,6 +357,7 @@ function createRegion(
         paintGhosts(el, index === 0, visible);
       }
       before += height;
+      if (toast.state === 'open') open += 1;
     });
   }
 
@@ -392,14 +411,18 @@ function createRegion(
   function sync() {
     const toasts = toastStore().toasts() as readonly ToastRecord[];
     const previous = store.get().toasts;
+    const max = options().max ?? 3;
+    const waited = new Set(previous.slice(max).map(toast => toast.id));
     if (previous.some(toast => !toasts.some(next => next.id === toast.id))) ignoreMouse();
     timers?.show(toasts.map(timed));
-    const max = options().max ?? 3;
-    for (const id of waited) if (!toasts.some(toast => toast.id === id)) waited.delete(id);
-    for (const toast of toasts.slice(max)) waited.add(toast.id);
+    for (const id of rebound) if (!toasts.some(toast => toast.id === id)) rebound.delete(id);
     // Zag `collapsedIfEmpty`: one toast or none never stays expanded.
     store.set(toasts.length <= 1 ? { toasts, expanded: false } : { toasts });
-    // A restarted countdown (an update's new type or duration) takes its bar back.
+    // A restarted countdown (an update's new type or duration) takes its bar back, and one that
+    // moved up past `max` puts its bar where its timer resumes.
+    toasts.slice(0, max).forEach(toast => {
+      if (waited.has(toast.id)) placeProgress(toast.id);
+    });
     for (const [id, bar] of bars) {
       if (!Object.is(timers?.startedAt(id), bar.began)) placeProgress(id);
     }
@@ -572,15 +595,15 @@ function createRegion(
       // toast's layout. A read without it (measure below, or a child's bind) resolves the toast
       // visible in place, and the variables would then transition it out and back in, with no
       // enter. A transition such a read already started is dropped, so the enter starts hidden.
-      // A toast that waited past `max` starts mounted instead (see `waited`): Zag renders it
-      // hidden and mounted, so it shows at its place with its height, nothing transitioning.
-      const promoted = waited.delete(id);
-      if (promoted) mounted.add(id);
+      // A toast bound again (see `rebound`) starts mounted instead, at its place, nothing
+      // transitioning.
+      const again = rebound.delete(id);
+      if (again) mounted.add(id);
       paint();
       dropTransitions(el);
       measure();
       paint();
-      if (promoted) dropTransitions(el);
+      if (again) dropTransitions(el);
       // Zag `setMounted`: one frame later, for the enter transition.
       const frame = requestAnimationFrame(() => {
         mounted.add(id);
@@ -592,7 +615,7 @@ function createRegion(
         resizes?.disconnect();
         if (toastEls.get(id) === el) {
           // An entered toast unbound while still listed (StrictMode's rebind) comes back in place.
-          if (mounted.has(id) && store.get().toasts.some(toast => toast.id === id)) waited.add(id);
+          if (mounted.has(id) && store.get().toasts.some(toast => toast.id === id)) rebound.add(id);
           toastEls.delete(id);
           heights.delete(id);
           mounted.delete(id);
@@ -619,8 +642,9 @@ const keyed = (store: Store<ToastRegionState>, list: 'titled' | 'described', key
 /**
  * A toast region on a `ToastStore` (Zag's bottom-placed group, R158). The region is the `root`
  * slot: a persistent layer, Alt+T focuses it, pointer or focus inside expands the stack and pauses
- * every timer (a hidden page pauses too, O2). One `toast` part per toast (`value` = its id): the
- * first `max` render, later ones wait with timers stopped (O6). Stack geometry is written as Zag's
+ * every timer (a hidden page pauses too, O2). One `toast` part per toast (`value` = its id): one
+ * behind `max` open toasts is hidden at its stack place with its timer stopped (O6), and shows
+ * from there once one in front starts closing. Stack geometry is written as Zag's
  * CSS variables in `bind`, on the toast and its two `[data-ghost]` children, without a render.
  * @experimental
  */
@@ -686,10 +710,7 @@ export const toastRegion = definePrimitive({
     toast: {
       role: 'status',
       props: toastProps,
-      present: (state, { key, api }) => {
-        const index = state.toasts.findIndex(toast => toast.id === key);
-        return index >= 0 && index < api.max();
-      },
+      present: (state, { key }) => state.toasts.some(toast => toast.id === key),
       attrs: (state, { key, id }) => {
         const index = state.toasts.findIndex(toast => toast.id === key);
         const toast = state.toasts[index];
@@ -747,11 +768,12 @@ export const toastRegion = definePrimitive({
         const toast = state.toasts.find(item => item.id === key);
         return !!toast && !toastPersists(toast);
       },
-      attrs: (state, { key }) => ({
+      attrs: (state, { key, api }) => ({
         'aria-hidden': 'true',
         'data-paused': holdsProgress(
           state,
           state.toasts.find(item => item.id === key),
+          api.max(),
         )
           ? ''
           : undefined,

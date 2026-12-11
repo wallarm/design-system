@@ -448,41 +448,55 @@ describe('toast region', () => {
     expect(toastEl('a')).toBeNull();
   });
 
-  it('a 4th toast waits unrendered with its timer stopped until one leaves (O6)', () => {
+  it('a 4th toast waits hidden at its stack place with its timer stopped until one leaves (O6)', () => {
     rs.useFakeTimers();
     render(<Region store={store} />);
     add('a', { title: 'a' }, 1000);
     add('b', { title: 'b' }, 60_000);
     add('c', { title: 'c' }, 60_000);
     add('d', { title: 'd' }, 60_000);
-    expect(toastEl('a')).toBeNull();
+    act(() => rs.advanceTimersByTime(16));
+    const a = toastEl('a')!;
+    expect(a).toHaveAttribute('data-mounted');
+    expect(a.style.visibility).toBe('hidden');
+    expect(vars('a', '--opacity')).toBe('0');
+    expect(a.style.pointerEvents).toBe('none');
+    // Zag's geometry by index: the 4th slot, higher and smaller.
+    expect(vars('a', '--index')).toBe('3');
+    expect(vars('a', '--y')).toBe('calc(var(--lift-amount) * var(--index))');
+    expect(vars('a', '--scale')).toBe('calc(-1 * var(--base-scale))');
+    expect(toastEl('b')?.style.visibility).toBe('');
     act(() => rs.advanceTimersByTime(5000));
     expect(store.isVisible('a')).toBe(true);
     act(() => store.dismiss('d'));
     act(() => rs.advanceTimersByTime(REMOVE_DELAY));
-    expect(toastEl('a')).not.toBeNull();
     act(() => rs.advanceTimersByTime(999));
     expect(store.isVisible('a')).toBe(true);
     act(() => rs.advanceTimersByTime(1));
     expect(store.isVisible('a')).toBe(false);
   });
 
-  it('a toast that waited past max shows mounted at its place, with no enter (Zag renders it hidden)', () => {
+  it('the 4th shows as soon as the front one starts closing, from its own slot', () => {
     rs.useFakeTimers();
     render(<Region store={store} />);
     for (const id of ['a', 'b', 'c', 'd']) add(id, { title: id }, 60_000);
+    act(() => rs.advanceTimersByTime(16));
     act(() => store.dismiss('d'));
-    act(() => rs.advanceTimersByTime(REMOVE_DELAY));
-    // At once, not a frame later: no start style (a full height down, transparent) to enter from.
-    expect(toastEl('a')).toHaveAttribute('data-mounted');
+    expect(toastEl('d')).toHaveAttribute('data-state', 'closed');
+    expect(toastEl('a')?.style.visibility).toBe('');
     expect(vars('a', '--opacity')).toBe('1');
+    expect(toastEl('a')?.style.pointerEvents).toBe('auto');
+    expect(vars('a', '--index')).toBe('3');
+    act(() => rs.advanceTimersByTime(REMOVE_DELAY));
+    expect(toastEl('d')).toBeNull();
     expect(vars('a', '--index')).toBe('2');
-    // A new toast still enters a frame after it mounts.
+    // A newer toast pushes the 4th back behind three open ones.
     add('e');
+    expect(toastEl('a')?.style.visibility).toBe('hidden');
     expect(toastEl('e')).not.toHaveAttribute('data-mounted');
   });
 
-  it('in StrictMode too: a waited toast shows mounted, a new one still waits a frame (rebind)', () => {
+  it('in StrictMode an entered toast binds again mounted, a new one still waits a frame (rebind)', () => {
     rs.useFakeTimers();
     render(
       <StrictMode>
@@ -490,6 +504,8 @@ describe('toast region', () => {
       </StrictMode>,
     );
     for (const id of ['a', 'b', 'c', 'd']) add(id, { title: id }, 60_000);
+    act(() => rs.advanceTimersByTime(16));
+    expect(toastEl('a')).toHaveAttribute('data-mounted');
     act(() => store.dismiss('d'));
     act(() => rs.advanceTimersByTime(REMOVE_DELAY));
     expect(toastEl('a')).toHaveAttribute('data-mounted');

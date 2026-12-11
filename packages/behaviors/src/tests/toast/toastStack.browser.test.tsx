@@ -1,6 +1,7 @@
 // Real-browser check of the toast stack's motion with the DS Toaster's CSS (Zag's variables): five
-// toasts, the front one closes. Zag renders every toast and the DS hides the 4th on with CSS, so
-// the 4th shows at its place at once; it must not enter (slide up through the stack, fade in).
+// toasts, the front one closes. Every toast renders; one behind three open toasts is hidden at its
+// stack slot, so as the front one starts closing the 4th fades in and slides down from its slot
+// (the DS motion guide: 300 ms ease in, 150 ms ease out; DS PR #566).
 // Run with `pnpm test:browser`.
 
 import { useSyncExternalStore } from 'react';
@@ -13,9 +14,9 @@ import { ToastRegion, ToastRoot } from '../../react/parts/toast/ToastRegion';
 const CSS = `
 [data-slot=toast] { translate: var(--x) var(--y); scale: var(--scale); z-index: var(--z-index);
   height: var(--height); opacity: var(--opacity);
-  transition: translate 300ms ease, scale 300ms ease, opacity 300ms ease, height 300ms ease; }
+  transition: translate 300ms ease, scale 300ms ease, opacity 300ms ease, height 300ms ease,
+    visibility 300ms ease; }
 [data-slot=toast][data-state=closed] { transition: translate 150ms ease, scale 150ms ease, opacity 150ms ease; }
-[data-slot=toast]:nth-child(n+4) { display: none; }
 `;
 
 const ids = ['a', 'b', 'c', 'd', 'e'];
@@ -48,7 +49,7 @@ async function record(ms: number) {
       await frame();
       for (const id of ids) {
         const el = screen.queryByTestId(id);
-        if (!el || getComputedStyle(el).display === 'none') continue;
+        if (!el || getComputedStyle(el).visibility === 'hidden') continue;
         samples[id] ??= [];
         samples[id].push({
           t: performance.now() - start,
@@ -89,15 +90,10 @@ afterEach(() => {
 
 describe('toast stack: the front toast of five closes', () => {
   for (const expanded of [true, false]) {
-    it(`${expanded ? 'expanded' : 'collapsed'}: the 4th shows at its place at once, as Zag's`, async () => {
+    it(`${expanded ? 'expanded' : 'collapsed'}: the 4th fades in and slides down from its slot`, async () => {
       teardown = await setup(expanded);
-      expect(ids.map(id => screen.queryByTestId(id) !== null)).toEqual([
-        false,
-        false,
-        true,
-        true,
-        true,
-      ]);
+      const shown = (id: string) => getComputedStyle(screen.getByTestId(id)).visibility;
+      expect(ids.map(shown)).toEqual(['hidden', 'hidden', 'visible', 'visible', 'visible']);
       if (expanded) expect(['e', 'd', 'c'].map(offset)).toEqual(['0px', '72px', '144px']);
       const before = screen.getByTestId('e').getBoundingClientRect().top;
       act(() => store.dismiss('e'));
@@ -109,14 +105,14 @@ describe('toast stack: the front toast of five closes', () => {
       expect(closing.some(s => s.top > before + 10 && s.opacity < 1)).toBe(true);
       expect(screen.queryByTestId('e')).toBeNull();
 
-      // The 4th never enters: from its first frame it is opaque, still and at its final place.
+      // The 4th shows as the front one starts closing: it fades in and slides down from the slot
+      // behind the 3rd, and ends opaque and still; the 5th stays hidden.
       const fourth = samples.b ?? [];
-      expect(fourth.length).toBeGreaterThan(0);
-      const place = fourth.at(-1)?.top ?? Number.NaN;
-      for (const s of fourth) {
-        expect({ opacity: s.opacity, moving: s.moving }).toEqual({ opacity: 1, moving: false });
-        expect(Math.abs(s.top - place)).toBeLessThan(0.5);
-      }
+      expect(fourth[0]?.t).toBeLessThan(50);
+      expect(fourth[0]?.opacity).toBeLessThan(1);
+      expect(fourth.at(-1)).toMatchObject({ opacity: 1, moving: false });
+      expect(fourth.at(-1)?.top).toBeGreaterThan((fourth[0]?.top ?? Number.NaN) + 1);
+      expect(samples.a).toBeUndefined();
       // The 2nd and 3rd move one slot down.
       expect(samples.d?.at(-1)?.top).toBeGreaterThan(
         samples.d?.[0]?.top ?? Number.POSITIVE_INFINITY,
