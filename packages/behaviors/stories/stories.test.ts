@@ -43,15 +43,21 @@ const ALLOWED_IMPORTS = [
   /^\.\/fixtures\//,
 ];
 
-/** A class by any name, in JSX, an object (a props object to spread) or a helper. */
-const CLASS = /\bclassName\b|\bclass\s*[=:]|\bcn\(/;
+/**
+ * A class by any name, in JSX, an object (a props object to spread, its key quoted, computed or
+ * built: `['class' + 'Name']`) or a helper.
+ */
+const CLASS = /\bclassName\b|\bclass\s*[=:]|\bcn\(|\[\s*['"`]class|['"]class['"]\s*[+:]/;
 // The repository's URL names `design-system` too: the package is what can't come in.
 const RECIPE = /[Rr]ecipe|@wallarm-org\/design-system|packages\/design-system/;
-/** A stylesheet, an inline style or a style key in a props object. */
-const STYLE = /<style\b|\bstyle\s*[=:]/;
-/** An author data attribute in JSX (` data-x=`) or a props object (`'data-x':`). */
+/** A stylesheet, an inline style or a style key in a props object (quoted or computed too). */
+const STYLE = /<style\b|\bstyle\s*[=:]|['"]style['"]\s*[\]:]/;
+/**
+ * An author data attribute in JSX, with a value or without (` data-x`, which a backticked
+ * `data-x` in prose isn't), or a key in a props object, quoted or computed (`['data-x']`).
+ */
 const DATA_ATTR =
-  /(?<=\s)data-(?!testid\b)[a-z][a-z-]*\s*=\s*[{'"]|['"]data-(?!testid\b)[a-z-]+['"]\s*:/;
+  /(?<=\s)data-(?!testid\b)[a-z][a-z-]*\b(?!-)|\[\s*['"`]data-(?!testid\b)|['"]data-(?!testid\b)[a-z-]+['"]\s*:/;
 
 /** `file:line: text` of every line that matches. */
 const hits = (list: string[], pattern: RegExp) =>
@@ -64,10 +70,17 @@ const hits = (list: string[], pattern: RegExp) =>
   );
 
 /**
- * Parts a story can't show on its own, each with why. Empty: every part has a story; add one here
- * only when no story can show what the part does.
+ * Parts a story can't show on its own, by primitive, each with why. Empty: every part has a story;
+ * add one here only when no story can show what the part does.
  */
-const PART_EXEMPTIONS: Record<string, string[]> = {};
+const PART_EXEMPTIONS: Record<string, Record<string, string>> = {};
+
+/** The code alone: comments and Markdown code fences (in a docs string) don't show a part. */
+const codeOf = (text: string) =>
+  text
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(?<![:'"`\\])\/\/.*$/gm, '');
 
 let meta: BehaviorsMetadata;
 beforeAll(async () => {
@@ -116,12 +129,12 @@ describe('primitive stories', () => {
       const primitive = meta.primitives.find(p =>
         p.parts.some(part => part.component === `${name}Root`),
       );
-      if (!primitive) return [];
-      const code = readFileSync(file, 'utf8');
-      const exempt = PART_EXEMPTIONS[name] ?? [];
+      if (!primitive) return [`${name}: no primitive has a ${name}Root`];
+      const code = codeOf(readFileSync(file, 'utf8'));
+      const exempt = PART_EXEMPTIONS[primitive.name] ?? {};
       return primitive.parts
         .map(part => part.component)
-        .filter(c => c && !exempt.includes(c) && !new RegExp(`<${c}\\b`).test(code))
+        .filter(c => c && !(c in exempt) && !new RegExp(`<${c}\\b`).test(code))
         .map(c => `${name}: ${c}`);
     });
     expect(missing).toEqual([]);
