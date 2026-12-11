@@ -107,7 +107,8 @@ interface FieldActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
   `data-invalid`, `data-disabled`, `data-readonly` (no `data-required`, as Ark).
 - No idref names a missing element: references follow mount and unmount (a `FieldDescription`
   mounted later adds `aria-describedby`; unmounting it removes it). One exception, as Ark: with no
-  control at all, or a found control a label cannot name, the label's `for` names nothing.
+  control at all, the label's `for` names nothing. A found control a label cannot name (a `div`
+  with a control role) still takes the id; the label's click focuses and clicks it.
 - A consumer `id` on `FieldLabel`, `FieldDescription`, `FieldError` or `FieldLegend` becomes the
   Field's id for that slot, so every reference names it (from the second render; the first has
   the generated id). With Ark the part takes the id and every reference to it dangles. Two parts
