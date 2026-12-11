@@ -1,3 +1,9 @@
+## [5.3.1](https://github.com/wallarm/design-system/compare/v5.3.0...v5.3.1) (2026-12-11)
+
+### Bug Fixes
+
+* **toast:** slide the fourth toast in instead of popping it in ([#566](https://github.com/wallarm/design-system/issues/566)) ([48051c5](https://github.com/wallarm/design-system/commit/48051c594c8c932886297efccca06dd2bd63d8ed))
+
 ## [5.3.0](https://github.com/wallarm/design-system/compare/v5.2.0...v5.3.0) (2026-12-11)
 
 ### Features
