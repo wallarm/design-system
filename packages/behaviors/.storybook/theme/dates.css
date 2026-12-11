@@ -1,1 +1,352 @@
 /* Calendar, DateInput, DateRangeInput, TimeList. */
+
+/* Calendar: a card of month grids; each month a heading row over a table of square days. */
+:where([data-slot='calendar']) {
+    display: grid;
+    grid-auto-flow: column;
+    gap: 1rem;
+    padding: 0.75rem;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-sm);
+}
+
+:where([data-slot='calendar'] > div:has(> div > [data-slot='calendar-heading'])) {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+}
+
+/* A footer, like Today and Clear, on a row under the months. */
+:where([data-slot='calendar'] > div:not(:has([data-slot='calendar-grid']))) {
+    grid-row: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+:where(div:has(> [data-slot='calendar-heading'])) {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 2rem;
+}
+
+:where([data-slot='calendar-heading']) {
+    margin-inline-end: auto;
+    padding-inline-start: 0.5rem;
+    font-weight: 500;
+}
+
+:where([data-slot='calendar-previous'], [data-slot='calendar-next']) {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+:where([data-slot='calendar-grid']) {
+    border-collapse: collapse;
+    outline: none;
+}
+
+:where([data-slot='calendar-weekday']) {
+    width: 2.25rem;
+    height: 2rem;
+    color: var(--bh-muted-foreground);
+    font-size: 0.8rem;
+    font-weight: 400;
+}
+
+:where([data-slot='calendar-day']) {
+    padding: 0;
+    text-align: center;
+}
+
+/* An outside day is a number with no trigger. */
+:where([data-slot='calendar-day'] > span, [data-slot='calendar-day-trigger']) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: calc(var(--bh-radius) - 2px);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+}
+
+:where([data-slot='calendar-day'] > span) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='calendar-day-trigger']) {
+    cursor: pointer;
+    transition: background-color var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='calendar-day-trigger']:focus-visible) {
+    outline-offset: 0;
+}
+
+:where(
+    [data-slot='calendar']:not([data-readonly], [data-disabled])
+        [data-slot='calendar-day-trigger']:not([data-selected], [data-in-range]):hover
+) {
+    background: var(--bh-accent);
+    color: var(--bh-accent-foreground);
+}
+
+:where([data-slot='calendar'][data-readonly] [data-slot='calendar-day-trigger']) {
+    cursor: default;
+}
+
+/* Today: a dot under the number. */
+:where([data-slot='calendar-day-trigger'][data-today])::after {
+    content: '';
+    position: absolute;
+    bottom: 0.25rem;
+    width: 0.25rem;
+    height: 0.25rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* A range's band, then its ends and a single pick. */
+:where([data-slot='calendar-day-trigger'][data-in-range]) {
+    border-radius: 0;
+    background: var(--bh-accent);
+    color: var(--bh-accent-foreground);
+}
+
+:where(
+    [data-slot='calendar-day-trigger']:is(
+        [data-selected],
+        [data-range-start],
+        [data-range-end],
+        [data-hover-range-start],
+        [data-hover-range-end]
+    )
+) {
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}
+
+/* A disabled calendar fades its grid and arrows, not its heading: they are the disabled parts. */
+:where([data-slot='calendar'][data-disabled]) {
+    opacity: 1;
+}
+
+:where([data-slot='calendar'][data-disabled]) :where([data-slot='calendar-grid'], button) {
+    opacity: 0.5;
+}
+
+/* Out of bounds or unavailable, in a calendar that is otherwise enabled. */
+:where(
+    [data-slot='calendar']:not([data-disabled])
+        [data-slot='calendar-day-trigger']:is([data-disabled], [data-unavailable])
+) {
+    color: var(--bh-muted-foreground);
+    text-decoration: line-through;
+}
+
+/* The segmented inputs: the root is an input box, a segment a highlight inside it. */
+:where([data-slot='date-input'], [data-slot='time-input'], [data-slot='date-range-input']) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    min-width: 14rem;
+    height: 2.25rem;
+    padding: 0 0.25rem 0 0.75rem;
+    border: 1px solid var(--bh-input);
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: transparent;
+    box-shadow: var(--bh-shadow-sm);
+    cursor: text;
+    transition:
+        border-color var(--bh-duration) var(--bh-ease),
+        box-shadow var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='time-input']) {
+    min-width: 10rem;
+}
+
+:where([data-slot='date-range-input']) {
+    min-width: 20rem;
+}
+
+:where([data-slot='date-input'], [data-slot='time-input']):where(:focus-within),
+:where([data-slot='date-range-input']:has([data-slot='date-range-input-segment']:focus)) {
+    border-color: var(--bh-ring);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--bh-ring) 50%, transparent);
+}
+
+:where([data-slot='date-input'], [data-slot='time-input'], [data-slot='date-range-input']):where(
+    [data-invalid]
+) {
+    border-color: var(--bh-destructive);
+}
+
+:where([data-slot='date-input'], [data-slot='time-input'], [data-slot='date-range-input']):where(
+    [data-invalid]:focus-within
+) {
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--bh-destructive) 30%, transparent);
+}
+
+:where([data-slot='date-input'], [data-slot='time-input'], [data-slot='date-range-input']):where(
+    [data-readonly]
+) {
+    cursor: default;
+}
+
+:where(
+    [data-slot='date-input'] > svg,
+    [data-slot='time-input'] > svg,
+    [data-slot='date-range-input'] > svg
+) {
+    margin-inline-end: 0.375rem;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='date-range-input-field']) {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+:where([data-slot='date-range-input-separator']) {
+    display: flex;
+    margin: 0 0.375rem;
+    color: var(--bh-muted-foreground);
+}
+
+:where(
+    [data-slot='date-input-segment'],
+    [data-slot='time-input-segment'],
+    [data-slot='date-range-input-segment']
+) {
+    padding: 0 2px;
+    border-radius: 3px;
+    caret-color: transparent;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+}
+
+:where(
+    [data-slot='date-input-segment'],
+    [data-slot='time-input-segment'],
+    [data-slot='date-range-input-segment']
+):where([data-placeholder]) {
+    color: var(--bh-muted-foreground);
+}
+
+:where(
+    [data-slot='date-input-segment'],
+    [data-slot='time-input-segment'],
+    [data-slot='date-range-input-segment']
+):where([contenteditable]:not(:focus):hover) {
+    background: var(--bh-accent);
+}
+
+/* A read-only or disabled segment isn't editable: no focus look there. */
+:where(
+    [data-slot='date-input-segment'],
+    [data-slot='time-input-segment'],
+    [data-slot='date-range-input-segment']
+):where(:focus) {
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}
+
+:where(
+    [data-slot='date-input-literal'],
+    [data-slot='time-input-literal'],
+    [data-slot='date-range-input-literal']
+) {
+    white-space: pre;
+    user-select: none;
+}
+
+/* Clear: a small ghost button at the end of the box. */
+:where(
+    [data-slot='date-input'] > button,
+    [data-slot='time-input'] > button,
+    [data-slot='date-range-input-clear']
+) {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-inline-start: auto;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='date-range-input'][data-empty] [data-slot='date-range-input-clear']) {
+    visibility: hidden;
+}
+
+/* A form around an input: the field, then its buttons, then what it sent. */
+:where([data-story-root] form:has([data-slot^='date-'])) {
+    display: grid;
+    gap: 0.75rem;
+}
+
+:where([data-story-root] form:has([data-slot^='date-']) > div) {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* TimeList: the list hangs under the input as a grid of times, all on show. Its options take no
+   focus (the segment keeps it), so a list that scrolled would be a scroller no key reaches. The
+   story keeps room for it. */
+:where([data-story-root]:has([data-slot='timeList-control'])) {
+    padding-bottom: 20rem;
+}
+
+:where([data-slot='timeList-control']) {
+    position: relative;
+}
+
+:where([data-slot='timeList-list']) {
+    position: absolute;
+    top: calc(100% + 4px);
+    inset-inline-start: 0;
+    z-index: 50;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    gap: 1px;
+    padding: 0.25rem;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-popover);
+    box-shadow: var(--bh-shadow-md);
+    color: var(--bh-foreground);
+    animation: bh-in var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='timeList-option']) {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1.75rem;
+    padding: 0 0.5rem;
+    border-radius: calc(var(--bh-radius) - 4px);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: default;
+    user-select: none;
+}
+
+:where([data-slot='timeList-option'][data-selected]) {
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}

@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as CalendarStories from './Calendar.stories';
 
 <Meta of={CalendarStories} />
@@ -8,7 +8,7 @@ import * as CalendarStories from './Calendar.stories';
 
 Pick a date or a range of dates from one or more month grids.
 
-Use Calendar when the dates should stay on the page, or inside a popover you build around it. Values are ISO strings: a date is `YYYY-MM-DD`, a range is `[start, end]`, and a month is `YYYY-MM`. No date library is needed. The parts bring the keys, focus, ARIA and labels; the DS recipes and token classes bring the look.
+Use Calendar when the dates should stay on the page, or inside a popover you build around it. Values are ISO strings: a date is `YYYY-MM-DD`, a range is `[start, end]`, and a month is `YYYY-MM`. No date library is needed. The parts bring the keys, focus, ARIA and labels; you bring the look.
 
 <Example of={CalendarStories.Single} />
 
@@ -27,7 +27,6 @@ import {
   CalendarWeekday,
   useCalendarState,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -66,19 +65,6 @@ import {
   CalendarWeekday,
   useCalendarState,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
-import { ArrowLeft, ArrowRight } from '@wallarm-org/design-system/icons';
-
-const arrow = cn(
-  buttonBaseRecipe({ size: 'small', iconOnly: true }),
-  buttonRecipe({ variant: 'ghost', color: 'neutral' }),
-);
-const face = cn(
-  'flex size-36 items-center justify-center rounded-8 font-mono text-sm',
-  '[[data-selected]_&]:bg-bg-fill-brand [[data-selected]_&]:text-text-primary-alt',
-  '[[data-in-range]_&]:bg-states-primary-pressed',
-  '[:focus-visible_&]:ring-3 [:focus-visible_&]:ring-focus-primary',
-);
 
 function Month({ offset }: { offset: number }) {
   const grid = useCalendarState((state, api) => api.gridState(offset, state));
@@ -90,10 +76,10 @@ function Month({ offset }: { offset: number }) {
     return (
       <CalendarDay key={cell.date} value={cell.date} offset={offset}>
         {cell.outside ? (
-          <span className='text-text-secondary'>{day}</span>
+          <span>{day}</span>
         ) : (
-          <CalendarDayTrigger value={cell.date} offset={offset} className='p-2 outline-none'>
-            <span className={face}>{day}</span>
+          <CalendarDayTrigger value={cell.date} offset={offset}>
+            {day}
           </CalendarDayTrigger>
         )}
       </CalendarDay>
@@ -102,10 +88,10 @@ function Month({ offset }: { offset: number }) {
 
   return (
     <div>
-      <div className='flex items-center justify-between'>
+      <div>
         <CalendarHeading>{grid.label}</CalendarHeading>
-        <CalendarPrevious className={arrow}><ArrowLeft /></CalendarPrevious>
-        <CalendarNext className={arrow}><ArrowRight /></CalendarNext>
+        <CalendarPrevious>‹</CalendarPrevious>
+        <CalendarNext>›</CalendarNext>
       </div>
       <CalendarGrid offset={offset}>
         <thead aria-hidden='true'>
@@ -126,7 +112,7 @@ function Month({ offset }: { offset: number }) {
 }
 
 export const DueDate = () => (
-  <CalendarRoot defaultValue='2026-07-20' data-testid='due-date' className={surfaceClasses}>
+  <CalendarRoot defaultValue='2026-07-20' data-testid='due-date'>
     <Month offset={0} />
   </CalendarRoot>
 );
@@ -136,15 +122,11 @@ export const DueDate = () => (
 
 ## Styling
 
-The parts render no styles. No recipe covers the calendar grid yet, so the stories copy the class strings of the DS Calendar (`components/Calendar/CalendarHeader.tsx` and `CalendarGrid.tsx`) as consts:
+The parts render no styles. Style them by `data-slot` (`calendar`, `calendar-grid`, `calendar-day`, `calendar-day-trigger`, …), by the state attributes they write and by ARIA; the [Parts](#calendar-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `surfaceClasses` on `CalendarRoot`: the DS popover card. The stories add `flex gap-12 pb-8`, as the DS calendar lays out its months.
-- `buttonBaseRecipe({ size: 'small', iconOnly: true })` with `buttonRecipe({ variant: 'ghost', color: 'neutral' })` on `CalendarPrevious` and `CalendarNext`. They write `disabled`, so the recipe's disabled look applies at `min` and `max`.
-- A 40px `CalendarDayTrigger` holding a 36px face. The face reads the trigger's state from its parent: `[[data-selected]_&]` fills it with the brand color, `[[data-in-range]_&]` with the pressed state, and `[[data-disabled]_&]` strikes it through.
-- The focus ring goes on the face too, with `[:focus-visible_&]:ring-3`. The trigger itself keeps `outline-none`.
-- The today dot is the trigger's `::after`, colored only under `data-today`.
+`CalendarDayTrigger` carries the day's state. `data-selected` marks a picked day, `data-range-start` and `data-range-end` the ends of a range, and `data-in-range` the days of a complete range and of the preview while the end is picked; `data-in-hover-range` is the preview alone. `data-today` marks today, `data-weekend` a Saturday or Sunday, and `data-focus` the day that takes Tab. `data-disabled` and `data-unavailable` mark days that can't be picked: unavailable or out of bounds. Out-of-bounds days also write `aria-invalid`. With `disabled` on the root, every day writes `data-disabled`.
 
-`data-in-range` covers a complete range and the preview while the end is picked; `data-in-hover-range` is the preview alone. `data-range-start` and `data-range-end` mark the ends. `data-disabled` and `data-unavailable` mark days that can't be picked: unavailable or out of bounds. Out-of-bounds days also write `aria-invalid`. With `disabled` on the root, every day writes `data-disabled`. The root writes `data-disabled`, `data-readonly` and `data-empty`. The [Parts](#calendar-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `pe-*`.
+The root writes `data-disabled`, `data-readonly` and `data-empty`. `CalendarPrevious` and `CalendarNext` write `disabled` and `data-disabled` at `min` and `max`. The cell around a trigger, `CalendarDay`, has `aria-selected`, so a range can paint its band on the cells and its ends on the triggers. Use logical properties, like `margin-inline-start`, so right-to-left pages work.
 
 ## Build your own
 
@@ -180,7 +162,7 @@ export const {
 export const useDatePad = parts.useRoot;
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `month-title`. Each part keeps the keys, ARIA and state attributes of its slot. `useRoot` is the `useCalendarState` of your parts. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `month-title`. Each part keeps the keys, ARIA and state attributes of its slot. `useRoot` is the `useCalendarState` of your parts. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Range
 
@@ -218,9 +200,13 @@ A range may span unavailable dates by default. Set `allowUnavailable={false}` to
 
 <Example of={CalendarStories.ReadOnly} />
 
+<Example of={CalendarStories.Disabled} />
+
 ## Locale and weeks
 
 `locale` sets the language of the month, weekday and day labels. Without it, the calendar reads the page's `lang` once it mounts, and uses `'en-US'` before. `weekStartsOn` sets the first day of the week, 0 for Sunday (the default). `weekdayFormat` writes the weekday headers: `'short'` (Sun, the default), `'narrow'` (S), `'long'` (Sunday) or `'two-letter'` (Su). `fixedWeeks` gives every month six rows; without it, a month has as many rows as it needs. `showOutsideDays={false}` hides the days of the months around.
+
+<Example of={CalendarStories.LocaleAndWeeks} />
 
 ## Today
 
@@ -229,6 +215,8 @@ The calendar reads today in the runtime's time zone, or in `timeZone`, when it m
 ## In a popover
 
 Read the api with `useCalendarState((_state, api) => api)` in a component inside the root. Call `api.onOpen()` each time the popover opens: it shows the value's month with the tab stop on its start. `api.goToToday()` shows today's month and focuses today. `api.clear()` empties the value and focuses today. A value with a time, like `2026-07-20T09:30`, keeps its time on a new pick; set `timed` to give every single-mode pick a time.
+
+<Example of={CalendarStories.TodayAndClear} />
 
 ## Keyboard
 
