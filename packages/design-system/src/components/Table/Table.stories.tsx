@@ -430,7 +430,7 @@ export const ManualSorting: StoryFn<typeof meta> = () => {
 // DOM seams (attribute lands on the real interactive target, document-level
 // SDKs resolve via `closest('[data-analytics-id]')`):
 //   • Sort trigger        — `<TableSortTrigger column={...} data-analytics-id=...>`
-//                           rendered as a direct child of `header(ctx)`.
+//                           rendered by `header(ctx)`.
 //   • Column header menu  — `<TableColumnMenu column={...} data-analytics-id=...>`
 //                           on the trigger button, plus per-item analytics on
 //                           `<TableColumnMenuSortItem>`, `<TableColumnMenuPinItem>`,

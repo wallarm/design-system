@@ -2,13 +2,7 @@ import type { CSSProperties } from 'react';
 import type { Row, RowData } from '@tanstack/react-table';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
-import {
-  type DSTableFeatures,
-  RenderCallback,
-  TABLE_EXPAND_COLUMN_ID,
-  useRenderEveryTime,
-  useTableValue,
-} from './lib';
+import { ConsumerRender, type DSTableFeatures, TABLE_EXPAND_COLUMN_ID, useTableValue } from './lib';
 import { Td, Tr } from './primitives';
 import { useTableContext } from './TableContext';
 
@@ -30,14 +24,6 @@ export const TableRowExpanded = <T extends RowData>({
 
   const isExpanded = useTableValue(() => row.getIsExpanded());
   const visibleColumns = useTableValue(() => table.getVisibleLeafColumns());
-  // Consumer renderer — may call hooks, read context or read any row getter,
-  // so it runs on every render (see useRenderEveryTime), as its own component
-  // so its hooks do not join this component's hook list only while expanded.
-  const content = useRenderEveryTime(() =>
-    isExpanded && renderExpandedRow ? (
-      <RenderCallback render={renderExpandedRow} arg={row} />
-    ) : null,
-  );
 
   if (!isExpanded || !renderExpandedRow) return null;
 
@@ -60,7 +46,10 @@ export const TableRowExpanded = <T extends RowData>({
           lastRow && 'border-b-0',
         )}
       >
-        <div className='px-16 py-12'>{content}</div>
+        <div className='px-16 py-12'>
+          {/* Consumer renderer: its own fiber, recreated on every table state change. */}
+          <ConsumerRender render={renderExpandedRow} arg={row} rev={table.state} />
+        </div>
       </Td>
     </Tr>
   );

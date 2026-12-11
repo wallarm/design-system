@@ -20,7 +20,7 @@ import {
   DropdownMenuTriggerItem,
 } from '../../DropdownMenu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../Tooltip';
-import { type DSTableFeatures, SORT_LABELS, useTableValue } from '../lib';
+import { type DSTableFeatures, SORT_LABELS, useHeadCellOverride, useTableValue } from '../lib';
 import { useTableContext } from '../TableContext';
 import { TableColumnMenuHideItem } from './TableColumnMenuHideItem';
 import { TableColumnMenuMoveLeftItem } from './TableColumnMenuMoveLeftItem';
@@ -79,6 +79,8 @@ export const TableColumnMenu = <T extends RowData = Record<string, unknown>>({
 }: TableColumnMenuProps<T>) => {
   const ctx = useTableContext<T>();
   const testId = useTestId('column-menu', testIdProp);
+  // Rendered by a consumer `header`, it replaces the head cell's default menu.
+  useHeadCellOverride('menu');
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerId = useId();
 

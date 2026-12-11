@@ -23,8 +23,11 @@ import { isLastPinnedLeft } from './isLastPinnedLeft';
  *   be compared by value: lists whose items read getters.
  *
  * Consumer callbacks (`cell` / function `header` renderers,
- * `renderMenuAction`, `renderExpandedRow`) go through `useRenderEveryTime`
- * instead: they may call hooks, so they must never be cached.
+ * `renderMenuAction`, `renderExpandedRow`, `renderGroupRow`) may call hooks, so
+ * they are never called in a compiled component: each renders as an element of
+ * its own (`flexRender` for `cell`, `ConsumerRender` for the rest), created
+ * under `withTableState` or with `rev={table.state}` so it re-renders on every
+ * table state change.
  */
 
 /**
@@ -56,8 +59,11 @@ export const useTableValue = <V>(read: () => V): V => {
  * caller re-runs `compute` whenever the table state changes instead of reusing
  * a value it memoized against a stable `cell` / `row` / `column`. Use it for
  * internal values that cannot go through `useTableValue` — lists whose items
- * read getters. Never for consumer callbacks: those may call hooks and go
- * through `useRenderEveryTime`.
+ * read getters — and for consumer output that is already an element
+ * (`flexRender` of a `cell`). Never call a consumer callback that may call
+ * hooks in `compute`: its hooks would run only when the state changes. The one
+ * exception is `renderFullWidthRow`, whose `undefined` the row needs and whose
+ * docs forbid hooks.
  */
 export const withTableState = <V>(_state: unknown, compute: () => V): V => compute();
 

@@ -3,7 +3,6 @@ import { RefreshCcw } from '../../../icons';
 import { useTestId } from '../../../utils/testId';
 import { AssistantMessageContent, AssistantMessageError } from '../../AssistantMessage';
 import { Button } from '../../Button';
-import { useRenderEveryTime } from '../../Table/lib/useRenderEveryTime';
 import { UserMessageBubble, UserMessageShowMore } from '../../UserMessage';
 import { isLiveStep, isRunningStatus } from '../model/deriveChatState';
 import type { ChatErrorPart, ChatMessage, ChatPart } from '../model/model';
@@ -117,15 +116,13 @@ export const ChatPartView: FC<ChatPartViewProps> = ({
       break;
   }
 
-  const custom = useRenderEveryTime(() =>
-    renderPart?.(part, {
-      message,
-      isLast,
-      streaming,
-      placement,
-      defaultRender: () => defaultNode,
-    }),
-  );
+  const custom = renderPart?.(part, {
+    message,
+    isLast,
+    streaming,
+    placement,
+    defaultRender: () => defaultNode,
+  });
   return custom === undefined ? defaultNode : custom;
 };
 

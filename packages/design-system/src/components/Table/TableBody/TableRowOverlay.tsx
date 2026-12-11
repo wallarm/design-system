@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { flexRender, type Row, type RowData } from '@tanstack/react-table';
 import { cn } from '../../../utils/cn';
-import { type DSTableFeatures, getAlignClass, useRenderEveryTime, withTableState } from '../lib';
+import { type DSTableFeatures, getAlignClass, withTableState } from '../lib';
 import { Td, Tr } from '../primitives';
 import { useTableContext } from '../TableContext';
 
@@ -11,7 +11,8 @@ interface TableRowOverlayProps<T extends RowData> {
 
 const TableRowOverlayInner = <T extends RowData>({ row }: TableRowOverlayProps<T>) => {
   const { table, renderFullWidthRow } = useTableContext<T>();
-  const fullWidthContent = useRenderEveryTime(() => renderFullWidthRow?.(row));
+  // Inline, like TableRow: `undefined` means a regular row; no hooks in the callback.
+  const fullWidthContent = withTableState(table.state, () => renderFullWidthRow?.(row));
 
   // Cells read column widths and consumer renderers — rebuilt on every table state change.
   return withTableState(table.state, () => {

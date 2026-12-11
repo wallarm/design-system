@@ -1,3 +1,4 @@
+export { ConsumerRender } from './ConsumerRender';
 export { collectDirectChildren } from './collectDirectChildren';
 export {
   type ColumnDndStyles,
@@ -44,5 +45,9 @@ export {
 export { useColumnPinning, useTableValue, withTableState } from './tableReactivity';
 export { useColumnDnd } from './useColumnDnd';
 export { useContainerWidth } from './useContainerWidth';
-export { RenderCallback, useRenderEveryTime } from './useRenderEveryTime';
+export {
+  type HeadCellOverride,
+  HeadCellOverrideContext,
+  useHeadCellOverride,
+} from './useHeadCellOverride';
 export { useRowDnd } from './useRowDnd';
