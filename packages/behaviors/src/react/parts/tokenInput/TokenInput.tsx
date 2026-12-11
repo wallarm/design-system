@@ -104,7 +104,7 @@ const noSubscribe = () => () => undefined;
  * markup, so a server render shows it; the core owns its content after that.
  * @experimental
  */
-export function createTokenInputParts<E extends TokenInputElements>(
+/*! @__NO_SIDE_EFFECTS__ */ export function createTokenInputParts<E extends TokenInputElements>(
   elements: E,
 ): TokenInputParts<E> {
   const parts = createParts(tokenInput, elements);

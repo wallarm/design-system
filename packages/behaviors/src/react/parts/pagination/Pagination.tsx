@@ -89,7 +89,10 @@ Link.displayName = 'PaginationLink';
 /** @stable */
 export type StepProps = PartProps<'a'>;
 
-const step = (slot: 'previous' | 'next' | 'first' | 'last', displayName: string) => {
+const step = /*! @__NO_SIDE_EFFECTS__ */ (
+  slot: 'previous' | 'next' | 'first' | 'last',
+  displayName: string,
+) => {
   // At its end it gets `aria-disabled="true"` and `data-disabled`; a button stays focusable.
   const Step = (props: StepProps) => usePart(pagination, slot, {}, props, useTag());
   Step.displayName = displayName;

@@ -32,7 +32,7 @@ type Inner = (props: Record<string, unknown>) => ReactElement;
  * its own (`useId`), which its items and its `GroupLabel` take.
  * @experimental
  */
-export function createAutocompleteParts<E extends AutocompleteElements>(
+/*! @__NO_SIDE_EFFECTS__ */ export function createAutocompleteParts<E extends AutocompleteElements>(
   elements: E,
 ): AutocompleteParts<E> {
   const parts = createParts(autocomplete, elements);

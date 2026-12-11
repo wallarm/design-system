@@ -86,7 +86,7 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
  * true, disabled: true })`. The record must list every key, so the runtime list matches the type.
  * @stable
  */
-export function slotProps<P extends object>(
+/*! @__NO_SIDE_EFFECTS__ */ export function slotProps<P extends object>(
   keys: Record<keyof P & string, true | PropSpec>,
 ): SlotProps<P> {
   const specs = Object.entries(keys).filter(
@@ -100,9 +100,12 @@ export function slotProps<P extends object>(
 // `A` (from `api`) into slot callbacks. `P` (each slot's input props) is inferred from the slots
 // through a mapped type instead. Cost: each slot's `Pub` type is `unknown`.
 /** @stable */
-export function definePrimitive<O, S, A, P extends Record<string, unknown>>(
-  config: PrimitiveConfig<O, S, A, SlotsOf<S, A, P>>,
-): Primitive<O, S, A, SlotsOf<S, A, P>> {
+/*! @__NO_SIDE_EFFECTS__ */ export function definePrimitive<
+  O,
+  S,
+  A,
+  P extends Record<string, unknown>,
+>(config: PrimitiveConfig<O, S, A, SlotsOf<S, A, P>>): Primitive<O, S, A, SlotsOf<S, A, P>> {
   type Self = Primitive<O, S, A, SlotsOf<S, A, P>>;
   const schema = (config.options ?? {}) as Readonly<Record<string, PropSpec>>;
   // `controlled` when given, else the default keys: a schema names only those the state has.

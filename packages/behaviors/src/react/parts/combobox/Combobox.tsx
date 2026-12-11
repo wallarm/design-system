@@ -28,7 +28,9 @@ type Inner = (props: Record<string, unknown>) => ReactElement;
  * (`useId`), which its items and its `GroupLabel` take.
  * @experimental
  */
-export function createComboboxParts<E extends ComboboxElements>(elements: E): ComboboxParts<E> {
+/*! @__NO_SIDE_EFFECTS__ */ export function createComboboxParts<E extends ComboboxElements>(
+  elements: E,
+): ComboboxParts<E> {
   const parts = createParts(combobox, elements);
   const GroupPart = parts.Group as unknown as Inner;
   function Group(props: Record<string, unknown> & { id?: string }) {

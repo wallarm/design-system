@@ -335,7 +335,7 @@ function segmentContext(
   };
 }
 
-function config(name: string, kind: Kind) {
+/*! @__NO_SIDE_EFFECTS__ */ function config(name: string, kind: Kind) {
   return definePrimitive({
     name,
     state: (options: Options): DateInputState => {

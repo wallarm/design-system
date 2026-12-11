@@ -49,7 +49,9 @@ const ownLayer = (_state: unknown, api: { layer: () => Layer | null }) => api.la
  * what renders inside it; the Root provides nothing, so an overlay beside the content is no child.
  * @stable
  */
-export function createDialogParts<E extends DialogElements>(elements: E): DialogParts<E> {
+/*! @__NO_SIDE_EFFECTS__ */ export function createDialogParts<E extends DialogElements>(
+  elements: E,
+): DialogParts<E> {
   const parts = createParts(dialog, elements);
   const Inner = parts.Content as unknown as (
     props: Record<string, unknown> & { parentLayer: () => Layer | null },
