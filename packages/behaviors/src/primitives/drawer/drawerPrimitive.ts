@@ -17,6 +17,7 @@ import type {
   CommitDetails,
   PrimitiveContext,
   SlotDefinition,
+  SlotInputs,
 } from '../../kernel/types';
 import {
   type DialogApi,
@@ -181,10 +182,12 @@ const AUTO: Record<string, string> = { pointerEvents: 'auto' };
 const present = (on: boolean) => (on ? '' : undefined);
 
 // Dialog's slots, as the drawer's: they read only Dialog's state and api, which the drawer's extend.
-const shared = dialog.config.slots as unknown as Record<
-  keyof typeof dialog.config.slots,
-  SlotDefinition<DrawerState, DrawerApi>
->;
+// Each keeps its declared props, so `DrawerClose` takes `action` and `value` and `DrawerTrigger`
+// its `shortcut`, as Dialog's parts do.
+type AsDrawerSlots<T> = {
+  [K in keyof T]: SlotDefinition<DrawerState, DrawerApi, unknown, SlotInputs<T[K]>>;
+};
+const shared = dialog.config.slots as unknown as AsDrawerSlots<typeof dialog.config.slots>;
 
 /**
  * Drawer: a dialog that slides in from an edge as a sheet that rests on snap points, follows a
