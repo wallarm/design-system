@@ -108,3 +108,632 @@
 :where([data-slot='dialog-close'][data-pending]) {
     cursor: progress;
 }
+
+/* Drawer: a sheet against an edge. The positioner's layout and the sheet's slide are the drawer's
+   own (inline); the theme gives the layer, the surface and the size. */
+:where([data-slot='drawer-backdrop']) {
+    position: fixed;
+    inset: 0;
+    z-index: calc(50 + var(--layer-index, 0));
+    background: var(--bh-overlay);
+}
+
+:where([data-slot='drawer-backdrop'][data-state='open']) {
+    animation: bh-fade-in var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='drawer-backdrop'][data-state='closed']) {
+    animation: bh-fade-out var(--bh-duration) var(--bh-ease) forwards;
+}
+
+:where([data-slot='drawer-positioner']) {
+    z-index: calc(50 + var(--layer-index, 0));
+}
+
+:where([data-slot='drawer-content']) {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem;
+    overflow: auto;
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-lg);
+    outline: none;
+}
+
+/* A side drawer is `--drawer-size` wide (`size` or the resize handle writes it). */
+:where([data-slot='drawer-content']:is([data-side='left'], [data-side='right'])) {
+    width: var(--drawer-size, 24rem);
+    max-width: 100%;
+    height: 100%;
+}
+
+:where([data-slot='drawer-content'][data-side='right']) {
+    border-inline-start: 1px solid var(--bh-border);
+    --bh-drawer-away: 100% 0;
+}
+
+:where([data-slot='drawer-content'][data-side='left']) {
+    border-inline-end: 1px solid var(--bh-border);
+    --bh-drawer-away: -100% 0;
+}
+
+:where([data-slot='drawer-content']:is([data-side='top'], [data-side='bottom'])) {
+    width: 100%;
+    max-height: 85vh;
+}
+
+:where([data-slot='drawer-content'][data-side='bottom']) {
+    border-top: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius) var(--bh-radius) 0 0;
+    --bh-drawer-away: 0 100%;
+}
+
+:where([data-slot='drawer-content'][data-side='top']) {
+    border-bottom: 1px solid var(--bh-border);
+    border-radius: 0 0 var(--bh-radius) var(--bh-radius);
+    --bh-drawer-away: 0 -100%;
+}
+
+/* The slide in and out. With `motion='sheet'` (the default) the drawer animates `translate`
+   itself, which wins over these; with `motion='css'` they are the motion. */
+:where([data-slot='drawer-content'][data-state='open']) {
+    animation: bh-drawer-in 300ms var(--bh-ease);
+}
+
+:where([data-slot='drawer-content'][data-state='closed']) {
+    animation: bh-drawer-out 200ms var(--bh-ease) forwards;
+}
+
+@keyframes bh-drawer-in {
+    from {
+        translate: var(--bh-drawer-away);
+    }
+}
+
+@keyframes bh-drawer-out {
+    to {
+        translate: var(--bh-drawer-away);
+    }
+}
+
+:where([data-slot='drawer-title']) {
+    margin: 0;
+    padding-inline-end: 2rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+:where([data-slot='drawer-title'] + [data-slot='drawer-description']) {
+    margin-top: -0.75rem;
+}
+
+:where([data-slot='drawer-description']) {
+    margin: 0;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='drawer-content'] ul) {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}
+
+/* The icon-only close sits in the corner, without a frame. */
+:where([data-slot='drawer-close'], [data-slot='popover-close'], [data-slot='tour-close']):where(
+    [aria-label]:has(> svg:only-child)
+) {
+    position: absolute;
+    top: 1rem;
+    inset-inline-end: 1rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    opacity: 0.7;
+}
+
+:where([data-slot='drawer-close'], [data-slot='popover-close'], [data-slot='tour-close']):where(
+    [aria-label]:has(> svg:only-child):hover
+) {
+    opacity: 1;
+}
+
+/* While a Close part's `action` runs, every Close part is `aria-disabled`. */
+:where([data-slot='drawer-close'][aria-disabled='true']:has(> svg:only-child)) {
+    opacity: 0.3;
+}
+
+/* A row of actions (a plain `div`) at the sheet's end. */
+:where([data-slot='drawer-content'] > div:not([data-slot])) {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: auto;
+}
+
+:where([data-slot='drawer-close'][data-pending]) {
+    cursor: progress;
+}
+
+/* The grabber: a bar centered on the sheet's edge, in a button that steps the snap points. */
+:where([data-slot='drawer-handle']) {
+    align-self: center;
+    flex-shrink: 0;
+    width: 4rem;
+    height: 1.25rem;
+    margin: -1rem 0 -0.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: grab;
+}
+
+:where([data-slot='drawer-handle'])::before {
+    content: '';
+    width: 2.5rem;
+    height: 0.25rem;
+    border-radius: 999px;
+    background: var(--bh-input);
+}
+
+:where([data-slot='drawer-handle']:hover) {
+    background: transparent;
+}
+
+:where([data-slot='drawer-content'][data-dragging], [data-slot='drawer-content'][data-dragging] *) {
+    cursor: grabbing;
+}
+
+/* The resize strip on the inner edge: a bar shows on hover, focus and while dragging. */
+:where([data-slot='drawer-resize-handle']) {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+:where([data-slot='drawer-resize-handle']:is([data-side='left'], [data-side='right'])) {
+    inset-block: 0;
+    width: 0.75rem;
+    cursor: col-resize;
+}
+
+:where([data-slot='drawer-resize-handle'][data-side='right']) {
+    left: -0.375rem;
+}
+
+:where([data-slot='drawer-resize-handle'][data-side='left']) {
+    right: -0.375rem;
+}
+
+:where([data-slot='drawer-resize-handle']:is([data-side='top'], [data-side='bottom'])) {
+    inset-inline: 0;
+    height: 0.75rem;
+    cursor: row-resize;
+}
+
+:where([data-slot='drawer-resize-handle'][data-side='bottom']) {
+    top: -0.375rem;
+}
+
+:where([data-slot='drawer-resize-handle'][data-side='top']) {
+    bottom: -0.375rem;
+}
+
+:where([data-slot='drawer-resize-handle'])::before {
+    content: '';
+    width: 3px;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--bh-ring);
+    opacity: 0;
+    transition: opacity var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='drawer-resize-handle']:is([data-side='top'], [data-side='bottom']))::before {
+    width: 100%;
+    height: 3px;
+}
+
+:where(
+    [data-slot='drawer-resize-handle']:hover,
+    [data-slot='drawer-resize-handle']:focus-visible,
+    [data-slot='drawer-resize-handle'][data-resizing]
+)::before {
+    opacity: 1;
+}
+
+:where([data-slot='drawer-resize-handle']:focus-visible) {
+    outline: none;
+}
+
+/* Popover and HoverCard: a floating panel by its trigger. */
+:where([data-slot='popover-content'], [data-slot='hover-card-content']) {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: 0.75rem;
+    min-width: 12rem;
+    max-width: min(20rem, var(--available-width, 20rem));
+    max-height: var(--available-height);
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-popover);
+    box-shadow: var(--bh-shadow-md);
+    color: var(--bh-foreground);
+    transform-origin: var(--transform-origin);
+    outline: none;
+}
+
+:where(
+    [data-slot='popover-content'][data-state='open'],
+    [data-slot='hover-card-content'][data-state='open'],
+    [data-slot='tooltip-content'][data-state='open']
+) {
+    animation: bh-in var(--bh-duration) var(--bh-ease);
+}
+
+:where(
+    [data-slot='popover-content'][data-state='closed'],
+    [data-slot='hover-card-content'][data-state='closed'],
+    [data-slot='tooltip-content'][data-state='closed']
+) {
+    animation: bh-out var(--bh-duration) var(--bh-ease) forwards;
+}
+
+:where([data-slot='popover-title']) {
+    margin: 0;
+    padding-inline-end: 1.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+:where([data-slot='popover-title'] + [data-slot='popover-description']) {
+    margin-top: -0.5rem;
+}
+
+:where([data-slot='popover-description']) {
+    margin: 0;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='popover-close'][aria-label]:has(> svg:only-child)) {
+    top: 0.75rem;
+    inset-inline-end: 0.75rem;
+}
+
+:where(
+    [data-slot='popover-content'] > div:not([data-slot]),
+    [data-slot='popover-content'] form > div
+) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+:where([data-slot='popover-content'] form) {
+    display: grid;
+    gap: 0.75rem;
+}
+
+:where([data-slot='popover-trigger'][data-state='open']) {
+    background: var(--bh-accent);
+}
+
+/* The card: a name, a line under it, and terms. */
+:where([data-slot='hover-card-content']) {
+    gap: 0.25rem;
+    width: 18rem;
+}
+
+:where([data-slot='hover-card-content'] > span) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='hover-card-content'] hr) {
+    width: 100%;
+    margin: 0.5rem 0;
+    border: 0;
+    border-top: 1px solid var(--bh-border);
+}
+
+:where([data-slot='hover-card-content'] dl) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0;
+}
+
+:where([data-slot='hover-card-content'] dt) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='hover-card-content'] dd) {
+    margin: 0;
+}
+
+:where([data-slot='hover-card-content'] > div:not([data-slot])) {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+/* A hover card's trigger is a link. */
+:where([data-slot='hover-card-trigger']) {
+    color: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* Tooltip: a small inverted bubble. */
+:where([data-slot='tooltip-content']) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: min(16rem, var(--available-width, 16rem));
+    padding: 0.375rem 0.75rem;
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    transform-origin: var(--transform-origin);
+}
+
+:where([data-slot='tooltip-content'] kbd) {
+    padding: 0 0.25rem;
+    border-radius: 0.25rem;
+    background: color-mix(in oklch, var(--bh-primary-foreground) 20%, transparent);
+    font: inherit;
+}
+
+/* Tour: a dimmed page with a hole around the target, a ring on it and a card. The tour writes
+   the geometry; the theme stacks the layers (backdrop, ring, card) and draws them. */
+:where([data-slot='tour-backdrop']) {
+    z-index: calc(50 + var(--layer-index, 0));
+    background: var(--bh-overlay);
+}
+
+:where([data-slot='tour-backdrop'][data-state='open']) {
+    animation: bh-fade-in var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='tour-backdrop'][data-state='closed']) {
+    animation: bh-fade-out var(--bh-duration) var(--bh-ease) forwards;
+}
+
+:where([data-slot='tour-spotlight']) {
+    z-index: calc(51 + var(--layer-index, 0));
+    box-shadow:
+        0 0 0 2px var(--bh-background),
+        0 0 0 4px var(--bh-ring);
+}
+
+:where([data-slot='tour-positioner'], [data-slot='tour-positioner'] > *) {
+    z-index: calc(52 + var(--layer-index, 0));
+}
+
+/* A dialog step has no position: the positioner centers it. */
+:where([data-slot='tour-positioner'][data-type='dialog']) {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    pointer-events: none;
+}
+
+:where([data-slot='tour-content']) {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: 0.5rem;
+    width: min(20rem, calc(100vw - 2rem));
+    padding: 1rem;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-popover);
+    box-shadow: var(--bh-shadow-lg);
+    color: var(--bh-foreground);
+    pointer-events: auto;
+    outline: none;
+}
+
+:where([data-slot='tour-content'][data-type='dialog']) {
+    width: min(26rem, 100%);
+    padding: 1.5rem;
+}
+
+:where([data-slot='tour-content'][data-state='open']) {
+    animation: bh-in var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='tour-title']) {
+    margin: 0;
+    padding-inline-end: 2rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+:where([data-slot='tour-description']) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='tour-content'] > div:not([data-slot])) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+:where([data-slot='tour-progress']) {
+    margin-inline-end: auto;
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+}
+
+/* The action that ends a row reads as the primary one. */
+:where([data-slot='tour-action']:last-child) {
+    border-color: var(--bh-primary);
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}
+
+:where([data-slot='tour-action']:last-child:hover) {
+    background: color-mix(in oklch, var(--bh-primary) 90%, transparent);
+    color: var(--bh-primary-foreground);
+}
+
+:where([data-slot='tour-close'][aria-label]:has(> svg:only-child)) {
+    top: 0.75rem;
+    inset-inline-end: 0.75rem;
+}
+
+/* Toast: a stack at the bottom. The region writes its place and each toast's stack variables;
+   the theme reads them, as Zag's toast styles do. */
+:where([data-slot='toast-region']) {
+    --bh-success: oklch(0.6 0.15 150);
+    width: min(22rem, calc(100vw - 2rem));
+    margin-inline: auto;
+}
+
+:where([data-slot='toast']) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.75rem 1rem;
+    overflow: hidden;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-popover);
+    box-shadow: var(--bh-shadow-lg);
+    color: var(--bh-foreground);
+    translate: var(--x) var(--y);
+    scale: var(--scale, 1);
+    z-index: var(--z-index);
+    height: var(--height);
+    opacity: var(--opacity);
+    transition-property: translate, scale, opacity, height, box-shadow;
+    transition-duration: 300ms;
+    transition-timing-function: ease;
+    will-change: translate, opacity, scale;
+}
+
+:where([data-slot='toast'][data-state='closed']) {
+    transition-property: translate, scale, opacity;
+    transition-duration: 150ms;
+}
+
+/* The toasts behind the front one are washed out until the stack spreads. */
+:where([data-slot='toast'])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--bh-popover);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease;
+}
+
+:where([data-slot='toast']:not([data-first], [data-stack]))::after {
+    opacity: 0.5;
+}
+
+:where([data-slot='toast'] > svg) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='toast'][data-type='success'] > svg) {
+    color: var(--bh-success);
+}
+
+:where([data-slot='toast'][data-type='error'] > svg) {
+    color: var(--bh-destructive);
+}
+
+:where([data-slot='toast'][data-type='loading'] > svg) {
+    animation: bh-spin 1s linear infinite;
+}
+
+@keyframes bh-spin {
+    to {
+        rotate: 1turn;
+    }
+}
+
+:where([data-slot='toast'] > div:not([data-slot], [data-ghost])) {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+:where([data-slot='toast-title']) {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+}
+
+:where([data-slot='toast-description']) {
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='toast-action']) {
+    height: 2rem;
+    padding: 0 0.75rem;
+    font-size: 0.75rem;
+}
+
+:where([data-slot='toast-action'][data-pending]) {
+    cursor: progress;
+}
+
+:where([data-slot='toast-close']) {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    opacity: 0.7;
+}
+
+:where([data-slot='toast-close']:hover) {
+    opacity: 1;
+}
+
+/* The bar runs out with the timer: the region seeks it, and it stops on `data-paused`. */
+:where([data-slot='toast-progress']) {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--bh-foreground);
+    opacity: 0.3;
+    transform-origin: left;
+    animation: bh-toast-progress var(--toast-duration) linear forwards;
+}
+
+:where([data-slot='toast-progress'][data-paused]) {
+    animation-play-state: paused;
+}
+
+@keyframes bh-toast-progress {
+    to {
+        scale: 0 1;
+    }
+}

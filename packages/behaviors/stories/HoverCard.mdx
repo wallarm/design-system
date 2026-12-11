@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as HoverCardStories from './HoverCard.stories';
 
 <Meta of={HoverCardStories} />
@@ -8,7 +8,7 @@ import * as HoverCardStories from './HoverCard.stories';
 
 A card that a link shows on hover or focus, after a short delay.
 
-Use HoverCard for a preview of what a link points to, like a person's name in a table that shows their role and status. The card only adds to the link: everything in it must also be reachable from the link's page. For a card the user opens with a click and works in, use Popover. The parts bring the timing, dismissal and positioning; the DS recipes bring the look.
+Use HoverCard for a preview of what a link points to, like a person's name in a table that shows their role and status. The card only adds to the link: everything in it must also be reachable from the link's page. For a card the user opens with a click and works in, use Popover. The parts bring the timing, dismissal and positioning; you bring the look.
 
 <Example of={HoverCardStories.Basic} />
 
@@ -22,7 +22,6 @@ import {
   HoverCardTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses, surfaceClasses } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -47,23 +46,15 @@ import {
   HoverCardTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses, surfaceClasses } from '@wallarm-org/design-system/recipes';
-
-const link = cn(
-  'text-sm text-text-link-default underline decoration-transparent hover:text-text-link-hover hover:decoration-current',
-  focusRingClasses,
-);
-const card = cn(surfaceClasses, 'flex w-320 max-w-(--available-width) flex-col gap-6');
-const positioning = { placement: 'bottom-start', offset: { mainAxis: 12 } } as const;
 
 export const UserLink = () => (
-  <HoverCardRoot positioning={positioning} data-testid='user-card'>
+  <HoverCardRoot data-testid='user-card'>
     <HoverCardTrigger asChild>
-      <a href='/users/jane' className={link}>Jane Cooper</a>
+      <a href='/users/jane'>Jane Cooper</a>
     </HoverCardTrigger>
     <Portal>
       <HoverCardPositioner>
-        <HoverCardContent className={card}>Security engineer</HoverCardContent>
+        <HoverCardContent>Security engineer</HoverCardContent>
       </HoverCardPositioner>
     </Portal>
   </HoverCardRoot>
@@ -74,14 +65,9 @@ export const UserLink = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`hover-card-trigger`, `hover-card-positioner`, `hover-card-content`), by the state attributes they write and by their CSS variables; the [Parts](#hovercard-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `surfaceClasses` on `HoverCardContent`: the surface, border, radius, shadow, padding and the fade and zoom in and out. Add `w-320 max-w-(--available-width)` for the DS card width.
-- `focusRingClasses` on the trigger, if your link has no ring of its own.
-
-The trigger is `linkRecipe` with `focusRingClasses`, since the DS link has no ring. The card title, description and attribute rows have no recipe: the examples copy the token classes of the DS `HoverCardTitle`, `HoverCardDescription` and `Attribute`, and put `badgeRecipe` and `separatorRecipe` inside the card.
-
-The trigger and the content write `data-state="open"` or `"closed"`. The content and the positioner write `data-side`, `data-align` and `data-placement`, which `surfaceClasses` reads to slide in from the trigger's side. The positioner sets `--available-width`, `--available-height` and `--transform-origin`. The [Parts](#hovercard-parts) table lists every attribute. The content stays in the page until its exit animation ends. Colors come from tokens, so dark mode needs no extra classes.
+The trigger and the content write `data-state="open"` or `"closed"`; animate the card on it, and it stays in the page until its exit animation ends. The content and the positioner write `data-side`, `data-align` and `data-placement`. `HoverCardPositioner` places the card with `translate` and writes `--available-width`, `--available-height` and `--transform-origin`. Without `positioning` the card sits 8px below the link, centered.
 
 ## Build your own
 
@@ -126,7 +112,7 @@ Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChan
 
 ## Tab flow
 
-`tab` is `'native'` by default, as the DS: focus stays on the trigger, and Tab goes on to the page. `tab='flow'` (UI SDK's default, ours only by option) makes actions in the card reachable: Tab on the trigger of an open card moves into it, Tab past its last element goes on to what follows the trigger, Shift+Tab goes back, and focus leaving both closes it with `focus-out`.
+`tab` is `'native'` by default: focus stays on the trigger, and Tab goes on to the page. `tab='flow'` (UI SDK's default, ours only by option) makes actions in the card reachable: Tab on the trigger of an open card moves into it, Tab past its last element goes on to what follows the trigger, Shift+Tab goes back, and focus leaving both closes it with `focus-out`.
 
 <Example of={HoverCardStories.FlowTab} />
 
@@ -134,9 +120,13 @@ Pass `open` and `onOpenChange(open, details)` to own the open state. `onOpenChan
 
 `disabled` never opens the card and closes an open one (reason `disabled`); the trigger stays a link. It also closes when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`).
 
+<Example of={HoverCardStories.Disabled} />
+
 ## One card for many links
 
 Give each `HoverCardTrigger` a `value` and a `payload`: the card opens for the link hovered or focused, and `api.payload()` is its payload. Moving to another link while the card is open hands it over at once, with `onPayloadChange(payload, details)` and no `onOpenChange`; only that link has `data-state="open"`.
+
+<Example of={HoverCardStories.SharedTriggers} />
 
 ## Keyboard
 

@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as ToastStories from './Toast.stories';
 
 <Meta of={ToastStories} />
@@ -8,7 +8,7 @@ import * as ToastStories from './Toast.stories';
 
 Short notifications that stack at the bottom of the page and close on their own.
 
-Use a toast to confirm an action or report a result the user doesn't have to act on, like a saved rule or a finished export. Toasts live in a store, not in the tree: code anywhere calls `create`, and one `ToastRegion` shows them. The parts bring the stack, the timers, focus and ARIA; the story classes bring the DS look.
+Use a toast to confirm an action or report a result the user doesn't have to act on, like a saved rule or a finished export. Toasts live in a store, not in the tree: code anywhere calls `create`, and one `ToastRegion` shows them. The parts bring the stack, the timers, focus and ARIA; you bring the look.
 
 <Example of={ToastStories.Basic} />
 
@@ -25,12 +25,6 @@ import {
   ToastRoot,
   ToastTitle,
 } from '@wallarm-org/behaviors/react';
-import {
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-  focusRingClasses,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -66,39 +60,19 @@ import {
   ToastRoot,
   ToastTitle,
 } from '@wallarm-org/behaviors/react';
-import {
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-  focusRingClasses,
-} from '@wallarm-org/design-system/recipes';
-import { X } from '@wallarm-org/design-system/icons';
 
 type Content = { title: string };
-export const toasts = createToastStore<Content>();
 
-const toast = cn(
-  'flex min-w-[256px] max-w-[560px] items-center gap-8 rounded-16 bg-component-toast-bg p-12 pl-16 text-text-primary-alt shadow-lg',
-  '[translate:var(--x)_var(--y)] scale-[var(--scale)] z-[var(--z-index)] h-[var(--height)] opacity-[var(--opacity)]',
-  '[transition-property:translate,scale,opacity,height] duration-300',
-  focusRingClasses,
-);
-const close = cn(
-  buttonBaseRecipe({ size: 'small', iconOnly: true, fullWidth: false }),
-  buttonRecipe({ variant: 'ghost', color: 'neutral-alt' }),
-);
+export const toasts = createToastStore<Content>();
 
 export const Notifications = () => {
   const list = useSyncExternalStore(toasts.subscribe, toasts.toasts, toasts.toasts);
-
   return (
-    <ToastRegion store={toasts as ToastStore} data-testid='notifications' className='p-24'>
+    <ToastRegion store={toasts as ToastStore} data-testid='notifications'>
       {list.map(item => (
-        <ToastRoot key={item.id} value={item.id} className={toast}>
-          <ToastTitle className='flex-1 text-sm font-medium'>{item.content.title}</ToastTitle>
-          <ToastClose aria-label='Close' className={close}>
-            <X size='md' />
-          </ToastClose>
+        <ToastRoot key={item.id} value={item.id}>
+          <ToastTitle>{item.content.title}</ToastTitle>
+          <ToastClose>Close</ToastClose>
         </ToastRoot>
       ))}
     </ToastRegion>
@@ -113,24 +87,20 @@ toasts.create({ type: 'success', duration: 5000, content: { title: 'Rule saved' 
 
 ## Styling
 
-The parts render no classes. The story uses `toastRecipe` for the surface and the DS `Toaster`'s own classes for the region and the stack:
+The parts render no styles. Style them by `data-slot` (`toast-region`, `toast`, `toast-title`, `toast-close`, …), by the state attributes they write and by their CSS variables; the [Parts](#toastregion-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `ToastRegion`: `flex flex-col gap-12 p-24 max-w-[560px] mx-auto`. The region writes its own inline `position: fixed`, bottom and side offsets, and the highest `z-index`. Classes need `!` to win over them, like `!z-(--toast-z-index)`, the DS toast layer.
-- `ToastRoot`: `toastRecipe({ variant })`, the DS toast surface: `simple` for one line, `extended` with a description. It must also set `translate`, `scale`, `z-index`, `height` and `opacity` from the stack variables below, with a transition on them, as the Usage example does. Without them the toasts sit on top of each other. Each toast is a tab stop: add `focusRingClasses`.
-- `ToastTitle`: `text-sm font-medium text-text-primary-alt`. `ToastDescription`: `text-sm text-text-secondary-alt`.
-- `ToastClose`: `buttonBaseRecipe({ size: 'small', iconOnly: true })` with `buttonRecipe({ variant: 'ghost', color: 'neutral-alt' })`, the DS close button.
-- The type icon: a DS icon at `size='lg'` with the `text-component-toast-ic-*` token of its type.
+`ToastRegion` writes its own inline `position: fixed`, the bottom and side offsets, and the highest `z-index`; give it a width. Each toast is `position: absolute` at the region's bottom, and must set `translate: var(--x) var(--y)`, `scale: var(--scale, 1)`, `z-index: var(--z-index)`, `height: var(--height)` and `opacity: var(--opacity)`, with a transition on them. Without them the toasts sit on top of each other. Each toast is a tab stop: give it a focus ring.
 
-The region writes the stack as inline CSS variables on each toast, without a render: `--x`, `--y`, `--scale`, `--z-index`, `--height` and `--opacity`, plus `--gap` and `--first-height` on the region. A toast with no layout yet, like one under a hidden ancestor, gets no height variables until it is laid out, so `h-[var(--height)]` leaves it its natural height instead of 0. Style the states from the attributes:
+The region writes the stack as inline CSS variables on each toast, without a render: `--x`, `--y`, `--scale`, `--z-index`, `--height` and `--opacity`, plus `--gap` and `--first-height` on the region. A toast with no layout yet, like one under a hidden ancestor, gets no height variables until it is laid out, so `height: var(--height)` leaves it its natural height instead of 0. Style the states from the attributes:
 
-- `data-first` on the newest toast, `data-stack` on every toast while the stack is expanded. The story washes out the toasts behind the first one with `[&:not([data-first]):not([data-stack])]:after:…`.
+- `data-first` on the newest toast, `data-stack` on every toast while the stack is expanded. The theme here washes out the toasts behind the first one until the stack expands.
 - `data-state="open"` or `"closed"`: shorten the transition while closing.
 - `data-type` with the toast's type, and `data-paused` while the timers are paused or the toast never expires.
 - `data-mounted` one frame after the toast mounts, so its entry transitions from below.
 
 Each `ToastRoot` renders two empty `[data-ghost]` divs around your children. They keep the pointer inside the stack across the gaps; leave them unstyled.
 
-The DS toast also shows a progress bar: see [Action and progress](#action-and-progress). The [Parts](#toastregion-parts) table lists every attribute.
+`ToastProgress` is the timer's bar: see [Action and progress](#action-and-progress).
 
 ## Build your own
 
@@ -155,7 +125,7 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`. Raw parts don't share the toast id: pass `value={toast.id}` to the toast and to its title, description and close. Render `<div data-ghost='before' />` first and `<div data-ghost='after' />` last inside each toast, as `ToastRoot` does, or the stack collapses when the pointer crosses a gap.
+`{ as, slot }` also changes the part's `data-slot`. Raw parts don't share the toast id: pass `value={toast.id}` to the toast and to its title, description and close. Render an empty `div` with `data-ghost` set to `before` first and one set to `after` last inside each toast, as `ToastRoot` does, or the stack collapses when the pointer crosses a gap.
 
 ## Timers
 
@@ -171,15 +141,17 @@ Create a toast with your own `id`, then `update` it as the work goes on. A chang
 
 ## Action and progress
 
-`ToastAction` is a button that runs `onAction(event, details)`, then dismisses its toast; `dismiss={false}` keeps it open. When `onAction` returns a Promise, the button gets `data-pending`, `aria-busy` and `aria-disabled` until it settles, and its toast's timer waits. If it throws or rejects, the toast stays and the region's `onActionError(error, id)` runs. Style it with `buttonBasePartRecipe` and `buttonPartRecipe`, which draw `aria-disabled` as disabled. To keep a DS `Button`, wrap it: `<ToastAction asChild onAction={undo}><Button>Undo</Button></ToastAction>`.
+`ToastAction` is a button that runs `onAction(event, details)`, then dismisses its toast; `dismiss={false}` keeps it open. When `onAction` returns a Promise, the button gets `data-pending`, `aria-busy` and `aria-disabled` until it settles, and its toast's timer waits. If it throws or rejects, the toast stays and the region's `onActionError(error, id)` runs. Style the pending state from `aria-disabled` or `data-pending`. To keep a button component of your own, wrap it: `<ToastAction asChild onAction={undo}><MyButton>Undo</MyButton></ToastAction>`.
 
-`ToastProgress` is a bar that runs out with the timer. It renders only for a toast that closes on its own, with `aria-hidden`. Animate it with CSS over `var(--toast-duration)` and pause it on `[data-paused]`; the region seeks the animation to the timer when the bar mounts and when the timer restarts. The DS bar is `h-full bg-states-primary-alt-default-alt animate-in slide-in-from-start animation-duration-(--toast-duration) ease-linear fill-mode-forwards data-paused:paused` inside an `absolute inset-0 overflow-hidden rounded-16` track. `data-paused` is on it while the timers are paused, the toast is closing or an action is pending.
+`ToastProgress` is a bar that runs out with the timer. It renders only for a toast that closes on its own, with `aria-hidden`. Animate it with CSS over `var(--toast-duration)` and pause it on `[data-paused]`; the region seeks the animation to the timer when the bar mounts and when the timer restarts. The bar on this page shrinks to nothing over the duration, along the toast's bottom edge. `data-paused` is on it while the timers are paused, the toast is closing or an action is pending.
 
 <Example of={ToastStories.UndoAction} />
 
 ## Not closable
 
 Set `closable={false}` on a `ToastRoot` to ignore Escape on it, and render no `ToastClose`. Keep a timer or dismiss it from code.
+
+<Example of={ToastStories.NotClosable} />
 
 ## Keyboard
 
