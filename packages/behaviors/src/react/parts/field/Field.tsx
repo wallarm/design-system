@@ -1,15 +1,9 @@
-import { field, fieldSet } from '../../../primitives/field/fieldPrimitive';
+import { field } from '../../../primitives/field/fieldPrimitive';
 import { createParts } from '../../createParts';
 
 const single = createParts(field, {
   root: 'div',
   label: 'label',
-  description: 'p',
-  error: 'div',
-});
-const set = createParts(fieldSet, {
-  root: 'fieldset',
-  legend: 'legend',
   description: 'p',
   error: 'div',
 });
@@ -28,13 +22,11 @@ export const ErrorText = single.Error;
  */
 export const useFieldState = single.useRoot;
 
-/** @stable */
-export const SetRoot = set.Root;
-/** @stable */
-export const SetLegend = set.Legend;
-/** @stable */
-export const SetDescription = set.Description;
-/** @stable */
-export const SetError = set.Error;
-/** @stable */
-export const useFieldSetState = set.useRoot;
+// In its own module, so a Field alone leaves the FieldSet parts out of a bundle.
+export {
+  SetDescription,
+  SetError,
+  SetLegend,
+  SetRoot,
+  useFieldSetState,
+} from './FieldSet';
