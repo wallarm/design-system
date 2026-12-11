@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as PopoverStories from './Popover.stories';
 
 <Meta of={PopoverStories} />
@@ -8,7 +8,7 @@ import * as PopoverStories from './Popover.stories';
 
 A non-modal dialog that a trigger opens and closes.
 
-Use Popover for a small panel the user works in next to what opened it, like a filter form or a set of actions. Focus moves into it, and the rest of the page stays usable. For a label only, use a tooltip; for a preview on hover, use HoverCard. The parts bring the focus, dismissal and positioning; the DS recipes bring the look.
+Use Popover for a small panel the user works in next to what opened it, like a filter form or a set of actions. Focus moves into it, and the rest of the page stays usable. For a label only, use a tooltip; for a preview on hover, use HoverCard. The parts bring the focus, dismissal and positioning; you bring the look.
 
 <Example of={PopoverStories.Basic} />
 
@@ -25,7 +25,6 @@ import {
   PopoverTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -56,30 +55,15 @@ import {
   PopoverTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn, surfaceClasses } from '@wallarm-org/design-system/recipes';
-
-const trigger = cn(
-  buttonBaseRecipe({ size: 'large', fullWidth: false }),
-  buttonRecipe({ variant: 'outline', color: 'neutral' }),
-);
-const close = cn(
-  buttonBaseRecipe({ size: 'small', fullWidth: false }),
-  buttonRecipe({ variant: 'secondary', color: 'neutral' }),
-);
-const panel = cn(
-  surfaceClasses,
-  'flex min-w-256 max-w-[min(var(--available-width),560px)] max-h-[min(var(--available-height),560px)] flex-col gap-12 overflow-auto',
-);
-const positioning = { offset: { mainAxis: 12 } } as const;
 
 export const Filters = () => (
-  <PopoverRoot positioning={positioning} data-testid='filters'>
-    <PopoverTrigger className={trigger}>Filters</PopoverTrigger>
+  <PopoverRoot data-testid='filters'>
+    <PopoverTrigger>Filters</PopoverTrigger>
     <Portal>
       <PopoverPositioner>
-        <PopoverContent aria-label='Filters' className={panel}>
-          <p className='text-sm text-text-primary'>Show only blocked requests.</p>
-          <PopoverClose className={close}>Done</PopoverClose>
+        <PopoverContent aria-label='Filters'>
+          <p>Show only blocked requests.</p>
+          <PopoverClose>Done</PopoverClose>
         </PopoverContent>
       </PopoverPositioner>
     </Portal>
@@ -91,14 +75,15 @@ export const Filters = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`popover-trigger`, `popover-positioner`, `popover-content`, …), by the state attributes they write and by their CSS variables; the [Parts](#popover-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `surfaceClasses` on `PopoverContent`: the surface, border, radius, shadow, padding and the fade and zoom in and out. For the DS size bounds, add `min-w-256` and cap the width and height at 560px, or at the space the positioner measured if that is less.
-- `buttonBaseRecipe({ size: 'large' })` with `buttonRecipe({ variant: 'outline', color: 'neutral' })` on `PopoverTrigger`, like the DS stories' default `Button`. Any button recipe fits `PopoverClose`.
+The trigger and the content write `data-state="open"` or `"closed"`; animate the content on it, and it stays in the page until its exit animation ends. The content and the positioner write `data-side`, `data-align` and `data-placement`, so an animation can slide in from the trigger's side. `PopoverPositioner` places the panel with `translate` and writes `--available-width`, `--available-height` and `--transform-origin`: cap the panel's size with the first two, and grow it from the third. The content writes `--layer-index`, its place among the open layers.
 
-The DS popover sits 12px below its trigger; pass `positioning={{ offset: { mainAxis: 12 } }}`. Without `positioning` it sits 8px below.
+## Placement
 
-The trigger and the content write `data-state="open"` or `"closed"`. The content and the positioner write `data-side`, `data-align` and `data-placement`, which `surfaceClasses` reads to slide in from the trigger's side. The positioner sets `--available-width`, `--available-height` and `--transform-origin`. The content sets `--layer-index`. The [Parts](#popover-parts) table lists every attribute. The content stays in the page until its exit animation ends. Colors come from tokens, so dark mode needs no extra classes.
+Without `positioning` the panel sits 8px below its trigger, centered. `positioning={{ placement, offset }}` moves it.
+
+<Example of={PopoverStories.Placements} />
 
 ## Build your own
 
@@ -149,6 +134,8 @@ Escape, a press outside, and focus moving out each close it. Set `closeOnEscape=
 
 While it holds unsaved work, set `dismissible={false}`. Escape, a press outside, focus moving out and an agent's close are then refused; the trigger, `PopoverClose` and your own code still close it. `onDismissAttempt(details)` hears Escape, a press outside and an agent's close, so you can ask "Discard changes?".
 
+<Example of={PopoverStories.UnsavedChanges} />
+
 ## Focus
 
 On open, focus moves to the element with `data-autofocus` or `autofocus`, else the first tabbable element, else the content itself. `initialFocus` chooses: `'content'`, `'none'` (focus stays where it is), a CSS selector inside the content, an element or a function. A panel beside a field the person keeps typing in takes `'none'`:
@@ -172,6 +159,8 @@ The content is portaled to the end of the page, but Tab moves as if it sat right
 
 Give the trigger a `shortcut`, like `"mod+k"`, and those keys toggle it while it is in the page. The trigger writes them to `aria-keyshortcuts`.
 
+<Example of={PopoverStories.ShortcutAndForm} />
+
 ## Accessibility
 
 There is no WAI-ARIA pattern for a non-modal popover; it is a [dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) that does not trap focus or hide the page. `PopoverContent` is a `dialog` with `tabindex="-1"`. `PopoverTrigger` has `aria-haspopup="dialog"` and `aria-expanded`, and `aria-controls` pointing at the content while it is in the page.
@@ -180,7 +169,7 @@ Name the dialog with a `PopoverTitle`, `aria-label` or `aria-labelledby`. While 
 
 <Example of={PopoverStories.TitledPanel} />
 
-A `<form method="dialog">` in the content closes the popover when it submits, as in Dialog.
+A `<form method="dialog">` in the content closes the popover when it submits, as in Dialog, with the reason `close-press` and the submit button's `value` as `returnValue`: the shortcut example above shows it.
 
 ## Agent
 

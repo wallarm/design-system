@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as TooltipStories from './Tooltip.stories';
 
 <Meta of={TooltipStories} />
@@ -8,7 +8,7 @@ import * as TooltipStories from './Tooltip.stories';
 
 A short description of its trigger, shown on hover after a delay or at once on keyboard focus.
 
-Use a Tooltip to name an icon button or to add a few words about a control. It holds text only: it never takes focus, so a link or a button inside it can't be reached from the keyboard. Put anything the reader must press in a popover. The parts bring the timing, dismissal and ARIA; the DS recipes bring the look.
+Use a Tooltip to name an icon button or to add a few words about a control. It holds text only: it never takes focus, so a link or a button inside it can't be reached from the keyboard. Put anything the reader must press in a popover. The parts bring the timing, dismissal and ARIA; you bring the look.
 
 <Example of={TooltipStories.Basic} />
 
@@ -22,12 +22,6 @@ import {
   TooltipRoot,
   TooltipTrigger,
 } from '@wallarm-org/behaviors/react';
-import {
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-  tooltipRecipe,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -45,7 +39,6 @@ TooltipRoot
 ## Usage
 
 ```tsx
-import type { PositionOptions } from '@wallarm-org/behaviors';
 import {
   Portal,
   TooltipContent,
@@ -53,26 +46,13 @@ import {
   TooltipRoot,
   TooltipTrigger,
 } from '@wallarm-org/behaviors/react';
-import {
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-  tooltipRecipe,
-} from '@wallarm-org/design-system/recipes';
-
-const positioning: PositionOptions = { offset: { mainAxis: 6 } };
-const button = cn(
-  buttonBaseRecipe({ size: 'large', fullWidth: false }),
-  buttonRecipe({ variant: 'outline', color: 'neutral' }),
-);
-const tip = tooltipRecipe({ hasNonTextEnd: false });
 
 export const CopyLink = () => (
-  <TooltipRoot positioning={positioning} data-testid='copy'>
-    <TooltipTrigger className={button}>Copy</TooltipTrigger>
+  <TooltipRoot data-testid='copy'>
+    <TooltipTrigger>Copy</TooltipTrigger>
     <Portal>
       <TooltipPositioner>
-        <TooltipContent className={tip}>Copies the link</TooltipContent>
+        <TooltipContent>Copies the link</TooltipContent>
       </TooltipPositioner>
     </Portal>
   </TooltipRoot>
@@ -83,14 +63,11 @@ export const CopyLink = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`tooltip-trigger`, `tooltip-positioner`, `tooltip-content`), by the state attributes they write and by their CSS variables; the [Parts](#tooltip-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `tooltipRecipe({ hasNonTextEnd })` on `TooltipContent`: the dark bubble, the type, and the enter and exit animations. Pass `hasNonTextEnd: true` when an element, like a `Kbd`, ends the content: the end padding shrinks.
-- `buttonBaseRecipe` and `buttonRecipe` on `TooltipTrigger`, or any control of your own through `asChild`.
+The content writes `data-state="open"` or `"closed"`, and `data-side`, `data-align` and `data-placement`: fade and zoom it in, slide it in from the trigger's side, and play an exit animation on `data-state="closed"`. The content stays mounted until that animation ends. The positioner writes `--transform-origin`, so the zoom grows from the trigger, and `--available-width` to cap the bubble. The trigger writes `data-state` too.
 
-The content writes `data-state="open"` or `"closed"` and `data-side`. The recipe reads both: it fades and zooms in, slides in from the trigger's side, and plays its exit animation on `data-state="closed"`. The content stays mounted until that animation ends. The positioner writes `--transform-origin`, so the zoom grows from the trigger. The [Parts](#tooltip-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
-
-The DS Tooltip sits 6px from its trigger and keeps 8px from the viewport edge. The primitive keeps the same 8px from the edge, but its default gap is 8px, so pass `positioning={{ offset: { mainAxis: 6 } }}` to match the DS, as every story here does.
+Without `positioning` the tooltip sits 8px below its trigger and keeps 8px from the viewport edge. Pass `positioning={{ placement, offset }}` to move it.
 
 ## Build your own
 
@@ -113,7 +90,7 @@ export const {
 });
 ```
 
-`root: null` renders no element, as `TooltipRoot` does. `{ as, slot }` also changes the part's `data-slot`, here to `hint-trigger`. Each part keeps the events, ARIA and state attributes of its slot. The published `TooltipContent` also passes `parentLayer={useLayerParent()}`, so inside a popover Escape closes the tooltip first. Do the same on your content part. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`root: null` renders no element, as `TooltipRoot` does. `{ as, slot }` also changes the part's `data-slot`, here to `hint-trigger`. Each part keeps the events, ARIA and state attributes of its slot. The published `TooltipContent` also passes `parentLayer={useLayerParent()}`, so inside a popover Escape closes the tooltip first. Do the same on your content part. To ship a styled component, wrap each part in one file that adds your styles and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Group
 
@@ -129,7 +106,7 @@ Set `interactive` to let the pointer move from the trigger onto the content: the
 
 ## Keyboard shortcut
 
-Add a shortcut to the label with a `kbd` that has `data-slot="kbd"` and `kbdRecipe({ size: 'small' })`. Inside the content, the tooltip recipe recolors it for the dark bubble. Pass `hasNonTextEnd: true`, because the `kbd` ends the content.
+Name the shortcut with a `kbd` at the end of the content. The tooltip only shows it: give the trigger's own action the keys, like a [Dialog](?path=/docs/behaviors-primitives-dialog--overview) trigger's `shortcut`.
 
 <Example of={TooltipStories.WithKbd} />
 
@@ -137,13 +114,15 @@ Add a shortcut to the label with a `kbd` that has `data-slot="kbd"` and `kbdReci
 
 `openDelay` is the hover time before it opens, 400ms by default. `closeDelay` is the time before it closes once the pointer leaves, 150ms by default. Leaving before `openDelay` ends never opens it. Coming back while it waits to close keeps it open. Focus and blur skip both delays.
 
+<Example of={TooltipStories.Delays} />
+
 ## Dismissal
 
 It closes on Escape, on a press on the trigger, on a scroll anywhere in the page, when the window loses focus (`window-blur`) and when its trigger stops rendering (`anchor-hidden`). Turn each off with `closeOnEscape`, `closeOnPointerDown` and `closeOnScroll`. A click on the trigger, Enter on a button included, closes it even with `closeOnPointerDown={false}`. After Escape or a press closes a tooltip the pointer opened, it stays closed until the pointer leaves the trigger and comes back.
 
 ## Type: label or description
 
-By default the trigger is described only while the tooltip is open, and the content leaves the page on close, as Ark's and the DS's. Set `type` to keep the content in the page, `hidden` while closed, so it always resolves: `type='label'` names the trigger (`aria-labelledby`), for an icon button with no name of its own; `type='description'` describes it (`aria-describedby`). UI SDK's default, which names a trigger only when it has no name, is not ours.
+By default the trigger is described only while the tooltip is open, and the content leaves the page on close, as Ark's. Set `type` to keep the content in the page, `hidden` while closed, so it always resolves: `type='label'` names the trigger (`aria-labelledby`), for an icon button with no name of its own; `type='description'` describes it (`aria-describedby`). UI SDK's default, which names a trigger only when it has no name, is not ours.
 
 <Example of={TooltipStories.Label} />
 
@@ -152,6 +131,7 @@ By default the trigger is described only while the tooltip is open, and the cont
 `toggleable` makes a press open and close it, touch included, and a press that opens it announces its text; a press keeps one the pointer opened, and one a press opened stays when the pointer leaves. It is for an info button whose only job is the tip. `closeOnPress` is UI SDK's name for `closeOnPointerDown` and wins over it; `closeOnPress={false}` also keeps it open on the click, like a copy button whose tooltip turns into "Copied".
 
 <Example of={TooltipStories.Toggleable} />
+<Example of={TooltipStories.KeepOpenOnPress} />
 
 ## One tooltip for many triggers
 
@@ -165,15 +145,19 @@ Only a mouse or a pen opens it on hover; a touch never does. Focus opens it only
 
 ## Disabled
 
-Set `disabled` to keep it closed. Turning it on while the tooltip is open closes it. Turned off again, it opens on the next hover.
+Set `disabled` to keep it closed. Turning it on while the tooltip is open closes it. Turned off again, it opens on the next hover. The Controlled example below has a Disable box.
 
 ## Controlled
 
 Pass `open` and `onOpenChange(open, details)` to own the state. `onOpenChange` runs before the change, with `details.reason`; the [Reasons](#tooltip-reasons) list has every one. If you don't store the new value, the state stays. Call `details.cancel()` to refuse the change. `defaultOpen` opens it at mount, uncontrolled. `onOpenChangeComplete` runs once the enter animation ends, or once the exit animation ends and the content unmounts.
 
+<Example of={TooltipStories.Controlled} />
+
 ## Shared trigger
 
 A button can be the trigger of a tooltip and of a popover at once: nest the two triggers with `asChild`, in either order. The button keeps the popover's `id` and `aria-controls`, and gets the tooltip's `aria-describedby` while the tooltip is open. A press on it closes the tooltip and opens the popover. A tooltip inside an open popover closes first on Escape, then the popover does.
+
+<Example of={TooltipStories.WithPopover} />
 
 ## Keyboard
 

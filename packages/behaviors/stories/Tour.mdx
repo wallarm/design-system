@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as TourStories from './Tour.stories';
 
 <Meta of={TourStories} />
@@ -8,7 +8,7 @@ import * as TourStories from './Tour.stories';
 
 A guided walk through the page, one step at a time.
 
-Use Tour for a feature a person would not find alone, like a new button in a toolbar. A dialog step shows a card in the middle of the page. A tooltip step rings its target, dims the rest of the page and points a card at the target. The parts bring the steps, focus, dismissal and ARIA; the DS recipes bring the look. The parts never decide who sees the tour or how often: that is the app's job.
+Use Tour for a feature a person would not find alone, like a new button in a toolbar. A dialog step shows a card in the middle of the page. A tooltip step rings its target, dims the rest of the page and points a card at the target. The parts bring the steps, focus, dismissal and ARIA; you bring the look. The parts never decide who sees the tour or how often: that is the app's job.
 
 <Example of={TourStories.Basic} />
 
@@ -28,12 +28,6 @@ import {
   TourSpotlight,
   TourTitle,
 } from '@wallarm-org/behaviors/react';
-import {
-  backdropClasses,
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -76,49 +70,24 @@ import {
   TourSpotlight,
   TourTitle,
 } from '@wallarm-org/behaviors/react';
-import {
-  backdropClasses,
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-} from '@wallarm-org/design-system/recipes';
-
-const layer =
-  'z-[calc(var(--drawer-positioner-z-index)+(var(--layer-index,0)*var(--drawer-level-ratio)))]';
-const ring = cn('border-2 border-border-strong-brand pointer-events-none', layer);
-const card = cn(
-  'flex w-320 flex-col gap-12 rounded-16 bg-component-tooltip-bg p-16 text-text-primary-alt shadow-md',
-  layer,
-);
-const next = cn(
-  buttonBaseRecipe({ size: 'small', fullWidth: false }),
-  buttonRecipe({ variant: 'primary', color: 'brand' }),
-);
-const button = cn(
-  buttonBaseRecipe({ size: 'large', fullWidth: false }),
-  buttonRecipe({ variant: 'outline', color: 'neutral' }),
-);
 
 export const SearchHint = () => {
   const searchRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const steps = [{ id: 'search', target: () => searchRef.current }];
-  function start() {
-    setOpen(true);
-  }
-
+  const handleStart = () => setOpen(true);
   return (
     <>
-      <button type='button' className={button} onClick={start}>Show me</button>
-      <button type='button' ref={searchRef} className={button}>Search</button>
+      <button type='button' onClick={handleStart}>Show me</button>
+      <button type='button' ref={searchRef}>Search</button>
       <TourRoot data-testid='hint' steps={steps} open={open} onOpenChange={setOpen}>
         <Portal>
-          <TourBackdrop className={backdropClasses} />
-          <TourSpotlight className={ring} />
-          <TourPositioner className={layer}>
-            <TourContent className={card}>
-              <TourTitle className='text-lg font-medium'>Find rules by name</TourTitle>
-              <TourAction action='dismiss' className={next}>Got it</TourAction>
+          <TourBackdrop />
+          <TourSpotlight />
+          <TourPositioner>
+            <TourContent>
+              <TourTitle>Find rules by name</TourTitle>
+              <TourAction action='dismiss'>Got it</TourAction>
             </TourContent>
           </TourPositioner>
         </Portal>
@@ -132,24 +101,13 @@ export const SearchHint = () => {
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`tour-backdrop`, `tour-spotlight`, `tour-positioner`, `tour-content`, …), by the state attributes they write and by their CSS variables; the [Parts](#tour-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `backdropClasses` on `TourBackdrop`: the dimmed, blurred layer, its fade and its z-index.
-- `buttonBaseRecipe` with `buttonRecipe` on each `TourAction` and on `TourClose`. The DS uses `size: 'large'` and `color: 'neutral'` on a dialog step, `size: 'small'` and `color: 'neutral-alt'` on a tooltip step, and `variant: 'primary', color: 'brand'` for the last button.
+Stack the layers yourself: the spotlight above the backdrop, and the positioner above both. The backdrop, the spotlight and the positioner write `--layer-index`, so `z-index: calc(50 + var(--layer-index))` and up keeps a tour above a dialog it opens over. Draw the ring on `TourSpotlight`, like a border or a `box-shadow`.
 
-The DS Tour recipes cover the rest. Each takes `type: 'dialog' | 'tooltip'`:
+The parts write their geometry inline. `TourBackdrop` is `fixed` over the page; on a tooltip step it gets a `clip-path` with a hole around the target, so presses in the hole reach the target. `TourSpotlight` gets `position: absolute`, its box 8px around the target and an 8px radius. On a tooltip step, `TourPositioner` gets its position next to the ring. On a dialog step it gets none: center it yourself, like `position: fixed; inset: 0; display: grid; place-items: center`.
 
-- `tourSpotlightRecipe()` on `TourSpotlight`: the brand border, a 5px outline 3px out, and `animate-pulse`.
-- `tourPositionerRecipe` on `TourPositioner`; the dialog one centers the card.
-- `tourContentRecipe` on `TourContent`: the 400px surface card, or the dark tooltip surface.
-- `tourBodyRecipe`, `tourFooterRecipe` (with `alignment: 'between'`) and `tourProgressRecipe`. The tooltip body uses physical `pl`/`pr`, so the examples write it as `ps-16 pe-48`.
-- The title is `text-lg font-medium`, the description `text-sm`.
-
-The recipes use `z-50`. The spotlight, the positioner and the content need a z-index above the backdrop: the examples replace it with the backdrop's layer formula, so the tour also sits above a lab drawer it opens over.
-
-The parts write their geometry inline. `TourBackdrop` is `fixed` over the page; on a tooltip step it gets a `clip-path` with a hole around the target, so presses in the hole reach the target. `TourSpotlight` gets `position: absolute`, its box 8px around the target and an 8px radius. On a tooltip step, `TourPositioner` gets its position next to the ring. On a dialog step it gets none: center it yourself, like `fixed inset-0 flex items-center justify-center`.
-
-`TourPositioner` and `TourContent` write `data-type` (`dialog` or `tooltip`) and `data-placement`, which is `center` on a dialog step. `TourContent` writes `data-step` with the step's id. `TourBackdrop` and `TourContent` write `data-state="open"` or `"closed"`; the backdrop stays until its fade-out ends. A Next or Back action with no step to go to is a native `disabled` button with `data-disabled`. The shown target gets `data-tour-highlighted`. The [Parts](#tour-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `end-*`.
+`TourPositioner` and `TourContent` write `data-type` (`dialog` or `tooltip`) and `data-placement`, which is `center` on a dialog step. `TourContent` writes `data-step` with the step's id. `TourBackdrop` and `TourContent` write `data-state="open"` or `"closed"`; the backdrop stays until its fade-out ends. A Next or Back action with no step to go to is a native `disabled` button with `data-disabled`. The shown target gets `data-tour-highlighted`. The [Parts](#tour-parts) table lists every attribute. In right-to-left pages, use logical properties like `padding-inline-start`.
 
 ## Build your own
 
@@ -184,7 +142,7 @@ export const {
 });
 ```
 
-`root: null` keeps the root without an element. `{ as, slot }` also changes the part's `data-slot`, here to `walkthrough-card`. Each part keeps the keys, ARIA and state attributes of its slot. Two parts do a little more in the shipped set: `TourContent` makes an overlay opened inside a step nest in the tour's layer, and `TourProgress` shows "N of M" when it has no children. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`.
+`root: null` keeps the root without an element. `{ as, slot }` also changes the part's `data-slot`, here to `walkthrough-card`. Each part keeps the keys, ARIA and state attributes of its slot. Two parts do a little more in the shipped set: `TourContent` makes an overlay opened inside a step nest in the tour's layer, and `TourProgress` shows "N of M" when it has no children. To ship a styled component, wrap each part in one file that adds your styles and passes the consumer's props through.
 
 ## Actions and status
 
@@ -217,6 +175,8 @@ A `wait` step shows nothing: no card, no ring, no backdrop. Its effect runs and 
 
 When a step's `target` returns `null`, the tour waits for the element to appear in the page and shows nothing meanwhile. Once the target is there, the tour scrolls it into view and shows the step. After three seconds without it, the tour closes with the reason `anchor-hidden` and the status `not-found`. It stops even when `details.cancel()` is called.
 
+<Example of={TourStories.WaitAndMissingTarget} />
+
 ## Keyboard
 
 <KeyTable
@@ -231,6 +191,10 @@ When a step's `target` returns `null`, the tour waits for the element to appear 
 When a step shows, focus moves to the first focusable element in the card. When the tour closes, focus goes back to what was focused when it opened, with a visible ring only after a key. In right-to-left pages, Left Arrow goes to the next step and Right Arrow to the previous one. An arrow a child of the card already handled (`event.preventDefault()`) doesn't move. Set `keyboardNavigation={false}` to turn the arrows off, and `closeOnEscape={false}` to keep the tour on Escape.
 
 A press on the backdrop closes the tour as `dismissed`; a press in the ring around the target doesn't. Set `closeOnInteractOutside={false}` to keep the tour on a backdrop press.
+
+A step with `backdrop: false` leaves the page bright and usable, and a function `TourAction` can jump to any step with `goto(id)`:
+
+<Example of={TourStories.JumpAndKeepOpen} />
 
 ## Accessibility
 
