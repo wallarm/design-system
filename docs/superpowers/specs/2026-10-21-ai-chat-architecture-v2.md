@@ -53,7 +53,7 @@
 | 5 | The content column has no gap. The empty state renders inside the scroller and is not centered. | v1 §3.1: the 30px actions row is the gap between messages. `ChatGreeting`'s `pt-103` assumes ChatBody's `pt-12`, which puts the block top at 163px (Figma 44:1738). |
 | 6 | Errors use the new `AssistantMessageError`, not `Alert`. | *Verified in `Alert.tsx`:* no `data-slot`; `className` isn't forwarded; an inline `min/maxWidth` style; and it re-provides its raw `data-testid`, which cuts the cascade. |
 | 7 | A chain-of-thought block folds under its `summary` only once the run is over. A live reasoning step is shown open. Both are derived from data, with no timers. | Designer note 498:523: "…then the whole run collapses into a final summary". AI Elements Reasoning. Folding as soon as text followed made the block flicker between tool calls (stress 1, 4). |
-| 8 | Consumer render callbacks run through `useRenderEveryTime` (`WallyAssistant/lib/useRenderEveryTime.ts`, formerly in `Table/lib`). The default node is built in the compiled view and handed out as `defaultRender`. `markdown` is a component. Callbacks must not call hooks. | *Verified:* `RenderCallback` renders the callback as its own component, so the host never sees an `undefined` it could fall back from (stress 2, 4). A fresh default node per call re-parsed every answer on every delta (stress 3). See also TABLE_DESIGN.md → React Compiler. |
+| 8 | Consumer render callbacks run through `useRenderEveryTime` (`Table/lib/useRenderEveryTime.ts`). The default node is built in the compiled view and handed out as `defaultRender`. `markdown` is a component. Callbacks must not call hooks. | *Verified:* `RenderCallback` renders the callback as its own component, so the host never sees an `undefined` it could fall back from (stress 2, 4). A fresh default node per call re-parsed every answer on every delta (stress 3). See also TABLE_DESIGN.md → React Compiler. |
 | 9 | Lifecycle unions (`ChatStatus`, `ChatStepStatus`, `ChatApprovalStatus`) are closed. Vocabularies (icon keys, step kinds, option kinds) are open (`ChatOpen<…>`). | Statuses drive visuals, so a typo should fail to compile. The vocabularies belong to the app. Unknown runtime values still get a neutral visual (§8). |
 | 10 | Model type names never equal component names. | `ChatSuggestionItem` (the component `ChatSuggestion` exists), `ChatToolPermission` (`ChatPermissions*`), `ChatContextItem` (`ChatInputContext.ts`). `ApprovalCardStatus` is an existing type. |
 | 11 | Docking: the pending approvals of the last message dock above the input. When none is pending, the message's last approval stays docked as its resolved row until a newer message exists. Every other approval renders inline. | The built `ApprovalDocked`/`ApprovalResolved` stories keep the card in place, so ApprovalCard's focus handoff and its always-mounted `role=status` keep working. Keeping only one resolved card docked stops several HITL calls from stacking up (stress 1). |
@@ -669,7 +669,7 @@ export interface ApprovalCardViewProps
 // Inside a compiled view (ChatPartView shown; renderStepContent and renderMessageActions work the same way).
 const defaultNode = defaultPartNode(part, message, …);          // built in the compiled body → memoized on its inputs
 const ctx = { message, isLast, streaming, placement, defaultRender: () => defaultNode };
-const custom = useRenderEveryTime(() => renderPart?.(part, ctx)); // WallyAssistant/lib ('use no memo'): runs on every render
+const custom = useRenderEveryTime(() => renderPart?.(part, ctx)); // Table/lib ('use no memo'): runs on every render
 return custom === undefined ? defaultNode : custom;              // undefined → default · null → nothing · node → replaces
 ```
 
@@ -1274,7 +1274,7 @@ packages/design-system/src/components/
 ```
 
 **Notes**
-- `useRenderEveryTime` lives in `WallyAssistant/lib/useRenderEveryTime.ts` (it started in `Table/lib`; the Table now renders its callbacks as elements).
+- `useRenderEveryTime` is imported from `../Table/lib/useRenderEveryTime`, the same kind of cross-folder reuse as `../Textarea/useAutoResize`. Move it to `src/utils/` when a third consumer appears.
 - There is no `.figma.ts` for Conversation or WallyAssistant, because neither has a Figma node.
 - *Verified:* snapshot paths are per folder (`{testFileDir}/{testFileName}-snapshots`), so `WallyAssistant/WallyAssistant.e2e.ts` doesn't collide with `Chat/ChatComposed.e2e.ts` (the v1 composed-panel e2e, `describe('Component: ChatComposed')`), which covers the AI/Chat composed stories.
 
@@ -1897,7 +1897,7 @@ Files are `*.e2e.ts`, with `describe('Component: X')` split into Visual, Interac
 - `pnpm --filter @wallarm-org/design-system lint`
 - `tsc --build tsconfig.app.json --noEmit`, because the package's `typecheck` script is a no-op. Also run `tsc --build tsconfig.unit.json --noEmit`, which type-checks the tests and the `mocks/` they import.
 - `test`
-- `compiler:audit`, with no new bailouts. `WallyAssistant/lib/useRenderEveryTime.ts` is uncompiled on purpose.
+- `compiler:audit`, with no new bailouts. `Table/lib/useRenderEveryTime.ts` is uncompiled on purpose.
 - Screenshot baselines come only from CI, through a commit containing `[update-screenshots]`. Check the bot's commit for unrelated flaky baselines (FilterInput) and restore those from main. Never run `e2e:docker` locally.
 
 ---

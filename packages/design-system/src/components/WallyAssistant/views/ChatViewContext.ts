@@ -82,15 +82,18 @@ export interface ChatViewConfig {
    *  `deriveChatState`, or the approval renders twice (provider 'inline') or never (provider 'docked'). */
   approvalPlacement?: 'docked' | 'inline';
   /** Called for every part, custom and unknown types included. undefined = the default; null = nothing.
-   *  A render function: no hooks inside — put them in the components you return.
+   *  A render function: no hooks inside — put them in the components you return. A pure function of
+   *  its arguments: the result is cached until one of them changes (a new snapshot, a new function).
    *  While it is set, every part counts as rendered for the loader and the actions row (its output
    *  is unknown up front), so a running reply made only of parts it maps to nothing shows no loader. */
   renderPart?: (part: ChatPart, ctx: ChatPartRenderContext) => ReactNode | undefined;
   /** A step's collapsible body: rich tool output, or a card for one tool via `step.name`.
-   *  undefined = the default; null = no body (the row isn't collapsible). No hooks inside. */
+   *  undefined = the default; null = no body (the row isn't collapsible). No hooks inside; a pure
+   *  function of its arguments, cached until one of them changes. */
   renderStepContent?: (step: ChatStep, ctx: ChatStepRenderContext) => ReactNode | undefined;
   /** The actions row's children (Figma Wally order: Copy, ThumbsUp, ThumbsDown, Ellipsis, Timestamp).
-   *  undefined = the default order; null = no row. No hooks inside. */
+   *  undefined = the default order; null = no row. No hooks inside; a pure function of its arguments,
+   *  cached until one of them changes. */
   renderMessageActions?: (
     message: ChatMessage,
     actions: ChatMessageActionNodes,

@@ -4,7 +4,6 @@ import { useTestId } from '../../../utils/testId';
 import { AssistantMessageContent, AssistantMessageError } from '../../AssistantMessage';
 import { Button } from '../../Button';
 import { UserMessageBubble, UserMessageShowMore } from '../../UserMessage';
-import { useRenderEveryTime } from '../lib/useRenderEveryTime';
 import { isLiveStep, isRunningStatus } from '../model/deriveChatState';
 import type { ChatErrorPart, ChatMessage, ChatPart } from '../model/model';
 import { ApprovalCardView } from './ApprovalCardView';
@@ -117,15 +116,13 @@ export const ChatPartView: FC<ChatPartViewProps> = ({
       break;
   }
 
-  const custom = useRenderEveryTime(() =>
-    renderPart?.(part, {
-      message,
-      isLast,
-      streaming,
-      placement,
-      defaultRender: () => defaultNode,
-    }),
-  );
+  const custom = renderPart?.(part, {
+    message,
+    isLast,
+    streaming,
+    placement,
+    defaultRender: () => defaultNode,
+  });
   return custom === undefined ? defaultNode : custom;
 };
 

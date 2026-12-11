@@ -7,7 +7,6 @@ import {
   ChainOfThoughtStep,
   type ChainOfThoughtStepProps,
 } from '../../ChainOfThought';
-import { useRenderEveryTime } from '../lib/useRenderEveryTime';
 import { isLiveStep, isLiveStepStatus } from '../model/deriveChatState';
 import type { ChatChainOfThoughtPart, ChatId, ChatMessage, ChatStep } from '../model/model';
 import { MarkdownView, useChatView } from './ChatViewContext';
@@ -66,9 +65,7 @@ const StepView: FC<StepViewProps> = ({ step, message, slot, toggles, onToggle })
       </>
     ) : null;
 
-  const custom = useRenderEveryTime(() =>
-    renderStepContent?.(step, { message, defaultRender: () => defaultNode }),
-  );
+  const custom = renderStepContent?.(step, { message, defaultRender: () => defaultNode });
   const content = custom === undefined ? defaultNode : custom;
 
   return (

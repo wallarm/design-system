@@ -7,7 +7,6 @@ import { Copyable, CopyableIcon } from '../../Copyable';
 import { useDateFormat } from '../../DateFormatProvider';
 import { MessageAction, MessageActions, MessageTimestamp } from '../../MessageActions';
 import { UserMessage } from '../../UserMessage';
-import { useRenderEveryTime } from '../lib/useRenderEveryTime';
 import {
   copyTextOf,
   getDockedApprovals,
@@ -86,9 +85,7 @@ const ActionsRow: FC<{ message: ChatMessage; visible: boolean }> = ({ message, v
     assistant && hasFeedback ? <FeedbackAction message={assistant} value='negative' /> : null;
   const timestamp = message.createdAt ? <TimestampAction createdAt={message.createdAt} /> : null;
 
-  const custom = useRenderEveryTime(() =>
-    renderMessageActions?.(message, { copy, like, dislike, timestamp }),
-  );
+  const custom = renderMessageActions?.(message, { copy, like, dislike, timestamp });
   if (custom === null) return null;
 
   return (

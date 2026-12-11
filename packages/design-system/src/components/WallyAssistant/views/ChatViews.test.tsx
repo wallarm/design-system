@@ -15,6 +15,7 @@ import type {
   ChatAssistantPart,
   ChatChainOfThoughtPart,
   ChatMessage,
+  ChatPart,
   ChatStep,
   ChatStepStatus,
   ChatUserMessage,
@@ -511,6 +512,30 @@ describe('ChatPartView', () => {
       </ChatViewProvider>,
     );
     expect(screen.getByTestId('mine')).toBeInTheDocument();
+  });
+
+  it('renderPart runs again for a new snapshot, and is cached while its arguments stay the same', () => {
+    let calls = 0;
+    const renderPart = (part: ChatPart) => {
+      calls += 1;
+      return part.type === 'text' ? <b data-testid='mine'>{part.text}</b> : undefined;
+    };
+    const message = reply([text]);
+    const { rerender } = withView(<ChatPartView part={text} message={message} isLast />, {
+      renderPart,
+    });
+    expect(screen.getByTestId('mine')).toHaveTextContent('Hello');
+    const first = calls;
+
+    // The same snapshot: nothing it reads changed, so the cached result stays.
+    rerender(<ChatPartView part={text} message={message} isLast />);
+    expect(calls).toBe(first);
+
+    // A new snapshot (immutable model): the callback runs again and shows the new text.
+    const next = { ...text, text: 'Hello, world' };
+    rerender(<ChatPartView part={next} message={reply([next])} isLast />);
+    expect(calls).toBeGreaterThan(first);
+    expect(screen.getByTestId('mine')).toHaveTextContent('Hello, world');
   });
 
   it('passes placement, streaming and a wrappable defaultRender in ctx', () => {
