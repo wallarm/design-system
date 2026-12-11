@@ -97,10 +97,10 @@ export interface TimeListApi {
   options(state: TimeListState): TimeListOption[];
   /**
    * The attributes of the element that keeps focus while the list is open, like the focused
-   * segment: `aria-expanded`, `aria-controls` and `aria-activedescendant`. Empty while closed.
+   * segment: `aria-controls` and `aria-activedescendant`. Empty while closed. No `aria-expanded`:
+   * a spinbutton or a textbox can't take it, only a combobox.
    */
   anchorAttrs(state: TimeListState): {
-    'aria-expanded'?: boolean;
     'aria-controls'?: string;
     'aria-activedescendant'?: string;
   };
@@ -285,7 +285,6 @@ export const timeList = definePrimitive({
       anchorAttrs: state =>
         shown(state)
           ? {
-              'aria-expanded': true,
               'aria-controls': listId(),
               'aria-activedescendant': listbox.activeId(state),
             }

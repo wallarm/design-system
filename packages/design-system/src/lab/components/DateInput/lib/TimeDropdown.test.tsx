@@ -294,13 +294,13 @@ describe('ARIA and focus (OB-DI6, OB-DI7 fixed)', () => {
     });
     await focus(seg('hour'));
     const listbox = screen.getByRole('listbox', { name: 'Time selection' });
-    expect(seg('hour')).toHaveAttribute('aria-expanded', 'true');
+    // A spinbutton can't take `aria-expanded` (axe aria-allowed-attr).
+    expect(seg('hour')).not.toHaveAttribute('aria-expanded');
     expect(seg('hour')).toHaveAttribute('aria-controls', listbox.id);
     const active = seg('hour').getAttribute('aria-activedescendant') ?? '';
     expect(document.getElementById(active)).toHaveAttribute('role', 'option');
-    expect(seg('minute')).not.toHaveAttribute('aria-expanded');
+    expect(seg('minute')).not.toHaveAttribute('aria-controls');
     await userEvent.keyboard('{Escape}');
-    expect(seg('hour')).not.toHaveAttribute('aria-expanded');
     expect(seg('hour')).not.toHaveAttribute('aria-controls');
     expect(seg('hour')).not.toHaveAttribute('aria-activedescendant');
   });
