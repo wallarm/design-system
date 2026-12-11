@@ -4,6 +4,13 @@
   "tasks": {
     "build": {
       "outputs": ["dist/**", "docs/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build", "^typecheck", "build"]
+    },
+    "build-storybook": {
+      "dependsOn": ["build"],
+      "outputs": ["storybook-static/**"]
     }
   }
 }

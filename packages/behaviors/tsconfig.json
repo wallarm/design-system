@@ -12,7 +12,9 @@
     ]
   },
   "include": [
-    "src"
+    "src",
+    "stories",
+    ".storybook"
   ],
   "exclude": [
     "node_modules",

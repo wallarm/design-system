@@ -1,0 +1,12 @@
+/* The docs-only look of the primitive stories: a neutral theme on `data-slot` and state attributes.
+   Every rule is in the `bh-docs` layer and inside `:where()`, so anything else wins. Tokens and
+   element rules first, then one file per cluster of primitives. */
+@import url('./tokens.css') layer(bh-docs);
+@import url('./base.css') layer(bh-docs);
+@import url('./overlays.css') layer(bh-docs);
+@import url('./lists.css') layer(bh-docs);
+@import url('./inputs.css') layer(bh-docs);
+@import url('./controls.css') layer(bh-docs);
+@import url('./dates.css') layer(bh-docs);
+@import url('./layout.css') layer(bh-docs);
+@import url('./display.css') layer(bh-docs);
