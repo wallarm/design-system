@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as RadioGroupStories from './RadioGroup.stories';
 
 <Meta of={RadioGroupStories} />
@@ -8,7 +8,7 @@ import * as RadioGroupStories from './RadioGroup.stories';
 
 Pick exactly one option from a short list.
 
-Use a RadioGroup when every option should stay visible, like a size or a plan. Each radio is a native `input type="radio"` inside a `label`, so forms and screen readers work as with plain HTML. The group has one tab stop, and the arrows check the radio they reach. The parts bring the keys, focus and ARIA; the DS classes bring the look.
+Use a RadioGroup when every option should stay visible, like a size or a plan. Each radio is a native `input type="radio"` inside a `label`, so forms and screen readers work as with plain HTML. The group has one tab stop, and the arrows check the radio they reach. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={RadioGroupStories.RovingAndSelectFollowsFocus} />
 
@@ -24,7 +24,6 @@ import {
   RadioGroupItemText,
   RadioGroupRoot,
 } from '@wallarm-org/behaviors/react';
-import { cn } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -39,7 +38,7 @@ RadioGroupRoot
     └── RadioGroupItemInput
 ```
 
-`RadioGroupItem` is the `label`, and `RadioGroupItemInput` is the real radio inside it. A click anywhere on the item checks it. `RadioGroupItemControl` is the circle you see; it is `aria-hidden`. Hide the input with `sr-only`, not `display: none`, so it still takes focus.
+`RadioGroupItem` is the `label`, and `RadioGroupItemInput` is the real radio inside it. A click anywhere on the item checks it. `RadioGroupItemControl` is the circle you see; it is `aria-hidden`. Hide the input visually (clip it to a 1px box), not with `display: none`, so it still takes focus.
 
 Every part but the root takes its item's `value`, and its `disabled` when the item is disabled. Pass the same ones to all parts of an item. `RadioGroupItemText` names the input and `RadioGroupDescription` describes it. Name the group with `aria-label` or `aria-labelledby`.
 
@@ -53,34 +52,16 @@ import {
   RadioGroupItemText,
   RadioGroupRoot,
 } from '@wallarm-org/behaviors/react';
-import { Dot } from '@wallarm-org/design-system/icons';
-import { cn } from '@wallarm-org/design-system/recipes';
 
-const item = cn(
-  'flex items-center gap-x-8 font-sans',
-  'not-data-disabled:cursor-pointer data-disabled:cursor-not-allowed data-disabled:opacity-50',
-);
-const control = cn(
-  'group flex items-center justify-center self-start my-2 size-16 rounded-full shadow-xs overlay',
-  '[&_svg]:icon-md [&_svg]:text-icon-primary-alt [&_svg]:stroke-6',
-  'bg-bg-surface-3 border border-border-primary data-focus-visible:ring-3',
-  '[&[data-state=unchecked][data-hover]]:bg-states-primary-hover',
-  '[&[data-state=unchecked][data-focus-visible]]:ring-focus-primary',
-  'data-[state=checked]:bg-bg-fill-brand data-[state=checked]:border-bg-fill-brand',
-  '[&[data-state=checked][data-focus-visible]]:ring-focus-brand',
-);
-const label = 'text-sm font-normal text-text-primary';
 const PLANS = ['Free', 'Pro'];
 
 export const Plan = () => (
-  <RadioGroupRoot aria-label='Plan' name='plan' defaultValue='Free' data-testid='plan' className='flex flex-col gap-8'>
+  <RadioGroupRoot aria-label='Plan' name='plan' defaultValue='Free' data-testid='plan'>
     {PLANS.map(plan => (
-      <RadioGroupItem key={plan} value={plan} className={item}>
-        <RadioGroupItemControl value={plan} className={control}>
-          <Dot className='group-not-data-[state=checked]:hidden' />
-        </RadioGroupItemControl>
-        <RadioGroupItemText value={plan} className={label}>{plan}</RadioGroupItemText>
-        <RadioGroupItemInput value={plan} className='sr-only' />
+      <RadioGroupItem key={plan} value={plan}>
+        <RadioGroupItemControl value={plan} />
+        <RadioGroupItemText value={plan}>{plan}</RadioGroupItemText>
+        <RadioGroupItemInput value={plan} />
       </RadioGroupItem>
     ))}
   </RadioGroupRoot>
@@ -91,14 +72,9 @@ export const Plan = () => (
 
 ## Styling
 
-The parts render no styles, and the DS Radio has no recipe yet. The examples use the DS Radio's own classes:
+The parts render no styles. Style them by `data-slot` (`radio-group`, `radio-group-item`, `radio-group-item-control`, `radio-group-indicator`, …), by the state attributes they write and by their CSS variables; the [Parts](#radiogroup-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- On `RadioGroupItem`: `gap-x-8` and a pointer cursor. With a description, lay the item out as a two-column grid (`grid-cols-[16px_auto]`) and put the description in the second column, as `In a form` does.
-- On `RadioGroupItemControl`: the 16px circle with a border, the brand fill when checked, hover, press and the focus ring. It reads `data-state` (`checked` or `unchecked`), `data-hover`, `data-active` and `data-focus-visible`, which the control writes.
-- A `Dot` icon inside the control. Show it only while checked, with `group-not-data-[state=checked]:hidden`. Or read the value with `useRadioGroupState(state => state.value)` inside the root and render it for the checked item.
-- `text-sm text-text-primary` on `RadioGroupItemText` and `text-sm text-text-secondary` on `RadioGroupDescription`.
-
-A disabled item gets `data-disabled` on the item, control and text; the examples dim it with `data-disabled:opacity-50`. The item parts also write `data-invalid`, `data-readonly` and `data-orientation`. The [Parts](#radiogroup-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*`.
+`RadioGroupItemControl` draws the circle: it writes `data-state` (`checked` or `unchecked`) for the dot, and `data-hover`, `data-active` and `data-focus-visible` for hover, press and the focus ring, since the hidden input has the focus but the circle shows it. The item parts also write `data-disabled`, `data-invalid`, `data-readonly` and `data-orientation`; the root writes `data-orientation` and, when the whole group is off, `data-disabled`. To render something only for the checked item, read the value with `useRadioGroupState(state => state.value)` inside the root.
 
 ## Build your own
 
@@ -125,7 +101,7 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `choice-dot`. Keep the item a `label` and the input an `input`: the label passes its clicks to the input. To ship a styled component, wrap each part in one file that merges its classes first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `choice-dot`. Keep the item a `label` and the input an `input`: the label passes its clicks to the input. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Disabled item
 
@@ -163,7 +139,9 @@ Pass `value` and `onValueChange(value, details)` to own the checked radio, as th
 
 <Example of={RadioGroupStories.ReadOnly} />
 
-`invalid` sets `aria-invalid` on the inputs and `data-invalid` on the root and the item parts.
+`invalid` sets `aria-invalid` on the inputs and `data-invalid` on the root and the item parts. The story also sets `loop={false}`, which stops the arrows at the first and last radio.
+
+<Example of={RadioGroupStories.InvalidNoLoop} />
 
 ## Item tab stops
 
@@ -171,9 +149,13 @@ Set `itemTabStops` to make every enabled item its own tab stop, as a segmented c
 
 ## Indicator
 
-Put a `RadioGroupIndicator` inside the root for a pill that slides to the checked item, as in a segmented control. It measures the checked `RadioGroupItem` inside the root and writes its box as `--left`, `--top`, `--width` and `--height`, with an inline `position: absolute`, as Ark's indicator. Add `relative` to the root so it positions the pill. The pill is `hidden` until it is measured and while nothing is checked. When the value moves from one item to another, it gets `data-activation-direction` (read along `orientation`) and `data-moving`, with an inline transition on its box (`--transition-duration`, 150ms by default) until its `transitionend`; `motion-reduce:[--transition-duration:0s]` stops the slide under reduced motion. Set `followHover` to make it follow the item under a mouse or pen. It is `aria-hidden`.
+Put a `RadioGroupIndicator` inside the root for a pill that slides to the checked item, as in a segmented control. It measures the checked `RadioGroupItem` inside the root and writes its box as `--left`, `--top`, `--width` and `--height`, with an inline `position: absolute`, as Ark's indicator. Position the root (`position: relative`) so it places the pill. The pill is `hidden` until it is measured and while nothing is checked. When the value moves from one item to another, it gets `data-activation-direction` (read along `orientation`) and `data-moving`, with an inline transition on its box (`--transition-duration`, 150ms by default) until its `transitionend`; set `--transition-duration: 0s` under `prefers-reduced-motion` to stop the slide. It is `aria-hidden`.
 
 <Example of={RadioGroupStories.SegmentedIndicator} />
+
+Set `followHover` to make it follow the item under a mouse or pen.
+
+<Example of={RadioGroupStories.IndicatorFollowsHover} />
 
 ## Keyboard
 

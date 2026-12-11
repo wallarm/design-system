@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as SliderStories from './Slider.stories';
 
 <Meta of={SliderStories} />
@@ -8,7 +8,7 @@ import * as SliderStories from './Slider.stories';
 
 Pick a number, or a range of numbers, by dragging a thumb along a track.
 
-Use Slider for an approximate value inside known bounds, like a volume or a threshold. When the exact number matters, a number input is faster to land. The parts bring the pointer, keys, focus and ARIA; the DS recipes bring the look.
+Use Slider for an approximate value inside known bounds, like a volume or a threshold. When the exact number matters, a number input is faster to land. The parts bring the pointer, keys, focus and ARIA; you bring the look.
 
 <Example of={SliderStories.Basic} />
 
@@ -24,12 +24,6 @@ import {
   SliderThumb,
   SliderTrack,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  sliderRangeClasses,
-  sliderThumbClasses,
-  sliderTrackClasses,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -56,33 +50,16 @@ import {
   SliderThumb,
   SliderTrack,
 } from '@wallarm-org/behaviors/react';
-import {
-  cn,
-  sliderRangeClasses,
-  sliderThumbClasses,
-  sliderTrackClasses,
-} from '@wallarm-org/design-system/recipes';
-
-const root = 'relative flex w-380 touch-none select-none items-center data-disabled:opacity-50';
-const control = 'relative flex w-full items-center py-8 cursor-pointer';
-const range = cn(
-  sliderRangeClasses,
-  'absolute left-(--slider-range-start) right-[calc(100%-var(--slider-range-end))]',
-);
-const box = 'absolute inset-y-0 inset-x-6 flex items-center';
-const thumb = cn(
-  sliderThumbClasses,
-  'absolute left-(--slider-thumb-position) [transform:translateX(-50%)] data-focus:z-1',
-);
 
 export const Volume = () => (
-  <SliderRoot defaultValue={[50]} data-testid='volume' className={root}>
-    <SliderControl className={control}>
-      <SliderTrack className={sliderTrackClasses}>
-        <SliderRange className={range} />
+  <SliderRoot defaultValue={[50]} data-testid='volume'>
+    <SliderControl>
+      <SliderTrack>
+        <SliderRange />
       </SliderTrack>
-      <div className={box}>
-        <SliderThumb index={0} aria-label='Volume' className={thumb} />
+      {/* Inset by half a thumb: the thumbs travel the control minus one thumb. */}
+      <div>
+        <SliderThumb index={0} aria-label='Volume' />
       </div>
     </SliderControl>
   </SliderRoot>
@@ -93,17 +70,11 @@ export const Volume = () => (
 
 ## Styling
 
-The parts render no styles and place nothing. Put the DS recipes on them:
+The parts render no styles and place nothing. Style them by `data-slot` (`slider`, `slider-control`, `slider-track`, `slider-range`, `slider-thumb`, `slider-marker`), by the state attributes they write and by their CSS variables; the [Parts](#slider-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `sliderTrackClasses` on `SliderTrack`: the 4px rail.
-- `sliderRangeClasses` on `SliderRange`: the filled part, in the brand color.
-- `sliderThumbClasses` on `SliderThumb`: the handle, its hover and drag emphasis, and the danger border under a `data-invalid` root.
+The primitive writes positions as CSS variables, in percent, and updates them during a drag without a React render: `--slider-thumb-position` on each thumb, `--slider-range-start` and `--slider-range-end` on the range, `--slider-marker-position` on each marker. Place the parts with them: `left: var(--slider-thumb-position)` in a horizontal slider, `bottom` in a vertical one. Thumbs and markers travel the control minus one thumb, as the pointer maps, so put them in a box inset by half a thumb along the track, as the stories' `div` is.
 
-The primitive writes positions as CSS variables, in percent, and updates them during a drag without a React render: `--slider-thumb-position` on each thumb, `--slider-range-start` and `--slider-range-end` on the range, `--slider-marker-position` on each marker. Place the parts with them (`left-(--slider-thumb-position)`). Thumbs and markers travel the control minus one thumb, as the pointer maps, so put them in a box inset by half a thumb: `inset-x-6` for the 12px DS thumb.
-
-Style the states the parts write: `data-disabled` and `data-invalid` on the root, `data-dragging` on the dragged thumb, `data-focus` on the focused one (put it on top with `z-1`, so a press on stacked thumbs reaches it), and `data-state` (`under-value`, `at-value`, `over-value`) on markers. The [Parts](#slider-parts) table lists every attribute.
-
-The root, the control and the markers have recipes too: `sliderRootClasses`, `sliderControlClasses`, `sliderMarkerGroupClasses` and `sliderMarkerClasses`. The marker recipe forces `pointer-events-auto` with `!`, so a disabled marker needs `data-disabled:pointer-events-none!`. Colors come from tokens, so dark mode needs no extra classes.
+Style the states the parts write: `data-orientation`, `data-disabled` and `data-invalid` on the root, `data-dragging` while a thumb is dragged, `data-focus` on the focused thumb (put it on top, so a press on stacked thumbs reaches it), and `data-state` (`under-value`, `at-value`, `over-value`) on markers.
 
 ## Build your own
 
@@ -131,7 +102,7 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `fader-knob`. Each part keeps the pointer, keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`.
+`{ as, slot }` also changes the part's `data-slot`, here to `fader-knob`. Each part keeps the pointer, keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through.
 
 ## Range
 
@@ -145,6 +116,20 @@ Two values make two thumbs. They never cross. `minStepsBetweenThumbs` keeps them
 
 <Example of={SliderStories.Marks} />
 
+## Vertical
+
+`orientation='vertical'` runs the slider from bottom to top: Up and Down Arrow step it, and the positions are read from the bottom of the control. The thumbs get `aria-orientation="vertical"`.
+
+<Example of={SliderStories.Vertical} />
+
+## Values and commits
+
+`min` and `max` default to 0 and 100, and `step` to 1. Values snap to the step from `min`. `largeStep` is what Shift+Arrow and Page Up or Page Down move by, 10 steps unless set. A key lands on its own grid, counted from `min` (in a range, from the thumb below), so Page Down from 49 gives 40.
+
+`onValueChange(value, details)` runs for every new value a press, drag or key asks for: a track press, each pointer move that changes the value, and each key that moves a thumb. A key at the end of the track calls nothing. Call `details.cancel()` to keep the current value. `onValueCommit(value, details)` runs when a gesture ends: on release, and after every handled key, even one that changed nothing. Its `details.thumb` is the index of the thumb that moved. `getAriaValueText(value, index)` sets what screen readers hear.
+
+<Example of={SliderStories.Commit} />
+
 ## Disabled
 
 `disabled` removes the thumbs from the tab order and ignores every press, drag and key. The thumbs get `aria-disabled="true"`. A disabled `<fieldset>` around the slider does the same.
@@ -155,15 +140,13 @@ Two values make two thumbs. They never cross. `minStepsBetweenThumbs` keeps them
 
 `readOnly` keeps the thumbs focusable, but presses, drags, keys and marker clicks change nothing. `invalid` writes `data-invalid` on the root and the control; the slider stays interactive.
 
-## Values and steps
+<Example of={SliderStories.ReadOnlyAndInvalid} />
 
-`min` and `max` default to 0 and 100, and `step` to 1. Values snap to the step from `min`. `largeStep` is what Shift+Arrow and Page Up or Page Down move by, 10 steps unless set. A key lands on its own grid, counted from `min` (in a range, from the thumb below), so Page Down from 49 gives 40.
+## In a form
 
-## Changes and commits
+`SliderHiddenInput` with a `name` submits its thumb's value; render one per thumb. A form reset puts the first value back, with the reason `reset`.
 
-`onValueChange(value, details)` runs for every new value a press, drag or key asks for: a track press, each pointer move that changes the value, and each key that moves a thumb. A key at the end of the track calls nothing. Call `details.cancel()` to keep the current value. `onValueCommit(value, details)` runs when a gesture ends: on release, and after every handled key, even one that changed nothing. Its `details.thumb` is the index of the thumb that moved.
-
-A form reset puts the first value back, with the reason `reset`.
+<Example of={SliderStories.InAForm} />
 
 ## Keyboard
 
@@ -175,7 +158,7 @@ A form reset puts the first value back, with the reason `reset`.
     ['Shift + Arrow', 'Moves by `largeStep`.'],
     ['Page Up / Page Down', 'Moves by `largeStep`.'],
     ['Home / End', 'The lowest or highest value this thumb can take. In a range, that stops at the other thumb, `minStepsBetweenThumbs` away.'],
-    ['Escape', 'During a drag: puts back the value from before the drag, commits nothing and stops there, so a dialog around stays open. Set `cancelDragOnEscape={false}` to leave Escape alone, as the DS Slider does.'],
+    ['Escape', 'During a drag: puts back the value from before the drag, commits nothing and stops there, so a dialog around stays open. Set `cancelDragOnEscape={false}` to leave Escape alone.'],
   ]}
 />
 

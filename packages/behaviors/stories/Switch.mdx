@@ -1,0 +1,161 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as SwitchStories from './Switch.stories';
+
+<Meta of={SwitchStories} />
+
+# Switch
+
+Turn one setting on or off.
+
+Use a Switch for a setting that takes effect at once, like notifications in a settings list. It is a native checkbox with the `switch` role inside a `label`, so a click anywhere on the label and Space toggle it, and a form gets its value while it is on. The parts bring the state, ARIA and form behavior; you bring the look.
+
+<Example of={SwitchStories.Basic} />
+
+## Import
+
+```ts
+import {
+  SwitchControl,
+  SwitchDescription,
+  SwitchInput,
+  SwitchLabel,
+  SwitchRoot,
+  SwitchThumb,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+SwitchRoot
+├── SwitchControl
+│   └── SwitchThumb
+├── SwitchLabel
+├── SwitchDescription
+└── SwitchInput
+```
+
+`SwitchRoot` renders the `label`. `SwitchInput` is the real control: hide it visually (clip it to a 1px box), never with `display: none`, or it can't take focus. `SwitchControl` and `SwitchThumb` only draw the track and the handle. Give the switch a name with `SwitchLabel`. `SwitchDescription` is optional.
+
+## Usage
+
+```tsx
+import {
+  SwitchControl,
+  SwitchDescription,
+  SwitchInput,
+  SwitchLabel,
+  SwitchRoot,
+  SwitchThumb,
+} from '@wallarm-org/behaviors/react';
+
+export const EmailNotifications = () => (
+  <SwitchRoot data-testid='email'>
+    <SwitchControl>
+      <SwitchThumb />
+    </SwitchControl>
+    <SwitchLabel>Email notifications</SwitchLabel>
+    <SwitchDescription>Receive email about important updates.</SwitchDescription>
+    <SwitchInput />
+  </SwitchRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `email--control`, `email--thumb`, `email--label`, `email--description`, `email--input`.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`switch`, `switch-control`, `switch-thumb`, `switch-label`, …), by the state attributes they write and by their CSS variables; the [Parts](#switchprimitive-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+`SwitchControl` is the track: it writes `data-state` (`checked` or `unchecked`) for the fill, `data-hover` and `data-active` for hover and press, and `data-focus-visible` for the focus ring, since the hidden input has the focus but the track draws it. `SwitchThumb` moves on its own `data-state`; move it with a logical property, like `margin-inline-start`, so it stays inside the track in right-to-left pages. `SwitchRoot`, `SwitchControl`, `SwitchThumb` and `SwitchLabel` also write `data-disabled`, `data-invalid`, `data-readonly` and `data-required`.
+
+## Build your own
+
+The parts are `createParts(switchPrimitive, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { switchPrimitive } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Toggle,
+  Control: ToggleTrack,
+  Thumb: ToggleHandle,
+  Label: ToggleLabel,
+  Description: ToggleDescription,
+  Input: ToggleInput,
+} = createParts(switchPrimitive, {
+  root: 'label',
+  control: { as: 'span', slot: 'toggle-track' },
+  thumb: 'span',
+  label: 'span',
+  description: 'p',
+  input: 'input',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `toggle-track`. Keep the root a `label` and the input an `input`: the label is what makes a click on the text toggle the switch. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Controlled
+
+Pass `checked` and `onCheckedChange(checked, details)` to own the state. `onCheckedChange` runs before the change. If you don't store the new value, the switch stays as it is. `defaultChecked` sets the first state of an uncontrolled switch.
+
+<Example of={SwitchStories.Checked} />
+
+## Cancel a change
+
+Call `details.cancel()` in `onCheckedChange` to keep the current state, like while a save is in flight. An uncontrolled switch stays as it was.
+
+<Example of={SwitchStories.CancelAChange} />
+
+## Disabled
+
+`disabled` disables the native input, so Tab skips it and a click does nothing. The parts get `data-disabled`, and the switch keeps showing its state.
+
+<Example of={SwitchStories.Disabled} />
+
+## Read-only and invalid
+
+`readOnly` blocks a click and Space but keeps the input focusable. It writes `data-readonly` on the parts and nothing on the input. `invalid` writes `aria-invalid="true"` on the input and `data-invalid` on the parts.
+
+<Example of={SwitchStories.ReadOnlyAndInvalid} />
+
+## In a form
+
+Give the switch a `name`. While it is on, the form sends `name=value`; `value` defaults to `"on"`. While it is off, the form sends nothing. A form reset brings back the first state, and a controlled switch hears about it through `onCheckedChange` with the reason `reset`. `required` is the input's native `required`.
+
+<Example of={SwitchStories.FormValue} />
+
+## From code
+
+`createSwitchController()` gives a handle you pass as `controller`: `getChecked()`, `setChecked(checked)`, `toggle()` and `focus()`, with the reason `imperative`.
+
+<Example of={SwitchStories.Controller} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves focus to the input. A disabled switch is skipped.'],
+    ['Space', 'Turns the switch on or off.'],
+  ]}
+/>
+
+Both are the native checkbox's keys.
+
+## Accessibility
+
+Switch follows the [WAI-ARIA switch pattern](https://www.w3.org/WAI/ARIA/apg/patterns/switch/). `SwitchInput` is an `input type="checkbox"` with `role="switch"`; a consumer `role` can't replace it. It is `aria-labelledby` the `SwitchLabel` and `aria-describedby` the `SwitchDescription` when they are there. `SwitchControl` and `SwitchThumb` are `aria-hidden`.
+
+The switch needs a name: a `SwitchLabel`, or `aria-label` on `SwitchInput`. Without one, development builds warn `WDS-B010`. Name the setting, not the action: "Email notifications", not "Enable notifications".
+
+## Agent
+
+<PrimitiveAgent name='switchPrimitive' />
+
+An agent turns a switch on or off by its label with `setChecked`. The change reaches `onCheckedChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. A disabled or read-only switch refuses it. The agent sees `checked`, and `value` only when it is not the default `"on"`.
+
+## API reference
+
+<PrimitiveApi name='switchPrimitive' />

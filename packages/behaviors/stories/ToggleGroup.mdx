@@ -1,0 +1,154 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as ToggleGroupStories from './ToggleGroup.stories';
+
+<Meta of={ToggleGroupStories} />
+
+# ToggleGroup
+
+A set of toggle buttons that share one value.
+
+Use a ToggleGroup for a few options that press on and off, like text alignment or bold and italic. By default one item is pressed at a time; `multiple` allows any set. The parts bring the keys, focus and ARIA; you bring the look.
+
+<Example of={ToggleGroupStories.Single} />
+
+## Import
+
+```ts
+import {
+  ToggleGroupItem,
+  ToggleGroupItemIcon,
+  ToggleGroupRoot,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+ToggleGroupRoot
+└── ToggleGroupItem
+    └── ToggleGroupItemIcon (optional)
+```
+
+Give each `ToggleGroupItem` a unique `value`. Name the root with `aria-label` or `aria-labelledby`. Set `defaultValue` to press an item at first; without one, nothing is pressed.
+
+## Usage
+
+```tsx
+import { ToggleGroupItem, ToggleGroupRoot } from '@wallarm-org/behaviors/react';
+
+export const Alignment = () => (
+  <ToggleGroupRoot aria-label='Alignment' defaultValue='left' data-testid='alignment'>
+    <ToggleGroupItem value='left'>Left</ToggleGroupItem>
+    <ToggleGroupItem value='center'>Center</ToggleGroupItem>
+    <ToggleGroupItem value='right'>Right</ToggleGroupItem>
+  </ToggleGroupRoot>
+);
+```
+
+`data-testid` on the root cascades to the items: `alignment--item`.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`toggle-group`, `toggle-group-item`, `toggle-group-item-icon`), by the state attributes they write and by their CSS variables; the [Parts](#togglegroup-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+Each item writes `aria-pressed` and `data-pressed` while pressed (no `data-state`, so a `TooltipTrigger asChild` around an item keeps its own), and `data-disabled` with `aria-disabled="true"` while it is off but focusable. Both parts write `data-orientation`: lay the root out as a row or a column by it. The root writes `data-disabled` when the whole group is disabled. To read the value inside the root, like for a pressed look on a part of your own, call `useToggleGroupState(state => state.value)`.
+
+## Build your own
+
+The parts are `createParts(toggleGroup, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { toggleGroup } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const { Root: FormatBar, Item: FormatToggle } = createParts(toggleGroup, {
+  root: 'div',
+  item: { as: 'button', slot: 'format-toggle' },
+  'item-icon': 'span',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `format-toggle`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Multiple
+
+Set `multiple` to let any set of items be pressed. The value is then a `string[]`, in the order the items were pressed, and `defaultValue` and `onValueChange` take arrays too.
+
+<Example of={ToggleGroupStories.Multiple} />
+
+## Not deselectable
+
+In a single group, pressing the pressed item clears it, so the value can be `null`. Set `deselectable={false}` to keep it pressed: once an item is on, one always stays on. A `multiple` group takes no `deselectable`.
+
+<Example of={ToggleGroupStories.NotDeselectable} />
+
+## Vertical
+
+Set `orientation='vertical'` to use Up and Down Arrow, and lay the root out as a column. The arrows wrap at the ends; `loop={false}` stops them there, as in this story.
+
+<Example of={ToggleGroupStories.Vertical} />
+
+## Disabled
+
+Add `disabled` to a `ToggleGroupItem`. It stays focusable with `aria-disabled`: the arrows reach it, but a click, Enter or Space does nothing.
+
+<Example of={ToggleGroupStories.DisabledItem} />
+
+Set `disabled` on the root to disable every item; the group keeps its tab stop, on the first item. Set `focusableWhenDisabled={false}` for native `disabled` buttons the arrows skip, as Ark does.
+
+<Example of={ToggleGroupStories.DisabledGroup} />
+
+## Icons
+
+Put an icon in `ToggleGroupItemIcon` inside an item: it is hidden from screen readers, `mirror` flips it in right-to-left pages (for arrows), and the item gets `data-has-icon`, the root `data-has-icons`. An item with only an icon needs an `aria-label`.
+
+<Example of={ToggleGroupStories.Icons} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the value. `onValueChange` runs before the change, with the reason `item-press`. If you don't store the new value, the items stay as they are. Call `details.cancel()` to keep the current value in an uncontrolled group too.
+
+<Example of={ToggleGroupStories.Controlled} />
+
+## Controller
+
+`createToggleGroupController()` presses and reads items from outside the group, like a "Reset formatting" button or a keyboard shortcut. Pass it as `controller`. `getValue()`, `isPressed(value)`, `setValue(value)` (each value once), `toggle(value)` (a disabled item, a value no item has, or releasing a pressed item with `deselectable={false}` refuse it and return `false`) and `focus(value?)`. Writes reach `onValueChange` with the reason `imperative`.
+
+<Example of={ToggleGroupStories.Controller} />
+
+## Inside a toolbar
+
+Put the group in a `ToolbarRoot` as it is: it joins the toolbar on its own. The group then has no tab stop of its own; its items move with the toolbar's arrows, press as before and follow the toolbar's `disabled` (and a disabled `ToolbarGroup` around it). Don't wrap the items in `ToolbarItem`s. Pass `scope={null}` for a group that sits in a toolbar's React tree but not in it, like one in a popover.
+
+<Example of={ToggleGroupStories.InsideAToolbar} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves into the group, to the first pressed item in the value (the first enabled item when none is pressed). Tab back lands on the item focused last.'],
+    ['Right Arrow / Left Arrow', 'In a horizontal group: focus moves to the next or previous enabled item, without pressing it. Swapped in right-to-left pages.'],
+    ['Down Arrow / Up Arrow', 'In a vertical group: the next or previous enabled item.'],
+    ['Home / End', 'The first or the last enabled item.'],
+    ['Enter / Space', 'Presses or releases the focused item.'],
+  ]}
+/>
+
+The arrows wrap at the ends. Set `loop={false}` to stop there.
+
+## Accessibility
+
+There is no WAI-ARIA pattern for a toggle group; it follows Ark and Radix. `ToggleGroupRoot` is a `group`. Each `ToggleGroupItem` is a `<button type="button">` with `aria-pressed`, one tab stop for the whole group (the [roving tabindex](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex) technique).
+
+Name the group with `aria-label` or `aria-labelledby`. An item with only an icon needs its own `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='toggleGroup' />
+
+An agent presses items with `setValue`, or one item with `toggle`, naming each by its value or its visible text: one item or `null` in a single group, a list in a `multiple` one. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. The agent can't press or release a disabled item, or empty a group with `deselectable={false}`.
+
+## API reference
+
+<PrimitiveApi name='toggleGroup' />
