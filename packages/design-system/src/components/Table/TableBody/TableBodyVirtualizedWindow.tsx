@@ -8,6 +8,7 @@ import {
   useVirtualizer,
   type Virtualizer,
 } from '@tanstack/react-virtual';
+import { measureVirtualElement } from '../../../utils/measureVirtualElement';
 import { WindowScrollRootContext } from '../hooks/useWindowScrollRoot';
 import {
   getOffsetTopInScrollRoot,
@@ -18,7 +19,6 @@ import {
   TABLE_VIRTUALIZATION_OVERSCAN,
 } from '../lib';
 import { useTableContext } from '../TableContext';
-import { measureRowElement } from './lib/measureRowElement';
 import { TableBodyVirtualizedCore } from './TableBodyVirtualizedCore';
 import { useResetVirtualizerOnDataChange } from './useResetVirtualizerOnDataChange';
 import { useSmoothScrollOnSort } from './useSmoothScrollOnSort';
@@ -87,7 +87,7 @@ export const TableBodyVirtualizedWindow: FC = () => {
     scrollMargin:
       tbodyRef.current && scrollRoot ? getOffsetTopInScrollRoot(tbodyRef.current, scrollRoot) : 0,
     getItemKey: useCallback((index: number) => getRowKey(table.getRowModel().rows, index), [table]),
-    measureElement: measureRowElement,
+    measureElement: measureVirtualElement,
   });
 
   // Publish to the table-level handle. Render-time assignment is safe — refs

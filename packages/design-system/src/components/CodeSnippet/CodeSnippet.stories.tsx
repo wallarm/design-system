@@ -974,7 +974,7 @@ const largeCode = generateLargeCode(1000);
  */
 export const Virtualized: StoryFn<typeof meta> = () => (
   <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
-    <CodeSnippetRoot code={largeCode} language='javascript'>
+    <CodeSnippetRoot code={largeCode} language='javascript' data-testid='virtualized'>
       <CodeSnippetHeader>
         <CodeSnippetTitle>1 000 lines (virtualized)</CodeSnippetTitle>
         <CodeSnippetActions>
@@ -1004,7 +1004,12 @@ export const VirtualizedWrapped: StoryFn<typeof meta> = () => {
 
   return (
     <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
-      <CodeSnippetRoot code={wrappableCode} language='javascript' wrapLines>
+      <CodeSnippetRoot
+        code={wrappableCode}
+        language='javascript'
+        wrapLines
+        data-testid='virtualized-wrapped'
+      >
         <CodeSnippetHeader>
           <CodeSnippetTitle>500 lines, wrapped (virtualized)</CodeSnippetTitle>
           <CodeSnippetActions>
@@ -1030,6 +1035,7 @@ export const VirtualizedWithFeatures: StoryFn<typeof meta> = () => {
       <CodeSnippetRoot
         code={code}
         language='javascript'
+        data-testid='virtualized-features'
         lines={{
           5: { color: 'danger' },
           10: { color: 'warning' },
@@ -1053,6 +1059,46 @@ export const VirtualizedWithFeatures: StoryFn<typeof meta> = () => {
           <CodeSnippetCode />
         </CodeSnippetContent>
       </CodeSnippetRoot>
+    </CodeSnippetAdapterProvider>
+  );
+};
+
+/**
+ * Dynamically changing the `code` prop while virtualized — the virtualizer resets
+ * and renders the new content. Used by E2E to verify code-change coverage.
+ */
+export const VirtualizedCodeChange: StoryFn<typeof meta> = () => {
+  const codeA = generateLargeCode(200);
+  const codeB = Array.from(
+    { length: 50 },
+    (_, i) => `const updated${i + 1} = "new_${i + 1}";`,
+  ).join('\n');
+  const [code, setCode] = useState(codeA);
+
+  return (
+    <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
+      <VStack gap={2}>
+        <Button
+          variant='outline'
+          color='neutral'
+          onClick={() => setCode(prev => (prev === codeA ? codeB : codeA))}
+          data-testid='swap-code'
+        >
+          Swap code
+        </Button>
+        <CodeSnippetRoot code={code} language='javascript' data-testid='virtualized-change'>
+          <CodeSnippetHeader>
+            <CodeSnippetTitle>Dynamic code change</CodeSnippetTitle>
+            <CodeSnippetActions>
+              <CodeSnippetCopyButton />
+            </CodeSnippetActions>
+          </CodeSnippetHeader>
+          <CodeSnippetContent virtualized className='max-h-[400px]'>
+            <CodeSnippetLineNumbers />
+            <CodeSnippetCode />
+          </CodeSnippetContent>
+        </CodeSnippetRoot>
+      </VStack>
     </CodeSnippetAdapterProvider>
   );
 };

@@ -1,16 +1,16 @@
 import { measureElement, type Virtualizer } from '@tanstack/react-virtual';
 
 /**
- * Line-measurement for the CodeSnippet virtualizer. TanStack's default reads
- * `offsetHeight` when called without a ResizeObserver entry — i.e. on line
- * mount mid-commit, forcing a reflow per new line while scrolling. That read is
- * redundant: `observe()` delivers an initial `borderBoxSize` entry the same
+ * Shared measurement function for TanStack Virtual. TanStack's default reads
+ * `offsetHeight` when called without a ResizeObserver entry — i.e. on element
+ * mount mid-commit, forcing a reflow per new element while scrolling. That read
+ * is redundant: `observe()` delivers an initial `borderBoxSize` entry the same
  * frame, post-layout. So entry-less we return the assumed size (cache/estimate)
  * — a no-op — and let the observer entry supply the real one.
  *
- * Same pattern as `Table/TableBody/lib/measureRowElement.ts`.
+ * Used by both Table row and CodeSnippet line virtualizers.
  */
-export const measureCodeLineElement = <TScrollElement extends Element | Window>(
+export const measureVirtualElement = <TScrollElement extends Element | Window>(
   element: Element,
   entry: ResizeObserverEntry | undefined,
   instance: Virtualizer<TScrollElement, Element>,

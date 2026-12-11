@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { type FC, useCallback, useEffect, useRef } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { measureElement as tanstackMeasureElement, useVirtualizer } from '@tanstack/react-virtual';
+import { measureVirtualElement } from '../../../utils/measureVirtualElement';
 import { useCodeSnippet } from '../hooks';
-import { measureCodeLineElement } from '../lib/measureCodeLineElement';
 import { VirtualizedContext } from './VirtualizedContext';
 
 const CODE_SNIPPET_VIRTUALIZATION_OVERSCAN = 10;
@@ -19,10 +19,6 @@ const CONTENT_VERTICAL_PADDING = 8;
 /** The outer scroll container in virtualized mode (the div with overflow-auto). */
 const SCROLL_CONTAINER_SELECTOR = '[data-slot=code-snippet-content]';
 
-/** Defensive fallback: Ark UI's ScrollArea viewport, in case virtualization is ever
- *  combined with ScrollArea in the future. */
-const VIEWPORT_SELECTOR = '[data-part=viewport]';
-
 export interface VirtualizedCodeContainerProps {
   children: ReactNode;
 }
@@ -38,16 +34,20 @@ export interface VirtualizedCodeContainerProps {
  * The virtualizer instance is mutable (`@tanstack/react-virtual` is React
  * Compiler-incompatible), so this component isolates the mutability. Children
  * receive only plain values through context and stay compiler-compatible.
+ *
+ * **Virtualization trade-offs** (accepted for large code blocks):
+ * - Browser find-in-page (Ctrl+F) only matches mounted lines.
+ * - Select-all copies only the visible window.
+ * - Screen readers enumerate only the mounted items; total line count is
+ *   not conveyed via ARIA (acceptable for code display, not editable).
+ * - Tab focus can be lost when the focused line scrolls out of the DOM.
  */
 export const VirtualizedCodeContainer: FC<VirtualizedCodeContainerProps> = ({ children }) => {
   const { visibleDisplayItems, wrapLines, isFullscreen } = useCodeSnippet();
   const contentRef = useRef<HTMLDivElement>(null);
 
   const getScrollElement = useCallback(
-    () =>
-      contentRef.current?.closest<HTMLElement>(SCROLL_CONTAINER_SELECTOR) ??
-      contentRef.current?.closest<HTMLElement>(VIEWPORT_SELECTOR) ??
-      null,
+    () => contentRef.current?.closest<HTMLElement>(SCROLL_CONTAINER_SELECTOR) ?? null,
     [],
   );
 
@@ -67,7 +67,7 @@ export const VirtualizedCodeContainer: FC<VirtualizedCodeContainerProps> = ({ ch
     overscan: CODE_SNIPPET_VIRTUALIZATION_OVERSCAN,
     scrollMargin: CONTENT_VERTICAL_PADDING,
     getItemKey,
-    measureElement: wrapLines ? measureCodeLineElement : undefined,
+    measureElement: wrapLines ? measureVirtualElement : undefined,
   });
 
   // Reset measurements when wrapLines toggles
@@ -84,6 +84,11 @@ export const VirtualizedCodeContainer: FC<VirtualizedCodeContainerProps> = ({ ch
   // leaving the virtualizer with a stale offset and items positioned off-screen.
   // Dispatching a synthetic scroll event forces its offset observer to re-read
   // the actual scrollTop (now 0) and update internal state.
+  //
+  // measure() clears the size cache but the ResizeObserver won't re-fire for
+  // mounted elements whose size didn't change. In wrap mode, force a
+  // re-measurement of every mounted item on the next frame so wrapped-row
+  // heights are restored from the DOM, not stuck at the estimate.
   const prevFullscreenRef = useRef(isFullscreen);
   useEffect(() => {
     if (prevFullscreenRef.current !== isFullscreen) {
@@ -94,8 +99,18 @@ export const VirtualizedCodeContainer: FC<VirtualizedCodeContainerProps> = ({ ch
         scrollEl.dispatchEvent(new Event('scroll'));
       }
       virtualizer.measure();
+
+      if (wrapLines) {
+        requestAnimationFrame(() => {
+          const scrollEl = getScrollElement();
+          if (!scrollEl) return;
+          for (const el of scrollEl.querySelectorAll<HTMLElement>('[data-index]')) {
+            tanstackMeasureElement(el, undefined, virtualizer);
+          }
+        });
+      }
     }
-  }, [isFullscreen, virtualizer, getScrollElement]);
+  }, [isFullscreen, wrapLines, virtualizer, getScrollElement]);
 
   const virtualItems = virtualizer.getVirtualItems();
   const totalSize = virtualizer.getTotalSize();
@@ -103,7 +118,7 @@ export const VirtualizedCodeContainer: FC<VirtualizedCodeContainerProps> = ({ ch
   const measureElement = wrapLines ? virtualizer.measureElement : undefined;
 
   return (
-    <div ref={contentRef} style={{ display: 'contents' }}>
+    <div ref={contentRef} className='contents'>
       <VirtualizedContext.Provider
         value={{ virtualItems, totalSize, scrollMargin, measureElement }}
       >

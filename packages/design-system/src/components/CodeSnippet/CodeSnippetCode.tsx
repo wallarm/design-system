@@ -3,7 +3,7 @@ import { useTestId } from '../../utils/testId';
 import { useCodeSnippet } from './hooks';
 import { CodeContent, CodeLine, FoldSummary, TokenizedCodeLine } from './internal';
 import { useVirtualized } from './internal/VirtualizedContext';
-import { VirtualizedSpacer } from './internal/VirtualizedSpacer';
+import { VirtualizedItems } from './internal/VirtualizedItems';
 import type { DisplayItem } from './lib/foldUtils';
 import { SIZE_LINE_HEIGHT_CLASSES } from './lib/lineStyles';
 import { splitTextByRanges } from './lib/lineUtils';
@@ -33,6 +33,17 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
   const lineHeightClass = SIZE_LINE_HEIGHT_CLASSES[size];
   const hasFolds = folds.length > 0;
   const virtualized = useVirtualized();
+
+  // Split once outside renderItem to avoid O(n²) per-line splitting
+  const codeLines = isLoading || !tokens ? code.split('\n') : undefined;
+
+  // In virtualized + no-wrap mode, only mounted lines are in the DOM, so the
+  // scroll width would jump as lines mount/unmount. Reserve the full width by
+  // computing the longest line's character count upfront.
+  const minCodeWidthCh =
+    virtualized && !wrapLines
+      ? (codeLines ?? code.split('\n')).reduce((max, line) => Math.max(max, line.length), 0)
+      : undefined;
 
   const getFoldProps = (lineNumber: number) => {
     if (!inlineGutter || !hasFolds) return {};
@@ -69,8 +80,8 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
     if (item.type === 'fold-summary') return renderFoldSummary(item);
 
     // Plain text fallback while loading or before tokens are ready
-    if (isLoading || !tokens) {
-      const line = code.split('\n')[item.index] ?? '';
+    if (codeLines) {
+      const line = codeLines[item.index] ?? '';
       const lineConfig = lines.get(item.lineNumber);
       const ranges = lineConfig?.ranges;
       const hasRanges = ranges && ranges.length > 0;
@@ -96,7 +107,7 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
     }
 
     // Tokenized (syntax-highlighted) line
-    const lineTokens = tokens[item.index];
+    const lineTokens = tokens?.[item.index];
     if (!lineTokens) return null;
     return (
       <TokenizedCodeLine
@@ -111,32 +122,26 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
     );
   };
 
-  if (virtualized) {
-    const { virtualItems, totalSize, scrollMargin, measureElement } = virtualized;
-    const topHeight = (virtualItems[0]?.start ?? 0) - scrollMargin;
-    const bottomHeight =
-      totalSize + scrollMargin - (virtualItems[virtualItems.length - 1]?.end ?? 0);
-
-    return (
-      <CodeContent wrapLines={wrapLines} className={className} {...props} data-testid={testId}>
-        <VirtualizedSpacer height={topHeight} />
-        {virtualItems.map(vi => {
-          const item = visibleDisplayItems[vi.index];
-          if (!item) return null;
+  return (
+    <CodeContent
+      wrapLines={wrapLines}
+      className={className}
+      {...props}
+      data-testid={testId}
+      minCodeWidthCh={minCodeWidthCh}
+    >
+      <VirtualizedItems
+        visibleDisplayItems={visibleDisplayItems}
+        renderItem={(item, vi) => {
+          const rendered = renderItem(item);
+          if (!vi || !virtualized?.measureElement) return rendered;
           return (
-            <div key={vi.key} data-index={vi.index} ref={measureElement}>
-              {renderItem(item)}
+            <div key={vi.key} data-index={vi.index} ref={virtualized.measureElement}>
+              {rendered}
             </div>
           );
-        })}
-        <VirtualizedSpacer height={bottomHeight} />
-      </CodeContent>
-    );
-  }
-
-  return (
-    <CodeContent wrapLines={wrapLines} className={className} {...props} data-testid={testId}>
-      {visibleDisplayItems.map(item => renderItem(item))}
+        }}
+      />
     </CodeContent>
   );
 };
