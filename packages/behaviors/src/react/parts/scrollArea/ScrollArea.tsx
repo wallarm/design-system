@@ -42,7 +42,7 @@ export type ScrollAreaParts<E extends ScrollAreaElements> = Omit<
  * its orientation (UI SDK's React adapter).
  * @stable
  */
-export function createScrollAreaParts<E extends ScrollAreaElements>(
+/*! @__NO_SIDE_EFFECTS__ */ export function createScrollAreaParts<E extends ScrollAreaElements>(
   elements: E,
 ): ScrollAreaParts<E> {
   const parts = createParts(scrollArea, { 'scroll-to-end': 'button', ...elements });

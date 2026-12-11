@@ -147,7 +147,10 @@ export const stopExit = (el: HTMLElement) => {
  * DOM: with `open` controlled, the store catches up only after this runs. With `settles`, it
  * reports to the instance's `trackPresence`.
  */
-export function presenceUpdate<K extends string>(key: K, settles = false) {
+/*! @__NO_SIDE_EFFECTS__ */ export function presenceUpdate<K extends string>(
+  key: K,
+  settles = false,
+) {
   return (el: HTMLElement, ctx: { store: Store<Record<K, boolean>> }) => {
     const presence = settles ? presences.get(ctx.store) : undefined;
     presence?.see(el);

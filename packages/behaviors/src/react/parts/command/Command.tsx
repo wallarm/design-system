@@ -26,7 +26,9 @@ type Inner = (props: Record<string, unknown>) => ReactElement;
  * key of its own (`useId`), so attributes that name it render in its first pass.
  * @stable
  */
-export function createCommandParts<E extends CommandElements>(elements: E): CommandParts<E> {
+/*! @__NO_SIDE_EFFECTS__ */ export function createCommandParts<E extends CommandElements>(
+  elements: E,
+): CommandParts<E> {
   const parts = createParts(command, elements);
   const GroupKey = createContext<string | undefined>(undefined);
   const ItemPart = parts.Item as unknown as Inner;

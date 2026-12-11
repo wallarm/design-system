@@ -45,7 +45,7 @@ type Inner = (props: Record<string, unknown>) => ReactElement | null;
  * nearest TokenInput's editor; a `Group` without an `id` gets one of its own (`useId`).
  * @experimental
  */
-export function createTriggerMenuParts<E extends TriggerMenuElements>(
+/*! @__NO_SIDE_EFFECTS__ */ export function createTriggerMenuParts<E extends TriggerMenuElements>(
   elements: E,
 ): TriggerMenuParts<E> {
   const parts = createParts(triggerMenu, elements);

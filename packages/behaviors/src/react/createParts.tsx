@@ -712,7 +712,7 @@ const NO_STORE = { subscribe: () => () => undefined, get: () => undefined };
  * instance (its props are the options) and the `data-testid` base; the other parts read both from it.
  * @stable
  */
-export function createParts<
+/*! @__NO_SIDE_EFFECTS__ */ export function createParts<
   O,
   S,
   A,

@@ -46,7 +46,9 @@ const ownLayer = (_state: unknown, api: { layer: () => Layer | null }) => api.la
  * `Content` wrapper provides the layer to what renders inside it.
  * @experimental
  */
-export function createDrawerParts<E extends DrawerElements>(elements: E): DrawerParts<E> {
+/*! @__NO_SIDE_EFFECTS__ */ export function createDrawerParts<E extends DrawerElements>(
+  elements: E,
+): DrawerParts<E> {
   const parts = createParts(drawer, elements);
   const Inner = parts.Content as unknown as (
     props: Record<string, unknown> & { parentLayer: () => Layer | null },

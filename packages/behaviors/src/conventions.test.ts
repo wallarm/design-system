@@ -186,7 +186,8 @@ function declarationOf(file: string, name: string): { file: string; index?: numb
 function declarationAt(file: string, raw: string, name: string): { file: string; index?: number } {
   const n = escapeName(name);
   const single = new RegExp(
-    `^(export\\s+)?(declare\\s+)?(async\\s+)?(function\\*?|const|let|class|interface|type|enum)\\s+${n}\\b`,
+    // A factory's `/*! @__NO_SIDE_EFFECTS__ */` (rslib.config.ts) sits between its TSDoc and itself.
+    `^(/\\*! @__NO_SIDE_EFFECTS__ \\*/\\s+)?(export\\s+)?(declare\\s+)?(async\\s+)?(function\\*?|const|let|class|interface|type|enum)\\s+${n}\\b`,
     'm',
   );
   const destructured = new RegExp(`^export\\s+const\\s*\\{[^}]*\\b${n}\\b[^}]*\\}\\s*=`, 'm');
