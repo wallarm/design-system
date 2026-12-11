@@ -489,9 +489,12 @@ export const canvas = definePrimitive({
       props: slotProps<{ value: string }>({ value: true }),
       attrs: (state, { props }) => {
         const edge = state.edges.find(e => e.id === props.value);
+        // A pointer's shortcut for Delete on a node, inside the nodes' listbox: hidden, so the
+        // listbox holds only options, and out of the tab order.
         return {
           type: 'button',
           tabIndex: -1,
+          'aria-hidden': 'true',
           'aria-label': edge
             ? `Disconnect ${nodeOf(edge.from)} from ${nodeOf(edge.to)}`
             : undefined,

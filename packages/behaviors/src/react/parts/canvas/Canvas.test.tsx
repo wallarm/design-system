@@ -499,7 +499,11 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
       'canvas--fit',
     ]);
     expect(stops[0]).toBe(node('prompt'));
-    for (const el of screen.getAllByTestId('canvas--unlink')) expect(el.tabIndex).toBe(-1);
+    for (const el of screen.getAllByTestId('canvas--unlink')) {
+      expect(el.tabIndex).toBe(-1);
+      // Hidden: a pointer's Delete, and the nodes' listbox holds only options.
+      expect(el).toHaveAttribute('aria-hidden', 'true');
+    }
     // The stop follows focus.
     act(() => node('check').focus());
     expect(node('check').tabIndex).toBe(0);
