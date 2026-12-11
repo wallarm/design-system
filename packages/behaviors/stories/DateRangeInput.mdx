@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as DateRangeInputStories from './DateRangeInput.stories';
 
 <Meta of={DateRangeInputStories} />
@@ -8,7 +8,7 @@ import * as DateRangeInputStories from './DateRangeInput.stories';
 
 Type a start and an end date in two segmented fields that work as one input.
 
-Use DateRangeInput for a period typed from the keyboard, like a report's dates or a maintenance window. Each end is a row of segments: month, day, year and, with a finer `granularity`, the time. The two fields share one focus order, so typing runs from the start into the end. The value is `[start, end]` as ISO strings. The parts bring the keys, focus, ARIA and form values; the DS recipes bring the look.
+Use DateRangeInput for a period typed from the keyboard, like a report's dates or a maintenance window. Each end is a row of segments: month, day, year and, with a finer `granularity`, the time. The two fields share one focus order, so typing runs from the start into the end. The value is `[start, end]` as ISO strings. The parts bring the keys, focus, ARIA and form values; you bring the look.
 
 <Example of={DateRangeInputStories.Dates} />
 
@@ -26,7 +26,6 @@ import {
   DateRangeInputSeparator,
   useDateRangeInputState,
 } from '@wallarm-org/behaviors/react';
-import { cn, inputGroupRecipe } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -65,20 +64,6 @@ import {
   DateRangeInputSeparator,
   useDateRangeInputState,
 } from '@wallarm-org/behaviors/react';
-import { cn, inputGroupRecipe } from '@wallarm-org/design-system/recipes';
-import { X } from '@wallarm-org/design-system/icons';
-
-const box = cn(
-  inputGroupRecipe({ size: 'default' }),
-  'w-360 gap-4 px-12',
-  'has-[[data-slot=date-range-input-segment]:focus]:ring-3',
-  'has-[[data-slot=date-range-input-segment]:focus]:border-border-strong-primary',
-);
-const segment = cn(
-  'px-1 text-sm text-text-primary caret-transparent outline-none cursor-text',
-  'data-placeholder:text-text-secondary hover:bg-states-primary-default-alt',
-  'focus:bg-bg-fill-brand focus:text-text-primary-alt data-placeholder:focus:text-text-primary-alt',
-);
 
 const selectSegments = (state: { segments: Record<'start' | 'end', DateInputSegmentData[]> }) =>
   state.segments;
@@ -88,14 +73,14 @@ function Fields() {
   const segments = useDateRangeInputState(selectSegments);
   const description = useDateRangeInputState(selectDescription);
   const renderField = (end: boolean) => (
-    <DateRangeInputField end={end} className='flex items-center'>
+    <DateRangeInputField end={end}>
       {(segments?.[end ? 'end' : 'start'] ?? []).map((item, index) =>
         item.editable ? (
-          <DateRangeInputSegment key={item.type} type={item.type as EditableType} end={end} className={segment}>
+          <DateRangeInputSegment key={item.type} type={item.type as EditableType} end={end}>
             {item.text}
           </DateRangeInputSegment>
         ) : (
-          <DateRangeInputLiteral key={index} index={index} end={end} className='text-sm text-text-primary'>
+          <DateRangeInputLiteral key={index} index={index} end={end}>
             {item.text}
           </DateRangeInputLiteral>
         ),
@@ -105,11 +90,9 @@ function Fields() {
   return (
     <>
       {renderField(false)}
-      <DateRangeInputSeparator className='text-sm text-text-secondary'>→</DateRangeInputSeparator>
+      <DateRangeInputSeparator>→</DateRangeInputSeparator>
       {renderField(true)}
-      <DateRangeInputClear className='ms-auto icon-md text-icon-primary group-data-empty/range:invisible'>
-        <X size='md' />
-      </DateRangeInputClear>
+      <DateRangeInputClear>×</DateRangeInputClear>
       <DateRangeInputDescription>{description}</DateRangeInputDescription>
       <DateRangeInputHiddenInput />
       <DateRangeInputHiddenInput end />
@@ -118,7 +101,7 @@ function Fields() {
 }
 
 export const Period = () => (
-  <DateRangeInputRoot aria-label='Period' name='period' className={cn(box, 'group/range')} data-testid='period'>
+  <DateRangeInputRoot aria-label='Period' name='period' data-testid='period'>
     <Fields />
   </DateRangeInputRoot>
 );
@@ -128,15 +111,11 @@ export const Period = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`date-range-input`, `date-range-input-field`, `date-range-input-segment`, `date-range-input-separator`, …), by the state attributes they write and by ARIA; the [Parts](#daterangeinput-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `inputGroupRecipe({ size })` on `DateRangeInputRoot`: the box, its border, height, hover and error border. The error border needs no extra class: the fields write `aria-invalid`, which the recipe reads. Pass the size the DS input uses: `default`, `medium`, `small` or `inline-edit`.
-- The recipe draws its focus ring and hover border for a `data-slot="input"` child, which the fields are not. Add them on the root, keyed on a focused segment: `has-[[data-slot=date-range-input-segment]:focus]:ring-3` and `…:border-border-strong-primary`.
-- The root writes `data-disabled`, `data-readonly`, `data-required`, `data-invalid` and `data-empty`. The examples fade a disabled root with `data-disabled:opacity-50` and hide Clear while the root is `data-empty`.
+The root is the box: draw the border on it, and the focus ring while a segment has focus, with `:has([data-slot='date-range-input-segment']:focus)` (`:focus-within` would ring it for Clear too). It writes `data-disabled`, `data-readonly`, `data-required`, `data-invalid` and `data-empty`; the stories hide Clear while the root is `data-empty`. The fields write `aria-invalid` while the range is invalid, reversed too.
 
-Segments, literals, the separator and Clear have no recipe yet. The examples copy the DS date input's token classes: `data-placeholder:text-text-secondary` for an empty segment, `focus:bg-bg-fill-brand focus:text-text-primary-alt` for the focused one (add `data-placeholder:focus:text-text-primary-alt`: the attribute variant outranks `focus:`), and `caret-transparent`, as a segment is `contenteditable`. A read-only or disabled segment writes `aria-readonly` or `aria-disabled`; style its cursor and hover from those. The [Parts](#daterangeinput-parts) table lists every attribute.
-
-Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ms-*` and `pe-*`.
+A segment writes `data-placeholder` while it's empty; style the focused one with `:focus`. It is `contenteditable`, so set `caret-color: transparent`. A read-only or disabled segment writes `aria-readonly` or `aria-disabled`; style its cursor and hover from those. Give literals `white-space: pre`. Use logical properties, like `margin-inline-start`, so right-to-left pages work.
 
 ## Build your own
 
@@ -168,7 +147,7 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `period-arrow`. Each part keeps the keys, ARIA and state attributes of its slot. A segment is a `contenteditable` span whose every edit the primitive prevents: render it with `suppressContentEditableWarning`, as `DateRangeInputSegment` does. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `period-arrow`. Each part keeps the keys, ARIA and state attributes of its slot. A segment is a `contenteditable` span whose every edit the primitive prevents: render it with `suppressContentEditableWarning`, as `DateRangeInputSegment` does. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Date and time
 
@@ -183,6 +162,12 @@ Pass `value` and `onValueChange(value, details)` to own the range. `onValueChang
 A controlled `null` leaves a partial range on screen while the user types. Once focus leaves the root, the partial range clears.
 
 <Example of={DateRangeInputStories.Controlled} />
+
+## Invalid
+
+Set `invalid` to mark the range invalid for your own reason, like a period that overlaps another. The root writes `data-invalid` and `aria-invalid`, every segment points at the description, and the value is still emitted.
+
+<Example of={DateRangeInputStories.Invalid} />
 
 ## Read-only
 
@@ -206,11 +191,15 @@ Call `details.cancel()` in `onValueChange` to keep the current range. The segmen
 
 ## Forms
 
-`name` submits both ends under one name, as two entries. Set `startName` and `endName` to submit them under their own names. `form` joins a form the root is not inside. With the hidden inputs rendered, a form reset goes back to `defaultValue` with the reason `reset`. `required` writes `aria-required` on the segments and `data-required` on the root.
+`name` submits both ends under one name, as two entries. Set `startName` and `endName` to submit them under their own names. `form` joins a form the root is not inside. With the hidden inputs rendered, a form reset goes back to `defaultValue` with the reason `reset`. `required` writes `aria-required` on the segments and `data-required` on the root. It only marks the field: the hidden inputs are `type="hidden"`, which a form doesn't check.
+
+<Example of={DateRangeInputStories.Form} />
 
 ## Locale
 
 `locale` sets the order of the segments, the literals, the placeholders like `mm`, and the unit names that label the segments. The default is the user's browser language once the root is connected, and `'en-US'` before. Set `layout` to choose the order and literals yourself, and `segmentText` to change what a segment shows.
+
+<Example of={DateRangeInputStories.Locale} />
 
 ## Paste
 
