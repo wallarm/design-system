@@ -13,8 +13,17 @@ const PEERS = [/^react(-dom)?(\/|$)/, /^@floating-ui\/dom$/];
 export async function bundle(
   cwd: string,
   page: string,
-  { plugins = [], externals = PEERS }: { plugins?: RsbuildPlugin[]; externals?: RegExp[] } = {},
+  options: { plugins?: RsbuildPlugin[]; externals?: RegExp[] } = {},
 ): Promise<string> {
+  return (await bundleFiles(cwd, page, options)).map(({ code }) => code).join('\n');
+}
+
+/** `bundle`'s output file by file, in its order; a lazy chunk (a dynamic `import()`) is `lazy`. */
+export async function bundleFiles(
+  cwd: string,
+  page: string,
+  { plugins = [], externals = PEERS }: { plugins?: RsbuildPlugin[]; externals?: RegExp[] } = {},
+): Promise<{ file: string; code: string; lazy: boolean }[]> {
   const out = mkdtempSync(path.join(tmpdir(), 'behaviors-bundle-'));
   const entry = path.join(cwd, '__bundle-page.js');
   try {
@@ -41,8 +50,11 @@ export async function bundle(
     return readdirSync(out, { recursive: true, encoding: 'utf8' })
       .filter(file => file.endsWith('.js'))
       .sort()
-      .map(file => readFileSync(path.join(out, file), 'utf8'))
-      .join('\n');
+      .map(file => ({
+        file,
+        code: readFileSync(path.join(out, file), 'utf8'),
+        lazy: file.split(/[\\/]/).includes('async'),
+      }));
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
