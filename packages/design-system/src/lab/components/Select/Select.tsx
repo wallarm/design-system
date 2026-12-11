@@ -150,8 +150,8 @@ export type SelectProps<
     /** Attributes for the root `div`, as a wrapper takes them (FilterCascade's). */
     rootProps?: Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className'>;
     /**
-     * The trigger's id, for a `<label htmlFor>`. In a lab Field the hidden select takes the
-     * Field's id instead, so `FieldLabel` names it and a click on the label focuses the trigger.
+     * The trigger's id, for a `<label htmlFor>`. Default in a lab Field: the Field's control id,
+     * so `FieldLabel` names the trigger and a click on it opens the list, as UI SDK's.
      */
     id?: string;
     /** Merged over the DS defaults (`bottom-start`, 4 px away, 4 px from the viewport edge). */
@@ -328,7 +328,7 @@ export const Select = <
   }
   const itemOf = (item: string) => find(item) ?? selection.picked.get(item);
 
-  // In a lab Field (R65): own props win key by key (R56); the hidden select is the control part.
+  // In a lab Field (R65): own props win key by key (R56); the trigger is the control part.
   const field = useField();
   const control = useFieldControl();
   const isDisabled = disabled ?? field?.disabled ?? false;
@@ -336,6 +336,7 @@ export const Select = <
   const isRequired = required ?? field?.required ?? false;
   const isReadOnly = readOnly ?? field?.readOnly ?? false;
   const labelledBy = control && field?.ariaLabelledby;
+  const triggerId = id ?? (control?.attrs.id as string | undefined);
   // Ark gives the trigger no description, so FieldDescription is never heard: the lab adds it.
   const trigger = control && {
     'aria-labelledby': labelledBy,
@@ -422,6 +423,7 @@ export const Select = <
           search: collection.search,
           tree: collection.tree,
           trigger,
+          controlRef: control?.ref,
           formatCustom,
           virtual: windowed,
           status,
@@ -450,7 +452,7 @@ export const Select = <
             invalid={isInvalid}
             required={isRequired}
             readOnly={isReadOnly}
-            ids={id === undefined ? undefined : { trigger: () => id }}
+            ids={triggerId === undefined ? undefined : { trigger: () => triggerId }}
             positioning={{
               placement: 'bottom-start',
               offset: { mainAxis: 4 },
@@ -467,12 +469,7 @@ export const Select = <
               data-invalid={isInvalid ? '' : undefined}
               data-readonly={isReadOnly ? '' : undefined}
             >
-              <SelectHiddenSelect
-                ref={control?.ref}
-                id={control?.attrs.id as string | undefined}
-                aria-labelledby={labelledBy}
-                aria-describedby={trigger?.['aria-describedby']}
-              />
+              <SelectHiddenSelect />
               {children}
             </div>
           </SelectRoot>

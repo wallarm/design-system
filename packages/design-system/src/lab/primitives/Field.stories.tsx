@@ -242,7 +242,7 @@ const COUNTRIES = [
 ];
 const countries = () => COUNTRIES;
 
-/** Click Country: the trigger takes focus and the list stays closed, as with a native select's label. Press Down Arrow or Enter to open it. The label names the trigger and the description describes it. */
+/** Click Country: the list opens, as UI SDK's. The label names the trigger and the description describes it. */
 export const WithSelect: StoryFn<typeof meta> = () => (
   <FieldRoot data-testid='country-field' className={root}>
     <FieldLabel className={label}>Country</FieldLabel>

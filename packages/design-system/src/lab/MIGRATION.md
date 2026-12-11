@@ -640,9 +640,10 @@ that commits nothing is indistinguishable from Cancel (neither reported a reason
 Not breaking: a Select that closes after its trigger was removed or disabled moves
 focus to what followed it; DS drops focus to the page (R357).
 
-Not breaking: a click on a Field's label focuses the trigger and nothing else. DS also opens
-the hidden `<select>`'s native picker in Chrome, because the label points at it (Zag leaves its
-click alone).
+Not breaking: a click on a Field's label opens the Select list, as UI SDK's: the trigger takes
+the Field's control id, so the label's `for` names it and the browser clicks it (a `SelectInput`
+trigger, a `div` that `for` cannot name, is focused). DS labels the hidden `<select>`: Chrome
+opens its native picker, other browsers only focus the trigger.
 
 Not breaking: `highlightOnOpen` is new (default true, the DS Select's); FilterCascade passes
 `false`, which is DS FilterCascade's keyboard open.

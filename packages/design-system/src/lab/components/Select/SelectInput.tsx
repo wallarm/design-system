@@ -35,13 +35,13 @@ export const SelectInput: FC<SelectInputProps> = ({
   ...rest
 }) => {
   const { disabled, multiple } = useSelectState(view) ?? { disabled: false, multiple: false };
-  const { trigger } = useSelectContext();
+  const { trigger, controlRef } = useSelectContext();
   const selectedItems = useSelectedItems();
   const isEmpty = selectedItems.length <= 0;
 
   return (
     <SelectControl className='w-full max-w-full'>
-      <SelectTrigger asChild>
+      <SelectTrigger asChild ref={controlRef}>
         <div
           {...trigger}
           {...definedProps(rest)}

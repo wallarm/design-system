@@ -402,16 +402,18 @@ first open and unmounts after its exit animation (`lazyMount` + `unmountOnExit`)
 key: an own prop wins, and `undefined` never erases the Field's value (R56). The DS Select passes
 `disabled={false}` to Ark, so a DS Field's `disabled` never reaches it (W1): a DS bug, not copied.
 
-- The hidden select is the Field's control part: it takes the Field's id (the `FieldLabel`'s
-  `for` names it), `aria-labelledby` (the label, while mounted) and `aria-describedby` (the
-  description, while mounted), as Ark's. A click on the label focuses it, and the focus goes on to
-  the trigger without opening (W1).
+- The trigger is the Field's control part, as UI SDK's: it takes the Field's id, so the
+  `FieldLabel`'s `for` names it and a click on the label opens the list (the browser clicks the
+  trigger; a `SelectInput`, a `div`, is focused instead). Ark gives the id to the hidden select,
+  so Chrome opens its native picker and other browsers focus the trigger: not copied. The hidden
+  select keeps what a form reads (`name`, `form`, the value, `required`, `disabled`) and nothing
+  labels it.
 - The trigger takes `aria-labelledby`, `aria-invalid` and `aria-required`, as Ark's, plus
   `aria-describedby` and `aria-errormessage` (the error, while mounted and the Select is invalid:
   its own `invalid={false}` names none). Ark gives the
   visible trigger no description, so a screen reader never hears `FieldDescription`: a DS bug, not
   copied. A trigger's own `aria-*` props win over the Field's.
-- `id` stays the trigger's id, in a Field too; the hidden select keeps the Field's.
+- An own `id` replaces the Field's on the trigger, and the label's `for` follows it (R57).
 - `readOnly`, as Zag's `isInteractive`: the trigger stays enabled and focusable and gets
   `data-readonly` (the root too), but no press or key opens it and the clear button does nothing.
   Zag's clear button still clears a read-only select: a bug, not copied.

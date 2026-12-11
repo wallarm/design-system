@@ -133,7 +133,7 @@ Try the toggles above: Toggle description removes the hint, and the input loses 
 
 ## With a Select
 
-A Select inside a Field is its control: the label names the trigger and the description describes it. Pressing the label focuses the trigger without opening the list, as a native select's label does. This holds for any control that opens a popup on click (`role="combobox"` or `aria-haspopup`, other than a native input): the label focuses it rather than clicking it.
+A Select inside a Field is its control: the label names the trigger and the description describes it. Pressing the label clicks the trigger, which opens the list, as UI SDK's: the label's `for` names the button. A plain button that expands a popup (a combobox's trigger, no role) is only focused, as UI SDK's, and so is a trigger `for` cannot name, like a `div` with `role="combobox"`.
 
 <Example of={FieldStories.WithSelect} />
 

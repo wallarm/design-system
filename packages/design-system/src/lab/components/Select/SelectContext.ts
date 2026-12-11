@@ -1,4 +1,4 @@
-import { createContext, type RefObject, useContext } from 'react';
+import { createContext, type RefCallback, type RefObject, useContext } from 'react';
 import type { ListStatus, PathNode } from '@wallarm-org/behaviors';
 import { useSelectState } from '@wallarm-org/behaviors/react';
 import type { VirtualOptions } from '../../lib/virtual';
@@ -28,6 +28,8 @@ interface SelectContextValue {
     'aria-describedby'?: string;
     'aria-errormessage'?: string;
   };
+  /** An enclosing lab Field's control part: the trigger registers, so the label follows its id. */
+  controlRef?: RefCallback<HTMLElement>;
 }
 
 /** What the lab parts read besides the kernel state. */

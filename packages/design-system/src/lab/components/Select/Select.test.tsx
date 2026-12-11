@@ -1374,12 +1374,15 @@ describe('In the lab Field', () => {
       expect(trigger).toHaveAttribute('aria-describedby', 'field::fw::helper-text');
       expect(trigger).toHaveAccessibleDescription('Pick one.');
       expect(trigger).not.toHaveAttribute('aria-errormessage');
-      // The hidden select takes the control id, as Ark's (W1): the label names it.
-      const hidden = container.querySelector('select');
-      expect(hidden).toHaveAttribute('id', 'fw');
-      expect(hidden).toHaveAttribute('aria-labelledby', 'field::fw::label');
-      expect(hidden).toHaveAttribute('aria-describedby', 'field::fw::helper-text');
+      // The trigger takes the control id, as UI SDK's (Ark's hidden select takes it, W1): the
+      // label names the trigger, and nothing names the hidden select.
+      expect(trigger).toHaveAttribute('id', 'fw');
       expect(screen.getByText('Framework')).toHaveAttribute('for', 'fw');
+      const hidden = container.querySelector('select') as HTMLSelectElement;
+      expect(hidden).not.toHaveAttribute('id');
+      expect(hidden).not.toHaveAttribute('aria-labelledby');
+      expect(hidden).not.toHaveAttribute('aria-describedby');
+      expect(hidden.labels).toHaveLength(0);
       unmount();
     }
   });
@@ -1414,10 +1417,11 @@ describe('In the lab Field', () => {
     expect(trigger).not.toHaveAttribute('aria-errormessage');
     expect(trigger).not.toHaveAttribute('aria-required');
     expect(trigger).toHaveAttribute('id', 'mine');
-    expect(container.querySelector('select')).toHaveAttribute('id', 'fw');
-    // After the found-control microtask: the hidden select is the control part, so the Field
-    // writes nothing onto it over its own required and invalid.
+    // After the found-control microtask: the trigger is the control part, so the label follows
+    // its own id and the Field writes nothing onto the hidden select.
     await act(async () => undefined);
+    expect(screen.getByText('Framework')).toHaveAttribute('for', 'mine');
+    expect(screen.getByRole('combobox', { name: 'Framework' })).toBe(trigger);
     expect(container.querySelector('select')).not.toBeRequired();
     expect(container.querySelector('select')).not.toHaveAttribute('aria-invalid');
   });
@@ -1453,12 +1457,45 @@ describe('In the lab Field', () => {
     expect(trigger).toHaveTextContent('Vue');
   });
 
-  it('clicking the FieldLabel focuses the trigger', async () => {
+  it('clicking the FieldLabel opens the list, as UI SDK (the browser clicks the trigger)', async () => {
     const user = userEvent.setup();
     render(<InField />);
     await user.click(screen.getByText('Framework'));
+    expect(screen.getByRole('combobox', { name: 'Framework' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('listbox')).toBeVisible();
+  });
+
+  it('clicking the FieldLabel focuses a SelectInput trigger (a div `for` cannot name)', async () => {
+    const user = userEvent.setup();
+    render(<InField input />);
+    await user.click(screen.getByText('Framework'));
     expect(screen.getByTestId('trigger')).toHaveFocus();
     expect(screen.queryByRole('listbox')).toBe(null);
+  });
+
+  it('a Select in a Field submits its value by name; required and invalid still hold', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <form aria-label='page'>
+        <InField field={{ required: true, invalid: true }} select={{ name: 'framework' }} error />
+      </form>,
+    );
+    const form = container.querySelector('form') as HTMLFormElement;
+    const hidden = container.querySelector('select') as HTMLSelectElement;
+    expect(hidden).toBeRequired();
+    expect(hidden.validity.valueMissing).toBe(true);
+    const trigger = screen.getByRole('combobox', { name: 'Framework' });
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger).toHaveAccessibleErrorMessage('Required');
+    await user.click(trigger);
+    await user.click(await screen.findByRole('option', { name: 'Vue' }));
+    // The Field reads the validity a microtask after the change.
+    await act(async () => undefined);
+    expect([...new FormData(form).entries()]).toEqual([['framework', 'vue']]);
+    expect(hidden.validity.valid).toBe(true);
   });
 
   it("the search input never takes the field's id", async () => {
@@ -1471,7 +1508,8 @@ describe('In the lab Field', () => {
     expect(search).not.toHaveAttribute('aria-errormessage');
     expect(search).toHaveAttribute('aria-invalid', 'false');
     expect(document.querySelectorAll('[id="fw"]')).toHaveLength(1);
-    expect(container.querySelector('select')).toHaveAttribute('id', 'fw');
+    expect(screen.getByTestId('trigger')).toHaveAttribute('id', 'fw');
+    expect(container.querySelector('select')).not.toHaveAttribute('id');
   });
 
   it('checkPattern combobox in a Field gives 0 problems', async () => {
@@ -3257,7 +3295,8 @@ describe('Content level', () => {
       expect(rangeField(name)).not.toHaveAttribute('id', 'when-field');
       expect(rangeField(name)).not.toHaveAttribute('aria-describedby');
     }
-    expect(container.querySelector('select')).toHaveAttribute('id', 'when-field');
+    expect(container.querySelector('select')).not.toHaveAttribute('id');
+    expect(screen.getByRole('combobox', { name: 'When' })).toHaveAttribute('id', 'when-field');
   });
 
   it('checkPattern combobox gives 0 problems beyond the content-level exemption', async () => {

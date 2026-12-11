@@ -48,12 +48,12 @@ export const SelectButton: FC<SelectButtonProps> = ({
   ...props
 }) => {
   const testId = useTestId('button', testIdProp);
-  const { loading, trigger } = useSelectContext();
+  const { loading, trigger, controlRef } = useSelectContext();
   const disabled = useSelectState(isOff) ?? false;
 
   return (
     <SelectControl>
-      <SelectTrigger asChild>
+      <SelectTrigger asChild ref={controlRef}>
         <Button
           {...trigger}
           {...definedProps(props)}
