@@ -410,6 +410,39 @@ describe('the dialog it composes', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("a Close part takes Dialog's `action` and `value`: it closes once the action resolves", async () => {
+    let finish = () => {};
+    const action = () =>
+      new Promise<void>(resolve => {
+        finish = resolve;
+      });
+    const onOpenChange = rs.fn();
+    render(
+      <Root defaultOpen onOpenChange={onOpenChange}>
+        <Positioner>
+          <Content>
+            <Title>Rule</Title>
+            <Close action={action} value='save'>
+              Save
+            </Close>
+          </Content>
+        </Positioner>
+      </Root>,
+    );
+    await settle();
+    const save = screen.getByRole('button', { name: 'Save' });
+    fireEvent.click(save);
+    expect(save.hasAttribute('data-pending')).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await act(async () => {
+      finish();
+    });
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: 'close-press', returnValue: 'save' }),
+    );
+  });
+
   it('the positioner puts the sheet against its edge, mirrored right to left', async () => {
     document.documentElement.dir = 'rtl';
     try {
