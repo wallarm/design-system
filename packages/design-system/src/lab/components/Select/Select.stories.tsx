@@ -1832,8 +1832,9 @@ export const WithSearch: Story = () => {
 
 /**
  * Inside the lab `Field`, as the DS story in the DS `Field`. The trigger is labelled by the
- * `FieldLabel` and takes the control id, so a label click opens the list, as UI SDK's (R65). The trigger is also described by a mounted `FieldDescription` /
- * `FieldError`, which Ark's is not, and leaves `aria-invalid` / `aria-required` out when false.
+ * `FieldLabel` and takes the control id, so a label click opens the list, as UI SDK's. It is also
+ * described by a mounted `FieldDescription` / `FieldError`, which Ark's is not (R65), and leaves
+ * `aria-invalid` / `aria-required` out when false.
  */
 export const WithFormField: Story = () => {
   const collection = createListCollection({ items: skillsWithoutIcons });

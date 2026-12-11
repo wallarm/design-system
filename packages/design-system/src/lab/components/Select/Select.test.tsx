@@ -1468,6 +1468,23 @@ describe('In the lab Field', () => {
     expect(screen.getByRole('listbox')).toBeVisible();
   });
 
+  it('a trigger that is not the control part still takes the label, never the hidden select', () => {
+    const collection = createListCollection({ items });
+    const { container } = render(
+      <Field id='fw'>
+        <FieldLabel>Framework</FieldLabel>
+        <Select collection={collection} name='fw'>
+          <Lab.SelectButtonTag data-testid='trigger'>Vue</Lab.SelectButtonTag>
+        </Select>
+      </Field>,
+    );
+    const label = container.querySelector('label') as HTMLLabelElement;
+    const hidden = container.querySelector('select') as HTMLSelectElement;
+    expect(document.getElementById(label.htmlFor)).toBe(screen.getByTestId('trigger'));
+    expect(hidden).not.toHaveAttribute('id');
+    expect(hidden.labels).toHaveLength(0);
+  });
+
   it('clicking the FieldLabel focuses a SelectInput trigger (a div `for` cannot name)', async () => {
     const user = userEvent.setup();
     render(<InField input />);
