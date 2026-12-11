@@ -3254,8 +3254,10 @@ const BIG: PathNode[] = Array.from({ length: 10_000 }, (_, i) => ({
   label: `Item ${i + 1}`,
 }));
 // Renders of a whole-state reader while a 20-option list opens by key and takes its first
-// highlight, measured on the base commit (5780e6ed) before the mounts field (R84).
-const BASE_OPEN_RENDERS = 2;
+// highlight, measured on the base commit (5780e6ed) before the mounts field (R84), plus one: the
+// content's bind settles whether a List is inside (`listed`), so its first render is never a
+// listbox around one.
+const BASE_OPEN_RENDERS = 3;
 
 describe('select primitive, highlights by index (onHighlight, R83, R84)', () => {
   it('End reports onHighlight with index 999 before the row mounts', async () => {
@@ -4124,6 +4126,57 @@ describe('select primitive, List part', () => {
     // The search field takes the first stop; the footer buttons are outside the listbox.
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Search' }));
     expect(list.contains(screen.getByRole('button', { name: 'Apply' }))).toBe(false);
+  });
+
+  it('the content is never a listbox around the List, from the first open commit', async () => {
+    // What the List finds around it as it attaches (the open commit, before any re-render), and
+    // every `role` the content ever had.
+    const around: (string | null)[] = [];
+    const seeList = (el: HTMLElement | null) => {
+      if (el) around.push(el.parentElement?.closest('[role]')?.getAttribute('role') ?? null);
+    };
+    const roles: (string | null)[] = [];
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes') roles.push(record.oldValue);
+        for (const node of record.addedNodes) {
+          const content =
+            node instanceof Element ? node.querySelector('[data-slot="select-content"]') : null;
+          if (content) roles.push(content.getAttribute('role'));
+        }
+      }
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['role'],
+      attributeOldValue: true,
+    });
+    render(
+      <Root items={items}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner>
+            <Content data-testid='content'>
+              <List ref={seeList}>
+                {ITEMS.map(node => (
+                  <Item key={node.value} value={node.value}>
+                    <ItemText>{node.label}</ItemText>
+                  </Item>
+                ))}
+              </List>
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey('ArrowDown');
+    await act(settle);
+    observer.disconnect();
+    expect(around).toEqual([null]);
+    expect(roles.filter(role => role === 'listbox' || role === 'tree')).toEqual([]);
+    expect(screen.getByTestId('content')).toHaveAttribute('role', 'presentation');
+    expect(screen.getAllByRole('listbox')).toHaveLength(1);
   });
 
   it('Tab goes field, List, footer; the arrows in the List move its active descendant', async () => {
