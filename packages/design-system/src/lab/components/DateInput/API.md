@@ -141,8 +141,9 @@ TimeDropdown (R170):
 
 - **OB-DI4** fixed: option labels follow the input's hour cycle (`DateFormatProvider`, else the
   user's language); DS labels default to 24 h while en-US segments show 12 h.
-- **OB-DI6** fixed: while the list is open the focused segment carries `aria-expanded="true"`,
-  `aria-controls` (the list id) and `aria-activedescendant` (the highlighted option).
+- **OB-DI6** fixed: while the list is open the focused segment carries `aria-controls` (the list
+  id) and `aria-activedescendant` (the highlighted option). No `aria-expanded`: a `spinbutton`
+  can't take it (axe `aria-allowed-attr`).
 - **OB-DI7** fixed: options are `div[role=option]` with no tabindex (DS: tabbable `button`s), so Tab
   moves between segments as without the list.
 - **OB-DI5** copied: after Escape, digits and ↑/↓ on a time segment are swallowed until the field is

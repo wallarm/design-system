@@ -44,7 +44,8 @@ describe('timeList', () => {
     await flush();
     const list = screen.getByRole('listbox');
     expect(screen.getAllByRole('option')).toHaveLength(24);
-    expect(hour().getAttribute('aria-expanded')).toBe('true');
+    // A spinbutton can't take `aria-expanded`; the list is named by `aria-controls`.
+    expect(hour().getAttribute('aria-expanded')).toBeNull();
     expect(hour().getAttribute('aria-controls')).toBe(list.id);
     const active = document.getElementById(hour().getAttribute('aria-activedescendant') ?? '');
     expect(active?.textContent).toBe('11:00');
@@ -123,6 +124,6 @@ describe('timeList', () => {
     renderList({ disabled: true });
     act(() => hour().focus());
     expect(screen.queryByRole('listbox')).toBeNull();
-    expect(hour().getAttribute('aria-expanded')).toBeNull();
+    expect(hour().getAttribute('aria-controls')).toBeNull();
   });
 });
