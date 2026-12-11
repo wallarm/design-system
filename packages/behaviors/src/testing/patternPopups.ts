@@ -441,10 +441,16 @@ async function combobox(context: PatternContext) {
   }
   if (kind === 'listbox') {
     await checkActiveOption(context, box, popup);
-    if (withRole(popup, ['treeitem']).length) {
-      // Read from the combobox: a portalled popup sits outside its `dir`.
-      await checkCascade(context, popup, isRtl(box));
+    for (const item of withRole(popup, ['treeitem']).slice(0, 1)) {
+      context.problem(
+        item,
+        'is a treeitem inside a listbox, which ARIA lets own only options and groups; a popup of levels is a tree (ARIA).',
+      );
     }
+  }
+  if (kind === 'tree' && withRoleOwned(popup, ['treeitem']).length) {
+    // Read from the combobox: a portalled popup sits outside its `dir`.
+    await checkCascade(context, popup, isRtl(box));
   }
   await context.press('Escape');
   if (expanded()) {
@@ -503,26 +509,38 @@ async function checkActiveOption(context: PatternContext, box: Element, popup: E
   stays('ArrowUp');
 }
 
-// A listbox of levels (a cascade select, as Zag's): each level is a group with aria-level, and a
-// treeitem that opens one has aria-expanded and aria-controls. The arrow toward a level (Right,
-// or Left right to left) opens the branch's with one of its treeitems active; the arrow back
-// makes the branch active again. A content level is a dialog: see `checkContentLevel`.
+// The elements with `roles` in `popup` and in what it owns (`aria-owns`): a select's levels in
+// panels beside its List part.
+const withRoleOwned = (popup: Element, roles: string[]) =>
+  [popup, ...ids(popup, 'aria-owns').map(id => byId(popup, id))].flatMap(scope =>
+    !scope
+      ? []
+      : scope !== popup && roles.includes(roleOf(scope))
+        ? [scope, ...withRole(scope, roles)]
+        : withRole(scope, roles),
+  );
+
+// A tree of levels (a cascade select): each level is a group, each treeitem says its depth with
+// aria-level, and a treeitem that opens a level has aria-expanded and aria-controls. The arrow
+// toward a level (Right, or Left right to left) opens the branch's with one of its treeitems
+// active; the arrow back makes the branch active again. A content level is a dialog: see
+// `checkContentLevel`.
 async function checkCascade(context: PatternContext, popup: Element, rtl: boolean) {
   // A level is a group that owns a treeitem itself: a flat group, or one around levels, is not.
-  const groups = withRole(popup, ['group']).filter(group =>
+  const groups = withRoleOwned(popup, ['group']).filter(group =>
     withRole(group, ['treeitem']).some(item => item.closest('[role="group"]') === group),
   );
-  for (const group of groups) {
-    if (!/^[1-9]\d*$/.test(group.getAttribute('aria-level') ?? '')) {
+  for (const item of withRoleOwned(popup, ['treeitem'])) {
+    if (!/^[1-9]\d*$/.test(item.getAttribute('aria-level') ?? '')) {
       context.problem(
-        group,
-        'has no aria-level; each level of a cascade says its depth, counting from 1 (ARIA).',
+        item,
+        'has no aria-level; each treeitem of a cascade says its depth, counting from 1 (ARIA).',
       );
     }
   }
   const all: Composite = {
     container: popup,
-    items: () => withRole(popup, ['treeitem']),
+    items: () => withRoleOwned(popup, ['treeitem']),
     noun: 'treeitem',
     source: 'combobox',
   };
@@ -643,10 +661,13 @@ async function checkContentLevel(
     return;
   }
   context.watch(level);
-  context.problem(
-    level,
-    'is a content level: a dialog inside a listbox, which ARIA lets a listbox own only options and groups; exempt "content level" where a select level holds arbitrary content.',
-  );
+  // Beside the list (a select's List part), the dialog is fine; inside it, it isn't.
+  if (level.parentElement?.closest('[role=listbox],[role=tree]')) {
+    context.problem(
+      level,
+      'is a content level: a dialog inside a listbox or tree, which ARIA lets own only items and groups; render the list in a List part beside the level, or exempt "content level".',
+    );
+  }
   requireName(context, level, 'dialog');
   if (!level.contains(context.doc.activeElement)) {
     context.problem(

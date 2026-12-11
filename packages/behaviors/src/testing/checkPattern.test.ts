@@ -233,18 +233,19 @@ it('an IME Enter or Escape that acts fails', async () => {
   ]);
 });
 
-// A combobox whose listbox holds one cascade level (`levelAttrs` on its group) next to `extra`.
-function cascadeCombobox(levelAttrs: string, extra = '') {
+// A combobox whose tree (`role`) holds one cascade level, its treeitem with `itemAttrs`, next to
+// `extra`.
+function cascadeCombobox(itemAttrs: string, extra = '', role = 'tree') {
   const root = render(`
     <div>
-      <input role="combobox" aria-label="Region" aria-expanded="false" aria-controls="regions">
-      <div role="listbox" id="regions" aria-label="Regions" hidden>
+      <input role="combobox" aria-label="Region" aria-expanded="false" aria-controls="regions" aria-haspopup="${role}">
+      <div role="${role}" id="regions" aria-label="Regions" hidden>
         ${extra}
-        <div role="group" ${levelAttrs}><div role="treeitem" aria-selected="false">Europe</div></div>
+        <div role="group"><div role="treeitem" aria-selected="false" ${itemAttrs}>Europe</div></div>
       </div>
     </div>`);
   const input = root.querySelector('input')!;
-  const list = root.querySelector<HTMLElement>('[role=listbox]')!;
+  const list = root.querySelector<HTMLElement>(`[role=${role}]`)!;
   input.addEventListener('keydown', event => {
     if (isComposing(event)) return;
     if (event.key !== 'ArrowDown' && event.key !== 'Escape') {
@@ -260,14 +261,24 @@ it('checkCascade ignores a group that owns no treeitem', async () => {
   // A flat group, and a wrapper group whose treeitems sit in a level of their own.
   const extra = `
     <div role="group" aria-label="Pinned"><div role="presentation">None</div></div>
-    <div role="group" aria-label="Wrapper"><div role="group" aria-level="1"><div role="treeitem" aria-selected="false">Asia</div></div></div>`;
+    <div role="group" aria-label="Wrapper"><div role="group"><div role="treeitem" aria-selected="false" aria-level="1">Asia</div></div></div>`;
   await checkPattern(cascadeCombobox('aria-level="1"', extra), 'combobox');
 });
 
-it('checkCascade still flags a level group without aria-level', async () => {
+it('checkCascade still flags a treeitem without aria-level', async () => {
   const problems = await patternProblems(cascadeCombobox(''), 'combobox');
   expect(problems).toEqual([
-    'div[role=group]: has no aria-level; each level of a cascade says its depth, counting from 1 (ARIA).',
+    'div[role=treeitem] "Europe": has no aria-level; each treeitem of a cascade says its depth, counting from 1 (ARIA).',
+  ]);
+});
+
+it('a combobox flags treeitems in a listbox popup: levels make a tree', async () => {
+  const problems = await patternProblems(
+    cascadeCombobox('aria-level="1"', '', 'listbox'),
+    'combobox',
+  );
+  expect(problems).toEqual([
+    'div[role=treeitem] "Europe": is a treeitem inside a listbox, which ARIA lets own only options and groups; a popup of levels is a tree (ARIA).',
   ]);
 });
 
@@ -276,16 +287,16 @@ it('checkCascade still flags a level group without aria-level', async () => {
 function contentCombobox(dialogAttrs: string, focusIn: boolean) {
   const root = render(`
     <div>
-      <input role="combobox" aria-label="Period" aria-expanded="false" aria-controls="periods">
-      <div role="listbox" id="periods" aria-label="Periods" hidden>
-        <div role="group" aria-level="1">
-          <div role="treeitem" id="custom" aria-selected="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="custom-level">Custom</div>
+      <input role="combobox" aria-label="Period" aria-expanded="false" aria-controls="periods" aria-haspopup="tree">
+      <div role="tree" id="periods" aria-label="Periods" hidden>
+        <div role="group">
+          <div role="treeitem" id="custom" aria-level="1" aria-selected="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="custom-level">Custom</div>
         </div>
         <div role="dialog" id="custom-level" ${dialogAttrs} hidden><input aria-label="From"></div>
       </div>
     </div>`);
   const input = root.querySelector<HTMLInputElement>('input[role=combobox]')!;
-  const list = root.querySelector<HTMLElement>('[role=listbox]')!;
+  const list = root.querySelector<HTMLElement>('[role=tree]')!;
   const row = root.querySelector<HTMLElement>('[role=treeitem]')!;
   const level = root.querySelector<HTMLElement>('[role=dialog]')!;
   const showLevel = (shown: boolean) => {
@@ -314,7 +325,7 @@ it('checkCascade runs the dialog checks on the content level', async () => {
   expect(
     await patternProblems(contentCombobox('aria-labelledby="custom"', true), 'combobox'),
   ).toEqual([
-    'div#custom-level[role=dialog]: is a content level: a dialog inside a listbox, which ARIA lets a listbox own only options and groups; exempt "content level" where a select level holds arbitrary content.',
+    'div#custom-level[role=dialog]: is a content level: a dialog inside a listbox or tree, which ARIA lets own only items and groups; render the list in a List part beside the level, or exempt "content level".',
   ]);
   document.body.replaceChildren();
   // No name, and the focus stays on the combobox.

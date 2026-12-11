@@ -382,6 +382,7 @@ export {
   ItemIndicator as SelectItemIndicator,
   ItemText as SelectItemText,
   Level as SelectLevel,
+  List as SelectList,
   Positioner as SelectPositioner,
   RetryTrigger as SelectRetryTrigger,
   Root as SelectRoot,
