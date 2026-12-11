@@ -234,6 +234,18 @@ test.describe('Toast Component', () => {
   });
 
   test.describe('Interactions', () => {
+    test('Shows three toasts; the fourth comes in when the front one closes', async ({ page }) => {
+      await toastStory.goto(page, 'Basic');
+      for (const name of ['Success', 'Error', 'Warning', 'Info']) await initStaticToast(page, name);
+      const toasts = getToasts(page);
+      await expect(toasts).toHaveCount(4);
+      // Rendered behind the stack but hidden, so it can slide in instead of popping in.
+      await expect(toasts.nth(3)).toBeHidden();
+      await getToastCloseButton(page).click();
+      await expect(toasts).toHaveCount(3);
+      await expect(toasts.nth(2)).toBeVisible();
+    });
+
     test('Should stack the toast above open drawer and nested dialog overlays', async ({
       page,
     }) => {

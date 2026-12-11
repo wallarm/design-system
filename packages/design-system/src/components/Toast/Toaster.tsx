@@ -132,10 +132,16 @@ export const Toaster: FC = () => {
           // Root styles with CSS variables for animations
           '[&_[data-scope=toast][data-part=root]]:[translate:var(--x)_var(--y)] [&_[data-scope=toast][data-part=root]]:scale-[var(--scale)] [&_[data-scope=toast][data-part=root]]:z-[var(--z-index)] [&_[data-scope=toast][data-part=root]]:h-[var(--height)] [&_[data-scope=toast][data-part=root]]:opacity-[var(--opacity)] [&_[data-scope=toast][data-part=root]]:[will-change:translate,opacity,scale]',
           // Match Drawer/Dialog timings: 300ms open, 150ms close
-          '[&_[data-scope=toast][data-part=root]]:[transition-property:translate,scale,opacity,height,box-shadow] [&_[data-scope=toast][data-part=root]]:[transition-timing-function:ease] [&_[data-scope=toast][data-part=root]]:[transition-duration:300ms]',
+          // `visibility` stays visible for the whole fade when a toast drops past the third, and turns
+          // visible at the start when it comes back.
+          '[&_[data-scope=toast][data-part=root]]:[transition-property:translate,scale,opacity,height,box-shadow,visibility] [&_[data-scope=toast][data-part=root]]:[transition-timing-function:ease] [&_[data-scope=toast][data-part=root]]:[transition-duration:300ms]',
           '[&_[data-scope=toast][data-part=root][data-state=closed]]:[transition-property:translate,scale,opacity] [&_[data-scope=toast][data-part=root][data-state=closed]]:[transition-timing-function:ease] [&_[data-scope=toast][data-part=root][data-state=closed]]:[transition-duration:150ms]',
-          // Hide 4th+ children
-          '[&_[data-scope=toast][data-part=root]:nth-child(n+4)]:hidden',
+          // Hide every toast behind three open ones. They stay rendered where zag stacks them (higher
+          // and smaller by index), so when the front one closes, the fourth slides down and fades in
+          // instead of popping in: `display: none` would skip the transition. A closing toast no
+          // longer counts, so the fourth comes in while the front one leaves. Hidden, they are out of
+          // the tab order and the accessibility tree.
+          '[&_[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root]]:opacity-0 [&_[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root][data-state=open]~[data-scope=toast][data-part=root]]:invisible',
           // After pseudo-element base styles
           '[&_[data-scope=toast][data-part=root]]:after:content-[""] [&_[data-scope=toast][data-part=root]]:after:absolute [&_[data-scope=toast][data-part=root]]:after:inset-0 [&_[data-scope=toast][data-part=root]]:after:rounded-[inherit] [&_[data-scope=toast][data-part=root]]:after:pointer-events-none [&_[data-scope=toast][data-part=root]]:after:z-[1] [&_[data-scope=toast][data-part=root]]:after:opacity-0 [&_[data-scope=toast][data-part=root]]:after:[transition:opacity_300ms_ease]',
           '[&_[data-scope=toast][data-part=root][data-state=closed]]:after:[transition:opacity_150ms_ease]',
