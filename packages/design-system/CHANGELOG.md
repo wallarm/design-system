@@ -1,3 +1,9 @@
+## [5.2.0](https://github.com/wallarm/design-system/compare/v5.1.1...v5.2.0) (2026-12-11)
+
+### Features
+
+* **website:** redesign the docs site: landing, foundations, brand and component pages ([#563](https://github.com/wallarm/design-system/issues/563)) ([e2f5f21](https://github.com/wallarm/design-system/commit/e2f5f219cb5ab624263d12c52e5fbe149c1f607f))
+
 ## [5.1.1](https://github.com/wallarm/design-system/compare/v5.1.0...v5.1.1) (2026-12-09)
 
 ### Bug Fixes
