@@ -45,6 +45,7 @@ import {
   ItemIndicator,
   ItemText,
   Level,
+  List,
   Positioner,
   RetryTrigger,
   Root,
@@ -115,7 +116,8 @@ function Fixture({
 }
 
 const trigger = () => screen.getByRole('combobox', { name: 'Framework' });
-const listbox = () => screen.queryByRole('listbox');
+// The list: a listbox, or a tree once Levels render.
+const listbox = () => screen.queryByRole('listbox') ?? screen.queryByRole('tree');
 const option = (name: string) => screen.getByRole('option', { name: new RegExp(`^${name}`) });
 const highlighted = () => {
   const id = listbox()?.getAttribute('aria-activedescendant');
@@ -1551,7 +1553,12 @@ describe('select primitive, nested levels', () => {
     expect(active()).toBe('Europe');
     const europe = treeitem('Europe');
     const groups = screen.getAllByRole('group');
-    expect(groups.map(group => group.getAttribute('aria-level'))).toEqual(['1', '2']);
+    // The tree's levels are on its items; ARIA allows none on a group.
+    expect(listbox()).toHaveAttribute('role', 'tree');
+    expect(region()).toHaveAttribute('aria-haspopup', 'tree');
+    expect(groups.map(group => group.getAttribute('aria-level'))).toEqual([null, null]);
+    expect(europe).toHaveAttribute('aria-level', '1');
+    expect(treeitem('Frankfurt')).toHaveAttribute('aria-level', '2');
     expect(europe).toHaveAttribute('aria-haspopup', 'menu');
     expect(europe).toHaveAttribute('aria-expanded', 'true');
     expect(europe).toHaveAttribute('aria-controls', groups[1]?.id);
@@ -2014,7 +2021,10 @@ describe('select primitive, final review', () => {
     const { rerender } = render(<NestedFixture items={deep} value={value(['a', 'a1', 'a1y'])} />);
     await openRegion();
     expect(active()).toBe('A1y');
-    const levels = () => screen.getAllByRole('group').map(g => g.getAttribute('aria-level'));
+    const levels = () =>
+      screen
+        .getAllByRole('group')
+        .map(g => g.querySelector('[role=treeitem]')?.getAttribute('aria-level'));
     expect(levels()).toEqual(['1', '2', '3']);
     rerender(<NestedFixture items={deep} value={value(['b', 'b1', 'b1x'])} />);
     await act(settle);
@@ -4046,3 +4056,141 @@ describe("Android's back gesture (UI SDK)", () => {
     expect(document.activeElement).toBe(trigger());
   });
 });
+
+// A List inside the content: the search field and the footer sit beside it, not in the listbox.
+function ListFixture({ panels = false }: { panels?: boolean }) {
+  const [query, setQuery] = useState('');
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value);
+  const shown = ITEMS.filter(node => node.label.toLowerCase().includes(query.toLowerCase()));
+  return (
+    <Root items={items} multiple>
+      <Trigger aria-label='Framework'>Choose</Trigger>
+      <Portal>
+        <Positioner>
+          <Content data-testid='content'>
+            <input aria-label='Search' value={query} onChange={handleChange} />
+            <List data-testid='list'>
+              {shown.map(node => (
+                <Item key={node.value} value={node.value} disabled={node.disabled}>
+                  <ItemText>{node.label}</ItemText>
+                </Item>
+              ))}
+            </List>
+            {panels && <div data-testid='panel' />}
+            <CancelTrigger>Cancel</CancelTrigger>
+            <ApplyTrigger>Apply</ApplyTrigger>
+          </Content>
+        </Positioner>
+      </Portal>
+    </Root>
+  );
+}
+
+// The top level in a List in the first panel; the deeper levels in panels of their own.
+function PanelsFixture() {
+  const { levels } = useSelectLevels();
+  return levels.map((level, depth) => {
+    const rows = level.items.map(node => (
+      <Item key={node.value} value={node.value}>
+        <ItemText>{node.label}</ItemText>
+      </Item>
+    ));
+    const own = (
+      <Level key={level.parent ?? ''} parent={level.parent}>
+        {rows}
+      </Level>
+    );
+    return (
+      <div key={level.parent ?? ''} data-testid='panel'>
+        {depth === 0 ? <List>{own}</List> : own}
+      </div>
+    );
+  });
+}
+
+describe('select primitive, List part', () => {
+  it('the List is the listbox; the content is only the popup around it', async () => {
+    render(<ListFixture />);
+    await openByKey('ArrowDown');
+    const content = screen.getByTestId('content');
+    const list = screen.getByTestId('list');
+    expect(content).toHaveAttribute('role', 'presentation');
+    expect(content).not.toHaveAttribute('tabindex');
+    expect(content).not.toHaveAttribute('aria-activedescendant');
+    expect(listbox()).toBe(list);
+    expect(list).toHaveAttribute('aria-labelledby', trigger().id);
+    expect(list).toHaveAttribute('aria-multiselectable', 'true');
+    expect(trigger()).toHaveAttribute('aria-controls', list.id);
+    // The search field takes the first stop; the footer buttons are outside the listbox.
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Search' }));
+    expect(list.contains(screen.getByRole('button', { name: 'Apply' }))).toBe(false);
+  });
+
+  it('Tab goes field, List, footer; the arrows in the List move its active descendant', async () => {
+    render(<ListFixture />);
+    await openByKey('ArrowDown');
+    const list = screen.getByTestId('list');
+    await press(['Tab']);
+    expect(document.activeElement).toBe(list);
+    await press(['ArrowDown']);
+    expect(list).toHaveAttribute('aria-activedescendant', option('Vue').id);
+    await press(['Tab']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+    await press(['Shift+Tab']);
+    expect(document.activeElement).toBe(list);
+  });
+
+  it('without a List the content is the listbox again', async () => {
+    const { rerender } = render(<ListFixture />);
+    await openByKey('ArrowDown');
+    expect(listbox()).toBe(screen.getByTestId('list'));
+    rerender(<Fixture open />);
+    await act(settle);
+    expect(listbox()).toHaveAttribute('data-slot', 'select-content');
+  });
+
+  it('a level outside the List joins its tree through aria-owns', async () => {
+    render(
+      <Root items={() => REGIONS_FOR_LIST}>
+        <Trigger aria-label='Framework'>Choose</Trigger>
+        <Portal>
+          <Positioner>
+            <Content>
+              <PanelsFixture />
+            </Content>
+          </Positioner>
+        </Portal>
+      </Root>,
+    );
+    await openByKey('ArrowDown');
+    const tree = screen.getByRole('tree');
+    expect(trigger()).toHaveAttribute('aria-haspopup', 'tree');
+    const groups = screen.getAllByRole('group');
+    expect(groups).toHaveLength(2);
+    expect(tree.contains(groups[1]!)).toBe(false);
+    expect(tree).toHaveAttribute('aria-owns', groups[1]?.id);
+    await press(['ArrowRight']);
+    expect(tree).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('treeitem', { name: 'Frankfurt' }).id,
+    );
+    expect(document.activeElement).toBe(tree);
+    // A press on an item in the other panel keeps the focus in the List; one inside it doesn't.
+    const frankfurt = screen.getByRole('treeitem', { name: 'Frankfurt' });
+    expect(fireEvent.mouseDown(frankfurt)).toBe(false);
+    expect(fireEvent.mouseDown(screen.getByRole('treeitem', { name: 'Europe' }))).toBe(true);
+    expect(await patternProblems(document.body, 'combobox', { act })).toEqual([]);
+  });
+});
+
+const REGIONS_FOR_LIST: PathNode[] = [
+  {
+    value: 'eu',
+    label: 'Europe',
+    children: [
+      { value: 'fra', label: 'Frankfurt' },
+      { value: 'ams', label: 'Amsterdam' },
+    ],
+  },
+  { value: 'sg', label: 'Singapore' },
+];

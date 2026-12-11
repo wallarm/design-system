@@ -17,6 +17,7 @@ import {
   SelectItemIndicator,
   SelectItemText,
   SelectLevel,
+  SelectList,
   SelectPositioner,
   SelectRetryTrigger,
   SelectRoot,
@@ -75,7 +76,7 @@ export const Basic: StoryFn<typeof meta> = () => (
   </SelectRoot>
 );
 
-/** Open Frameworks and check React and Vue: the checks change, but the trigger still says Choose... Click Apply to commit both. Cancel, Escape or a click outside drops the picks. */
+/** Open Frameworks and check React and Vue: the checks change, but the trigger still says Choose... Click Apply to commit both. Cancel, Escape or a click outside drops the picks. The options sit in a `SelectList`, the listbox, so the footer's buttons stay outside it: Tab goes from the list to Cancel and Apply. */
 export const Apply: StoryFn<typeof meta> = () => (
   <SelectRoot items={frameworks} multiple positioning={positioning} data-testid='select-apply'>
     <SelectTrigger aria-label='Frameworks'>
@@ -85,14 +86,16 @@ export const Apply: StoryFn<typeof meta> = () => (
     <Portal>
       <SelectPositioner>
         <SelectContent>
-          {FRAMEWORKS.map(node => (
-            <SelectItem key={node.value} value={node.value} disabled={node.disabled}>
-              <SelectItemText>{node.label}</SelectItemText>
-              <SelectItemIndicator>
-                <Check />
-              </SelectItemIndicator>
-            </SelectItem>
-          ))}
+          <SelectList>
+            {FRAMEWORKS.map(node => (
+              <SelectItem key={node.value} value={node.value} disabled={node.disabled}>
+                <SelectItemText>{node.label}</SelectItemText>
+                <SelectItemIndicator>
+                  <Check />
+                </SelectItemIndicator>
+              </SelectItem>
+            ))}
+          </SelectList>
           <div>
             <SelectCancelTrigger>Cancel</SelectCancelTrigger>
             <SelectApplyTrigger>Apply</SelectApplyTrigger>
@@ -185,6 +188,63 @@ export const Nested: StoryFn<typeof meta> = () => {
     </SelectRoot>
   );
 };
+
+/** Each open level's panel; the top one holds its `SelectList` above a footer. Inside the root. */
+function RegionPanels() {
+  const { levels } = useSelectLevels();
+  return levels.map(level => {
+    const own = (
+      <SelectLevel key={level.parent ?? ''} parent={level.parent}>
+        {level.items.map(node => (
+          <SelectItem key={node.value} value={node.value}>
+            <SelectItemText>{node.label}</SelectItemText>
+            {node.children ? (
+              <ChevronRight />
+            ) : (
+              <SelectItemIndicator>
+                <Check />
+              </SelectItemIndicator>
+            )}
+          </SelectItem>
+        ))}
+      </SelectLevel>
+    );
+    return level.parent === null ? (
+      <div key=''>
+        <SelectList>{own}</SelectList>
+        <div>
+          <SelectCancelTrigger>Cancel</SelectCancelTrigger>
+          <SelectApplyTrigger>Apply</SelectApplyTrigger>
+        </div>
+      </div>
+    ) : (
+      own
+    );
+  });
+}
+
+/**
+ * The levels in panels of their own, as a filter cascade: the top panel holds the `SelectList`
+ * with the top level above a footer, and each deeper level sits beside it, outside the List. The
+ * List takes them into its tree with `aria-owns`, so a screen reader hears one tree. Open Region,
+ * press Right Arrow on Europe and Enter on Amsterdam: the pick waits for Apply. Tab moves from the
+ * list to Cancel and Apply.
+ */
+export const LevelPanels: StoryFn<typeof meta> = () => (
+  <SelectRoot items={regions} positioning={positioning} data-testid='region-panels'>
+    <SelectTrigger aria-label='Region'>
+      <SelectValueText placeholder='Region' />
+      <ChevronDown />
+    </SelectTrigger>
+    <Portal>
+      <SelectPositioner>
+        <SelectContent>
+          <RegionPanels />
+        </SelectContent>
+      </SelectPositioner>
+    </Portal>
+  </SelectRoot>
+);
 
 // A filter list's rows: «All» clears the value (`clears`), and a "Selected" row stands for its
 // item (`alias`): neither is ever a value, so the form never sees them.
@@ -376,18 +436,13 @@ const loadSites = (value: string) =>
     }, 800);
   });
 
-/** The levels `useSelectLevels` lists: loading, failed with a retry, or ready. Inside the root. */
+/** The levels `useSelectLevels` lists: loading, failed, or ready. Inside the root. */
 function SiteLevels() {
   const { levels } = useSelectLevels();
   return levels.map(level => (
     <SelectLevel key={level.parent ?? ''} parent={level.parent}>
       {level.status === 'loading' && <p>Loading…</p>}
-      {level.status === 'error' && (
-        <>
-          <p>Couldn’t load.</p>
-          <SelectRetryTrigger parent={level.parent ?? ''}>Retry</SelectRetryTrigger>
-        </>
-      )}
+      {level.status === 'error' && <p>Couldn’t load.</p>}
       {level.items.map(node => (
         <SelectItem key={node.value} value={node.value}>
           <SelectItemText>{node.label}</SelectItemText>
@@ -404,7 +459,19 @@ function SiteLevels() {
   ));
 }
 
-/** Open Site and hover Europe: its level shows Loading… for a moment, then its sites. Hover United States: its first load fails, so its level offers Retry; press it to load the sites. A level loads once. */
+/** A failed level's Retry: a button, so outside the tree, which may hold only its items. */
+function SiteRetry() {
+  const { levels } = useSelectLevels();
+  return levels.map(level =>
+    level.status === 'error' ? (
+      <div key={level.parent}>
+        <SelectRetryTrigger parent={level.parent ?? ''}>Retry</SelectRetryTrigger>
+      </div>
+    ) : null,
+  );
+}
+
+/** Open Site and hover Europe: its level shows Loading… for a moment, then its sites. Hover United States: its first load fails, so its level says so and a Retry shows beside it; Tab to it or press it to load the sites. A level loads once. The levels sit in a `SelectList`, the tree, and the Retry outside it. */
 export const LazyLevels: StoryFn<typeof meta> = () => (
   <SelectRoot
     items={lazyRegions}
@@ -419,7 +486,10 @@ export const LazyLevels: StoryFn<typeof meta> = () => (
     <Portal>
       <SelectPositioner>
         <SelectContent>
-          <SiteLevels />
+          <SelectList>
+            <SiteLevels />
+          </SelectList>
+          <SiteRetry />
         </SelectContent>
       </SelectPositioner>
     </Portal>
@@ -435,33 +505,11 @@ const periods = () => PERIODS;
 const selectApi = (_state: unknown, api: { commitContent(key: string, custom: unknown): void }) =>
   api;
 
-/** The levels, with the custom range's fields as a content level. Inside the root. */
+/** The list's levels, without the content level: that is a dialog beside the list. Inside the root. */
 function PeriodLevels() {
   const { levels } = useSelectLevels();
-  const api = useSelectState(selectApi);
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    api?.commitContent('custom', { from: data.get('from'), to: data.get('to') });
-  };
-
   return levels.map(level =>
-    level.kind === 'content' ? (
-      <SelectContentLevel key={level.parent} parent={level.parent ?? ''} asChild>
-        <form onSubmit={handleSubmit}>
-          <label>
-            From
-            <input name='from' type='date' required />
-          </label>
-          <label>
-            To
-            <input name='to' type='date' required />
-          </label>
-          <button type='submit'>Set range</button>
-        </form>
-      </SelectContentLevel>
-    ) : (
+    level.kind === 'content' ? null : (
       <SelectLevel key={level.parent ?? ''} parent={level.parent}>
         {level.items.map(node => (
           <SelectItem key={node.value} value={node.value}>
@@ -480,7 +528,37 @@ function PeriodLevels() {
   );
 }
 
-/** Open Period and press End, then Right Arrow: Custom range opens a dialog level with focus in From. Fill both dates and press Set range: the select closes with Custom range picked and the range as its custom value. Escape goes back to the list. */
+/** The custom range's fields, the content level of the highlighted Custom range row. Inside the root. */
+function PeriodRange() {
+  const { levels } = useSelectLevels();
+  const api = useSelectState(selectApi);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    api?.commitContent('custom', { from: data.get('from'), to: data.get('to') });
+  };
+
+  return levels.map(level =>
+    level.kind === 'content' ? (
+      <SelectContentLevel key={level.parent} parent={level.parent ?? ''}>
+        <form onSubmit={handleSubmit}>
+          <label>
+            From
+            <input name='from' type='date' required />
+          </label>
+          <label>
+            To
+            <input name='to' type='date' required />
+          </label>
+          <button type='submit'>Set range</button>
+        </form>
+      </SelectContentLevel>
+    ) : null,
+  );
+}
+
+/** Open Period and press End, then Right Arrow: Custom range opens a dialog level with focus in From. Fill both dates and press Set range: the select closes with Custom range picked and the range as its custom value. Escape goes back to the list. The levels sit in a `SelectList`, the tree, and the dialog beside it. */
 export const CustomRange: StoryFn<typeof meta> = () => {
   const [range, setRange] = useState<unknown>();
 
@@ -504,7 +582,10 @@ export const CustomRange: StoryFn<typeof meta> = () => {
       <Portal>
         <SelectPositioner>
           <SelectContent>
-            <PeriodLevels />
+            <SelectList>
+              <PeriodLevels />
+            </SelectList>
+            <PeriodRange />
           </SelectContent>
         </SelectPositioner>
       </Portal>
@@ -526,7 +607,7 @@ const COUNTRIES: PathNode[] = [
   'Germany',
 ].map(label => ({ value: label.toLowerCase(), label }));
 
-/** Open Country and type "au" in Search: the list narrows to Australia and Austria, and once typing pauses a screen reader hears "2 results". Type "xyz": the list shows Nothing matches. Tab moves from the field to the list. */
+/** Open Country and type "au" in Search: the list narrows to Australia and Austria, and once typing pauses a screen reader hears "2 results". Type "xyz": the list shows Nothing matches. Tab moves from the field to the list. The field and the message sit outside the `SelectList`, the listbox. */
 export const Search: StoryFn<typeof meta> = () => {
   const [query, setQuery] = useState('');
   const shown = COUNTRIES.filter(node => node.label.toLowerCase().includes(query.toLowerCase()));
@@ -550,14 +631,16 @@ export const Search: StoryFn<typeof meta> = () => {
               value={query}
               onChange={handleQueryChange}
             />
-            {shown.map(node => (
-              <SelectItem key={node.value} value={node.value}>
-                <SelectItemText>{node.label}</SelectItemText>
-                <SelectItemIndicator>
-                  <Check />
-                </SelectItemIndicator>
-              </SelectItem>
-            ))}
+            <SelectList>
+              {shown.map(node => (
+                <SelectItem key={node.value} value={node.value}>
+                  <SelectItemText>{node.label}</SelectItemText>
+                  <SelectItemIndicator>
+                    <Check />
+                  </SelectItemIndicator>
+                </SelectItem>
+              ))}
+            </SelectList>
             <SelectEmpty>Nothing matches</SelectEmpty>
           </SelectContent>
         </SelectPositioner>
@@ -603,14 +686,16 @@ export const LoadMore: StoryFn<typeof meta> = () => {
       <Portal>
         <SelectPositioner>
           <SelectContent>
-            {shown.map(node => (
-              <SelectItem key={node.value} value={node.value}>
-                <SelectItemText>{node.label}</SelectItemText>
-                <SelectItemIndicator>
-                  <Check />
-                </SelectItemIndicator>
-              </SelectItem>
-            ))}
+            <SelectList>
+              {shown.map(node => (
+                <SelectItem key={node.value} value={node.value}>
+                  <SelectItemText>{node.label}</SelectItemText>
+                  <SelectItemIndicator>
+                    <Check />
+                  </SelectItemIndicator>
+                </SelectItem>
+              ))}
+            </SelectList>
             <SelectStatus>
               {status === 'loading' ? 'Loading more...' : `${shown.length} of ${HOSTS.length}`}
             </SelectStatus>

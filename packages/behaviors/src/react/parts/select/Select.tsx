@@ -12,6 +12,7 @@ const parts = createParts(select, {
   trigger: 'button',
   positioner: 'div',
   content: 'div',
+  list: 'div',
   item: 'div',
   'item-text': 'span',
   'item-indicator': 'div',
@@ -99,7 +100,8 @@ export type ContentProps = Omit<ComponentProps<typeof parts.Content>, 'parentLay
 const ownLayer = (_state: unknown, api: { layer: LayerParent }) => api.layer;
 
 /**
- * The listbox. A popup opened from inside it, like a tooltip, nests in its layer.
+ * The popup: the listbox (`role="tree"` with Levels) until a List renders inside it, then only the
+ * surface around it. A popup opened from inside it, like a tooltip, nests in its layer.
  * @stable
  */
 export function Content(props: ContentProps) {
@@ -113,6 +115,14 @@ export function Content(props: ContentProps) {
 }
 Content.displayName = 'SelectContent';
 
+/**
+ * The listbox (`role="tree"` with Levels) inside a Content that holds more than options: a search
+ * field, a footer, a ContentLevel stay outside it. It takes the focus and `aria-activedescendant`;
+ * a Level rendered outside it (another panel) joins its tree through `aria-owns`.
+ * @stable
+ */
+export const List = parts.List;
+
 // The enclosing option, for its ItemText and ItemIndicator.
 const ItemContext = createContext<{ item: string; disabled: boolean; level?: string | null }>({
   item: '',
@@ -122,7 +132,7 @@ const ItemContext = createContext<{ item: string; disabled: boolean; level?: str
 const LevelContext = createContext<string | null | undefined>(undefined);
 
 /**
- * A `role="option"` (a `treeitem` in a Level); a click or Enter picks it.
+ * A `role="option"` (a `treeitem` with `aria-level` in a Level); a click or Enter picks it.
  * @stable
  */
 export function Item(props: Omit<ComponentProps<typeof ItemPart>, 'level'>) {
@@ -156,7 +166,8 @@ export function ItemIndicator(props: ItemPartProps<ComponentProps<typeof parts.I
 ItemIndicator.displayName = 'SelectItemIndicator';
 
 /**
- * One level of a cascade, `role="group"`: the top one (`parent` null) or a branch's items.
+ * One level of a cascade, a `role="group"` of the tree: the top one (`parent` null) or a branch's
+ * items, which carry `aria-level`.
  * @stable
  */
 export function Level(props: ComponentProps<typeof parts.Level>) {

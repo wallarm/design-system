@@ -40,17 +40,20 @@ SelectRoot
 └── Portal
     └── SelectPositioner
         └── SelectContent
-            ├── SelectItemGroup
-            │   ├── SelectItemGroupLabel
+            ├── SelectList
+            │   ├── SelectItemGroup
+            │   │   ├── SelectItemGroupLabel
+            │   │   └── SelectItem
             │   └── SelectItem
-            ├── SelectItem
-            │   ├── SelectItemText
-            │   └── SelectItemIndicator
+            │       ├── SelectItemText
+            │       └── SelectItemIndicator
             ├── SelectCancelTrigger
             └── SelectApplyTrigger
 ```
 
 `SelectRoot` renders no element. Pass the options as data through `items`, a function that returns `PathNode`s (`{ value, label, disabled?, children? }`), and render one `SelectItem` per node with the same `value`. The closed trigger's keys and the agent read `items`, since the list isn't in the page while closed. Put `SelectPositioner` in a `Portal`. Name the trigger with `aria-label` or a `<label>`; the list takes the same name. Groups, the clear trigger and the apply pair are optional.
+
+`SelectContent` is the listbox as long as it holds only items. Once it holds more, like a search field, a footer or a content level, wrap the items in a `SelectList`: the List becomes the listbox and takes the focus, and the content is only the popup around it.
 
 ## Usage
 
@@ -123,6 +126,7 @@ export const {
   trigger: { as: 'button', slot: 'picker-button' },
   positioner: 'div',
   content: 'div',
+  list: 'div',
   item: 'div',
   'item-text': 'span',
   'item-indicator': 'div',
@@ -145,13 +149,13 @@ Name an element for every slot; `root: null` renders none, as the published root
 
 Set `multiple` to pick any set of items. A pick toggles its item, and the list stays open; `closeOnSelect` changes that. `SelectValueText` joins the labels with commas.
 
-Render a `SelectApplyTrigger` to turn on apply mode. Picks then edit a draft that only the items show; the trigger and the form keep the committed value. Apply commits the draft with the reason `action` and closes. `SelectCancelTrigger`, Escape and an outside press drop the draft. If `onValueChange` cancels the commit, the list stays open with the draft.
+Render a `SelectApplyTrigger` to turn on apply mode. Put the items in a `SelectList` and the buttons after it, since a listbox can't hold a button. Picks then edit a draft that only the items show; the trigger and the form keep the committed value. Apply commits the draft with the reason `action` and closes. `SelectCancelTrigger`, Escape and an outside press drop the draft. If `onValueChange` cancels the commit, the list stays open with the draft.
 
 <Example of={SelectStories.Apply} />
 
 ## Nested
 
-Give a node `children` to make it a branch. Render a `SelectLevel` per open level: `parent={null}` for the top one, then one per branch on the highlighted path. `useSelectLevels()`, called inside the root, returns that list; the story tracks the highlight with `onHighlightChange` instead. In a level, each item is a `treeitem`, and the arrows walk that level only.
+Give a node `children` to make it a branch. Render a `SelectLevel` per open level: `parent={null}` for the top one, then one per branch on the highlighted path. `useSelectLevels()`, called inside the root, returns that list; the story tracks the highlight with `onHighlightChange` instead. The list is then a `tree`, each level a `group` in it, each item a `treeitem`, and the arrows walk that level only.
 
 A pick stores the path, root first: Amsterdam is `['eu', 'ams']`. A branch only opens its level, unless `allowParentSelection` is set. With `multiple`, a branch is `indeterminate` while some of its leaves are picked and `checked` with all of them.
 
@@ -159,15 +163,21 @@ A pick stores the path, root first: Amsterdam is `['eu', 'ams']`. A branch only 
 
 ### Lazy levels
 
-Mark a node `lazy: true` and pass `loadChildren(value, path, { signal })`: the first highlight of the node loads its level once. While it runs, the level from `useSelectLevels()` has `status: 'loading'` and the parent item `data-loading`; a failed load gives `status: 'error'` and `data-failed`. A `SelectRetryTrigger` with the level's `parent` loads it again. A level that loads no items turns its node into a leaf.
+Mark a node `lazy: true` and pass `loadChildren(value, path, { signal })`: the first highlight of the node loads its level once. While it runs, the level from `useSelectLevels()` has `status: 'loading'` and the parent item `data-loading`; a failed load gives `status: 'error'` and `data-failed`. A `SelectRetryTrigger` with the level's `parent` loads it again. It is a button, so render it outside the tree: the story puts the levels in a `SelectList` and the Retry beside it. A level that loads no items turns its node into a leaf.
 
 <Example of={SelectStories.LazyLevels} />
 
 ### Custom value
 
-A node with `content: true` opens a content level, not a list: render a `SelectContentLevel` for the level of `kind: 'content'`, with your own fields in it. It is a `dialog` that takes focus and owns its keys but Escape, which goes back to the list. Commit with `commitContent(key, custom)` from `useSelectState`: the value becomes the path to the node, and `onValueChange` gets `custom` as `details.custom`.
+A node with `content: true` opens a content level, not a list: render a `SelectContentLevel` for the level of `kind: 'content'`, with your own fields in it, beside a `SelectList` that holds the levels. It is a `dialog` that takes focus and owns its keys but Escape, which goes back to the list. Commit with `commitContent(key, custom)` from `useSelectState`: the value becomes the path to the node, and `onValueChange` gets `custom` as `details.custom`.
 
 <Example of={SelectStories.CustomRange} />
+
+### Level panels
+
+A level can sit anywhere in the content, like a panel of its own beside the first. Put the top level in a `SelectList` and render the deeper ones outside it: the List writes `aria-owns` with their ids, so they stay in its tree for a screen reader, and the arrows and `aria-activedescendant` reach them as before. A footer in the first panel stays outside the tree.
+
+<Example of={SelectStories.LevelPanels} />
 
 ## Groups
 
@@ -192,6 +202,8 @@ Two kinds of node are rows, never values. A node with `clears: true`, like «All
 ## Empty and status
 
 `SelectEmpty` is a polite live region that stays in the page and writes `data-empty` while the list has no enabled item and isn't loading; hide it without `data-empty`. Pass the search text as `query` when you filter `items` yourself: once typing pauses, the open list announces the count ("3 results"), unless a `SelectStatus` is rendered, which then holds your own words. `announcement` rewords it; return `null` to say nothing.
+
+The search field and `SelectEmpty` sit outside a `SelectList`: a listbox holds only items and groups.
 
 <Example of={SelectStories.Search} />
 
@@ -230,7 +242,7 @@ Pass `value` and `onValueChange(value, details)` to own the value, and `open` wi
     ['Enter / Space', 'In the open list: picks the highlighted item. A single select closes and gives focus back to the trigger; a multiple select stays open.'],
     ['Characters', 'Typeahead: on a closed single select it picks the matching item; in the open list it highlights it.'],
     ['Escape', 'Closes the list and gives focus back to the trigger.'],
-    ['Tab / Shift + Tab', 'Moves between the focusable parts inside the list, like a search field, the list and the footer buttons. It stops at either end and keeps the list open.'],
+    ['Tab / Shift + Tab', 'Moves between the focusable parts of the popup: the fields above the list, the list itself (the SelectList, wherever it sits), then the rest, like the footer buttons. It stops at either end and keeps the list open.'],
   ]}
 />
 
@@ -240,7 +252,11 @@ In nested levels, Right Arrow on a branch opens its level and highlights its fir
 
 ## Accessibility
 
-Select follows the [WAI-ARIA select-only combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/). `SelectTrigger` is a `combobox` button with `aria-haspopup="listbox"`, `aria-expanded`, and `aria-controls` while the list is open. `SelectContent` is a `listbox` that takes focus; its `aria-activedescendant` names the highlighted item, and it has `aria-multiselectable` with `multiple`. Each `SelectItem` is an `option` with `aria-selected`, and `aria-disabled` when disabled. In levels, each `SelectLevel` is a `group` with `aria-level`, and its items are `treeitem`s: a branch has `aria-haspopup` and `aria-expanded`, and only with `multiple` do they carry `aria-selected` (a single cascade's trigger names the value, as Zag's).
+Select follows the [WAI-ARIA select-only combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/). `SelectTrigger` is a `combobox` button with `aria-haspopup="listbox"` (`"tree"` with levels), `aria-expanded`, and `aria-controls` naming the list while it is open. The list is `SelectList` when one is rendered, else `SelectContent`, which then is only a `presentation` popup. The list is a `listbox` that takes focus; its `aria-activedescendant` names the highlighted item, and it has `aria-multiselectable` with `multiple`. Each `SelectItem` is an `option` with `aria-selected`, and `aria-disabled` when disabled.
+
+With levels the list is a `tree`. Each `SelectLevel` is a `group` in it, and its items are `treeitem`s with `aria-level` (1 for the top level): a branch has `aria-haspopup`, `aria-expanded` and `aria-controls` naming its level, and only with `multiple` do they carry `aria-selected` (a single cascade's trigger names the value, as Zag's). A level outside the `SelectList` joins the tree through the List's `aria-owns`.
+
+Keep anything that isn't an item out of the list: a search field, a status, a footer's buttons, a retry button and a content level go in `SelectContent` beside a `SelectList`. A `SelectSeparator` inside the list is `role="none"` and hidden.
 
 Name the trigger with `aria-label` or a `<label>`. The list takes the trigger's name.
 

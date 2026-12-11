@@ -131,8 +131,28 @@
     padding: 0 0.75rem;
 }
 
-/* Nested levels: the content is a bare row, each level a panel beside the last. */
-:where([data-slot='select-content']:has(> [data-slot='select-level'])) {
+/* The List part: the listbox in a popup that holds more (a search, a footer, a content level). */
+:where([data-slot='select-list']) {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    outline: none;
+}
+
+/* Nested levels: the content (and a List around them) is a bare row, each level a panel. */
+:where([data-slot='select-list']:has(> [data-slot='select-level'])) {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.25rem;
+}
+
+:where(
+    [data-slot='select-content']:has(
+        > [data-slot='select-level'],
+        > [data-slot='select-list'] > [data-slot='select-level'],
+        > div > [data-slot='select-list'] > [data-slot='select-level']
+    )
+) {
     flex-direction: row;
     align-items: flex-start;
     gap: 0.25rem;
@@ -179,4 +199,37 @@
     margin: 0 -0.25rem -0.25rem;
     border-top: 1px solid var(--bh-border);
     background: var(--bh-popover);
+}
+
+/* A panel around a List of levels (LevelPanels): the panel is the card, its level is bare. */
+:where([data-slot='select-content'] > div:has(> [data-slot='select-list'])) {
+    box-sizing: border-box;
+    width: 12rem;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-popover);
+    box-shadow: var(--bh-shadow-md);
+    overflow: hidden;
+}
+
+:where(
+    [data-slot='select-content'] > div > [data-slot='select-list'] > [data-slot='select-level']
+) {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+:where([data-slot='select-content'] > div > div:has(> [data-slot='select-apply-trigger'])) {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-top: 1px solid var(--bh-border);
+}
+
+:where([data-slot='select-content'] > div > div > button) {
+    height: 2rem;
+    padding: 0 0.75rem;
 }

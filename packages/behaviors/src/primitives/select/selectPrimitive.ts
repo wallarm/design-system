@@ -272,6 +272,10 @@ export interface SelectState extends OverlayState {
   draft: string[][] | null;
   /** @internal Keys of the groups whose label is mounted. */
   labelled: string[];
+  /** @internal A List part is mounted: it is the listbox (or tree), the content only the popup. */
+  listed: boolean;
+  /** @internal A Level part is mounted: the list is a tree of levels, not a listbox. */
+  cascade: boolean;
   /** Lazy nodes whose load is running or failed. */
   loads: Record<string, 'loading' | 'error'>;
   /** Bumps on every load that resolves. */
@@ -370,14 +374,24 @@ export interface SelectInternals extends SelectApi {
   bindTrigger(el: HTMLElement, tabStop?: () => boolean): () => void;
   bindPositioner(el: HTMLElement): () => void;
   bindContent(el: HTMLElement, parent: () => Layer | null): () => void;
+  /** The List part: the listbox (or tree) inside the content, which then is only the popup. */
+  bindList(el: HTMLElement): () => void;
+  /**
+   * A press on an item outside the List (a level in a panel of its own) keeps the focus in the
+   * List, which the press would otherwise move to the page.
+   */
+  keepListFocus(event: Event, item: HTMLElement): void;
   /**
    * The content's update: once closed, a content that leaves the page at once (no exit animation)
    * with the focus in it gives the trigger the focus the close owes now, not a frame later from
    * the page (Zag's order).
    */
   leaving(content: HTMLElement): void;
-  /** A Level part is mounted: the open list is a cascade until every one unregisters. */
-  registerLevel(): () => void;
+  /**
+   * A Level part is mounted: the open list is a cascade (a tree) until every one unregisters. A
+   * level outside the List part is in its tree through the List's `aria-owns`.
+   */
+  registerLevel(el: HTMLElement, parent: string | null): () => void;
   /** The open levels: the top one, then one per highlighted branch, with its load's status. */
   levels(highlighted: string[], closed?: string | null): { levels: OpenLevel[] };
   /** `items()` with the loaded levels in place. */
@@ -430,7 +444,10 @@ export interface SelectInternals extends SelectApi {
    * `aria-activedescendant`, for a field in the content that keeps the focus (a search).
    */
   activeId(state: SelectState): string | undefined;
-  /** The content's element id, for a field in it that names the list (`aria-controls`). */
+  /**
+   * The listbox's element id (the List part's while one is mounted, else the content's), for a
+   * field in the content that names the list (`aria-controls`) or hands it the focus.
+   */
   contentId(): string;
   /** An Empty or Status part is in the page: a Status says the count instead of the announcer. */
   bindCount(slot: 'empty' | 'status'): () => void;
@@ -499,6 +516,22 @@ const isPressable = (target: HTMLElement, content: HTMLElement) => {
 
 const isScroller = (el: HTMLElement) =>
   el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY);
+
+// The list's attributes, on the content or on the List part inside it: a listbox, or a tree of
+// levels (a combobox's popup may be either), which holds the focus and names the highlight.
+const listAttrs = (
+  state: SelectState,
+  view: { id: (slot: string) => string; api: SelectInternals },
+) => ({
+  role: state.cascade ? 'tree' : 'listbox',
+  tabIndex: 0,
+  'aria-labelledby': view.id('trigger'),
+  // Only while that item is in the page (R84, UI SDK); a `mounts` bump renders this again.
+  'aria-activedescendant': view.api.activeId(state),
+  'aria-multiselectable': state.multiple ? 'true' : undefined,
+  // The list holds the paged list, flat or a search's; with levels the top one too.
+  'aria-busy': state.listStatus === 'loading' ? 'true' : undefined,
+});
 
 // In a level, every item on the open path is highlighted, as Zag's (FilterCascade marks the opener
 // at every depth); elsewhere, and in a search list a Level holds, only the last.
@@ -575,6 +608,8 @@ export const select = definePrimitive({
       readOnly: options.readOnly ?? false,
       draft: null,
       labelled: [],
+      listed: false,
+      cascade: false,
       loads: {},
       loaded: 0,
       loadedChildren: {},
@@ -650,6 +685,20 @@ export const select = definePrimitive({
     const initial = store.get().value;
     const initialCustom = store.get().custom;
     let content: HTMLElement | null = null;
+    // The List part: the listbox, and the focus while the list has it; the content without one.
+    let list: HTMLElement | null = null;
+    const levelEls = new Map<HTMLElement, string | null>();
+    // The levels outside the List (another panel's) join its tree through `aria-owns`, top first.
+    const syncOwns = () => {
+      if (!list) return;
+      const own = list;
+      const ids = [...levelEls]
+        .filter(([el]) => !own.contains(el))
+        .sort(([, a], [, b]) => pathOf(a).length - pathOf(b).length)
+        .map(([el]) => el.id);
+      if (ids.length) own.setAttribute('aria-owns', ids.join(' '));
+      else own.removeAttribute('aria-owns');
+    };
     let layer: Layer | null = null;
     const items = new Map<string, { el: HTMLElement; props: () => ItemProps }>();
     // The same options in document order, sorted once and kept until one joins, leaves or moves.
@@ -1152,13 +1201,14 @@ export const select = definePrimitive({
     // Tab stops in the popup in the DS order: the fields above the options, the list itself, then
     // the rest (a footer).
     const stops = (el: HTMLElement) => {
-      const all = tabbables(el);
+      // The List part, when there is one, is the list's stop wherever it sits.
+      const all = tabbables(el).filter(stop => stop !== list);
       // The first in document order: options a search hid and showed again register last.
       const first = el.querySelector<HTMLElement>('[role=option],[role=treeitem]');
-      // The list starts at the first option's group, if any: Ark's List wraps the group labels,
-      // so a button in one (a clear trigger) comes after it.
+      // The list starts at the List part, or at the first option's group, if any: Ark's List wraps
+      // the group labels, so a button in one (a clear trigger) comes after it.
       const group = first?.parentElement?.closest('[role=group]');
-      const start = group && el.contains(group) ? group : first;
+      const start = list && el.contains(list) ? list : group && el.contains(group) ? group : first;
       const after = Node.DOCUMENT_POSITION_FOLLOWING | Node.DOCUMENT_POSITION_CONTAINED_BY;
       const split = start ? all.findIndex(stop => start.compareDocumentPosition(stop) & after) : -1;
       const at = split === -1 ? all.length : split;
@@ -1168,11 +1218,15 @@ export const select = definePrimitive({
       let scroller: HTMLElement | null = first?.parentElement ?? null;
       while (scroller && scroller !== el && !isScroller(scroller))
         scroller = scroller.parentElement;
+      // Not a scroller around the List part: holding a stop, it isn't one of its own.
       const own =
-        scroller && scroller !== el && !all.some(stop => scroller?.contains(stop))
+        scroller &&
+        scroller !== el &&
+        !(list && scroller.contains(list)) &&
+        !all.some(stop => scroller?.contains(stop))
           ? [scroller]
           : [];
-      return [...all.slice(0, at), el, ...own, ...all.slice(at)];
+      return [...all.slice(0, at), list ?? el, ...own, ...all.slice(at)];
     };
     // Tab moves along them and stops at either end (measured: it never closes the popup).
     const tab = (event: KeyboardEvent, el: HTMLElement) => {
@@ -1616,10 +1670,16 @@ export const select = definePrimitive({
           const key = path.at(-1) ?? '';
           return node(key) ?? { value: key, label: key };
         }),
-      registerLevel: () => {
+      registerLevel: (el, parent) => {
         levelCount += 1;
+        levelEls.set(el, parent);
+        store.set({ cascade: true });
+        syncOwns();
         return () => {
           levelCount -= 1;
+          levelEls.delete(el);
+          store.set({ cascade: levelCount > 0 });
+          syncOwns();
         };
       },
       // A search's highlighted path opens nothing: only the top level, which lists the matches.
@@ -1671,7 +1731,7 @@ export const select = definePrimitive({
           if (event.key !== 'Escape' || isComposing(event)) return;
           event.preventDefault();
           event.stopPropagation();
-          content?.focus({ preventScroll: true });
+          (list ?? content)?.focus({ preventScroll: true });
           store.set({ levelClosed: key });
         };
         el.addEventListener('keydown', onKey);
@@ -1810,6 +1870,25 @@ export const select = definePrimitive({
           if (content === el) content = null;
         };
       },
+      bindList: el => {
+        list = el;
+        store.set({ listed: true });
+        syncOwns();
+        // The content held the focus as the listbox (a first render opened): the List takes it.
+        if (content && el.ownerDocument.activeElement === content)
+          el.focus({ preventScroll: true });
+        return () => {
+          // A List that leaves on the close (its levels gone) with the focus in it gives the
+          // trigger the focus the close owes now, as `leaving` does for the content.
+          if (owed && el.contains(el.ownerDocument.activeElement)) owed();
+          if (list === el) list = null;
+          el.removeAttribute('aria-owns');
+          store.set({ listed: false });
+        };
+      },
+      keepListFocus: (event, item) => {
+        if (list && !list.contains(item)) event.preventDefault();
+      },
       registerItem: (key, el, props) => {
         const entry = { el, props };
         items.set(key, entry);
@@ -1847,7 +1926,7 @@ export const select = definePrimitive({
           ? undefined
           : slotId(ctx.id, options(), 'item', key);
       },
-      contentId: () => slotId(ctx.id, options(), 'content'),
+      contentId: () => slotId(ctx.id, options(), store.get().listed ? 'list' : 'content'),
       bindCount: (slot: 'empty' | 'status') => {
         bound[slot]++;
         return () => {
@@ -1895,10 +1974,11 @@ export const select = definePrimitive({
         type: 'button',
         id: view.id('trigger'),
         disabled: isOff(state) || undefined,
-        'aria-haspopup': 'listbox',
+        'aria-haspopup': state.cascade ? 'tree' : 'listbox',
         'aria-expanded': state.open,
-        // Only while the content is in the page.
-        'aria-controls': state.open || state.mounted ? view.id('content') : undefined,
+        // Only while the content is in the page: the List part, or the content without one.
+        'aria-controls':
+          state.open || state.mounted ? view.id(state.listed ? 'list' : 'content') : undefined,
         'data-state': state.open ? 'open' : 'closed',
         'data-disabled': present(isOff(state)),
         'data-placeholder-shown': present(!state.value.length),
@@ -1915,23 +1995,16 @@ export const select = definePrimitive({
       present: state => state.open || state.mounted,
       bind: (el, ctx) => ctx.api.bindPositioner(el),
     },
+    // The popup. It is the listbox (a tree with levels) until a List part renders inside it,
+    // next to what a listbox may not hold: a search field, a footer, a content level.
     content: {
-      role: 'listbox',
       props: slotProps<ContentProps>({ parentLayer: true }),
       present: state => state.open || state.mounted,
-      attrs: (state, view) => {
-        return {
-          id: view.id('content'),
-          tabIndex: 0,
-          'aria-labelledby': view.id('trigger'),
-          // Only while that item is in the page (R84, UI SDK); a `mounts` bump renders this again.
-          'aria-activedescendant': view.api.activeId(state),
-          'aria-multiselectable': state.multiple ? 'true' : undefined,
-          // The listbox holds the paged list, flat or a search's; with levels the top one too.
-          'aria-busy': state.listStatus === 'loading' ? 'true' : undefined,
-          'data-state': state.open ? 'open' : 'closed',
-        };
-      },
+      attrs: (state, view) => ({
+        id: view.id('content'),
+        ...(state.listed ? { role: 'presentation' } : listAttrs(state, view)),
+        'data-state': state.open ? 'open' : 'closed',
+      }),
       on: {
         keydown: (event, ctx) => {
           ctx.api.keydown(event, ctx.el);
@@ -1944,6 +2017,11 @@ export const select = definePrimitive({
         ctx.api.leaving(el);
         contentUpdate(el, ctx);
       },
+    },
+    // The listbox (a tree with levels) inside a content that holds more than the list.
+    list: {
+      attrs: (state, view) => ({ id: view.id('list'), ...listAttrs(state, view) }),
+      bind: (el, ctx) => ctx.api.bindList(el),
     },
     // An option; in a Level, a treeitem, and a branch says which level it opens (Zag cascade).
     item: {
@@ -1968,6 +2046,8 @@ export const select = definePrimitive({
         return {
           role: inLevel ? 'treeitem' : 'option',
           id: id('item', props.value),
+          // A tree's levels are on its items, not on the groups (ARIA treeitem).
+          'aria-level': inLevel ? view.api.depth(props.level ?? null) : undefined,
           // A single cascade's treeitem says nothing of being picked, as Zag's (DS FilterCascade):
           // the trigger names the value. `data-state` still does.
           'aria-selected': inLevel && !state.multiple ? undefined : check === 'checked',
@@ -2006,6 +2086,7 @@ export const select = definePrimitive({
             ctx.api.isContent(value);
           ctx.api.highlight(keep ? value : level, 'item-hover');
         },
+        mousedown: (event, ctx) => ctx.api.keepListFocus(event, ctx.el),
         click: (event, ctx) => ctx.api.select(ctx.props.value, event),
         // A cascade's item closes on a double-click (Zag cascade `onDoubleClick`, measured).
         dblclick: (event, ctx) => {
@@ -2096,8 +2177,9 @@ export const select = definePrimitive({
         };
       },
     },
-    // One level of a cascade: the top one (`parent` null) or a highlighted branch's. Zag counts
-    // `aria-level` from 0; ARIA's starts at 1, so the lab's does (a bug, not copied).
+    // One level of a cascade: the top one (`parent` null) or a highlighted branch's, a group of
+    // the tree. Its items carry `aria-level` (from 1): ARIA allows none on a group, where Zag puts
+    // one, counted from 0 (two bugs, not copied).
     level: {
       role: 'group',
       props: slotProps<{ parent: string | null }>({ parent: true }),
@@ -2105,14 +2187,13 @@ export const select = definePrimitive({
         const load = props.parent === null ? state.listStatus : api.status(props.parent);
         return {
           id: id('level', props.parent ?? ''),
-          'aria-level': api.depth(props.parent),
           // On the group, not an inner element as FilterCascade's (R45).
           'aria-busy': load === 'loading' ? 'true' : undefined,
           'data-loading': present(load === 'loading'),
           'data-failed': present(load === 'error'),
         };
       },
-      bind: (_el, ctx) => ctx.api.registerLevel(),
+      bind: (el, ctx) => ctx.api.registerLevel(el, ctx.props.parent),
     },
     // A content node's level (R76, R80): a non-modal dialog named by its row, whose content owns
     // its keys but Escape (R79).
@@ -2148,7 +2229,7 @@ export const select = definePrimitive({
     // An option's icon, remembered by its option's key for the value icon.
     'item-icon': itemIconPart<SelectState, SelectInternals>({
       item: '[role="option"],[role="treeitem"]',
-      list: '[role="listbox"]',
+      list: '[role="listbox"],[role="tree"]',
       register: rememberIcon,
     }),
     // The selected option's icon, in the trigger: rendered while one option is selected and has one.
@@ -2167,6 +2248,7 @@ export const select = definePrimitive({
         return {
           role: props.level === undefined ? 'option' : 'treeitem',
           id: id('item', key),
+          'aria-level': props.level === undefined ? undefined : api.depth(props.level ?? null),
           'aria-selected': checked === true,
           'aria-checked': String(checked),
           'aria-disabled': disabled ? 'true' : undefined,
@@ -2182,6 +2264,7 @@ export const select = definePrimitive({
           if (event.pointerType === 'mouse')
             ctx.api.highlight(allKey(ctx.props.level), 'item-hover');
         },
+        mousedown: (event, ctx) => ctx.api.keepListFocus(event, ctx.el),
         click: (event, ctx) => ctx.api.select(allKey(ctx.props.level), event),
       },
       bind: (el, ctx) =>

@@ -3,12 +3,12 @@
    `pointermove`, as Zag's cascade), so the row under the pointer shows by `:hover` alone. */
 @media (hover: hover) {
     :where(
-            [role='option'],
-            [role='treeitem'],
-            [role='menuitem'],
-            [role='menuitemcheckbox'],
-            [role='menuitemradio']
-        ):where(:hover):where(:not([data-disabled], [aria-disabled='true'])) {
+        [role='option'],
+        [role='treeitem'],
+        [role='menuitem'],
+        [role='menuitemcheckbox'],
+        [role='menuitemradio']
+    ):where(:hover):where(:not([data-disabled], [aria-disabled='true'])) {
         background: var(--bh-accent);
         color: var(--bh-accent-foreground);
     }

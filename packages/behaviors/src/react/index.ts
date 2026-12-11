@@ -302,6 +302,7 @@ export {
   SelectItemIndicator,
   SelectItemText,
   SelectLevel,
+  SelectList,
   SelectPositioner,
   SelectRetryTrigger,
   SelectRoot,
