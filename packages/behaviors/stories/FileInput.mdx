@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as FileInputStories from './FileInput.stories';
 
 <Meta of={FileInputStories} />
@@ -8,7 +8,7 @@ import * as FileInputStories from './FileInput.stories';
 
 Pick files or drop them, and check their type, size and count.
 
-Use FileInput to attach files to a form. The value is the accepted `File[]`. A visually hidden `input type=file` opens the picker and holds exactly the accepted files, so a form submits them. Picking never uploads: what happens to the files is up to you. The parts bring the keys, drops, rules and ARIA; the DS recipes and tokens bring the look.
+Use FileInput to attach files to a form. The value is the accepted `File[]`. A visually hidden `input type=file` opens the picker and holds exactly the accepted files, so a form submits them. Picking never uploads: what happens to the files is up to you. The parts bring the keys, drops, rules and ARIA; you bring the look.
 
 <Example of={FileInputStories.Basic} />
 
@@ -17,7 +17,6 @@ Use FileInput to attach files to a form. The value is the accepted `File[]`. A v
 ```ts
 import { formatFileSize, type FileRejection } from '@wallarm-org/behaviors';
 import { FileInputDropzone, FileInputHiddenInput, FileInputItem, FileInputItemRemove, FileInputList, FileInputRoot, FileInputTrigger } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, buttonRecipe, cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -32,51 +31,33 @@ FileInputRoot
         └── FileInputItemRemove
 ```
 
-Always render `FileInputHiddenInput`: the dropzone and the trigger open the picker through it, and it is what a form submits. Use a `FileInputDropzone`, a `FileInputTrigger`, or both. The file rows and the rejection messages are yours: render them from `value` and `onReject`, or read `value`, `rejected` and the api inside the root with `useFileInputState((state, api) => …)`.
+Always render `FileInputHiddenInput`: the dropzone and the trigger open the picker through it, and it is what a form submits. Use a `FileInputDropzone`, a `FileInputTrigger`, or both. The file rows and the rejection messages are yours: render them in a `FileInputList`, whose function child gets each file, or from `value` and `onReject`; inside the root, `useFileInputState((state, api) => …)` reads `value`, `rejected` and the api.
 
 The dropzone is named by its text. A trigger is a native button, named by its text too.
 
 ## Usage
 
 ```tsx
-import { useState } from 'react';
-import { FileInputDropzone, FileInputHiddenInput, FileInputRoot } from '@wallarm-org/behaviors/react';
-import { cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
+import { FileInputDropzone, FileInputHiddenInput, FileInputItem, FileInputList, FileInputRoot } from '@wallarm-org/behaviors/react';
 
-const zone = cn(
-  'flex h-96 w-full flex-col items-center justify-center rounded-12 border-1 border-dashed border-border-primary',
-  'bg-states-primary-default-alt text-sm text-text-primary data-dragging:border-border-brand data-dragging:bg-states-brand-hover',
-  focusRingClasses,
+export const Attachments = () => (
+  <FileInputRoot accept='.pdf' maxFiles={3} name='attachments' data-testid='attachments'>
+    <FileInputHiddenInput />
+    <FileInputDropzone>Drop PDFs or click to select</FileInputDropzone>
+    <FileInputList aria-label='Attachments'>
+      {file => <FileInputItem>{file.name}</FileInputItem>}
+    </FileInputList>
+  </FileInputRoot>
 );
-
-export const Attachments = () => {
-  const [files, setFiles] = useState<File[]>([]);
-  const handleValueChange = (next: File[]) => setFiles(next);
-  return (
-    <FileInputRoot value={files} onValueChange={handleValueChange} accept='.pdf' maxFiles={3} name='attachments' data-testid='attachments'>
-      <FileInputHiddenInput />
-      <FileInputDropzone className={zone}>Drop PDFs or click to select</FileInputDropzone>
-      <ul>
-        {files.map(file => (
-          <li key={file.name}>{file.name}</li>
-        ))}
-      </ul>
-    </FileInputRoot>
-  );
-};
 ```
 
-`data-testid` on the root cascades to the parts: `attachments--dropzone`, `attachments--hidden-input`, `attachments--trigger`.
+`data-testid` on the root cascades to the parts: `attachments--dropzone`, `attachments--hidden-input`, `attachments--list`, `attachments--item`.
 
 ## Styling
 
-The parts render no styles. The stories use the DS FileUpload recipes:
+The parts render no styles. Style them by `data-slot` (`file-upload`, `file-upload-dropzone`, `file-upload-trigger`, `file-upload-list`, `file-upload-item`, `file-upload-item-remove`) and by the state attributes they write; the [Parts](#fileinput-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `FileInputDropzone`: `fileDropzoneRecipe()`, the dashed 96px area with its focus ring, since it is a Tab stop. It styles `data-dragging` (a drag with files is over it), `data-invalid` and `data-disabled`.
-- `FileInputTrigger`: `buttonBaseRecipe({ size: 'large', … })` with `buttonRecipe({ variant: 'primary', color: 'brand' })`, as the DS "Select file" button.
-- File rows: `fileItemIconClasses`, `fileItemNameClasses`, `fileItemDescriptionClasses` and `fileItemActionsClasses` inside the row, and `fileErrorClasses` for the rejections. `fileItemRecipe` uses physical `pl`/`pr`, so the stories write the row with logical sides. The delete button is `buttonBaseRecipe({ size: 'small', iconOnly: true, … })` and `buttonRecipe({ variant: 'ghost', color: 'neutral' })`. `formatFileSize(bytes)` from `@wallarm-org/behaviors` writes the size line.
-
-The root writes `data-disabled`, `data-readonly` and `data-dragging` too. The [Parts](#fileinput-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. In right-to-left pages, use logical classes like `ps-*` and `pe-*`.
+The dropzone is a Tab stop, so give it a focus ring. It writes `data-dragging` while a drag with files is over it, with `data-drag-accept` or `data-drag-reject` from the files' types and count, and `data-invalid` and `data-disabled`. The root writes `data-disabled`, `data-readonly` and `data-dragging` too. The hidden input hides itself. `formatFileSize(bytes)` from `@wallarm-org/behaviors` writes a size line. Use logical sides for the rows, so they flip in right-to-left pages.
 
 ## Build your own
 
@@ -105,6 +86,8 @@ export const {
 
 `accept` takes MIME types (`image/png`), wildcards (`image/*`) and extensions (`.pdf`), as a comma-separated string or a list. `maxSize` and `minSize` are in bytes. `validate(file, { accepted })` returns your own reasons, or `null`. Every file is checked against every rule, so one file can fail for several reasons.
 
+<Example of={FileInputStories.CustomRules} />
+
 `onReject(rejections, details)` gets each rejected file with all its reasons: `file-type`, `file-too-large`, `file-too-small`, `file-exists` (the same name, size and type as a held file or an earlier one in the batch), `too-many-files`, or yours. It runs after `onValueChange`, with the reason `picker`, `drop`, `paste` or `imperative` (the api's `addFiles`), and can't be canceled. Inside the root, `rejected` in the state holds the last pick's or drop's rejections until the next one or `clearRejected()`.
 
 ## Select file button
@@ -115,31 +98,35 @@ export const {
 
 ## Paste and the attachment list
 
-A file pasted while focus is in the dropzone joins as a drop would, with the reason `paste`; `pasteTarget` on the dropzone takes pastes from somewhere else too, like a message box (`'document'`, an element, a selector, or a function). A text paste into a text field stays text, even when it carries a picture of itself, like spreadsheet cells. Pastes pass the drop's gates (`disabled`, `readOnly`, `allowDrop`), and `allowPaste={false}` turns them off; the DS FileUpload twin passes it.
+A file pasted while focus is in the dropzone joins as a drop would, with the reason `paste`; `pasteTarget` on the dropzone takes pastes from somewhere else too, like a message box (`'document'`, an element, a selector, or a function). A text paste into a text field stays text, even when it carries a picture of itself, like spreadsheet cells. Pastes pass the drop's gates (`disabled`, `readOnly`, `allowDrop`), and `allowPaste={false}` turns them off.
 
 While files are dragged over it, the dropzone writes `data-drag-accept` or `data-drag-reject` beside `data-dragging`, from the files' types and count.
 
-`FileInputList` renders its children once per file. `FileInputItem` is one tab stop for the list: the arrows (stopping at the ends), Home and End move between items, and Backspace or Delete removes the focused one, focus moving to the next, else the previous, else the trigger. `FileInputItemRemove` is named `Remove <file name>` and stays out of the tab order. A row whose own buttons take focus, like the DS FileUpload's, renders plain rows instead.
+`FileInputList` renders its children once per file; a function child gets the file, to show its name. `FileInputItem` is one tab stop for the list: the arrows (stopping at the ends), Home and End move between items, and Backspace or Delete removes the focused one, focus moving to the next, else the previous, else the trigger. `FileInputItemRemove` is named `Remove <file name>` and stays out of the tab order. A row whose own buttons take focus renders plain rows instead.
 
 <Example of={FileInputStories.Attachments} />
 
-## Disabled
+## Disabled and read-only
 
 `disabled` disables the trigger and the hidden input and takes the dropzone out of the Tab order with `aria-disabled`. Clicks, keys and drops do nothing. `readOnly` keeps the files and blocks the same ways; it writes `data-readonly` instead of `data-disabled`. Both also make the api's `remove` and `addFiles` do nothing.
 
-<Example of={FileInputStories.Disabled} />
+<Example of={FileInputStories.States} />
 
 ## Drops only
 
 `disableClick` on `FileInputDropzone` makes it take drops only: no Tab stop, and a click, Enter or Space doesn't open the picker. Pair it with a `FileInputTrigger`. `allowDrop={false}` on the root does the opposite: the dropzone leaves drops to the browser.
 
+<Example of={FileInputStories.DropsOnly} />
+
 ## Controlled
 
-Pass `value` and `onValueChange(files, details)` to own the files. Call `details.cancel()` to keep the current files. The reason is `picker`, `drop`, `paste`, `remove-press`, `reset` or `imperative`. `details.added`, `details.removed` and `details.rejected` say what the change did: upload only `added`, and in single mode the replaced file is in `removed`. When the value changes, the hidden input gets the new files.
+Pass `value` and `onValueChange(files, details)` to own the files. Call `details.cancel()` to keep the current files. The reason is `picker`, `drop`, `paste`, `remove-press`, `reset` or `imperative`. `details.added`, `details.removed` and `details.rejected` say what the change did: upload only `added`, and in single mode the replaced file is in `removed`. When the value changes, the hidden input gets the new files. The Select file story above is controlled.
 
 ## Forms
 
 `name` and `form` go on the hidden input, and `required` makes it required. A change after mount fires a bubbling `change` event on the hidden input, so a form's listener sees drops and removes too. A form reset goes back to the first value, with the reason `reset`. The input is cleared on each click, so picking the same file again reports it.
+
+<Example of={FileInputStories.InForm} />
 
 ## Keyboard
 

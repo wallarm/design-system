@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as NumberInputStories from './NumberInput.stories';
 
 <Meta of={NumberInputStories} />
@@ -8,7 +8,7 @@ import * as NumberInputStories from './NumberInput.stories';
 
 Type a number or step it up and down, within a range.
 
-Use NumberInput when a person nudges a count, like retries or a quantity, more than they type one. Use a plain input when the number is data, like a port or an ID. Typing that can't make a number never gets in. The parts bring the keys, focus and ARIA; the DS classes bring the look.
+Use NumberInput when a person nudges a count, like retries or a quantity, more than they type one. Use a plain input when the number is data, like a port or an ID. Typing that can't make a number never gets in. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={NumberInputStories.Basic} />
 
@@ -22,12 +22,6 @@ import {
   NumberInputInput,
   NumberInputRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  numberInputFieldRecipe,
-  numberInputRecipe,
-  numberInputTriggerRecipe,
-} from '@wallarm-org/design-system/recipes';
-import { ChevronDown, ChevronUp } from '@wallarm-org/design-system/icons';
 ```
 
 ## Composition
@@ -52,26 +46,13 @@ import {
   NumberInputInput,
   NumberInputRoot,
 } from '@wallarm-org/behaviors/react';
-import {
-  numberInputFieldRecipe,
-  numberInputRecipe,
-  numberInputTriggerRecipe,
-} from '@wallarm-org/design-system/recipes';
-import { ChevronDown, ChevronUp } from '@wallarm-org/design-system/icons';
-
-const root = numberInputRecipe({ size: 'default' });
-const input = numberInputFieldRecipe({ size: 'default' });
-// Not `numberInputControlRecipe`: its `border-l` doesn't flip in right-to-left pages.
-const control =
-  'flex flex-col justify-center border-s border-border-primary bg-states-primary-default-alt px-4 py-2 [&_svg]:icon-sm [&_svg]:text-icon-secondary';
-const stepper = numberInputTriggerRecipe({ size: 'default' });
 
 export const Retries = () => (
-  <NumberInputRoot defaultValue={3} min={0} max={10} data-testid='retries' className={root}>
-    <NumberInputInput aria-label='Retries' className={input} />
-    <NumberInputControl className={control}>
-      <NumberInputIncrementTrigger className={stepper}><ChevronUp /></NumberInputIncrementTrigger>
-      <NumberInputDecrementTrigger className={stepper}><ChevronDown /></NumberInputDecrementTrigger>
+  <NumberInputRoot defaultValue={3} min={0} max={10} data-testid='retries'>
+    <NumberInputInput aria-label='Retries' />
+    <NumberInputControl>
+      <NumberInputIncrementTrigger>▲</NumberInputIncrementTrigger>
+      <NumberInputDecrementTrigger>▼</NumberInputDecrementTrigger>
     </NumberInputControl>
   </NumberInputRoot>
 );
@@ -81,14 +62,9 @@ export const Retries = () => (
 
 ## Styling
 
-The parts render no styles. The stories use the DS NumberInput recipes, each with a `size` (`default`, `medium`, `small`, `inline-edit`):
+The parts render no styles. Style them by `data-slot` (`number-input`, `number-input-input`, `number-input-control`, `number-input-increment-trigger`, `number-input-decrement-trigger`), by the state attributes they write and by the native states; the [Parts](#numberinput-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `NumberInputRoot`: `numberInputRecipe`, the box, border and background. It writes `data-focus` while the input has focus, `data-invalid` and `data-disabled`, so the ring, the red border and the faded look go here.
-- `NumberInputInput`: `numberInputFieldRecipe`, a borderless, transparent text field that fills the box.
-- `NumberInputControl`: the stepper column, with a start border and the muted background. `numberInputControlRecipe` has these with a physical `border-l`; the stories write `border-s` instead.
-- The triggers: `numberInputTriggerRecipe`, small square buttons with a hover background, holding a `ChevronUp` and `ChevronDown` icon. A trigger at a bound gets the native `disabled` and `data-disabled`.
-
-`data-invalid` is on when the value is out of range, unless you set `invalid`. The [Parts](#numberinput-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes. Use `border-s` for the stepper column, so it flips in right-to-left pages.
+Draw the box on `NumberInputRoot`: it writes `data-focus` while the input has focus, `data-invalid` and `data-disabled`, so the ring, the red border and the faded look go there, and the input inside can be borderless. A trigger at a bound gets the native `disabled` and `data-disabled`. `data-invalid` is on when the value is out of range, unless you set `invalid`. Use logical sides (`border-inline-start`) for the stepper column, so it flips in right-to-left pages.
 
 ## Build your own
 
@@ -113,13 +89,17 @@ export const {
 });
 ```
 
-`{ as, slot }` also changes the part's `data-slot`, here to `plus` and `minus`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that merges its classes first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+`{ as, slot }` also changes the part's `data-slot`, here to `plus` and `minus`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your styles and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Format
 
-Pass `formatOptions`, the options of `Intl.NumberFormat`, and a `locale` (`en-US` by default). Typing keeps the raw text. Enter and blur format it. A percent format steps by 0.01 unless you set `step`. Here the value is controlled: `onValueChange` gets the number, and the line below the field shows it.
+Pass `formatOptions`, the options of `Intl.NumberFormat`, and a `locale` (`en-US` by default). Typing keeps the raw text. Enter and blur format it. A percent format steps by 0.01 unless you set `step`. Here the value is controlled: `onValueChange` gets the number and the reason, and the line below the field shows them.
 
 <Example of={NumberInputStories.Currency} />
+
+`locale` sets the separators, and `translations` renames the steppers.
+
+<Example of={NumberInputStories.Locale} />
 
 ## Wheel and overflow
 
@@ -127,15 +107,17 @@ Pass `formatOptions`, the options of `Intl.NumberFormat`, and a `locale` (`en-US
 
 <Example of={NumberInputStories.WheelAndOverflow} />
 
-## Disabled
+## States
 
-`disabled` disables the input and both steppers. A disabled `<fieldset>` around it does the same. `readOnly` keeps the input focusable, but no key, wheel or stepper changes the value.
+`disabled` disables the input and both steppers. A disabled `<fieldset>` around it does the same. `readOnly` keeps the input focusable, but no key, wheel or stepper changes the value. `invalid` marks the field whatever its value.
 
-<Example of={NumberInputStories.Disabled} />
+<Example of={NumberInputStories.States} />
 
 ## Steppers
 
 A stepper press steps once by `step`. Held, it repeats after 300 ms, every 50 ms, until release, until the pointer leaves, or until a bound turns the stepper off. Set `spinOnPress={false}` to step once per press. A mouse press focuses the input first; set `focusInputOnChange={false}` to leave focus where it is. A touch press doesn't focus the input, so no soft keyboard opens. The steppers are not Tab stops.
+
+<Example of={NumberInputStories.Steps} />
 
 ## Commit and clamp
 
@@ -144,6 +126,8 @@ Enter formats the text and calls `onValueCommit`. Blur does the same, and also c
 ## Forms
 
 `name` is what a form submits the input as, and `form` names a form the input sits outside of. A form reset brings back the first value. `required` goes on the input.
+
+<Example of={NumberInputStories.InForm} />
 
 ## Keyboard
 
