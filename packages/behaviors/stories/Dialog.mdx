@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as DialogStories from './Dialog.stories';
 
 <Meta of={DialogStories} />
@@ -8,7 +8,7 @@ import * as DialogStories from './Dialog.stories';
 
 A window over the page that holds a task until the person closes it.
 
-Use Dialog for a short task the page waits on, like renaming a rule or confirming a delete. A modal dialog makes the page behind it inert, keeps focus inside and locks the scroll. A non-modal one leaves the page usable. The parts bring the focus, dismissal and ARIA; the DS recipes bring the look.
+Use Dialog for a short task the page waits on, like renaming a rule or confirming a delete. A modal dialog makes the page behind it inert, keeps focus inside and locks the scroll. A non-modal one leaves the page usable. The parts bring the focus, dismissal and ARIA; you bring the look.
 
 <Example of={DialogStories.Modal} />
 
@@ -26,16 +26,6 @@ import {
   DialogTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
-import {
-  backdropClasses,
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-  dialogPanelClasses,
-  dialogPositionerClasses,
-  drawerPanelRecipe,
-  drawerPositionerRecipe,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -67,33 +57,16 @@ import {
   DialogTrigger,
   Portal,
 } from '@wallarm-org/behaviors/react';
-import {
-  backdropClasses,
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-  dialogPanelClasses,
-  dialogPositionerClasses,
-  drawerPanelRecipe,
-  drawerPositionerRecipe,
-} from '@wallarm-org/design-system/recipes';
-
-const button = cn(
-  buttonBaseRecipe({ size: 'medium', fullWidth: false }),
-  buttonRecipe({ variant: 'outline', color: 'neutral' }),
-);
-const positioner = cn(drawerPositionerRecipe({ isResizing: false }), dialogPositionerClasses);
-const panel = cn(drawerPanelRecipe({ isResizing: false }), dialogPanelClasses, 'w-400 gap-16 p-24');
 
 export const RenameRule = () => (
   <DialogRoot data-testid='rename'>
-    <DialogTrigger className={button}>Rename</DialogTrigger>
+    <DialogTrigger>Rename</DialogTrigger>
     <Portal>
-      <DialogBackdrop className={backdropClasses} />
-      <DialogPositioner className={positioner}>
-        <DialogContent className={panel}>
-          <DialogTitle className='text-lg font-medium text-text-primary'>Rename rule</DialogTitle>
-          <DialogClose className={button}>Done</DialogClose>
+      <DialogBackdrop />
+      <DialogPositioner>
+        <DialogContent>
+          <DialogTitle>Rename rule</DialogTitle>
+          <DialogClose>Done</DialogClose>
         </DialogContent>
       </DialogPositioner>
     </Portal>
@@ -105,16 +78,9 @@ export const RenameRule = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`dialog-backdrop`, `dialog-positioner`, `dialog-content`, …), by the state attributes they write and by their CSS variables; the [Parts](#dialog-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `backdropClasses` on `DialogBackdrop`: the overlay color and blur, its fade and its z-index.
-- `drawerPositionerRecipe({ isResizing: false })` with `dialogPositionerClasses` on `DialogPositioner`: a fixed layer that centers the panel and lifts it above the backdrop.
-- `drawerPanelRecipe({ isResizing: false })` with `dialogPanelClasses` on `DialogContent`: the surface, border, radius, shadow and the open and close animation. Set the width yourself; the DS `small` size is `w-400`.
-- `buttonBaseRecipe` with `buttonRecipe` on `DialogTrigger` and each `DialogClose`.
-
-The DS header, body and footer have no recipe yet. The examples copy their token classes: `px-24 pt-20 pb-16` for the header, `text-lg leading-28 font-medium` for the title, `text-sm text-text-secondary` for the description, `px-24 py-16` and `justify-end gap-8` for the footer.
-
-`DialogTrigger`, `DialogBackdrop` and `DialogContent` write `data-state="open"` or `"closed"`, which the recipes animate on. While a Close part's `action` runs, every Close part has `aria-disabled`, and the running one `data-pending` and `aria-busy`. Style them with `aria-disabled:opacity-50`. The [Parts](#dialog-parts) table lists every attribute. Colors come from tokens, so dark mode needs no extra classes.
+`DialogPositioner` writes no position: make it a fixed layer that centers the content, above the backdrop. `DialogContent` writes `--layer-index`, its place among the open layers. `DialogTrigger`, `DialogBackdrop` and `DialogContent` write `data-state="open"` or `"closed"`; animate on it, and the parts stay in the page until the exit animation ends. While a Close part's `action` runs, every Close part has `aria-disabled`, and the running one `data-pending` and `aria-busy`.
 
 ## Build your own
 
@@ -144,7 +110,7 @@ export const {
 });
 ```
 
-`root: null` keeps the root without an element. `{ as, slot }` also changes the part's `data-slot`, here to `sheet`. Use `createDialogParts`, not `createParts(dialog, …)`: its `Content` makes an overlay opened inside the dialog its child, so closing the dialog closes it too. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`.
+`root: null` keeps the root without an element. `{ as, slot }` also changes the part's `data-slot`, here to `sheet`. Use `createDialogParts`, not `createParts(dialog, …)`: its `Content` makes an overlay opened inside the dialog its child, so closing the dialog closes it too. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through.
 
 ## Wait for a save
 
