@@ -10,7 +10,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '../DropdownMenu';
-import { OwnSlot } from '../Tooltip/TooltipTrigger';
+import { OwnSlot } from '../Tooltip/OwnSlot';
 
 export interface ScopeSwitcherItem {
   id: string;

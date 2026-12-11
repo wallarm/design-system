@@ -23,7 +23,7 @@ import { Check, ChevronRight } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { LevelLoading } from '../../lib/listStatus';
-import { LevelError } from '../Select/SelectLevelParts';
+import { LevelError } from '../Select/LevelError';
 import {
   type FilterCascadeEntry,
   type FilterCascadeLevelData,

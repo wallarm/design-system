@@ -32,9 +32,9 @@ import {
 import { Check } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
-import { contentClassNames } from '../DropdownMenu/DropdownMenuContent';
+import { contentClassNames } from '../DropdownMenu/classes';
 import { usePortalContainer } from '../Popover/usePortalContainer';
-import { alignPanels } from '../Select/SelectLevels';
+import { alignPanels } from '../Select/alignPanels';
 import { SelectSearchInput, type SelectSearchInputProps } from '../Select/SelectSearchInput';
 import { PanelSlotsContext, useFilterCascadeContext } from './FilterCascadeContext';
 import { FilterCascadeLevels } from './FilterCascadeLevel';

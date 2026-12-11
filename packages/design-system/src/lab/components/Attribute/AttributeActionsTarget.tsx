@@ -2,7 +2,7 @@ import type { FC, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode, Ref } fr
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { DropdownMenuTrigger } from '../DropdownMenu';
-import { OwnSlot } from '../Tooltip/TooltipTrigger';
+import { OwnSlot } from '../Tooltip/OwnSlot';
 
 // Descendants matching this selector are nested interactive zones — clicks on
 // them run their own behavior and do not open the dropdown.

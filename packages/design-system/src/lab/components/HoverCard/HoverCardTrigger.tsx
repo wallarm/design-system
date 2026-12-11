@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef, FC, ReactElement } from 'react';
 import { HoverCardTrigger as TriggerPart } from '@wallarm-org/behaviors/react';
 import { type TestableProps, useTestId } from '../../../utils/testId';
-import { OwnSlot, type SlotChild } from '../Tooltip/TooltipTrigger';
+import { OwnSlot, type SlotChild } from '../Tooltip/OwnSlot';
 
 /**
  * Always asChild. The child is the element the card opens from. A name is plain text in a

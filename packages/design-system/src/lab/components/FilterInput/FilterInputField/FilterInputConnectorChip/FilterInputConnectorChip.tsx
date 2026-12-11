@@ -15,7 +15,7 @@ import {
   type DropdownMenuOpenChangeDetails,
   DropdownMenuTrigger,
 } from '../../../DropdownMenu';
-import { OwnSlot } from '../../../Tooltip/TooltipTrigger';
+import { OwnSlot } from '../../../Tooltip/OwnSlot';
 import { useFilterInputContext } from '../../FilterInputContext';
 import { useFilterInputPositioning } from '../../hooks/useFilterInputPositioning';
 import { toKernelPositioning, vetoMenuHandoff } from '../../lib/dom';
