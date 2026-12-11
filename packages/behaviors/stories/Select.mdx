@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as SelectStories from './Select.stories';
 
 <Meta of={SelectStories} />
@@ -8,7 +8,7 @@ import * as SelectStories from './Select.stories';
 
 Pick one or more values from a list that opens under a button.
 
-Use Select when the user picks from a known set and doesn't need to type, like a framework or a region. The trigger opens the list, and focus moves into it. The value is a list of paths, so the same parts also pick from nested levels. The parts bring the keys, focus and ARIA; the DS recipes bring the look.
+Use Select when the user picks from a known set and doesn't need to type, like a framework or a region. The trigger opens the list, and focus moves into it. The value is a list of paths, so the same parts also pick from nested levels. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={SelectStories.Basic} />
 
@@ -27,14 +27,6 @@ import {
   SelectTrigger,
   SelectValueText,
 } from '@wallarm-org/behaviors/react';
-import {
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-  menuItemIndicatorClasses,
-  menuItemRecipe,
-  menuPanelClasses,
-} from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -75,15 +67,6 @@ import {
   SelectTrigger,
   SelectValueText,
 } from '@wallarm-org/behaviors/react';
-import { Check, ChevronDown } from '@wallarm-org/design-system/icons';
-import {
-  buttonBaseRecipe,
-  buttonRecipe,
-  cn,
-  menuItemIndicatorClasses,
-  menuItemRecipe,
-  menuPanelClasses,
-} from '@wallarm-org/design-system/recipes';
 
 const FRAMEWORKS: PathNode[] = [
   { value: 'react', label: 'React' },
@@ -92,36 +75,18 @@ const FRAMEWORKS: PathNode[] = [
 const frameworks = () => FRAMEWORKS;
 const positioning: PositionOptions = { placement: 'bottom-start', gutter: 4 };
 
-const trigger = cn(
-  'group/trigger w-300',
-  buttonBaseRecipe({ size: 'large', fullWidth: false, hasNonTextEnd: true }),
-  buttonRecipe({ variant: 'outline', color: 'neutral' }),
-);
-const arrow = 'ms-auto transition-transform group-data-[state=open]/trigger:rotate-180';
-const content = cn(
-  menuPanelClasses,
-  'min-w-[max(240px,var(--reference-width))] max-w-320 max-h-(--available-height)',
-);
-const item = cn(
-  menuItemRecipe({ variant: 'default', inset: false }),
-  'data-[state=checked]:bg-states-primary-active',
-);
-
 export const FrameworkSelect = () => (
   <SelectRoot items={frameworks} positioning={positioning} data-testid='framework'>
-    <SelectTrigger aria-label='Framework' className={trigger}>
-      <SelectValueText placeholder='Choose...' className='truncate' />
-      <ChevronDown className={arrow} />
+    <SelectTrigger aria-label='Framework'>
+      <SelectValueText placeholder='Choose...' />
     </SelectTrigger>
     <Portal>
       <SelectPositioner>
-        <SelectContent className={content}>
+        <SelectContent>
           {FRAMEWORKS.map(node => (
-            <SelectItem key={node.value} value={node.value} className={item}>
+            <SelectItem key={node.value} value={node.value}>
               <SelectItemText>{node.label}</SelectItemText>
-              <SelectItemIndicator className={menuItemIndicatorClasses}>
-                <Check />
-              </SelectItemIndicator>
+              <SelectItemIndicator>✓</SelectItemIndicator>
             </SelectItem>
           ))}
         </SelectContent>
@@ -135,19 +100,11 @@ export const FrameworkSelect = () => (
 
 ## Styling
 
-The parts render no styles. Put the DS recipes on them:
+The parts render no styles. Style them by `data-slot` (`select-trigger`, `select-content`, `select-item`, …), by the state attributes they write and by their CSS variables; the [Parts](#select-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-- `buttonBaseRecipe({ size: 'large', hasNonTextEnd: true })` and `buttonRecipe({ variant: 'outline', color: 'neutral' })` on `SelectTrigger`: the DS `SelectButton`. Add a `ChevronDown` that turns over on the trigger's `data-state="open"`.
-- `menuPanelClasses` on `SelectContent`: the dropdown surface, its padding and its open and close animation. The DS list is 240px wide.
-- `menuItemRecipe({ variant: 'default' })` on `SelectItem`: the row, its hover and its highlight. It reads `data-highlighted` and `data-disabled`. Add `data-[state=checked]:bg-states-primary-active` to tint the selected row.
-- `menuItemIndicatorClasses` on `SelectItemIndicator`, around a `Check`. The indicator is `hidden` while its item isn't selected.
-- `checkboxClasses` for a multiple select's box, as the Apply example does.
+The trigger writes `data-state`, `data-placeholder-shown`, `data-disabled` and `data-invalid`. An item writes `data-state` (`checked`, `unchecked`, or `indeterminate` for a partly picked branch), `data-highlighted` and `data-disabled`. `SelectItemIndicator` is `hidden` while its item isn't selected. `SelectPositioner` places the list with `translate` and writes `--available-height` and `--reference-width`, so the content can cap its height and stay at least as wide as the trigger: `min-width: var(--reference-width)`. Animate the content on its `data-state`: it stays in the page until its exit animation ends.
 
-The trigger writes `data-state`, `data-placeholder-shown`, `data-disabled` and `data-invalid`. An item writes `data-state` (`checked`, `unchecked`, or `indeterminate` for a partly picked branch) and `data-highlighted`. The [Parts](#select-parts) table lists every attribute. `SelectPositioner` writes `--available-height` and `--reference-width`, so the content can cap its height and stay at least as wide as the trigger: `min-w-[max(240px,var(--reference-width))]`.
-
-The DS Select opens under the trigger's start edge, 4px away: pass `positioning={{ placement: 'bottom-start', gutter: 4 }}`. The default is `bottom`, 8px away.
-
-The Apply story's footer is `selectFooterRecipe({ variant: 'default' })`. The Nested story makes the content a bare row with `cascadePositionerClasses` after `menuPanelClasses`, and adds `cascadeItemClasses` to each row. Each level copies `cascadePanelClasses` with a logical `-ms-4`, since the DS overlap uses `-ml-4`.
+The stories open the list under the trigger's start edge, 4px away: `positioning={{ placement: 'bottom-start', gutter: 4 }}`. The default is `bottom`, 8px away.
 
 ## Build your own
 
@@ -182,7 +139,7 @@ export const {
 });
 ```
 
-Name an element for every slot; `root: null` renders none, as the published root does. `{ as, slot }` also changes the part's `data-slot`, here to `picker-button`. Each part keeps the keys, ARIA and state attributes of its slot and finds the nearest select root, so these parts work inside a `SelectRoot`. `SelectContent`, `SelectItem`, `SelectItemText`, `SelectItemIndicator`, `SelectValueText`, `SelectHiddenSelect`, `SelectLevel` and the groups add context on top of their slots: the item an indicator belongs to, the value's labels, the form options and the group labels. Use those from `@wallarm-org/behaviors/react`, and wrap them to rename them. To ship a styled component, wrap each part in one file that merges its recipe first and the consumer's `className` after it with `cn`. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+Name an element for every slot; `root: null` renders none, as the published root does. `{ as, slot }` also changes the part's `data-slot`, here to `picker-button`. Each part keeps the keys, ARIA and state attributes of its slot and finds the nearest select root, so these parts work inside a `SelectRoot`. `SelectContent`, `SelectItem`, `SelectItemText`, `SelectItemIndicator`, `SelectValueText`, `SelectHiddenSelect`, `SelectLevel` and the groups add context on top of their slots: the item an indicator belongs to, the value's labels, the form options and the group labels. Use those from `@wallarm-org/behaviors/react`, and wrap them to rename them. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
 
 ## Multiple and Apply
 
@@ -202,7 +159,7 @@ A pick stores the path, root first: Amsterdam is `['eu', 'ams']`. A branch only 
 
 ## Groups
 
-Wrap items in a `SelectItemGroup` with a `SelectItemGroupLabel`. The group is a `group` named by its label. Style the label with `menuGroupLabelRecipe`.
+Wrap items in a `SelectItemGroup` with a `SelectItemGroupLabel`. The group is a `group` named by its label.
 
 ## Select all
 

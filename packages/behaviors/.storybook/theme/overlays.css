@@ -1,0 +1,110 @@
+/* Dialog, Drawer, Popover, HoverCard, Tooltip, Tour, Toast. */
+
+/* Dialog: a centered panel over a dimmed page. */
+:where([data-slot='dialog-backdrop']) {
+    position: fixed;
+    inset: 0;
+    z-index: calc(50 + var(--layer-index, 0));
+    background: var(--bh-overlay);
+}
+
+:where([data-slot='dialog-backdrop'][data-state='open']) {
+    animation: bh-fade-in var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='dialog-backdrop'][data-state='closed']) {
+    animation: bh-fade-out var(--bh-duration) var(--bh-ease) forwards;
+}
+
+/* Presses go through the layer to the page; the panel takes its own. */
+:where([data-slot='dialog-positioner']) {
+    position: fixed;
+    inset: 0;
+    z-index: calc(50 + var(--layer-index, 0));
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    pointer-events: none;
+}
+
+/* A dialog that leaves the page usable sits near the top, clear of the page's buttons. */
+:where(
+    [data-slot='dialog-positioner']:has(> [data-slot='dialog-content']:not([aria-modal='true']))
+) {
+    align-items: start;
+}
+
+:where([data-slot='dialog-content']) {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: 1rem;
+    width: min(28rem, 100%);
+    padding: 1.5rem;
+    border: 1px solid var(--bh-border);
+    border-radius: var(--bh-radius);
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-lg);
+    pointer-events: auto;
+}
+
+:where([data-slot='dialog-content'][data-state='open']) {
+    animation: bh-in var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='dialog-content'][data-state='closed']) {
+    animation: bh-out var(--bh-duration) var(--bh-ease) forwards;
+}
+
+:where([data-slot='dialog-title']) {
+    margin: 0;
+    padding-inline-end: 2rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+:where([data-slot='dialog-title'] + [data-slot='dialog-description']) {
+    margin-top: -0.5rem;
+}
+
+:where([data-slot='dialog-description']) {
+    margin: 0;
+    color: var(--bh-muted-foreground);
+}
+
+/* The icon-only close sits in the corner, without a frame. */
+:where([data-slot='dialog-close'][aria-label]:has(> svg:only-child)) {
+    position: absolute;
+    top: 1rem;
+    inset-inline-end: 1rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    opacity: 0.7;
+}
+
+:where([data-slot='dialog-close'][aria-label]:has(> svg:only-child):hover) {
+    opacity: 1;
+}
+
+/* A row of actions (a plain `div`, or a form's) closes the panel, at its end. */
+:where([data-slot='dialog-content'] form) {
+    display: grid;
+    gap: 1rem;
+}
+
+:where(
+    [data-slot='dialog-content'] > div:not([data-slot]),
+    [data-slot='dialog-content'] form > div
+) {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+:where([data-slot='dialog-close'][data-pending]) {
+    cursor: progress;
+}
