@@ -1,13 +1,10 @@
 import type { FC, MouseEvent } from 'react';
-import { SelectRetryTrigger } from '@wallarm-org/behaviors/react';
+import { SelectRetryTrigger, useSelectState } from '@wallarm-org/behaviors/react';
 import { Button } from '../../../components/Button';
 import { LevelErrorRow } from '../../lib/listStatus';
 
-// The Retry button unmounts as the level loads again: keep the focus in the list (FilterCascade
-// drops it to the body, E2).
-const keepFocus = (event: MouseEvent<HTMLButtonElement>) => {
-  event.currentTarget.closest<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
-};
+// The list's id: the button may sit in a panel outside it.
+const listId = (_state: unknown, api: { contentId(): string }) => api.contentId();
 
 interface LevelErrorProps {
   /** `select-level-…` under a level's parent row, `select-…` after the top list's last row. */
@@ -25,18 +22,27 @@ export const LevelError: FC<LevelErrorProps> = ({
   parent,
   retryTestId,
   'data-testid': testId,
-}) => (
-  <LevelErrorRow slot={slot} data-testid={testId}>
-    <SelectRetryTrigger parent={parent} asChild>
-      <Button
-        variant='ghost'
-        color='neutral'
-        size='small'
-        data-testid={retryTestId}
-        onClick={keepFocus}
-      >
-        Retry
-      </Button>
-    </SelectRetryTrigger>
-  </LevelErrorRow>
-);
+}) => {
+  const list = useSelectState(listId);
+  // The Retry button unmounts as the level loads again: keep the focus in the list (FilterCascade
+  // drops it to the body, E2).
+  const keepFocus = (event: MouseEvent<HTMLButtonElement>) => {
+    if (list)
+      event.currentTarget.ownerDocument.getElementById(list)?.focus({ preventScroll: true });
+  };
+  return (
+    <LevelErrorRow slot={slot} data-testid={testId}>
+      <SelectRetryTrigger parent={parent} asChild>
+        <Button
+          variant='ghost'
+          color='neutral'
+          size='small'
+          data-testid={retryTestId}
+          onClick={keepFocus}
+        >
+          Retry
+        </Button>
+      </SelectRetryTrigger>
+    </LevelErrorRow>
+  );
+};

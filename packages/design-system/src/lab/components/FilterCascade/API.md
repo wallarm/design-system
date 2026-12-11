@@ -12,7 +12,7 @@ pill is the `filterPillRecipe` / `filterPillTriggerRecipe` recipes, the panels a
 | `FilterCascade` | the lab Select root `div` (HTML attributes land on it) | — | `filter-cascade` | the consumer's |
 | `FilterCascadeTrigger` | the pill `div` around the kernel trigger `button`; the tooltip's trigger once set | `combobox` | `filter-cascade-control`, `filter-dropdown-trigger`, `filter-cascade-segment` | `--control`, `--trigger` |
 | `FilterCascadeClear` | `button` (while set) | `button` | `filter-cascade-clear` | `--clear` |
-| `FilterCascadeContent` | the kernel content in its positioner | `listbox` | `filter-cascade-content` | `--content` |
+| `FilterCascadeContent` | the kernel content in its positioner, the popup around the tree: the kernel's List in the top panel (`select-listbox`, `--listbox`), the deeper levels joining it through `aria-owns` (select-api #9) | `presentation` | `filter-cascade-content` | `--content` |
 | `FilterCascadeSearch` | the lab SelectSearchInput in DS's box | `textbox` | `filter-cascade-search` | `--search` |
 | `FilterCascadeLevels` / `FilterCascadeLevel` | a 320px panel `div` around the kernel level | `group` (inner) | `filter-cascade-level` (`data-level`) | `--level` |
 | loading / failed level | the outlines / `Couldn’t load` and Retry, under the parent option | — / `button` | `filter-cascade-level-loading` / `filter-cascade-level-error` | `--level-loading` / `--retry` |

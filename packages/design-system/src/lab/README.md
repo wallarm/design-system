@@ -222,7 +222,7 @@ story imports a `*.stories` file. Hand choices go in `tests/dsHalvesExemptions.t
 
 Every lab component with an APG pattern passes `checkPattern` with 0 problems (Canvas has none: its
 keys are pinned by unit tests and the UI SDK parity probe; TreeView with today's TreeView keys exempted;
-Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, plus `'content level'` with a content level open, R80, and `listbox` with none; NumberInput runs `spinbutton`, R72; FileUpload has no pattern; step 10: Dialog and Drawer run `dialog`
+Popover runs the `dialog` pattern non-modal; Slider without the Up/Down keys Ark ignores; Select runs `combobox` with the `'moved DOM focus'` exemption, because Ark moves DOM focus into the list and the lab follows it, ruling R16, and `listbox` with none (a content level is a dialog beside the tree, select-api #9); NumberInput runs `spinbutton`, R72; FileUpload has no pattern; step 10: Dialog and Drawer run `dialog`
 on the content, Command `dialog` + `combobox`, Tour `alertdialog`; ScrollArea and Toast have
 none; step 11: DateInput, TimeInput and DateRangeInput run `spinbutton` on a segment (TimeInput on a
 24 hour hour, whose Home / End agree with its bounds); Calendar has no `grid` checker in

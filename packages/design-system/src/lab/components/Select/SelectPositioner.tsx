@@ -14,13 +14,12 @@ import { filterCascadePositionerClassNames } from '../../../components/FilterCas
 import { cn } from '../../../utils/cn';
 import { contentClassNames } from '../DropdownMenu/classes';
 import { usePortalContainer } from '../Popover/usePortalContainer';
-import { useSelectContext } from './SelectContext';
 
 export interface SelectPositionerProps
   extends Omit<ComponentPropsWithRef<'div'>, 'id' | 'children'> {
   children?: ReactNode;
   /**
-   * Props for the content element (the `listbox` panel inside the positioner): a ref, an inline
+   * Props for the content element (the popup panel around the listbox): a ref, an inline
    * measurement such as a locked width, or `data-*` attributes. `className` on the positioner
    * itself lands on the content, and overrides its default sizes
    * (`min-w-[max(240px,var(--reference-width))] max-w-320 max-h-(--available-height)`) through tailwind-merge.
@@ -30,7 +29,7 @@ export interface SelectPositionerProps
   };
 }
 
-/** The popup: the `listbox` panel in a positioner, portaled to the body or the DS portal container. */
+/** The popup: the panel around the listbox, in a positioner, portaled to the body or the DS portal container. */
 export const SelectPositioner: FC<SelectPositionerProps> = ({
   className,
   children,
@@ -38,10 +37,6 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
   ...props
 }) => {
   const container = usePortalContainer();
-  // In a Field the trigger's name is the Field's label, which a reference to the trigger doesn't
-  // follow: the list names the label too, as Ark's.
-  const labelledBy = useSelectContext().trigger?.['aria-labelledby'];
-  const labelled = labelledBy && { 'aria-labelledby': labelledBy };
   // By name, not identity, so a plain Select leaves SelectLevels out of its bundle.
   const hasLevels = Children.toArray(children).some(
     child =>
@@ -53,8 +48,8 @@ export const SelectPositioner: FC<SelectPositionerProps> = ({
   return (
     <Portal container={container}>
       <PositionerPart {...props} className='outline-none'>
+        {/* The popup; the listbox is the kernel's List inside it, named by a Field's label too. */}
         <SelectContent
-          {...labelled}
           {...contentProps}
           className={cn(
             // dropdownMenuClassNames minus its viewport token; SelectContent's viewport has it.

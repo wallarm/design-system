@@ -25,6 +25,7 @@ import {
   SelectLevelItems,
   SelectLevelParentItem,
 } from './SelectLevelParts';
+import { SelectListbox } from './SelectListbox';
 
 export interface SelectLevelsProps extends TestableProps {
   /** The row's content before its › or ✓; the item's icon, label and description by default. */
@@ -92,7 +93,10 @@ const LevelWindow: FC<LevelWindowProps> = ({ parent, depth, scroller, options, r
 };
 
 /** The kernel api, to reset the highlight before the search field hands the list over. */
-const kernelApi = (_state: unknown, api: { highlight(value: string | null): void }) => api;
+const kernelApi = (
+  _state: unknown,
+  api: { highlight(value: string | null): void; contentId(): string },
+) => api;
 
 // A search result as a row: its own label, where it sits as the path.
 const searchNode = (match: PathMatch): PathNode => ({
@@ -136,7 +140,7 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   // footer stay under the Select root's (`{select}--search-input`, `{select}--apply`).
   const scope = useTestId(undefined, testIdProp);
   const panelTestId = scope && `${scope}--level`;
-  const { search, virtual, status, paged } = useSelectContext();
+  const { search, virtual, status, paged, trigger } = useSelectContext();
   // R50, R86: the kernel's search over the merged tree, so it covers the loaded levels and grows
   // as one loads. `Select` hands it the query.
   const matches = useSelectState((_state, api) => api.results());
@@ -187,7 +191,9 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
   const handleHeaderKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' || !(event.target instanceof HTMLInputElement)) return;
     selectApi?.highlight(null);
-    event.currentTarget.closest<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
+    // The list, by id: it sits beside the header, not around it.
+    const own = event.currentTarget.ownerDocument;
+    if (selectApi) own.getElementById(selectApi.contentId())?.focus({ preventScroll: true });
   };
 
   // The search list is the top panel alone; its children keep their places, so the field stays.
@@ -233,71 +239,143 @@ export const SelectLevels: FC<SelectLevelsProps> = ({
                 {header}
               </div>
             )}
-            <TestIdProvider value={scope}>
-              <LevelContext.Provider value={{ level: { ...level, depth }, renderItem }}>
-                {matches ? (
-                  <div className='flex flex-col gap-1'>
-                    {matches.length === 0 && noResults}
-                    {windowed ? (
-                      <LevelWindow
-                        parent={undefined}
-                        depth={0}
-                        scroller={scroller}
-                        options={windowed}
-                        renderRow={renderMatch(matches)}
-                      />
+            {/* The top level is the kernel's List, the tree: the header and footer stay
+                beside it, and the next panels' levels join it through `aria-owns`. */}
+            {depth === 0 ? (
+              <SelectListbox aria-labelledby={trigger?.['aria-labelledby']}>
+                <TestIdProvider value={scope}>
+                  <LevelContext.Provider value={{ level: { ...level, depth }, renderItem }}>
+                    {matches ? (
+                      <div className='flex flex-col gap-1'>
+                        {matches.length === 0 && noResults}
+                        {windowed ? (
+                          <LevelWindow
+                            parent={undefined}
+                            depth={0}
+                            scroller={scroller}
+                            options={windowed}
+                            renderRow={renderMatch(matches)}
+                          />
+                        ) : (
+                          matches.map(match => (
+                            <LevelRow
+                              key={match.value}
+                              node={searchNode(match)}
+                              path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
+                            />
+                          ))
+                        )}
+                        {pageRows}
+                      </div>
                     ) : (
-                      matches.map(match => (
-                        <LevelRow
-                          key={match.value}
-                          node={searchNode(match)}
-                          path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
-                        />
-                      ))
-                    )}
-                    {pageRows}
-                  </div>
-                ) : (
-                  <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
-                    {/* A `searchIn: 'top'` query that left the top level empty: its row alone. */}
-                    {emptyTop ? (
-                      noResults
-                    ) : level.status === 'ready' && windowed ? (
-                      <LevelWindow
-                        parent={level.parent}
-                        depth={depth}
-                        scroller={scroller}
-                        options={windowed}
-                        renderRow={renderLevelRow}
-                      />
-                    ) : level.status === 'ready' ? (
-                      (children?.({ ...level, depth }) ?? (
-                        <>
+                      <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
+                        {/* A `searchIn: 'top'` query that left the top level empty: its row alone. */}
+                        {emptyTop ? (
+                          noResults
+                        ) : level.status === 'ready' && windowed ? (
+                          <LevelWindow
+                            parent={level.parent}
+                            depth={depth}
+                            scroller={scroller}
+                            options={windowed}
+                            renderRow={renderLevelRow}
+                          />
+                        ) : level.status === 'ready' ? (
+                          (children?.({ ...level, depth }) ?? (
+                            <>
+                              <SelectLevelParentItem />
+                              <SelectLevelItems />
+                            </>
+                          ))
+                        ) : (
                           <SelectLevelParentItem />
-                          <SelectLevelItems />
-                        </>
-                      ))
-                    ) : (
-                      <SelectLevelParentItem />
+                        )}
+                        {level.status === 'loading' && (
+                          <LevelLoading
+                            slot='select-level-loading'
+                            data-testid={scope && `${scope}--level-loading`}
+                          />
+                        )}
+                        {level.status === 'error' && level.parent !== null && (
+                          <LevelError
+                            slot='select-level-error'
+                            parent={level.parent}
+                            retryTestId={scope && `${scope}--retry`}
+                          />
+                        )}
+                        {level.parent === null && pageRows}
+                      </SelectLevel>
                     )}
-                    {level.status === 'loading' && (
-                      <LevelLoading
-                        slot='select-level-loading'
-                        data-testid={scope && `${scope}--level-loading`}
-                      />
-                    )}
-                    {level.status === 'error' && level.parent !== null && (
-                      <LevelError
-                        slot='select-level-error'
-                        parent={level.parent}
-                        retryTestId={scope && `${scope}--retry`}
-                      />
-                    )}
-                    {level.parent === null && pageRows}
-                  </SelectLevel>
-                )}
-              </LevelContext.Provider>
-            </TestIdProvider>
+                  </LevelContext.Provider>
+                </TestIdProvider>
+              </SelectListbox>
+            ) : (
+              <TestIdProvider value={scope}>
+                <LevelContext.Provider value={{ level: { ...level, depth }, renderItem }}>
+                  {matches ? (
+                    <div className='flex flex-col gap-1'>
+                      {matches.length === 0 && noResults}
+                      {windowed ? (
+                        <LevelWindow
+                          parent={undefined}
+                          depth={0}
+                          scroller={scroller}
+                          options={windowed}
+                          renderRow={renderMatch(matches)}
+                        />
+                      ) : (
+                        matches.map(match => (
+                          <LevelRow
+                            key={match.value}
+                            node={searchNode(match)}
+                            path={match.labels.slice(0, -1).join(PATH_SEPARATOR)}
+                          />
+                        ))
+                      )}
+                      {pageRows}
+                    </div>
+                  ) : (
+                    <SelectLevel parent={level.parent} className='flex flex-col gap-1'>
+                      {/* A `searchIn: 'top'` query that left the top level empty: its row alone. */}
+                      {emptyTop ? (
+                        noResults
+                      ) : level.status === 'ready' && windowed ? (
+                        <LevelWindow
+                          parent={level.parent}
+                          depth={depth}
+                          scroller={scroller}
+                          options={windowed}
+                          renderRow={renderLevelRow}
+                        />
+                      ) : level.status === 'ready' ? (
+                        (children?.({ ...level, depth }) ?? (
+                          <>
+                            <SelectLevelParentItem />
+                            <SelectLevelItems />
+                          </>
+                        ))
+                      ) : (
+                        <SelectLevelParentItem />
+                      )}
+                      {level.status === 'loading' && (
+                        <LevelLoading
+                          slot='select-level-loading'
+                          data-testid={scope && `${scope}--level-loading`}
+                        />
+                      )}
+                      {level.status === 'error' && level.parent !== null && (
+                        <LevelError
+                          slot='select-level-error'
+                          parent={level.parent}
+                          retryTestId={scope && `${scope}--retry`}
+                        />
+                      )}
+                      {level.parent === null && pageRows}
+                    </SelectLevel>
+                  )}
+                </LevelContext.Provider>
+              </TestIdProvider>
+            )}
             {depth === 0 && footer}
           </div>
         );
