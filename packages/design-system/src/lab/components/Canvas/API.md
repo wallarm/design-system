@@ -109,6 +109,9 @@ const [edges, setEdges] = useState(initialEdges);
   non-passively and prevents both).
 - Kept as in UI SDK: node descriptions and unlink names use node keys ("Connected to search",
   "Disconnect prompt from search"), not labels.
+- Ours: the unlinks are `aria-hidden` (they stay out of the tab order, as in UI SDK). They sit in
+  the nodes' `listbox`, which may hold only options (axe `aria-required-children`), and Delete on
+  a node does the same from the keyboard.
 
 ## Migration
 
