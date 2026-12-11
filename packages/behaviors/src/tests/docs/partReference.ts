@@ -141,7 +141,7 @@ function apiMembers(file: SourceFile): Map<string, Node[]> {
 }
 
 /** The `data-*` and `--*` strings reachable from `start` (see the file header). */
-function reach(start: Node): { states: Set<string>; vars: Set<string> } {
+function reach(start: Node): { states: Set<string>; vars: Set<string>; seen: Set<Node> } {
   const states = new Set<string>();
   const vars = new Set<string>();
   const seen = new Set<Node>();
@@ -187,7 +187,22 @@ function reach(start: Node): { states: Set<string>; vars: Set<string> } {
   };
 
   visit(start);
-  return { states, vars };
+  return { states, vars, seen };
+}
+
+/**
+ * Whether a variable the slot binds (`backdrop = el`) is one of a layer's `styleTargets`, which
+ * mirror the content's `--layer-index` (`layers.ts`): the dialog's backdrop and positioner.
+ */
+function mirrorsLayer(seen: Set<Node>): boolean {
+  const files = new Set([...seen].map(node => node.getSourceFile()));
+  return [...files].some(file =>
+    file
+      .getDescendantsOfKind(SyntaxKind.PropertyAssignment)
+      .filter(p => p.getName() === 'styleTargets')
+      .flatMap(p => p.getDescendantsOfKind(SyntaxKind.Identifier))
+      .some(id => declarationsOf(id).some(decl => seen.has(decl))),
+  );
 }
 
 /**
@@ -207,7 +222,8 @@ export function partReference(
   const role = init(property(init(def), 'role'))
     ?.asKind(SyntaxKind.StringLiteral)
     ?.getLiteralText();
-  const { states, vars } = reach(def);
+  const { states, vars, seen } = reach(def);
+  if (mirrorsLayer(seen)) vars.add('--layer-index');
   // The positioner writes its placement (`data-side`, `data-align`, `data-placement`) on the
   // `[data-floating-content]` inside it too (`autoPosition`).
   const positioner = states.has('data-floating-content')
