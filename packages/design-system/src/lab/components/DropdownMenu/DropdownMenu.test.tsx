@@ -27,7 +27,7 @@ import { parentLayer } from '../../testing/parentLayer';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import type { Equals } from '../../testing/typeEquals';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
-import { contentClassNames } from './DropdownMenuContent';
+import { contentClassNames } from './classes';
 import * as Lab from './index';
 import {
   DropdownMenu,

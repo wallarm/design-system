@@ -4,7 +4,7 @@ import { dropdownMenuItemVariants } from '../../../../components/DropdownMenu/cl
 import { Check } from '../../../../icons';
 import { cn } from '../../../../utils/cn';
 import type { TestableProps } from '../../../../utils/testId';
-import { contentClassNames } from '../../DropdownMenu/DropdownMenuContent';
+import { contentClassNames } from '../../DropdownMenu/classes';
 import { ScrollAreaContent } from '../../ScrollArea/ScrollAreaContent';
 import { ScrollAreaCorner } from '../../ScrollArea/ScrollAreaCorner';
 import { ScrollAreaRoot } from '../../ScrollArea/ScrollAreaRoot';

@@ -12,7 +12,7 @@ import {
 } from '@wallarm-org/behaviors/react';
 import { filterCascadePositionerClassNames } from '../../../components/FilterCascade/classes';
 import { cn } from '../../../utils/cn';
-import { contentClassNames } from '../DropdownMenu/DropdownMenuContent';
+import { contentClassNames } from '../DropdownMenu/classes';
 import { usePortalContainer } from '../Popover/usePortalContainer';
 import { useSelectContext } from './SelectContext';
 import { SelectLevels } from './SelectLevels';

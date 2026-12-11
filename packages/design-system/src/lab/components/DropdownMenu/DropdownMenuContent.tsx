@@ -7,7 +7,6 @@ import {
   type Ref,
 } from 'react';
 import { MenuContent, MenuPositioner, Portal } from '@wallarm-org/behaviors/react';
-import { dropdownMenuClassNames } from '../../../components/DropdownMenu/classes';
 import { cn } from '../../../utils/cn';
 import { useTestId } from '../../../utils/testId';
 import { usePortalContainer } from '../Popover/usePortalContainer';
@@ -16,6 +15,7 @@ import { ScrollAreaCorner } from '../ScrollArea/ScrollAreaCorner';
 import { ScrollAreaRoot } from '../ScrollArea/ScrollAreaRoot';
 import { ScrollAreaScrollbar } from '../ScrollArea/ScrollAreaScrollbar';
 import { ScrollAreaViewport } from '../ScrollArea/ScrollAreaViewport';
+import { contentClassNames } from './classes';
 import { DropdownMenuFooter } from './DropdownMenuFooter';
 import { DropdownMenuInput } from './DropdownMenuInput';
 
@@ -25,13 +25,6 @@ export interface DropdownMenuContentProps extends Omit<HTMLAttributes<HTMLDivEle
   /** Replaces `menu-content`, as a consumer `data-slot` on the Ark content did (FilterInput's). */
   'data-slot'?: string;
 }
-
-// The scroll area takes `overscroll-none` on its viewport itself (no `[data-part]` selectors).
-const VIEWPORT_TOKEN = '[&_[data-part=viewport]]:overscroll-none';
-export const contentClassNames = dropdownMenuClassNames
-  .split(' ')
-  .filter(token => token !== VIEWPORT_TOKEN)
-  .join(' ');
 
 // The search input renders ABOVE the scroll area (pinned, unclipped), and the footer below it.
 // The input matches by identity OR by a `dropdownMenuSlot: 'input'` tag, as in the DS, so a

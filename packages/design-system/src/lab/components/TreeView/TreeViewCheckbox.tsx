@@ -7,7 +7,7 @@ import {
 import { Checkmark } from '../../../components/Checkmark';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
-import { checkboxVariants } from '../Checkbox/Checkbox';
+import { checkboxVariants } from '../Checkbox/classes';
 
 export interface TreeViewCheckboxProps extends ComponentPropsWithRef<'div'>, TestableProps {
   asChild?: boolean;
