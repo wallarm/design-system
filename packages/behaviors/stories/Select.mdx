@@ -157,9 +157,23 @@ A pick stores the path, root first: Amsterdam is `['eu', 'ams']`. A branch only 
 
 <Example of={SelectStories.Nested} />
 
+### Lazy levels
+
+Mark a node `lazy: true` and pass `loadChildren(value, path, { signal })`: the first highlight of the node loads its level once. While it runs, the level from `useSelectLevels()` has `status: 'loading'` and the parent item `data-loading`; a failed load gives `status: 'error'` and `data-failed`. A `SelectRetryTrigger` with the level's `parent` loads it again. A level that loads no items turns its node into a leaf.
+
+<Example of={SelectStories.LazyLevels} />
+
+### Custom value
+
+A node with `content: true` opens a content level, not a list: render a `SelectContentLevel` for the level of `kind: 'content'`, with your own fields in it. It is a `dialog` that takes focus and owns its keys but Escape, which goes back to the list. Commit with `commitContent(key, custom)` from `useSelectState`: the value becomes the path to the node, and `onValueChange` gets `custom` as `details.custom`.
+
+<Example of={SelectStories.CustomRange} />
+
 ## Groups
 
 Wrap items in a `SelectItemGroup` with a `SelectItemGroupLabel`. The group is a `group` named by its label.
+
+<Example of={SelectStories.Groups} />
 
 ## Select all
 
@@ -179,9 +193,17 @@ Two kinds of node are rows, never values. A node with `clears: true`, like «All
 
 `SelectEmpty` is a polite live region that stays in the page and writes `data-empty` while the list has no enabled item and isn't loading; hide it without `data-empty`. Pass the search text as `query` when you filter `items` yourself: once typing pauses, the open list announces the count ("3 results"), unless a `SelectStatus` is rendered, which then holds your own words. `announcement` rewords it; return `null` to say nothing.
 
+<Example of={SelectStories.Search} />
+
+For a long list that loads in pages, pass `onLoadMore` and `status`. The highlight reaching the last enabled row, or End, asks for the next page once; `status: 'loading'` sets `aria-busy` on the list, and `error` lets the same row ask again. A `SelectStatus` says what is going on.
+
+<Example of={SelectStories.LoadMore} />
+
 ## Clear
 
 Put `SelectClearTrigger` next to the trigger, not inside it: a button can't hold a button. It is named "Clear value" and is `hidden` while there is no value. A press clears the value with the reason `clear-press` and moves focus to the trigger. A read-only select ignores it.
+
+<Example of={SelectStories.Clearable} />
 
 ## Forms
 

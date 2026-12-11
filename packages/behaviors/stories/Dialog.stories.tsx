@@ -1,10 +1,13 @@
 import { type ChangeEvent, type KeyboardEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type {
-  ChangeDetails,
-  CloseOptions,
-  DialogReason,
-  DismissAttemptDetails,
+import {
+  type ChangeDetails,
+  type CloseOptions,
+  createController,
+  type DialogApi,
+  type DialogReason,
+  type DismissAttemptDetails,
+  type PathNode,
 } from '@wallarm-org/behaviors';
 import {
   DialogBackdrop,
@@ -16,8 +19,17 @@ import {
   DialogTitle,
   DialogTrigger,
   Portal,
+  SelectContent,
+  SelectHiddenSelect,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectPositioner,
+  SelectRoot,
+  SelectTrigger,
+  SelectValueText,
 } from '@wallarm-org/behaviors/react';
-import { X } from './icons';
+import { Check, ChevronDown, X } from './icons';
 
 const meta = {
   title: 'Behaviors/Primitives/Dialog',
@@ -244,6 +256,181 @@ export const EscapeInsideField: StoryFn<typeof meta> = () => {
                 onKeyDown={handleKeyDown}
               />
             </label>
+          </DialogContent>
+        </DialogPositioner>
+      </Portal>
+    </DialogRoot>
+  );
+};
+
+/** Open Edit rule, then Add condition: a second dialog opens over the first, with its own backdrop. Escape closes only the top one, and focus goes back to Add condition; the next Escape closes Edit rule. */
+export const Nested: StoryFn<typeof meta> = () => (
+  <DialogRoot data-testid='dialog'>
+    <DialogTrigger>Edit rule</DialogTrigger>
+    <Portal>
+      <DialogBackdrop />
+      <DialogPositioner>
+        <DialogContent>
+          <DialogTitle>Edit rule</DialogTitle>
+          <DialogDescription>A condition opens in a dialog of its own.</DialogDescription>
+          <DialogClose aria-label='Close'>
+            <X />
+          </DialogClose>
+          <DialogRoot data-testid='dialog-nested'>
+            <div>
+              <DialogTrigger>Add condition</DialogTrigger>
+            </div>
+            <Portal>
+              <DialogBackdrop />
+              <DialogPositioner>
+                <DialogContent>
+                  <DialogTitle>Add condition</DialogTitle>
+                  <label>
+                    Path
+                    <input placeholder='/api/*' />
+                  </label>
+                  <div>
+                    <DialogClose>Cancel</DialogClose>
+                    <DialogClose>Add</DialogClose>
+                  </div>
+                </DialogContent>
+              </DialogPositioner>
+            </Portal>
+          </DialogRoot>
+        </DialogContent>
+      </DialogPositioner>
+    </Portal>
+  </DialogRoot>
+);
+
+const ACTIONS: PathNode[] = [
+  { value: 'block', label: 'Block' },
+  { value: 'monitor', label: 'Monitor' },
+  { value: 'allow', label: 'Allow' },
+];
+const actions = () => ACTIONS;
+
+/** Open New rule and open Action: the list paints over the dialog, and Escape closes the list first, then the dialog. A pick stays inside: the dialog doesn't close on a press in the list. */
+export const SelectInside: StoryFn<typeof meta> = () => (
+  <DialogRoot data-testid='dialog'>
+    <DialogTrigger>New rule</DialogTrigger>
+    <Portal>
+      <DialogBackdrop />
+      <DialogPositioner>
+        <DialogContent>
+          <DialogTitle>New rule</DialogTitle>
+          <DialogClose aria-label='Close'>
+            <X />
+          </DialogClose>
+          <SelectRoot
+            items={actions}
+            name='action'
+            positioning={{ placement: 'bottom-start', gutter: 4 }}
+            data-testid='dialog-action'
+          >
+            <SelectTrigger aria-label='Action'>
+              <SelectValueText placeholder='Action' />
+              <ChevronDown />
+            </SelectTrigger>
+            <SelectHiddenSelect />
+            <Portal>
+              <SelectPositioner>
+                <SelectContent>
+                  {ACTIONS.map(node => (
+                    <SelectItem key={node.value} value={node.value}>
+                      <SelectItemText>{node.label}</SelectItemText>
+                      <SelectItemIndicator>
+                        <Check />
+                      </SelectItemIndicator>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </SelectPositioner>
+            </Portal>
+          </SelectRoot>
+          <div>
+            <DialogClose>Cancel</DialogClose>
+            <DialogClose>Create</DialogClose>
+          </div>
+        </DialogContent>
+      </DialogPositioner>
+    </Portal>
+  </DialogRoot>
+);
+
+/** The page owns `open`: Open from the page opens it, and so does Ctrl+K (⌘K on a Mac) from anywhere, the trigger's `shortcut`. The line under the buttons names the last change's reason. Focus starts in Search, the `initialFocus` selector. */
+export const Controlled: StoryFn<typeof meta> = () => {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<DialogReason | null>(null);
+
+  const handleOpenChange = (next: boolean, details: ChangeDetails<DialogReason>) => {
+    setOpen(next);
+    setReason(details.reason);
+  };
+  const handleOpenFromPage = () => setOpen(true);
+
+  return (
+    <DialogRoot
+      data-testid='dialog'
+      open={open}
+      onOpenChange={handleOpenChange}
+      initialFocus='input'
+    >
+      <div>
+        <DialogTrigger shortcut='mod+k'>Command palette</DialogTrigger>
+        <button type='button' onClick={handleOpenFromPage}>
+          Open from the page
+        </button>
+      </div>
+      <span data-testid='dialog-reason'>Last change: {reason ?? '—'}</span>
+      <Portal>
+        <DialogBackdrop />
+        <DialogPositioner>
+          <DialogContent>
+            <DialogTitle>Command palette</DialogTitle>
+            <DialogClose aria-label='Close'>
+              <X />
+            </DialogClose>
+            <label>
+              Search
+              <input placeholder='Type a command…' />
+            </label>
+          </DialogContent>
+        </DialogPositioner>
+      </Portal>
+    </DialogRoot>
+  );
+};
+
+const confirmDelete = createController<DialogApi>();
+
+/** Press Delete rule: the page calls the controller's `open()` and waits. Answer the dialog: the line shows how it closed, `delete` for Delete, nothing for Cancel or Escape. */
+export const OpenAndAwait: StoryFn<typeof meta> = () => {
+  const [answer, setAnswer] = useState<string | null>(null);
+
+  const handleDelete = async () => {
+    const result = await confirmDelete.open();
+    setAnswer(`${result.reason}${result.returnValue ? `, ${result.returnValue}` : ''}`);
+  };
+
+  return (
+    <DialogRoot data-testid='dialog' role='alertdialog' controller={confirmDelete}>
+      <div>
+        <button type='button' onClick={handleDelete}>
+          Delete rule
+        </button>
+        <span data-testid='dialog-answer'>Closed with: {answer ?? '—'}</span>
+      </div>
+      <Portal>
+        <DialogBackdrop />
+        <DialogPositioner>
+          <DialogContent>
+            <DialogTitle>Delete rule?</DialogTitle>
+            <DialogDescription>Requests it blocked will pass.</DialogDescription>
+            <div>
+              <DialogClose>Cancel</DialogClose>
+              <DialogClose value='delete'>Delete</DialogClose>
+            </div>
           </DialogContent>
         </DialogPositioner>
       </Portal>
