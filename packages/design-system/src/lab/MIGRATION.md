@@ -642,8 +642,9 @@ focus to what followed it; DS drops focus to the page (R357).
 
 Not breaking: a click on a Field's label opens the Select list, as UI SDK's: the trigger takes
 the Field's control id, so the label's `for` names it and the browser clicks it (a `SelectInput`
-trigger, a `div` that `for` cannot name, is focused and clicked by the Field, as the browser would). DS labels the hidden `<select>`: Chrome
-opens its native picker, other browsers only focus the trigger.
+trigger, a `div` that `for` cannot name, is focused and clicked by the Field, as the browser
+would). DS labels the hidden `<select>`: Chrome opens its native picker, other browsers only focus
+the trigger.
 
 Not breaking: `highlightOnOpen` is new (default true, the DS Select's); FilterCascade passes
 `false`, which is DS FilterCascade's keyboard open.
