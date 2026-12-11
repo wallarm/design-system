@@ -268,6 +268,73 @@ describe('formatComponent', () => {
     expect(formatComponent(c)).toContain('`docs/Guide`');
     expect(formatComponent(c, { section: 'docs/guide' })).toContain('# Guide');
   });
+
+  describe('component guide', () => {
+    const button = getComponent(metadata, 'Button')!;
+    const c = {
+      ...button,
+      examples: [...button.examples, { name: 'Featured', code: '<Button />' }],
+      guide: {
+        examples: ['Featured'],
+        markdown:
+          "## About\n\nAbout text.\n\n## Best practices\n\n- Do: Use it.\n- Don't: Misuse it.\n\n## Accessibility\n\nPress `Enter`.",
+        sections: [
+          { id: 'about', heading: 'About', markdown: 'About text.' },
+          {
+            id: 'best-practices',
+            heading: 'Best practices',
+            markdown: "- Do: Use it.\n- Don't: Misuse it.",
+          },
+          { id: 'accessibility', heading: 'Accessibility', markdown: 'Press `Enter`.' },
+        ],
+      },
+    };
+
+    it('inlines best practices in the overview and points to the other sections', () => {
+      const text = formatComponent(c);
+      expect(text).toContain("## Best practices\n\n- Do: Use it.\n- Don't: Misuse it.");
+      expect(text).toContain('`guide/about`, `guide/accessibility`');
+      expect(text).not.toContain('`guide/best-practices`');
+    });
+
+    it('serves the whole guide and one section', () => {
+      expect(formatComponent(c, { section: 'guide' })).toContain('# Button — guide\n\n## About');
+      expect(formatComponent(c, { section: 'guide/Accessibility' })).toContain(
+        '# Button — Accessibility\n\nPress `Enter`.',
+      );
+      expect(formatComponent(c, { section: 'guide/nope' })).toContain('guide/about');
+    });
+
+    it('lists the lead story, then the featured examples', () => {
+      expect(exampleEntries(c).map(e => e.key)).toEqual([
+        button.examples[0]!.name,
+        'Featured',
+        ...button.examples.slice(1).map(e => e.name),
+      ]);
+      expect(exampleEntries(button)[0]?.key).toBe(button.examples[0]!.name);
+    });
+
+    it("inlines only the list of best practices; a Do / Don't pair stays in its section", () => {
+      const pair = '### Name the thing\n\n**Do:** Specific.\n\n```tsx\n<Button />\n```';
+      const withPair = {
+        ...c,
+        guide: {
+          ...c.guide,
+          sections: c.guide.sections.map(s =>
+            s.id === 'best-practices' ? { ...s, markdown: `${s.markdown}\n\n${pair}` } : s,
+          ),
+        },
+      };
+      const text = formatComponent(withPair);
+      expect(text).not.toContain('```tsx');
+      expect(text).toContain("Do / Don't pairs with paste-ready code: `guide/best-practices`.");
+      expect(formatComponent(c)).not.toContain('paste-ready');
+    });
+
+    it('stays as before without a guide', () => {
+      expect(formatComponent(button)).not.toContain('## Guide');
+    });
+  });
 });
 
 describe('formatType / formatPropsTable', () => {

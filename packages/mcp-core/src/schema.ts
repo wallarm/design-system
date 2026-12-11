@@ -48,6 +48,30 @@ export const componentDocSchema = z.object({
 
 export type ComponentDoc = z.infer<typeof componentDocSchema>;
 
+export const guidelineSectionSchema = z.object({
+  /** Kebab-case of the H2 text, e.g. `what-your-app-owns`. */
+  id: z.string(),
+  heading: z.string(),
+  markdown: z.string(),
+});
+
+export type GuidelineSection = z.infer<typeof guidelineSectionSchema>;
+
+export const componentGuideSchema = z.object({
+  /** Story names the docs page features, in its order (front matter `examples`). */
+  examples: z.array(z.string()).optional(),
+  /**
+   * `<Name>.guide.md` without front matter: About, Anatomy, Best practices, Content, Accessibility,
+   * Related. Each Do / Don't pair is resolved to `**Do:**` / `**Don't:**` paragraphs with the paste-ready
+   * code of its `<Name>.guide.tsx` instance; `[[Key]]` caps become inline code.
+   */
+  markdown: z.string(),
+  /** H2 sections of `markdown`. */
+  sections: z.array(guidelineSectionSchema),
+});
+
+export type ComponentGuide = z.infer<typeof componentGuideSchema>;
+
 export const componentMetadataSchema = z.object({
   name: z.string(),
   description: z.string().optional(),
@@ -58,6 +82,8 @@ export const componentMetadataSchema = z.object({
   examples: z.array(exampleMetadataSchema),
   /** Usage docs from the component folder (`docs/*.md`, `*_DESIGN.md`); optional — older DS versions lack it. */
   docs: z.array(componentDocSchema).optional(),
+  /** The component guide (`<Name>.guide.md`); optional — older DS versions and unguided components lack it. */
+  guide: componentGuideSchema.optional(),
 });
 
 export type ComponentMetadata = z.infer<typeof componentMetadataSchema>;
@@ -96,15 +122,6 @@ export const designSystemMetadataSchema = z.object({
 });
 
 export type DesignSystemMetadata = z.infer<typeof designSystemMetadataSchema>;
-
-export const guidelineSectionSchema = z.object({
-  /** Kebab-case of the H2 text, e.g. `what-your-app-owns`. */
-  id: z.string(),
-  heading: z.string(),
-  markdown: z.string(),
-});
-
-export type GuidelineSection = z.infer<typeof guidelineSectionSchema>;
 
 export const guidelineStorySchema = z.object({
   /** Story export name, e.g. `Default`, `NoResults`. */

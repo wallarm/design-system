@@ -15,8 +15,9 @@ src/
 | Type | Description |
 |---|---|
 | `DesignSystemMetadata` | Root: version, generatedAt, components[], tokens[] |
-| `ComponentMetadata` | Component: name, description, importPath, props, variants, subComponents, examples, docs? |
+| `ComponentMetadata` | Component: name, description, importPath, props, variants, subComponents, examples, docs?, guide? |
 | `ComponentDoc` | Usage doc from the component folder (`docs/*.md`, `*_DESIGN.md`): name, markdown |
+| `ComponentGuide` | Component guide (`<Name>.guide.md`): examples? (featured story names), markdown (Do / Don't pairs resolved to captions with paste-ready code from `<Name>.guide.tsx`), sections[] |
 | `PropMetadata` | Prop: name, type, required, description?, defaultValue? |
 | `VariantMetadata` | CVA variant: name, options[], defaultValue? |
 | `SubComponentMetadata` | Sub-component: name, description?, props[] |

@@ -9,6 +9,7 @@ import { collectPublicApi, INTERNAL_COMPONENTS } from './internal.js';
 import { parseComponentDescription } from './parse-description.js';
 import { parseComponentDocs } from './parse-docs.js';
 import { parseExamples } from './parse-examples.js';
+import { parseComponentGuide } from './parse-guide.js';
 import { parseGuidelines, resolveStoryRefs } from './parse-guidelines.js';
 import { parseComponentProps } from './parse-props.js';
 import { parseTokens } from './parse-tokens.js';
@@ -52,6 +53,8 @@ const main = () => {
 
     const docs = parseComponentDocs(componentDir);
 
+    const guide = parseComponentGuide(componentDir, name);
+
     components.push({
       name,
       ...(description && { description }),
@@ -64,6 +67,7 @@ const main = () => {
       })),
       examples,
       ...(docs.length > 0 && { docs }),
+      ...(guide && { guide }),
     });
   }
 
@@ -107,7 +111,9 @@ const main = () => {
   fs.writeFileSync(outPath, JSON.stringify(metadata, null, 2));
 
   console.log(`Metadata written to ${outPath}`);
-  console.log(`  Components: ${components.length}`);
+  console.log(
+    `  Components: ${components.length} (${components.filter(c => c.guide).length} with a guide)`,
+  );
   console.log(`  Token categories: ${tokens.length}`);
   console.log(`  Icons: ${icons.length}`);
   console.log(`  Total tokens: ${tokens.reduce((sum, cat) => sum + cat.tokens.length, 0)}`);
