@@ -1,8 +1,7 @@
 import type { FC, ReactNode, SVGProps } from 'react';
 
 // The stories' glyphs: inline SVG, 1em, `currentColor`, hidden from screen readers. Each name is
-// a DS icon the primitive stories used; rare ones reuse the nearest glyph. `data-icon` is the
-// glyph's name, so the docs theme can show one of two by the state around it.
+// a DS icon the primitive stories used; rare ones reuse the nearest glyph.
 export type IconProps = SVGProps<SVGSVGElement>;
 
 const glyph = (name: string, paths: ReactNode): FC<IconProps> => {
@@ -18,7 +17,6 @@ const glyph = (name: string, paths: ReactNode): FC<IconProps> => {
       strokeLinejoin='round'
       aria-hidden='true'
       focusable='false'
-      data-icon={name}
       {...props}
     >
       {paths}

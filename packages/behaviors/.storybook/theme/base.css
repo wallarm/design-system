@@ -1,16 +1,17 @@
-/* Page, story box, native elements and the states every part shares. */
-:where(html) {
+/* Page, story box, native elements and the states every part shares. Storybook's docs chrome
+   shares the iframe, so only the canvas page and story content get these rules. */
+:where(body:not(.sb-main-docs)) {
+    margin: 0;
     background: var(--bh-background);
+}
+
+/* The story box, and a popup portalled to the body, take the theme's text. */
+:where([data-story-root], body > [data-slot]) {
     color: var(--bh-foreground);
     font:
         14px / 1.5 ui-sans-serif,
         system-ui,
         sans-serif;
-}
-
-:where(body) {
-    margin: 0;
-    background: var(--bh-background);
 }
 
 /* The decorator's box around a story: its elements in a column, a plain `div` in it a row. */
@@ -22,11 +23,6 @@
     padding: 1rem;
     border-radius: var(--bh-radius);
     background: var(--bh-background);
-    color: var(--bh-foreground);
-    font:
-        14px / 1.5 ui-sans-serif,
-        system-ui,
-        sans-serif;
 }
 
 :where([data-story-root] > div:not([data-slot])) {
@@ -36,111 +32,123 @@
     gap: 0.5rem;
 }
 
-/* `hidden` wins over a part's `display`; `until-found` keeps its own rule. */
-:where([hidden]:not([hidden='until-found'])) {
-    display: none !important;
+/* Story content only: an element in the decorator's box, or a part and what's inside it (a popup
+   portalled to the body). */
+:where([data-story-root] *, [data-slot], [data-slot] *) {
+    /* `hidden` wins over a part's `display`; `until-found` keeps its own rule. */
+    &:where([hidden]:not([hidden='until-found'])) {
+        display: none !important;
+    }
+
+    &:where(svg) {
+        flex-shrink: 0;
+        font-size: 1rem;
+    }
+
+    /* Every native button looks the same: an outline button. */
+    &:where(button) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        height: 2.25rem;
+        padding: 0 1rem;
+        border: 1px solid var(--bh-input);
+        border-radius: calc(var(--bh-radius) - 2px);
+        background: var(--bh-background);
+        box-shadow: var(--bh-shadow-sm);
+        color: inherit;
+        font: inherit;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition:
+            background-color var(--bh-duration) var(--bh-ease),
+            box-shadow var(--bh-duration) var(--bh-ease);
+    }
+
+    &:where(button:hover) {
+        background: var(--bh-accent);
+        color: var(--bh-accent-foreground);
+    }
+
+    /* A button with only an icon (named by `aria-label`) is square. */
+    &:where(button[aria-label]:has(> svg:only-child)) {
+        width: 2.25rem;
+        padding: 0;
+    }
+
+    &:where(input:not([type='checkbox'], [type='radio']), textarea) {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        height: 2.25rem;
+        padding: 0.25rem 0.75rem;
+        border: 1px solid var(--bh-input);
+        border-radius: calc(var(--bh-radius) - 2px);
+        background: transparent;
+        box-shadow: var(--bh-shadow-sm);
+        color: inherit;
+        font: inherit;
+    }
+
+    &:where(textarea) {
+        height: auto;
+        min-height: 4rem;
+    }
+
+    &:where(input, textarea)::placeholder {
+        color: var(--bh-muted-foreground);
+    }
+
+    &:where(label) {
+        display: grid;
+        gap: 0.5rem;
+        font-weight: 500;
+    }
+
+    &:where(p) {
+        margin: 0;
+    }
+
+    &:where(p[role='alert']) {
+        color: var(--bh-destructive);
+    }
+
+    /* Shared states. */
+    &:where(:focus-visible) {
+        outline: 2px solid var(--bh-ring);
+        outline-offset: 2px;
+    }
+
+    /* Once per disabled box: its inner parts carry the attribute too. */
+    &:where(
+            button:disabled,
+            [aria-disabled='true'],
+            [data-disabled]:not([data-disabled='false'])
+        ):where(:not([data-disabled] *, [aria-disabled='true'] *)) {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    &:where([data-disabled]:not([data-disabled='false'], button)) {
+        pointer-events: none;
+    }
+
+    &:where([data-invalid], [aria-invalid='true']) {
+        border-color: var(--bh-destructive);
+    }
+
+    &:where([data-highlighted]) {
+        background: var(--bh-accent);
+        color: var(--bh-accent-foreground);
+    }
 }
 
-:where(svg[data-icon]) {
-    flex-shrink: 0;
-    font-size: 1rem;
-}
-
-/* Every native button looks the same: an outline button. */
-:where(button) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    height: 2.25rem;
-    padding: 0 1rem;
-    border: 1px solid var(--bh-input);
-    border-radius: calc(var(--bh-radius) - 2px);
-    background: var(--bh-background);
-    box-shadow: var(--bh-shadow-sm);
-    color: inherit;
-    font: inherit;
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-        background-color var(--bh-duration) var(--bh-ease),
-        box-shadow var(--bh-duration) var(--bh-ease);
-}
-
-:where(button:hover) {
-    background: var(--bh-accent);
-    color: var(--bh-accent-foreground);
-}
-
-/* A button with only an icon (named by `aria-label`) is square. */
-:where(button[aria-label]:has(> svg:only-child)) {
-    width: 2.25rem;
-    padding: 0;
-}
-
-:where(input:not([type='checkbox'], [type='radio']), textarea) {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    height: 2.25rem;
-    padding: 0.25rem 0.75rem;
-    border: 1px solid var(--bh-input);
-    border-radius: calc(var(--bh-radius) - 2px);
-    background: transparent;
-    box-shadow: var(--bh-shadow-sm);
-    color: inherit;
-    font: inherit;
-}
-
-:where(textarea) {
-    height: auto;
-    min-height: 4rem;
-}
-
-:where(input, textarea)::placeholder {
-    color: var(--bh-muted-foreground);
-}
-
-:where(label) {
-    display: grid;
-    gap: 0.5rem;
-    font-weight: 500;
-}
-
-:where(p) {
-    margin: 0;
-}
-
-:where(p[role='alert']) {
-    color: var(--bh-destructive);
-}
-
-/* Shared states. */
-:where(:focus-visible) {
-    outline: 2px solid var(--bh-ring);
-    outline-offset: 2px;
-}
-
-/* Once per disabled box: its inner parts carry the attribute too. */
-:where(button:disabled, [aria-disabled='true'], [data-disabled]:not([data-disabled='false'])):where(
-    :not([data-disabled] *, [aria-disabled='true'] *)
-) {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-:where([data-disabled]:not([data-disabled='false'], button)) {
-    pointer-events: none;
-}
-
-:where([data-invalid], [aria-invalid='true']) {
-    border-color: var(--bh-destructive);
-}
-
-:where([data-highlighted]) {
-    background: var(--bh-accent);
-    color: var(--bh-accent-foreground);
+/* A positioner is a stacking context that takes its content's z-index (`--z-index`), so every
+   positioned content has one: a popup opened later, like a list inside a dialog, paints on top. */
+:where([data-slot$='-positioner'] > *) {
+    z-index: calc(50 + var(--layer-index, 0));
 }
 
 /* Popups: enter on `data-state="open"`, exit on `"closed"`. Presence waits for the animation. */
@@ -171,7 +179,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :where(*) {
+    :where([data-story-root] *, [data-slot], [data-slot] *) {
         animation: none !important;
     }
 }

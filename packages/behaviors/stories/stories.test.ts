@@ -1,8 +1,12 @@
-// Gate: the primitive stories show the parts alone. No classes, recipes or design system: the look
-// is the docs theme's (`.storybook/theme`), which styles parts by `data-slot` and state.
-import { describe, expect, it } from '@rstest/core';
+// @rstest-environment node
+
+// Gate: the primitive stories show the parts alone. No classes, recipes, design system or author
+// data attributes: the look is the docs theme's (`.storybook/theme`), which styles parts by
+// `data-slot` and state. And each story file shows every part of its primitive.
+import { beforeAll, describe, expect, it } from '@rstest/core';
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
+import { type BehaviorsMetadata, buildMetadata } from '../src/tests/docs/model';
 import { importsOf } from '../src/tests/imports';
 
 const ROOT = join(__dirname, '..');
@@ -13,8 +17,13 @@ const files = (dir: string): string[] =>
     return entry.isDirectory() ? files(path) : [path];
   });
 
-const stories = files(__dirname).filter(file => /\.stories\.tsx$|[/\\]icons\.tsx$/.test(file));
-const pages = files(__dirname).filter(file => file.endsWith('.mdx'));
+/** The test harness, not story code. */
+const HARNESS = ['stories.test.ts', 'agentView.test.tsx', 'renderStory.tsx'];
+
+const sources = files(__dirname).filter(
+  file => /\.(tsx?|mdx)$/.test(file) && !HARNESS.includes(basename(file)),
+);
+const storyFiles = sources.filter(file => file.endsWith('.stories.tsx'));
 const storybook = files(join(ROOT, '.storybook'));
 
 /** Where a hook hands back a value to apply: item offsets, node positions. */
@@ -24,13 +33,25 @@ const ALLOWED_IMPORTS = [
   /^react$/,
   /^@wallarm-org\/behaviors(\/react|\/agent)?$/,
   /^storybook-react-rsbuild$/,
+  // The pages: Storybook's doc blocks, ours, and the page's own stories.
+  /^@storybook\/addon-docs\/blocks$/,
+  /^\.\.\/\.storybook\/blocks$/,
+  /^\.\/[A-Z]\w*\.stories$/,
   // The Pagination and Tabs link demos.
   /^@tanstack\/react-router$/,
   /^\.\/(icons|renderStory)$/,
   /^\.\/fixtures\//,
 ];
 
-const FORBIDDEN = /className|\bcn\(|recipes|design-system|data-variant|data-layout/;
+/** A class by any name, in JSX, an object (a props object to spread) or a helper. */
+const CLASS = /\bclassName\b|\bclass\s*[=:]|\bcn\(/;
+// The repository's URL names `design-system` too: the package is what can't come in.
+const RECIPE = /[Rr]ecipe|@wallarm-org\/design-system|packages\/design-system/;
+/** A stylesheet, an inline style or a style key in a props object. */
+const STYLE = /<style\b|\bstyle\s*[=:]/;
+/** An author data attribute in JSX (` data-x=`) or a props object (`'data-x':`). */
+const DATA_ATTR =
+  /(?<=\s)data-(?!testid\b)[a-z][a-z-]*\s*=\s*[{'"]|['"]data-(?!testid\b)[a-z-]+['"]\s*:/;
 
 /** `file:line: text` of every line that matches. */
 const hits = (list: string[], pattern: RegExp) =>
@@ -42,23 +63,42 @@ const hits = (list: string[], pattern: RegExp) =>
       ),
   );
 
+/**
+ * Parts a story can't show on its own, each with why. Empty: every part has a story; add one here
+ * only when no story can show what the part does.
+ */
+const PART_EXEMPTIONS: Record<string, string[]> = {};
+
+let meta: BehaviorsMetadata;
+beforeAll(async () => {
+  meta = await buildMetadata(ROOT);
+}, 120_000);
+
 describe('primitive stories', () => {
   it('finds the stories and pages', () => {
-    expect(stories.length).toBeGreaterThan(1);
-    expect(pages.length).toBeGreaterThan(1);
+    expect(storyFiles.length).toBeGreaterThan(1);
+    expect(sources.filter(file => file.endsWith('.mdx')).length).toBeGreaterThan(1);
   });
 
-  it('use no class, recipe, design system or docs-only attribute', () => {
-    expect(hits(stories, FORBIDDEN)).toEqual([]);
+  it('use no class', () => {
+    expect(hits(sources, CLASS)).toEqual([]);
+  });
+
+  it('use no recipe or design system', () => {
+    expect(hits(sources, RECIPE)).toEqual([]);
   });
 
   it('set `style` only where a hook hands back the value', () => {
-    const styled = stories.filter(file => !STYLE_ALLOWED.includes(basename(file)));
-    expect(hits(styled, /\bstyle=/)).toEqual([]);
+    const styled = sources.filter(file => !STYLE_ALLOWED.includes(basename(file)));
+    expect(hits(styled, STYLE)).toEqual([]);
   });
 
-  it('import only react, behaviors, the router demo and their own helpers', () => {
-    const outside = stories.flatMap(file =>
+  it('write no data attribute but data-testid', () => {
+    expect(hits(sources, DATA_ATTR)).toEqual([]);
+  });
+
+  it('import only react, behaviors, the doc blocks, the router demo and their own helpers', () => {
+    const outside = sources.flatMap(file =>
       importsOf(file)
         .filter(({ spec }) => !ALLOWED_IMPORTS.some(allowed => allowed.test(spec)))
         .map(({ spec }) => `${relative(ROOT, file)}: ${spec}`),
@@ -66,11 +106,24 @@ describe('primitive stories', () => {
     expect(outside).toEqual([]);
   });
 
-  it('pages name no recipe or class', () => {
-    expect(hits(pages, /Recipe|recipes|className/)).toEqual([]);
-  });
-
   it('the Storybook config imports no design system', () => {
     expect(hits(storybook, /@wallarm-org\/design-system/)).toEqual([]);
+  });
+
+  it("show every part of the story file's primitive", () => {
+    const missing = storyFiles.flatMap(file => {
+      const name = basename(file, '.stories.tsx');
+      const primitive = meta.primitives.find(p =>
+        p.parts.some(part => part.component === `${name}Root`),
+      );
+      if (!primitive) return [];
+      const code = readFileSync(file, 'utf8');
+      const exempt = PART_EXEMPTIONS[name] ?? [];
+      return primitive.parts
+        .map(part => part.component)
+        .filter(c => c && !exempt.includes(c) && !new RegExp(`<${c}\\b`).test(code))
+        .map(c => `${name}: ${c}`);
+    });
+    expect(missing).toEqual([]);
   });
 });

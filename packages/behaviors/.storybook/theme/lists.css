@@ -27,10 +27,6 @@
     text-overflow: ellipsis;
 }
 
-:where([data-slot='select-positioner']) {
-    z-index: var(--z-index, 50);
-}
-
 :where([data-slot='select-content']) {
     box-sizing: border-box;
     display: flex;
@@ -105,14 +101,14 @@
     display: none;
 }
 
-/* Select all shows its check while checked, its dash while mixed. */
+/* Select all shows its check (the first glyph) while checked, its dash (the second) while mixed. */
 :where([data-slot='select-select-all'] > svg) {
     margin-inline-start: auto;
 }
 
 :where(
-    [data-slot='select-select-all']:not([data-checked]) > [data-icon='check'],
-    [data-slot='select-select-all']:not([data-indeterminate]) > [data-icon='minus']
+    [data-slot='select-select-all']:not([data-checked]) > svg:nth-of-type(1),
+    [data-slot='select-select-all']:not([data-indeterminate]) > svg:nth-of-type(2)
 ) {
     display: none;
 }
@@ -160,4 +156,27 @@
     border-radius: calc(var(--bh-radius) - 2px);
     background: var(--bh-popover);
     box-shadow: var(--bh-shadow-md);
+}
+
+/* A content level (a custom value's fields) is a panel beside the list, like a level. */
+:where([data-slot='select-content-level']) {
+    box-sizing: border-box;
+    display: grid;
+    gap: 0.75rem;
+    width: 14rem;
+    padding: 0.75rem;
+    border: 1px solid var(--bh-border);
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-popover);
+    box-shadow: var(--bh-shadow-md);
+    animation: bh-in var(--bh-duration) var(--bh-ease);
+}
+
+/* The paged list's status line stays at the panel's end while the list scrolls. */
+:where([data-slot='select-content'] > [data-slot='select-status']) {
+    position: sticky;
+    bottom: -0.25rem;
+    margin: 0 -0.25rem -0.25rem;
+    border-top: 1px solid var(--bh-border);
+    background: var(--bh-popover);
 }

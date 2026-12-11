@@ -1,27 +1,35 @@
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { PathNode, PositionOptions } from '@wallarm-org/behaviors';
+import type { ListStatus, PathNode, PositionOptions } from '@wallarm-org/behaviors';
 import {
   Portal,
   SelectApplyTrigger,
   SelectCancelTrigger,
+  SelectClearTrigger,
   SelectContent,
+  SelectContentLevel,
   SelectEmpty,
   SelectHiddenSelect,
   SelectItem,
+  SelectItemGroup,
+  SelectItemGroupLabel,
   SelectItemIcon,
   SelectItemIndicator,
   SelectItemText,
   SelectLevel,
   SelectPositioner,
+  SelectRetryTrigger,
   SelectRoot,
   SelectSelectAll,
   SelectSeparator,
+  SelectStatus,
   SelectTrigger,
   SelectValueIcon,
   SelectValueText,
+  useSelectLevels,
+  useSelectState,
 } from '@wallarm-org/behaviors/react';
-import { Check, ChevronDown, ChevronRight, Globe, Minus, Server } from './icons';
+import { Check, ChevronDown, ChevronRight, Globe, Minus, Server, X } from './icons';
 
 const meta = {
   title: 'Behaviors/Primitives/Select',
@@ -260,3 +268,355 @@ export const FilterRows: StoryFn<typeof meta> = () => (
     </Portal>
   </SelectRoot>
 );
+
+const LANGUAGES: PathNode[] = [
+  { value: 'ts', label: 'TypeScript' },
+  { value: 'js', label: 'JavaScript' },
+  { value: 'go', label: 'Go' },
+  { value: 'rust', label: 'Rust' },
+  { value: 'python', label: 'Python' },
+];
+const languages = () => LANGUAGES;
+const GROUPS = [
+  { label: 'Web', values: ['ts', 'js'] },
+  { label: 'Systems', values: ['go', 'rust'] },
+  { label: 'Scripting', values: ['python'] },
+];
+const languageLabel = (value: string) => LANGUAGES.find(node => node.value === value)?.label;
+
+/** Open Language: the items sit in three groups, each a `group` named by its label. Down Arrow walks across the groups as one list. */
+export const Groups: StoryFn<typeof meta> = () => (
+  <SelectRoot items={languages} positioning={positioning} data-testid='select-groups'>
+    <SelectTrigger aria-label='Language'>
+      <SelectValueText placeholder='Choose...' />
+      <ChevronDown />
+    </SelectTrigger>
+    <Portal>
+      <SelectPositioner>
+        <SelectContent>
+          {GROUPS.map(group => (
+            <SelectItemGroup key={group.label}>
+              <SelectItemGroupLabel>{group.label}</SelectItemGroupLabel>
+              {group.values.map(value => (
+                <SelectItem key={value} value={value}>
+                  <SelectItemText>{languageLabel(value)}</SelectItemText>
+                  <SelectItemIndicator>
+                    <Check />
+                  </SelectItemIndicator>
+                </SelectItem>
+              ))}
+            </SelectItemGroup>
+          ))}
+        </SelectContent>
+      </SelectPositioner>
+    </Portal>
+  </SelectRoot>
+);
+
+/** React and Vue are picked, so the × beside the trigger shows. Click it: the value clears, the × hides and focus moves to the trigger. */
+export const Clearable: StoryFn<typeof meta> = () => (
+  <SelectRoot
+    items={frameworks}
+    multiple
+    defaultValue={[['react'], ['vue']]}
+    positioning={positioning}
+    data-testid='select-clear'
+  >
+    <div>
+      <SelectTrigger aria-label='Frameworks'>
+        <SelectValueText placeholder='Choose...' />
+        <ChevronDown />
+      </SelectTrigger>
+      <SelectClearTrigger>
+        <X />
+      </SelectClearTrigger>
+    </div>
+    <Portal>
+      <SelectPositioner>
+        <SelectContent>
+          {FRAMEWORKS.map(node => (
+            <SelectItem key={node.value} value={node.value} disabled={node.disabled}>
+              <SelectItemText>{node.label}</SelectItemText>
+              <SelectItemIndicator>
+                <Check />
+              </SelectItemIndicator>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </SelectPositioner>
+    </Portal>
+  </SelectRoot>
+);
+
+// The top level is known; each region loads its sites. The US fails on its first load.
+const LAZY_REGIONS: PathNode[] = [
+  { value: 'eu', label: 'Europe', lazy: true },
+  { value: 'us', label: 'United States', lazy: true },
+  { value: 'sg', label: 'Singapore' },
+];
+const lazyRegions = () => LAZY_REGIONS;
+const SITES: Record<string, PathNode[]> = {
+  eu: [
+    { value: 'fra', label: 'Frankfurt' },
+    { value: 'ams', label: 'Amsterdam' },
+  ],
+  us: [
+    { value: 'iad', label: 'North Virginia' },
+    { value: 'sfo', label: 'San Francisco' },
+  ],
+};
+let usFailed = false;
+const loadSites = (value: string) =>
+  new Promise<PathNode[]>((resolve, reject) => {
+    setTimeout(() => {
+      if (value === 'us' && !usFailed) {
+        usFailed = true;
+        reject(new Error('timeout'));
+      } else resolve(SITES[value] ?? []);
+    }, 800);
+  });
+
+/** The levels `useSelectLevels` lists: loading, failed with a retry, or ready. Inside the root. */
+function SiteLevels() {
+  const { levels } = useSelectLevels();
+  return levels.map(level => (
+    <SelectLevel key={level.parent ?? ''} parent={level.parent}>
+      {level.status === 'loading' && <p>Loading…</p>}
+      {level.status === 'error' && (
+        <>
+          <p>Couldn’t load.</p>
+          <SelectRetryTrigger parent={level.parent ?? ''}>Retry</SelectRetryTrigger>
+        </>
+      )}
+      {level.items.map(node => (
+        <SelectItem key={node.value} value={node.value}>
+          <SelectItemText>{node.label}</SelectItemText>
+          {node.lazy || node.children ? (
+            <ChevronRight />
+          ) : (
+            <SelectItemIndicator>
+              <Check />
+            </SelectItemIndicator>
+          )}
+        </SelectItem>
+      ))}
+    </SelectLevel>
+  ));
+}
+
+/** Open Site and hover Europe: its level shows Loading… for a moment, then its sites. Hover United States: its first load fails, so its level offers Retry; press it to load the sites. A level loads once. */
+export const LazyLevels: StoryFn<typeof meta> = () => (
+  <SelectRoot
+    items={lazyRegions}
+    loadChildren={loadSites}
+    positioning={positioning}
+    data-testid='select-lazy'
+  >
+    <SelectTrigger aria-label='Site'>
+      <SelectValueText placeholder='Site' />
+      <ChevronDown />
+    </SelectTrigger>
+    <Portal>
+      <SelectPositioner>
+        <SelectContent>
+          <SiteLevels />
+        </SelectContent>
+      </SelectPositioner>
+    </Portal>
+  </SelectRoot>
+);
+
+const PERIODS: PathNode[] = [
+  { value: 'day', label: 'Last 24 hours' },
+  { value: 'week', label: 'Last 7 days' },
+  { value: 'custom', label: 'Custom range', content: true },
+];
+const periods = () => PERIODS;
+const selectApi = (_state: unknown, api: { commitContent(key: string, custom: unknown): void }) =>
+  api;
+
+/** The levels, with the custom range's fields as a content level. Inside the root. */
+function PeriodLevels() {
+  const { levels } = useSelectLevels();
+  const api = useSelectState(selectApi);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    api?.commitContent('custom', { from: data.get('from'), to: data.get('to') });
+  };
+
+  return levels.map(level =>
+    level.kind === 'content' ? (
+      <SelectContentLevel key={level.parent} parent={level.parent ?? ''} asChild>
+        <form onSubmit={handleSubmit}>
+          <label>
+            From
+            <input name='from' type='date' required />
+          </label>
+          <label>
+            To
+            <input name='to' type='date' required />
+          </label>
+          <button type='submit'>Set range</button>
+        </form>
+      </SelectContentLevel>
+    ) : (
+      <SelectLevel key={level.parent ?? ''} parent={level.parent}>
+        {level.items.map(node => (
+          <SelectItem key={node.value} value={node.value}>
+            <SelectItemText>{node.label}</SelectItemText>
+            {node.content ? (
+              <ChevronRight />
+            ) : (
+              <SelectItemIndicator>
+                <Check />
+              </SelectItemIndicator>
+            )}
+          </SelectItem>
+        ))}
+      </SelectLevel>
+    ),
+  );
+}
+
+/** Open Period and press End, then Right Arrow: Custom range opens a dialog level with focus in From. Fill both dates and press Set range: the select closes with Custom range picked and the range as its custom value. Escape goes back to the list. */
+export const CustomRange: StoryFn<typeof meta> = () => {
+  const [range, setRange] = useState<unknown>();
+
+  const handleValueChange = (_value: string[][], details: { custom?: unknown }) =>
+    setRange(details.custom);
+
+  return (
+    <SelectRoot
+      items={periods}
+      onValueChange={handleValueChange}
+      positioning={positioning}
+      data-testid='select-period'
+    >
+      <div>
+        <SelectTrigger aria-label='Period'>
+          <SelectValueText placeholder='Period' />
+          <ChevronDown />
+        </SelectTrigger>
+        <span data-testid='select-period-range'>{range ? JSON.stringify(range) : 'No range'}</span>
+      </div>
+      <Portal>
+        <SelectPositioner>
+          <SelectContent>
+            <PeriodLevels />
+          </SelectContent>
+        </SelectPositioner>
+      </Portal>
+    </SelectRoot>
+  );
+};
+
+const COUNTRIES: PathNode[] = [
+  'Argentina',
+  'Australia',
+  'Austria',
+  'Belgium',
+  'Brazil',
+  'Canada',
+  'Chile',
+  'Denmark',
+  'Finland',
+  'France',
+  'Germany',
+].map(label => ({ value: label.toLowerCase(), label }));
+
+/** Open Country and type "au" in Search: the list narrows to Australia and Austria, and once typing pauses a screen reader hears "2 results". Type "xyz": the list shows Nothing matches. Tab moves from the field to the list. */
+export const Search: StoryFn<typeof meta> = () => {
+  const [query, setQuery] = useState('');
+  const shown = COUNTRIES.filter(node => node.label.toLowerCase().includes(query.toLowerCase()));
+  const items = () => shown;
+
+  const handleQueryChange = (event: FormEvent<HTMLInputElement>) =>
+    setQuery(event.currentTarget.value);
+
+  return (
+    <SelectRoot items={items} query={query} positioning={positioning} data-testid='select-search'>
+      <SelectTrigger aria-label='Country'>
+        <SelectValueText placeholder='Country' />
+        <ChevronDown />
+      </SelectTrigger>
+      <Portal>
+        <SelectPositioner>
+          <SelectContent>
+            <input
+              aria-label='Search'
+              placeholder='Search...'
+              value={query}
+              onChange={handleQueryChange}
+            />
+            {shown.map(node => (
+              <SelectItem key={node.value} value={node.value}>
+                <SelectItemText>{node.label}</SelectItemText>
+                <SelectItemIndicator>
+                  <Check />
+                </SelectItemIndicator>
+              </SelectItem>
+            ))}
+            <SelectEmpty>Nothing matches</SelectEmpty>
+          </SelectContent>
+        </SelectPositioner>
+      </Portal>
+    </SelectRoot>
+  );
+};
+
+const HOSTS: PathNode[] = Array.from({ length: 60 }, (_, i) => ({
+  value: `host-${i + 1}`,
+  label: `host-${String(i + 1).padStart(2, '0')}.example.com`,
+}));
+const PAGE = 15;
+
+/** Open Host and hold Down Arrow: on the last row the next 15 hosts load, while the status line says Loading more... and the list is `aria-busy`. Sixty hosts load in four pages. */
+export const LoadMore: StoryFn<typeof meta> = () => {
+  const [count, setCount] = useState(PAGE);
+  const [status, setStatus] = useState<ListStatus>('idle');
+  const shown = HOSTS.slice(0, count);
+  const items = () => shown;
+
+  const handleLoadMore = () => {
+    if (count >= HOSTS.length) return;
+    setStatus('loading');
+    setTimeout(() => {
+      setCount(current => current + PAGE);
+      setStatus('idle');
+    }, 800);
+  };
+
+  return (
+    <SelectRoot
+      items={items}
+      onLoadMore={handleLoadMore}
+      status={status}
+      positioning={positioning}
+      data-testid='select-hosts'
+    >
+      <SelectTrigger aria-label='Host'>
+        <SelectValueText placeholder='Host' />
+        <ChevronDown />
+      </SelectTrigger>
+      <Portal>
+        <SelectPositioner>
+          <SelectContent>
+            {shown.map(node => (
+              <SelectItem key={node.value} value={node.value}>
+                <SelectItemText>{node.label}</SelectItemText>
+                <SelectItemIndicator>
+                  <Check />
+                </SelectItemIndicator>
+              </SelectItem>
+            ))}
+            <SelectStatus>
+              {status === 'loading' ? 'Loading more...' : `${shown.length} of ${HOSTS.length}`}
+            </SelectStatus>
+          </SelectContent>
+        </SelectPositioner>
+      </Portal>
+    </SelectRoot>
+  );
+};
