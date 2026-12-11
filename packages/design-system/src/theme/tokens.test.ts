@@ -50,3 +50,26 @@ describe('theme tokens', () => {
     expect(unknownTokens()).toEqual([]);
   });
 });
+
+// The dark theme's base gray is neutral; slate there is only a named hue (badges, syntax colors).
+// The light theme stays on slate.
+describe('base gray of the dark theme', () => {
+  const SLATE_ALLOWED = /^(syntax-|badge-slate-|data-viz-|chart-)/;
+  const start = semantic.indexOf('[data-theme="dark"] {');
+  const dark = semantic.slice(start, semantic.indexOf('\n}', start));
+
+  it('finds the dark block', () => {
+    expect(dark).toContain('--color-bg-page-bg');
+  });
+
+  it('neutral roles do not use slate', () => {
+    const offenders = [...dark.matchAll(/--color-([a-z0-9-]+)\s*:\s*([^;]*slate[^;]*);/g)]
+      .map(m => m[1] as string)
+      .filter(name => !SLATE_ALLOWED.test(name));
+    expect(offenders).toEqual([]);
+  });
+
+  it('neutral has a 975 step', () => {
+    expect(tokens.has('neutral-975')).toBe(true);
+  });
+});

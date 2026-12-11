@@ -18,7 +18,7 @@
 }
 
 [data-theme="dark"] {
-    --animated-bg-dot: var(--color-slate-500);
+    --animated-bg-dot: var(--color-neutral-500);
     --animated-bg-accent-dot: var(--color-red-400);
     --animated-bg-caught-dot: var(--color-green-300);
 }

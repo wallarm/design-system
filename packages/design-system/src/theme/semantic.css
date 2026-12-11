@@ -455,15 +455,15 @@
     /* ========================================
      * TEXT COLORS
      * ======================================== */
-    --color-text-primary: var(--color-slate-50);
-    --color-text-primary-alt: var(--color-slate-900);
-    --color-text-primary-fixed: var(--color-slate-900);
+    --color-text-primary: var(--color-neutral-50);
+    --color-text-primary-alt: var(--color-neutral-900);
+    --color-text-primary-fixed: var(--color-neutral-900);
     --color-text-primary-alt-fixed: var(--color-white);
-    --color-text-secondary: --alpha(var(--color-slate-50) / 80%);
-    --color-text-secondary-alt: var(--color-slate-700);
-    --color-text-tertiary: --alpha(var(--color-slate-50) / 40%);
-    --color-text-tertiary-alt: var(--color-slate-600);
-    --color-text-hint: --alpha(var(--color-slate-50) / 40%);
+    --color-text-secondary: --alpha(var(--color-neutral-50) / 80%);
+    --color-text-secondary-alt: var(--color-neutral-700);
+    --color-text-tertiary: --alpha(var(--color-neutral-50) / 40%);
+    --color-text-tertiary-alt: var(--color-neutral-600);
+    --color-text-hint: --alpha(var(--color-neutral-50) / 40%);
 
     /* Brand & Semantic Text */
     --color-text-brand: var(--color-w-orange-300);
@@ -474,8 +474,8 @@
     --color-text-ai: var(--color-purple-300);
 
     /* Disabled Text */
-    --color-text-disable-primary: --alpha(var(--color-slate-50) / 40%);
-    --color-text-disable-primary-alt: --alpha(var(--color-slate-900) / 40%);
+    --color-text-disable-primary: --alpha(var(--color-neutral-50) / 40%);
+    --color-text-disable-primary-alt: --alpha(var(--color-neutral-900) / 40%);
     --color-text-disable-brand: --alpha(var(--color-w-orange-300) / 60%);
     --color-text-disable-danger: --alpha(var(--color-red-300) / 60%);
     --color-text-disable-warning: --alpha(var(--color-amber-300) / 60%);
@@ -492,13 +492,13 @@
     /* ========================================
      * ICON COLORS
      * ======================================== */
-    --color-icon-primary: var(--color-slate-50);
-    --color-icon-primary-alt: var(--color-slate-900);
+    --color-icon-primary: var(--color-neutral-50);
+    --color-icon-primary-alt: var(--color-neutral-900);
     --color-icon-primary-alt-fixed: var(--color-white);
-    --color-icon-primary-disable: --alpha(var(--color-slate-50) / 40%);
-    --color-icon-primary-alt-disable: --alpha(var(--color-slate-900) / 40%);
-    --color-icon-secondary: --alpha(var(--color-slate-50) / 80%);
-    --color-icon-secondary-alt: var(--color-slate-500);
+    --color-icon-primary-disable: --alpha(var(--color-neutral-50) / 40%);
+    --color-icon-primary-alt-disable: --alpha(var(--color-neutral-900) / 40%);
+    --color-icon-secondary: --alpha(var(--color-neutral-50) / 80%);
+    --color-icon-secondary-alt: var(--color-neutral-500);
 
     /* Brand & Semantic Icons */
     --color-icon-brand: var(--color-w-orange-300);
@@ -512,35 +512,35 @@
      * BACKGROUND COLORS
      * ======================================== */
     /* Page & Surface */
-    --color-bg-page-bg: var(--color-slate-950);
-    --color-bg-surface-1: #0d1123;
-    --color-bg-surface-2: #141829;
-    --color-bg-surface-3: #1b1f30;
-    --color-bg-surface-4: #1f2334;
-    --color-bg-surface-5: #262a3b;
+    --color-bg-page-bg: var(--color-neutral-950);
+    --color-bg-surface-1: #161616;
+    --color-bg-surface-2: #1a1a1a;
+    --color-bg-surface-3: #1f1f1f;
+    --color-bg-surface-4: #222222;
+    --color-bg-surface-5: #262626;
 
     /* Primary Backgrounds */
-    --color-bg-primary: #262a3b;
-    --color-bg-light-primary: #1b1f30;
-    --color-bg-strong-primary: #333848;
+    --color-bg-primary: #262626;
+    --color-bg-light-primary: #1f1f1f;
+    --color-bg-strong-primary: #333333;
 
     /* Brand Backgrounds */
-    --color-bg-brand: #25131c;
-    --color-bg-light-brand: #160e1a;
-    --color-bg-strong-brand: #3a1b1e;
+    --color-bg-brand: #27140f;
+    --color-bg-light-brand: #1c0d0a;
+    --color-bg-strong-brand: #3a1c16;
 
     /* Semantic Backgrounds */
-    --color-bg-danger: #220516;
-    --color-bg-light-danger: #140617;
-    --color-bg-strong-danger: #340515;
+    --color-bg-danger: #250503;
+    --color-bg-light-danger: #1b0503;
+    --color-bg-strong-danger: #350604;
 
     --color-bg-warning: #251b15;
-    --color-bg-light-warning: #161216;
-    --color-bg-strong-warning: #392713;
+    --color-bg-light-warning: #17120f;
+    --color-bg-strong-warning: #3c2517;
 
-    --color-bg-success: #022120;
-    --color-bg-light-success: #02161c;
-    --color-bg-strong-success: #023124;
+    --color-bg-success: #0f2012;
+    --color-bg-light-success: #09170b;
+    --color-bg-strong-success: #143018;
 
     --color-bg-info: #081738;
     --color-bg-light-info: #05102a;
@@ -561,14 +561,15 @@
     /* ========================================
      * BORDER COLORS
      * ======================================== */
-    --color-border-primary: var(--color-slate-600);
-    --color-border-primary-light: var(--color-slate-700);
-    --color-border-strong-primary: var(--color-slate-400);
+    --color-border-primary: var(--color-neutral-600);
+    --color-border-primary-light: var(--color-neutral-700);
+    --color-border-strong-primary: var(--color-neutral-400);
 
     /* ========================================
      * FOCUS RING COLORS
      * ======================================== */
-    --color-focus-ring-primary: --alpha(var(--color-slate-400) / 30%);
+    --color-focus-ring-primary: --alpha(var(--color-neutral-400) / 30%);
+    --color-focus-primary: --alpha(var(--color-neutral-400) / 30%);
 
     /* Brand Borders */
     --color-border-brand: var(--color-w-orange-700);
@@ -594,20 +595,20 @@
      * STATE COLORS
      * ======================================== */
     /* General State Colors */
-    --color-states-default-all: --alpha(var(--color-slate-100) / 0%);
+    --color-states-default-all: --alpha(var(--color-neutral-100) / 0%);
     --color-states-on-fill-hover: --alpha(var(--color-white) / 10%);
     --color-states-on-fill-pressed: --alpha(var(--color-white) / 40%);
     --color-states-on-fill-disabled: --alpha(var(--color-white) / 40%);
 
     /* Primary States */
-    --color-states-primary-default-alt: --alpha(var(--color-slate-100) / 6%);
-    --color-states-primary-hover: --alpha(var(--color-slate-100) / 8%);
-    --color-states-primary-pressed: --alpha(var(--color-slate-100) / 16%);
-    --color-states-primary-active: --alpha(var(--color-slate-100) / 12%);
-    --color-states-primary-alt-default-alt: --alpha(var(--color-slate-500) / 6%);
-    --color-states-primary-alt-hover: --alpha(var(--color-slate-500) / 8%);
-    --color-states-primary-alt-pressed: --alpha(var(--color-slate-500) / 16%);
-    --color-states-primary-alt-active: --alpha(var(--color-slate-500) / 12%);
+    --color-states-primary-default-alt: --alpha(var(--color-neutral-100) / 6%);
+    --color-states-primary-hover: --alpha(var(--color-neutral-100) / 8%);
+    --color-states-primary-pressed: --alpha(var(--color-neutral-100) / 16%);
+    --color-states-primary-active: --alpha(var(--color-neutral-100) / 12%);
+    --color-states-primary-alt-default-alt: --alpha(var(--color-neutral-500) / 6%);
+    --color-states-primary-alt-hover: --alpha(var(--color-neutral-500) / 8%);
+    --color-states-primary-alt-pressed: --alpha(var(--color-neutral-500) / 16%);
+    --color-states-primary-alt-active: --alpha(var(--color-neutral-500) / 12%);
 
     /* Brand States */
     --color-states-brand-default-alt: --alpha(var(--color-w-orange-300) / 6%);
@@ -648,27 +649,27 @@
     /* ========================================
      * COMPONENT-SPECIFIC COLORS
      * ======================================== */
-    --color-component-outline-button-bg: --alpha(var(--color-slate-200) / 5%);
-    --color-component-input-bg: --alpha(var(--color-slate-200) / 5%);
-    --color-component-switcher-bg: --alpha(var(--color-slate-50) / 30%);
-    --color-component-border-hotkey: var(--color-slate-700);
-    --color-component-border-input-hover: var(--color-slate-500);
-    --color-component-overlay: --alpha(var(--color-slate-950) / 60%);
-    --color-component-tooltip-bg: --alpha(var(--color-slate-100) / 93%);
+    --color-component-outline-button-bg: --alpha(var(--color-neutral-200) / 5%);
+    --color-component-input-bg: --alpha(var(--color-neutral-200) / 5%);
+    --color-component-switcher-bg: --alpha(var(--color-neutral-50) / 30%);
+    --color-component-border-hotkey: var(--color-neutral-700);
+    --color-component-border-input-hover: var(--color-neutral-500);
+    --color-component-overlay: --alpha(var(--color-neutral-950) / 60%);
+    --color-component-tooltip-bg: --alpha(var(--color-neutral-100) / 93%);
     --color-component-logo-ic: var(--color-w-orange-600);
     --color-component-logo-wordmark: var(--color-white);
-    --color-component-logo-wordmark-alt: var(--color-slate-950);
-    --color-component-kbi-tooltip-bg: --alpha(var(--color-slate-950) / 20%);
-    --color-component-dialog-overlay: --alpha(var(--color-slate-950) / 60%);
-    --color-component-avatar-overlay: --alpha(var(--color-slate-950) / 80%);
-    --color-component-code-snippet-bg: --alpha(var(--color-slate-300) / 12%);
-    --color-component-toast-bg: var(--color-slate-100);
+    --color-component-logo-wordmark-alt: var(--color-neutral-950);
+    --color-component-kbi-tooltip-bg: --alpha(var(--color-neutral-950) / 20%);
+    --color-component-dialog-overlay: --alpha(var(--color-neutral-950) / 60%);
+    --color-component-avatar-overlay: --alpha(var(--color-neutral-950) / 80%);
+    --color-component-code-snippet-bg: --alpha(var(--color-neutral-300) / 12%);
+    --color-component-toast-bg: var(--color-neutral-100);
     --color-component-toast-ic-destructive: var(--color-red-600);
     --color-component-toast-ic-warning: var(--color-amber-600);
     --color-component-toast-ic-success: var(--color-green-600);
     --color-component-toast-ic-info: var(--color-blue-600);
-    --color-component-app-shell-bg: var(--color-slate-975);
-    --color-component-app-shell-bg-branded: #160e1a;
+    --color-component-app-shell-bg: var(--color-neutral-975);
+    --color-component-app-shell-bg-branded: #1c0d0a;
 
     /* AppShell Frame ambient (dark) — on a near-black base only lifts read, so
      * every spot mixes toward white. */
@@ -697,7 +698,7 @@
         color-mix(in oklch, var(--color-component-app-shell-bg), white 10%) 30%,
         transparent
     );
-    --color-component-app-shell-ambient-dot: --alpha(var(--color-slate-50) / 15%);
+    --color-component-app-shell-ambient-dot: --alpha(var(--color-neutral-50) / 15%);
 
     /* EmptyState medallion (dark) — same recipe inverted: the gradient and the
      * top highlight become low-alpha white, the shadows deepen to near-black. */
@@ -781,8 +782,8 @@
      * BADGE COLORS
      * ======================================== */
     --color-badge-on-solid: --alpha(var(--color-white) / 95%);
-    --color-badge-badge-bg: var(--color-slate-900);
-    --color-badge-label-primary: var(--color-slate-200);
+    --color-badge-badge-bg: var(--color-neutral-900);
+    --color-badge-label-primary: var(--color-neutral-200);
 
     /* Color-specific Badge Variants */
     --color-badge-slate-light: var(--color-slate-800);

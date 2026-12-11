@@ -66,6 +66,13 @@
         transparent;
 }
 
+/* The dark theme's base gray is neutral. */
+[data-theme='dark'],
+[data-theme='dark'] * {
+    scrollbar-color: color-mix(in srgb, var(--color-badge-neutral-dark-alt) 50%, transparent)
+        transparent;
+}
+
 /** Remove when old DS will be removed **/
 :where(:root) {
     cursor: default;
