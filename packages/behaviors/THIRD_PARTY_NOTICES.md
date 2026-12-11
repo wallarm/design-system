@@ -274,6 +274,7 @@ Ported files (keep this list current):
 - The Behaviors Lab stick-to-bottom story (`packages/design-system/src/lab/primitives/StickToBottom.stories.tsx`, `BuildLog`), from `examples/behaviors/react/stick-to-bottom.tsx` (on `useStickToBottom`, not a primitive) (at `64223f12`)
 - The Behaviors Lab preview story (`packages/design-system/src/lab/primitives/Preview.stories.tsx` and `preview.primitive.ts`), from `examples/behaviors/react/preview.tsx` (a table's density, with an agent's suggestion) (at `64223f12`)
 - The Behaviors Lab agent view test (`packages/design-system/src/lab/tests/agentView.test.tsx`), from `tests/specs/agent.rules.spec.ts` (every lab story for the shared fixtures, in jsdom) (at `64223f12`)
+- The primitive Storybook agent view test (`packages/behaviors/stories/agentView.test.tsx`), from `tests/specs/agent.rules.spec.ts` (every primitive story, in jsdom) (at `64223f12`)
 - The Behaviors Lab canvas examples (`packages/design-system/src/lab/components/Canvas/examples/`), from `examples/behaviors/react/`, and the lab `Canvas` (`packages/design-system/src/lab/components/Canvas/`), from `examples/experiments/react/canvas.tsx`
 
 ---
