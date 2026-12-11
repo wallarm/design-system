@@ -1,3 +1,9 @@
+## [5.3.0](https://github.com/wallarm/design-system/compare/v5.2.0...v5.3.0) (2026-12-11)
+
+### Features
+
+* **mcp:** serve component guides through get_component; unblock the docs deploy ([#565](https://github.com/wallarm/design-system/issues/565)) ([075d407](https://github.com/wallarm/design-system/commit/075d4078b141e22dcf1d5b34c9365f38a0a60b7a))
+
 ## [5.2.0](https://github.com/wallarm/design-system/compare/v5.1.1...v5.2.0) (2026-12-11)
 
 ### Features
