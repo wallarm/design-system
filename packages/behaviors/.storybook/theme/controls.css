@@ -1,1 +1,562 @@
 /* Checkbox, RadioGroup, Switch, Toggle, ToggleGroup, Slider, Rating. */
+
+/* The stories' boxes: a list of checkboxes or switches, a form or a slider with its outputs is a
+   column; a row of buttons in a form stays a row. */
+:where(
+    div:not([data-slot]):has(
+        > :is(
+                [data-slot='checkbox'],
+                [data-slot='switch'],
+                [data-slot='slider'],
+                [data-slot='checkbox-group'],
+                [data-slot='radio-group']
+            )
+    ),
+    form:has(
+        :is(
+                [data-slot='checkbox'],
+                [data-slot='switch'],
+                [data-slot='radio-group'],
+                [data-slot='slider'],
+                [data-slot='rating']
+            )
+    )
+) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+:where(
+    form:has(
+            :is(
+                    [data-slot='checkbox'],
+                    [data-slot='switch'],
+                    [data-slot='radio-group'],
+                    [data-slot='slider'],
+                    [data-slot='rating']
+                )
+        )
+        > div:not([data-slot])
+) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+:where(
+    :is(form, div):has(
+            > :is(
+                    [data-slot='checkbox'],
+                    [data-slot='checkbox-group'],
+                    [data-slot='switch'],
+                    [data-slot='radio-group'],
+                    [data-slot='slider'],
+                    [data-slot='rating'],
+                    [data-slot='toggle'],
+                    [data-slot='toggle-group']
+                )
+        )
+        output
+) {
+    color: var(--bh-muted-foreground);
+    font-size: 0.875rem;
+}
+
+/* A box, a circle or a track before its label, the description under the label. */
+:where(
+    [data-slot='checkbox'],
+    [data-slot='switch'],
+    [data-slot='radio-group-item']:has(> [data-slot='radio-group-item-control'])
+) {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+:where(
+    [data-slot='checkbox-description'],
+    [data-slot='switch-description'],
+    [data-slot='radio-group-description']
+) {
+    grid-column: 2;
+    color: var(--bh-muted-foreground);
+    font-weight: 400;
+}
+
+/* The real inputs take the focus and the form, but the parts show them: clip them to a pixel. */
+:where(
+    [data-slot='checkbox-input'],
+    [data-slot='switch-input'],
+    [data-slot='radio-group-item-input']
+) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Checkbox: a box that fills on `checked` and `indeterminate`, with the matching glyph. */
+:where([data-slot='checkbox-control'], [data-slot='radio-group-item-control']) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--bh-input);
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: var(--bh-shadow-sm);
+    color: var(--bh-primary-foreground);
+    transition:
+        background-color var(--bh-duration) var(--bh-ease),
+        border-color var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='checkbox-control']:is([data-state='checked'], [data-state='indeterminate'])) {
+    border-color: var(--bh-primary);
+    background: var(--bh-primary);
+}
+
+:where([data-slot='checkbox-control'] > svg) {
+    font-size: 0.875rem;
+    stroke-width: 3;
+}
+
+:where(
+    [data-slot='checkbox-control']:not([data-state='checked']) > svg:nth-of-type(1),
+    [data-slot='checkbox-control']:not([data-state='indeterminate']) > svg:nth-of-type(2)
+) {
+    display: none;
+}
+
+/* A group is a column; the items under a select-all box sit one step in. */
+:where([data-slot='checkbox-group']) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+:where([data-slot='checkbox-group'] > div:not([data-slot])) {
+    padding-inline-start: 1.5rem;
+}
+
+/* Radio: a circle with a dot while checked. */
+:where([data-slot='radio-group-item-control']) {
+    border-radius: 50%;
+    color: var(--bh-primary);
+}
+
+:where([data-slot='radio-group-item-control'][data-state='checked']) {
+    border-color: var(--bh-primary);
+}
+
+/* The dot glyph is a quarter of its box: a 2rem box in the 1rem circle, without growing it. */
+:where([data-slot='radio-group-item-control'] > svg) {
+    margin: -0.5rem;
+    font-size: 2rem;
+}
+
+:where([data-slot='radio-group-item-control']:not([data-state='checked']) > svg) {
+    display: none;
+}
+
+/* The hidden input has the focus; the box, circle and track show it. */
+:where(
+    [data-slot='checkbox-control'][data-focus-visible],
+    [data-slot='radio-group-item-control'][data-focus-visible],
+    [data-slot='switch-control'][data-focus-visible]
+) {
+    outline: 2px solid var(--bh-ring);
+    outline-offset: 2px;
+}
+
+:where(
+    [data-slot='checkbox-control'][data-hover]:not(
+        [data-state='checked'],
+        [data-state='indeterminate']
+    ),
+    [data-slot='radio-group-item-control'][data-hover]:not([data-state='checked'])
+) {
+    border-color: var(--bh-ring);
+}
+
+:where(
+    [data-slot='checkbox-control'][data-invalid],
+    [data-slot='radio-group-item-control'][data-invalid]
+) {
+    border-color: var(--bh-destructive);
+}
+
+:where([data-slot='checkbox-control'][data-invalid]:not([data-state='unchecked'])) {
+    background: var(--bh-destructive);
+}
+
+/* Switch: a pill track that fills when on, and a thumb that slides along the inline axis. */
+:where([data-slot='switch-control']) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    width: 2rem;
+    height: 1.15rem;
+    padding: 0 1px;
+    border-radius: 999px;
+    background: var(--bh-input);
+    box-shadow: var(--bh-shadow-sm);
+    transition: background-color var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='switch-control'][data-state='checked']) {
+    background: var(--bh-primary);
+}
+
+:where([data-slot='switch-control'][data-invalid]) {
+    box-shadow: 0 0 0 2px var(--bh-destructive);
+}
+
+:where([data-slot='switch-thumb']) {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: 0;
+    border-radius: 50%;
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-sm);
+    transition: margin-inline-start var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='switch-thumb'][data-state='checked']) {
+    margin-inline-start: calc(100% - 1rem);
+    background: var(--bh-primary-foreground);
+}
+
+:where(:root[data-theme='dark'] [data-slot='switch-thumb'][data-state='unchecked']) {
+    background: var(--bh-foreground);
+}
+
+/* Toggle and ToggleGroup: outline buttons (from `base.css`) that fill while pressed. */
+/* After `button:hover` in `base.css`, so a pressed button keeps its fill under the pointer. */
+:where([data-slot='toggle'][data-pressed], [data-slot='toggle-group-item'][data-pressed]) {
+    border-color: var(--bh-primary);
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}
+
+:where([data-slot='toggle-icon'], [data-slot='toggle-group-item-icon']) {
+    display: inline-flex;
+}
+
+/* A toggle with only an icon (named by `aria-label`) is square. */
+:where(
+    [data-slot='toggle'][aria-label]:has(> [data-slot='toggle-icon']:only-child),
+    [data-slot='toggle-group-item'][aria-label]:has(
+        > [data-slot='toggle-group-item-icon']:only-child
+    )
+) {
+    width: 2.25rem;
+    padding: 0;
+}
+
+/* `mirror` flips an icon that points a way in right-to-left text. */
+:where(
+    [data-slot='toggle-icon'][data-mirror]:dir(rtl),
+    [data-slot='toggle-group-item-icon'][data-mirror]:dir(rtl)
+) {
+    scale: -1 1;
+}
+
+:where([data-slot='toggle-group']) {
+    display: inline-flex;
+    gap: 0.25rem;
+}
+
+:where([data-slot='toggle-group'][data-orientation='vertical']) {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+:where([data-slot='toggle-group'][data-orientation='vertical'] > [data-slot='toggle-group-item']) {
+    justify-content: flex-start;
+}
+
+/* RadioGroup: a column of radios, a row when horizontal. */
+:where([data-slot='radio-group']) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+:where([data-slot='radio-group'][data-orientation='horizontal']) {
+    flex-direction: row;
+    gap: 1rem;
+}
+
+/* A radio group with an indicator is a segmented control: a muted track, the pill under the
+   checked segment, and the segments over the pill. */
+:where([data-slot='radio-group']:has(> [data-slot='radio-group-indicator'])) {
+    position: relative;
+    display: inline-flex;
+    gap: 0;
+    padding: 3px;
+    border-radius: var(--bh-radius);
+    background: var(--bh-muted);
+}
+
+:where([data-slot='radio-group-indicator']) {
+    top: var(--top);
+    left: var(--left);
+    width: var(--width);
+    height: var(--height);
+    border-radius: calc(var(--bh-radius) - 2px);
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-sm);
+}
+
+:where(:root[data-theme='dark'] [data-slot='radio-group-indicator']) {
+    background: var(--bh-input);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where([data-slot='radio-group-indicator']) {
+        --transition-duration: 0s;
+    }
+}
+
+:where([data-slot='radio-group-indicator'] ~ [data-slot='radio-group-item']) {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 1.75rem;
+    padding: 0 0.75rem;
+    border-radius: calc(var(--bh-radius) - 2px);
+    color: var(--bh-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='radio-group-indicator'] ~ [data-slot='radio-group-item'][data-state='checked']) {
+    color: var(--bh-foreground);
+}
+
+:where([data-slot='radio-group-indicator'] ~ [data-slot='radio-group-item']:has(:focus-visible)) {
+    outline: 2px solid var(--bh-ring);
+    outline-offset: 2px;
+}
+
+/* Slider: a rail with a filled range, round thumbs and value labels under it. The thumbs and
+   markers sit in the story's `div`, inset by half a thumb. Positions come from the primitive's
+   percentages: from the left, or from the bottom when vertical. */
+:where([data-slot='slider']) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 20rem;
+    touch-action: none;
+    user-select: none;
+}
+
+:where([data-slot='slider']:has([data-slot='slider-marker'])) {
+    padding-bottom: 1.5rem;
+}
+
+:where([data-slot='slider-control']) {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    height: 1.25rem;
+    cursor: pointer;
+}
+
+:where([data-slot='slider-track']) {
+    position: relative;
+    flex: 1;
+    height: 0.375rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--bh-muted);
+}
+
+:where([data-slot='slider-range']) {
+    position: absolute;
+    inset-block: 0;
+    left: var(--slider-range-start);
+    right: calc(100% - var(--slider-range-end));
+    background: var(--bh-primary);
+}
+
+:where([data-slot='slider-control'] > div:not([data-slot])) {
+    position: absolute;
+    inset: 0 0.5rem;
+}
+
+:where([data-slot='slider-thumb']) {
+    position: absolute;
+    top: 50%;
+    left: var(--slider-thumb-position);
+    box-sizing: border-box;
+    width: 1rem;
+    height: 1rem;
+    translate: -50% -50%;
+    border: 1px solid var(--bh-primary);
+    border-radius: 50%;
+    background: var(--bh-background);
+    box-shadow: var(--bh-shadow-sm);
+    cursor: grab;
+    transition: box-shadow var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='slider-thumb']:hover, [data-slot='slider-thumb'][data-dragging]) {
+    box-shadow: 0 0 0 4px color-mix(in oklch, var(--bh-ring) 50%, transparent);
+}
+
+:where([data-slot='slider-thumb'][data-dragging]) {
+    cursor: grabbing;
+}
+
+:where([data-slot='slider-thumb'][data-focus]) {
+    z-index: 1;
+}
+
+:where([data-slot='slider'][data-invalid] [data-slot='slider-thumb']) {
+    border-color: var(--bh-destructive);
+}
+
+:where([data-slot='slider'][data-invalid] [data-slot='slider-range']) {
+    background: var(--bh-destructive);
+}
+
+:where([data-slot='slider-marker']) {
+    position: absolute;
+    top: calc(50% + 0.875rem);
+    left: var(--slider-marker-position);
+    translate: -50% 0;
+    color: var(--bh-muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+:where([data-slot='slider-marker'][data-state='at-value']) {
+    color: var(--bh-foreground);
+}
+
+:where([data-slot='slider'][data-orientation='vertical']) {
+    flex-direction: column;
+    width: auto;
+    height: 10rem;
+}
+
+:where([data-slot='slider-control'][data-orientation='vertical']) {
+    justify-content: center;
+    width: 1.25rem;
+    height: 100%;
+}
+
+:where([data-slot='slider-track'][data-orientation='vertical']) {
+    flex: none;
+    width: 0.375rem;
+    height: 100%;
+}
+
+:where([data-slot='slider-range'][data-orientation='vertical']) {
+    inset: calc(100% - var(--slider-range-end)) 0 var(--slider-range-start);
+}
+
+:where([data-slot='slider-control'][data-orientation='vertical'] > div:not([data-slot])) {
+    inset: 0.5rem 0;
+}
+
+:where([data-slot='slider-thumb'][data-orientation='vertical']) {
+    top: auto;
+    bottom: var(--slider-thumb-position);
+    left: 50%;
+    translate: -50% 50%;
+}
+
+:where([data-slot='slider-marker'][data-orientation='vertical']) {
+    top: auto;
+    bottom: var(--slider-marker-position);
+    left: calc(50% + 0.875rem);
+    translate: 0 50%;
+}
+
+/* Rating: hollow stars, each with a filled star over it cut to `--rating-fill`. The radios cover
+   the star (the primitive places them); the base button look is taken off them. */
+:where([data-slot='rating']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+}
+
+:where([data-slot='rating-item']) {
+    display: inline-block;
+    color: var(--bh-muted-foreground);
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+:where([data-slot='rating-item'][data-highlighted]) {
+    background: none;
+    color: var(--bh-muted-foreground);
+}
+
+:where([data-slot='rating-item'] > span:nth-of-type(2)) {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc(var(--rating-fill) * 100%);
+    overflow: hidden;
+    color: var(--bh-foreground);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+:where([data-slot='rating-radio']) {
+    height: auto;
+    border-radius: 2px;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+/* A scale whose boxes hold their own radio: an outline box that fills when checked. */
+:where([data-slot='rating'] > span:not([data-slot])) {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--bh-input);
+    border-radius: calc(var(--bh-radius) - 2px);
+    box-shadow: var(--bh-shadow-sm);
+    font-weight: 500;
+    transition: background-color var(--bh-duration) var(--bh-ease);
+}
+
+:where([data-slot='rating'] > span:not([data-slot]):hover) {
+    background: var(--bh-accent);
+}
+
+:where([data-slot='rating'] > span:not([data-slot]):has(> [aria-checked='true'])) {
+    border-color: var(--bh-primary);
+    background: var(--bh-primary);
+    color: var(--bh-primary-foreground);
+}

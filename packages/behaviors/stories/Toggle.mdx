@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as ToggleStories from './Toggle.stories';
 
 <Meta of={ToggleStories} />
@@ -8,7 +8,7 @@ import * as ToggleStories from './Toggle.stories';
 
 A button that stays pressed.
 
-Use a Toggle for one setting the reader flips in place and sees the effect of: pin a column, wrap lines, mute, star. For one of several options use a ToggleGroup; for a setting in a form, a Switch. The part brings `aria-pressed`, the keys and the disabled rules; the DS recipes bring the look.
+Use a Toggle for one setting the reader flips in place and sees the effect of: pin a column, wrap lines, mute, star. For one of several options use a ToggleGroup; for a setting in a form, a Switch. The part brings `aria-pressed`, the keys and the disabled rules; you bring the look.
 
 <Example of={ToggleStories.Basic} />
 
@@ -16,7 +16,6 @@ Use a Toggle for one setting the reader flips in place and sees the effect of: p
 
 ```ts
 import { ToggleIcon, ToggleRoot } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, toggleButtonRecipe } from '@wallarm-org/design-system/recipes';
 ```
 
 ## Composition
@@ -32,25 +31,12 @@ ToggleRoot
 
 ```tsx
 import { useState } from 'react';
-import { ToggleIcon, ToggleRoot } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, cn, toggleButtonRecipe } from '@wallarm-org/design-system/recipes';
-import { Pin } from '@wallarm-org/design-system/icons';
+import { ToggleRoot } from '@wallarm-org/behaviors/react';
 
 export const PinColumn = () => {
   const [pinned, setPinned] = useState(false);
   return (
-    <ToggleRoot
-      pressed={pinned}
-      onPressedChange={setPinned}
-      data-testid='pin-column'
-      className={cn(
-        buttonBaseRecipe({ size: 'medium', iconOnly: false, hasNonTextEnd: false, fullWidth: false }),
-        toggleButtonRecipe({ variant: 'outline', color: 'brand', active: pinned }),
-      )}
-    >
-      <ToggleIcon>
-        <Pin />
-      </ToggleIcon>
+    <ToggleRoot pressed={pinned} onPressedChange={setPinned} data-testid='pin-column'>
       Pin column
     </ToggleRoot>
   );
@@ -59,11 +45,13 @@ export const PinColumn = () => {
 
 `onPressedChange(pressed, details)` runs before the change, with the reason `press` (a click, Enter or Space) or `imperative` (a controller, the `api` or an agent). `details.cancel()` keeps it as it is. Without `pressed`, it holds its own state from `defaultPressed`.
 
+<Example of={ToggleStories.Uncontrolled} />
+
 ## Styling
 
-The part renders no styles. Put `buttonBaseRecipe` and `toggleButtonRecipe({ variant, color, active })` on it, `active` from the state you control it with, as the DS `ToggleButton` does. Or key your own classes on what the part writes: `aria-pressed`, `data-pressed` when pressed, `data-disabled` when disabled. It writes no `data-state`, so a tooltip or popover trigger around it (`asChild`) keeps its own `data-state="open"`.
+The parts render no styles. Style them by `data-slot` (`toggle`, `toggle-icon`), by the state attributes they write and by their CSS variables; the [Parts](#toggle-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-A disabled toggle is natively `disabled`, which the recipes draw. With `focusableWhenDisabled` it is `aria-disabled` instead: use `buttonBasePartRecipe` and `toggleButtonPartRecipe`, which draw that as disabled too. The [Parts](#toggle-parts) table lists every attribute.
+The toggle writes `aria-pressed`, `data-pressed` while pressed and `data-disabled` while disabled. It writes no `data-state`, so a tooltip or popover trigger around it (`asChild`) keeps its own `data-state="open"`. A disabled toggle is natively `disabled`; with `focusableWhenDisabled` it is `aria-disabled` instead, so style both. `ToggleIcon` writes `data-mirror` when it flips.
 
 ## Build your own
 
@@ -79,9 +67,11 @@ export const { Root: StarToggle, Icon: StarIcon } = createParts(toggle, {
 });
 ```
 
+To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through.
+
 ## Icons
 
-Put an icon in `ToggleIcon`. It is hidden from screen readers, the toggle gets `data-has-icon` (a ToggleGroup root `data-has-icons`), and `mirror` flips it in right-to-left pages, for icons that point a way. A toggle with only an icon needs an `aria-label`.
+Put an icon in `ToggleIcon`. It is hidden from screen readers, the toggle gets `data-has-icon` (a ToggleGroup root `data-has-icons`), and `mirror` flips it in right-to-left pages, for icons that point a way: flip it on `[data-mirror]` under `:dir(rtl)`. A toggle with only an icon needs an `aria-label`.
 
 <Example of={ToggleStories.MirroredIcon} />
 

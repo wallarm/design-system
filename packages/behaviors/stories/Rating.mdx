@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../../../.storybook/docs/behaviors/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
 import * as RatingStories from './Rating.stories';
 
 <Meta of={RatingStories} />
@@ -8,15 +8,20 @@ import * as RatingStories from './Rating.stories';
 
 A score picked from a row of stars or numbers.
 
-Use a Rating to ask for a score on a short scale: stars for quality, 1 to 5 for how easy something was. Shown read-only, it is an average like 4.2. It is a radio group: one tab stop on the checked score, arrows move and check, a native radio per score for forms. The DS recipes bring the look.
+Use a Rating to ask for a score on a short scale: stars for quality, 1 to 5 for how easy something was. Shown read-only, it is an average like 4.2. It is a radio group: one tab stop on the checked score, arrows move and check, a native radio per score for forms. The parts bring the keys, focus and ARIA; you bring the look.
 
 <Example of={RatingStories.Basic} />
 
 ## Import
 
 ```ts
-import { RatingItem, RatingRadio, RatingRoot, useRatingStar } from '@wallarm-org/behaviors/react';
-import { buttonBaseRecipe, toggleButtonRecipe } from '@wallarm-org/design-system/recipes';
+import {
+  RatingInput,
+  RatingItem,
+  RatingRadio,
+  RatingRoot,
+  useRatingStar,
+} from '@wallarm-org/behaviors/react';
 ```
 
 ## Composition
@@ -40,7 +45,7 @@ export const Quality = () => {
   const [value, setValue] = useState<number | null>(null);
   return (
     <RatingRoot aria-label='Quality' value={value} onValueChange={setValue} data-testid='quality'>
-      <RatingItem className='relative text-lg leading-[1] text-icon-secondary data-filled:text-text-warning'>★</RatingItem>
+      <RatingItem>★</RatingItem>
     </RatingRoot>
   );
 };
@@ -50,11 +55,13 @@ export const Quality = () => {
 
 ## Styling
 
-The parts render no styles but the radios' hit areas. Each `RatingItem` carries `--rating-fill` (0 to 1) and `data-filled`, `data-partial`, `data-checked`, `data-highlighted` (the pointer's preview reaches it), `data-disabled` and `data-readonly`: draw a hollow icon with a filled one cut to `calc(var(--rating-fill) * 100%)` over it, so a star never relies on color alone. The radios sit over the icon, a part of the star wide each; show focus on the star with `has-[:focus-visible]`. The [Parts](#rating-parts) table lists every attribute.
+The parts render no styles but the radios' hit areas. Style them by `data-slot` (`rating`, `rating-item`, `rating-radio`, `rating-input`), by the state attributes they write and by their CSS variables; the [Parts](#rating-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+Each `RatingItem` carries `--rating-fill` (0 to 1) and `data-filled`, `data-partial`, `data-checked`, `data-highlighted` (the pointer's preview reaches it), `data-disabled` and `data-readonly`. Draw a hollow icon with a filled one over it, cut to `calc(var(--rating-fill) * 100%)` wide, so a star never relies on color alone, as the stories do. The radios sit over the icon, a part of the star wide each, and take the focus: show it on the radio or on the star around it (`:has(:focus-visible)`).
 
 ## Build your own
 
-The parts are `createParts(rating, { root: 'div', item: 'span', radio: 'button', input: 'input' })`, with `RatingRoot` and `RatingItem` rendering the stars. A scale whose radio is the visible button renders `RatingRadio` itself, inside the root's children, with `useRatingStar()` for its place, and gives it the button's look. Its `style` takes the hit area off:
+The parts are `createParts(rating, { root: 'div', item: 'span', radio: 'button', input: 'input' })`, with `RatingRoot` and `RatingItem` rendering the stars. A scale with its own boxes renders `RatingRadio` and `RatingInput` itself, inside the root's children, with `useRatingStar()` for its place: the radio stays a hit area, here over a box that shows the number.
 
 <Example of={RatingStories.NumberScale} />
 
@@ -63,6 +70,12 @@ The parts are `createParts(rating, { root: 'div', item: 'span', radio: 'button',
 `step={0.5}` gives each star two radios, one per half; the score is a number like 2.5.
 
 <Example of={RatingStories.HalfStars} />
+
+## Deselect, loop and max
+
+`max` sets the number of stars, 5 by default. `deselectable` lets a press on the checked score, or Space on it, clear the rating. `loop` makes the arrows wrap from the last score to the first.
+
+<Example of={RatingStories.DeselectableAndLoop} />
 
 ## Read-only
 
