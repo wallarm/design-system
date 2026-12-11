@@ -50,3 +50,26 @@ describe('theme tokens', () => {
     expect(unknownTokens()).toEqual([]);
   });
 });
+
+// The dark theme's base gray is neutral and the light theme's is slate. The `slate` badge color is
+// the plain gray badge, so on dark it is drawn in neutral too, and so are the neutral syntax colors.
+describe('base gray of the dark theme', () => {
+  const SLATE_ALLOWED = /^(data-viz-|chart-)/;
+  const start = semantic.indexOf('[data-theme="dark"] {');
+  const dark = semantic.slice(start, semantic.indexOf('\n}', start));
+
+  it('finds the dark block', () => {
+    expect(dark).toContain('--color-bg-page-bg');
+  });
+
+  it('neutral roles do not use slate', () => {
+    const offenders = [...dark.matchAll(/--color-([a-z0-9-]+)\s*:\s*([^;]*slate[^;]*);/g)]
+      .map(m => m[1] as string)
+      .filter(name => !SLATE_ALLOWED.test(name));
+    expect(offenders).toEqual([]);
+  });
+
+  it('neutral has a 975 step', () => {
+    expect(tokens.has('neutral-975')).toBe(true);
+  });
+});

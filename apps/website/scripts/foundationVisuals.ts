@@ -30,7 +30,16 @@ export const paletteGroups = (tokens: TokenCategory[]) =>
       scales.set(match[1], steps);
     }
     return { title, scales: [...scales].map(([hue, steps]) => ({ hue, steps })) };
-  }).filter(group => group.scales.length);
+  })
+    .map((group, index, groups) => {
+      // The two base grays open the palette together: slate (light theme), then neutral (dark).
+      const neutral = groups.flatMap(g => g.scales).find(scale => scale.hue === 'neutral');
+      const scales = group.scales.filter(scale => scale.hue !== 'neutral');
+      const slate = scales.findIndex(scale => scale.hue === 'slate');
+      if (index === 0 && neutral && slate !== -1) scales.splice(slate + 1, 0, neutral);
+      return { ...group, scales };
+    })
+    .filter(group => group.scales.length);
 
 const TW_ALPHA = /^--alpha\((.+?)\s*\/\s*([\d.]+%?)\)$/;
 const VAR = /^var\((--[\w-]+)\)$/;

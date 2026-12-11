@@ -36,7 +36,7 @@ export const TabsListScrollButton: FC<TabsListScrollButtonProps> = ({ direction,
         onClick={handleClick}
         aria-label={direction === 'left' ? 'Scroll left' : 'Scroll right'}
       >
-        <Icon className='text-slate-900' />
+        <Icon className='text-text-primary' />
       </Button>
     </div>
   );
