@@ -149,6 +149,19 @@ const stripUnusedParams = (project: Project, code: string): string | undefined =
   }
 };
 
+/**
+ * Identifier names the code refers to, read from its syntax tree: a word inside a string or a
+ * comment (`aria-label='Copy request ID'`) is not a use of `Copy`.
+ */
+export const referencedNames = (project: Project, code: string): Set<string> => {
+  const tmp = project.createSourceFile('/__names_tmp__.tsx', code, { overwrite: true });
+  try {
+    return new Set(tmp.getDescendantsOfKind(SyntaxKind.Identifier).map(id => id.getText()));
+  } finally {
+    project.removeSourceFile(tmp);
+  }
+};
+
 const ANNOTATION = /(?:^|\s)sb-annotation(?:-alt)?(?:\s|$)/;
 
 /** Remove Storybook `sb-annotation` label elements that sit in a JSX children position. */
@@ -192,19 +205,25 @@ const stripAnnotations = (project: Project, code: string): string => {
   }
 };
 
-/** Paste-ready source: story code without args plus a public-import header. */
+/**
+ * Paste-ready source: story code without args plus a public-import header. `preamble` (module-level
+ * declarations the code needs) goes between the imports and the code, and its imports count too.
+ */
 export const toCopyableCode = (
   sourceFile: SourceFile,
   exportName: string,
   storyCode: string,
   srcDir: string,
+  preamble?: string,
 ): string => {
   const noSpread = storyCode.replace(/\s*\{\.\.\.args\}/g, '');
   const fn = stripUnusedParams(sourceFile.getProject(), noSpread);
   const stripped = stripAnnotations(sourceFile.getProject(), fn ?? noSpread);
-  const code = fn ? `export const ${exportName} = ${stripped};` : stripped;
+  const own = fn ? `export const ${exportName} = ${stripped};` : stripped;
+  const code = preamble ? `${preamble}\n\n${own}` : own;
 
-  const used = (name: string) => hasWord(code, name);
+  const names = referencedNames(sourceFile.getProject(), code);
+  const used = (name: string) => names.has(name);
   const imports = new Map<string, ImportEntry>();
 
   for (const decl of sourceFile.getImportDeclarations()) {

@@ -1,5 +1,6 @@
 export type {
   ComponentDoc,
+  ComponentGuide,
   ComponentMetadata,
   DesignSystemMetadata,
   ExampleMetadata,
@@ -17,6 +18,7 @@ export type {
 } from './schema';
 export {
   componentDocSchema,
+  componentGuideSchema,
   componentMetadataSchema,
   designSystemMetadataSchema,
   exampleMetadataSchema,

@@ -142,6 +142,10 @@ A component page is generated from Storybook metadata and the component's guide
 (`<Name>.guide.md` + `<Name>.guide.tsx`, beside the component). Never edit the generated `.mdx`. Guides are
 written by the design-system owner (Artem Miskevich) to one skeleton, checked by
 `apps/website/scripts/check-guides.ts`; take an existing guide (`Button`, `Calendar`) as the model.
+The same guide ships to agents: the metadata generator (`scripts/metadata/parse-guide.ts`) puts it
+into `components.json` as `guide`, and the MCP `get_component` serves it (Best practices inline in
+the overview, the rest as `guide/<section>`). A Do / Don't instance reaches agents as paste-ready
+code, so keep it self-contained in the guide module.
 
 A new component does not need its guide in the same change. Without one the page still builds:
 it keeps the plain layout and the generator marks it `wip` in the navigation and on its overview

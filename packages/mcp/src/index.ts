@@ -85,7 +85,7 @@ async function main() {
     'get_component',
     {
       description:
-        "Use when you know the component and need its API before writing code. Without `section` returns an overview: import, props, variants, sub-component names, example names, usage docs and related guidelines. Pass `section` for full detail: 'props', 'subcomponents', 'examples', 'docs/<Name>' or a sub-component name (e.g. 'TableColumnMenu'). Long sections are paginated — pass `page`.",
+        "Use when you know the component and need its API before writing code. Without `section` returns an overview: description, best practices (when to use it and what instead), import, props, variants, sub-component names, example names, usage docs and related guidelines. Pass `section` for full detail: 'props', 'subcomponents', 'examples', 'guide' (the component guide: about, anatomy, content, accessibility, related; Do / Don't pairs with code) or one of its sections as 'guide/<id>', 'docs/<Name>' or a sub-component name (e.g. 'TableColumnMenu'). Long sections are paginated — pass `page`.",
       inputSchema: {
         name: z
           .string()
@@ -94,7 +94,7 @@ async function main() {
           .string()
           .optional()
           .describe(
-            "Omit for the overview; or 'props', 'subcomponents', 'examples', 'docs/<Name>', or a sub-component name",
+            "Omit for the overview; or 'props', 'subcomponents', 'examples', 'guide', 'guide/<id>' (e.g. 'guide/accessibility'), 'docs/<Name>', or a sub-component name",
           ),
         page: z.number().int().min(1).optional().describe('Page of a paginated response, from 1'),
       },

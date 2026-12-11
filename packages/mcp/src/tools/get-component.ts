@@ -31,13 +31,31 @@ export function findSubComponentOwner(
 
 const storyName = (example: ExampleMetadata) => example.storyTitle?.split('/').at(-1) ?? 'Story';
 
+/**
+ * Examples in reading order, as the docs page shows them: the lead story (the first one, usually
+ * `Basic`), then the ones the guide features (front matter `examples`) in its order, then the rest.
+ */
+const orderedExamples = (component: ComponentMetadata): ExampleMetadata[] => {
+  const featured = component.guide?.examples ?? [];
+  const lead = component.examples[0];
+  const rank = (e: ExampleMetadata) => {
+    if (e === lead) return -1;
+    const i = featured.indexOf(e.name);
+    return i === -1 ? featured.length : i;
+  };
+  return component.examples
+    .map((example, index) => ({ example, index }))
+    .sort((a, b) => rank(a.example) - rank(b.example) || a.index - b.index)
+    .map(({ example }) => example);
+};
+
 /** Example keys for `get_example`: the story name, qualified with the story file when ambiguous. */
 export function exampleEntries(
   component: ComponentMetadata,
 ): { key: string; example: ExampleMetadata }[] {
   const counts = new Map<string, number>();
   for (const e of component.examples) counts.set(e.name, (counts.get(e.name) ?? 0) + 1);
-  return component.examples.map(example => ({
+  return orderedExamples(component).map(example => ({
     key:
       (counts.get(example.name) ?? 0) > 1 ? `${storyName(example)}/${example.name}` : example.name,
     example,
@@ -83,9 +101,23 @@ const formatVariantList = (c: ComponentMetadata) =>
     })
     .join('\n');
 
+const GUIDE_INLINE = 'best-practices';
+
+/** The guide's Best practices up to its first subsection, and whether anything follows it. */
+const bestPracticesList = (guide: NonNullable<ComponentMetadata['guide']>) => {
+  const section = guide.sections.find(s => s.id === GUIDE_INLINE);
+  if (!section) return undefined;
+  const [list = '', ...more] = section.markdown.split(/^### /m);
+  return { list: list.trim(), hasMore: more.length > 0 };
+};
+
 function formatOverview(c: ComponentMetadata): string {
   const lines = [`# ${c.name}`];
   if (c.description) lines.push('', c.description);
+  // When to use it and what to use instead: the guide's Do / Don't list, short enough to inline.
+  // Its subsections (a Do / Don't pair with code) stay in `guide/best-practices`.
+  const practices = c.guide && bestPracticesList(c.guide);
+  if (practices) lines.push('', '## Best practices', '', practices.list);
   // A folder without a root component (CodeSnippet) exports only its parts.
   const exported =
     c.props.length === 0 && c.subComponents.length > 0
@@ -125,6 +157,21 @@ function formatOverview(c: ComponentMetadata): string {
     lines.push(
       '',
       `Code: \`get_example\` ${call({ component: c.name, example: entries[0]?.key ?? '' })}; all code: section \`'examples'\`.`,
+    );
+  }
+
+  if (c.guide) {
+    const rest = c.guide.sections.filter(
+      s => s.id !== GUIDE_INLINE || bestPracticesList(c.guide!)?.hasMore,
+    );
+    const pairs = rest.filter(s => s.markdown.includes('**Do:**')).map(s => `\`guide/${s.id}\``);
+    lines.push(
+      '',
+      '## Guide',
+      '',
+      `${rest.map(s => `\`guide/${s.id}\``).join(', ')}.${pairs.length > 0 ? ` Do / Don't pairs with paste-ready code: ${pairs.join(', ')}.` : ''}`,
+      '',
+      `Read: \`get_component\` ${call({ name: c.name, section: 'guide' })} (all) or ${call({ name: c.name, section: `guide/${rest[0]?.id ?? GUIDE_INLINE}` })}.`,
     );
   }
 
@@ -192,6 +239,13 @@ function formatExamples(c: ComponentMetadata): string {
   ].join('\n');
 }
 
+function formatGuide(c: ComponentMetadata, id?: string): string | undefined {
+  if (!c.guide) return undefined;
+  if (!id) return `# ${c.name} — guide\n\n${c.guide.markdown}`;
+  const section = c.guide.sections.find(s => s.id === id);
+  return section && `# ${c.name} — ${section.heading}\n\n${section.markdown}`;
+}
+
 function formatProps(c: ComponentMetadata): string {
   return [
     `# ${c.name} — props`,
@@ -206,6 +260,7 @@ export function componentSections(c: ComponentMetadata): string[] {
     'props',
     ...(c.subComponents.length > 0 ? ['subcomponents'] : []),
     ...(c.examples.length > 0 ? ['examples'] : []),
+    ...(c.guide ? ['guide', ...c.guide.sections.map(s => `guide/${s.id}`)] : []),
     ...(c.docs ?? []).map(d => `docs/${d.name}`),
     ...c.subComponents.map(s => s.name),
   ];
@@ -222,7 +277,8 @@ export interface FormatComponentOptions {
 
 /**
  * `get_component` text: a compact overview by default, or one section in full
- * (`props`, `subcomponents`, `examples`, `docs/<Name>`, or a sub-component name), paginated.
+ * (`props`, `subcomponents`, `examples`, `guide`, `guide/<section>`, `docs/<Name>`, or a
+ * sub-component name), paginated.
  */
 export function formatComponent(
   c: ComponentMetadata,
@@ -236,6 +292,8 @@ export function formatComponent(
   else if (s === 'props' || s === 'variants') body = formatProps(c);
   else if (s === 'subcomponents' || s === 'sub-components') body = formatSubComponents(c);
   else if (s === 'examples') body = formatExamples(c);
+  else if (s === 'guide') body = formatGuide(c);
+  else if (s.startsWith('guide/')) body = formatGuide(c, s.slice(6));
   else if (s.startsWith('docs/')) {
     const doc = c.docs?.find(d => d.name.toLowerCase() === s.slice(5));
     if (doc) body = doc.markdown;
