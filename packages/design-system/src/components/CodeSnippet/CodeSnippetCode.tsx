@@ -2,6 +2,8 @@ import type { FC, HTMLAttributes, Ref } from 'react';
 import { useTestId } from '../../utils/testId';
 import { useCodeSnippet } from './hooks';
 import { CodeContent, CodeLine, FoldSummary, TokenizedCodeLine } from './internal';
+import { useVirtualized } from './internal/VirtualizedContext';
+import { VirtualizedItems } from './internal/VirtualizedItems';
 import type { DisplayItem } from './lib/foldUtils';
 import { SIZE_LINE_HEIGHT_CLASSES } from './lib/lineStyles';
 import { splitTextByRanges } from './lib/lineUtils';
@@ -30,6 +32,18 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
 
   const lineHeightClass = SIZE_LINE_HEIGHT_CLASSES[size];
   const hasFolds = folds.length > 0;
+  const virtualized = useVirtualized();
+
+  // Split once outside renderItem to avoid O(n²) per-line splitting
+  const codeLines = isLoading || !tokens ? code.split('\n') : undefined;
+
+  // In virtualized + no-wrap mode, only mounted lines are in the DOM, so the
+  // scroll width would jump as lines mount/unmount. Reserve the full width by
+  // computing the longest line's character count upfront.
+  const minCodeWidthCh =
+    virtualized && !wrapLines
+      ? (codeLines ?? code.split('\n')).reduce((max, line) => Math.max(max, line.length), 0)
+      : undefined;
 
   const getFoldProps = (lineNumber: number) => {
     if (!inlineGutter || !hasFolds) return {};
@@ -62,59 +76,72 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
     </CodeLine>
   );
 
-  // Show loading state or plain code if tokens not ready
-  if (isLoading || !tokens) {
-    const codeLines = code.split('\n');
-    return (
-      <CodeContent wrapLines={wrapLines} className={className} {...props} data-testid={testId}>
-        {visibleDisplayItems.map(item => {
-          if (item.type === 'fold-summary') return renderFoldSummary(item);
-          const line = codeLines[item.index] ?? '';
-          const lineConfig = lines.get(item.lineNumber);
-          const ranges = lineConfig?.ranges;
-          const hasRanges = ranges && ranges.length > 0;
+  const renderItem = (item: DisplayItem) => {
+    if (item.type === 'fold-summary') return renderFoldSummary(item);
 
-          return (
-            <CodeLine
-              key={item.lineNumber}
-              lineConfig={lineConfig}
-              lineHeightClass={lineHeightClass}
-              showInlineGutter={inlineGutter}
-              lineNumber={showLineNumbers ? item.lineNumber : undefined}
-              {...getFoldProps(item.lineNumber)}
-            >
-              {hasRanges
-                ? splitTextByRanges(line, ranges, lineConfig?.color).map((segment, i) => (
-                    <span key={i} className={segment.rangeColor}>
-                      {segment.content}
-                    </span>
-                  ))
-                : line}
-            </CodeLine>
-          );
-        })}
-      </CodeContent>
+    // Plain text fallback while loading or before tokens are ready
+    if (codeLines) {
+      const line = codeLines[item.index] ?? '';
+      const lineConfig = lines.get(item.lineNumber);
+      const ranges = lineConfig?.ranges;
+      const hasRanges = ranges && ranges.length > 0;
+
+      return (
+        <CodeLine
+          key={item.lineNumber}
+          lineConfig={lineConfig}
+          lineHeightClass={lineHeightClass}
+          showInlineGutter={inlineGutter}
+          lineNumber={showLineNumbers ? item.lineNumber : undefined}
+          {...getFoldProps(item.lineNumber)}
+        >
+          {hasRanges
+            ? splitTextByRanges(line, ranges, lineConfig?.color).map((segment, i) => (
+                <span key={i} className={segment.rangeColor}>
+                  {segment.content}
+                </span>
+              ))
+            : line}
+        </CodeLine>
+      );
+    }
+
+    // Tokenized (syntax-highlighted) line
+    const lineTokens = tokens?.[item.index];
+    if (!lineTokens) return null;
+    return (
+      <TokenizedCodeLine
+        key={item.lineNumber}
+        tokens={lineTokens}
+        lineConfig={lines.get(item.lineNumber)}
+        lineHeightClass={lineHeightClass}
+        showInlineGutter={inlineGutter}
+        lineNumber={showLineNumbers ? item.lineNumber : undefined}
+        {...getFoldProps(item.lineNumber)}
+      />
     );
-  }
+  };
 
   return (
-    <CodeContent wrapLines={wrapLines} className={className} {...props} data-testid={testId}>
-      {visibleDisplayItems.map(item => {
-        if (item.type === 'fold-summary') return renderFoldSummary(item);
-        const lineTokens = tokens[item.index];
-        if (!lineTokens) return null;
-        return (
-          <TokenizedCodeLine
-            key={item.lineNumber}
-            tokens={lineTokens}
-            lineConfig={lines.get(item.lineNumber)}
-            lineHeightClass={lineHeightClass}
-            showInlineGutter={inlineGutter}
-            lineNumber={showLineNumbers ? item.lineNumber : undefined}
-            {...getFoldProps(item.lineNumber)}
-          />
-        );
-      })}
+    <CodeContent
+      wrapLines={wrapLines}
+      className={className}
+      {...props}
+      data-testid={testId}
+      minCodeWidthCh={minCodeWidthCh}
+    >
+      <VirtualizedItems
+        visibleDisplayItems={visibleDisplayItems}
+        renderItem={(item, vi) => {
+          const rendered = renderItem(item);
+          if (!vi || !virtualized?.measureElement) return rendered;
+          return (
+            <div key={vi.key} data-index={vi.index} ref={virtualized.measureElement}>
+              {rendered}
+            </div>
+          );
+        }}
+      />
     </CodeContent>
   );
 };

@@ -959,6 +959,150 @@ export const WithFoldingAndShowMore: StoryFn<typeof meta> = () => (
   </CodeSnippetAdapterProvider>
 );
 
+// --- Virtualized stories ---
+
+/** Generate N lines of numbered code for virtualization demos. */
+const generateLargeCode = (lines: number) =>
+  Array.from({ length: lines }, (_, i) => `const line${i + 1} = "value_${i + 1}";`).join('\n');
+
+const largeCode = generateLargeCode(1000);
+
+/**
+ * With `virtualized` on `CodeSnippetContent`, only lines in and around the viewport
+ * are mounted — DOM node count stays constant regardless of total line count.
+ * This block has 1 000 lines but fewer than ~40 DOM rows at any scroll position.
+ */
+export const Virtualized: StoryFn<typeof meta> = () => (
+  <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
+    <CodeSnippetRoot code={largeCode} language='javascript' data-testid='virtualized'>
+      <CodeSnippetHeader>
+        <CodeSnippetTitle>1 000 lines (virtualized)</CodeSnippetTitle>
+        <CodeSnippetActions>
+          <CodeSnippetWrapButton />
+          <CodeSnippetFullscreenButton />
+          <CodeSnippetCopyButton />
+        </CodeSnippetActions>
+      </CodeSnippetHeader>
+      <CodeSnippetContent virtualized className='max-h-[400px]'>
+        <CodeSnippetLineNumbers />
+        <CodeSnippetCode />
+      </CodeSnippetContent>
+    </CodeSnippetRoot>
+  </CodeSnippetAdapterProvider>
+);
+
+/**
+ * Virtualized with `wrapLines` — lines have variable heights, and the virtualizer
+ * dynamically measures each row via ResizeObserver.
+ */
+export const VirtualizedWrapped: StoryFn<typeof meta> = () => {
+  const wrappableCode = Array.from(
+    { length: 500 },
+    (_, i) =>
+      `const description${i + 1} = "${`Line ${i + 1}: ${'lorem ipsum dolor sit amet '.repeat((i % 5) + 1)}`.trim()}";`,
+  ).join('\n');
+
+  return (
+    <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
+      <CodeSnippetRoot
+        code={wrappableCode}
+        language='javascript'
+        wrapLines
+        data-testid='virtualized-wrapped'
+      >
+        <CodeSnippetHeader>
+          <CodeSnippetTitle>500 lines, wrapped (virtualized)</CodeSnippetTitle>
+          <CodeSnippetActions>
+            <CodeSnippetCopyButton />
+          </CodeSnippetActions>
+        </CodeSnippetHeader>
+        <CodeSnippetContent virtualized className='max-h-[400px]'>
+          <CodeSnippetCode />
+        </CodeSnippetContent>
+      </CodeSnippetRoot>
+    </CodeSnippetAdapterProvider>
+  );
+};
+
+/**
+ * Virtualization combined with line colors and folds — the virtualizer
+ * correctly handles fold-summary items and colored line backgrounds.
+ */
+export const VirtualizedWithFeatures: StoryFn<typeof meta> = () => {
+  const code = generateLargeCode(500);
+  return (
+    <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
+      <CodeSnippetRoot
+        code={code}
+        language='javascript'
+        data-testid='virtualized-features'
+        lines={{
+          5: { color: 'danger' },
+          10: { color: 'warning' },
+          15: { color: 'success' },
+          100: { color: 'info' },
+          200: { color: 'brand' },
+        }}
+        folds={[
+          { id: 'fold-1', startLine: 20, endLine: 50, defaultCollapsed: true },
+          { id: 'fold-2', startLine: 100, endLine: 150, defaultCollapsed: true },
+        ]}
+      >
+        <CodeSnippetHeader>
+          <CodeSnippetTitle>500 lines with colors &amp; folds (virtualized)</CodeSnippetTitle>
+          <CodeSnippetActions>
+            <CodeSnippetCopyButton />
+          </CodeSnippetActions>
+        </CodeSnippetHeader>
+        <CodeSnippetContent virtualized className='max-h-[400px]'>
+          <CodeSnippetLineNumbers />
+          <CodeSnippetCode />
+        </CodeSnippetContent>
+      </CodeSnippetRoot>
+    </CodeSnippetAdapterProvider>
+  );
+};
+
+/**
+ * Dynamically changing the `code` prop while virtualized — the virtualizer resets
+ * and renders the new content. Used by E2E to verify code-change coverage.
+ */
+export const VirtualizedCodeChange: StoryFn<typeof meta> = () => {
+  const codeA = generateLargeCode(200);
+  const codeB = Array.from(
+    { length: 50 },
+    (_, i) => `const updated${i + 1} = "new_${i + 1}";`,
+  ).join('\n');
+  const [code, setCode] = useState(codeA);
+
+  return (
+    <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
+      <VStack gap={2}>
+        <Button
+          variant='outline'
+          color='neutral'
+          onClick={() => setCode(prev => (prev === codeA ? codeB : codeA))}
+          data-testid='swap-code'
+        >
+          Swap code
+        </Button>
+        <CodeSnippetRoot code={code} language='javascript' data-testid='virtualized-change'>
+          <CodeSnippetHeader>
+            <CodeSnippetTitle>Dynamic code change</CodeSnippetTitle>
+            <CodeSnippetActions>
+              <CodeSnippetCopyButton />
+            </CodeSnippetActions>
+          </CodeSnippetHeader>
+          <CodeSnippetContent virtualized className='max-h-[400px]'>
+            <CodeSnippetLineNumbers />
+            <CodeSnippetCode />
+          </CodeSnippetContent>
+        </CodeSnippetRoot>
+      </VStack>
+    </CodeSnippetAdapterProvider>
+  );
+};
+
 /**
  * Fullscreen opened from a modal `Drawer` stacks above it as a nested layer: its buttons stay
  * clickable, and Escape or a backdrop click leaves fullscreen while the drawer stays open.
