@@ -27,7 +27,8 @@ One attribute, one look. A status, an IP or a "last seen" reads the same in ever
 - A status is `Badge variant='dotted' type='secondary'` and always has a leading mark: the dot, or an icon when a person has to act. **Never** a bare word.
 - Status words and colors come from the status vocabulary in the catalog. One word a state: "Active" for objects, "Enabled" for rules and settings.
 - Color belongs to status and severity. A classification (attack type, protocol, role, label) is a `Tag`; a plain type is text.
-- The name in the first column is `Link type='table'`: primary at rest, underlined on hover.
+- The name in the first column is `Link type='table' size='md'`: primary at rest, underlined on hover.
+- All text in a table is 14px: `Text size='sm'`, `Link size='md'`, `Code size='m'`. **Never** 16px; `Link` and `Text` default to it, so always pass the size.
 - Several values go in an `OverflowList`: what fits, then "+N" that opens the whole list.
 - Dates and numbers are never formatted by hand. Pick the `FormatDateTime` format by the question: how long ago (`relative`), what moment (`datetime`, `layout='inline'`), what day (`date`). `FormatNumber` shortens from 1,000.
 - No value and not applicable look the same: `'—'` (em dash). An absence that is the answer is a muted word: "Never", "None". Zero is `0`.
@@ -45,14 +46,14 @@ One attribute, one look. A status, an IP or a "last seen" reads the same in ever
 - Badges and tags in at most half of the columns.
 - One link a row, in the first column. A second only when it leads to another object.
 - Two-line cells in the first column only, or in every column. Never mixed.
-- An icon only where it carries meaning. No bold; Medium only for the name.
+- An icon only where it carries meaning. No bold and no Medium in cell text: Regular 14px, the name too.
 - Row actions sit in the row menu. Buttons and switches in rows are rare exceptions.
 
 **Not in the catalog**
 
 Answer in order and stop at the first yes.
 
-1. Is it the object's name? `Link type='table'` in the first column.
+1. Is it the object's name? `Link type='table' size='md'` in the first column.
 2. A person or a service? `Avatar` with `AvatarName`.
 3. A state that changes over time? Status badge with a word from the vocabulary.
 4. A level of harm or urgency? Severity badge.

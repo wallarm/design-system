@@ -5,7 +5,7 @@
       "group": "Master cell",
       "name": "Object name",
       "aliases": ["title", "rule name", "policy name", "attack name", "issue name", "master cell"],
-      "cell": "<OverflowTooltip><OverflowTooltipTrigger asChild><Link type='table' href={url} className='block truncate'>{name}</Link></OverflowTooltipTrigger><OverflowTooltipContent>{name}</OverflowTooltipContent></OverflowTooltip>",
+      "cell": "<OverflowTooltip><OverflowTooltipTrigger asChild><Link type='table' size='md' href={url} className='block truncate'>{name}</Link></OverflowTooltipTrigger><OverflowTooltipContent>{name}</OverflowTooltipContent></OverflowTooltip>",
       "width": {
         "min": 220,
         "size": 320,
@@ -33,7 +33,7 @@
       "group": "Master cell",
       "name": "Endpoint",
       "aliases": ["api endpoint", "route", "method and path"],
-      "cell": "<HStack gap={8}><HttpMethod method={method} /><Link type='table' href={url} className='block truncate'>{path}</Link></HStack>",
+      "cell": "<HStack gap={8}><HttpMethod method={method} /><Link type='table' size='md' href={url} className='block truncate'>{path}</Link></HStack>",
       "width": {
         "min": 260,
         "size": 360,

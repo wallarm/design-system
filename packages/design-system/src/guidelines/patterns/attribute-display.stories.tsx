@@ -185,7 +185,7 @@ export const Default: StoryFn = () => {
   const renderName = ({ row }: TableCellContext<Attack, unknown>) => (
     <OverflowTooltip>
       <OverflowTooltipTrigger asChild>
-        <Link type='table' href={`#${row.original.id}`} className='block truncate'>
+        <Link type='table' size='md' href={`#${row.original.id}`} className='block truncate'>
           {row.original.name}
         </Link>
       </OverflowTooltipTrigger>
@@ -392,7 +392,7 @@ export const EmptyValues: StoryFn = () => {
   const renderName = ({ row }: TableCellContext<Credential, unknown>) => (
     <OverflowTooltip>
       <OverflowTooltipTrigger asChild>
-        <Link type='table' href={`#${row.original.id}`} className='block truncate'>
+        <Link type='table' size='md' href={`#${row.original.id}`} className='block truncate'>
           {row.original.name}
         </Link>
       </OverflowTooltipTrigger>
