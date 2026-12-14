@@ -121,6 +121,7 @@ function Preview({ load, name, hideCode = false, fullscreen, hero, children }: S
         children
       ) : (
         <div
+          data-preview-frame=''
           className={cn(
             'rp-not-doc flex rounded-12 border border-border-primary-light',
             hero ? 'min-h-[320px]' : 'min-h-120',

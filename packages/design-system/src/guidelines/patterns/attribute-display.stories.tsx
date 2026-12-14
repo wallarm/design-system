@@ -40,7 +40,6 @@ import {
   OverflowTooltipContent,
   OverflowTooltipTrigger,
 } from '../../components/OverflowTooltip';
-import { Page, PageContent } from '../../components/Page';
 import { ParameterPath } from '../../components/ParameterPath';
 import { ResponseCode } from '../../components/ResponseCode';
 import { HStack, VStack } from '../../components/Stack';
@@ -201,7 +200,8 @@ const getId = (row: { id: string }) => row.id;
 const meta = {
   title: 'Patterns/Attribute display',
   parameters: {
-    layout: 'fullscreen',
+    // Each story is one table: its own outline is the frame, so the canvas only gives it air.
+    layout: 'padded',
     docs: {
       description: {
         component:
@@ -331,18 +331,14 @@ export const Default: StoryFn = () => {
   ];
 
   return (
-    <Page name='attacks' fullSize fixedHeight data-testid='attacks-page'>
-      <PageContent>
-        <Table
-          aria-label='Attacks'
-          data={ATTACKS}
-          columns={columns}
-          getRowId={getId}
-          stretch={false}
-          data-testid='attacks-table'
-        />
-      </PageContent>
-    </Page>
+    <Table
+      aria-label='Attacks'
+      data={ATTACKS}
+      columns={columns}
+      getRowId={getId}
+      stretch={false}
+      data-testid='attacks-table'
+    />
   );
 };
 
@@ -420,18 +416,14 @@ export const People: StoryFn = () => {
   ];
 
   return (
-    <Page name='members' fullSize fixedHeight data-testid='members-page'>
-      <PageContent>
-        <Table
-          aria-label='Members'
-          data={MEMBERS}
-          columns={columns}
-          getRowId={getId}
-          stretch={false}
-          data-testid='members-table'
-        />
-      </PageContent>
-    </Page>
+    <Table
+      aria-label='Members'
+      data={MEMBERS}
+      columns={columns}
+      getRowId={getId}
+      stretch={false}
+      data-testid='members-table'
+    />
   );
 };
 
@@ -522,18 +514,14 @@ export const EmptyValues: StoryFn = () => {
   ];
 
   return (
-    <Page name='credentials' fullSize fixedHeight data-testid='credentials-page'>
-      <PageContent>
-        <Table
-          aria-label='Credentials'
-          data={CREDENTIALS}
-          columns={columns}
-          getRowId={getId}
-          stretch={false}
-          data-testid='credentials-table'
-        />
-      </PageContent>
-    </Page>
+    <Table
+      aria-label='Credentials'
+      data={CREDENTIALS}
+      columns={columns}
+      getRowId={getId}
+      stretch={false}
+      data-testid='credentials-table'
+    />
   );
 };
 
@@ -2055,19 +2043,15 @@ const CATALOG_PINNING = { left: ['variation'] };
  * Scroll sideways.
  */
 export const Catalog: StoryFn = () => (
-  <Page name='catalog' fullSize fixedHeight data-testid='catalog-page'>
-    <PageContent>
-      <Table
-        aria-label='Attribute catalog'
-        data={CATALOG_ROWS}
-        columns={CATALOG_COLUMNS}
-        getRowId={getId}
-        columnPinning={CATALOG_PINNING}
-        stretch={false}
-        data-testid='catalog-table'
-      />
-    </PageContent>
-  </Page>
+  <Table
+    aria-label='Attribute catalog'
+    data={CATALOG_ROWS}
+    columns={CATALOG_COLUMNS}
+    getRowId={getId}
+    columnPinning={CATALOG_PINNING}
+    stretch={false}
+    data-testid='catalog-table'
+  />
 );
 
 interface StatusWord {
@@ -2252,17 +2236,13 @@ export const Statuses: StoryFn = () => {
   ];
 
   return (
-    <Page name='statuses' fullSize fixedHeight data-testid='statuses-page'>
-      <PageContent>
-        <Table
-          aria-label='Status vocabulary'
-          data={STATUS_WORDS}
-          columns={columns}
-          getRowId={getId}
-          data-testid='statuses-table'
-        />
-      </PageContent>
-    </Page>
+    <Table
+      aria-label='Status vocabulary'
+      data={STATUS_WORDS}
+      columns={columns}
+      getRowId={getId}
+      data-testid='statuses-table'
+    />
   );
 };
 
@@ -2383,16 +2363,12 @@ export const Formats: StoryFn = () => {
   ];
 
   return (
-    <Page name='formats' fullSize fixedHeight data-testid='formats-page'>
-      <PageContent>
-        <Table
-          aria-label='Formats'
-          data={FORMAT_RULES}
-          columns={columns}
-          getRowId={getId}
-          data-testid='formats-table'
-        />
-      </PageContent>
-    </Page>
+    <Table
+      aria-label='Formats'
+      data={FORMAT_RULES}
+      columns={columns}
+      getRowId={getId}
+      data-testid='formats-table'
+    />
   );
 };

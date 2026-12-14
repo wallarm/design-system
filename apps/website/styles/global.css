@@ -696,6 +696,20 @@ body
     }
 }
 
+/* A story that is one table needs no frame: the table has the same outline and corners of its
+   own, and a frame around it would draw the line twice. The frame steps aside (in the page and in
+   the preview dialog) and the table takes its whole width. */
+[data-preview-frame]:has(> div > * > * > [data-table-scroll-container]) {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+}
+[data-preview-frame] > div > :has(> * > [data-table-scroll-container]) {
+    width: 100%;
+    align-self: start;
+}
+
 /* The tabs under a component page's title: a clear step under the links, then the panel. */
 body .rp-doc [data-slot='page-tabs'] {
     margin-block: 24px;
