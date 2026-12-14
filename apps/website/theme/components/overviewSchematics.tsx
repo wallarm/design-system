@@ -2537,6 +2537,30 @@ export const PATTERN_SCHEMATICS: Record<string, ReactNode> = {
       </span>
     </span>
   ),
+  // Unlike Entity table: one column kind picked out down the rows, the same look in each.
+  '/patterns/attribute-display': (
+    <span className={cn('flex w-[208px] flex-col overflow-hidden rounded-8', INK)}>
+      {['w-40', 'w-32', 'w-48', 'w-36'].map(name => (
+        <span
+          key={name}
+          className='flex h-24 items-center gap-8 border-b border-border-primary px-8 last:border-b-0'
+        >
+          <Ln w={name} />
+          <span
+            className={cn(
+              'ml-auto flex h-12 w-40 shrink-0 items-center gap-4 rounded-4 px-4',
+              PRIMARY,
+            )}
+          >
+            <span className='size-4 shrink-0 rounded-2 border border-border-strong-primary' />
+            <Ln w='w-20' tone='primary' />
+          </span>
+          <span className='h-12 w-24 shrink-0 rounded-4 border border-border-strong-primary' />
+          <Ln w='w-12' tone='faint' />
+        </span>
+      ))}
+    </span>
+  ),
   // One centered card on a background that moves: the rings stand for it.
   '/patterns/auth-page': (
     <span className={cn(FRAME, 'flex items-center justify-center')}>

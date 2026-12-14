@@ -1,0 +1,769 @@
+{
+  "attributes": [
+    {
+      "id": "name",
+      "group": "Master cell",
+      "name": "Object name",
+      "aliases": ["title", "rule name", "policy name", "attack name", "issue name", "master cell"],
+      "cell": "<OverflowTooltip><OverflowTooltipTrigger asChild><Link type='table' href={url} className='block truncate'>{name}</Link></OverflowTooltipTrigger><OverflowTooltipContent>{name}</OverflowTooltipContent></OverflowTooltip>",
+      "width": {
+        "min": 220,
+        "size": 320,
+        "max": 480
+      },
+      "grow": "grow",
+      "note": "First column, pinned. One line: a long name truncates and shows whole in the tooltip. Row actions go in meta.renderMenuAction and show on row hover. A second line is a Text size='xs' color='secondary'."
+    },
+    {
+      "id": "user",
+      "group": "Master cell",
+      "name": "Person",
+      "aliases": ["user", "member", "assignee", "account"],
+      "cell": "<Avatar size='md'><AvatarFallback name={name} /><AvatarContent><AvatarName>{name}</AvatarName></AvatarContent></Avatar>",
+      "width": {
+        "min": 200,
+        "size": 280,
+        "max": 420
+      },
+      "grow": "grow",
+      "note": "As the master cell of a people table. A second line is AvatarDescription."
+    },
+    {
+      "id": "endpoint",
+      "group": "Master cell",
+      "name": "Endpoint",
+      "aliases": ["api endpoint", "route", "method and path"],
+      "cell": "<HStack gap={8}><HttpMethod method={method} /><Link type='table' href={url} className='block truncate'>{path}</Link></HStack>",
+      "width": {
+        "min": 260,
+        "size": 360,
+        "max": 540
+      },
+      "grow": "grow",
+      "note": "The host, when shown, is a second line in secondary text. Hover underlines the path, not the method."
+    },
+    {
+      "id": "order",
+      "group": "Master cell",
+      "name": "Order number",
+      "aliases": ["#", "position", "rank"],
+      "cell": "<Text size='sm' color='secondary'>{index}</Text>",
+      "width": {
+        "min": 64,
+        "size": 64,
+        "max": 64
+      },
+      "grow": "fixed",
+      "note": "Its own narrow column, never inside the name. A drag handle is also its own column (onRowReorder)."
+    },
+    {
+      "id": "email",
+      "group": "People",
+      "name": "Email",
+      "aliases": ["mail", "e-mail", "login"],
+      "cell": "<Text size='sm'>{email}</Text>",
+      "width": {
+        "min": 180,
+        "size": 240,
+        "max": 320
+      },
+      "grow": "content"
+    },
+    {
+      "id": "actor",
+      "group": "People",
+      "name": "Created by, actor",
+      "aliases": ["created by", "modified by", "updated by", "author", "initiator"],
+      "cell": "<Avatar size='sm'><AvatarFallback name={name} /><AvatarContent><AvatarName>{name}</AvatarName></AvatarContent></Avatar>",
+      "width": {
+        "min": 140,
+        "size": 180,
+        "max": 240
+      },
+      "grow": "content",
+      "note": "A system actor (\"Wallarm managed\") is plain Text."
+    },
+    {
+      "id": "roles",
+      "group": "People",
+      "name": "Roles",
+      "aliases": ["role", "permissions"],
+      "cell": "<OverflowList className='gap-4' items={roles} itemRenderer={role => <Tag>{role}</Tag>} />",
+      "width": {
+        "min": 200,
+        "size": 256,
+        "max": 340
+      },
+      "grow": "content",
+      "many": "OverflowList: what fits, then \"+N\" that opens the whole list."
+    },
+    {
+      "id": "groups",
+      "group": "People",
+      "name": "Groups",
+      "aliases": ["group", "teams", "team", "membership"],
+      "cell": "<OverflowList className='gap-4' items={groups} itemRenderer={group => <Tag>{group}</Tag>} />",
+      "width": {
+        "min": 200,
+        "size": 256,
+        "max": 340
+      },
+      "grow": "content",
+      "many": "OverflowList: what fits, then \"+N\" that opens the whole list."
+    },
+    {
+      "id": "ip",
+      "group": "Network",
+      "name": "IP address",
+      "aliases": ["ip", "client ip", "source ip", "address", "remote address"],
+      "cell": "<Ip><IpCountry code={country} /><IpAddress>{ip}</IpAddress></Ip>",
+      "width": {
+        "min": 120,
+        "size": 168,
+        "max": 220
+      },
+      "grow": "content",
+      "note": "Drop IpCountry when the table has a country column. Add IpPort or IpProvider only when the screen is about them.",
+      "many": "IpList."
+    },
+    {
+      "id": "host",
+      "group": "Network",
+      "name": "Host, domain",
+      "aliases": ["domain", "hostname", "server", "application host"],
+      "cell": "<Code size='m'>{host}</Code>",
+      "width": {
+        "min": 160,
+        "size": 240,
+        "max": 320
+      },
+      "grow": "content",
+      "note": "Long hosts truncate; the full value is in a tooltip."
+    },
+    {
+      "id": "path",
+      "group": "Network",
+      "name": "Path, URI",
+      "aliases": ["uri", "url", "request path", "route path"],
+      "cell": "<Code size='m'>{path}</Code>",
+      "width": {
+        "min": 200,
+        "size": 280,
+        "max": 380
+      },
+      "grow": "content",
+      "note": "Long paths truncate; never wrap."
+    },
+    {
+      "id": "method",
+      "group": "Network",
+      "name": "HTTP method",
+      "aliases": ["method", "verb", "request method"],
+      "cell": "<HttpMethod method={method} />",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed"
+    },
+    {
+      "id": "response-code",
+      "group": "Network",
+      "name": "Response code",
+      "aliases": ["status code", "http status", "http code", "response status"],
+      "cell": "<ResponseCode code={code} />",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed",
+      "note": "Not a status and not a number."
+    },
+    {
+      "id": "protocol",
+      "group": "Network",
+      "name": "Protocol",
+      "aliases": ["api protocol", "rest", "grpc", "graphql"],
+      "cell": "<Tag>{protocol}</Tag>",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed"
+    },
+    {
+      "id": "parameter",
+      "group": "Network",
+      "name": "Request parameter",
+      "aliases": ["parameter", "point", "request point", "parameter path"],
+      "cell": "<ParameterPath method={method} segments={segments} />",
+      "width": {
+        "min": 180,
+        "size": 240,
+        "max": 320
+      },
+      "grow": "content"
+    },
+    {
+      "id": "payload",
+      "group": "Network",
+      "name": "Payload, sample",
+      "aliases": ["payload", "request sample", "attack vector", "value sample"],
+      "cell": "<InlineCodeSnippet code={payload} size='sm' />",
+      "width": {
+        "min": 200,
+        "size": 280,
+        "max": 380
+      },
+      "grow": "content",
+      "note": "Copies on click."
+    },
+    {
+      "id": "user-agent",
+      "group": "Network",
+      "name": "User agent",
+      "aliases": ["ua", "client", "browser"],
+      "cell": "<Code size='m'>{userAgent}</Code>",
+      "width": {
+        "min": 180,
+        "size": 240,
+        "max": 320
+      },
+      "grow": "content"
+    },
+    {
+      "id": "authentication",
+      "group": "Network",
+      "name": "Authentication",
+      "aliases": ["auth", "auth type", "auth method"],
+      "cell": "<Tag>{auth}</Tag>",
+      "width": {
+        "min": 100,
+        "size": 140,
+        "max": 180
+      },
+      "grow": "content",
+      "note": "\"None\" is a muted word, not a tag."
+    },
+    {
+      "id": "country",
+      "group": "Network",
+      "name": "Country",
+      "aliases": ["geo", "location", "region country"],
+      "cell": "<Country code={code}><CountryFlag /><CountryName /></Country>",
+      "width": {
+        "min": 120,
+        "size": 160,
+        "max": 220
+      },
+      "grow": "content"
+    },
+    {
+      "id": "id",
+      "group": "Identifiers",
+      "name": "ID",
+      "aliases": ["identifier", "uuid", "key id", "token id", "request id", "object id"],
+      "cell": "<InlineCodeSnippet code={id} size='sm' />",
+      "width": {
+        "min": 140,
+        "size": 200,
+        "max": 280
+      },
+      "grow": "content",
+      "note": "Copies on click. An ID nobody copies: copyable={false}."
+    },
+    {
+      "id": "secret",
+      "group": "Identifiers",
+      "name": "Secret, token",
+      "aliases": ["api key", "token", "password", "credential"],
+      "cell": "<Code size='m'>{masked}</Code>",
+      "width": {
+        "min": 140,
+        "size": 180,
+        "max": 240
+      },
+      "grow": "content",
+      "note": "Always masked in a table (\"wlrm_••••a91f\"). Reveal and copy live on the detail screen."
+    },
+    {
+      "id": "cve",
+      "group": "Identifiers",
+      "name": "CVE",
+      "aliases": ["vulnerability id", "cve id"],
+      "cell": "<Tag><Bug />{cve}</Tag>",
+      "width": {
+        "min": 130,
+        "size": 170,
+        "max": 230
+      },
+      "grow": "content",
+      "many": "OverflowList of Tag."
+    },
+    {
+      "id": "cwe",
+      "group": "Identifiers",
+      "name": "CWE, OWASP",
+      "aliases": ["owasp", "cwe id", "weakness", "owasp category"],
+      "cell": "<Tag>{code}</Tag>",
+      "width": {
+        "min": 120,
+        "size": 160,
+        "max": 220
+      },
+      "grow": "content",
+      "many": "OverflowList of Tag."
+    },
+    {
+      "id": "version",
+      "group": "Identifiers",
+      "name": "Version",
+      "aliases": ["build", "release", "node version"],
+      "cell": "<Code size='m'>{version}</Code>",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 130
+      },
+      "grow": "content"
+    },
+    {
+      "id": "status",
+      "group": "Classification",
+      "name": "Status",
+      "aliases": ["state", "lifecycle", "health", "outcome", "result"],
+      "cell": "<Badge variant='dotted' type='secondary' color={STATUS[status].color}>{STATUS[status].label}</Badge>",
+      "width": {
+        "min": 140,
+        "size": 140,
+        "max": 140
+      },
+      "grow": "fixed",
+      "note": "Always a leading mark: the dot, or an icon when a person must act (Needs attention). Never a bare word. Labels and colors come from the status vocabulary. Width fits the longest label of the table."
+    },
+    {
+      "id": "severity",
+      "group": "Classification",
+      "name": "Severity, risk",
+      "aliases": ["risk", "risk level", "criticality", "priority", "threat level"],
+      "cell": "<Badge color={SEVERITY[level].color}>{SEVERITY[level].label}</Badge>",
+      "width": {
+        "min": 110,
+        "size": 110,
+        "max": 110
+      },
+      "grow": "fixed",
+      "note": "The only filled badge in a table. Critical red, High w-orange, Medium yellow, Low slate."
+    },
+    {
+      "id": "attack-type",
+      "group": "Classification",
+      "name": "Attack type, category",
+      "aliases": ["attack type", "issue type", "category", "vulnerability type", "threat type"],
+      "cell": "<Tag>{type}</Tag>",
+      "width": {
+        "min": 130,
+        "size": 180,
+        "max": 240
+      },
+      "grow": "content",
+      "many": "OverflowList of Tag."
+    },
+    {
+      "id": "list-type",
+      "group": "Classification",
+      "name": "List type",
+      "aliases": ["block list", "allow list", "acl type", "deny list"],
+      "cell": "<Badge variant='dotted' type='text' color={type === 'block' ? 'red' : 'green'}>{label}</Badge>",
+      "width": {
+        "min": 120,
+        "size": 120,
+        "max": 120
+      },
+      "grow": "fixed",
+      "note": "A colored dot with primary text: red for a block list, green for an allow list."
+    },
+    {
+      "id": "scope",
+      "group": "Classification",
+      "name": "Scope",
+      "aliases": ["level", "inherited from", "organization", "application scope"],
+      "cell": "<Badge variant='dotted' type='text' color={SCOPE[scope].color}>{label}</Badge>",
+      "width": {
+        "min": 120,
+        "size": 150,
+        "max": 200
+      },
+      "grow": "content",
+      "note": "An inherited row adds Lock before the badge, in a Tooltip naming the scope."
+    },
+    {
+      "id": "type",
+      "group": "Classification",
+      "name": "Type (plain)",
+      "aliases": ["kind", "object type", "deployment type", "integration type"],
+      "cell": "<Text size='sm'>{type}</Text>",
+      "width": {
+        "min": 80,
+        "size": 120,
+        "max": 160
+      },
+      "grow": "content",
+      "note": "A type nobody filters or compares by color stays text."
+    },
+    {
+      "id": "source",
+      "group": "Classification",
+      "name": "Owner, source",
+      "aliases": ["owner", "discovered by", "managed by", "origin", "source"],
+      "cell": "<Text size='sm'>{source}</Text>",
+      "width": {
+        "min": 100,
+        "size": 140,
+        "max": 180
+      },
+      "grow": "content"
+    },
+    {
+      "id": "summary",
+      "group": "Classification",
+      "name": "Composition summary",
+      "aliases": ["source summary", "access", "target", "contents"],
+      "cell": "<Text size='sm'>{kind} <Text size='sm' color='secondary'>· {details}</Text></Text>",
+      "width": {
+        "min": 160,
+        "size": 220,
+        "max": 300
+      },
+      "grow": "content",
+      "note": "The lead word in primary, the details after a middle dot in secondary."
+    },
+    {
+      "id": "sensitive-data",
+      "group": "Classification",
+      "name": "Sensitive data",
+      "aliases": ["pii", "data types", "personal data"],
+      "cell": "<OverflowList className='gap-4' items={types} itemRenderer={type => <Tag>{type}</Tag>} />",
+      "width": {
+        "min": 140,
+        "size": 180,
+        "max": 240
+      },
+      "grow": "content",
+      "many": "OverflowList of Tag."
+    },
+    {
+      "id": "tags",
+      "group": "Classification",
+      "name": "Tags, labels",
+      "aliases": ["labels", "tag", "keywords"],
+      "cell": "<OverflowList className='gap-4' items={tags} itemRenderer={tag => <Tag>{tag}</Tag>} />",
+      "width": {
+        "min": 200,
+        "size": 256,
+        "max": 340
+      },
+      "grow": "content",
+      "many": "OverflowList of Tag."
+    },
+    {
+      "id": "recency",
+      "group": "Time",
+      "name": "Recency",
+      "aliases": ["last seen", "last active", "updated", "modified", "last used", "last sign-in"],
+      "cell": "<FormatDateTime value={date} />",
+      "width": {
+        "min": 110,
+        "size": 140,
+        "max": 180
+      },
+      "grow": "content",
+      "note": "\"How long ago?\" Relative, the exact moment in the tooltip."
+    },
+    {
+      "id": "moment",
+      "group": "Time",
+      "name": "Exact moment",
+      "aliases": ["event time", "timestamp", "started", "detected at", "logged at", "time"],
+      "cell": "<FormatDateTime value={date} format='datetime' layout='inline' />",
+      "width": {
+        "min": 160,
+        "size": 200,
+        "max": 260
+      },
+      "grow": "content",
+      "note": "\"At what exact moment?\" One line. Use layout='stacked' only when the table already has two-line cells."
+    },
+    {
+      "id": "day",
+      "group": "Time",
+      "name": "Day",
+      "aliases": ["created", "created at", "date", "expires", "expiry", "due"],
+      "cell": "<FormatDateTime value={date} format='date' />",
+      "width": {
+        "min": 110,
+        "size": 140,
+        "max": 180
+      },
+      "grow": "content",
+      "note": "\"What day?\" A future date is never relative. \"Never\" is a muted word."
+    },
+    {
+      "id": "duration",
+      "group": "Time",
+      "name": "Duration",
+      "aliases": ["elapsed", "took", "response time", "latency"],
+      "cell": "<FormatDuration value={ms} />",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed",
+      "align": "right"
+    },
+    {
+      "id": "count",
+      "group": "Numbers",
+      "name": "Count",
+      "aliases": [
+        "requests",
+        "hits",
+        "attacks",
+        "total",
+        "events",
+        "users count",
+        "number of",
+        "unique",
+        "count",
+        "blocked requests",
+        "total requests"
+      ],
+      "cell": "<FormatNumber value={count} />",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed",
+      "align": "right",
+      "note": "Short from 1,000 (\"3.6k\"), the exact figure in the tooltip. Zero is 0, never a dash."
+    },
+    {
+      "id": "share",
+      "group": "Numbers",
+      "name": "Share",
+      "aliases": ["percent", "percentage", "rate", "ratio"],
+      "cell": "<FormatNumber value={share} type='percent' />",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed",
+      "align": "right"
+    },
+    {
+      "id": "size",
+      "group": "Numbers",
+      "name": "Size",
+      "aliases": ["bytes", "file size", "body size", "traffic"],
+      "cell": "<FormatNumber value={bytes} type='byte' />",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed",
+      "align": "right"
+    },
+    {
+      "id": "part-of-whole",
+      "group": "Numbers",
+      "name": "Part of a whole",
+      "aliases": ["x of y", "enabled of total", "coverage count"],
+      "cell": "<Text size='sm'><FormatNumber value={part} notation='standard' typography='inherit' /> / <FormatNumber value={whole} notation='standard' typography='inherit' /></Text>",
+      "width": {
+        "min": 120,
+        "size": 120,
+        "max": 120
+      },
+      "grow": "fixed",
+      "align": "right"
+    },
+    {
+      "id": "delta",
+      "group": "Numbers",
+      "name": "Change",
+      "aliases": ["delta", "trend", "difference", "growth"],
+      "cell": "<Badge type='text-color' color={delta > 0 ? 'red' : 'green'}>{formatted}</Badge>",
+      "width": {
+        "min": 110,
+        "size": 110,
+        "max": 110
+      },
+      "grow": "fixed",
+      "align": "right",
+      "note": "Color follows the meaning, not the sign: more attacks is red."
+    },
+    {
+      "id": "boolean",
+      "group": "Yes and no",
+      "name": "Fact, yes or no",
+      "aliases": ["flag", "is blocked", "enabled flag", "has", "yes no"],
+      "cell": "<Text size='sm'>{value ? 'Yes' : 'No'}</Text>",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed",
+      "note": "A fact about the row is a word. Never a checkbox or an icon."
+    },
+    {
+      "id": "setting",
+      "group": "Yes and no",
+      "name": "Setting (rare)",
+      "aliases": ["toggle", "on off", "switch", "enable"],
+      "cell": "<Switch checked={enabled} onCheckedChange={onToggle}><SwitchControl /></Switch>",
+      "width": {
+        "min": 96,
+        "size": 96,
+        "max": 96
+      },
+      "grow": "fixed",
+      "note": "Only when toggling is the main job of the table. Otherwise show a status and put the action in the row menu."
+    },
+    {
+      "id": "description",
+      "group": "Text",
+      "name": "Description",
+      "aliases": ["comment", "note", "details", "summary text"],
+      "cell": "<Text size='sm' color='secondary' truncate>{description}</Text>",
+      "width": {
+        "min": 200,
+        "size": 280,
+        "max": 420
+      },
+      "grow": "grow",
+      "note": "One line, truncated. The second column allowed to grow."
+    }
+  ],
+  "statuses": [
+    {
+      "label": "Active",
+      "color": "green",
+      "mark": "dot",
+      "meaning": "An object lives and works: a user, a service account, a channel, an integration.",
+      "replaces": ["Connected", "Online", "Working"]
+    },
+    {
+      "label": "Deactivated",
+      "color": "gray",
+      "mark": "dot",
+      "meaning": "A person switched the object off.",
+      "replaces": ["Inactive", "Suspended"]
+    },
+    {
+      "label": "Enabled",
+      "color": "green",
+      "mark": "dot",
+      "meaning": "A rule or a setting is on.",
+      "replaces": ["On"]
+    },
+    {
+      "label": "Disabled",
+      "color": "gray",
+      "mark": "dot",
+      "meaning": "A rule or a setting is off.",
+      "replaces": ["Off", "Paused"]
+    },
+    {
+      "label": "Pending",
+      "color": "yellow",
+      "mark": "dot",
+      "meaning": "Waiting for someone else's step: an invitation, a confirmation.",
+      "replaces": ["Invited", "Waiting", "Not verified"]
+    },
+    {
+      "label": "In progress",
+      "color": "blue",
+      "mark": "dot",
+      "meaning": "Work is running right now.",
+      "replaces": ["Running", "Processing", "Scanning", "Deploying"]
+    },
+    {
+      "label": "Completed",
+      "color": "green",
+      "mark": "dot",
+      "meaning": "Work ended well.",
+      "replaces": ["Done", "Finished", "Success"]
+    },
+    {
+      "label": "Failed",
+      "color": "red",
+      "mark": "dot",
+      "meaning": "Work ended with an error.",
+      "replaces": ["Error", "Unsuccessful"]
+    },
+    {
+      "label": "Needs attention",
+      "color": "yellow",
+      "mark": "icon",
+      "meaning": "It works, but a person has to step in.",
+      "replaces": ["Warning", "Degraded", "Expiring"]
+    },
+    {
+      "label": "Blocked",
+      "color": "red",
+      "mark": "dot",
+      "meaning": "An attack or a request was stopped.",
+      "replaces": []
+    },
+    {
+      "label": "Monitored",
+      "color": "yellow",
+      "mark": "dot",
+      "meaning": "An attack was seen and not stopped.",
+      "replaces": ["Detected", "Not blocked", "Passed"]
+    },
+    {
+      "label": "Open",
+      "color": "red",
+      "mark": "dot",
+      "meaning": "A problem is not solved.",
+      "replaces": ["New", "Unresolved"]
+    },
+    {
+      "label": "Closed",
+      "color": "gray",
+      "mark": "dot",
+      "meaning": "A problem is closed; the reason is in a tooltip.",
+      "replaces": ["Fixed", "Resolved", "Ignored"]
+    },
+    {
+      "label": "Unused",
+      "color": "gray",
+      "mark": "dot",
+      "meaning": "The object exists and gets no traffic.",
+      "replaces": ["Stale", "Orphan", "Idle"]
+    },
+    {
+      "label": "Expired",
+      "color": "gray",
+      "mark": "dot",
+      "meaning": "Its term has run out.",
+      "replaces": ["Outdated", "Invalid"]
+    },
+    {
+      "label": "No data",
+      "color": "gray",
+      "mark": "dot",
+      "meaning": "The object reports nothing, so its state is unknown.",
+      "replaces": ["Not reporting", "Unknown", "Offline"]
+    }
+  ]
+}

@@ -158,11 +158,63 @@ export const guidelineSchema = z.object({
 
 export type Guideline = z.infer<typeof guidelineSchema>;
 
+/** How a table column takes width: one width, a narrow range, or the leftover space up to `max`. */
+export const attributeGrowSchema = z.enum(['fixed', 'content', 'grow']);
+
+export type AttributeGrow = z.infer<typeof attributeGrowSchema>;
+
+/** One attribute of the table catalog (`src/guidelines/attributes.json`): one attribute, one look. */
+export const attributeSchema = z.object({
+  /** Stable kebab-case key, e.g. `status`, `ip`, `recency`. */
+  id: z.string(),
+  group: z.string(),
+  name: z.string(),
+  /** Other words a column of this kind goes by: "last seen", "created by". */
+  aliases: z.array(z.string()),
+  /** The cell as JSX, public API only. */
+  cell: z.string(),
+  /** Column width in px: `size` is the recommended one. */
+  width: z.object({ min: z.number(), size: z.number(), max: z.number() }),
+  grow: attributeGrowSchema,
+  /** Numbers align right on their own; set only for composed numeric cells. */
+  align: z.literal('right').optional(),
+  /** What the cell shows when the attribute holds several values. */
+  many: z.string().optional(),
+  note: z.string().optional(),
+});
+
+export type Attribute = z.infer<typeof attributeSchema>;
+
+/** One word of the status vocabulary: one word a state, one color a meaning. */
+export const statusWordSchema = z.object({
+  label: z.string(),
+  /** A `Badge` color. */
+  color: z.string(),
+  /** The leading mark: the dot, or an icon when a person must act. */
+  mark: z.enum(['dot', 'icon']),
+  meaning: z.string(),
+  /** Words this one is used instead of. */
+  replaces: z.array(z.string()),
+});
+
+export type StatusWord = z.infer<typeof statusWordSchema>;
+
+export const attributeCatalogSchema = z.object({
+  attributes: z.array(attributeSchema),
+  statuses: z.array(statusWordSchema),
+});
+
+export type AttributeCatalog = z.infer<typeof attributeCatalogSchema>;
+
 export const guidelinesMetadataSchema = z.object({
   version: z.string(),
   /** Contents of `src/guidelines/rules.md` — the agent digest. */
   rules: z.string(),
   guidelines: z.array(guidelineSchema),
+  /** The table attribute catalog. Absent in older design-system versions. */
+  attributes: z.array(attributeSchema).optional(),
+  /** The status vocabulary. Absent in older design-system versions. */
+  statuses: z.array(statusWordSchema).optional(),
 });
 
 export type GuidelinesMetadata = z.infer<typeof guidelinesMetadataSchema>;
