@@ -5,6 +5,7 @@ import {
   AvatarContent,
   AvatarDescription,
   AvatarFallback,
+  AvatarImage,
   AvatarName,
 } from '../../components/Avatar';
 import { Badge } from '../../components/Badge';
@@ -27,7 +28,13 @@ import { Ip, IpAddress, IpCountry, IpPort, IpProvider } from '../../components/I
 import { Link } from '../../components/Link';
 import { MetricSparkline } from '../../components/Metric';
 import { NumericBadge } from '../../components/NumericBadge';
-import { OverflowList } from '../../components/OverflowList';
+import {
+  OverflowList,
+  OverflowListMore,
+  OverflowListMoreContent,
+  OverflowListMoreItems,
+  OverflowListMoreTrigger,
+} from '../../components/OverflowList';
 import {
   OverflowTooltip,
   OverflowTooltipContent,
@@ -54,6 +61,10 @@ import {
   Slack,
   TriangleAlert,
 } from '../../icons';
+
+/** A portrait for the photo state of Avatar, small enough to live in the file. */
+const PHOTO =
+  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAYKADAAQAAAABAAAAYAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAYABgAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAgICAgICBAICBAYEBAQGCAYGBgYICggICAgICgwKCgoKCgoMDAwMDAwMDA4ODg4ODhAQEBAQEhISEhISEhISEv/bAEMBAwMDBQQFCAQECBMNCw0TExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTE//dAAQABv/aAAwDAQACEQMRAD8A/TRbFD0Bq5FpyHqteiJ4WmPOKsp4ZlXrX3Usyh3Pgo4Gf8pwUWnQKOIwT71ZGnbjxEtd1/YDr2qK8s4dMspb+/kSCCFSzyOdqqo6kk9K53jl3NVgpdjl49Nm4GwY+lWPsVvax+fdssa9y5AA/E18s/Gn9sHwN8MdFGrWN4piQ7GcpuLMxATYpxuHUnkcD1xXwT8aP2v/ABhrXh06zoE+mTwxFc75JS8wLDPlLsVU65YMSf4eeh5qmPSV7nqYfJZza5tD9m7W60PUM/YpoLgr18t1bH1wa0Fjix8kaGv5iNe/ag8SQ31rrXh27W0v0IZZrZPIZXxko2CFkXsQyjNfqB+yp/wUE8J/Ey5t/AfxeKaLrrlUiusBLW4J4GST+7Ynjn5T6is6WLjPSTsaYnKZ0lzUveR+nDsIvvQA/hSGeM8rb9a6KHTQAAzZrSisY1HrVSxEUcMcNNnD5jI4iKmoTEzHgZ/CvQzax/3aga0QfwiksWuxbwj7n//Q/cNAB0Oas+WrD5WrGiS4Tpip/wB/1xXruHmeJGemqNMxoBy1fkP+3r+0ra6b4wh+DelahHa21innX8m7ObhlDQo6D5mjjyruB94kLwATX6wy/aTGyoOcHBr+dz9sr4EX2n/tRJc3qST2etQ/bGlbJ3uh/eAnp1K/gRWVb93TdRvY9DLYqrXjTtq9vU+Bfin438YeNPFkFi2oy6p9hjBjdgVXPLswUk7Qd2cep6Vm6r40u9ZtYPC1qN0cBQSyFAGkCog5TPVCCMgcgA8mvcvC3w7uJvjje6TcRKTI0jqh/wCeXylcY+ldZ8WP2a9a0fWH8V6FdW0CTYPkXMoiww/uM3H4duxrzHmSjJQfVH1KyaUoOstbN3XkfE+p6TeSzsqwr5Y7quzd6HHvUtm9xcQ7om3yQE4HRgD1HuK+/wDwL8LrjVtL8vxjbW5Z1wGR1l/HgCvlv4l/BbxD8OvFP222Iltp38yNlHVCeRj1FZYbM1Op7Oeg8bk8qVNVqTun95/QX/wTc+L2tfFf9n2G28S3Ju77QJ209pHOXaNQGiLHqTsIH4V+hqKor8a/+CPnh7ULH4f+MfEFyGWG71KGBFxhS0EbFiO38YB+lfsiGAr3ZO9mj4qpFRnJExwOlMJFRNIBVR5sdBSUGyJTSP/R/b8OPWl3H1qAeWB1HFJ51uvV1/MV7HKeJcm3H1r44/bO0fSLrwFp+qXdibueC7KIEA3lJEJZASQMMVXOTjgV9jqFflSD+NfOv7TVgt14N099+0pfKAPXdG4/SuPHu1Cdux6uSpPGUr9z8rfB1l4b0jVRPc+F20mW2PmQXO+OQsW+UqWRieQehyOOvSu78Yaz/bCRxaNp1veS7jlrnhYzjgnCliM44GPrWtruiWwv4oLq9SCPP8Zxz/Kufs9N0a21XjUUnQNsYEAZGM5VgT0PGDXxE5X95y1P1ynRSXLbQz9G/wCEsIaHXrSyZe0lrvA/75fJ49c1y/j3wpHr2o6LDMiqrSyJIW5wu3fn9K+i18OWlvbrdWT5RueDxWBeWH22BpIFXzogxiZv4WIwTzx0PepjKz90wxSi0ovyPpv9jG307w5o2p+AvD1otvplr5V5Cy4+Z7gESMxHVmK5NfbJFfl/8KPHuofCLT72K2P2q4vHj3YwwVUzgZHHJY5xwOK96039p57XB1y1ZvMA2hRgg5xzX3GVwmsND2z18/U/NOIo05Y6q8LFcum217K/4n2C2Krsa880/wCJ2j3cXmXaNDkZHcGs/U/i34XsIvMUvKxO0KoySfYV7H1aonZo+ac0f//S/Qn7Tq4BP2mXB6/Maohpmk8vzpD9WNcpo9j4q/4RS68T3citbwsI1YH5ixGcbevFc/aeK5pdNN3JGQ6DLEHP5jtX2EcanseBLB2PXbbUru2Yrb3MoYDpuPNcn8QG1HWvD2wyySmB/O2sSegIJH0zmvOf+FlaVbwrK7CRpFJBDdCOoNanhbxlP4gv5rVz5UMAz5g5XJ5Cj1J/QVzY2rTq0p0auzVjfCwlhpxxMPs6nzp4j0jUda11DZyQKhQHEybufrkdOar3Pw/8XgIYNRtrZB1FvAhb8C+8Cl1XxTotz8RdV8PqyWsVrOojVSThGjR8n0BZmA+lelW9lAvz29zuVhwBzX5RVfsr0na6P2fB5l7SjGcVpJX1Rt6Pppi02GzZtxVAGz1J9ayPE8cWl6axjOC5Cfnyf0FbduzW0RVWyfWvI/iR8XfBPgzWdK8H+MFVBrhdILuRiqQSIVwWI6B92M9Bjnjka5Sk8RBS7/8ABPJzmq1h5zXb/gFCfUZLWAyQNg5Ap1xfPcQRyyNliOas+LPBev6BCrXUYKyHKlCGyPXjtXNPpusSWcbxW0rY9FNfe1XsfCU7anf2WtX8kaKbh8NgD5jXoPh3Vbq1uP7RjfLxN8hbnDHvzXlngbTLG7kmj1l2tprdgQr/AC8d+DXqX9lro9hFdm6hnS7JZRGwLLtJGGHY966p4hSjGPU5fYOLkz//0/rm7up7l13bn2tkbOgJ4zgcVRtNPhslaQRfZ0k4LPgBj6cnn6AE1i6TrWg6TpUllbzgahCoE4Y7kA6bwuec4OAT7kdj4r42/aB0jw9vi0+UNMBtMrkGQj69h7KAB6V1wptNNM82vj4r3YHovjhtHSOEwaQJJLSGRjJKfs0DMT8u9RmZ+f8AZUdeT0rk7Pxd9h8ZJYXc8ajyMRwxjZEHkIDCNOgwobqcnknmvk/XPj3H4g03UES43MLdn6/3eelWbv49/CC7vn0zxNqaWixRR7/PjbdvC+Z5kLIG53N8vOeOla1FK15HmOrOp7u5g6rrOoTfGbVtRe0kjjgCRySkExzRuT5bKcDOCCM+pxX094U1HKiSFuB2PSvhXQP2x/D+n3t74eu7R7uxiGLW8nULJcEEgrKoGI1dfu8HBHzdcD7f+G114I+I2lReI/Al6IuB5tucN5bH+FlzlfbqD2r5PNciq4io6+Fd32/yP0bh7PqdKgsJi1ZrZ+X/AAD3C0ukvbbAAUjk18k/HT4dWfxX8/wxNgXCIzWsndJVRmBHtxhvavrTTvD2sxExL5OxuN25hx9NtQJ4GsNENxq8rG4vJUKiTGFRT1CD37nr9KMoyXEqspVI8qW53ZpmeHlScIu9z5t/ZL+IGuar4C/4RnxjIksmlN9nilmO54/LO14pQMkAH7jenB7V9hNJeoFWO23KdwVo+VP90gjjmvzjvNc8Hfs7aprnxM1uOW7vNVvWi0+xim2rIRGpmMkZ42ZOC2M5OARWn4Y/baTTdVg1vw9aTWdqSPNimYOCW5I2gEAdQOTypr7GEXdwtc/NamKdCbUvhPuXXfB+o6tPDqUkQhkCOrbuM96+DNT+Afx4bVb6fSbp4ovNaSJDOQGTP8Pavt9PjFN8ULCDxLoRjkt2Rl+Q7SrKeVceo9fSqf8Abd+7FZJEBQKQN+SN3WinVnC9kei1TqJST0P/1Pz08dfHDxFL4jvJPC9zJFp8LG1t1ZtzPGgwHdupZiMk9ya8D1vxhrGuzm7vJSWdP5Hms+4zjDdQCfxNYO7mMf3mYfmAa9lytoj5WjHm1Zsabqs9r9okDEiSCSPr/eFY+pSnUsTz/M+1Bk/7K7aWHIjkX0GPzqJVwgA9KN1qdMVyu6MaS0Uybem8Yr1v4EfFPWfhJ42tdesnYQJIEuYgflkhJ+dSPpyD2OK85fbGwlKhtpzg0giMd0ZFGRIvf9fxrFws7xOqNW+knY/px0fUY76xiu7dt8cqK6N6qwyD+VSarma3YHnivLvgHeNrPwe8Nai5yX063BJ65VAp/UV7E9srJg812qKPWUuZJn4CftW6jqM/xiuLe7J8nTCI40PQLIAzY+pOa820yMufIB4PyEeueVP5/wAzX15+3X8Ojonj218Ywp/o+qReW57CWL1+qkflXyHoLQosbOccbc+69P0xSp/E/M+azNNNrtf8dT68/ZP+IU+keI7rwvfbXivo22CTO1ZUUnPHqFYH8K++4fEFlbySeR5AYKmfLj3fzzxX5S+AJl8P/FfSdThINvPKHHPGJAy4P/AnxX6yeD/CHinxJZf2jo9iTEwAMiDII7is592dGWTvDkP/2Q==';
 
 type AttackStatus = 'blocked' | 'monitored';
 type Severity = 'critical' | 'high' | 'medium' | 'low';
@@ -345,7 +356,7 @@ export const People: StoryFn = () => {
   const renderRole = (role: string) => <Tag key={role}>{role}</Tag>;
 
   const renderMember = ({ row }: TableCellContext<Member, unknown>) => (
-    <Avatar size='md'>
+    <Avatar size='sm'>
       <AvatarFallback name={row.original.name} />
       <AvatarContent>
         <AvatarName>{row.original.name}</AvatarName>
@@ -439,7 +450,7 @@ export const EmptyValues: StoryFn = () => {
 
   const renderOwner = ({ row }: TableCellContext<Credential, unknown>) =>
     row.original.owner ? (
-      <Avatar size='md'>
+      <Avatar size='sm'>
         <AvatarFallback name={row.original.owner} />
         <AvatarContent>
           <AvatarName>{row.original.owner}</AvatarName>
@@ -623,8 +634,10 @@ const endpoint = (method: string, path: string, host?: string) => (
   </VStack>
 );
 
-const person = (fullName: string) => (
-  <Avatar size='md'>
+/** A person: the photo, or one initial on the 20px plate while there is none. */
+const person = (fullName: string, photo?: string) => (
+  <Avatar size='sm'>
+    {photo && <AvatarImage src={photo} />}
     <AvatarFallback name={fullName} />
     <AvatarContent>
       <AvatarName>{fullName}</AvatarName>
@@ -632,19 +645,21 @@ const person = (fullName: string) => (
   </Avatar>
 );
 
-const service = (
-  title: string,
-  line: string | undefined,
-  icon?: typeof Slack,
-  size: 'sm' | 'md' = 'md',
-) => (
-  <Avatar size={size}>
-    {icon ? <AvatarFallback icon={icon} /> : <AvatarFallback name={title} />}
-    <AvatarContent>
-      <AvatarName>{title}</AvatarName>
-      {line && <AvatarDescription>{line}</AvatarDescription>}
-    </AvatarContent>
-  </Avatar>
+/** A service: its icon from the icon set as it is, with no plate around it. */
+const service = (title: string, line: string | undefined, Icon: typeof Slack) => (
+  <HStack gap={8} align='center'>
+    <Icon size={line ? 'lg' : 'md'} className='shrink-0' />
+    <VStack gap={0} align='stretch' className='min-w-0'>
+      <Text size='sm' truncate>
+        {title}
+      </Text>
+      {line && (
+        <Text size='xs' color='secondary' truncate>
+          {line}
+        </Text>
+      )}
+    </VStack>
+  </HStack>
 );
 
 const snippet = (value: string, copyable = true) => (
@@ -652,13 +667,28 @@ const snippet = (value: string, copyable = true) => (
     code={value}
     size='sm'
     copyable={copyable}
-    className='block max-w-full truncate'
+    className='inline-block max-w-full truncate align-middle'
   />
+);
+
+/** The "+N more" popover lists the items one a line. */
+const renderMore = () => (
+  <OverflowListMore>
+    <OverflowListMoreTrigger />
+    <OverflowListMoreContent>
+      <OverflowListMoreItems className='flex-col items-start' />
+    </OverflowListMoreContent>
+  </OverflowListMore>
 );
 
 const renderTag = (label: string) => <Tag key={label}>{label}</Tag>;
 const tags = (...labels: string[]) => (
-  <OverflowList className='gap-4' items={labels} itemRenderer={renderTag} />
+  <OverflowList
+    className='gap-4'
+    overflowRenderer={renderMore}
+    items={labels}
+    itemRenderer={renderTag}
+  />
 );
 
 const renderCve = (cve: string) => (
@@ -668,7 +698,12 @@ const renderCve = (cve: string) => (
   </Tag>
 );
 const cves = (...ids: string[]) => (
-  <OverflowList className='gap-4' items={ids} itemRenderer={renderCve} />
+  <OverflowList
+    className='gap-4'
+    overflowRenderer={renderMore}
+    items={ids}
+    itemRenderer={renderCve}
+  />
 );
 
 const renderCounted = ([label, count]: [string, number]) => (
@@ -678,7 +713,12 @@ const renderCounted = ([label, count]: [string, number]) => (
   </Tag>
 );
 const counted = (...items: [string, number][]) => (
-  <OverflowList className='gap-4' items={items} itemRenderer={renderCounted} />
+  <OverflowList
+    className='gap-4'
+    overflowRenderer={renderMore}
+    items={items}
+    itemRenderer={renderCounted}
+  />
 );
 
 const renderAddress = (address: string) => (
@@ -779,7 +819,7 @@ const captioned = (value: string, caption: string) => (
 
 const delta = (label: string, direction: 'up' | 'down' | 'flat') => (
   <Badge
-    type='text-color'
+    type='secondary'
     color={direction === 'up' ? 'red' : direction === 'down' ? 'green' : 'slate'}
   >
     {direction === 'up' && <ArrowUp />}
@@ -845,11 +885,11 @@ const CATALOG: CatalogColumn[] = [
   {
     id: 'user',
     name: 'Person',
-    component: "Avatar size='md'",
+    component: "Avatar size='sm'",
     width: [200, 280, 420],
     growth: 'grow',
     cells: values(
-      person('Anna Miller'),
+      person('Alex Morgan', PHOTO),
       person('Maximilian Alexander von Hohenberg-Schwarzenfeld'),
       SINGLE,
       ALWAYS,
@@ -861,7 +901,7 @@ const CATALOG: CatalogColumn[] = [
   {
     id: 'integration',
     name: 'Integration, channel',
-    component: 'Avatar + AvatarDescription',
+    component: 'Icon + Text over Text',
     width: [220, 300, 440],
     growth: 'grow',
     cells: values(
@@ -881,7 +921,7 @@ const CATALOG: CatalogColumn[] = [
   {
     id: 'order',
     name: 'Order number',
-    component: "Text color='secondary'",
+    component: 'Text',
     width: [64, 64, 64],
     growth: 'fixed',
     cells: values(muted('1'), muted('128'), SINGLE, ALWAYS, muted('2'), muted('3'), muted('4')),
@@ -906,11 +946,11 @@ const CATALOG: CatalogColumn[] = [
   {
     id: 'actor',
     name: 'Created by, actor',
-    component: "Avatar size='md'",
+    component: "Avatar size='sm'",
     width: [140, 180, 240],
     growth: 'content',
     cells: values(
-      person('Anna Miller'),
+      person('Alex Morgan', PHOTO),
       person('Maximilian von Hohenberg'),
       SINGLE,
       EMPTY,
@@ -954,16 +994,16 @@ const CATALOG: CatalogColumn[] = [
   {
     id: 'provider',
     name: 'Provider, service',
-    component: "Avatar size='sm'",
+    component: 'Icon + Text',
     width: [140, 180, 240],
     growth: 'content',
     cells: values(
-      service('Slack', undefined, Slack, 'sm'),
-      service('Microsoft Entra ID', undefined, Microsoft, 'sm'),
+      service('Slack', undefined, Slack),
+      service('Microsoft Entra ID', undefined, Microsoft),
       SINGLE,
       EMPTY,
-      service('Google', undefined, Google, 'sm'),
-      service('GitHub', undefined, Github, 'sm'),
+      service('Google', undefined, Google),
+      service('GitHub', undefined, Github),
       text('Password'),
     ),
   },
@@ -987,6 +1027,7 @@ const CATALOG: CatalogColumn[] = [
         className='gap-8'
         items={['203.0.113.7', '198.51.100.24', '192.0.2.55', '203.0.113.201']}
         itemRenderer={renderAddress}
+        overflowRenderer={renderMore}
       />,
       EMPTY,
       <Ip>
@@ -1085,6 +1126,7 @@ const CATALOG: CatalogColumn[] = [
         className='gap-8'
         items={['api.example.com', 'shop.example.com', 'admin.example.com', 'cdn.example.com']}
         itemRenderer={renderHost}
+        overflowRenderer={renderMore}
       />,
       EMPTY,
       code('shop.example.com'),
@@ -1233,6 +1275,7 @@ const CATALOG: CatalogColumn[] = [
         className='gap-8'
         items={['NL', 'DE', 'BR', 'JP'] as const}
         itemRenderer={renderCountry}
+        overflowRenderer={renderMore}
       />,
       EMPTY,
       renderCountry('DE'),

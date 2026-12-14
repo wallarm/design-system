@@ -110,6 +110,10 @@ const link = componentPageResolver(metadata.components);
 const foundations = guidelines.filter(g => g.kind === 'foundation');
 // Pattern and template stories live next to their markdown: src/guidelines/<dir>/<slug>.stories.tsx.
 const STORY_DIRS = { pattern: 'patterns', template: 'templates' } as const;
+/** A page that opens on one of its stories, live, so the reader sees what it is about at once. */
+const PAGE_HEROES: Record<string, string | undefined> = {
+  'patterns/attribute-display': 'Catalog',
+};
 const storyBase = (dir: string) =>
   path
     .relative(path.join(docs, dir), path.join(ds, 'src/guidelines', dir))
@@ -127,7 +131,7 @@ for (const g of guidelines)
       link,
       g.kind === 'foundation'
         ? { visuals: foundationVisuals(g.slug, metadata.tokens) }
-        : { storyImportBase: storyBase(STORY_DIRS[g.kind]) },
+        : { storyImportBase: storyBase(STORY_DIRS[g.kind]), hero: PAGE_HEROES[g.slug] },
     ),
   );
 const patterns = guidelines.filter(g => g.kind === 'pattern');

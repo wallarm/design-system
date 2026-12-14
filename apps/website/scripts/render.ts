@@ -609,7 +609,12 @@ const escapeVisuals = (markdown: string, clean: (text: string) => string): strin
 export function renderGuidelinePage(
   g: Guideline,
   link: (name: string) => string | undefined,
-  opts: { storyImportBase?: string; visuals?: { before: string; mdx: string }[] } = {},
+  opts: {
+    storyImportBase?: string;
+    visuals?: { before: string; mdx: string }[];
+    /** A story shown live under the intro, before the first section: what the page is about. */
+    hero?: string;
+  } = {},
 ): string {
   const base = opts.storyImportBase;
   // The site's own blocks (scripts/foundationVisuals.ts) go in front of the lines they name.
@@ -639,8 +644,12 @@ export function renderGuidelinePage(
     .split(/\n\s*\n/);
   const intro = /^(#|```|<|\||[-*] )/.test(first) ? '' : first;
   const after = (intro ? blocks : [first, ...blocks]).join('\n\n');
+  const hero =
+    base && opts.hero
+      ? `<StoryPreview load={${loader(base, `${pageName(g)}.stories.tsx`)}} name='${opts.hero}' fullscreen hideCode />`
+      : '';
   const content = h1?.startsWith('# ')
-    ? [h1, intro, components, after]
+    ? [h1, intro, components, hero, after]
     : [`# ${escapeMdx(g.title)}`, components, body];
   return `---\ntitle: ${JSON.stringify(g.title)}\ndescription: ${JSON.stringify(g.description)}\n---\n\n${content.filter(Boolean).join('\n\n')}\n`;
 }

@@ -54,7 +54,7 @@ One attribute, one look. A status, an IP or a "last seen" reads the same in ever
 Answer in order and stop at the first yes.
 
 1. Is it the object's name? `Link type='table' size='md'` in the first column.
-2. A person or a service? `Avatar size='md'` with `AvatarName`; a service shows its icon in the plate.
+2. A person? `Avatar size='sm'` with `AvatarName`: the photo, or one initial. A service? Its icon from the icon set, with no plate, then the name.
 3. A state that changes over time? Status badge with a word from the vocabulary.
 4. A level of harm or urgency? Severity badge.
 5. A moment or a length of time? `FormatDateTime` or `FormatDuration`.

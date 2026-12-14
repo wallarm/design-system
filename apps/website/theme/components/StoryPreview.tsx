@@ -25,7 +25,7 @@ export interface StoryPreviewProps {
   /** The page's opening preview: a tall canvas with the component in the middle. */
   hero?: boolean;
   /** The fenced code block of the story source. */
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** Shown in place of a story that failed to load. */
@@ -95,7 +95,11 @@ function Preview({ load, name, hideCode = false, fullscreen, hero, children }: S
   const [view, setView] = useState('preview');
 
   return (
-    <div data-slot='story-preview' className='flex flex-col gap-8'>
+    <div
+      data-slot='story-preview'
+      data-fullscreen={fullscreen || undefined}
+      className='flex flex-col gap-8'
+    >
       <div className='flex items-center justify-between gap-8 empty:hidden'>
         {!hideCode && (
           <SegmentedControl value={view} onChange={setView}>

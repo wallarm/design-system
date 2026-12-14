@@ -687,6 +687,15 @@ body
     margin-block: 24px;
 }
 
+/* A whole-page preview (patterns, templates) is the widest figure of the site: on a wide window
+   it runs 64px into the column's side padding, left and right, and stops 16px short of the
+   sidebar and the outline. Text above and below keeps its measure. */
+@media (min-width: 1280px) {
+    body .rp-doc [data-slot='story-preview'][data-fullscreen] {
+        margin-inline: -64px;
+    }
+}
+
 /* The tabs under a component page's title: a clear step under the links, then the panel. */
 body .rp-doc [data-slot='page-tabs'] {
     margin-block: 24px;

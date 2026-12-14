@@ -33,28 +33,28 @@
       "group": "Master cell",
       "name": "Person",
       "aliases": ["user", "member", "assignee", "account"],
-      "cell": "<Avatar size='md'><AvatarFallback name={name} /><AvatarContent><AvatarName>{name}</AvatarName></AvatarContent></Avatar>",
+      "cell": "<Avatar size='sm'><AvatarImage src={photo} /><AvatarFallback name={name} /><AvatarContent><AvatarName>{name}</AvatarName></AvatarContent></Avatar>",
       "width": {
         "min": 200,
         "size": 280,
         "max": 420
       },
       "grow": "grow",
-      "note": "As the master cell of a people table. A second line is AvatarDescription."
+      "note": "As the master cell of a people table. size='sm': the photo, or one initial while there is none. A second line is AvatarDescription."
     },
     {
       "id": "integration",
       "group": "Master cell",
       "name": "Integration, channel",
       "aliases": ["integration name", "channel name", "destination", "connected service"],
-      "cell": "<Avatar size='md'><AvatarFallback icon={Slack} /><AvatarContent><AvatarName>{name}</AvatarName><AvatarDescription>{provider} · {address}</AvatarDescription></AvatarContent></Avatar>",
+      "cell": "<HStack gap={8} align='center'><Slack size='lg' className='shrink-0' /><VStack gap={0} align='stretch' className='min-w-0'><Text size='sm' truncate>{name}</Text><Text size='xs' color='secondary' truncate>{provider} · {address}</Text></VStack></HStack>",
       "width": {
         "min": 220,
         "size": 300,
         "max": 440
       },
       "grow": "grow",
-      "note": "As the master cell of a table of integrations or channels. The plate holds the service's icon from the icon set; without one, AvatarFallback name={provider} shows initials. The second line names the provider and the address."
+      "note": "As the master cell of a table of integrations or channels. The service's icon from the icon set stands as it is: no plate, no outline. The second line names the provider and the address."
     },
     {
       "id": "order",
@@ -88,21 +88,21 @@
       "group": "People",
       "name": "Created by, actor",
       "aliases": ["created by", "modified by", "updated by", "author", "initiator"],
-      "cell": "<Avatar size='md'><AvatarFallback name={name} /><AvatarContent><AvatarName>{name}</AvatarName></AvatarContent></Avatar>",
+      "cell": "<Avatar size='sm'><AvatarImage src={photo} /><AvatarFallback name={name} /><AvatarContent><AvatarName>{name}</AvatarName></AvatarContent></Avatar>",
       "width": {
         "min": 140,
         "size": 180,
         "max": 240
       },
       "grow": "content",
-      "note": "size='md': the 24px plate shows two initials, the 20px one only one. A system actor (\"Wallarm managed\") is plain Text."
+      "note": "size='sm': the photo, or one initial while there is none. A system actor (\"Wallarm managed\") is plain Text."
     },
     {
       "id": "roles",
       "group": "People",
       "name": "Roles",
       "aliases": ["role", "permissions"],
-      "cell": "<OverflowList className='gap-4' items={roles} itemRenderer={role => <Tag>{role}</Tag>} />",
+      "cell": "<OverflowList className='gap-4' overflowRenderer={() => <OverflowListMore><OverflowListMoreTrigger /><OverflowListMoreContent><OverflowListMoreItems className='flex-col items-start' /></OverflowListMoreContent></OverflowListMore>} items={roles} itemRenderer={role => <Tag>{role}</Tag>} />",
       "width": {
         "min": 200,
         "size": 256,
@@ -116,7 +116,7 @@
       "group": "People",
       "name": "Groups",
       "aliases": ["group", "teams", "team", "membership"],
-      "cell": "<OverflowList className='gap-4' items={groups} itemRenderer={group => <Tag>{group}</Tag>} />",
+      "cell": "<OverflowList className='gap-4' overflowRenderer={() => <OverflowListMore><OverflowListMoreTrigger /><OverflowListMoreContent><OverflowListMoreItems className='flex-col items-start' /></OverflowListMoreContent></OverflowListMore>} items={groups} itemRenderer={group => <Tag>{group}</Tag>} />",
       "width": {
         "min": 200,
         "size": 256,
@@ -130,7 +130,7 @@
       "group": "People",
       "name": "Provider, service",
       "aliases": ["identity provider", "sso provider", "login method", "service", "channel type"],
-      "cell": "<Avatar size='sm'><AvatarFallback icon={Google} /><AvatarContent><AvatarName>{provider}</AvatarName></AvatarContent></Avatar>",
+      "cell": "<HStack gap={8} align='center'><Google size='md' className='shrink-0' /><Text size='sm' truncate>{provider}</Text></HStack>",
       "width": {
         "min": 140,
         "size": 180,
@@ -268,7 +268,7 @@
       "group": "Network",
       "name": "Payload, sample",
       "aliases": ["payload", "request sample", "attack vector", "value sample"],
-      "cell": "<InlineCodeSnippet code={payload} size='sm' />",
+      "cell": "<InlineCodeSnippet code={payload} size='sm' className='inline-block max-w-full truncate align-middle' />",
       "width": {
         "min": 200,
         "size": 280,
@@ -322,7 +322,7 @@
       "group": "Identifiers",
       "name": "ID",
       "aliases": ["identifier", "uuid", "key id", "token id", "request id", "object id"],
-      "cell": "<InlineCodeSnippet code={id} size='sm' />",
+      "cell": "<InlineCodeSnippet code={id} size='sm' className='inline-block max-w-full truncate align-middle' />",
       "width": {
         "min": 140,
         "size": 200,
@@ -336,7 +336,7 @@
       "group": "Identifiers",
       "name": "Code value",
       "aliases": ["header name", "content type", "region code", "config key", "machine value"],
-      "cell": "<InlineCodeSnippet code={value} size='sm' copyable={false} />",
+      "cell": "<InlineCodeSnippet code={value} size='sm' copyable={false} className='inline-block max-w-full truncate align-middle' />",
       "width": {
         "min": 130,
         "size": 180,
@@ -559,7 +559,7 @@
       "group": "Classification",
       "name": "Sensitive data",
       "aliases": ["pii", "data types", "personal data"],
-      "cell": "<OverflowList className='gap-4' items={types} itemRenderer={type => <Tag>{type}</Tag>} />",
+      "cell": "<OverflowList className='gap-4' overflowRenderer={() => <OverflowListMore><OverflowListMoreTrigger /><OverflowListMoreContent><OverflowListMoreItems className='flex-col items-start' /></OverflowListMoreContent></OverflowListMore>} items={types} itemRenderer={type => <Tag>{type}</Tag>} />",
       "width": {
         "min": 140,
         "size": 180,
@@ -573,7 +573,7 @@
       "group": "Classification",
       "name": "Tags, labels",
       "aliases": ["labels", "tag", "keywords"],
-      "cell": "<OverflowList className='gap-4' items={tags} itemRenderer={tag => <Tag>{tag}</Tag>} />",
+      "cell": "<OverflowList className='gap-4' overflowRenderer={() => <OverflowListMore><OverflowListMoreTrigger /><OverflowListMoreContent><OverflowListMoreItems className='flex-col items-start' /></OverflowListMoreContent></OverflowListMore>} items={tags} itemRenderer={tag => <Tag>{tag}</Tag>} />",
       "width": {
         "min": 200,
         "size": 256,
@@ -769,7 +769,7 @@
       "group": "Numbers",
       "name": "Change",
       "aliases": ["delta", "difference", "growth"],
-      "cell": "<Badge type='text-color' color={delta > 0 ? 'red' : 'green'}>{formatted}</Badge>",
+      "cell": "<Badge type='secondary' color={delta > 0 ? 'red' : 'green'}>{formatted}</Badge>",
       "width": {
         "min": 110,
         "size": 110,

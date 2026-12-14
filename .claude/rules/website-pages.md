@@ -68,6 +68,9 @@ Every vertical distance is on the 4px grid and comes from this scale:
 - A live component sits on the checkered artboard (`doc-canvas`): the faint checkerboard of a
   transparent layer, 12px squares, filling the frame. A whole-page preview (patterns, templates)
   fills its frame instead and has no checkerboard.
+- A whole-page preview is the widest figure of the site. On a window of 1280px or wider it runs
+  64px into the column's side padding on each side and stops 16px short of the sidebar and the
+  outline; the text around it keeps its measure.
 
 ## Overview cards
 
@@ -177,6 +180,9 @@ write a placeholder guide to clear the tag. What the site draws:
 
 ## Pattern and template pages
 
+- A page whose subject is easier to see than to describe opens on one of its stories, live,
+  under the intro and before the first section (`PAGE_HEROES` in `scripts/generate.ts`). It has no
+  code tab; the same story appears again under Examples with its code.
 - Every example has a heading of its own (the story's name in plain words), so the page outline
   lists the examples one by one under Examples. Under the heading goes one line from the
   guideline; the story's longer description is not repeated.
