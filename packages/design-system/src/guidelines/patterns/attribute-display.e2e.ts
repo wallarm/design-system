@@ -32,7 +32,7 @@ test.describe('Pattern: Attribute display', () => {
 
     test('Should render the catalog table correctly', async ({ page }) => {
       await attributeDisplayStory.goto(page, 'Catalog');
-      await expect(page.getByTestId('catalog-table--container--row')).toHaveCount(8);
+      await expect(page.getByTestId('catalog-table--container--row')).toHaveCount(9);
       await expect(page).toHaveScreenshot();
     });
 

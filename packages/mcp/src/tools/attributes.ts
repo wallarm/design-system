@@ -1,6 +1,7 @@
 import type { Attribute, GuidelinesMetadata, StatusWord } from '@wallarm-org/mcp-core';
 
 export const ATTRIBUTE_GUIDELINE = 'patterns/attribute-display';
+export const PLACEMENT_GUIDELINE = 'patterns/attribute-placement';
 
 const norm = (text: string) =>
   text
@@ -48,6 +49,30 @@ const GROW_TEXT: Record<Attribute['grow'], string> = {
 const statusLine = (s: StatusWord) =>
   `- **${s.label}** (${s.color}${s.mark === 'icon' ? ', an icon instead of the dot' : ''}): ${s.meaning}${s.replaces.length > 0 ? ` Not: ${s.replaces.join(', ')}.` : ''}`;
 
+const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ');
+
+/** The value outside a table: an `Attribute` row, a card, a page header. */
+const placeLine = (attribute: Attribute): string => {
+  if (attribute.tableOnly) return '- Outside a table: not shown. It belongs to a table row.';
+  if (attribute.detail) {
+    return join(
+      `- Outside a table (\`Attribute\` row, card): \`${attribute.detail}\`.`,
+      attribute.detailNote,
+    );
+  }
+  return '- Outside a table (`Attribute` row, card): the same component, without the truncation classes; the label comes from `AttributeLabel`.';
+};
+
+const editLine = (attribute: Attribute): string =>
+  attribute.edit
+    ? join(
+        attribute.edit === 'Switch'
+          ? '- Edited in place with `Switch`.'
+          : `- Edited in place with \`InlineEdit\` and \`${attribute.edit.replace(' multiple', '')}\`${attribute.edit.endsWith('multiple') ? ' (`multiple`)' : ''} inside \`AttributeValue\`.`,
+        attribute.editNote,
+      )
+    : '- Never edited in place: the system sets it.';
+
 export function formatAttribute(attribute: Attribute, statuses: StatusWord[] = []): string {
   const { min, size, max } = attribute.width;
   const lines = [
@@ -58,6 +83,8 @@ export function formatAttribute(attribute: Attribute, statuses: StatusWord[] = [
     ...(attribute.many ? [`- Several values: ${attribute.many}`] : []),
     "- No value or not applicable: `'—'` (em dash).",
     ...(attribute.note ? [`- ${attribute.note}`] : []),
+    placeLine(attribute),
+    editLine(attribute),
     `- Also called: ${attribute.aliases.join(', ')}.`,
   ];
   if (attribute.id === 'status' && statuses.length > 0) {
@@ -76,7 +103,7 @@ export function formatAttributeList(attributes: Attribute[]): string {
     .join('\n');
 }
 
-const FOOTER = `\n\n---\nRules for the whole table (widths, empty values, the calm-table check): \`get_guideline({ slug: '${ATTRIBUTE_GUIDELINE}' })\`.`;
+const FOOTER = `\n\n---\nRules for the whole table (widths, empty values, the calm-table check): \`get_guideline({ slug: '${ATTRIBUTE_GUIDELINE}' })\`. Outside a table (rows, cards, page headers, editing in place): \`get_guideline({ slug: '${PLACEMENT_GUIDELINE}' })\`.`;
 
 /**
  * The cell for an attribute. No query lists the catalog; an unknown attribute gets the closest

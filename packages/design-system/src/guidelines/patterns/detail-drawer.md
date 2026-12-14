@@ -146,6 +146,7 @@ OldVersion
 
 ## Related
 
+- [Attribute placement](./attribute-placement.md) for the component and the editor of each value
 - [Complex drawer](./complex-drawer.md) for events with charts, [Entity table](./entity-table.md), [Resource list page](./resource-list-page.md)
 - [Create and edit forms](./create-edit-forms.md), [Confirmation dialogs](./confirmation-dialogs.md)
 - [Feedback toasts](./feedback-toasts.md), [Empty states](./empty-states.md)

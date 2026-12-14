@@ -31,7 +31,13 @@ export const findCatalogProblems = (
     if (attribute.grow === 'fixed' && !(min === size && size === max)) {
       problems.push(`${at}: a fixed column has one width (min = size = max)`);
     }
-    for (const [, tag = ''] of attribute.cell.matchAll(/<([A-Z][\w$]*)/g)) {
+    if (attribute.tableOnly && (attribute.detail || attribute.edit)) {
+      problems.push(`${at}: a table-only attribute has no detail and no editor`);
+    }
+    const editor = attribute.edit?.split(' ')[0];
+    if (editor && !api.names.has(editor)) problems.push(`${at}: unknown editor <${editor}>`);
+    const jsx = `${attribute.cell}${attribute.detail ?? ''}`;
+    for (const [, tag = ''] of jsx.matchAll(/<([A-Z][\w$]*)/g)) {
       if (api.internal.has(tag)) problems.push(`${at}: cell renders internal <${tag}>`);
       else if (!api.names.has(tag)) problems.push(`${at}: cell renders unknown <${tag}>`);
     }

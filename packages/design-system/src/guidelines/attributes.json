@@ -12,7 +12,10 @@
         "max": 480
       },
       "grow": "grow",
-      "note": "First column, pinned. One line: a long name truncates and shows whole in the tooltip. Row actions go in meta.renderMenuAction and show on row hover. A second line is a Text size='xs' color='secondary'."
+      "note": "First column, pinned. One line: a long name truncates and shows whole in the tooltip. Row actions go in meta.renderMenuAction and show on row hover. A second line is a Text size='xs' color='secondary'.",
+      "detail": "<Text size='sm'>{name}</Text>",
+      "detailNote": "The object's own name is plain text: the reader is already on it. The name of another object keeps the link.",
+      "edit": "InlineEditInput"
     },
     {
       "id": "endpoint",
@@ -68,7 +71,8 @@
         "max": 64
       },
       "grow": "fixed",
-      "note": "Its own narrow column, never inside the name. A drag handle is also its own column (onRowReorder)."
+      "note": "Its own narrow column, never inside the name. A drag handle is also its own column (onRowReorder).",
+      "tableOnly": true
     },
     {
       "id": "email",
@@ -81,7 +85,8 @@
         "size": 240,
         "max": 320
       },
-      "grow": "content"
+      "grow": "content",
+      "edit": "InlineEditInput"
     },
     {
       "id": "actor",
@@ -95,7 +100,9 @@
         "max": 240
       },
       "grow": "content",
-      "note": "size='sm': the photo, or one initial while there is none. A system actor (\"Wallarm managed\") is plain Text."
+      "note": "size='sm': the photo, or one initial while there is none. A system actor (\"Wallarm managed\") is plain Text.",
+      "edit": "InlineEditSelect",
+      "editNote": "Only a person someone assigns (owner, assignee). \"Created by\" is never edited."
     },
     {
       "id": "roles",
@@ -109,7 +116,8 @@
         "max": 340
       },
       "grow": "content",
-      "many": "OverflowList: what fits, then \"+N\" that opens the whole list."
+      "many": "OverflowList: what fits, then \"+N\" that opens the whole list.",
+      "edit": "InlineEditSelect multiple"
     },
     {
       "id": "groups",
@@ -123,7 +131,8 @@
         "max": 340
       },
       "grow": "content",
-      "many": "OverflowList: what fits, then \"+N\" that opens the whole list."
+      "many": "OverflowList: what fits, then \"+N\" that opens the whole list.",
+      "edit": "InlineEditSelect multiple"
     },
     {
       "id": "provider",
@@ -194,7 +203,9 @@
         "max": 320
       },
       "grow": "content",
-      "note": "Long hosts truncate; the full value is in a tooltip."
+      "note": "Long hosts truncate; the full value is in a tooltip.",
+      "detail": "<InlineCodeSnippet code={host} size='md' />",
+      "edit": "InlineEditInput"
     },
     {
       "id": "path",
@@ -208,7 +219,9 @@
         "max": 380
       },
       "grow": "content",
-      "note": "Long paths truncate; never wrap."
+      "note": "Long paths truncate; never wrap.",
+      "detail": "<InlineCodeSnippet code={path} size='md' />",
+      "edit": "InlineEditInput"
     },
     {
       "id": "method",
@@ -248,7 +261,8 @@
         "size": 96,
         "max": 96
       },
-      "grow": "fixed"
+      "grow": "fixed",
+      "edit": "InlineEditSelect"
     },
     {
       "id": "parameter",
@@ -275,7 +289,8 @@
         "max": 380
       },
       "grow": "content",
-      "note": "Copies on click."
+      "note": "Copies on click.",
+      "detail": "<InlineCodeSnippet code={payload} size='md' />"
     },
     {
       "id": "user-agent",
@@ -302,7 +317,8 @@
         "max": 180
       },
       "grow": "content",
-      "note": "\"None\" is a muted word, not a tag."
+      "note": "\"None\" is a muted word, not a tag.",
+      "edit": "InlineEditSelect"
     },
     {
       "id": "country",
@@ -315,7 +331,8 @@
         "size": 160,
         "max": 220
       },
-      "grow": "content"
+      "grow": "content",
+      "edit": "InlineEditSelect"
     },
     {
       "id": "id",
@@ -329,7 +346,8 @@
         "max": 280
       },
       "grow": "content",
-      "note": "Copies on click. An ID nobody copies: copyable={false}."
+      "note": "Copies on click. An ID nobody copies: copyable={false}.",
+      "detail": "<InlineCodeSnippet code={id} size='md' />"
     },
     {
       "id": "code-value",
@@ -343,7 +361,9 @@
         "max": 240
       },
       "grow": "content",
-      "note": "A machine value people read and do not copy: a content type, a region, a flag."
+      "note": "A machine value people read and do not copy: a content type, a region, a flag.",
+      "detail": "<InlineCodeSnippet code={value} size='md' copyable={false} />",
+      "edit": "InlineEditInput"
     },
     {
       "id": "secret",
@@ -413,7 +433,8 @@
         "size": 96,
         "max": 130
       },
-      "grow": "content"
+      "grow": "content",
+      "edit": "InlineEditInput"
     },
     {
       "id": "status",
@@ -427,7 +448,9 @@
         "max": 140
       },
       "grow": "fixed",
-      "note": "Always a leading mark: the dot, or an icon when a person must act (Needs attention). Never a bare word. Labels and colors come from the status vocabulary. Width fits the longest label of the table."
+      "note": "Always a leading mark: the dot, or an icon when a person must act (Needs attention). Never a bare word. Labels and colors come from the status vocabulary. Width fits the longest label of the table.",
+      "edit": "InlineEditSelect",
+      "editNote": "Only a state a person sets (triage, review). A state the system reports is never edited. A change with consequences asks first: `onBeforeValueCommit` and a `Dialog`."
     },
     {
       "id": "severity",
@@ -441,7 +464,9 @@
         "max": 110
       },
       "grow": "fixed",
-      "note": "The only filled badge in a table. Critical red, High w-orange, Medium yellow, Low slate."
+      "note": "The only filled badge in a table. Critical red, High w-orange, Medium yellow, Low slate.",
+      "edit": "InlineEditSelect",
+      "editNote": "Only when a person assigns the level."
     },
     {
       "id": "risk-score",
@@ -483,7 +508,8 @@
         "max": 120
       },
       "grow": "fixed",
-      "note": "A colored dot with primary text: red for a block list, green for an allow list."
+      "note": "A colored dot with primary text: red for a block list, green for an allow list.",
+      "edit": "InlineEditSelect"
     },
     {
       "id": "scope",
@@ -497,7 +523,8 @@
         "max": 200
       },
       "grow": "content",
-      "note": "An inherited row adds Lock before the badge, in a Tooltip naming the scope."
+      "note": "An inherited row adds Lock before the badge, in a Tooltip naming the scope.",
+      "edit": "InlineEditSelect"
     },
     {
       "id": "type",
@@ -511,7 +538,8 @@
         "max": 160
       },
       "grow": "content",
-      "note": "A type nobody filters or compares by color stays text."
+      "note": "A type nobody filters or compares by color stays text.",
+      "edit": "InlineEditSelect"
     },
     {
       "id": "role-type",
@@ -525,7 +553,8 @@
         "max": 120
       },
       "grow": "fixed",
-      "note": "A closed system set a person scans the column for: Predefined and Managed are slate, Custom is violet."
+      "note": "A closed system set a person scans the column for: Predefined and Managed are slate, Custom is violet.",
+      "edit": "InlineEditSelect"
     },
     {
       "id": "source",
@@ -580,7 +609,8 @@
         "max": 340
       },
       "grow": "content",
-      "many": "OverflowList of Tag."
+      "many": "OverflowList of Tag.",
+      "edit": "InlineEditSelect multiple"
     },
     {
       "id": "tag-count",
@@ -609,7 +639,9 @@
         "max": 180
       },
       "grow": "content",
-      "note": "\"How long ago?\" Relative, the exact moment in the tooltip."
+      "note": "\"How long ago?\" Relative, the exact moment in the tooltip.",
+      "detail": "<FormatDateTime value={date} format='datetime' layout='inline' />",
+      "detailNote": "There is room for the exact moment."
     },
     {
       "id": "moment",
@@ -623,7 +655,8 @@
         "max": 280
       },
       "grow": "content",
-      "note": "\"At what exact moment?\" One line. Use layout='stacked' only when the table already has two-line cells."
+      "note": "\"At what exact moment?\" One line. Use layout='stacked' only when the table already has two-line cells.",
+      "edit": "InlineEditDateTime"
     },
     {
       "id": "day",
@@ -637,7 +670,8 @@
         "max": 180
       },
       "grow": "content",
-      "note": "\"What day?\" A future date is never relative. \"Never\" is a muted word."
+      "note": "\"What day?\" A future date is never relative. \"Never\" is a muted word.",
+      "edit": "InlineEditDate"
     },
     {
       "id": "duration",
@@ -651,7 +685,9 @@
         "max": 96
       },
       "grow": "fixed",
-      "align": "right"
+      "align": "right",
+      "edit": "InlineEditNumber",
+      "editNote": "Only a length a person sets (a timeout), with the unit in the label."
     },
     {
       "id": "count",
@@ -678,7 +714,11 @@
       },
       "grow": "fixed",
       "align": "right",
-      "note": "Short from 1,000 (\"3.6k\"), the exact figure in the tooltip. Zero is 0, never a dash."
+      "note": "Short from 1,000 (\"3.6k\"), the exact figure in the tooltip. Zero is 0, never a dash.",
+      "detail": "<FormatNumber value={count} notation='standard' />",
+      "detailNote": "The exact number, not the short form.",
+      "edit": "InlineEditNumber",
+      "editNote": "Only a number a person sets (a limit, a threshold). A measured count is never edited."
     },
     {
       "id": "share",
@@ -692,7 +732,9 @@
         "max": 96
       },
       "grow": "fixed",
-      "align": "right"
+      "align": "right",
+      "edit": "InlineEditNumber",
+      "editNote": "Only a number a person sets."
     },
     {
       "id": "size",
@@ -734,7 +776,8 @@
         "max": 190
       },
       "grow": "content",
-      "note": "When the header cannot carry the unit. Left-aligned: it reads as a phrase, not as a figure to compare."
+      "note": "When the header cannot carry the unit. Left-aligned: it reads as a phrase, not as a figure to compare.",
+      "edit": "InlineEditNumber"
     },
     {
       "id": "value-caption",
@@ -805,7 +848,9 @@
         "max": 96
       },
       "grow": "fixed",
-      "note": "A fact about the row is a word. Never a checkbox or an icon."
+      "note": "A fact about the row is a word. Never a checkbox or an icon.",
+      "edit": "Switch",
+      "editNote": "A yes or no a person sets is a `Switch`; a reported one stays text."
     },
     {
       "id": "setting",
@@ -819,7 +864,9 @@
         "max": 96
       },
       "grow": "fixed",
-      "note": "Only when toggling is the main job of the table. Otherwise show a status and put the action in the row menu."
+      "note": "Only when toggling is the main job of the table. Otherwise show a status and put the action in the row menu.",
+      "edit": "Switch",
+      "editNote": "The switch is the editor: no `InlineEdit` around it."
     },
     {
       "id": "row-action",
@@ -833,7 +880,8 @@
         "max": 160
       },
       "grow": "fixed",
-      "note": "Only when acting on rows is the whole job of the table (an approval queue). Otherwise the action lives in the row menu."
+      "note": "Only when acting on rows is the whole job of the table (an approval queue). Otherwise the action lives in the row menu.",
+      "tableOnly": true
     },
     {
       "id": "action-link",
@@ -847,7 +895,8 @@
         "max": 240
       },
       "grow": "content",
-      "note": "A way to a related screen, named by where it leads. Rare: a row has one link, its name."
+      "note": "A way to a related screen, named by where it leads. Rare: a row has one link, its name.",
+      "tableOnly": true
     },
     {
       "id": "description",
@@ -861,7 +910,10 @@
         "max": 420
       },
       "grow": "grow",
-      "note": "One line, truncated. The second column allowed to grow."
+      "note": "One line, truncated. The second column allowed to grow.",
+      "detail": "<Text size='sm'>{description}</Text>",
+      "detailNote": "Primary text that wraps.",
+      "edit": "InlineEditTextarea"
     },
     {
       "id": "condition",

@@ -64,6 +64,18 @@ describe('findCatalogProblems', () => {
     ]);
   });
 
+  it('checks the look outside a table and the editor', () => {
+    expect(
+      problems({
+        attributes: [attribute({ detail: '<Pill />', edit: 'InlineEditInput', tableOnly: true })],
+      }),
+    ).toEqual([
+      'attribute "status": a table-only attribute has no detail and no editor',
+      'attribute "status": unknown editor <InlineEditInput>',
+      'attribute "status": cell renders unknown <Pill>',
+    ]);
+  });
+
   it('reports a status color Badge does not have', () => {
     expect(problems({ statuses: [status('Active', [], 'mint')] })).toEqual([
       'status "Active": "mint" is not a Badge color',
@@ -99,6 +111,30 @@ describe('attributes.json', () => {
 
 // The Catalog and Statuses stories of the Attribute display pattern are the showcase of the
 // catalog. A story may not import the JSON (it shows only public API), so this holds them together.
+describe('attributes outside a table', () => {
+  const catalog = attributeCatalogSchema.parse(JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf-8')));
+  const byId = (id: string) => catalog.attributes.find(a => a.id === id);
+
+  it('never edits in place what the system sets', () => {
+    for (const id of ['id', 'ip', 'recency', 'cve', 'response-code', 'trend']) {
+      expect(byId(id)?.edit, id).toBeUndefined();
+    }
+  });
+
+  it('gives a person-set value its editor', () => {
+    expect(byId('name')?.edit).toBe('InlineEditInput');
+    expect(byId('description')?.edit).toBe('InlineEditTextarea');
+    expect(byId('tags')?.edit).toBe('InlineEditSelect multiple');
+    expect(byId('setting')?.edit).toBe('Switch');
+  });
+
+  it('shows the exact form where there is room', () => {
+    expect(byId('recency')?.detail).toContain("format='datetime'");
+    expect(byId('count')?.detail).toContain("notation='standard'");
+    expect(byId('id')?.detail).toContain("size='md'");
+  });
+});
+
 describe('attribute-display stories follow the catalog', () => {
   const catalog = attributeCatalogSchema.parse(JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf-8')));
   const stories = fs.readFileSync(

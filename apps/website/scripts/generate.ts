@@ -123,6 +123,7 @@ const PAGE_RELATED: Record<string, string[] | undefined> = {
 };
 const PAGE_HEROES: Record<string, string | undefined> = {
   'patterns/attribute-display': 'Catalog',
+  'patterns/attribute-placement': 'Places',
 };
 const storyBase = (dir: string) =>
   path

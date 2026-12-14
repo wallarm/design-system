@@ -123,3 +123,34 @@ describe('getAttributeDisplayText', () => {
     );
   });
 });
+
+describe('outside a table', () => {
+  it('says the component stays the same when the catalog has no other look', () => {
+    const text = formatAttribute(attribute({}));
+    expect(text).toContain('Outside a table (`Attribute` row, card): the same component');
+    expect(text).toContain('Never edited in place');
+  });
+
+  it('gives the exact form and the editor', () => {
+    const text = formatAttribute(
+      attribute({
+        detail: "<FormatDateTime value={date} format='datetime' layout='inline' />",
+        detailNote: 'There is room for the exact moment.',
+        edit: 'InlineEditSelect multiple',
+        editNote: 'Only a person sets it.',
+      }),
+    );
+    expect(text).toContain("format='datetime' layout='inline' />`. There is room");
+    expect(text).toContain(
+      '`InlineEdit` and `InlineEditSelect` (`multiple`) inside `AttributeValue`. Only a person',
+    );
+  });
+
+  it('keeps a table-only attribute in the table', () => {
+    expect(formatAttribute(attribute({ tableOnly: true }))).toContain('Outside a table: not shown');
+  });
+
+  it('points to the placement guideline', () => {
+    expect(getAttributeDisplayText(guidelines, 'status')).toContain('patterns/attribute-placement');
+  });
+});

@@ -163,6 +163,21 @@ export const attributeGrowSchema = z.enum(['fixed', 'content', 'grow']);
 
 export type AttributeGrow = z.infer<typeof attributeGrowSchema>;
 
+/** The editor of a value that is edited in place. */
+export const attributeEditSchema = z.enum([
+  'InlineEditInput',
+  'InlineEditNumber',
+  'InlineEditTextarea',
+  'InlineEditSelect',
+  'InlineEditSelect multiple',
+  'InlineEditDate',
+  'InlineEditDateTime',
+  'InlineEditTime',
+  'Switch',
+]);
+
+export type AttributeEdit = z.infer<typeof attributeEditSchema>;
+
 /** One attribute of the table catalog (`src/guidelines/attributes.json`): one attribute, one look. */
 export const attributeSchema = z.object({
   /** Stable kebab-case key, e.g. `status`, `ip`, `recency`. */
@@ -181,6 +196,14 @@ export const attributeSchema = z.object({
   /** What the cell shows when the attribute holds several values. */
   many: z.string().optional(),
   note: z.string().optional(),
+  /** The value outside a table (an `Attribute` row, a card) when it differs from the cell. */
+  detail: z.string().optional(),
+  detailNote: z.string().optional(),
+  /** What edits the value in place: an `InlineEdit` editor, or `Switch`. Absent: never edited in place. */
+  edit: attributeEditSchema.optional(),
+  editNote: z.string().optional(),
+  /** Lives in a table only: an order number, a row action. */
+  tableOnly: z.boolean().optional(),
 });
 
 export type Attribute = z.infer<typeof attributeSchema>;

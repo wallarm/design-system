@@ -61,7 +61,7 @@ For local development or custom setups:
 | `get_token_category` | `{ name: string, page?: number }` | All tokens in a category (case-insensitive) with Tailwind classes, e.g. `spacing`, `colors-primary` |
 | `list_guidelines` | `{ kind?: 'foundation' \| 'pattern' \| 'template' }` | Guidelines with slug, title, description and the components they use |
 | `get_guideline` | `{ slug: string, section?: string, page?: number }` | A guideline as markdown, or one section (`rules`, `example`, …). A pattern's examples carry its stories' code, and the overview ends with their names; `section: 'stories'` returns all story code. Long pages and sections are paginated. Also accepts a guideline's own relative links (`../foundations/spacing.md#rules`, the anchor picks the section). Unknown slugs get the nearest slugs |
-| `get_attribute_display` | `{ attribute?: string }` | The cell the design system uses for a table attribute ("status", "last seen", "created by"): JSX, column widths, how the column grows, several values and none. For `status` it adds the status vocabulary. No argument lists the catalog; an unknown attribute gets the steps for choosing a cell |
+| `get_attribute_display` | `{ attribute?: string }` | The cell the design system uses for a table attribute ("status", "last seen", "created by"): JSX, column widths, how the column grows, several values and none, the look outside a table (an `Attribute` row, a card) and the editor that edits it in place. For `status` it adds the status vocabulary. No argument lists the catalog; an unknown attribute gets the steps for choosing a cell |
 
 Every tool is annotated `readOnlyHint: true` and `openWorldHint: false`: it only reads the bundled metadata, so clients may run it without a confirmation.
 

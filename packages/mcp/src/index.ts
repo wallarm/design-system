@@ -280,7 +280,7 @@ async function main() {
     'get_attribute_display',
     {
       description:
-        'Use before writing a table column or a cell — returns the one cell the design system uses for that attribute (status, IP, last seen, roles, ID, count, …) as JSX, with its column width, how it grows, what it shows for several values and for none. Pass the column name; omit it to list the catalog. For `status` it also returns the status vocabulary.',
+        'Use before writing a table column, a cell or an Attribute row — returns the one cell the design system uses for that attribute (status, IP, last seen, roles, ID, count, …) as JSX, with its column width, how it grows, what it shows for several values and for none, how it looks outside a table (an Attribute row, a card) and which editor edits it in place. Pass the column name; omit it to list the catalog. For `status` it also returns the status vocabulary.',
       inputSchema: {
         attribute: z
           .string()
