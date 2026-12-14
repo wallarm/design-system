@@ -36,7 +36,7 @@ One attribute, one look, in every place. The component comes from the catalog; t
 - Status and severity are the same badges in every place. **Never** a bigger or a solid badge to fill the room.
 - The object's own name is the title or plain text. The name of another object is a `Link`.
 - A person is `Avatar size='sm'` with `AvatarName` in every place.
-- Text is 14px: `Text size='sm'`. `AttributeValue` sets it for a plain string.
+- Text is 14px. A plain string takes the size of its container: outside a `Drawer` or a `Card`, wrap it in `Text size='sm'`.
 
 **Attribute rows**
 

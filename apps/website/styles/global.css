@@ -680,6 +680,7 @@ body
         [data-slot='story-preview'],
         [data-slot='do-dont'],
         [data-slot='attribute-pairs'],
+        [data-slot='placement-pairs'],
         [data-slot='brand-logos'],
         [data-slot='brand-motion'],
         [data-slot='brand-swatches'],

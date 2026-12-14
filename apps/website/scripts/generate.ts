@@ -116,6 +116,9 @@ const PAGE_VISUALS: Record<string, { before: string; mdx: string }[] | undefined
   'patterns/attribute-display': [
     { before: '## Examples', mdx: ["## Do and don't", '<AttributePairs />'].join('\n\n') },
   ],
+  'patterns/attribute-placement': [
+    { before: '## Examples', mdx: ["## Do and don't", '<PlacementPairs />'].join('\n\n') },
+  ],
 };
 /** Pages of the site a pattern is related to, added to its Related section. */
 const PAGE_RELATED: Record<string, string[] | undefined> = {
