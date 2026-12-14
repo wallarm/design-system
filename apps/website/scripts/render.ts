@@ -614,18 +614,24 @@ export function renderGuidelinePage(
     visuals?: { before: string; mdx: string }[];
     /** A story shown live under the intro, before the first section: what the page is about. */
     hero?: string;
+    /** Site pages the guideline cannot link to (it ships to agents too): more lines for Related, its last section. */
+    related?: string[];
   } = {},
 ): string {
   const base = opts.storyImportBase;
   // The site's own blocks (scripts/foundationVisuals.ts) go in front of the lines they name.
-  const withVisuals = (opts.visuals ?? []).reduce((markdown, visual) => {
-    const at = markdown.split('\n').indexOf(visual.before);
-    if (at === -1) throw new Error(`${g.slug}: no line "${visual.before}" to put a visual before`);
-    return markdown.replace(
-      `\n${visual.before}\n`,
-      `\n${VISUAL_MARK}${visual.mdx}${VISUAL_MARK}\n\n${visual.before}\n`,
-    );
-  }, g.markdown.trim());
+  const withVisuals = (opts.visuals ?? []).reduce(
+    (markdown, visual) => {
+      const at = markdown.split('\n').indexOf(visual.before);
+      if (at === -1)
+        throw new Error(`${g.slug}: no line "${visual.before}" to put a visual before`);
+      return markdown.replace(
+        `\n${visual.before}\n`,
+        `\n${VISUAL_MARK}${visual.mdx}${VISUAL_MARK}\n\n${visual.before}\n`,
+      );
+    },
+    [g.markdown.trim(), ...(opts.related ?? [])].join('\n'),
+  );
   const escaped = escapeVisuals(withVisuals, text =>
     escapeMarkdown(rewriteGuidelineLinks(text, g.slug)),
   );

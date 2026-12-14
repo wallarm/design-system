@@ -679,6 +679,7 @@ body
         [data-slot='doc-table'],
         [data-slot='story-preview'],
         [data-slot='do-dont'],
+        [data-slot='attribute-pairs'],
         [data-slot='brand-logos'],
         [data-slot='brand-motion'],
         [data-slot='brand-swatches'],
@@ -688,11 +689,11 @@ body
 }
 
 /* A whole-page preview (patterns, templates) is the widest figure of the site: on a wide window
-   it runs 64px into the column's side padding, left and right, and stops 16px short of the
-   sidebar and the outline. Text above and below keeps its measure. */
+   it runs 64px into the column's right padding and stops 16px short of the outline. Its left edge
+   stays on the edge of the text: one straight line down the page. */
 @media (min-width: 1280px) {
     body .rp-doc [data-slot='story-preview'][data-fullscreen] {
-        margin-inline: -64px;
+        margin-inline-end: -64px;
     }
 }
 

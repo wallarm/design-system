@@ -71,8 +71,8 @@ Every vertical distance is on the 4px grid and comes from this scale:
 - A story that is one table has no frame around it: the table's own outline is the frame, in the
   page and in the preview dialog. Never a line inside a line.
 - A whole-page preview is the widest figure of the site. On a window of 1280px or wider it runs
-  64px into the column's side padding on each side and stops 16px short of the sidebar and the
-  outline; the text around it keeps its measure.
+  64px into the column's right padding and stops 16px short of the outline. Its left edge stays on
+  the edge of the text: never a ragged left edge.
 
 ## Overview cards
 
@@ -182,6 +182,10 @@ write a placeholder guide to clear the tag. What the site draws:
 
 ## Pattern and template pages
 
+- The button that opens a preview whole is a ghost `Button` with the icon and the word "Expand",
+  never the icon alone.
+- A pattern page may carry Do / Don't pairs (`PAGE_VISUALS` in `scripts/generate.ts`), in the look
+  of the foundation pairs, on real components, three at most, in front of Examples.
 - A page whose subject is easier to see than to describe opens on one of its stories, live,
   under the intro and before the first section (`PAGE_HEROES` in `scripts/generate.ts`). It has no
   code tab; the same story appears again under Examples with its code.

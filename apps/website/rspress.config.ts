@@ -76,6 +76,7 @@ export default defineConfig({
       path.join(dir, 'theme/components/SectionOverview.tsx'),
       path.join(dir, 'theme/components/RelatedCards.tsx'),
       path.join(dir, 'theme/components/DoDont.tsx'),
+      path.join(dir, 'theme/components/AttributePairs.tsx'),
       path.join(dir, 'theme/components/ColorScales.tsx'),
       path.join(dir, 'theme/components/CodeForms.tsx'),
       path.join(dir, 'theme/components/CodePairs.tsx'),
