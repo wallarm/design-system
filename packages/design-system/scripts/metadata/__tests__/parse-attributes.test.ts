@@ -96,3 +96,54 @@ describe('attributes.json', () => {
     ]);
   });
 });
+
+// The Catalog and Statuses stories of the Attribute display pattern are the showcase of the
+// catalog. A story may not import the JSON (it shows only public API), so this holds them together.
+describe('attribute-display stories follow the catalog', () => {
+  const catalog = attributeCatalogSchema.parse(JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf-8')));
+  const stories = fs.readFileSync(
+    path.resolve(__dirname, '../../../src/guidelines/patterns/attribute-display.stories.tsx'),
+    'utf-8',
+  );
+
+  it('has a column for every attribute, in catalog order, with the same widths and growth', () => {
+    const columns = [
+      ...stories.matchAll(
+        /\n {4}id: '([a-z0-9-]+)',\n {4}name: '([^']+)',\n {4}component: [^\n]+\n {4}width: \[(\d+), (\d+), (\d+)\],\n {4}growth: '(\w+)',(?:\n {4}align: '(\w+)',)?/g,
+      ),
+    ].map(([, id, name, min, size, max, grow, align]) => ({
+      id,
+      name,
+      width: { min: Number(min), size: Number(size), max: Number(max) },
+      grow,
+      align,
+    }));
+
+    expect(columns).toEqual(
+      catalog.attributes.map(({ id, name, width, grow, align }) => ({
+        id,
+        name,
+        width,
+        grow,
+        align,
+      })),
+    );
+  });
+
+  it('lists every status word with its color and mark', () => {
+    const words = [
+      ...stories.matchAll(
+        /\n {4}label: '([^']+)',\n {4}color: '([\w-]+)',(\n {4}icon: true,)?\n {4}meaning:\s+(['"])(.+?)\4,\n/g,
+      ),
+    ].map(([, label, color, icon, , meaning]) => ({
+      label,
+      color,
+      mark: icon ? 'icon' : 'dot',
+      meaning,
+    }));
+
+    expect(words).toEqual(
+      catalog.statuses.map(({ label, color, mark, meaning }) => ({ label, color, mark, meaning })),
+    );
+  });
+});

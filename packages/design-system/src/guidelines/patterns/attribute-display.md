@@ -1,7 +1,7 @@
 ---
 title: Attribute display
 description: Use when you add a column to a table and have to choose its cell, its width and what it shows when the value is missing, long or one of many.
-components: [Table, Link, Badge, Tag, OverflowList, Avatar, AvatarName, Code, InlineCodeSnippet, Ip, IpAddress, IpCountry, Country, HttpMethod, ResponseCode, ParameterPath, FormatDateTime, FormatDuration, FormatNumber, Switch, Text]
+components: [Table, Link, Badge, Tag, OverflowList, Avatar, AvatarName, AvatarDescription, NumericBadge, MetricSparkline, Button, Code, InlineCodeSnippet, Ip, IpAddress, IpCountry, Country, HttpMethod, ResponseCode, ParameterPath, FormatDateTime, FormatDuration, FormatNumber, Switch, Text]
 keywords: [attribute, column, cell, cell renderer, table cell, which component, status, status vocabulary, severity, ip, id, date, last seen, count, roles, tags, column width, min width, max width, stretch, grow, empty value, em dash, not applicable, calm table, noisy table, one attribute one look]
 order: 21
 ---
@@ -54,7 +54,7 @@ One attribute, one look. A status, an IP or a "last seen" reads the same in ever
 Answer in order and stop at the first yes.
 
 1. Is it the object's name? `Link type='table' size='md'` in the first column.
-2. A person or a service? `Avatar` with `AvatarName`.
+2. A person or a service? `Avatar size='md'` with `AvatarName`; a service shows its icon in the plate.
 3. A state that changes over time? Status badge with a word from the vocabulary.
 4. A level of harm or urgency? Severity badge.
 5. A moment or a length of time? `FormatDateTime` or `FormatDuration`.
@@ -65,6 +65,24 @@ Answer in order and stop at the first yes.
 10. Anything else is `Text size='sm'`; a long one is truncated to one line.
 
 ## Examples
+
+The whole catalog in one table: a column an attribute at its recommended width, a row a kind of value. Scroll sideways.
+
+```story
+Catalog
+```
+
+The status vocabulary: the word, what it means and the words it replaces.
+
+```story
+Statuses
+```
+
+Which format answers which question: dates, numbers and the three kinds of nothing.
+
+```story
+Formats
+```
 
 A security table: a name that links, a tag, a severity, a status with its dot, an address, an exact moment and a count. Columns keep their widths.
 
