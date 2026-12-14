@@ -3,6 +3,9 @@ title: "Writing style"
 description: "The mechanics of Wallarm text: case, punctuation, numbers, dates, button and link labels, errors and empty states."
 ---
 
+import { Badge } from '@wallarm-org/design-system/Badge';
+import { TriangleAlert } from '@wallarm-org/design-system/icons';
+
 # Writing style
 
 The mechanics. [Voice and tone](/brand/voice-and-tone) says how we sound; this page says how to type it.
@@ -55,22 +58,22 @@ A status is a state that changes over time. One word names one state everywhere 
 
 | Write | Means | Not |
 |---|---|---|
-| Active | An object lives and works: a user, a service account, a channel, an integration. | Connected, Online, Working |
-| Deactivated | A person switched the object off. | Inactive, Suspended |
-| Enabled | A rule or a setting is on. | On |
-| Disabled | A rule or a setting is off. | Off, Paused |
-| Pending | Waiting for someone else's step: an invitation, a confirmation. | Invited, Waiting, Not verified |
-| In progress | Work is running right now. | Running, Processing, Scanning, Deploying |
-| Completed | Work ended well. | Done, Finished, Success |
-| Failed | Work ended with an error. | Error, Unsuccessful |
-| Needs attention | It works, but a person has to step in. | Warning, Degraded, Expiring |
-| Blocked | An attack or a request was stopped. | — |
-| Monitored | An attack was seen and not stopped. | Detected, Not blocked, Passed |
-| Open | A problem is not solved. | New, Unresolved |
-| Closed | A problem is closed; the reason is in a tooltip. | Fixed, Resolved, Ignored |
-| Unused | The object exists and gets no traffic. | Stale, Orphan, Idle |
-| Expired | Its term has run out. | Outdated, Invalid |
-| No data | The object reports nothing, so its state is unknown. | Not reporting, Unknown, Offline |
+| <Badge variant='dotted' type='secondary' color='green'>Active</Badge> | An object lives and works: a user, a service account, a channel, an integration. | Connected, Online, Working |
+| <Badge variant='dotted' type='secondary' color='gray'>Deactivated</Badge> | A person switched the object off. | Inactive, Suspended |
+| <Badge variant='dotted' type='secondary' color='green'>Enabled</Badge> | A rule or a setting is on. | On |
+| <Badge variant='dotted' type='secondary' color='gray'>Disabled</Badge> | A rule or a setting is off. | Off, Paused |
+| <Badge variant='dotted' type='secondary' color='yellow'>Pending</Badge> | Waiting for someone else's step: an invitation, a confirmation. | Invited, Waiting, Not verified |
+| <Badge variant='dotted' type='secondary' color='blue'>In progress</Badge> | Work is running right now. | Running, Processing, Scanning, Deploying |
+| <Badge variant='dotted' type='secondary' color='green'>Completed</Badge> | Work ended well. | Done, Finished, Success |
+| <Badge variant='dotted' type='secondary' color='red'>Failed</Badge> | Work ended with an error. | Error, Unsuccessful |
+| <Badge type='secondary' color='yellow'><TriangleAlert />Needs attention</Badge> | It works, but a person has to step in. | Warning, Degraded, Expiring |
+| <Badge variant='dotted' type='secondary' color='red'>Blocked</Badge> | An attack or a request was stopped. | — |
+| <Badge variant='dotted' type='secondary' color='yellow'>Monitored</Badge> | An attack was seen and not stopped. | Detected, Not blocked, Passed |
+| <Badge variant='dotted' type='secondary' color='red'>Open</Badge> | A problem is not solved. | New, Unresolved |
+| <Badge variant='dotted' type='secondary' color='gray'>Closed</Badge> | A problem is closed; the reason is in a tooltip. | Fixed, Resolved, Ignored |
+| <Badge variant='dotted' type='secondary' color='gray'>Unused</Badge> | The object exists and gets no traffic. | Stale, Orphan, Idle |
+| <Badge variant='dotted' type='secondary' color='gray'>Expired</Badge> | Its term has run out. | Outdated, Invalid |
+| <Badge variant='dotted' type='secondary' color='gray'>No data</Badge> | The object reports nothing, so its state is unknown. | Not reporting, Unknown, Offline |
 
 ## Buttons and links
 

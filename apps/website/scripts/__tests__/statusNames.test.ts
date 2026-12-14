@@ -10,19 +10,33 @@ const catalog = JSON.parse(
     path.resolve(here, '../../../../packages/design-system/src/guidelines/attributes.json'),
     'utf-8',
   ),
-) as { statuses: { label: string; meaning: string; replaces: string[] }[] };
+) as {
+  statuses: { label: string; color: string; mark: string; meaning: string; replaces: string[] }[];
+};
 
 // The page is written by hand; the words are the catalog's.
 describe('Writing style, status names', () => {
-  it('lists the status vocabulary of the attribute catalog, word for word', () => {
+  it('shows the status vocabulary of the attribute catalog: word, color, mark and meaning', () => {
     const section = page.split('## Status names')[1]?.split('\n## ')[0] ?? '';
     const rows = [...section.matchAll(/^\| (?!Write|---)(.+?) \| (.+?) \| (.+?) \|$/gm)].map(
-      ([, label, meaning, replaces]) => ({ label, meaning, replaces }),
+      ([, badge = '', meaning, replaces]) => ({
+        label: badge.replace(/<[^>]+>/g, ''),
+        color: /color='([\w-]+)'/.exec(badge)?.[1],
+        mark: badge.includes('<TriangleAlert />')
+          ? 'icon'
+          : badge.includes("variant='dotted'")
+            ? 'dot'
+            : 'none',
+        meaning,
+        replaces,
+      }),
     );
 
     expect(rows).toEqual(
-      catalog.statuses.map(({ label, meaning, replaces }) => ({
+      catalog.statuses.map(({ label, color, mark, meaning, replaces }) => ({
         label,
+        color,
+        mark,
         meaning,
         replaces: replaces.join(', ') || '—',
       })),

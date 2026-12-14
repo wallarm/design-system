@@ -715,9 +715,9 @@
       "aliases": ["x of y", "enabled of total", "coverage count"],
       "cell": "<Text size='sm'><FormatNumber value={part} notation='standard' typography='inherit' /> / <FormatNumber value={whole} notation='standard' typography='inherit' /></Text>",
       "width": {
-        "min": 140,
-        "size": 140,
-        "max": 140
+        "min": 160,
+        "size": 160,
+        "max": 160
       },
       "grow": "fixed",
       "align": "right"

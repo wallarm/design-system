@@ -545,16 +545,19 @@ interface CatalogColumn {
 interface CatalogRow {
   id: string;
   label: string;
+  /** A second line under the label. */
+  hint?: string;
   /** Index in `CatalogColumn.cells`; -1 is the row that names the component. */
   at: number;
 }
 
 const CATALOG_ROWS: CatalogRow[] = [
   { id: 'component', label: 'Component', at: -1 },
+  { id: 'width', label: 'Width', hint: 'Min · recommended · max', at: -2 },
   { id: 'typical', label: 'Typical', at: 0 },
   { id: 'long', label: 'Long', at: 1 },
-  { id: 'several', label: 'Several values', at: 2 },
-  { id: 'empty', label: 'No value', at: 3 },
+  { id: 'several', label: 'Several values', hint: 'Blank: holds one value', at: 2 },
+  { id: 'empty', label: 'No value', hint: 'Blank: always set', at: 3 },
   { id: 'more-1', label: 'Another value', at: 4 },
   { id: 'more-2', label: 'Another value', at: 5 },
   { id: 'more-3', label: 'Another value', at: 6 },
@@ -566,18 +569,10 @@ const EMPTY = (
     —
   </Text>
 );
-/** The attribute never holds several values. */
-const SINGLE = (
-  <Text size='xs' color='secondary' truncate>
-    One value
-  </Text>
-);
-/** The attribute is never empty. */
-const ALWAYS = (
-  <Text size='xs' color='secondary' truncate>
-    Always set
-  </Text>
-);
+/** The attribute never holds several values: the cell stays blank. */
+const SINGLE = null;
+/** The attribute is never empty: the cell stays blank. */
+const ALWAYS = null;
 
 /** The seven cells of a column, in the order of the rows. */
 const values = (...cells: ReactNode[]) => cells;
@@ -767,7 +762,7 @@ const condition = (field: string, operator: string, value: string) => (
 );
 
 const partOfWhole = (part: number, whole: number) => (
-  <Text size='sm'>
+  <Text size='sm' truncate>
     <FormatNumber value={part} notation='standard' typography='inherit' /> /{' '}
     <FormatNumber value={whole} notation='standard' typography='inherit' />
   </Text>
@@ -1709,7 +1704,7 @@ const CATALOG: CatalogColumn[] = [
     id: 'part-of-whole',
     name: 'Part of a whole',
     component: "FormatNumber notation='standard'",
-    width: [140, 140, 140],
+    width: [160, 160, 160],
     growth: 'fixed',
     align: 'right',
     cells: values(
@@ -1767,7 +1762,7 @@ const CATALOG: CatalogColumn[] = [
       EMPTY,
       <NumericBadge>1</NumericBadge>,
       <NumericBadge>12</NumericBadge>,
-      <NumericBadge>0</NumericBadge>,
+      <NumericBadge>27</NumericBadge>,
     ),
   },
   {
@@ -1930,10 +1925,37 @@ const GROWTH_LABEL: Record<Growth, string> = {
 };
 
 const renderRowLabel = ({ row }: TableCellContext<CatalogRow, unknown>) => (
-  <Text size='sm' color='secondary'>
-    {row.original.label}
-  </Text>
+  <VStack gap={0} align='stretch'>
+    <Text size='sm' color='secondary' truncate>
+      {row.original.label}
+    </Text>
+    {row.original.hint && (
+      <Text size='xs' color='secondary' truncate>
+        {row.original.hint}
+      </Text>
+    )}
+  </VStack>
 );
+
+/** Where a long component name may wrap: between the words of its name and after `=`. */
+const SOFT_BREAK = /(?<=[a-z])(?=[A-Z])|(?<==)/g;
+
+/** The two rows above the values: the component of the cell and the width of the column. */
+const renderSpec = (column: CatalogColumn, at: number) =>
+  at === -1 ? (
+    <Code size='s' color='secondary'>
+      {column.component.replace(SOFT_BREAK, '\u200b')}
+    </Code>
+  ) : (
+    <VStack gap={0} align='stretch'>
+      <Text size='sm'>
+        {column.growth === 'fixed' ? column.width[1] : column.width.join(' · ')}
+      </Text>
+      <Text size='xs' color='secondary'>
+        {GROWTH_LABEL[column.growth]}
+      </Text>
+    </VStack>
+  );
 
 const renderRowMenu = () => (
   <DropdownMenu>
@@ -1957,9 +1979,9 @@ const CATALOG_COLUMNS: TableColumnDef<CatalogRow>[] = [
   {
     id: 'variation',
     header: 'Value',
-    size: 140,
-    minSize: 140,
-    maxSize: 140,
+    size: 180,
+    minSize: 180,
+    maxSize: 180,
     enableSorting: false,
     cell: renderRowLabel,
   },
@@ -1973,24 +1995,11 @@ const CATALOG_COLUMNS: TableColumnDef<CatalogRow>[] = [
       enableSorting: false,
       meta: {
         align: column.align,
-        description: {
-          type: 'text',
-          content:
-            column.growth === 'fixed'
-              ? `${column.width[1]} · fixed`
-              : `${column.width.join(' · ')} · ${GROWTH_LABEL[column.growth]}`,
-        },
         // The row menu belongs to the name: it shows on row hover and the name gives way.
         ...(column.id === 'name' && { renderMenuAction: renderRowMenu }),
       },
       cell: ({ row }) =>
-        row.original.at === -1 ? (
-          <Code size='s' color='secondary' truncate>
-            {column.component}
-          </Code>
-        ) : (
-          column.cells[row.original.at]
-        ),
+        row.original.at < 0 ? renderSpec(column, row.original.at) : column.cells[row.original.at],
     }),
   ),
 ];
@@ -1999,7 +2008,7 @@ const CATALOG_PINNING = { left: ['variation'] };
 
 /**
  * The whole catalog in one table: a column an attribute at its recommended width, a row a kind
- * of value. Under each header: minimum, recommended and maximum width, and how the column grows.
+ * of value. The first rows name the component of the cell and the width of the column.
  * Scroll sideways.
  */
 export const Catalog: StoryFn = () => (
@@ -2207,7 +2216,6 @@ export const Statuses: StoryFn = () => {
           data={STATUS_WORDS}
           columns={columns}
           getRowId={getId}
-          stretch={false}
           data-testid='statuses-table'
         />
       </PageContent>
@@ -2339,7 +2347,6 @@ export const Formats: StoryFn = () => {
           data={FORMAT_RULES}
           columns={columns}
           getRowId={getId}
-          stretch={false}
           data-testid='formats-table'
         />
       </PageContent>
