@@ -28,7 +28,7 @@ One attribute, one look. A status, an IP or a "last seen" reads the same in ever
 - Status words and colors come from the status vocabulary in the catalog. One word a state: "Active" for objects, "Enabled" for rules and settings.
 - Color belongs to status and severity. A classification (attack type, protocol, role, label) is a `Tag`; a plain type is text.
 - The name in the first column is `Link type='table' size='md'`: primary at rest, underlined on hover.
-- All text in a table is 14px: `Text size='sm'`, `Link size='md'`, `Code size='m'`. **Never** 16px; `Link` and `Text` default to it, so always pass the size.
+- All text in a table is 14px: `Text size='sm'`, `Link size='md'`, `Code size='m'`. `Link` and `Text` default to 16px, so always pass the size. The one place for 16px is the title of a group row that expands and collapses (`renderGroupRow`).
 - Several values go in an `OverflowList`: what fits, then "+N" that opens the whole list.
 - Dates and numbers are never formatted by hand. Pick the `FormatDateTime` format by the question: how long ago (`relative`), what moment (`datetime`, `layout='inline'`), what day (`date`). `FormatNumber` shortens from 1,000.
 - No value and not applicable look the same: `'—'` (em dash). An absence that is the answer is a muted word: "Never", "None". Zero is `0`.
