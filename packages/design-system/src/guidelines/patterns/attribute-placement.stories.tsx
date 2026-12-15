@@ -46,7 +46,8 @@ import { ChevronDown } from '../../icons';
 const meta = {
   title: 'Patterns/Attribute placement',
   parameters: {
-    layout: 'padded',
+    // Each story brings its own 24px of air, so it sits right in a preview frame too.
+    layout: 'fullscreen',
     docs: {
       description: {
         component:
@@ -145,7 +146,7 @@ export const Places: StoryFn = () => {
   );
 
   return (
-    <VStack gap={32} align='stretch' data-testid='places'>
+    <VStack gap={32} align='stretch' className='p-24' data-testid='places'>
       <VStack gap={12} align='stretch'>
         {caption('Table cell.', 'The column header is the label. One line, the short form.')}
         <Table
@@ -267,7 +268,7 @@ export const Rows: StoryFn = () => {
   const scopes = ['read:attacks', 'write:rules', 'read:inventory', 'read:audit', 'write:triggers'];
 
   return (
-    <VStack gap={16} align='stretch' className='w-[520px]' data-testid='rows'>
+    <VStack gap={16} align='stretch' className='w-[568px] p-24' data-testid='rows'>
       <VStack gap={6} align='stretch'>
         <Attribute orientation='horizontal'>
           <AttributeLabel width={140}>Status</AttributeLabel>
@@ -397,7 +398,7 @@ export const EditInPlace: StoryFn = () => {
     ));
 
   return (
-    <VStack gap={6} align='stretch' className='w-[520px]' data-testid='edit-in-place'>
+    <VStack gap={6} align='stretch' className='w-[568px] p-24' data-testid='edit-in-place'>
       <Attribute orientation='horizontal'>
         <AttributeLabel width={140}>Name</AttributeLabel>
         <AttributeValue>
@@ -554,7 +555,7 @@ export const Cards: StoryFn = () => {
   ];
 
   return (
-    <div className='grid grid-cols-3 gap-16' data-testid='cards'>
+    <div className='grid grid-cols-3 gap-16 p-24' data-testid='cards'>
       {integrations.map(item => (
         <Card key={item.id} className='h-auto'>
           <CardHeader>
@@ -607,29 +608,31 @@ export const Cards: StoryFn = () => {
  * and status lead; two or three facts follow in secondary text. The rest goes to rows below.
  */
 export const Header: StoryFn = () => (
-  <div className='rounded-12 border border-border-primary-light'>
-    <Page name='incident' data-testid='header'>
-      <PageHeader>
-        <PageHeaderGroup className='flex-1 gap-6'>
-          <PageTitle>SQL injection burst on the orders API</PageTitle>
-          <HStack gap={8} align='center'>
-            <Badge color='red'>Critical</Badge>
-            <Badge variant='dotted' type='secondary' color='blue'>
-              In progress
-            </Badge>
-            <Text size='sm' color='secondary'>
-              INC-2291 · api.example.com · opened
-            </Text>
-            <FormatDateTime value='2026-12-14T07:12:00' />
-          </HStack>
-        </PageHeaderGroup>
-        <PageActions>
-          <Button variant='outline' color='neutral' size='medium'>
-            Assign
-          </Button>
-          <Button size='medium'>Resolve</Button>
-        </PageActions>
-      </PageHeader>
-    </Page>
+  <div className='p-24'>
+    <div className='rounded-12 border border-border-primary-light'>
+      <Page name='incident' data-testid='header'>
+        <PageHeader>
+          <PageHeaderGroup className='flex-1 gap-6'>
+            <PageTitle>SQL injection burst on the orders API</PageTitle>
+            <HStack gap={8} align='center'>
+              <Badge color='red'>Critical</Badge>
+              <Badge variant='dotted' type='secondary' color='blue'>
+                In progress
+              </Badge>
+              <Text size='sm' color='secondary'>
+                INC-2291 · api.example.com · opened
+              </Text>
+              <FormatDateTime value='2026-12-14T07:12:00' />
+            </HStack>
+          </PageHeaderGroup>
+          <PageActions>
+            <Button variant='outline' color='neutral' size='medium'>
+              Assign
+            </Button>
+            <Button size='medium'>Resolve</Button>
+          </PageActions>
+        </PageHeader>
+      </Page>
+    </div>
   </div>
 );

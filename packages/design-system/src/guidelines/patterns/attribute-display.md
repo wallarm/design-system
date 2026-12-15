@@ -69,33 +69,38 @@ Answer in order and stop at the first yes.
 9. Several of them? `OverflowList` of `Tag`.
 10. Anything else is `Text size='sm'`; a long one is truncated to one line.
 
+**Adding to the catalog**
+
+- Once is an exception: build the cell by the steps above. On a second screen it is a candidate: file a WDS ticket, "Attribute catalog — <name>".
+- A candidate has a name, a cell of public components, three widths, its long, several and empty looks, its look outside a table and its editor.
+
 ## Examples
 
-The whole catalog in one table: a column an attribute at its recommended width, a row a kind of value. Scroll sideways.
+The whole catalog in one table: a column an attribute, a row a kind of value.
 
 ```story
 Catalog
 ```
 
-The status vocabulary: the word, what it means and the words it replaces.
+The status vocabulary.
 
 ```story
 Statuses
 ```
 
-Which format answers which question: dates, numbers and the three kinds of nothing.
+Formats for dates, numbers and the three kinds of nothing.
 
 ```story
 Formats
 ```
 
-A security table: a name that links, a tag, a severity, a status with its dot, an address, an exact moment and a count. Columns keep their widths.
+A security table. Columns keep their widths.
 
 ```story
 Default
 ```
 
-A people table: a person, tags that fold into "+N", a recency and an ID that copies on click.
+A people table: tags fold into "+N", the ID copies on click.
 
 ```story
 People
