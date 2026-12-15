@@ -20,7 +20,9 @@ import {
   CodeSnippetRoot,
 } from '@wallarm-org/design-system/CodeSnippet';
 import { HttpMethod } from '@wallarm-org/design-system/HttpMethod';
+import { Check } from '@wallarm-org/design-system/icons/Check';
 import { FileText } from '@wallarm-org/design-system/icons/FileText';
+import { Loader } from '@wallarm-org/design-system/Loader';
 import { Logo } from '@wallarm-org/design-system/Logo';
 import {
   LegendDot,
@@ -55,6 +57,7 @@ import {
   InstallBlock,
 } from './LandingSections';
 import { LandingStatement } from './LandingStatement';
+import { useQuietScene } from './storyboard';
 
 interface CardProps {
   className?: string;
@@ -179,24 +182,52 @@ const AGENT_FILES = [
   { name: '/components.json', what: 'Catalog' },
 ] as const;
 
-/** What the site serves to an agent: the same docs as files it can read. */
+/** No file read, then each file being read in turn, then all of them read. */
+const FILE_FRAMES = AGENT_FILES.length + 2;
+
+/**
+ * What the site serves to an agent: the same docs as files it can read. It plays as a storyboard:
+ * the agent takes the files one by one, the row it is on is lit and spins, and a read file gets a
+ * tick. Once when the card scrolls into view, again while the pointer is on it; at rest every
+ * file is read. A picture, hidden from assistive tech: the card's text says the same in words.
+ */
 function AgentFiles() {
+  const { ref, frame, leaving, onPointerEnter, onPointerLeave } =
+    useQuietScene<HTMLDivElement>(FILE_FRAMES);
   return (
-    <div className='flex w-full max-w-[340px] flex-col rounded-12 border border-border-primary-light bg-bg-surface-1'>
-      {AGENT_FILES.map(file => (
-        <div
-          key={file.name}
-          className='flex items-center gap-8 border-b border-border-primary-light px-12 py-8 last:border-b-0'
-        >
-          <FileText size='sm' className='shrink-0 text-text-secondary' />
-          <span className='min-w-0 flex-1 truncate font-mono text-xs text-text-primary'>
-            {file.name}
-          </span>
-          <Badge type='secondary' color='slate'>
-            {file.what}
-          </Badge>
-        </div>
-      ))}
+    <div
+      ref={ref}
+      aria-hidden
+      className='flex w-full max-w-[340px] flex-col rounded-12 border border-border-primary-light bg-bg-surface-1'
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+    >
+      {AGENT_FILES.map((file, i) => {
+        // Frame 1 reads the first file, frame 2 the second, and so on.
+        const reading = frame === i + 1;
+        const read = frame > i + 1;
+        return (
+          <div
+            key={file.name}
+            className={`flex items-center gap-8 border-b border-border-primary-light px-12 py-8 transition-colors duration-300 first:rounded-t-12 last:rounded-b-12 last:border-b-0 motion-reduce:transition-none ${reading ? 'bg-states-primary-hover' : ''}`}
+          >
+            <span
+              data-leaving={leaving || undefined}
+              className='landing-scene flex size-16 shrink-0 items-center justify-center'
+            >
+              {reading && <Loader size='sm' />}
+              {read && <Check size='sm' className='landing-scene-in text-text-success' />}
+              {!reading && !read && <FileText size='sm' className='text-text-secondary' />}
+            </span>
+            <span className='min-w-0 flex-1 truncate font-mono text-xs text-text-primary'>
+              {file.name}
+            </span>
+            <Badge type='secondary' color='slate'>
+              {file.what}
+            </Badge>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -223,62 +254,101 @@ const GENERATED_FACTS: { label: string; value: string; method?: 'POST' }[] = [
   { label: 'window', value: 'last 10 minutes' },
 ];
 
+/** How many lines of the spec each frame shows: nothing, the card, then a component a frame. */
+const SPEC_LINES = GENERATED_SPEC.split('\n');
+const SPEC_FRAMES = [0, 3, 5, 7, 9, SPEC_LINES.length];
+
+/** The spec up to `lines`, padded with blank lines so the block keeps its height. */
+const specUpTo = (lines: number) =>
+  SPEC_LINES.map((line, i) => (i < lines ? line : ' ')).join('\n');
+
 /**
  * Generative UI in one exchange, both sides of it: on the left a white panel with the request in
  * words as its title bar and the interface that came back filling the rest; on the right what the
- * agent actually sent, in the dark of a terminal. A picture of the idea, not a working exchange:
- * the spec is a sketch, and nothing here takes a pointer, a focus or a scroll.
+ * agent actually sent, in the dark of a terminal. It plays as a storyboard: the spec arrives a
+ * component a frame, and each one eases into the panel as it is named. Once when the card scrolls
+ * into view, again while the pointer is on it; at rest it is the finished exchange. A picture of
+ * the idea, not a working exchange: the spec is a sketch, and nothing in it takes a focus or a
+ * scroll.
  */
 function GeneratedReply() {
+  const { ref, frame, leaving, onPointerEnter, onPointerLeave } = useQuietScene<HTMLDivElement>(
+    SPEC_FRAMES.length,
+  );
   return (
     <div
-      inert
-      className='landing-still pointer-events-none grid w-full grid-cols-2 items-stretch gap-12 max-md:grid-cols-1'
+      ref={ref}
+      className='w-full'
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
     >
-      <div className='flex flex-col overflow-hidden rounded-16 border border-border-primary-light bg-bg-surface-1'>
-        {/* The request, as the title bar of the panel: what was asked, in words. */}
-        <div className='flex items-baseline gap-12 border-b border-border-primary-light px-16 py-12'>
-          <span className='font-mono text-xs text-text-secondary'>prompt</span>
-          <span className='min-w-0 text-sm text-text-primary'>
-            Block the IP behind the login attack
-          </span>
-        </div>
-        {/* The answer fills the panel: a title, the facts as ruled rows, the actions at the foot. */}
-        <div className='flex flex-1 flex-col gap-12 p-16'>
-          <div className='flex flex-wrap items-center gap-8'>
-            <span className='text-base font-medium text-text-primary'>Credential stuffing</span>
-            <Badge type='secondary' color='rose'>
-              3,400 requests
-            </Badge>
+      <div
+        inert
+        className='pointer-events-none grid w-full grid-cols-2 items-stretch gap-12 max-md:grid-cols-1'
+      >
+        <div className='flex flex-col overflow-hidden rounded-16 border border-border-primary-light bg-bg-surface-1'>
+          {/* The request, as the title bar of the panel: what was asked, in words. */}
+          <div className='flex items-baseline gap-12 border-b border-border-primary-light px-16 py-12'>
+            <span className='font-mono text-xs text-text-secondary'>prompt</span>
+            <span className='min-w-0 text-sm text-text-primary'>
+              Block the IP behind the login attack
+            </span>
           </div>
-          <div className='flex flex-col'>
-            {GENERATED_FACTS.map(fact => (
-              <div
-                key={fact.label}
-                className='flex items-center justify-between gap-12 border-t border-border-primary-light py-8 first:border-t-0'
-              >
-                <span className='font-mono text-xs text-text-secondary'>{fact.label}</span>
-                <span className='flex min-w-0 items-center gap-8 font-mono text-xs text-text-primary'>
-                  {fact.method && <HttpMethod method={fact.method} />}
-                  <span className='truncate'>{fact.value}</span>
-                </span>
+          {/* The answer fills the panel: a title, the facts as ruled rows, the actions at the foot.
+              On one column the panel has no neighbor to take its height from, so it holds its own. */}
+          <div
+            data-leaving={leaving || undefined}
+            className='landing-scene flex flex-1 flex-col gap-12 p-16 max-md:min-h-[212px]'
+          >
+            {frame >= 2 && (
+              <div className='landing-scene-in flex flex-wrap items-center gap-8'>
+                <span className='text-base font-medium text-text-primary'>Credential stuffing</span>
+                {frame >= 3 && (
+                  <span className='landing-scene-in flex'>
+                    <Badge type='secondary' color='rose'>
+                      3,400 requests
+                    </Badge>
+                  </span>
+                )}
               </div>
-            ))}
-          </div>
-          <div className='mt-auto flex gap-8 pt-4'>
-            <Button size='small'>Block for 1 hour</Button>
-            <Button size='small' variant='secondary' color='neutral'>
-              Dismiss
-            </Button>
+            )}
+            {frame >= 4 && (
+              <div className='landing-scene-in flex flex-col'>
+                {GENERATED_FACTS.map(fact => (
+                  <div
+                    key={fact.label}
+                    className='flex items-center justify-between gap-12 border-t border-border-primary-light py-8 first:border-t-0'
+                  >
+                    <span className='font-mono text-xs text-text-secondary'>{fact.label}</span>
+                    <span className='flex min-w-0 items-center gap-8 font-mono text-xs text-text-primary'>
+                      {fact.method && <HttpMethod method={fact.method} />}
+                      <span className='truncate'>{fact.value}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {frame >= 5 && (
+              <div className='landing-scene-in mt-auto flex gap-8 pt-4'>
+                <Button size='small'>Block for 1 hour</Button>
+                <Button size='small' variant='secondary' color='neutral'>
+                  Dismiss
+                </Button>
+              </div>
+            )}
           </div>
         </div>
-      </div>
-      <div data-theme='dark' className='landing-code min-w-0'>
-        <CodeSnippetRoot code={GENERATED_SPEC} language='json'>
-          <CodeSnippetContent>
-            <CodeSnippetCode />
-          </CodeSnippetContent>
-        </CodeSnippetRoot>
+        <div
+          data-theme='dark'
+          data-leaving={leaving || undefined}
+          className='landing-code landing-scene min-w-0'
+        >
+          <CodeSnippetRoot code={specUpTo(SPEC_FRAMES[frame] ?? SPEC_LINES.length)} language='json'>
+            <CodeSnippetContent>
+              <CodeSnippetCode />
+            </CodeSnippetContent>
+          </CodeSnippetRoot>
+        </div>
       </div>
     </div>
   );

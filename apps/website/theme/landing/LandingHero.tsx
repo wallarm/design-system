@@ -19,10 +19,12 @@ const LEAN = 0.16; // rad: how far a sheet under the pointer tips to face it, at
 const LEAN_REACH = 4.5; // world units: how far to the sides of the pointer the lean is felt
 const TIP = 0.0035; // rad per px of a vertical drag on a sheet
 const TIP_MAX = 0.42; // rad: a held sheet tips no further than this
-// The opening: the first sheet (the intro card) arrives a little larger than life, turns over
-// like a flashcard and settles to its size, while its neighbours rise in beside it a beat later.
-const OPENING = 1.5; // seconds the intro card takes to turn over and settle
-const OPENING_SCALE = 0.3; // how much larger it starts
+// The opening: the first sheet (the intro card) makes a short turn on a spring, a little past its
+// mark and back, a touch larger than life, and its neighbours rise in beside it a beat later. A
+// full flip showed its back large first and read as the card being thrown at the reader.
+const OPENING = 1.1; // seconds the intro card takes to turn and settle
+const OPENING_TURN = 0.65; // rad it turns through
+const OPENING_SCALE = 0.05; // how much larger it starts
 const FOLLOW = 0.3; // seconds after the intro card that its nearest neighbours start to appear
 // Every component mounts before the opening, while the stage is still empty: mounting them
 // blocks the page for about a second, and a freeze is only invisible while nothing moves. The
@@ -65,7 +67,11 @@ const WIDTH_HINTS: Record<string, number> = {
   mode: 430,
   tune: 450,
 };
-const softOut = (p: number) => 1 - (1 - p) ** 3;
+// Slow away, slow home: no speed at either end.
+const smooth = (p: number) => p * p * (3 - 2 * p);
+// A spring that passes its mark by about a tenth and comes back.
+const spring = (p: number) => 1 - Math.exp(-7 * p) * Math.cos(10 * p);
+
 const THICKNESS = 10; // px, before SHEET_SCALE: a pane of acrylic, not a sheet of paper
 // The body between the two faces, as layers 1px apart, centred on 0. They fill the rounded
 // corners; the straight sides are real walls (see the sheet markup). Each layer takes the color
@@ -292,7 +298,7 @@ function Stage() {
     const keys = FACES.map(face => face.key);
     const startedAt = performance.now();
     let calm = 0;
-    // The intro card turns over on its own clock until it lands or a hand takes it.
+    // The intro card makes its opening turn on its own clock until it lands or a hand takes it.
     let leadFree = reduce;
 
     const frame = (now: number) => {
@@ -320,8 +326,10 @@ function Stage() {
       // Seconds into the opening, and into the row's own motion, which starts as the card lands.
       const sinceOpening = openingAt === null ? -1 : (now - openingAt) / 1000;
       const t = sinceOpening < 0 ? -1 : sinceOpening - OPENING * 0.7;
-      const turn = sinceOpening < 0 ? 0 : softOut(clamp(sinceOpening / OPENING, 0, 1));
       if (sinceOpening >= OPENING) leadFree = true;
+      // How far the intro card is into its entrance, on its own clock, until it lands or a hand
+      // takes it: 1 is at rest.
+      const entered = leadFree ? 1 : sinceOpening < 0 ? 0 : clamp(sinceOpening / OPENING, 0, 1);
       const scrubbing = drag !== null && drag.sheet === null;
 
       if (!scrubbing) {
@@ -354,9 +362,8 @@ function Stage() {
           }
           sheet.spin += sheet.vel * dt;
         }
-        // Like a flashcard: the intro card arrives back first and turns over to its face.
         if (i === 0 && !leadFree) {
-          sheet.spin = -Math.PI * (1 - turn);
+          sheet.spin = -OPENING_TURN * (1 - spring(entered));
           sheet.vel = 0;
         }
         // A sheet whose slot moved (a neighbour changed size) glides to it.
@@ -391,19 +398,19 @@ function Stage() {
 
         // Entrance: sheets rise out of the depth and unfold towards the viewer, the centre one
         // first.
-        // The intro card has its own entrance: it fades in quickly, turns over and shrinks to
-        // its size, with no rise and no unfold.
+        // The intro card has its own entrance: it clears quickly as it turns and shrinks to its
+        // size, with no rise and no unfold.
         const lead = i === 0;
         const p = lead
           ? sinceOpening < 0
             ? 0
-            : easeOut(clamp(sinceOpening / (OPENING * 0.45), 0, 1))
+            : smooth(clamp(entered / 0.3, 0, 1))
           : sheet.shownAt === null
             ? 0
             : easeOut(clamp((now - sheet.shownAt) / 1700, 0, 1));
         const unfold = reduce || lead ? 0 : (1 - p) * -0.9;
         const rise = lead ? 0 : 1 - p;
-        const grow = lead && !reduce ? 1 + OPENING_SCALE * (1 - turn) : 1;
+        const grow = lead ? 1 + OPENING_SCALE * (1 - smooth(entered)) : 1;
         const y = Math.max(-1.04, 0.01 - 0.00475 * x * x) - 0.36 * rise;
         const z = Math.max(-4.2, 2.2 - 0.029 * x * x) - 1.85 * rise;
         const yaw = yawAt(x) + rand(i, 1) * 0.05 + sheet.spin + unfold;
