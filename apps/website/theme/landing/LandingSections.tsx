@@ -43,6 +43,7 @@ import {
 import { Switch, SwitchControl, SwitchLabel } from '@wallarm-org/design-system/Switch';
 // Written by scripts/generate.ts before every dev run and build: the sidebar of the Components tab.
 import componentGroups from '../../docs/components/_meta.json';
+import { AgentScene } from './AgentScene';
 
 const TILE =
   'flex flex-col overflow-hidden landing-round border border-border-primary-light bg-bg-light-primary p-32 max-sm:p-24';
@@ -365,16 +366,6 @@ const AGENTS: Record<string, { code: string; language: 'bash' | 'json'; file?: s
   },
 };
 
-/** Step three as a session: the prompt, the MCP tools the agent calls, the file it writes. */
-const SESSION = `> Build a page that lists API tokens
-
-search_component  "table"
-get_component     Table
-get_example       Table / WithPagination
-search_token      "spacing"
-
-wrote src/pages/ApiTokens.tsx`;
-
 const STEPS = [
   {
     value: 'install',
@@ -398,8 +389,9 @@ const STEPS = [
  * width with the lines filling the gaps, each either current or not (there is no "done" here:
  * nothing is being completed). Under it the thing you type or get: a note of one line on every
  * step (two on narrow screens, the room is held either way), then a command, a config per tool
- * or a session with the agent. The code is set on black, as a terminal, and the body keeps one
- * height on every step, so nothing under it moves.
+ * or a session with the agent played as a scene (`AgentScene`): the terminal beside the screen
+ * it writes. The code is set on black, as a terminal, and the body keeps one height on every
+ * step (the height the scene needs), so nothing under it moves.
  */
 export function InstallBlock({ className = '' }: { className?: string }) {
   const [agent, setAgent] = useState('claude');
@@ -435,49 +427,48 @@ export function InstallBlock({ className = '' }: { className?: string }) {
         </StepperList>
         {STEPS.map((item, i) => (
           <StepperContent key={item.value} index={i}>
-            <div className='flex h-[272px] flex-col gap-16 pt-24'>
+            <div className='flex h-[440px] flex-col gap-16 pt-24 max-md:h-[320px]'>
               <span className='min-h-[72px] text-base text-text-primary sm:min-h-[48px] lg:min-h-[24px]'>
                 {item.note}
               </span>
-              <div data-theme='dark' className='landing-code min-h-0 min-w-0 flex-1'>
-                {item.value === 'install' && (
-                  <CodeSnippetRoot code='npm install @wallarm-org/design-system' language='bash'>
-                    <CodeSnippetContent>
-                      <CodeSnippetCode />
-                    </CodeSnippetContent>
-                    <CodeSnippetActions>
-                      <CodeSnippetCopyButton />
-                    </CodeSnippetActions>
-                  </CodeSnippetRoot>
-                )}
-                {item.value === 'connect' && (
-                  <CodeSnippetRoot
-                    code={current?.code ?? ''}
-                    language={current?.language ?? 'bash'}
-                  >
-                    <CodeSnippetHeader>
-                      <CodeSnippetTabs value={agent} onValueChange={setAgent}>
-                        <CodeSnippetTab value='claude'>Claude Code</CodeSnippetTab>
-                        <CodeSnippetTab value='cursor'>Cursor</CodeSnippetTab>
-                        <CodeSnippetTab value='vscode'>VS Code</CodeSnippetTab>
-                      </CodeSnippetTabs>
+              {item.value === 'ask' ? (
+                <div className='min-h-0 min-w-0 flex-1'>
+                  <AgentScene />
+                </div>
+              ) : (
+                <div data-theme='dark' className='landing-code min-h-0 min-w-0 flex-1'>
+                  {item.value === 'install' && (
+                    <CodeSnippetRoot code='npm install @wallarm-org/design-system' language='bash'>
+                      <CodeSnippetContent>
+                        <CodeSnippetCode />
+                      </CodeSnippetContent>
                       <CodeSnippetActions>
                         <CodeSnippetCopyButton />
                       </CodeSnippetActions>
-                    </CodeSnippetHeader>
-                    <CodeSnippetContent>
-                      <CodeSnippetCode />
-                    </CodeSnippetContent>
-                  </CodeSnippetRoot>
-                )}
-                {item.value === 'ask' && (
-                  <CodeSnippetRoot code={SESSION} language='bash'>
-                    <CodeSnippetContent>
-                      <CodeSnippetCode />
-                    </CodeSnippetContent>
-                  </CodeSnippetRoot>
-                )}
-              </div>
+                    </CodeSnippetRoot>
+                  )}
+                  {item.value === 'connect' && (
+                    <CodeSnippetRoot
+                      code={current?.code ?? ''}
+                      language={current?.language ?? 'bash'}
+                    >
+                      <CodeSnippetHeader>
+                        <CodeSnippetTabs value={agent} onValueChange={setAgent}>
+                          <CodeSnippetTab value='claude'>Claude Code</CodeSnippetTab>
+                          <CodeSnippetTab value='cursor'>Cursor</CodeSnippetTab>
+                          <CodeSnippetTab value='vscode'>VS Code</CodeSnippetTab>
+                        </CodeSnippetTabs>
+                        <CodeSnippetActions>
+                          <CodeSnippetCopyButton />
+                        </CodeSnippetActions>
+                      </CodeSnippetHeader>
+                      <CodeSnippetContent>
+                        <CodeSnippetCode />
+                      </CodeSnippetContent>
+                    </CodeSnippetRoot>
+                  )}
+                </div>
+              )}
             </div>
           </StepperContent>
         ))}
