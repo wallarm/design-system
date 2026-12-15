@@ -151,6 +151,8 @@ describe('outside a table', () => {
   });
 
   it('points to the placement guideline', () => {
-    expect(getAttributeDisplayText(guidelines, 'status')).toContain('patterns/attributes-outside-tables');
+    expect(getAttributeDisplayText(guidelines, 'status')).toContain(
+      'patterns/attributes-outside-tables',
+    );
   });
 });
