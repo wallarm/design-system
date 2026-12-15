@@ -1335,6 +1335,37 @@ html.rp-dark .landing-nameplate {
     transition: none !important;
 }
 
+/* Landing scenes (theme/landing/storyboard.ts). What a frame adds eases in: it rises 6px and
+   clears. Before the loop restarts the scene fades out, and the first frame fades back in. */
+.landing-scene-in {
+    animation: landing-scene-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes landing-scene-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+.landing-scene {
+    transition: opacity 260ms ease-out;
+}
+
+.landing-scene[data-leaving] {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-scene-in {
+        animation: none;
+    }
+
+    .landing-scene {
+        transition: none;
+    }
+}
+
 /* Code on the landing: the black of the nameplate and the footer, not the snippet's own dark
    surface, so every black block on the page is one black. The snippet inside is see-through. */
 .landing-code {
