@@ -1,7 +1,7 @@
 import type { Attribute, GuidelinesMetadata, StatusWord } from '@wallarm-org/mcp-core';
 
 export const ATTRIBUTE_GUIDELINE = 'patterns/attribute-display';
-export const PLACEMENT_GUIDELINE = 'patterns/attribute-placement';
+export const PLACEMENT_GUIDELINE = 'patterns/attributes-outside-tables';
 
 const norm = (text: string) =>
   text

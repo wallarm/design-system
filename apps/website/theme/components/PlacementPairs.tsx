@@ -108,7 +108,7 @@ const PAIRS: Pair[] = [
   },
 ];
 
-/** The Do / Don't pairs of the Attribute placement pattern, on real components. */
+/** The Do / Don't pairs of the Attributes outside tables pattern, on real components. */
 export function PlacementPairs() {
   return <FoundationPairs slot='placement-pairs' pairs={PAIRS} />;
 }

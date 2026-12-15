@@ -206,6 +206,9 @@ A page can wear one tag (`theme/PageTag.tsx`): a small secondary `Badge`, mono, 
 | `wip` | work in progress, a draft that may change | amber | by the generator for a component page with no guide yet; by hand for the rest: a page in `PAGE_TAGS`, a whole section in `SECTION_TAGS` |
 | `old` | archived, kept for reference | slate | by hand, the same two lists |
 
+A page in `REVIEWED` (`theme/PageTag.tsx`) wears no tag though its section does: the owner has
+reviewed it.
+
 The tag shows in two places and always in both: beside the page in the left navigation and after
 the title on its overview card. No other words, and never uppercase.
 

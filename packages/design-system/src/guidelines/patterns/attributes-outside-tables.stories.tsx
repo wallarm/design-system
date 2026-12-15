@@ -44,7 +44,7 @@ import { Text } from '../../components/Text';
 import { ChevronDown } from '../../icons';
 
 const meta = {
-  title: 'Patterns/Attribute placement',
+  title: 'Patterns/Attributes outside tables',
   parameters: {
     // Each story brings its own 24px of air, so it sits right in a preview frame too.
     layout: 'fullscreen',

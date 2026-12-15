@@ -562,14 +562,14 @@
       "group": "Classification",
       "name": "Role type",
       "aliases": ["role kind", "predefined or custom"],
-      "cell": "<Badge type='secondary' color={custom ? 'violet' : 'slate'}>{label}</Badge>",
+      "cell": "<Tag>{label}</Tag>",
       "width": {
         "min": 120,
         "size": 120,
         "max": 120
       },
       "grow": "fixed",
-      "note": "A closed system set a person scans the column for: Predefined and Managed are slate, Custom is violet.",
+      "note": "A neutral tag, the same as a role: Predefined, Managed, Custom. No color: the word says it.",
       "edit": "InlineEditSelect"
     },
     {

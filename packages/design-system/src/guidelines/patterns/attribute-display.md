@@ -15,7 +15,7 @@ One attribute, one look. A status, an IP or a "last seen" reads the same in ever
 | Need | Use | Not |
 | --- | --- | --- |
 | The cell for a column | The catalog: `get_attribute_display` in the design-system MCP server, or `attributes.json` | A cell made up for one table |
-| The same attribute in a drawer, a card or a page header | [Attribute placement](./attribute-placement.md) | A second look |
+| The same attribute in a drawer, a card or a page header | [Attributes outside tables](./attributes-outside-tables.md) | A second look |
 | An attribute the catalog lacks | "Not in the catalog" below | A new badge color or a new icon |
 | The table around the cells | [Entity table](./entity-table.md) | This pattern |
 
@@ -136,4 +136,4 @@ EmptyValues
 
 - [Entity table](./entity-table.md): the table, its row menu and bulk actions.
 - [Filtering](./filtering.md): filters use the same attribute names.
-- [Attribute placement](./attribute-placement.md): the same attributes in rows, cards and page headers, and editing in place.
+- [Attributes outside tables](./attributes-outside-tables.md): the same attributes in rows, cards and page headers, and editing in place.

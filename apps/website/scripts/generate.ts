@@ -116,7 +116,7 @@ const PAGE_VISUALS: Record<string, { before: string; mdx: string }[] | undefined
   'patterns/attribute-display': [
     { before: '## Examples', mdx: ["## Do and don't", '<AttributePairs />'].join('\n\n') },
   ],
-  'patterns/attribute-placement': [
+  'patterns/attributes-outside-tables': [
     { before: '## Examples', mdx: ["## Do and don't", '<PlacementPairs />'].join('\n\n') },
   ],
 };
@@ -126,7 +126,7 @@ const PAGE_RELATED: Record<string, string[] | undefined> = {
 };
 const PAGE_HEROES: Record<string, string | undefined> = {
   'patterns/attribute-display': 'Catalog',
-  'patterns/attribute-placement': 'Places',
+  'patterns/attributes-outside-tables': 'Places',
 };
 const storyBase = (dir: string) =>
   path

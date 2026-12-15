@@ -2562,7 +2562,7 @@ export const PATTERN_SCHEMATICS: Record<string, ReactNode> = {
     </span>
   ),
   // Unlike Attribute display: the same value leaves the table, in labeled rows and on a card.
-  '/patterns/attribute-placement': (
+  '/patterns/attributes-outside-tables': (
     <span className='flex w-[208px] items-start gap-12'>
       <span className='flex flex-1 flex-col gap-10 pt-4'>
         <span className='flex items-center gap-8'>

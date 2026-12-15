@@ -1,12 +1,12 @@
 ---
-title: Attribute placement
+title: Attributes outside tables
 description: Use when an attribute leaves the table and shows as an Attribute row in a drawer or on a page, in a card or in a page header, or when its value is edited in place.
 components: [Attribute, AttributeLabel, AttributeValue, InlineEdit, InlineEditPreview, InlineEditPreviewValue, InlineEditPreviewIcon, InlineEditControl, InlineEditError, InlineEditInput, InlineEditNumber, InlineEditTextarea, InlineEditSelect, SelectButton, SelectInput, SelectPositioner, SelectContent, SelectOption, SelectOptionText, SelectOptionIndicator, Card, CardHeader, CardTitle, CardContent, Page, PageHeader, PageHeaderGroup, PageTitle, PageActions, Table, Badge, Tag, Avatar, AvatarFallback, AvatarContent, AvatarName, Link, Code, InlineCodeSnippet, Ip, IpAddress, IpCountry, FormatDateTime, FormatNumber, OverflowList, Heading, Separator, HStack, VStack, Button, Text, Switch]
 keywords: [attribute, attribute row, key value, label value, details, properties, detail page, drawer, card, card facts, page header, meta line, inline edit, edit in place, editor, which editor, read-only, exact value, one attribute one look, outside a table]
 order: 22
 ---
 
-# Attribute placement
+# Attributes outside tables
 
 One attribute, one look, in every place. The component comes from the catalog; the place decides only where the label sits, how much room the value gets and whether it can be edited.
 

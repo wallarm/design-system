@@ -1531,27 +1531,17 @@ const CATALOG: CatalogColumn[] = [
   {
     id: 'role-type',
     name: 'Role type',
-    component: "Badge type='secondary'",
+    component: 'Tag',
     width: [120, 120, 120],
     growth: 'fixed',
     cells: values(
-      <Badge type='secondary' color='slate'>
-        Predefined
-      </Badge>,
-      <Badge type='secondary' color='slate'>
-        Predefined
-      </Badge>,
+      <Tag>Predefined</Tag>,
+      <Tag>Predefined</Tag>,
       SINGLE,
       ALWAYS,
-      <Badge type='secondary' color='slate'>
-        Managed
-      </Badge>,
-      <Badge type='secondary' color='violet'>
-        Custom
-      </Badge>,
-      <Badge type='secondary' color='violet'>
-        Custom
-      </Badge>,
+      <Tag>Managed</Tag>,
+      <Tag>Custom</Tag>,
+      <Tag>Custom</Tag>,
     ),
   },
   {

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
-const attributePlacementStory = createStoryHelper('patterns-attribute-placement', [
+const attributePlacementStory = createStoryHelper('patterns-attributes-outside-tables', [
   'Places',
   'Rows',
   'Edit In Place',
@@ -9,7 +9,7 @@ const attributePlacementStory = createStoryHelper('patterns-attribute-placement'
   'Header',
 ] as const);
 
-test.describe('Pattern: Attribute placement', () => {
+test.describe('Pattern: Attributes outside tables', () => {
   test.describe('Visual', () => {
     test('Should render one object in four places correctly', async ({ page }) => {
       await attributePlacementStory.goto(page, 'Places');
