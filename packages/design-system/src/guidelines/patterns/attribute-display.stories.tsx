@@ -623,21 +623,22 @@ const endpoint = (method: string, path: string, host?: string) => (
 );
 
 /** A person: the photo, or one initial on the 20px plate while there is none. */
-const person = (fullName: string, photo?: string) => (
-  <Avatar size='sm'>
+const person = (fullName: string, photo?: string, email?: string) => (
+  <Avatar size='sm' className={email ? 'items-start' : undefined}>
     {photo && <AvatarImage src={photo} />}
     <AvatarFallback name={fullName} />
     <AvatarContent>
       <AvatarName>{fullName}</AvatarName>
+      {email && <AvatarDescription>{email}</AvatarDescription>}
     </AvatarContent>
   </Avatar>
 );
 
-/** A service: its icon from the icon set as it is, with no plate around it. */
+/** A service: its icon as it is, with no plate. 16px in one line, 24px centered on two lines. */
 const service = (title: string, line: string | undefined, Icon: typeof Slack) => (
-  <HStack gap={8} align='center'>
-    <Icon size={line ? 'lg' : 'md'} className='shrink-0' />
-    <VStack gap={0} align='stretch' className='min-w-0'>
+  <HStack gap={line ? 12 : 8} align='center'>
+    <Icon size={line ? 'xl' : 'md'} className='shrink-0' />
+    <VStack gap={2} align='stretch' className='min-w-0'>
       <Text size='sm' truncate>
         {title}
       </Text>
@@ -884,6 +885,26 @@ const CATALOG: CatalogColumn[] = [
       person('Dev Patel'),
       person('Sara Lind'),
       person('Omar Haddad'),
+    ),
+  },
+  {
+    id: 'user-email',
+    name: 'Person with email',
+    component: "Avatar size='sm' + AvatarDescription",
+    width: [220, 280, 420],
+    growth: 'grow',
+    cells: values(
+      person('Alex Morgan', PHOTO, 'alex.morgan@example.com'),
+      person(
+        'Maximilian Alexander von Hohenberg-Schwarzenfeld',
+        undefined,
+        'maximilian.von.hohenberg-schwarzenfeld@example.com',
+      ),
+      SINGLE,
+      ALWAYS,
+      person('Dev Patel', undefined, 'dev@example.com'),
+      person('Sara Lind', undefined, 'sara.lind@example.com'),
+      person('Omar Haddad', undefined, 'omar@example.com'),
     ),
   },
   {

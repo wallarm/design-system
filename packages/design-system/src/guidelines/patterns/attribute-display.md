@@ -40,6 +40,11 @@ One attribute, one look. A status, an IP or a "last seen" reads the same in ever
 - A fixed column (method, response code, status, severity, counts, switch, order number) has one width; for a status it fits the longest label of that table.
 - Too narrow: growing columns shrink to `minSize`, then the table scrolls sideways with the first column pinned.
 
+**Row height**
+
+- Two heights: 36px for one line, 56px for two (14px over a 12px secondary line). The header is 32px. **Never** a third.
+- In a two-line row a one-line cell stays on the first line, at the top. Only the 24px icon of a two-line cell centers on both lines.
+
 **Calm table: check before you ship**
 
 - At most two colored columns: status and severity.

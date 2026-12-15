@@ -43,21 +43,37 @@
         "max": 420
       },
       "grow": "grow",
-      "note": "As the master cell of a people table. size='sm': the photo, or one initial while there is none. A second line is AvatarDescription."
+      "note": "As the master cell of a people table. size='sm': the photo, or one initial while there is none. With an email under the name: see Person with email."
+    },
+    {
+      "id": "user-email",
+      "group": "Master cell",
+      "name": "Person with email",
+      "aliases": ["user with email", "name and email", "person and email"],
+      "cell": "<Avatar size='sm' className='items-start'><AvatarImage src={photo} /><AvatarFallback name={name} /><AvatarContent><AvatarName>{name}</AvatarName><AvatarDescription>{email}</AvatarDescription></AvatarContent></Avatar>",
+      "width": {
+        "min": 220,
+        "size": 280,
+        "max": 420
+      },
+      "grow": "grow",
+      "note": "A two-line cell. className='items-start' keeps the avatar on the first line beside the name; the email sits under the name in secondary 12px. Use it when the table has no Email column.",
+      "detail": "<Avatar size='sm'><AvatarImage src={photo} /><AvatarFallback name={name} /><AvatarContent><AvatarName>{name}</AvatarName></AvatarContent></Avatar>",
+      "detailNote": "Outside a table the email is a row of its own."
     },
     {
       "id": "integration",
       "group": "Master cell",
       "name": "Integration, channel",
       "aliases": ["integration name", "channel name", "destination", "connected service"],
-      "cell": "<HStack gap={8} align='center'><Slack size='lg' className='shrink-0' /><VStack gap={0} align='stretch' className='min-w-0'><Text size='sm' truncate>{name}</Text><Text size='xs' color='secondary' truncate>{provider} · {address}</Text></VStack></HStack>",
+      "cell": "<HStack gap={12} align='center'><Slack size='xl' className='shrink-0' /><VStack gap={2} align='stretch' className='min-w-0'><Text size='sm' truncate>{name}</Text><Text size='xs' color='secondary' truncate>{provider} · {address}</Text></VStack></HStack>",
       "width": {
         "min": 220,
         "size": 300,
         "max": 440
       },
       "grow": "grow",
-      "note": "As the master cell of a table of integrations or channels. The service's icon from the icon set stands as it is: no plate, no outline. The second line names the provider and the address."
+      "note": "As the master cell of a table of integrations, channels or identity providers. A two-line cell: the 24px icon (size='xl') is centered on both lines, with no plate and no outline. The second line names the provider and the address. In one line the icon is 16px: see Provider."
     },
     {
       "id": "order",
