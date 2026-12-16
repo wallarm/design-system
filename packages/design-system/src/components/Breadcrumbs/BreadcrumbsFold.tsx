@@ -1,0 +1,101 @@
+import type {
+  AnchorHTMLAttributes,
+  ButtonHTMLAttributes,
+  FC,
+  MouseEventHandler,
+  ReactElement,
+} from 'react';
+import { Menu } from '@ark-ui/react/menu';
+import { Ellipsis } from '../../icons';
+import { cn } from '../../utils/cn';
+import { useTestId } from '../../utils/testId';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../DropdownMenu';
+import { dropdownMenuItemVariants } from '../DropdownMenu/classes';
+import type { BreadcrumbsItemProps } from './BreadcrumbsItem';
+import { breadcrumbsEllipsisClasses } from './classes';
+
+export interface BreadcrumbsFoldProps {
+  /** The levels that did not fit, in trail order. */
+  items: ReactElement<BreadcrumbsItemProps>[];
+}
+
+/**
+ * The folded middle of a trail: a "…" button that opens a menu of the hidden levels.
+ * Placed by `Breadcrumbs` when the trail does not fit; not exported.
+ *
+ * A level in the menu is the same real link or button it is in the trail, so its `href`,
+ * `onClick`, `data-*` and `aria-*` props land on the node the user activates.
+ */
+export const BreadcrumbsFold: FC<BreadcrumbsFoldProps> = ({ items }) => {
+  const testId = useTestId('ellipsis');
+  const itemTestId = useTestId('item');
+  const itemClasses = cn(dropdownMenuItemVariants({ variant: 'default' }), 'w-full text-left');
+
+  return (
+    <li data-slot='breadcrumbs-fold'>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type='button'
+            className={cn(breadcrumbsEllipsisClasses)}
+            aria-label='Show more breadcrumbs'
+            data-testid={testId}
+          >
+            <Ellipsis size='md' />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          {items.map((item, index) => {
+            const {
+              href,
+              onClick,
+              children,
+              'aria-label': ariaLabel,
+              // Trail-only props: the menu has its own look, and a folded level is never current.
+              className: _className,
+              isCurrent: _isCurrent,
+              ref: _ref,
+              ...rest
+            } = item.props;
+            const key = item.key ?? index;
+            // An icon-only level is named by its `aria-label`; in a menu there is room to show it.
+            const content = (
+              <>
+                {children}
+                {ariaLabel ? <span>{ariaLabel}</span> : null}
+              </>
+            );
+
+            return (
+              <Menu.Item key={key} value={String(key)} asChild>
+                {href ? (
+                  <a
+                    data-testid={itemTestId}
+                    {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
+                    href={href}
+                    onClick={onClick as MouseEventHandler<HTMLAnchorElement>}
+                    className={itemClasses}
+                  >
+                    {content}
+                  </a>
+                ) : (
+                  <button
+                    type='button'
+                    data-testid={itemTestId}
+                    {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+                    onClick={onClick as MouseEventHandler<HTMLButtonElement>}
+                    className={itemClasses}
+                  >
+                    {content}
+                  </button>
+                )}
+              </Menu.Item>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </li>
+  );
+};
+
+BreadcrumbsFold.displayName = 'BreadcrumbsFold';

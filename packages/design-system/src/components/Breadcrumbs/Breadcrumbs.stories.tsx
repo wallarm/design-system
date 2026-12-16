@@ -143,7 +143,7 @@ export const IconsOnly: StoryFn<typeof Breadcrumbs> = args => {
 
 IconsOnly.args = {};
 
-/** A long trail folded behind a `BreadcrumbsEllipsis`, which expands the middle on click. The first and current items always stay. */
+/** Folding by hand: a `BreadcrumbsEllipsis` you place yourself, here expanding the middle on click. With one in the trail the root folds nothing on its own. */
 export const WithTruncation: StoryFn<typeof Breadcrumbs> = args => {
   const [showAll, setShowAll] = useState(false);
 
@@ -178,10 +178,32 @@ export const WithTruncation: StoryFn<typeof Breadcrumbs> = args => {
 
 WithTruncation.args = {};
 
-/** What a trail of long labels actually does today: it runs on. Per-item truncation is drawn in Figma but not shipped, so keep labels short. */
+/** A trail wider than its container folds by itself: the middle levels, starting from the one after the first, move into a "…" menu until the rest fits. The first level and the current page always stay. Here the container is 560px wide. */
+export const Folded: StoryFn<typeof Breadcrumbs> = args => {
+  return (
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+      <div className='w-[560px]'>
+        <Breadcrumbs {...args} data-testid='breadcrumbs'>
+          <BreadcrumbsItem href='#home'>Home</BreadcrumbsItem>
+          <BreadcrumbsItem href='#products'>Products & Services</BreadcrumbsItem>
+          <BreadcrumbsItem href='#category'>Technology Category</BreadcrumbsItem>
+          <BreadcrumbsItem href='#subcategory'>Software Development</BreadcrumbsItem>
+          <BreadcrumbsItem href='#area'>Web Development Tools</BreadcrumbsItem>
+          <BreadcrumbsItem onClick={onCurrentPageClick}>
+            Frontend Frameworks and Libraries
+          </BreadcrumbsItem>
+        </Breadcrumbs>
+      </div>
+    </div>
+  );
+};
+
+Folded.args = {};
+
+/** The same trail in whatever room it gets: every level when it fits, the middle in the "…" menu when it does not. Resize the window and the levels fold and come back one by one. */
 export const LongBreadcrumbs: StoryFn<typeof Breadcrumbs> = args => {
   return (
-    <div className='flex items-center justify-center-safe w-full p-8 min-h-[400px]'>
+    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
       <Breadcrumbs {...args}>
         <BreadcrumbsItem href='#home'>Home</BreadcrumbsItem>
         <BreadcrumbsItem href='#products'>Products & Services</BreadcrumbsItem>

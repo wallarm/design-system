@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, FC, Ref } from 'react';
 import { Ellipsis } from '../../icons';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
+import { breadcrumbsEllipsisClasses } from './classes';
 
 export type BreadcrumbsEllipsisProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>;
@@ -27,16 +28,7 @@ export const BreadcrumbsEllipsis: FC<BreadcrumbsEllipsisProps> = ({ className, .
     <li>
       <button
         type='button'
-        className={cn(
-          [
-            'flex items-center gap-4 min-h-[20px] px-4 py-0 rounded-6',
-            'text-sm leading-5 text-text-secondary transition-colors',
-            'bg-transparent hover:bg-states-primary-hover active:bg-states-primary-pressed',
-            'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
-            'cursor-pointer',
-          ],
-          className,
-        )}
+        className={cn(breadcrumbsEllipsisClasses, className)}
         aria-label='Show more breadcrumbs'
         data-testid={testId}
         {...props}
