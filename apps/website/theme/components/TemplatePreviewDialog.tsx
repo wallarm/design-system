@@ -260,21 +260,16 @@ export function ExpandStory({ load, name }: { load: StoryLoader; name: string })
 
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant='ghost'
-            color='neutral'
-            size='medium'
-            aria-label='Expand preview'
-            className='ml-auto'
-            onClick={() => setOpen(true)}
-          >
-            <Maximize2 />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Expand</TooltipContent>
-      </Tooltip>
+      <Button
+        variant='ghost'
+        color='neutral'
+        size='medium'
+        className='ml-auto'
+        onClick={() => setOpen(true)}
+      >
+        <Maximize2 />
+        Expand
+      </Button>
       <TemplatePreviewDialog
         open={open}
         template={template}

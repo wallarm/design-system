@@ -2537,6 +2537,67 @@ export const PATTERN_SCHEMATICS: Record<string, ReactNode> = {
       </span>
     </span>
   ),
+  // Unlike Entity table: one column kind picked out down the rows, the same look in each.
+  '/patterns/attribute-display': (
+    <span className={cn('flex w-[208px] flex-col overflow-hidden rounded-8', INK)}>
+      {['w-40', 'w-32', 'w-48', 'w-36'].map(name => (
+        <span
+          key={name}
+          className='flex h-24 items-center gap-8 border-b border-border-primary px-8 last:border-b-0'
+        >
+          <Ln w={name} />
+          <span
+            className={cn(
+              'ml-auto flex h-12 w-40 shrink-0 items-center gap-4 rounded-4 px-4',
+              PRIMARY,
+            )}
+          >
+            <span className='size-4 shrink-0 rounded-2 border border-border-strong-primary' />
+            <Ln w='w-20' tone='primary' />
+          </span>
+          <span className='h-12 w-24 shrink-0 rounded-4 border border-border-strong-primary' />
+          <Ln w='w-12' tone='faint' />
+        </span>
+      ))}
+    </span>
+  ),
+  // Unlike Attribute display: the same value leaves the table, in labeled rows and on a card.
+  '/patterns/attributes-outside-tables': (
+    <span className='flex w-[208px] items-start gap-12'>
+      <span className='flex flex-1 flex-col gap-10 pt-4'>
+        <span className='flex items-center gap-8'>
+          <Ln w='w-24' tone='faint' />
+          <span className='w-40'>
+            <span
+              className={cn('flex h-12 w-40 shrink-0 items-center gap-4 rounded-4 px-4', PRIMARY)}
+            >
+              <span className='size-4 shrink-0 rounded-2 border border-border-strong-primary' />
+              <Ln w='w-20' tone='primary' />
+            </span>
+          </span>
+        </span>
+        {['w-36', 'w-28', 'w-40'].map(value => (
+          <span key={value} className='flex items-center gap-8'>
+            <Ln w='w-24' tone='faint' />
+            <Ln w={value} />
+          </span>
+        ))}
+      </span>
+      <span className={cn('flex w-[92px] flex-col gap-8 rounded-8 p-8', INK)}>
+        <span className='flex items-center justify-between gap-4'>
+          <Ln w='w-24' tone='primary' />
+        </span>
+        <span className={cn('flex h-12 w-40 shrink-0 items-center gap-4 rounded-4 px-4', PRIMARY)}>
+          <span className='size-4 shrink-0 rounded-2 border border-border-strong-primary' />
+          <Ln w='w-20' tone='primary' />
+        </span>
+        <span className='flex flex-col gap-4'>
+          <Ln w='w-16' tone='faint' />
+          <Ln w='w-32' />
+        </span>
+      </span>
+    </span>
+  ),
   // One centered card on a background that moves: the rings stand for it.
   '/patterns/auth-page': (
     <span className={cn(FRAME, 'flex items-center justify-center')}>

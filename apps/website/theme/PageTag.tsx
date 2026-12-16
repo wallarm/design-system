@@ -27,6 +27,13 @@ const SECTION_TAGS: [RegExp, PageTagName][] = [
 /** Single pages marked by hand, by route. A page here wins over its section. */
 const PAGE_TAGS: Record<string, PageTagName> = {};
 
+/** Pages the owner has reviewed: they wear no tag, though their section is still a draft. */
+const REVIEWED = new Set([
+  '/brand/writing-style',
+  '/patterns/attribute-display',
+  '/patterns/attributes-outside-tables',
+]);
+
 const isTag = (tag: string | undefined): tag is PageTagName =>
   tag === 'new' || tag === 'wip' || tag === 'old';
 
@@ -35,6 +42,7 @@ export function pageTagOf(link: string | undefined, own?: string): PageTagName |
   if (isTag(own)) return own;
   if (!link) return undefined;
   const route = link.replace(/(\/index)?(\.html)?\/?$/, '');
+  if (REVIEWED.has(route)) return undefined;
   return PAGE_TAGS[route] ?? SECTION_TAGS.find(([section]) => section.test(route))?.[1];
 }
 

@@ -551,10 +551,7 @@ export const Default: StoryFn<IncidentDetailArgs> = ({
             <>
               <PageTitle>{INCIDENT.title}</PageTitle>
               <HStack gap={8} data-testid='incident-meta'>
-                <Badge color='red' type='solid'>
-                  <ShieldAlert />
-                  Critical
-                </Badge>
+                <Badge color='red'>Critical</Badge>
                 <Badge
                   variant='dotted'
                   type='secondary'

@@ -110,6 +110,24 @@ const link = componentPageResolver(metadata.components);
 const foundations = guidelines.filter(g => g.kind === 'foundation');
 // Pattern and template stories live next to their markdown: src/guidelines/<dir>/<slug>.stories.tsx.
 const STORY_DIRS = { pattern: 'patterns', template: 'templates' } as const;
+/** A page that opens on one of its stories, live, so the reader sees what it is about at once. */
+/** The site's own blocks of a pattern page, each in front of the guideline line it names. */
+const PAGE_VISUALS: Record<string, { before: string; mdx: string }[] | undefined> = {
+  'patterns/attribute-display': [
+    { before: '## Examples', mdx: ["## Do and don't", '<AttributePairs />'].join('\n\n') },
+  ],
+  'patterns/attributes-outside-tables': [
+    { before: '## Examples', mdx: ["## Do and don't", '<PlacementPairs />'].join('\n\n') },
+  ],
+};
+/** Pages of the site a pattern is related to, added to its Related section. */
+const PAGE_RELATED: Record<string, string[] | undefined> = {
+  'patterns/attribute-display': ['- [Writing style](/brand/writing-style): how to name a status.'],
+};
+const PAGE_HEROES: Record<string, string | undefined> = {
+  'patterns/attribute-display': 'Catalog',
+  'patterns/attributes-outside-tables': 'Places',
+};
 const storyBase = (dir: string) =>
   path
     .relative(path.join(docs, dir), path.join(ds, 'src/guidelines', dir))
@@ -127,7 +145,12 @@ for (const g of guidelines)
       link,
       g.kind === 'foundation'
         ? { visuals: foundationVisuals(g.slug, metadata.tokens) }
-        : { storyImportBase: storyBase(STORY_DIRS[g.kind]) },
+        : {
+            storyImportBase: storyBase(STORY_DIRS[g.kind]),
+            hero: PAGE_HEROES[g.slug],
+            visuals: PAGE_VISUALS[g.slug],
+            related: PAGE_RELATED[g.slug],
+          },
     ),
   );
 const patterns = guidelines.filter(g => g.kind === 'pattern');

@@ -80,4 +80,4 @@ Attribute is static text. Whatever is placed in the value keeps its own keyboard
 - `Table`: the same fields over many objects.
 - `Field`: a label with a control, for values the user enters.
 - `InlineEdit`: editing a value in place, inside `AttributeValue`.
-- [Detail drawer](/patterns/detail-drawer): how attributes are grouped in a drawer.
+- [Attributes outside tables](/patterns/attributes-outside-tables): which component shows each value, and which editor edits it.

@@ -11,6 +11,7 @@ export const ROUTING = [
   '`search_token` / `get_token_category` for design tokens; `search_icon` for icons — never inline an SVG or add an icon library;',
   '`list_guidelines` / `get_guideline` for foundations (spacing, color, typography, …), patterns (screens and flows) and templates (complete example screens to start from).',
   'Read the matching pattern with `get_guideline` before composing a screen; for a whole page, start from the closest template.',
+  'Before writing a table column, call `get_attribute_display` with its name: one attribute, one cell.',
 ].join(' ');
 
 /** Server instructions: the rules digest first (its first line must stand alone), then tool routing and the metadata source. */
