@@ -1,3 +1,9 @@
+## [5.6.0](https://github.com/wallarm/design-system/compare/v5.5.1...v5.6.0) (2026-12-16)
+
+### Features
+
+* **guidelines:** one attribute, one look — attribute catalog, patterns and MCP tool ([#575](https://github.com/wallarm/design-system/issues/575)) ([e4f44a7](https://github.com/wallarm/design-system/commit/e4f44a7c9dd4ce6d87b3416678cc4caca61e0cdd))
+
 ## [5.5.1](https://github.com/wallarm/design-system/compare/v5.5.0...v5.5.1) (2026-12-11)
 
 ### Bug Fixes
