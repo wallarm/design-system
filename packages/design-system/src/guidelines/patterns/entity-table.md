@@ -21,7 +21,7 @@ The table that lists items of one kind: users, rules, tokens. Every cell comes f
 | Details of one entity | `Attribute` in a drawer | A two-column `Table` |
 | Kanban, preference matrix | Product code | This pattern |
 
-Use only these cells.
+Use only these cells. The full list, one cell an attribute with its width, is in [Attribute display](./attribute-display.md).
 
 | Data | Cell | Not |
 | --- | --- | --- |
@@ -139,4 +139,5 @@ Empty
 - [Detail drawer](./detail-drawer.md): opens from a row.
 - [Confirmation dialogs](./confirmation-dialogs.md): confirm deletes.
 - [Feedback toasts](./feedback-toasts.md): report results.
+- [Attribute display](./attribute-display.md): the cell and width of every attribute.
 - [Empty states](./empty-states.md), [Filtering](./filtering.md), [Spacing](../foundations/spacing.md).

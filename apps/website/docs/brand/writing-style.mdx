@@ -3,6 +3,9 @@ title: "Writing style"
 description: "The mechanics of Wallarm text: case, punctuation, numbers, dates, button and link labels, errors and empty states."
 ---
 
+import { Badge } from '@wallarm-org/design-system/Badge';
+import { TriangleAlert } from '@wallarm-org/design-system/icons';
+
 # Writing style
 
 The mechanics. [Voice and tone](/brand/voice-and-tone) says how we sound; this page says how to type it.
@@ -41,6 +44,36 @@ These rules come from the content recommendations inside the design system's com
 | Duration | 4 ms, 2 min | 4ms, 2 mins |
 
 Always give a number its unit and its time range. Use the [`FormatNumber`](/components/format-number) and [`FormatDateTime`](/components/format-date-time) components so the product formats values the same way everywhere.
+
+## Status names
+
+A status is a state that changes over time. One word names one state everywhere in the product, so "Active" on one screen is never "Enabled" or "Online" on the next.
+
+- Sentence case, one or two words, no period: Needs attention.
+- An object that lives and works is Active; a rule or a setting that is on is Enabled.
+- Running work is named by its stage, not by its verb: In progress, not Scanning or Deploying.
+- Finished work says how it ended: Completed or Failed.
+- The word never stands alone. It always has a leading mark and a color; see [Attribute display](/patterns/attribute-display).
+- A state the list lacks is added to the list first, then used.
+
+| Write | Means | Not |
+|---|---|---|
+| <Badge variant='dotted' type='secondary' color='green'>Active</Badge> | An object lives and works: a user, a service account, a channel, an integration. | Connected, Online, Working |
+| <Badge variant='dotted' type='secondary' color='gray'>Deactivated</Badge> | A person switched the object off. | Inactive, Suspended |
+| <Badge variant='dotted' type='secondary' color='green'>Enabled</Badge> | A rule or a setting is on. | On |
+| <Badge variant='dotted' type='secondary' color='gray'>Disabled</Badge> | A rule or a setting is off. | Off, Paused |
+| <Badge variant='dotted' type='secondary' color='yellow'>Pending</Badge> | Waiting for someone else's step: an invitation, a confirmation. | Invited, Waiting, Not verified |
+| <Badge variant='dotted' type='secondary' color='blue'>In progress</Badge> | Work is running right now. | Running, Processing, Scanning, Deploying |
+| <Badge variant='dotted' type='secondary' color='green'>Completed</Badge> | Work ended well. | Done, Finished, Success |
+| <Badge variant='dotted' type='secondary' color='red'>Failed</Badge> | Work ended with an error. | Error, Unsuccessful |
+| <Badge type='secondary' color='yellow'><TriangleAlert />Needs attention</Badge> | It works, but a person has to step in. | Warning, Degraded, Expiring |
+| <Badge variant='dotted' type='secondary' color='red'>Blocked</Badge> | An attack or a request was stopped. | — |
+| <Badge variant='dotted' type='secondary' color='yellow'>Monitored</Badge> | An attack was seen and not stopped. | Detected, Not blocked, Passed |
+| <Badge variant='dotted' type='secondary' color='red'>Open</Badge> | A problem is not solved. | New, Unresolved |
+| <Badge variant='dotted' type='secondary' color='gray'>Closed</Badge> | A problem is closed; the reason is in a tooltip. | Fixed, Resolved, Ignored |
+| <Badge variant='dotted' type='secondary' color='gray'>Unused</Badge> | The object exists and gets no traffic. | Stale, Orphan, Idle |
+| <Badge variant='dotted' type='secondary' color='gray'>Expired</Badge> | Its term has run out. | Outdated, Invalid |
+| <Badge variant='dotted' type='secondary' color='gray'>No data</Badge> | The object reports nothing, so its state is unknown. | Not reporting, Unknown, Offline |
 
 ## Buttons and links
 

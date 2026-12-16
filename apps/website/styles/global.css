@@ -679,12 +679,37 @@ body
         [data-slot='doc-table'],
         [data-slot='story-preview'],
         [data-slot='do-dont'],
+        [data-slot='attribute-pairs'],
+        [data-slot='placement-pairs'],
         [data-slot='brand-logos'],
         [data-slot='brand-motion'],
         [data-slot='brand-swatches'],
         [data-slot='brand-type']
     ) {
     margin-block: 24px;
+}
+
+/* A whole-page preview (patterns, templates) is the widest figure of the site: on a wide window
+   it runs 64px into the column's right padding and stops 16px short of the outline. Its left edge
+   stays on the edge of the text: one straight line down the page. */
+@media (min-width: 1280px) {
+    body .rp-doc [data-slot='story-preview'][data-fullscreen] {
+        margin-inline-end: -64px;
+    }
+}
+
+/* A story that is one table needs no frame: the table has the same outline and corners of its
+   own, and a frame around it would draw the line twice. The frame steps aside (in the page and in
+   the preview dialog) and the table takes its whole width. */
+[data-preview-frame]:has(> div > * > * > [data-table-scroll-container]) {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+}
+[data-preview-frame] > div > :has(> * > [data-table-scroll-container]) {
+    width: 100%;
+    align-self: start;
 }
 
 /* The tabs under a component page's title: a clear step under the links, then the panel. */
