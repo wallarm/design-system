@@ -68,6 +68,10 @@ Every vertical distance is on the 4px grid and comes from this scale:
 - A live component sits on the checkered artboard (`doc-canvas`): the faint checkerboard of a
   transparent layer, 12px squares, filling the frame. A whole-page preview (patterns, templates)
   fills its frame instead and has no checkerboard.
+- The frame is the story's screen (`doc-story`). A story written for a whole window stays inside
+  it: a fixed layer (`Overlay`) covers the frame and not the site, a screen-sized root (`h-screen`,
+  `w-screen`) is as wide as the frame and 480px tall, and a story wider than the frame scrolls
+  inside it. Never let a preview cover, blur or push the page around it.
 
 ## Overview cards
 
