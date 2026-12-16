@@ -181,7 +181,7 @@ WithTruncation.args = {};
 /** What a trail of long labels actually does today: it runs on. Per-item truncation is drawn in Figma but not shipped, so keep labels short. */
 export const LongBreadcrumbs: StoryFn<typeof Breadcrumbs> = args => {
   return (
-    <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
+    <div className='flex items-center justify-center-safe w-full p-8 min-h-[400px]'>
       <Breadcrumbs {...args}>
         <BreadcrumbsItem href='#home'>Home</BreadcrumbsItem>
         <BreadcrumbsItem href='#products'>Products & Services</BreadcrumbsItem>
