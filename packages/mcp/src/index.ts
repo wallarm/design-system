@@ -6,6 +6,7 @@ import bundledRules from '../../design-system/src/guidelines/rules.md?raw';
 import { describeSource, loadBundledGuidelines, loadGuidelines, loadMetadata } from './metadata';
 import { getComponentListContent } from './resources/components';
 import { getTokensContent } from './resources/tokens';
+import { getAttributeDisplayText } from './tools/attributes';
 import { paginate } from './tools/format';
 import { findSubComponentOwner, getComponent, getComponentText } from './tools/get-component';
 import { getExampleText } from './tools/get-example';
@@ -269,6 +270,31 @@ async function main() {
           type: 'text',
           text: guidelines
             ? `${getGuidelineText(guidelines, slug, section, page)}${guidelinesSource}`
+            : noGuidelines,
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    'get_attribute_display',
+    {
+      description:
+        'Use before writing a table column, a cell or an Attribute row — returns the one cell the design system uses for that attribute (status, IP, last seen, roles, ID, count, …) as JSX, with its column width, how it grows, what it shows for several values and for none, how it looks outside a table (an Attribute row, a card) and which editor edits it in place. Pass the column name; omit it to list the catalog. For `status` it also returns the status vocabulary.',
+      inputSchema: {
+        attribute: z
+          .string()
+          .optional()
+          .describe('The column or attribute name, e.g. "status", "last seen", "created by", "IP"'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ attribute }) => ({
+      content: [
+        {
+          type: 'text',
+          text: guidelines
+            ? `${getAttributeDisplayText(guidelines, attribute)}${guidelinesSource}`
             : noGuidelines,
         },
       ],

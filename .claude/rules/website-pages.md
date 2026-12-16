@@ -68,6 +68,11 @@ Every vertical distance is on the 4px grid and comes from this scale:
 - A live component sits on the checkered artboard (`doc-canvas`): the faint checkerboard of a
   transparent layer, 12px squares, filling the frame. A whole-page preview (patterns, templates)
   fills its frame instead and has no checkerboard.
+- A story that is one table has no frame around it: the table's own outline is the frame, in the
+  page and in the preview dialog. Never a line inside a line.
+- A whole-page preview is the widest figure of the site. On a window of 1280px or wider it runs
+  64px into the column's right padding and stops 16px short of the outline. Its left edge stays on
+  the edge of the text: never a ragged left edge.
 
 ## Overview cards
 
@@ -177,6 +182,13 @@ write a placeholder guide to clear the tag. What the site draws:
 
 ## Pattern and template pages
 
+- The button that opens a preview whole is a ghost `Button` with the icon and the word "Expand",
+  never the icon alone.
+- A pattern page may carry Do / Don't pairs (`PAGE_VISUALS` in `scripts/generate.ts`), in the look
+  of the foundation pairs, on real components, three at most, in front of Examples.
+- A page whose subject is easier to see than to describe opens on one of its stories, live,
+  under the intro and before the first section (`PAGE_HEROES` in `scripts/generate.ts`). It has no
+  code tab; the same story appears again under Examples with its code.
 - Every example has a heading of its own (the story's name in plain words), so the page outline
   lists the examples one by one under Examples. Under the heading goes one line from the
   guideline; the story's longer description is not repeated.
@@ -193,6 +205,9 @@ A page can wear one tag (`theme/PageTag.tsx`): a small secondary `Badge`, mono, 
 | `new` | added in the latest releases | blue | by the generator, from release data |
 | `wip` | work in progress, a draft that may change | amber | by the generator for a component page with no guide yet; by hand for the rest: a page in `PAGE_TAGS`, a whole section in `SECTION_TAGS` |
 | `old` | archived, kept for reference | slate | by hand, the same two lists |
+
+A page in `REVIEWED` (`theme/PageTag.tsx`) wears no tag though its section does: the owner has
+reviewed it.
 
 The tag shows in two places and always in both: beside the page in the left navigation and after
 the title on its overview card. No other words, and never uppercase.

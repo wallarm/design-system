@@ -17,6 +17,7 @@ src/
 │   ├── search-token.ts       # search_token tool: token search by name, utility, value, or category; tokenUtilities()
 │   ├── search-icon.ts        # search_icon tool: icon search by name words, ICON_ALIASES and category
 │   ├── get-token-category.ts # get_token_category tool: full category details as markdown
+│   ├── attributes.ts         # get_attribute_display: the table attribute catalog (one attribute, one cell, its look outside a table and its editor) and the status vocabulary
 │   └── guidelines.ts         # list_guidelines / get_guideline tools (incl. the `stories` section), server instructions, related guidelines
 ├── resources/
 │   ├── components.ts     # ds://components resource: markdown table of all components

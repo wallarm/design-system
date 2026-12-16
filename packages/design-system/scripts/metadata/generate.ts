@@ -4,8 +4,10 @@ import { Project } from 'ts-morph';
 import { fileURLToPath } from 'url';
 import type { ComponentMetadata, DesignSystemMetadata } from '@wallarm-org/mcp-core';
 import { designSystemMetadataSchema } from '@wallarm-org/mcp-core';
+import { BadgeColorEnum } from '../../src/components/Badge/constants.js';
 import { iconToCategory } from '../../src/icons/module/const.js';
 import { collectPublicApi, INTERNAL_COMPONENTS } from './internal.js';
+import { parseAttributeCatalog } from './parse-attributes.js';
 import { parseComponentDescription } from './parse-description.js';
 import { parseComponentDocs } from './parse-docs.js';
 import { parseExamples } from './parse-examples.js';
@@ -124,7 +126,16 @@ const main = () => {
   const api = collectPublicApi(project, path.join(ROOT, 'src'));
   let guidelines: ReturnType<typeof parseGuidelines>;
   try {
-    guidelines = parseGuidelines({ dir: guidelinesDir, version, api });
+    // The table attribute catalog rides in guidelines.json, beside the patterns that use it.
+    const catalog = parseAttributeCatalog({
+      file: path.join(guidelinesDir, 'attributes.json'),
+      api: {
+        names: new Set([...api.names, ...icons.map(icon => icon.name)]),
+        internal: api.internal,
+      },
+      badgeColors: Object.values(BadgeColorEnum),
+    });
+    guidelines = { ...parseGuidelines({ dir: guidelinesDir, version, api }), ...catalog };
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);
@@ -147,6 +158,9 @@ const main = () => {
   }
 
   console.log(`Guidelines written to ${guidelinesPath}`);
+  console.log(
+    `  Attributes: ${guidelines.attributes?.length ?? 0}, status words: ${guidelines.statuses?.length ?? 0}`,
+  );
   console.log(
     `  Guidelines: ${guidelines.guidelines.length}, pattern stories: ${guidelines.guidelines.reduce((n, g) => n + (g.stories?.length ?? 0), 0)}`,
   );

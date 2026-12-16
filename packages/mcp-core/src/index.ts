@@ -1,4 +1,7 @@
 export type {
+  Attribute,
+  AttributeCatalog,
+  AttributeGrow,
   ComponentDoc,
   ComponentGuide,
   ComponentMetadata,
@@ -11,12 +14,16 @@ export type {
   GuidelinesMetadata,
   IconMetadata,
   PropMetadata,
+  StatusWord,
   SubComponentMetadata,
   TokenCategory,
   TokenMetadata,
   VariantMetadata,
 } from './schema';
 export {
+  attributeCatalogSchema,
+  attributeGrowSchema,
+  attributeSchema,
   componentDocSchema,
   componentGuideSchema,
   componentMetadataSchema,
@@ -29,6 +36,7 @@ export {
   guidelinesMetadataSchema,
   iconMetadataSchema,
   propMetadataSchema,
+  statusWordSchema,
   subComponentMetadataSchema,
   tokenCategorySchema,
   tokenMetadataSchema,
