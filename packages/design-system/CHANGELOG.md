@@ -1,3 +1,9 @@
+## [5.8.1](https://github.com/wallarm/design-system/compare/v5.8.0...v5.8.1) (2026-12-17)
+
+### Bug Fixes
+
+* **website:** serve the docs site and Storybook from design.wallarm.com ([#592](https://github.com/wallarm/design-system/issues/592)) ([10b8b83](https://github.com/wallarm/design-system/commit/10b8b834e63188057244a2aef2e9cbe80a77e08a))
+
 ## [5.8.0](https://github.com/wallarm/design-system/compare/v5.7.1...v5.8.0) (2026-12-17)
 
 ### Features
