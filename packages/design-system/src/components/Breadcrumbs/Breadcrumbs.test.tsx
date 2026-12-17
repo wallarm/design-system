@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Breadcrumbs } from './Breadcrumbs';
@@ -172,6 +172,9 @@ describe('Folding a trail that does not fit', () => {
     };
   };
 
+  let restore: (() => void) | undefined;
+  afterEach(() => restore?.());
+
   const trail = (
     <Breadcrumbs data-testid='trail'>
       <BreadcrumbsItem href='/home'>Home</BreadcrumbsItem>
@@ -185,16 +188,15 @@ describe('Folding a trail that does not fit', () => {
   );
 
   it('keeps every level when the trail fits', () => {
-    const restore = layout(900);
+    restore = layout(900);
     render(trail);
     expect(screen.queryByTestId('trail--ellipsis')).not.toBeInTheDocument();
     expect(screen.getAllByTestId('trail--item')).toHaveLength(5);
-    restore();
   });
 
   it('folds the middle levels, nearest to the root first, until the rest fits', () => {
     // 9 <li> = 900px. Two levels folded: Home > … > Level C > Current = 7 <li> = 700px.
-    const restore = layout(750);
+    restore = layout(750);
     render(trail);
     expect(screen.getByTestId('trail--ellipsis')).toBeInTheDocument();
     expect(screen.getAllByTestId('trail--item').map(item => item.textContent)).toEqual([
@@ -202,22 +204,20 @@ describe('Folding a trail that does not fit', () => {
       'Level C',
       'Current',
     ]);
-    restore();
   });
 
   it('never folds the first level or the current page', () => {
-    const restore = layout(100);
+    restore = layout(100);
     render(trail);
     expect(screen.getAllByTestId('trail--item').map(item => item.textContent)).toEqual([
       'Home',
       'Current',
     ]);
     expect(screen.getByText('Current')).toHaveAttribute('aria-current', 'page');
-    restore();
   });
 
   it('lists the folded levels in a menu as the same links, attributes included', async () => {
-    const restore = layout(750);
+    restore = layout(750);
     const user = userEvent.setup();
     render(trail);
 
@@ -227,11 +227,10 @@ describe('Folding a trail that does not fit', () => {
     expect(levelA).toHaveAttribute('href', '/a');
     expect(levelA).toHaveAttribute('data-analytics-id', 'NAV_A');
     expect(screen.getByRole('menuitem', { name: 'Level B' })).toHaveAttribute('href', '/b');
-    restore();
   });
 
   it('runs the onClick of a folded level picked in the menu', async () => {
-    const restore = layout(100);
+    restore = layout(100);
     const user = userEvent.setup();
     const onClick = rs.fn();
     render(
@@ -245,11 +244,10 @@ describe('Folding a trail that does not fit', () => {
     await user.click(screen.getByRole('button', { name: 'Show more breadcrumbs' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Level A' }));
     expect(onClick).toHaveBeenCalledTimes(1);
-    restore();
   });
 
   it('folds nothing when the trail is folded by hand', () => {
-    const restore = layout(100);
+    restore = layout(100);
     render(
       <Breadcrumbs data-testid='trail'>
         <BreadcrumbsItem href='/home'>Home</BreadcrumbsItem>
@@ -260,7 +258,6 @@ describe('Folding a trail that does not fit', () => {
     );
     expect(screen.getAllByTestId('trail--item')).toHaveLength(3);
     expect(screen.getAllByTestId('trail--ellipsis')).toHaveLength(1);
-    restore();
   });
 });
 
@@ -351,12 +348,132 @@ describe('Unfolding and changing a folded trail', () => {
     expect(visible()).toEqual(['Home', 'Logs', 'Staging', 'Current']);
   });
 
-  it('lets only a trail that can fold get narrower than its levels', () => {
+  it('lets only a trail that can fold get narrower than its parent', () => {
     room.available = 900;
     const { rerender } = render(<Trail middle={['A']} />);
-    expect(screen.getByTestId('trail')).toHaveClass('min-w-0');
+    expect(screen.getByTestId('trail')).toHaveClass('min-w-0', 'max-w-full');
 
     rerender(<Trail middle={[]} />);
     expect(screen.getByTestId('trail')).not.toHaveClass('min-w-0');
+    expect(screen.getByTestId('trail')).not.toHaveClass('max-w-full');
+  });
+
+  it('takes the room of a flex row only while folded, along the row', () => {
+    room.available = 700;
+    const { rerender } = render(
+      <div style={{ display: 'flex' }}>
+        <Trail middle={['A', 'B', 'C']} />
+      </div>,
+    );
+    expect(screen.getByTestId('trail--ellipsis')).toBeInTheDocument();
+    expect(screen.getByTestId('trail')).toHaveClass('grow');
+    expect(screen.getByTestId('trail')).not.toHaveClass('self-stretch');
+
+    room.available = 2000;
+    rerender(
+      <div style={{ display: 'flex' }}>
+        <Trail middle={['A', 'B', 'C']} />
+      </div>,
+    );
+    expect(screen.queryByTestId('trail--ellipsis')).not.toBeInTheDocument();
+    expect(screen.getByTestId('trail')).not.toHaveClass('grow');
+  });
+
+  it('stretches across a flex column while folded, and never grows down it', () => {
+    room.available = 700;
+    render(
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <Trail middle={['A', 'B', 'C']} />
+      </div>,
+    );
+    expect(screen.getByTestId('trail--ellipsis')).toBeInTheDocument();
+    expect(screen.getByTestId('trail')).toHaveClass('self-stretch');
+    expect(screen.getByTestId('trail')).not.toHaveClass('grow');
+  });
+
+  it('adds nothing to take room in a block, which gives the width already', () => {
+    room.available = 700;
+    render(
+      <div>
+        <Trail middle={['A', 'B', 'C']} />
+      </div>,
+    );
+    expect(screen.getByTestId('trail--ellipsis')).toBeInTheDocument();
+    expect(screen.getByTestId('trail')).not.toHaveClass('grow');
+    expect(screen.getByTestId('trail')).not.toHaveClass('self-stretch');
+  });
+
+  it('unfolds around a level that renders nothing', () => {
+    const Hidden = () => null;
+    const gated = () => (
+      <Breadcrumbs data-testid='trail'>
+        <BreadcrumbsItem href='/'>Home</BreadcrumbsItem>
+        <BreadcrumbsItem href='/a'>A</BreadcrumbsItem>
+        <Hidden />
+        <BreadcrumbsItem href='/b'>B</BreadcrumbsItem>
+        <BreadcrumbsItem>Current</BreadcrumbsItem>
+      </Breadcrumbs>
+    );
+    room.fold = 40;
+    room.available = 500;
+    const { rerender } = render(gated());
+    expect(visible()).toEqual(['Home', 'Current']);
+
+    room.available = 2000;
+    rerender(gated());
+    expect(visible()).toEqual(['Home', 'A', 'B', 'Current']);
+  });
+
+  it('gives a folded level its ref and aria-label on the menu entry', async () => {
+    let node: HTMLElement | null = null;
+    const setNode = (element: HTMLElement | null) => {
+      node = element;
+    };
+    room.available = 100;
+    const user = userEvent.setup();
+    render(
+      <Breadcrumbs data-testid='trail'>
+        <BreadcrumbsItem href='/'>Home</BreadcrumbsItem>
+        <BreadcrumbsItem href='/a' ref={setNode} aria-label='Project A'>
+          A
+        </BreadcrumbsItem>
+        <BreadcrumbsItem>Current</BreadcrumbsItem>
+      </Breadcrumbs>,
+    );
+
+    await user.click(screen.getByTestId('trail--ellipsis'));
+    const entry = await screen.findByRole('menuitem', { name: 'Project A' });
+    expect(entry).toHaveAttribute('aria-label', 'Project A');
+    expect(node).toBe(entry);
+  });
+
+  it('watches the list as well as the nav, so levels that grow in place fold', () => {
+    const observed: Element[] = [];
+    let notify: (() => void) | undefined;
+    const Original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(callback: () => void) {
+        notify = callback;
+      }
+      observe(element: Element) {
+        observed.push(element);
+      }
+      unobserve = rs.fn();
+      disconnect = rs.fn();
+    } as unknown as typeof ResizeObserver;
+
+    try {
+      room.available = 900;
+      render(<Trail middle={['A', 'B', 'C']} />);
+      expect(screen.queryByTestId('trail--ellipsis')).not.toBeInTheDocument();
+      expect(observed.map(element => element.tagName)).toEqual(['NAV', 'OL']);
+
+      // A web font arrives: the levels get wider, the nav keeps its width.
+      room.widths = { A: 150, B: 150, C: 150 };
+      act(() => notify?.());
+      expect(screen.getByTestId('trail--ellipsis')).toBeInTheDocument();
+    } finally {
+      globalThis.ResizeObserver = Original;
+    }
   });
 });
