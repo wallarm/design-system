@@ -2,7 +2,7 @@
 
 MCP (Model Context Protocol) server for Wallarm Design System. Provides component metadata, props, variants, design tokens, design guidelines (foundations, patterns and templates), and search capabilities to AI assistants via stdio transport.
 
-Full guide: [wallarm.github.io/design-system/ai/mcp](https://wallarm.github.io/design-system/ai/mcp).
+Full guide: [design.wallarm.com/ai/mcp](https://design.wallarm.com/ai/mcp).
 
 ## 🚀 Quick Start
 

@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const siteUrl = `${process.env.DOCS_SITE_ORIGIN ?? 'https://design.wallarm.com'}/`;
 const out = resolve(root, process.env.DOCS_OUT_DIR ?? 'doc_build');
 
 const read = (file: string): string => {
@@ -20,10 +21,7 @@ const expect = (ok: boolean, message: string) => {
   if (!ok) fail(message);
 };
 
-expect(
-  read('llms.txt').includes('https://wallarm.github.io/design-system/'),
-  'llms.txt lacks the production site URL',
-);
+expect(read('llms.txt').includes(siteUrl), 'llms.txt lacks the production site URL');
 const fallbackLinkLines = read('llms.txt')
   .split('\n')
   .filter(line => line.trimEnd().endsWith(': Source · Storybook'));
@@ -53,10 +51,9 @@ expect(
 function checkLinks(file: string, md: string): number {
   let count = 0;
   for (const [, href] of md.matchAll(/\]\((https?:\/\/[^)\s#]+)/g)) {
-    const { pathname } = new URL(href ?? '');
     // Storybook is deployed next to the site, not inside it.
-    if (!pathname.startsWith(sitePath) || pathname.startsWith(`${sitePath}storybook/`)) continue;
-    const target = pathname.slice(sitePath.length);
+    if (!href?.startsWith(siteUrl) || href.startsWith(`${siteUrl}storybook/`)) continue;
+    const target = new URL(href).pathname.slice(1);
     expect(!target || existsSync(resolve(out, target)), `${file} links to missing ${target}`);
     count++;
   }
@@ -71,7 +68,6 @@ const guidelineMd = ['foundations', 'patterns', 'templates'].flatMap(dir =>
     .map(f => `${dir}/${f}`),
 );
 expect(guidelineMd.length > 0, 'no guideline pages were built');
-const sitePath = new URL(llms.match(/https?:\/\/\S+?\/design-system\//)?.[0] ?? 'x:/').pathname;
 for (const file of guidelineMd) {
   expect(llms.includes(`/${file})`), `llms.txt does not list ${file}`);
   const md = read(file);

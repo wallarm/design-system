@@ -84,6 +84,10 @@ jobs:
           mkdir -p site/storybook
           cp -r "$SITE_DIR"/doc_build/* site/
           cp -r packages/design-system/storybook-static/* site/storybook/
+          # Tags before the move to design.wallarm.com load their assets from /design-system/
+          if grep -q "base: '/design-system/'" "$SITE_DIR/rspress.config.ts"; then
+            cp -r site legacy && mv legacy site/design-system
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
