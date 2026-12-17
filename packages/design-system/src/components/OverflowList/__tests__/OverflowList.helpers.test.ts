@@ -87,4 +87,15 @@ describe('resolveVisibleItems', () => {
     });
     expect(result).toEqual({ visibleItems: ['a'], hiddenItems: ['b', 'c', 'd'] });
   });
+
+  it('keeps the last minVisibleItems with collapseFrom="start"', () => {
+    const result = resolveVisibleItems({
+      items,
+      visibleItems: ['d'],
+      hiddenItems: ['a', 'b', 'c'],
+      minVisibleItems: 3,
+      collapseFrom: 'start',
+    });
+    expect(result).toEqual({ visibleItems: ['b', 'c', 'd'], hiddenItems: ['a'] });
+  });
 });

@@ -57,6 +57,7 @@ export const Collapsed: StoryFn = () => (
 export const CollapseFromStart: StoryFn = () => (
   <div className='w-240'>
     <OverflowList
+      data-testid='tags'
       className='gap-4'
       collapseFrom='start'
       items={TAGS}

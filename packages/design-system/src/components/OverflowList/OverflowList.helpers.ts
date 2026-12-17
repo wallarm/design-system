@@ -22,21 +22,32 @@ export interface ResolveVisibleItemsParams<T> {
   hiddenItems: T[];
   /** Minimum number of items to keep visible regardless of available space. */
   minVisibleItems: number;
+  /** Which end hides first; the floor keeps the items of the other end. */
+  collapseFrom?: 'start' | 'end';
 }
 
 /**
  * Applies the `minVisibleItems` floor to the overflow engine's output. When the
  * engine collapses below the floor (and the list is long enough), force the
- * first `minVisibleItems` to stay visible and recompute the hidden tail.
- * Otherwise the engine's split is returned untouched (same references).
+ * first `minVisibleItems` (the last ones with `collapseFrom='start'`) to stay
+ * visible and recompute the hidden rest. Otherwise the engine's split is
+ * returned untouched (same references).
  */
 export function resolveVisibleItems<T>({
   items,
   visibleItems,
   hiddenItems,
   minVisibleItems,
+  collapseFrom = 'end',
 }: ResolveVisibleItemsParams<T>): { visibleItems: T[]; hiddenItems: T[] } {
   if (visibleItems.length < minVisibleItems && items.length >= minVisibleItems) {
+    if (collapseFrom === 'start') {
+      const firstVisible = items.length - minVisibleItems;
+      return {
+        visibleItems: items.slice(firstVisible),
+        hiddenItems: items.slice(0, firstVisible),
+      };
+    }
     return {
       visibleItems: items.slice(0, minVisibleItems),
       hiddenItems: items.slice(minVisibleItems),

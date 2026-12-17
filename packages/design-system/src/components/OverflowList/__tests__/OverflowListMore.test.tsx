@@ -158,6 +158,7 @@ describe('OverflowListMore', () => {
           containerRef: { current: null },
           measuring: true,
           testId: undefined,
+          collapseFrom: 'end',
         }}
       >
         <OverflowListMore data-testid='m' />
@@ -213,5 +214,36 @@ describe('OverflowListMore', () => {
     const spy = rs.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() => render(<OverflowListMoreCount />)).toThrow(/inside an OverflowList/);
     spy.mockRestore();
+  });
+
+  it('lists and marks the first items as hidden with collapseFrom="start"', async () => {
+    const user = userEvent.setup();
+    mockHook(['c', 'd'], ['a', 'b']);
+    render(
+      <OverflowList
+        data-testid='s'
+        items={items}
+        itemRenderer={itemRenderer}
+        collapseFrom='start'
+        overflowRenderer={() => (
+          <OverflowListMore>
+            <OverflowListMoreTrigger />
+            <OverflowListMoreContent>
+              <OverflowListMoreItems data-testid='hidden-only' show='hidden' />
+              <OverflowListMoreItems data-testid='all' />
+            </OverflowListMoreContent>
+          </OverflowListMore>
+        )}
+      />,
+    );
+
+    await user.click(screen.getByTestId('s--more--trigger'));
+    expect(screen.getAllByTestId('hidden-only--item').map(item => item.textContent)).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(screen.getAllByTestId('all--item').map(item => item.getAttribute('data-state'))).toEqual(
+      ['hidden', 'hidden', 'visible', 'visible'],
+    );
   });
 });

@@ -18,6 +18,8 @@ export interface OverflowListContextValue<T = unknown> {
   measuring: boolean;
   /** The list's `data-testid` — the base `OverflowListMore` derives `--more` from. */
   testId: string | undefined;
+  /** Which end of `allItems` is hidden: the tail (`end`) or the head (`start`). */
+  collapseFrom: 'start' | 'end';
 }
 
 const OverflowListContext = createContext<OverflowListContextValue | null>(null);

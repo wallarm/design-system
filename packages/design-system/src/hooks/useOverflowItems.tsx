@@ -20,6 +20,11 @@ export interface UseOverflowItemsOptions<T> {
   renderMeasurementItem?: (item: T) => ReactElement;
   overflowRenderer?: (items: T[]) => ReactElement;
   reserveSpace?: number;
+  /**
+   * Which end hides first: `end` (default) keeps the first items, `start` keeps the last
+   * ones — for a path or a history, where the latest items matter.
+   */
+  collapseFrom?: 'start' | 'end';
 }
 
 export interface UseOverflowItemsResult<T> {
@@ -63,6 +68,7 @@ export function useOverflowItems<T>({
   renderMeasurementItem,
   overflowRenderer,
   reserveSpace = 60,
+  collapseFrom = 'end',
 }: UseOverflowItemsOptions<T>): UseOverflowItemsResult<T> {
   const containerRef = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(() => {
@@ -93,29 +99,34 @@ export function useOverflowItems<T>({
 
   // Pure recompute from the cache — no DOM writes, safe per resize frame. Pass
   // `availableWidth` if already read in a batch to keep that phase read-only.
-  const recompute = useCallback((availableWidth?: number) => {
-    const container = containerRef.current;
-    if (!container) return;
+  const recompute = useCallback(
+    (availableWidth?: number) => {
+      const container = containerRef.current;
+      if (!container) return;
 
-    const width = availableWidth ?? container.offsetWidth;
-    // Hidden (display:none ancestor): keep the last good split until visible.
-    if (width === 0) return;
+      const width = availableWidth ?? container.offsetWidth;
+      // Hidden (display:none ancestor): keep the last good split until visible.
+      if (width === 0) return;
 
-    const { widths, gap, indicatorWidth } = cacheRef.current;
-    if (widths.length === 0) return;
+      const { widths, gap, indicatorWidth } = cacheRef.current;
+      if (widths.length === 0) return;
 
-    const next = calculateVisibleCount({
-      itemWidths: widths,
-      gap,
-      availableWidth: width,
-      indicatorWidth,
-    });
-    const entry = crossMountCache.get(itemsRef.current);
-    if (entry) {
-      entry.lastCount = next;
-    }
-    setVisibleCount(prev => (prev === next ? prev : next));
-  }, []);
+      const next = calculateVisibleCount({
+        itemWidths: widths,
+        gap,
+        availableWidth: width,
+        indicatorWidth,
+        collapseFrom,
+      });
+      const entry = crossMountCache.get(itemsRef.current);
+      if (entry) {
+        entry.lastCount = next;
+      }
+      setVisibleCount(prev => (prev === next ? prev : next));
+      // A new direction makes a new recompute, which re-runs the measure effect and re-splits.
+    },
+    [collapseFrom],
+  );
 
   // Measurement requested while the subtree wasn't laid out (display:none
   // ancestor) — the ResizeObserver performs it once the element is shown.
@@ -217,9 +228,13 @@ export function useOverflowItems<T>({
     };
   }, [recomputeRead]);
 
-  const visibleItems = items.slice(0, visibleCount);
-  const hiddenItems = items.slice(visibleCount);
-  const hiddenCount = hiddenItems.length;
+  // The hidden items are the end that collapses: the tail, or the head with `collapseFrom='start'`.
+  // A count from a longer list can outlive it for a render, until the new one is measured.
+  const hiddenCount = Math.max(0, items.length - visibleCount);
+  const visibleItems =
+    collapseFrom === 'start' ? items.slice(hiddenCount) : items.slice(0, visibleCount);
+  const hiddenItems =
+    collapseFrom === 'start' ? items.slice(0, hiddenCount) : items.slice(visibleCount);
 
   // Measurement layer; skipped when widths are already cached cross-mount.
   const MeasurementContainer = useCallback(() => {

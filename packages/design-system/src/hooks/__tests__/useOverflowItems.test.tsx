@@ -9,10 +9,14 @@ import { useOverflowItems } from '../useOverflowItems';
 // deferred and the layer must stay for the ResizeObserver to read later).
 
 let mockOffsetWidth = 200;
+// Per element, where one test needs the container wider than its items.
+let widthOf: ((element: HTMLElement) => number) | undefined;
 const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
 Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
   configurable: true,
-  get: () => mockOffsetWidth,
+  get(this: HTMLElement) {
+    return widthOf ? widthOf(this) : mockOffsetWidth;
+  },
 });
 afterAll(() => {
   if (originalOffsetWidth) {
@@ -21,6 +25,7 @@ afterAll(() => {
 });
 beforeEach(() => {
   mockOffsetWidth = 200;
+  widthOf = undefined;
 });
 
 // Capture ResizeObserver instances so tests can simulate the resize a real
@@ -176,5 +181,66 @@ describe('useOverflowItems measurement layer', () => {
 
     expect(getByTestId('visible-count').textContent).toBe('1');
     expect(getLayer(getByTestId('root'))?.style.display).toBe('none');
+  });
+});
+
+const SplitHarness = ({
+  items,
+  collapseFrom,
+}: {
+  items: string[];
+  collapseFrom?: 'start' | 'end';
+}) => {
+  const { containerRef, visibleItems, hiddenItems, hiddenCount, MeasurementContainer } =
+    useOverflowItems({ items, renderItem, collapseFrom });
+  return (
+    <div data-testid='root' ref={containerRef}>
+      <span data-testid='visible'>{visibleItems.join(',')}</span>
+      <span data-testid='hidden'>{hiddenItems.join(',')}</span>
+      <span data-testid='hidden-count'>{hiddenCount}</span>
+      <MeasurementContainer />
+    </div>
+  );
+};
+
+describe('useOverflowItems collapseFrom', () => {
+  // Every element is 200px, the container too: only the forced first item fits.
+  const items = ['a', 'b', 'c'];
+
+  it('hides the tail by default', async () => {
+    const { getByTestId } = render(<SplitHarness items={items} />);
+    await flushScheduler();
+    expect(getByTestId('visible').textContent).toBe('a');
+    expect(getByTestId('hidden').textContent).toBe('b,c');
+  });
+
+  it('hides the head and keeps the last items with collapseFrom="start"', async () => {
+    const { getByTestId } = render(<SplitHarness items={items} collapseFrom='start' />);
+    await flushScheduler();
+    expect(getByTestId('visible').textContent).toBe('c');
+    expect(getByTestId('hidden').textContent).toBe('a,b');
+  });
+
+  it('re-splits when collapseFrom changes on a list already measured', async () => {
+    const { getByTestId, rerender } = render(<SplitHarness items={items} />);
+    await flushScheduler();
+    rerender(<SplitHarness items={items} collapseFrom='start' />);
+    await flushScheduler();
+    expect(getByTestId('visible').textContent).toBe('c');
+    expect(getByTestId('hidden').textContent).toBe('a,b');
+  });
+
+  it('never reports a negative hidden count while a shorter list waits to be measured', async () => {
+    // The root is wide and the items narrow: all three fit.
+    widthOf = element => (element.dataset.testid === 'root' ? 1000 : 10);
+    const { getByTestId, rerender } = render(<SplitHarness items={items} collapseFrom='start' />);
+    await flushScheduler();
+    expect(getByTestId('visible').textContent).toBe('a,b,c');
+
+    // The first render of a one-item list still carries the count of three.
+    rerender(<SplitHarness items={['z']} collapseFrom='start' />);
+    expect(getByTestId('hidden-count').textContent).toBe('0');
+    expect(getByTestId('visible').textContent).toBe('z');
+    expect(getByTestId('hidden').textContent).toBe('');
   });
 });
