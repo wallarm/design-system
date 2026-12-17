@@ -21,6 +21,7 @@ import {
 import { createTableColumnHelper } from './lib';
 import { Table } from './Table';
 import { TableActionBar, TableActionBarSelection } from './TableActionBar';
+import { TableEmptyState } from './TableEmptyState';
 import {
   TableColumnMenu,
   TableColumnMenuHideItem,
@@ -1903,5 +1904,35 @@ describe('Table: column order after a reset', () => {
     await userEvent.click(within(nameHeader).getByRole('button', { name: 'More' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Move right' }));
     expect(headers()).toEqual(['Id', 'Status', 'Name']);
+  });
+});
+
+describe('Empty state layout', () => {
+  it('does not stretch the header when data is empty', () => {
+    render(
+      <Table data={[]} columns={baseColumns} data-testid='tbl' virtualized='container'>
+        <TableEmptyState>
+          <div>No results</div>
+        </TableEmptyState>
+      </Table>,
+    );
+
+    const table = screen.getByRole('table');
+    expect(table.className).not.toMatch(/\bh-full\b/);
+    expect(screen.getByText('No results')).toBeInTheDocument();
+  });
+
+  it('keeps h-full when the table has rows', () => {
+    render(
+      <Table data={data} columns={baseColumns} data-testid='tbl' virtualized='container'>
+        <TableEmptyState>
+          <div>No results</div>
+        </TableEmptyState>
+      </Table>,
+    );
+
+    const table = screen.getByRole('table');
+    expect(table.className).toMatch(/\bh-full\b/);
+    expect(screen.queryByText('No results')).not.toBeInTheDocument();
   });
 });

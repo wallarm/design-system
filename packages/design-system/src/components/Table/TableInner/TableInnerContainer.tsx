@@ -101,7 +101,10 @@ export const TableInnerContainer: FC<TableInnerContainerProps> = ({
             <StickyGroupParent tableWidth={tableWidth} headerHeight={headerHeight} />
           )}
           <table
-            className='table-fixed border-separate border-spacing-0 overflow-clip h-full'
+            className={cn(
+              'table-fixed border-separate border-spacing-0 overflow-clip',
+              !isEmpty && 'h-full',
+            )}
             style={{ width: tableWidth }}
             aria-label={ariaLabel}
           >
