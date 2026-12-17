@@ -1,3 +1,9 @@
+## [5.8.2](https://github.com/wallarm/design-system/compare/v5.8.1...v5.8.2) (2026-12-17)
+
+### Bug Fixes
+
+* **website:** serve pages without the .html extension (WDS-219) ([#594](https://github.com/wallarm/design-system/issues/594)) ([7f2cfc8](https://github.com/wallarm/design-system/commit/7f2cfc87e3f7340a47acbb7b167e55e0151b5d71))
+
 ## [5.8.1](https://github.com/wallarm/design-system/compare/v5.8.0...v5.8.1) (2026-12-17)
 
 ### Bug Fixes
