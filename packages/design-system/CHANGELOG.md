@@ -1,3 +1,9 @@
+## [5.7.1](https://github.com/wallarm/design-system/compare/v5.7.0...v5.7.1) (2026-12-17)
+
+### Bug Fixes
+
+* **wally-icon:** draw the current Wally glyph ([#587](https://github.com/wallarm/design-system/issues/587)) ([0d447f3](https://github.com/wallarm/design-system/commit/0d447f314b318b546b1bf2c3219ff2f521f23cc8))
+
 ## [5.7.0](https://github.com/wallarm/design-system/compare/v5.6.0...v5.7.0) (2026-12-17)
 
 ### Features
