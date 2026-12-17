@@ -45,6 +45,8 @@ export default defineConfig({
   // Baked into llms.txt / llms-full.txt and the per-page "For AI agents" hint.
   siteOrigin,
   outDir,
+  // Links without `.html` (`/components/button`, `/`): GitHub Pages serves `/foo.html` for `/foo`.
+  route: { cleanUrls: true },
   title: 'Wallarm Design',
   // Same mark as Storybook's tab icon (copied from packages/design-system/.storybook/assets).
   icon: '/favicon.svg',

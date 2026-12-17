@@ -1,5 +1,5 @@
 import { type CSSProperties, useState } from 'react';
-import { usePage, useSidebar, withBase } from '@rspress/core/runtime';
+import { normalizeHrefInRuntime, usePage, useSidebar, withBase } from '@rspress/core/runtime';
 import { useLinkNavigate } from '@rspress/core/theme-original';
 import {
   NavPanelGroup,
@@ -83,7 +83,7 @@ is 2px taller than the label at the top, exactly the gap between rows, so it nev
       // hands Slot two children).
       <div key={key} className='relative flex flex-col'>
         <Item
-          href={withBase(link)}
+          href={withBase(normalizeHrefInRuntime(link))}
           active={sameRoute(link, route)}
           className={tag ? 'pr-48' : undefined}
           onClick={event => {
