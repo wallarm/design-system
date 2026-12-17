@@ -204,7 +204,7 @@ Folded.args = {};
 export const LongBreadcrumbs: StoryFn<typeof Breadcrumbs> = args => {
   return (
     <div className='flex items-center justify-center w-full p-8 min-h-[400px]'>
-      <Breadcrumbs {...args}>
+      <Breadcrumbs {...args} data-testid='breadcrumbs'>
         <BreadcrumbsItem href='#home'>Home</BreadcrumbsItem>
         <BreadcrumbsItem href='#products'>Products & Services</BreadcrumbsItem>
         <BreadcrumbsItem href='#category'>Technology Category</BreadcrumbsItem>

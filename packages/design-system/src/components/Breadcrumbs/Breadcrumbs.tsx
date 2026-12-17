@@ -36,12 +36,15 @@ const UNFOLD_SLACK = 2;
 const levelId = (child: ReactNode) =>
   isValidElement<BreadcrumbsItemProps>(child) ? `${child.key}|${child.props.href ?? ''}` : '';
 
-/** `grow` widens a flex item along its parent's main axis: only in a row is that width. */
-const inFlexRow = (element: HTMLElement) => {
+/** How the parent lays the trail out: in a flex row, a flex column, or anything else. */
+type ParentAxis = 'row' | 'column' | 'other';
+
+const parentAxis = (element: HTMLElement): ParentAxis => {
   const parent = element.parentElement;
-  if (!parent) return false;
+  if (!parent) return 'other';
   const { display, flexDirection } = getComputedStyle(parent);
-  return display.endsWith('flex') && !flexDirection.startsWith('column');
+  if (!display.endsWith('flex')) return 'other';
+  return flexDirection.startsWith('column') ? 'column' : 'row';
 };
 
 /**
@@ -79,7 +82,7 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
   // Keyed by identity, not position, so a new trail never inherits the widths of the old one.
   const widthsRef = useRef(new Map<string, number>());
   const [folded, setFolded] = useState(0);
-  const [rowParent, setRowParent] = useState(false);
+  const [axis, setAxis] = useState<ParentAxis>('other');
   // Bumped on resize: a render re-runs the fit check below.
   const [, setResized] = useState(0);
 
@@ -143,22 +146,35 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
     const list = listRef.current;
     if (!nav || !list) return;
 
-    const elements = Array.from(list.children) as HTMLElement[];
-    // Every child is expected to render one <li>; if not, the widths cannot be told apart.
-    const known = elements.length === slots.length;
-    let foldWidth = 0;
+    // The levels lie between the chevrons. A level that renders no <li> (a permission gate) or
+    // several (a fragment) still has its place, so widths are told apart by the chevrons alone.
+    const levels = slots.filter(slot => slot !== 'separator');
+    const levelWidths: number[] = [];
+    let width = 0;
     let separatorWidth = 0;
+    for (const element of Array.from(list.children) as HTMLElement[]) {
+      if (element.dataset.slot === 'breadcrumbs-separator') {
+        separatorWidth = element.offsetWidth;
+        levelWidths.push(width);
+        width = 0;
+      } else {
+        width += element.offsetWidth;
+      }
+    }
+    levelWidths.push(width);
+    // A chevron the consumer placed among the levels: the places cannot be told apart.
+    const known = levelWidths.length === levels.length;
+    let foldWidth = 0;
     if (known) {
-      slots.forEach((slot, i) => {
-        const width = elements[i]?.offsetWidth ?? 0;
-        if (slot === 'fold') foldWidth = width;
-        else if (slot === 'separator') separatorWidth = width;
-        else widthsRef.current.set(levelId(childrenArray[slot]), width);
+      levels.forEach((slot, i) => {
+        const levelWidth = levelWidths[i] ?? 0;
+        if (slot === 'fold') foldWidth = levelWidth;
+        else widthsRef.current.set(levelId(childrenArray[slot]), levelWidth);
       });
     }
 
-    const nextRowParent = inFlexRow(nav);
-    if (nextRowParent !== rowParent) setRowParent(nextRowParent);
+    const nextAxis = parentAxis(nav);
+    if (nextAxis !== axis) setAxis(nextAxis);
 
     const free = nav.clientWidth - list.scrollWidth;
     if (free < 0) {
@@ -195,13 +211,15 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
   return (
     <TestIdProvider value={testId}>
       <nav
-        // `min-w-0` lets a trail that can fold get narrower than its levels, which is what tells it
-        // to fold; one that cannot keeps its width. Folded in a row, it takes the room there is,
-        // so it can tell when a level fits again (in a column or a block it has the width already).
+        // A trail that can fold is never wider than its parent (`min-w-0` in a row, `max-w-full`
+        // in a centred column), which is what tells it to fold; one that cannot keeps its width.
+        // Folded, it takes the room there is, so it can tell when a level fits again: `grow` in a
+        // row, `self-stretch` in a column. In a block it has the width already.
         className={cn(
           'flex items-center',
-          foldable.length > 0 && 'min-w-0',
-          foldedCount > 0 && rowParent && 'grow',
+          foldable.length > 0 && 'min-w-0 max-w-full',
+          foldedCount > 0 && axis === 'row' && 'grow',
+          foldedCount > 0 && axis === 'column' && 'self-stretch',
           className,
         )}
         aria-label='Breadcrumb'
