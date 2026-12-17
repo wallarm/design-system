@@ -74,7 +74,7 @@ The overflow chip is a real button that opens a popover, so the hidden items can
 ### Screen readers
 
 - The chip is announced as a button with its text, "+7 more" by default.
-- By default the popover repeats every item, the visible ones first, so the full set is read in one place.
+- By default the popover repeats every item in list order, so the full set is read in one place.
 
 ### Your part
 

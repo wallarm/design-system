@@ -3,6 +3,7 @@ import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
 const overflowStory = createStoryHelper('data-display-overflowlist', [
   'Resizable Container',
+  'Collapse From Start',
   'With Header',
   'Hidden Only',
   'Cover Placement',
@@ -40,6 +41,19 @@ test.describe('Component: OverflowList', () => {
   });
 
   test.describe('Interactions', () => {
+    test('Should keep the last items in the row when the start collapses', async ({ page }) => {
+      await overflowStory.goto(page, 'Collapse From Start');
+      const row = page.getByTestId('tags');
+
+      // The "+N more" chip leads the row, and the end of the list stays in view.
+      await expect(row.locator('> *').first()).toHaveAttribute(
+        'data-testid',
+        'tags--more--trigger',
+      );
+      await expect(row).toContainText('IDOR');
+      await expect(row).not.toContainText('XSS');
+    });
+
     test('Should collapse items into the overflow indicator when the container shrinks', async ({
       page,
     }) => {
