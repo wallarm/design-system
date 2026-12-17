@@ -1,18 +1,27 @@
+import { cva } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 
-export const otpInputGroupClassName = cn('flex items-center rounded-8 shadow-xs');
+// `display` is the large size for a code step that is the whole screen (sign-up verification).
+// Below `sm` it steps down a notch so six cells in pairs still fit a 375px phone.
+export const otpInputGroupVariants = cva('flex items-center shadow-xs', {
+  variants: {
+    size: {
+      default: 'rounded-8',
+      display: 'rounded-10 sm:rounded-12',
+    },
+  },
+  defaultVariants: { size: 'default' },
+});
 
-export const otpInputCellClassName = cn(
-  // Size & layout
-  'h-36 w-32 bg-component-input-bg',
+const otpInputCellBaseClassName = cn(
+  // Layout
+  'bg-component-input-bg',
   // Typography
-  'font-mono text-sm text-text-primary text-center uppercase',
+  'text-text-primary text-center uppercase',
   // Border
   'border border-border-primary outline-none',
   // Collapse borders between adjacent cells
   '[&:not(:first-child)]:-ml-px',
-  // Rounded corners on group edges
-  'first:rounded-l-8 last:rounded-r-8',
   // Transition
   'transition-[color,border,box-shadow]',
   // Hover (non-disabled, non-focused, non-invalid)
@@ -35,4 +44,34 @@ export const otpInputCellClassName = cn(
   'data-disabled:cursor-not-allowed data-disabled:opacity-50',
 );
 
-export const otpInputSeparatorClassName = cn('text-text-secondary text-sm select-none shrink-0');
+export const otpInputCellVariants = cva(otpInputCellBaseClassName, {
+  variants: {
+    // Size, typography and the rounded corners on group edges
+    size: {
+      default: 'h-36 w-32 font-mono text-sm first:rounded-l-8 last:rounded-r-8',
+      display:
+        'h-48 w-40 font-mono text-xl first:rounded-l-10 last:rounded-r-10 sm:h-56 sm:w-48 sm:text-2xl sm:first:rounded-l-12 sm:last:rounded-r-12',
+    },
+  },
+  defaultVariants: { size: 'default' },
+});
+
+export const otpInputControlVariants = cva('flex items-center', {
+  variants: {
+    size: {
+      default: 'gap-8',
+      display: 'gap-8 sm:gap-12',
+    },
+  },
+  defaultVariants: { size: 'default' },
+});
+
+export const otpInputSeparatorVariants = cva('text-text-secondary select-none shrink-0', {
+  variants: {
+    size: {
+      default: 'text-sm',
+      display: 'text-base sm:text-xl',
+    },
+  },
+  defaultVariants: { size: 'default' },
+});

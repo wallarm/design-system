@@ -1,5 +1,5 @@
 ---
-examples: [WithField, Numeric, Masked, WithError, Disabled]
+examples: [WithField, Numeric, Masked, WithError, Disabled, Display]
 ---
 
 ## About
@@ -15,6 +15,7 @@ The cells form one value. They are grouped with a separator so the user can chec
 | `type` | `numeric` by default, `alphanumeric` or `alphabetic` for codes with letters |
 | `otp` | Lets the phone or the password manager offer the code it has just received |
 | `mask` | Hides the characters as they are typed |
+| `size` | `default` for a form, `display` for a screen where the code is the only task |
 | `onValueComplete` | A call when the last cell is filled: the moment to verify |
 
 ## Best practices
@@ -24,6 +25,7 @@ The cells form one value. They are grouped with a separator so the user can chec
 - Do: Set `otp` for a code sent to the user, so it can be filled in one tap.
 - Do: Verify on `onValueComplete`. A separate Submit click after six digits is a wasted step.
 - Do: Give a way out next to the field: "Resend code".
+- Do: Keep `size="display"` for a step that is only the code, like email verification in sign-up. In a form it outweighs the fields around it.
 - Don't: Use for a password. Use `PasswordInput` instead.
 - Don't: Use for a number the user keeps, like a card, a phone or an account number. Use `Input` instead.
 - Don't: Use for an amount or a count. Use `NumberInput` instead.

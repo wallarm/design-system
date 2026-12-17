@@ -8,6 +8,12 @@ const otpInputStory = createStoryHelper('inputs-otpinput', [
   'Numeric',
   'Masked',
   'With Field',
+  'Display',
+  'Display Grouped',
+  'Display With Error',
+  'Display Disabled',
+  'Display Masked',
+  'Display With Field',
 ] as const);
 
 test.describe('Component: OTPInput', () => {
@@ -39,6 +45,36 @@ test.describe('Component: OTPInput', () => {
 
     test('Should render OTP input with field correctly', async ({ page }) => {
       await otpInputStory.goto(page, 'With Field');
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render display size correctly', async ({ page }) => {
+      await otpInputStory.goto(page, 'Display');
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render grouped display size correctly', async ({ page }) => {
+      await otpInputStory.goto(page, 'Display Grouped');
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render display size with error correctly', async ({ page }) => {
+      await otpInputStory.goto(page, 'Display With Error');
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render disabled display size correctly', async ({ page }) => {
+      await otpInputStory.goto(page, 'Display Disabled');
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render masked display size correctly', async ({ page }) => {
+      await otpInputStory.goto(page, 'Display Masked');
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render display size with field correctly', async ({ page }) => {
+      await otpInputStory.goto(page, 'Display With Field');
       await expect(page).toHaveScreenshot();
     });
   });
