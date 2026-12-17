@@ -1,4 +1,4 @@
-import { describe, expect, it, rs } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
@@ -261,5 +261,102 @@ describe('Folding a trail that does not fit', () => {
     expect(screen.getAllByTestId('trail--item')).toHaveLength(3);
     expect(screen.getAllByTestId('trail--ellipsis')).toHaveLength(1);
     restore();
+  });
+});
+
+describe('Unfolding and changing a folded trail', () => {
+  /** Like `layout` above, with a room that can change: the "…" is `fold` px, a level `widths[text]`, the rest 100px. */
+  const room = { available: 0, fold: 100, widths: {} as Record<string, number> };
+  const liWidth = (li: Element) =>
+    li.getAttribute('data-slot') === 'breadcrumbs-fold'
+      ? room.fold
+      : (room.widths[li.textContent ?? ''] ?? 100);
+  let spies: { mockRestore: () => void }[] = [];
+
+  beforeEach(() => {
+    room.fold = 100;
+    room.widths = {};
+    spies = [
+      rs.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.tagName === 'LI' ? liWidth(this) : 0;
+      }),
+      rs.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: Element,
+      ) {
+        return this.tagName === 'OL'
+          ? Array.from(this.children).reduce((sum, li) => sum + liWidth(li), 0)
+          : 0;
+      }),
+      rs.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (
+        this: Element,
+      ) {
+        return this.tagName === 'NAV' ? room.available : 0;
+      }),
+    ];
+  });
+
+  afterEach(() => {
+    for (const spy of spies) spy.mockRestore();
+  });
+
+  const visible = () => screen.getAllByTestId('trail--item').map(item => item.textContent);
+
+  const Trail = ({ middle }: { middle: string[] }) => (
+    <Breadcrumbs data-testid='trail'>
+      <BreadcrumbsItem href='/'>Home</BreadcrumbsItem>
+      {middle.map(label => (
+        <BreadcrumbsItem key={label} href={`/${label}`}>
+          {label}
+        </BreadcrumbsItem>
+      ))}
+      <BreadcrumbsItem>Current</BreadcrumbsItem>
+    </Breadcrumbs>
+  );
+
+  it('brings the folded levels back one by one as the room grows', () => {
+    // The "…" is 40px. Home > … > C > Current: 6 × 100 + 40 = 640px.
+    room.fold = 40;
+    room.available = 700;
+    const { rerender } = render(<Trail middle={['A', 'B', 'C']} />);
+    expect(visible()).toEqual(['Home', 'C', 'Current']);
+
+    // B comes back with its chevron: 200px and the 2px slack, 842 in all.
+    room.available = 850;
+    rerender(<Trail middle={['A', 'B', 'C']} />);
+    expect(visible()).toEqual(['Home', 'B', 'C', 'Current']);
+
+    // A, the last one, takes the "…" away: 100 - 40 + 2 = 62px more than 840.
+    room.available = 901;
+    rerender(<Trail middle={['A', 'B', 'C']} />);
+    expect(screen.getByTestId('trail--ellipsis')).toBeInTheDocument();
+
+    room.available = 902;
+    rerender(<Trail middle={['A', 'B', 'C']} />);
+    expect(visible()).toEqual(['Home', 'A', 'B', 'C', 'Current']);
+    expect(screen.queryByTestId('trail--ellipsis')).not.toBeInTheDocument();
+  });
+
+  it('does not reuse the width of a level from another trail', () => {
+    // A wide level folds on one route...
+    room.widths = { 'Acme International Holdings': 400 };
+    room.available = 700;
+    const { rerender } = render(<Trail middle={['Acme International Holdings', 'Staging']} />);
+    expect(visible()).toEqual(['Home', 'Staging', 'Current']);
+
+    // ...and the level at its place on the next route is short and fits.
+    room.available = 1000;
+    rerender(<Trail middle={['Logs', 'Staging']} />);
+    expect(visible()).toEqual(['Home', 'Logs', 'Staging', 'Current']);
+  });
+
+  it('lets only a trail that can fold get narrower than its levels', () => {
+    room.available = 900;
+    const { rerender } = render(<Trail middle={['A']} />);
+    expect(screen.getByTestId('trail')).toHaveClass('min-w-0');
+
+    rerender(<Trail middle={[]} />);
+    expect(screen.getByTestId('trail')).not.toHaveClass('min-w-0');
   });
 });

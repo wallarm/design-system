@@ -4,6 +4,7 @@ import type {
   FC,
   MouseEventHandler,
   ReactElement,
+  Ref,
 } from 'react';
 import { Menu } from '@ark-ui/react/menu';
 import { Ellipsis } from '../../icons';
@@ -51,14 +52,15 @@ export const BreadcrumbsFold: FC<BreadcrumbsFoldProps> = ({ items }) => {
               onClick,
               children,
               'aria-label': ariaLabel,
+              ref,
               // Trail-only props: the menu has its own look, and a folded level is never current.
               className: _className,
               isCurrent: _isCurrent,
-              ref: _ref,
               ...rest
             } = item.props;
             const key = item.key ?? index;
             // An icon-only level is named by its `aria-label`; in a menu there is room to show it.
+            // The attribute stays on the node too, so the level is named the same in both places.
             const content = (
               <>
                 {children}
@@ -72,6 +74,8 @@ export const BreadcrumbsFold: FC<BreadcrumbsFoldProps> = ({ items }) => {
                   <a
                     data-testid={itemTestId}
                     {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
+                    ref={ref as Ref<HTMLAnchorElement>}
+                    aria-label={ariaLabel}
                     href={href}
                     onClick={onClick as MouseEventHandler<HTMLAnchorElement>}
                     className={itemClasses}
@@ -83,6 +87,8 @@ export const BreadcrumbsFold: FC<BreadcrumbsFoldProps> = ({ items }) => {
                     type='button'
                     data-testid={itemTestId}
                     {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+                    ref={ref as Ref<HTMLButtonElement>}
+                    aria-label={ariaLabel}
                     onClick={onClick as MouseEventHandler<HTMLButtonElement>}
                     className={itemClasses}
                   >
