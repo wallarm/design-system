@@ -155,7 +155,7 @@ describe('renderComponentPage', () => {
     expect(desc).toBeLessThan(code ?? -1);
     expect(code).toBeLessThan(link ?? -1);
     expect(block).toContain(
-      '[Open in Storybook](https://wallarm.github.io/design-system/storybook/?path=/story/data-display-table--infinite-scroll-window)',
+      '[Open in Storybook](https://design.wallarm.com/storybook/?path=/story/data-display-table--infinite-scroll-window)',
     );
     expect(page.match(/<StoryPreview/g)?.length).toBe(1);
   });

@@ -434,15 +434,15 @@ jobs:
 
       - name: Serve Storybook & Run E2E tests
         run: |
-          # Set up directory structure for serving with /design-system/storybook/ base path
-          mkdir -p storybook-serve/design-system/storybook
-          cp -r packages/design-system/storybook-static/* storybook-serve/design-system/storybook/
+          # Set up directory structure for serving with /storybook/ base path
+          mkdir -p storybook-serve/storybook
+          cp -r packages/design-system/storybook-static/* storybook-serve/storybook/
 
           # Start HTTP server for Storybook
           pnpm exec http-server storybook-serve -p 6006 &
 
           # Wait for server to be ready
-          timeout 60 bash -c 'until curl -fs http://localhost:6006/design-system/storybook/iframe.html; do sleep 1; done'
+          timeout 60 bash -c 'until curl -fs http://localhost:6006/storybook/iframe.html; do sleep 1; done'
 
           # Run E2E tests
           cd packages/design-system
@@ -452,7 +452,7 @@ jobs:
         env:
           SPECS: ${{ needs.screenshot-specs.outputs.specs || needs.setup.outputs.e2e-specs }}
           CI: true
-          STORYBOOK_URL: http://localhost:6006/design-system/storybook
+          STORYBOOK_URL: http://localhost:6006/storybook
 
       - name: Upload E2E test results
         uses: actions/upload-artifact@v7
@@ -593,15 +593,15 @@ jobs:
 
       - name: Update screenshots
         run: |
-          # Set up directory structure for serving with /design-system/storybook/ base path
-          mkdir -p storybook-serve/design-system/storybook
-          cp -r packages/design-system/storybook-static/* storybook-serve/design-system/storybook/
+          # Set up directory structure for serving with /storybook/ base path
+          mkdir -p storybook-serve/storybook
+          cp -r packages/design-system/storybook-static/* storybook-serve/storybook/
 
           # Start HTTP server for Storybook
           pnpm exec http-server storybook-serve -p 6006 &
 
           # Wait for server to be ready
-          timeout 60 bash -c 'until curl -fs http://localhost:6006/design-system/storybook/iframe.html; do sleep 1; done'
+          timeout 60 bash -c 'until curl -fs http://localhost:6006/storybook/iframe.html; do sleep 1; done'
 
           # Unset CI for the local worker count; keep CI's retries and forbid-only explicitly
           unset CI
@@ -616,7 +616,7 @@ jobs:
             --forbid-only \
             --update-snapshots
         env:
-          STORYBOOK_URL: http://localhost:6006/design-system/storybook
+          STORYBOOK_URL: http://localhost:6006/storybook
 
       - name: Stage changed screenshots
         id: changed-screenshots

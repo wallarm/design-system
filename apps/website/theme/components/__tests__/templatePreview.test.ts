@@ -22,13 +22,13 @@ describe('storyLabel', () => {
 describe('storybookStoryUrl', () => {
   it('builds the id from the section, the guideline title and the export name', () => {
     expect(storybookStoryUrl('templates/security-dashboard', 'Security dashboard', 'NoData')).toBe(
-      'https://wallarm.github.io/design-system/storybook/?path=/story/templates-security-dashboard--no-data',
+      'https://design.wallarm.com/storybook/?path=/story/templates-security-dashboard--no-data',
     );
   });
 
   it('uses the title, not the page name', () => {
     expect(storybookStoryUrl('patterns/app-layout', 'Application layout', 'Default')).toBe(
-      'https://wallarm.github.io/design-system/storybook/?path=/story/patterns-application-layout--default',
+      'https://design.wallarm.com/storybook/?path=/story/patterns-application-layout--default',
     );
   });
 });

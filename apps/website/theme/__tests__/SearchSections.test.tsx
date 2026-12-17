@@ -33,9 +33,7 @@ describe('SearchSections', () => {
   it('opens Storybook externally', () => {
     render(<SearchSections onNavigate={() => undefined} />);
     const storybook = screen.getByRole('link', { name: /Storybook/ });
-    expect(storybook.getAttribute('href')).toBe(
-      'https://wallarm.github.io/design-system/storybook/',
-    );
+    expect(storybook.getAttribute('href')).toBe('https://design.wallarm.com/storybook/');
     expect(storybook.getAttribute('target')).toBe('_blank');
     expect(storybook.getAttribute('rel')).toBe('noopener noreferrer');
   });

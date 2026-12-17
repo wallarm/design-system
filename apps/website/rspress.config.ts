@@ -11,7 +11,7 @@ import { STORYBOOK_URL } from './theme/storybookRedirect';
 import { THEME_SCRIPT } from './theme/themeScript';
 
 const dir = import.meta.dirname;
-const siteOrigin = process.env.DOCS_SITE_ORIGIN ?? 'https://wallarm.github.io';
+const siteOrigin = process.env.DOCS_SITE_ORIGIN ?? 'https://design.wallarm.com';
 // `preview:local` builds elsewhere so it never overwrites the production `doc_build`.
 const outDir = process.env.DOCS_OUT_DIR ?? 'doc_build';
 // Storybook mark (Simple Icons, CC0); fill follows the nav text colour like the GitHub icon.
@@ -41,7 +41,7 @@ const define = {
 
 export default defineConfig({
   root: 'docs',
-  base: '/design-system/',
+  base: '/',
   // Baked into llms.txt / llms-full.txt and the per-page "For AI agents" hint.
   siteOrigin,
   outDir,

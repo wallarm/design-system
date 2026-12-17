@@ -6,8 +6,8 @@ Modern React component library for building user interfaces.
 
 All documentation is available in:
 
-- [Docs site](https://wallarm.github.io/design-system/) - Guides, component docs and API reference
-- [Storybook](https://wallarm.github.io/design-system/storybook/) - Interactive component examples
+- [Docs site](https://design.wallarm.com/) - Guides, component docs and API reference
+- [Storybook](https://design.wallarm.com/storybook/) - Interactive component examples
 - [Installation Guide](docs/installation.md) - Setup instructions
 - [Getting Started](docs/getting-started.md) - Introduction and overview
 
@@ -118,7 +118,7 @@ The command writes the component files, `src/icons/index.ts`, the gallery catego
 ## Claude Design
 
 Choose **Wallarm Design System** in Claude Design to prototype with the generated component
-bundle, tokens, fonts and icons. See the [designer guide](https://wallarm.github.io/design-system/ai/claude-design).
+bundle, tokens, fonts and icons. See the [designer guide](https://design.wallarm.com/ai/claude-design).
 The export is built by [`@wallarm-org/claude-design`](../claude-design/README.md), which
 `deploy-site.yml` publishes to npm at each stable release so anyone can install the system from one
 prompt (`npx -y @wallarm-org/claude-design@latest export`); its README lists the build, test and
@@ -129,8 +129,8 @@ bundle uses React 18.
 
 ## 📖 Resources
 
-- [Docs site](https://wallarm.github.io/design-system/) - Guides and component docs
-- [Storybook](https://wallarm.github.io/design-system/storybook/) - Interactive examples
+- [Docs site](https://design.wallarm.com/) - Guides and component docs
+- [Storybook](https://design.wallarm.com/storybook/) - Interactive examples
 - [NPM](https://www.npmjs.com/package/@wallarm-org/design-system) - NPM package
 - [GitHub](https://github.com/wallarm/design-system) - Source code
 

@@ -27,8 +27,8 @@ const waitForBarStable = async (bar: Locator) => {
 test.describe('Component: SelectionBulkBar', () => {
   // Baselines live next to this file under `*-snapshots/`. Reference
   // visuals are taken from the deployed Storybook
-  // (https://wallarm.github.io/design-system/storybook/) — generate by running the
-  // Docker e2e with `STORYBOOK_URL=https://wallarm.github.io/design-system/storybook`
+  // (https://design.wallarm.com/storybook/) — generate by running the
+  // Docker e2e with `STORYBOOK_URL=https://design.wallarm.com/storybook`
   // and `--update`.
   test.describe('Visual', () => {
     test('Should render Default correctly', async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe('Component: SelectionBulkBar', () => {
     test('Should render Compound Bulk Bar correctly', async ({ page, baseURL }) => {
       // CompoundBulkBar is a local-only story until the next deploy.
       test.skip(
-        baseURL?.includes('wallarm.github.io') ?? false,
+        baseURL?.includes('design.wallarm.com') ?? false,
         'CompoundBulkBar story not yet deployed to production Storybook',
       );
       await bulkBarStory.goto(page, 'Compound Bulk Bar');

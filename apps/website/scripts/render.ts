@@ -35,7 +35,7 @@ const ITEM_ORDER: Record<string, string[]> = {
 
 const GITHUB_COMPONENTS =
   'https://github.com/wallarm/design-system/tree/main/packages/design-system/src/components';
-const STORYBOOK_ROOT = 'https://wallarm.github.io/design-system/storybook/';
+const STORYBOOK_ROOT = 'https://design.wallarm.com/storybook/';
 const STORYBOOK = `${STORYBOOK_ROOT}?path=/docs`;
 
 export const toStoryId = (title: string): string =>
