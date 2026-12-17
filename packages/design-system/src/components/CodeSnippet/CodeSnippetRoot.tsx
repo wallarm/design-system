@@ -141,6 +141,21 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
 
   const totalLines = tokens?.length ?? code.split('\n').length;
 
+  // Compute the longest line's visual width in `ch` once from normalizedCode.
+  // Tabs render at `tab-size` (default 8) but `line.length` counts each \t as 1.
+  const maxLineWidth = useMemo(() => {
+    const TAB_SIZE = 8;
+    let max = 0;
+    for (const line of normalizedCode.split('\n')) {
+      let width = 0;
+      for (let i = 0; i < line.length; i++) {
+        width += line[i] === '\t' ? TAB_SIZE : 1;
+      }
+      if (width > max) max = width;
+    }
+    return max;
+  }, [normalizedCode]);
+
   const validatedFolds = useMemo(
     () => (foldsProp ? validateFolds(foldsProp, totalLines, startingLineNumber) : []),
     [foldsProp, totalLines, startingLineNumber],
@@ -211,6 +226,7 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
       isExpanded,
       maxLines,
       isFullscreen,
+      maxLineWidth,
       copyToClipboard,
       setWrapLines,
       setIsExpanded,
@@ -234,6 +250,7 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
       collapsedFolds,
       toggleFold,
       isExpanded,
+      maxLineWidth,
       maxLines,
       isFullscreen,
       copyToClipboard,

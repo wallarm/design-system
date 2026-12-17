@@ -8,7 +8,7 @@ import {
   useMemo,
 } from 'react';
 import { cn } from '../../utils/cn';
-import { useTestId } from '../../utils/testId';
+import { TestIdProvider, useTestId } from '../../utils/testId';
 import {
   ScrollArea,
   ScrollAreaContent,
@@ -41,7 +41,14 @@ export type CodeSnippetContentProps = HTMLAttributes<HTMLDivElement> & {
    * The component must have a bounded height (e.g. `className="h-[400px]"` or a flex
    * parent that constrains it) so the scroll container knows its viewport size.
    *
-   * Virtualized mode uses native browser scrolling rather than the custom ScrollArea.
+   * Implicitly enables native browser scrolling (overrides `nativeScroll`).
+   *
+   * **Trade-offs** (accepted for large code blocks):
+   * - Browser find-in-page (Ctrl+F) only matches mounted lines.
+   * - Select-all copies only the visible window, not the full code.
+   * - Screen readers enumerate only the mounted items.
+   * - A focused fold toggle loses focus when its line scrolls out of the DOM.
+   *
    * @default false
    */
   virtualized?: boolean;
@@ -55,6 +62,11 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
   ...props
 }) => {
   const testId = useTestId('content');
+  // ScrollArea wraps items in its own TestIdProvider (scoped to ScrollArea's data-testid,
+  // which is unset here) — that lets ScrollAreaContent inherit the outer cascade and produce
+  // a duplicate `--content` testid.  Reset the context for ScrollArea internals and
+  // re-establish it explicitly for the actual code children (same pattern as DropdownMenuContent).
+  const cascadeBase = useTestId();
   const context = useCodeSnippet();
   const { wrapLines, lines, visibleDisplayItems, folds, size, isFullscreen } = context;
 
@@ -187,14 +199,18 @@ export const CodeSnippetContent: FC<CodeSnippetContentProps> = ({
       )}
       {...props}
     >
-      <ScrollArea>
-        <ScrollAreaViewport>
-          <ScrollAreaContent>{innerContent}</ScrollAreaContent>
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar orientation='horizontal' />
-        <ScrollAreaScrollbar orientation='vertical' />
-        <ScrollAreaCorner />
-      </ScrollArea>
+      <TestIdProvider value={undefined}>
+        <ScrollArea>
+          <ScrollAreaViewport>
+            <ScrollAreaContent>
+              <TestIdProvider value={cascadeBase}>{innerContent}</TestIdProvider>
+            </ScrollAreaContent>
+          </ScrollAreaViewport>
+          <ScrollAreaScrollbar orientation='horizontal' />
+          <ScrollAreaScrollbar orientation='vertical' />
+          <ScrollAreaCorner />
+        </ScrollArea>
+      </TestIdProvider>
     </div>
   );
 };

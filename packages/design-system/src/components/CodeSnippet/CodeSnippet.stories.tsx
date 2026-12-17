@@ -715,7 +715,7 @@ export const WithTabsAndActions: StoryFn<typeof meta> = () => {
 
   return (
     <div style={{ width: '320px' }}>
-      <CodeSnippetRoot code={code} language='text'>
+      <CodeSnippetRoot code={code} language='text' data-testid='tabs-actions'>
         <CodeSnippetHeader>
           <CodeSnippetTabs value={tab} onValueChange={setTab}>
             <CodeSnippetTab value='npm'>npm</CodeSnippetTab>
@@ -996,10 +996,13 @@ export const Virtualized: StoryFn<typeof meta> = () => (
  * dynamically measures each row via ResizeObserver.
  */
 export const VirtualizedWrapped: StoryFn<typeof meta> = () => {
+  // Lines long enough to wrap at the default viewport (~800px) so the e2e test
+  // exercises variable-height measurement. Repeat counts grow with (i % 5) so
+  // some lines are short and some wrap to 2–3 visual rows.
   const wrappableCode = Array.from(
     { length: 500 },
     (_, i) =>
-      `const description${i + 1} = "${`Line ${i + 1}: ${'lorem ipsum dolor sit amet '.repeat((i % 5) + 1)}`.trim()}";`,
+      `const description${i + 1} = "${`Line ${i + 1}: ${'lorem ipsum dolor sit amet consectetur adipiscing elit '.repeat((i % 5) + 2)}`.trim()}";`,
   ).join('\n');
 
   return (
@@ -1075,15 +1078,12 @@ export const VirtualizedCodeChange: StoryFn<typeof meta> = () => {
   ).join('\n');
   const [code, setCode] = useState(codeA);
 
+  const handleSwapCode = () => setCode(prev => (prev === codeA ? codeB : codeA));
+
   return (
     <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
       <VStack gap={2}>
-        <Button
-          variant='outline'
-          color='neutral'
-          onClick={() => setCode(prev => (prev === codeA ? codeB : codeA))}
-          data-testid='swap-code'
-        >
+        <Button variant='outline' color='neutral' onClick={handleSwapCode} data-testid='swap-code'>
           Swap code
         </Button>
         <CodeSnippetRoot code={code} language='javascript' data-testid='virtualized-change'>
