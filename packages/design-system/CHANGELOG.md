@@ -1,3 +1,9 @@
+## [5.7.0](https://github.com/wallarm/design-system/compare/v5.6.0...v5.7.0) (2026-12-17)
+
+### Features
+
+* **otp-input:** add display size ([#585](https://github.com/wallarm/design-system/issues/585)) ([1ba996c](https://github.com/wallarm/design-system/commit/1ba996cdc5524ae589f8c3fade1fbf846a1a1157))
+
 ## [5.6.0](https://github.com/wallarm/design-system/compare/v5.5.1...v5.6.0) (2026-12-16)
 
 ### Features
