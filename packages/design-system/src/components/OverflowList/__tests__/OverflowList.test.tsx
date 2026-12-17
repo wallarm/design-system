@@ -192,4 +192,45 @@ describe('OverflowList', () => {
       visibleItems: ['a', 'b'],
     });
   });
+
+  it('passes collapseFrom to the engine, end by default', () => {
+    mockHook(items, []);
+    const { rerender } = render(<OverflowList items={items} itemRenderer={itemRenderer} />);
+    expect(rs.mocked(useOverflowItems).mock.lastCall?.[0]).toMatchObject({ collapseFrom: 'end' });
+
+    rerender(<OverflowList items={items} itemRenderer={itemRenderer} collapseFrom='start' />);
+    expect(rs.mocked(useOverflowItems).mock.lastCall?.[0]).toMatchObject({
+      collapseFrom: 'start',
+    });
+  });
+
+  it('puts the indicator before the kept last items with collapseFrom="start"', () => {
+    mockHook(['c', 'd'], ['a', 'b']);
+    render(
+      <OverflowList
+        data-testid='row'
+        items={items}
+        itemRenderer={itemRenderer}
+        overflowRenderer={overflowRenderer}
+        collapseFrom='start'
+      />,
+    );
+    expect(screen.getByTestId('row').textContent).toBe('+2cd');
+    expect(screen.queryByText('a')).not.toBeInTheDocument();
+  });
+
+  it('keeps the last items up to minVisibleItems with collapseFrom="start"', () => {
+    mockHook(['d'], ['a', 'b', 'c']);
+    render(
+      <OverflowList
+        data-testid='row'
+        items={items}
+        itemRenderer={itemRenderer}
+        overflowRenderer={overflowRenderer}
+        minVisibleItems={3}
+        collapseFrom='start'
+      />,
+    );
+    expect(screen.getByTestId('row').textContent).toBe('+1bcd');
+  });
 });

@@ -7,18 +7,27 @@ export interface CalculateVisibleCountParams {
   availableWidth: number;
   /** Measured width of the '+N' indicator (px); fallback — reserveSpace. */
   indicatorWidth: number;
+  /**
+   * Which end hides first. `end` (default) counts the items that fit from the start; `start`
+   * counts them from the end, so the last items stay.
+   */
+  collapseFrom?: 'start' | 'end';
 }
 
 /**
- * Pure arithmetic: how many leading items fit before an overflow indicator
- * is required. Does not touch the DOM — safe to call on every resize frame.
+ * Pure arithmetic: how many items fit before an overflow indicator is required,
+ * counted from the end that stays (`collapseFrom`). Does not touch the DOM —
+ * safe to call on every resize frame.
  */
 export function calculateVisibleCount({
-  itemWidths,
+  itemWidths: sourceWidths,
   gap,
   availableWidth,
   indicatorWidth,
+  collapseFrom = 'end',
 }: CalculateVisibleCountParams): number {
+  // The count is the same arithmetic from either end: walk the kept end first.
+  const itemWidths = collapseFrom === 'start' ? [...sourceWidths].reverse() : sourceWidths;
   if (itemWidths.length === 0) return 0;
   if (availableWidth <= 0) return itemWidths.length;
 
