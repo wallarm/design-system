@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
 const codeSnippetStory = createStoryHelper('data-display-codesnippet-codesnippet', [
@@ -29,8 +29,8 @@ const codeSnippetStory = createStoryHelper('data-display-codesnippet-codesnippet
   'Virtualized Code Change',
 ] as const);
 
-test.describe('CodeSnippet', () => {
-  test.describe('Screenshots', () => {
+test.describe('Component: CodeSnippet', () => {
+  test.describe('Visual', () => {
     test('Default', async ({ page }) => {
       await codeSnippetStory.goto(page, 'Default');
       await expect(page).toHaveScreenshot();
@@ -88,37 +88,55 @@ test.describe('CodeSnippet', () => {
 
     test('JSONWithShiki', async ({ page }) => {
       await codeSnippetStory.goto(page, 'JSON With Shiki');
-      await expect(page.locator('.text-syntax-string').first()).toBeVisible();
+      await expect(page.locator('[data-slot=code-snippet-code]')).not.toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
       await expect(page).toHaveScreenshot();
     });
 
     test('TypescriptWithPrism', async ({ page }) => {
       await codeSnippetStory.goto(page, 'Typescript With Prism');
-      await expect(page.locator('.text-syntax-keyword').first()).toBeVisible();
+      await expect(page.locator('[data-slot=code-snippet-code]')).not.toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
       await expect(page).toHaveScreenshot();
     });
 
     test('BashWithPrism', async ({ page }) => {
       await codeSnippetStory.goto(page, 'Bash With Prism');
-      await expect(page.locator('.text-syntax-string').first()).toBeVisible();
+      await expect(page.locator('[data-slot=code-snippet-code]')).not.toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
       await expect(page).toHaveScreenshot();
     });
 
     test('HTMLWithHighlightJs', async ({ page }) => {
       await codeSnippetStory.goto(page, 'HTML With Highlight Js');
-      await expect(page.locator('.text-syntax-tag').first()).toBeVisible();
+      await expect(page.locator('[data-slot=code-snippet-code]')).not.toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
       await expect(page).toHaveScreenshot();
     });
 
     test('HTTPRequestWithPrism', async ({ page }) => {
       await codeSnippetStory.goto(page, 'HTTP Request With Prism');
-      await expect(page.locator('.text-syntax-attr-name').first()).toBeVisible();
+      await expect(page.locator('[data-slot=code-snippet-code]')).not.toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
       await expect(page).toHaveScreenshot();
     });
 
     test('HTTPResponseWithShiki', async ({ page }) => {
       await codeSnippetStory.goto(page, 'HTTP Response With Shiki');
-      await expect(page.locator('.text-syntax-keyword').first()).toBeVisible();
+      await expect(page.locator('[data-slot=code-snippet-code]')).not.toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
       await expect(page).toHaveScreenshot();
     });
 
@@ -144,7 +162,7 @@ test.describe('CodeSnippet', () => {
   });
 
   test.describe('Interactions', () => {
-    test('Copy button - copies code and shows tooltip', async ({ page }) => {
+    test('Should copy code and show tooltip when copy button is clicked', async ({ page }) => {
       // Mock clipboard API before navigation for headless/Docker environments
       await page.addInitScript(() => {
         Object.defineProperty(navigator, 'clipboard', {
@@ -163,14 +181,14 @@ test.describe('CodeSnippet', () => {
       await expect(page.getByText('Copied')).toBeVisible();
     });
 
-    test('Wrap button - toggles line wrapping', async ({ page }) => {
+    test('Should toggle line wrapping when wrap button is clicked', async ({ page }) => {
       await codeSnippetStory.goto(page, 'With Tabs And Actions');
 
       const wrapButton = page.getByRole('button', { name: 'Toggle line wrapping' });
       await expect(wrapButton).toBeVisible();
 
       // Before wrap: code content should not have whitespace-pre-wrap
-      const codeContent = page.locator('code:not(#error-stack)').first();
+      const codeContent = page.getByTestId('tabs-actions--code').locator('code');
       await expect(codeContent).not.toHaveCSS('white-space', 'pre-wrap');
 
       await wrapButton.click();
@@ -179,7 +197,7 @@ test.describe('CodeSnippet', () => {
       await expect(codeContent).toHaveCSS('white-space', 'pre-wrap');
     });
 
-    test('Fullscreen button - enters and exits fullscreen', async ({ page }) => {
+    test('Should enter and exit fullscreen when fullscreen button is clicked', async ({ page }) => {
       await codeSnippetStory.goto(page, 'With Tabs And Actions');
 
       const fullscreenButton = page.getByRole('button', { name: 'Enter full screen' });
@@ -197,7 +215,7 @@ test.describe('CodeSnippet', () => {
       await expect(page.getByRole('button', { name: 'Enter full screen' })).toBeVisible();
     });
 
-    test('Show more/less - expands and collapses', async ({ page }) => {
+    test('Should expand and collapse when show more button is clicked', async ({ page }) => {
       await codeSnippetStory.goto(page, 'Show More');
 
       // Scope to the first snippet (12 lines, maxLines=7)
@@ -209,7 +227,7 @@ test.describe('CodeSnippet', () => {
       await expect(showMoreButton).toContainText('5 lines');
 
       // Count visible code lines before expanding
-      const codeLines = firstSnippet.locator('code:not(#error-stack) > div');
+      const codeLines = firstSnippet.getByTestId('show-more-clipped--line');
       await expect(codeLines).toHaveCount(7);
 
       // Click to expand
@@ -230,15 +248,15 @@ test.describe('CodeSnippet', () => {
       // because only 2 lines would be hidden (below MIN_HIDDEN_LINES_THRESHOLD of 3)
       const secondSnippet = page.getByTestId('show-more-threshold');
       await expect(secondSnippet.getByRole('button', { name: /Show more/ })).not.toBeVisible();
-      const secondCodeLines = secondSnippet.locator('code:not(#error-stack) > div');
+      const secondCodeLines = secondSnippet.getByTestId('show-more-threshold--line');
       await expect(secondCodeLines).toHaveCount(9);
     });
 
-    test('Tab switching - changes displayed code', async ({ page }) => {
+    test('Should change displayed code when tab is switched', async ({ page }) => {
       await codeSnippetStory.goto(page, 'With Tabs And Actions');
 
       // Default tab is npm
-      const codeElement = page.locator('code:not(#error-stack)').first();
+      const codeElement = page.getByTestId('tabs-actions--code');
       await expect(codeElement).toContainText('npx wasd-new@latest');
 
       // Click pnpm tab
@@ -254,155 +272,186 @@ test.describe('CodeSnippet', () => {
       await expect(codeElement).toContainText('bunx wasd-new@latest');
     });
   });
-});
 
-test.describe('Component: CodeSnippet (Virtualized)', () => {
-  test.describe('Visual', () => {
-    test('Should render virtualized 1000-line code correctly', async ({ page }) => {
-      await codeSnippetStory.goto(page, 'Virtualized');
-      // Wait for syntax highlighting — first line contains "const"
-      const codeEl = page.getByTestId('virtualized--code');
-      await expect(codeEl).toContainText('const');
-      await expect(page).toHaveScreenshot();
-    });
+  test.describe('Virtualized', () => {
+    /** Wait for syntax highlighting to complete (not just plain-text fallback). */
+    const waitForHighlighting = async (codeEl: Locator) => {
+      await expect(codeEl).not.toHaveAttribute('aria-busy', 'true');
+    };
 
-    test('Should render virtualized wrapped code correctly', async ({ page }) => {
-      await codeSnippetStory.goto(page, 'Virtualized Wrapped');
-      const codeEl = page.getByTestId('virtualized-wrapped--code');
-      await expect(codeEl).toContainText('const');
-      await expect(page).toHaveScreenshot();
-    });
-
-    test('Should render virtualized code with colors and folds correctly', async ({ page }) => {
-      await codeSnippetStory.goto(page, 'Virtualized With Features');
-      const codeEl = page.getByTestId('virtualized-features--code');
-      await expect(codeEl).toContainText('const');
-      await expect(page).toHaveScreenshot();
-    });
-  });
-
-  test.describe('Interactions', () => {
-    test('Should render bounded DOM nodes for 1000-line virtualized code', async ({ page }) => {
-      await codeSnippetStory.goto(page, 'Virtualized');
-      const codeEl = page.getByTestId('virtualized--code');
-      await expect(codeEl).toContainText('const');
-
-      // The story has 1000 lines but virtualization should render far fewer DOM rows.
-      const lineCount = await codeEl.locator('code > div').count();
-
-      // With overscan of 10 and ~20px lines in a 400px container, expect ~40 items
-      // plus 2 spacers. Well under 1000.
-      expect(lineCount).toBeLessThan(80);
-      expect(lineCount).toBeGreaterThan(0);
-    });
-
-    test('Should show scrolled-to lines and hide initial lines after scrolling', async ({
-      page,
-    }) => {
-      await codeSnippetStory.goto(page, 'Virtualized');
-      const codeEl = page.getByTestId('virtualized--code');
-      await expect(codeEl).toContainText('const');
-
-      // Line 1 should be visible before scrolling
-      await expect(codeEl).toContainText('line1');
-
-      const scrollContainer = page.getByTestId('virtualized--content');
-
-      // Scroll down ~5000px ≈ line 250 at 20px per line
-      await scrollContainer.evaluate((el: HTMLElement) => {
-        el.scrollTop = 5000;
+    test.describe('Visual', () => {
+      test('Should render virtualized 1000-line code correctly', async ({ page }) => {
+        await codeSnippetStory.goto(page, 'Virtualized');
+        const codeEl = page.getByTestId('virtualized--code');
+        await waitForHighlighting(codeEl);
+        await expect(page).toHaveScreenshot();
       });
 
-      // After scrolling, line ~250 should be visible and line 1 should be gone
-      await expect(codeEl).toContainText('line250');
-      await expect(codeEl).not.toContainText('"value_1"');
+      test('Should render virtualized wrapped code correctly', async ({ page }) => {
+        await codeSnippetStory.goto(page, 'Virtualized Wrapped');
+        const codeEl = page.getByTestId('virtualized-wrapped--code');
+        await waitForHighlighting(codeEl);
+        await expect(page).toHaveScreenshot();
+      });
+
+      test('Should render virtualized code with colors and folds correctly', async ({ page }) => {
+        await codeSnippetStory.goto(page, 'Virtualized With Features');
+        const codeEl = page.getByTestId('virtualized-features--code');
+        await waitForHighlighting(codeEl);
+        await expect(page).toHaveScreenshot();
+      });
     });
 
-    test('Should expand folds and show hidden lines in virtualized mode', async ({ page }) => {
-      await codeSnippetStory.goto(page, 'Virtualized With Features');
-      const codeEl = page.getByTestId('virtualized-features--code');
-      await expect(codeEl).toContainText('const');
+    test.describe('Interactions', () => {
+      test('Should render bounded DOM nodes when virtualized', async ({ page }) => {
+        await codeSnippetStory.goto(page, 'Virtualized');
+        const codeEl = page.getByTestId('virtualized--code');
+        await waitForHighlighting(codeEl);
 
-      // The story has fold-1 collapsed (lines 20-50, label "31 lines").
-      // Line 25 content should not be visible while collapsed.
-      await expect(codeEl).not.toContainText('line25');
+        // The story has 1000 lines but virtualization should render far fewer.
+        // Count line-number spans inside the line-numbers container (one per visible line).
+        const lineNumbers = page.getByTestId('virtualized--line-numbers');
+        const renderedCount = await lineNumbers.locator('span').count();
 
-      // Find and expand the first fold (gutter toggle: "Expand 31 lines")
-      const expandButton = page.getByRole('button', { name: 'Expand 31 lines' });
-      await expect(expandButton).toBeVisible();
-      await expandButton.click();
+        // With overscan of 10 and ~20px lines in a 400px container, expect ~40 items.
+        expect(renderedCount).toBeLessThan(80);
+        expect(renderedCount).toBeGreaterThan(0);
+      });
 
-      // After expanding, the same toggle shows "Collapse 31 lines" with aria-expanded="true".
-      // This name is distinct from the other fold's summary ("Collapsed region: 51 lines, …").
-      await expect(page.getByRole('button', { name: 'Collapse 31 lines' })).toHaveAttribute(
-        'aria-expanded',
-        'true',
-      );
+      test('Should show scrolled-to lines and hide initial lines when scrolled', async ({
+        page,
+      }) => {
+        await codeSnippetStory.goto(page, 'Virtualized');
+        const codeEl = page.getByTestId('virtualized--code');
+        await waitForHighlighting(codeEl);
 
-      // Previously hidden fold lines should now be visible
-      await expect(codeEl).toContainText('line25');
-    });
+        // Line 1 should be visible before scrolling
+        await expect(codeEl).toContainText('line1');
 
-    test('Should toggle line wrapping in virtualized mode', async ({ page }) => {
-      await codeSnippetStory.goto(page, 'Virtualized');
-      const codeEl = page.getByTestId('virtualized--code');
-      await expect(codeEl).toContainText('const');
+        const scrollContainer = page.getByTestId('virtualized--content');
 
-      const wrapButton = page.getByRole('button', { name: 'Toggle line wrapping' });
-      await expect(wrapButton).toBeVisible();
+        // Scroll down ~5000px ≈ line 250 at 20px per line
+        await scrollContainer.evaluate((el: HTMLElement) => {
+          el.scrollTop = 5000;
+        });
 
-      // Before wrap: pre element should not have whitespace-pre-wrap
-      await expect(codeEl).not.toHaveCSS('white-space', 'pre-wrap');
+        // After scrolling, line ~250 should be visible and line 1 should be gone
+        await expect(codeEl).toContainText('line250');
+        await expect(codeEl).not.toContainText('"value_1"');
+      });
 
-      await wrapButton.click();
+      test('Should preserve horizontal scroll position when long line unmounts', async ({
+        page,
+      }) => {
+        // Narrow the viewport so the code content overflows horizontally
+        await page.setViewportSize({ width: 200, height: 600 });
+        await codeSnippetStory.goto(page, 'Virtualized');
+        const scrollContainer = page.getByTestId('virtualized--content');
+        const codeEl = page.getByTestId('virtualized--code');
+        await waitForHighlighting(codeEl);
 
-      // After wrap: pre element should have whitespace-pre-wrap
-      await expect(codeEl).toHaveCSS('white-space', 'pre-wrap');
+        // Scroll right to exercise horizontal scroll
+        const scrollLeftBefore = await scrollContainer.evaluate((el: HTMLElement) => {
+          el.scrollLeft = 100;
+          return el.scrollLeft;
+        });
+        expect(scrollLeftBefore).toBeGreaterThan(0);
 
-      // Toggle back
-      await wrapButton.click();
-      await expect(codeEl).not.toHaveCSS('white-space', 'pre-wrap');
-    });
+        // Scroll down far enough that the initial lines unmount
+        await scrollContainer.evaluate((el: HTMLElement) => {
+          el.scrollTop = 5000;
+        });
+        await expect(codeEl).toContainText('line250');
 
-    test('Should enter and exit fullscreen in virtualized mode', async ({ page }) => {
-      await codeSnippetStory.goto(page, 'Virtualized');
-      const codeEl = page.getByTestId('virtualized--code');
-      await expect(codeEl).toContainText('const');
+        // scrollLeft should be preserved via min-width on the code block
+        const scrollLeftAfter = await scrollContainer.evaluate((el: HTMLElement) => el.scrollLeft);
+        expect(scrollLeftAfter).toBe(scrollLeftBefore);
+      });
 
-      const fullscreenButton = page.getByRole('button', { name: 'Enter full screen' });
-      await expect(fullscreenButton).toBeVisible();
-      await fullscreenButton.click();
+      test('Should expand folds and show hidden lines when fold is toggled', async ({ page }) => {
+        await codeSnippetStory.goto(page, 'Virtualized With Features');
+        const codeEl = page.getByTestId('virtualized-features--code');
+        await waitForHighlighting(codeEl);
 
-      // Should now show "Exit full screen" button
-      const exitButton = page.getByRole('button', { name: 'Exit full screen' });
-      await expect(exitButton).toBeVisible();
+        // The story has fold-1 collapsed (lines 20-50, label "31 lines").
+        await expect(codeEl).not.toContainText('line25');
 
-      // Code should still be visible in fullscreen
-      await expect(codeEl).toContainText('const');
+        const expandButton = page.getByRole('button', { name: 'Expand 31 lines' });
+        await expect(expandButton).toBeVisible();
+        await expandButton.click();
 
-      // Press Escape to exit
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('button', { name: 'Enter full screen' })).toBeVisible();
-    });
+        await expect(page.getByRole('button', { name: 'Collapse 31 lines' })).toHaveAttribute(
+          'aria-expanded',
+          'true',
+        );
 
-    test('Should update content when code prop changes in virtualized mode', async ({ page }) => {
-      await codeSnippetStory.goto(page, 'Virtualized Code Change');
-      const codeEl = page.getByTestId('virtualized-change--code');
-      await expect(codeEl).toContainText('const');
+        // Previously hidden fold lines should now be visible
+        await expect(codeEl).toContainText('line25');
+      });
 
-      // Initial code has 200 lines starting with "line1", "line2", …
-      await expect(codeEl).toContainText('line1');
-      await expect(codeEl).not.toContainText('updated1');
+      test('Should toggle line wrapping when wrap button is clicked', async ({ page }) => {
+        await codeSnippetStory.goto(page, 'Virtualized');
+        const codeEl = page.getByTestId('virtualized--code');
+        await waitForHighlighting(codeEl);
 
-      // Click the swap button to change to 50 lines starting with "updated1", …
-      await page.getByTestId('swap-code').click();
+        const wrapButton = page.getByRole('button', { name: 'Toggle line wrapping' });
+        await expect(wrapButton).toBeVisible();
 
-      await expect(codeEl).toContainText('updated1');
-      await expect(codeEl).not.toContainText('"value_1"');
+        await expect(codeEl).not.toHaveCSS('white-space', 'pre-wrap');
 
-      // Swap back to the original code
-      await page.getByTestId('swap-code').click();
-      await expect(codeEl).toContainText('line1');
+        await wrapButton.click();
+        await expect(codeEl).toHaveCSS('white-space', 'pre-wrap');
+
+        await wrapButton.click();
+        await expect(codeEl).not.toHaveCSS('white-space', 'pre-wrap');
+      });
+
+      test('Should preserve visible lines when entering fullscreen after scrolling', async ({
+        page,
+      }) => {
+        await codeSnippetStory.goto(page, 'Virtualized');
+        const codeEl = page.getByTestId('virtualized--code');
+        await waitForHighlighting(codeEl);
+
+        const scrollContainer = page.getByTestId('virtualized--content');
+
+        // Scroll to ~line 250 first
+        await scrollContainer.evaluate((el: HTMLElement) => {
+          el.scrollTop = 5000;
+        });
+        await expect(codeEl).toContainText('line250');
+
+        // Enter fullscreen — scroll resets to top
+        const fullscreenButton = page.getByRole('button', { name: 'Enter full screen' });
+        await fullscreenButton.click();
+
+        const exitButton = page.getByRole('button', { name: 'Exit full screen' });
+        await expect(exitButton).toBeVisible();
+
+        // Code should be visible from the top after fullscreen reset
+        await expect(codeEl).toContainText('line1');
+
+        // Exit fullscreen
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('button', { name: 'Enter full screen' })).toBeVisible();
+      });
+
+      test('Should update content when code prop changes', async ({ page }) => {
+        await codeSnippetStory.goto(page, 'Virtualized Code Change');
+        const codeEl = page.getByTestId('virtualized-change--code');
+        await waitForHighlighting(codeEl);
+
+        await expect(codeEl).toContainText('line1');
+        await expect(codeEl).not.toContainText('updated1');
+
+        await page.getByTestId('swap-code').click();
+
+        await expect(codeEl).toContainText('updated1');
+        await expect(codeEl).not.toContainText('"value_1"');
+
+        await page.getByTestId('swap-code').click();
+        await expect(codeEl).toContainText('line1');
+      });
     });
   });
 });
@@ -414,8 +463,8 @@ const inlineStory = createStoryHelper('data-display-codesnippet-inlinecodesnippe
   'Various Content',
 ] as const);
 
-test.describe('InlineCodeSnippet', () => {
-  test.describe('Screenshots', () => {
+test.describe('Component: InlineCodeSnippet', () => {
+  test.describe('Visual', () => {
     test('Default', async ({ page }) => {
       await inlineStory.goto(page, 'Default');
       await expect(page).toHaveScreenshot();

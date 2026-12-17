@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { type FC, useCallback, useEffect, useRef } from 'react';
-import { measureElement as tanstackMeasureElement, useVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { measureVirtualElement } from '../../../utils/measureVirtualElement';
 import { useCodeSnippet } from '../hooks';
 import { VirtualizedContext } from './VirtualizedContext';
@@ -43,7 +43,7 @@ export interface VirtualizedCodeContainerProps {
  * - Tab focus can be lost when the focused line scrolls out of the DOM.
  */
 export const VirtualizedCodeContainer: FC<VirtualizedCodeContainerProps> = ({ children }) => {
-  const { visibleDisplayItems, wrapLines, isFullscreen } = useCodeSnippet();
+  const { visibleDisplayItems, wrapLines, isFullscreen, code } = useCodeSnippet();
   const contentRef = useRef<HTMLDivElement>(null);
 
   const getScrollElement = useCallback(
@@ -79,6 +79,16 @@ export const VirtualizedCodeContainer: FC<VirtualizedCodeContainerProps> = ({ ch
     }
   }, [wrapLines, virtualizer]);
 
+  // Clear the size cache when code changes so stale wrapped-row heights
+  // (keyed by line-N) don't persist across different code blocks.
+  const prevCodeRef = useRef(code);
+  useEffect(() => {
+    if (prevCodeRef.current !== code) {
+      prevCodeRef.current = code;
+      virtualizer.measure();
+    }
+  }, [code, virtualizer]);
+
   // Reset virtualizer when fullscreen toggles — the host is reparented via
   // appendChild which resets scrollTop to 0 but may not fire a scroll event,
   // leaving the virtualizer with a stale offset and items positioned off-screen.
@@ -100,15 +110,22 @@ export const VirtualizedCodeContainer: FC<VirtualizedCodeContainerProps> = ({ ch
       }
       virtualizer.measure();
 
+      let rafId: number | undefined;
       if (wrapLines) {
-        requestAnimationFrame(() => {
+        rafId = requestAnimationFrame(() => {
           const scrollEl = getScrollElement();
           if (!scrollEl) return;
           for (const el of scrollEl.querySelectorAll<HTMLElement>('[data-index]')) {
-            tanstackMeasureElement(el, undefined, virtualizer);
+            const index = virtualizer.indexFromElement(el);
+            const height = el.getBoundingClientRect().height;
+            virtualizer.resizeItem(index, height);
           }
         });
       }
+
+      return () => {
+        if (rafId !== undefined) cancelAnimationFrame(rafId);
+      };
     }
   }, [isFullscreen, wrapLines, virtualizer, getScrollElement]);
 

@@ -41,7 +41,14 @@ export type CodeSnippetContentProps = HTMLAttributes<HTMLDivElement> & {
    * The component must have a bounded height (e.g. `className="h-[400px]"` or a flex
    * parent that constrains it) so the scroll container knows its viewport size.
    *
-   * Virtualized mode uses native browser scrolling rather than the custom ScrollArea.
+   * Implicitly enables native browser scrolling (overrides `nativeScroll`).
+   *
+   * **Trade-offs** (accepted for large code blocks):
+   * - Browser find-in-page (Ctrl+F) only matches mounted lines.
+   * - Select-all copies only the visible window, not the full code.
+   * - Screen readers enumerate only the mounted items.
+   * - A focused fold toggle loses focus when its line scrolls out of the DOM.
+   *
    * @default false
    */
   virtualized?: boolean;

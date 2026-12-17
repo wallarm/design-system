@@ -28,6 +28,7 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
     foldByStartLine,
     collapsedFolds,
     toggleFold,
+    maxLineWidth,
   } = useCodeSnippet();
 
   const lineHeightClass = SIZE_LINE_HEIGHT_CLASSES[size];
@@ -38,12 +39,9 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
   const codeLines = isLoading || !tokens ? code.split('\n') : undefined;
 
   // In virtualized + no-wrap mode, only mounted lines are in the DOM, so the
-  // scroll width would jump as lines mount/unmount. Reserve the full width by
-  // computing the longest line's character count upfront.
-  const minCodeWidthCh =
-    virtualized && !wrapLines
-      ? (codeLines ?? code.split('\n')).reduce((max, line) => Math.max(max, line.length), 0)
-      : undefined;
+  // scroll width would jump as lines mount/unmount. Reserve the full width
+  // from the pre-computed maxLineWidth (accounts for tab-size).
+  const minCodeWidthCh = virtualized && !wrapLines ? maxLineWidth : undefined;
 
   const getFoldProps = (lineNumber: number) => {
     if (!inlineGutter || !hasFolds) return {};
@@ -129,6 +127,7 @@ export const CodeSnippetCode: FC<CodeSnippetCodeProps> = ({ className, ...props 
       {...props}
       data-testid={testId}
       minCodeWidthCh={minCodeWidthCh}
+      isLoading={isLoading}
     >
       <VirtualizedItems
         visibleDisplayItems={visibleDisplayItems}
