@@ -1494,7 +1494,7 @@ export const FewRowsVirtualized: StoryFn<typeof meta> = () => {
 };
 FewRowsVirtualized.tags = ['!autodocs'];
 
-/** No rows in a fixed-height container: the header keeps its height, the empty state sits below it. */
+/** `NoResults` in a fixed-height container: the header keeps its height, the empty state sits below it. */
 export const NoResultsVirtualized: StoryFn<typeof meta> = () => (
   <Table
     data-testid='no-results-table'
@@ -1506,9 +1506,21 @@ export const NoResultsVirtualized: StoryFn<typeof meta> = () => (
   >
     <TableEmptyState>
       <EmptyState type='collection-empty'>
+        <EmptyStateIllustration>
+          <SearchX />
+        </EmptyStateIllustration>
         <EmptyStateMessage>
           <EmptyStateTitle>No results found</EmptyStateTitle>
+          <EmptyStateDescription>
+            No events match your current filters. Try adjusting or resetting them.
+          </EmptyStateDescription>
         </EmptyStateMessage>
+        <EmptyStateActions>
+          <Button size='medium' variant='outline' color='neutral'>
+            <FilterX />
+            Reset filters
+          </Button>
+        </EmptyStateActions>
       </EmptyState>
     </TableEmptyState>
   </Table>
