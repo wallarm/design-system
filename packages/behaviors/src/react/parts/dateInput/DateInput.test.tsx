@@ -16,6 +16,7 @@ import type {
 import type { DateInputApi } from '../../../primitives/dateInput/dateInputPrimitive';
 import { checkPattern } from '../../../testing';
 import {
+  DateClear,
   DateDescription,
   DateHiddenInput,
   DateLiteral,
@@ -53,6 +54,7 @@ function DateSegments() {
           </DateLiteral>
         ),
       )}
+      <DateClear data-testid='di--clear' />
       <DateDescription>{description}</DateDescription>
       <DateHiddenInput data-testid='di--hidden' />
     </>
@@ -481,6 +483,25 @@ describe('date input (oracle rows and named fixes)', () => {
     expect(calls(onValueChange)).toEqual([[null, 'clear-press']]);
     expect(focused()).toBe('month');
     expect(seg('day')).toHaveAttribute('data-placeholder', '');
+  });
+
+  it('Clear is disabled while empty, clears on press and is absent when read-only', async () => {
+    const onValueChange = rs.fn();
+    const u = user();
+    const { unmount } = render(<DateField onValueChange={onValueChange} />);
+    const clear = screen.getByTestId('di--clear');
+    expect(clear).toHaveAttribute('type', 'button');
+    expect(clear).toHaveAttribute('aria-label', 'Clear');
+    expect(clear).toBeDisabled();
+    await u.click(seg('day'));
+    await u.keyboard('15');
+    expect(clear).toBeEnabled();
+    await u.click(clear);
+    expect(seg('day')).toHaveAttribute('data-placeholder', '');
+    expect(clear).toBeDisabled();
+    unmount();
+    render(<DateField defaultValue='2026-11-02' readOnly />);
+    expect(screen.queryByTestId('di--clear')).toBeNull();
   });
 
   it('clear() on a half-typed field empties it and emits nothing', async () => {

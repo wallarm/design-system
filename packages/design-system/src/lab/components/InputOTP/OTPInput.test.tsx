@@ -622,7 +622,11 @@ describe('OTPInput in a lab Field (R129)', () => {
 });
 
 describe('look parity with components/InputOTP', () => {
-  const opts = { extraAttrs: ['data-invalid'], ignoreSlots: ['pin-input-hidden-input'] };
+  // The DS group and separator carry no data-slot, so the lab's slotted parts have no pair.
+  const opts = {
+    extraAttrs: ['data-invalid'],
+    ignoreSlots: ['pin-input-hidden-input', 'pin-input-group', 'pin-input-separator'],
+  };
   for (const name of [
     'Basic',
     'Disabled',

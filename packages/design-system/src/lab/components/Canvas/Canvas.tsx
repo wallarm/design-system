@@ -10,6 +10,7 @@ import type {
   ViewportReason,
 } from '@wallarm-org/behaviors';
 import {
+  CanvasControls,
   CanvasFit,
   CanvasInstructions,
   CanvasLasso,
@@ -163,7 +164,6 @@ export const Canvas: FC<CanvasProps> = ({
     onEdgesChange?.(next, details);
     if (!details.canceled && asks.current === ask) setOwnEdges(next);
   };
-  const controls = testId ? `${testId}--controls` : undefined;
 
   return (
     <CanvasRoot
@@ -213,11 +213,7 @@ export const Canvas: FC<CanvasProps> = ({
         ))}
       </CanvasWorld>
       <CanvasLasso className='box-content rounded-4 border border-border-strong-primary bg-bg-light-primary/60' />
-      <div
-        data-slot='canvas-controls'
-        data-testid={controls}
-        className='absolute right-12 bottom-12 flex items-center gap-2 rounded-12 bg-bg-surface-1 p-4 shadow-md'
-      >
+      <CanvasControls className='absolute right-12 bottom-12 flex items-center gap-2 rounded-12 bg-bg-surface-1 p-4 shadow-md'>
         <CanvasZoomOut className={controlClass}>
           <Minus />
         </CanvasZoomOut>
@@ -228,7 +224,7 @@ export const Canvas: FC<CanvasProps> = ({
         <CanvasFit className={controlClass}>
           <Maximize />
         </CanvasFit>
-      </div>
+      </CanvasControls>
       <CanvasInstructions>{instructions}</CanvasInstructions>
     </CanvasRoot>
   );

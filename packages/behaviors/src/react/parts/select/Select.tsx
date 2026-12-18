@@ -9,6 +9,7 @@ import { type LayerParent, LayerParentContext, useLayerParent } from '../../Laye
 
 const parts = createParts(select, {
   root: null,
+  control: 'div',
   trigger: 'button',
   positioner: 'div',
   content: 'div',
@@ -43,6 +44,12 @@ const ItemGroupLabelPart = parts.ItemGroupLabel;
  * @stable
  */
 export const { Root, Trigger, Positioner, ClearTrigger } = parts;
+/**
+ * The box around the Trigger and the ClearTrigger, with the trigger's `data-state`,
+ * `data-disabled` and `data-invalid` (Ark's `Control`).
+ * @experimental
+ */
+export const Control = parts.Control;
 /**
  * `Separator` (`role="none"`, hidden from screen readers: a listbox holds only options and
  * groups); `ItemIcon` (an option's icon, hidden from screen readers, remembered for the trigger);

@@ -258,7 +258,7 @@ type AutocompleteItemMeta = {
 };
 
 // The parts around the list. Presses on them don't dismiss it, and focus moving among them doesn't close it.
-const controlSlots = ['input', 'trigger', 'clear', 'label'] as const;
+const controlSlots = ['control', 'input', 'trigger', 'clear', 'label'] as const;
 
 const autocompleteState = (options: AutocompleteOptions): AutocompleteState => {
   const value = options.value ?? options.defaultValue ?? '';
@@ -769,9 +769,10 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
         content = el;
         const untouch = bindTouchPress(el, touchPress);
         const stop = whileOpen(store, () => {
-          const input = inputElement();
-          const unposition = input
-            ? autoPosition(input, el, { placement: 'bottom-start', gutter: 4 })
+          // The box around the field when there is one, else the field (Ark's positioner).
+          const anchor = [...(controls.get('control') ?? [])][0] ?? inputElement();
+          const unposition = anchor
+            ? autoPosition(anchor, el, { placement: 'bottom-start', gutter: 4 })
             : () => undefined;
           const layer = pushLayer({
             preset: 'popover',
@@ -922,6 +923,11 @@ export const autocomplete = definePrimitive({
           unbind();
         };
       },
+    },
+    // The box around the field and its buttons (Ark's `Control`): no role, the field's states.
+    control: {
+      attrs: state => ({ ...formAttrs(state), 'data-state': state.open ? 'open' : 'closed' }),
+      bind: bindControl('control'),
     },
     // The text field. It's the form control, so the text submits under its `name`.
     input: {

@@ -41,6 +41,8 @@ const base = checkbox.config as unknown as PrimitiveConfig<
   ReturnType<CheckboxConfig['api']>,
   CheckboxConfig['slots']
 >;
+// No indicator: the thumb is a switch's mark.
+const { indicator: _indicator, ...baseSlots } = base.slots;
 const look = (state: SwitchState) => ({
   'data-state': state.checked ? 'checked' : 'unchecked',
   'data-disabled': state.disabled ? '' : undefined,
@@ -62,7 +64,7 @@ export const switchPrimitive = definePrimitive({
   // The checkbox's `setChecked`.
   agent: base.agent,
   slots: {
-    ...base.slots,
+    ...baseSlots,
     thumb: { attrs: state => ({ 'aria-hidden': true, ...look(state) }) },
     input: { ...base.slots.input, role: 'switch', focus: 'native' },
   },

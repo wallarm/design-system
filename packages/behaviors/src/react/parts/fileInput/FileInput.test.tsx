@@ -13,8 +13,11 @@ import {
   Dropzone,
   HiddenInput,
   Item,
+  ItemName,
   ItemRemove,
+  ItemSize,
   List,
+  Rejections,
   Root,
   Trigger,
   useFileInputState,
@@ -640,5 +643,43 @@ describe('FileInput from UI SDK c0159a7b', () => {
     await user.keyboard('{Backspace}');
     expect(names()).toEqual(['Remove a.png']);
     expect(items()[0]).toHaveFocus();
+  });
+
+  it("ItemName and ItemSize show the item's file name and size", () => {
+    render(
+      <Root defaultValue={[makeFile('a.png', 2000)]}>
+        <List>
+          <Item>
+            <ItemName data-testid='name' />
+            <ItemSize data-testid='size' />
+          </Item>
+        </List>
+      </Root>,
+    );
+    expect(screen.getByTestId('name')).toHaveTextContent('a.png');
+    expect(screen.getByTestId('name')).toHaveAttribute('data-slot', 'file-upload-item-name');
+    expect(screen.getByTestId('size')).toHaveTextContent('2 kB');
+    expect(screen.getByTestId('size')).toHaveAttribute('data-slot', 'file-upload-item-size');
+  });
+
+  it('Rejections is an alert that renders its child once per rejected file, until a file is accepted', () => {
+    render(
+      <Root data-testid='fi' accept='image/*' maxFiles={5}>
+        <HiddenInput />
+        <Rejections data-testid='rejected'>
+          {rejection => <p>{`${rejection.file.name}: ${rejection.reasons.join(', ')}`}</p>}
+        </Rejections>
+      </Root>,
+    );
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveAttribute('data-slot', 'file-upload-rejections');
+    expect(alert).toBeEmptyDOMElement();
+    pick(makeFile('a.txt'), makeFile('b.txt'));
+    expect([...alert.children].map(line => line.textContent)).toEqual([
+      'a.txt: file-type',
+      'b.txt: file-type',
+    ]);
+    pick(makeFile('c.png', 3, 'image/png'));
+    expect(alert).toBeEmptyDOMElement();
   });
 });

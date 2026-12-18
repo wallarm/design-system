@@ -3,7 +3,8 @@
 // move a highlight named by `aria-activedescendant`, and Enter clicks the highlighted item.
 // The highlight runs on the shared listbox engine (L1-18), as upstream's does.
 // Re-synced at c0159a7b: the controlled highlight (`value` / `onValueChange` with `index`), item
-// `index`, `status` / `onLoadMore` and the result announcements.
+// `index`, `status` / `onLoadMore` and the result announcements, and the `status` part (UI SDK
+// `statusPart`).
 // ponytail: keyboard, ARIA, highlight, query and paging only. UI SDK's filter/ranking (ours is
 // `filter: false`: DS filters in the consumer), data `items`, pages, pending commands and the
 // controller are skipped; add each when a consumer needs it.
@@ -83,7 +84,8 @@ export interface CommandOptions extends ListPagingOptions {
   /**
    * What screen readers hear after typing pauses: the result count. Return `null` to say nothing.
    * Defaults to "3 results", "No results" or "Loading". UI SDK's; ours says "No results" with an
-   * `Empty` too, which is no live region.
+   * `Empty` too, which is no live region. A mounted `Status` part says it instead: nothing is
+   * announced here then.
    */
   announcement?: (change: ListAnnouncement) => string | null | undefined;
 }
@@ -131,6 +133,8 @@ export interface CommandApi {
   hover(key: string, event: Event): void;
   /** @internal `aria-setsize` of an item given an `index`. */
   size(): number;
+  /** @internal A `status` part is mounted: it is the live region, the announcer keeps quiet. */
+  bindStatus(): () => void;
 }
 
 /**
@@ -290,8 +294,10 @@ export const command = definePrimitive({
         settle(reason === 'input-change' ? { reason, event } : { reason: 'imperative' });
       return accepted;
     };
-    // UI SDK: result counts are said once typing pauses. Ours: `Empty` is no live region (as
-    // components/Command's), so "No results" is said too.
+    // UI SDK: result counts are said once typing pauses, unless a status part (a live region of
+    // its own) is mounted. Ours: `Empty` is no live region (as components/Command's), so
+    // "No results" is said too.
+    let statuses = 0;
     ctx.onConnect(() =>
       announceResults({
         store,
@@ -299,7 +305,7 @@ export const command = definePrimitive({
         count: () => store.get().total ?? listbox.entries().length,
         loading: () => store.get().listStatus === 'loading',
         shown: () => store.get().listed !== false,
-        silent: () => false,
+        silent: () => statuses > 0,
         empty: () => false,
         announcement: () => ctx.options().announcement,
       }),
@@ -312,6 +318,12 @@ export const command = definePrimitive({
         highlight(key === null || listbox.element(key) ? key : null, { reason: 'imperative' }),
       hover: (key, event) => highlight(key, { reason: 'item-hover', event }),
       size: () => store.get().total ?? listbox.entries().length,
+      bindStatus() {
+        statuses++;
+        return () => {
+          statuses--;
+        };
+      },
       highlighted: () => store.get().highlighted,
       // After UI SDK cf6c86f4: a plain click, so the agent's own click marks its source.
       run(value) {
@@ -472,5 +484,16 @@ export const command = definePrimitive({
       },
     },
     empty: {},
+    // UI SDK `statusPart`: a polite live region for loading and result counts; its content is
+    // yours. While it is mounted the root announces nothing, so nothing is read twice.
+    status: {
+      role: 'status',
+      attrs: state => ({
+        'aria-live': 'polite',
+        'aria-atomic': 'true',
+        'data-loading': present(state.listStatus === 'loading'),
+      }),
+      bind: (_el, { api }) => api.bindStatus(),
+    },
   },
 });

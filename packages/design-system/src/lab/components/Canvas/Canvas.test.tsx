@@ -174,7 +174,8 @@ describe('lab Canvas', () => {
     expect(screen.getAllByTestId('canvas--edge')).toHaveLength(4);
     expect(screen.getAllByTestId('canvas--unlink')).toHaveLength(4);
     expect(screen.getByTestId('canvas--controls')).toHaveAttribute('data-slot', 'canvas-controls');
-    expect(screen.getByTestId('canvas--controls')).not.toHaveAttribute('role');
+    expect(screen.getByTestId('canvas--controls')).toHaveAttribute('role', 'group');
+    expect(screen.getByTestId('canvas--controls')).toHaveAttribute('aria-label', 'Zoom');
     expect(screen.getByTestId('canvas--zoom-in')).toHaveAttribute('data-slot', 'canvas-zoom-in');
     expect(screen.getByTestId('canvas--zoom-in')).toHaveAttribute('aria-label', 'Zoom in');
     expect(screen.getByTestId('canvas--world')).toHaveAttribute('role', 'listbox');

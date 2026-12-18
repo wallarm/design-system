@@ -18,6 +18,7 @@ import type {
 } from '../../../primitives/canvas/canvasPrimitive';
 import type { Equals } from '../../../testing/typeEquals';
 import {
+  Controls,
   Edge as EdgePart,
   Fit,
   Instructions,
@@ -103,12 +104,12 @@ function Example({ shown = edges, ...options }: Props) {
         ))}
       </World>
       <Lasso />
-      <div>
+      <Controls>
         <ZoomOut />
         <Zoom />
         <ZoomIn />
         <Fit />
-      </div>
+      </Controls>
       <Instructions>Arrow keys move to the nearest node.</Instructions>
     </Root>
   );
@@ -250,6 +251,14 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
 
   test('control row zooms and fits', () => {
     mount();
+    const controls = screen.getByRole('group', { name: 'Zoom' });
+    expect(controls).toHaveAttribute('data-slot', 'canvas-controls');
+    // A press on the controls neither pans nor clears the selection.
+    const before = view();
+    act(() => {
+      controls.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+    });
+    expect(view()).toEqual(before);
     act(() => screen.getByTestId('canvas--zoom-in').click());
     expect(world().style.transform).toBe('translate(182.5px,40px) scale(1.25)');
     expect(screen.getByTestId('canvas--zoom').textContent).toBe('125%');

@@ -596,6 +596,10 @@ export const fileInput = definePrimitive({
         focusin: (_event, ctx) => ctx.api.setActiveItem(String(ctx.key)),
       },
     },
+    // The item's file name and size (Zag's `item-name`, `item-size-text`), for the React parts to
+    // fill in.
+    'item-name': {},
+    'item-size': {},
     // Removes its item's file; out of the tab order, since Backspace on the item does the same.
     // Named "Remove <file name>" unless the part is given a name.
     'item-remove': {
@@ -609,5 +613,9 @@ export const fileInput = definePrimitive({
       }),
       press: (ctx, event) => ctx.api.removeItem(ctx.props.file, event),
     },
+    // The files the last pick or drop rejected (Zag's `item-group` with `type: 'rejected'`), as an
+    // alert, so the reasons are read out as they appear. Kept mounted while empty: a live region
+    // added with its text is not always announced.
+    rejections: { role: 'alert' },
   },
 });

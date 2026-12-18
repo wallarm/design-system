@@ -172,7 +172,7 @@ export interface DateInputInternals extends DateInputApi {
   bindSegment(el: HTMLElement, type: EditableType): () => void;
   bindHidden(el: HTMLInputElement): () => void;
   focusSegment(type: EditableType): void;
-  blur(event: FocusEvent, root: HTMLElement): void;
+  blur(event: FocusEvent): void;
   press(event: MouseEvent, root: HTMLElement): void;
   keydown(event: KeyboardEvent, type: EditableType, el: HTMLElement): void;
 }
@@ -223,6 +223,8 @@ const isPartial = (state: DateInputState) => {
   const fields = shownFields(state);
   return typesOf(state.format).some(type => fields[type] !== null);
 };
+/** No segment holds anything. */
+const isEmpty = (state: DateInputState) => currentOf(state) === null && !isPartial(state);
 
 /** The `layout` option resolved for a format, else the locale's. */
 export function layoutFor(options: Pick<Options, 'layout'>, format: Format) {
@@ -572,9 +574,10 @@ function segmentContext(
           if (buffer && buffer.type !== type) finish(undefined, false);
           if (store.get().focused !== type) store.set({ focused: type });
         },
-        blur(event, root) {
+        blur(event) {
+          // Focus on another segment keeps editing; on anything else (the Clear button too) it ends.
           const to = event.relatedTarget;
-          if (to instanceof Node && root.contains(to)) return;
+          if (to instanceof HTMLElement && order().includes(to)) return;
           finish(event, true);
           store.set({ focused: null, buffer: null });
         },
@@ -613,14 +616,14 @@ function segmentContext(
           'data-readonly': present(state.readOnly),
           'data-required': present(state.required),
           'data-invalid': present(isInvalid(state)),
-          'data-empty': present(currentOf(state) === null && !isPartial(state)),
+          'data-empty': present(isEmpty(state)),
           'aria-disabled': state.disabled ? 'true' : undefined,
           'aria-invalid': isInvalid(state) ? 'true' : undefined,
           'aria-describedby': currentOf(state) === null ? undefined : view.id('description'),
         }),
         on: {
           mousedown: (event, ctx) => ctx.api.press(event, ctx.el),
-          focusout: (event, ctx) => ctx.api.blur(event, ctx.el),
+          focusout: (event, ctx) => ctx.api.blur(event),
         },
         bind: (el, ctx) => ctx.api.bindRoot(el),
       },
@@ -643,6 +646,16 @@ function segmentContext(
       literal: {
         props: slotProps<{ index?: number }>({ index: 'number' }),
         attrs: () => ({ 'aria-hidden': 'true' }),
+      },
+      clear: {
+        typeOnButtonHost: true,
+        present: state => !state.readOnly,
+        attrs: state => ({
+          type: 'button',
+          'aria-label': 'Clear',
+          disabled: isEmpty(state) || state.disabled || undefined,
+        }),
+        press: ctx => ctx.api.clear(),
       },
       description: {
         present: state => currentOf(state) !== null,

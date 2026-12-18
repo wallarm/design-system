@@ -1,4 +1,5 @@
 import { type ComponentProps, createContext, type ReactElement, useContext, useId } from 'react';
+import { formatShortcut } from '../../../behaviors/focus-and-keys/shortcut';
 import { changeDetails } from '../../../kernel/changeDetails';
 import type { ChangeDetails } from '../../../kernel/types';
 import { type MenuInternals, menu } from '../../../primitives/menu/menuPrimitive';
@@ -14,6 +15,7 @@ const parts = createParts(menu, {
   'checkbox-item': 'div',
   'radio-item': 'div',
   'item-indicator': 'div',
+  'item-shortcut': 'span',
   'context-trigger': 'div',
   'trigger-item': 'div',
   'item-group': 'div',
@@ -28,7 +30,7 @@ const ItemGroupLabelPart = parts.ItemGroupLabel;
  * `react/primitives.ts`). `Root` renders no element; put `Positioner` in a `Portal`.
  * @stable
  */
-export const { Trigger, ContextTrigger, Positioner, Item, Separator } = parts;
+export const { Trigger, ContextTrigger, Positioner, Separator } = parts;
 /**
  * A submenu's opener, the first part inside a nested Root: a `menuitem` of the parent menu with
  * `aria-haspopup="menu"`. Hover opens it after 200 ms; ArrowRight, Enter and Space open it on the first item.
@@ -97,6 +99,40 @@ export function Content({ dataSlot, ...props }: ContentProps) {
 }
 Content.displayName = 'MenuContent';
 
+// The enclosing item's `shortcut`, for its ItemShortcut.
+const Shortcut = createContext<string | undefined>(undefined);
+
+/**
+ * A `menuitem`; selecting it calls `onSelect` and, by default, closes the menu.
+ * @stable
+ */
+export function Item(props: ComponentProps<typeof parts.Item>) {
+  return (
+    <Shortcut value={props.shortcut}>
+      <parts.Item {...props} />
+    </Shortcut>
+  );
+}
+Item.displayName = 'MenuItem';
+
+const apple = (state: { apple: boolean }) => state.apple;
+
+/**
+ * The keys of its item's `shortcut` for this platform, like `⌘P` or `Ctrl+P`, unless given
+ * children. Hidden from screen readers: the item names them in `aria-keyshortcuts`.
+ * @stable
+ */
+export function ItemShortcut(props: ComponentProps<typeof parts.ItemShortcut>) {
+  const shortcut = useContext(Shortcut);
+  const onApple = parts.useRoot(apple) ?? false;
+  return (
+    <parts.ItemShortcut {...props}>
+      {props.children ?? (shortcut ? formatShortcut(shortcut, onApple) : null)}
+    </parts.ItemShortcut>
+  );
+}
+ItemShortcut.displayName = 'MenuItemShortcut';
+
 // The enclosing ItemGroup's key, which its ItemGroupLabel's id is built from.
 const GroupKey = createContext<string | undefined>(undefined);
 
@@ -162,7 +198,9 @@ export function CheckboxItem({
   };
   return (
     <Checked value={{ checked: value, item: props.value, disabled: Boolean(props.disabled) }}>
-      <parts.CheckboxItem {...props} checked={value} onCheckedChange={change} />
+      <Shortcut value={props.shortcut}>
+        <parts.CheckboxItem {...props} checked={value} onCheckedChange={change} />
+      </Shortcut>
     </Checked>
   );
 }
@@ -228,7 +266,9 @@ export function RadioItem(props: RadioItemProps) {
   const check = () => group?.set(props.value);
   return (
     <Checked value={{ checked, item: props.value, disabled: Boolean(props.disabled) }}>
-      <parts.RadioItem {...props} checked={checked} onCheckedChange={check} />
+      <Shortcut value={props.shortcut}>
+        <parts.RadioItem {...props} checked={checked} onCheckedChange={check} />
+      </Shortcut>
     </Checked>
   );
 }

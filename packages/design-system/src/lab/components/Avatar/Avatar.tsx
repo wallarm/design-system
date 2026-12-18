@@ -4,11 +4,10 @@ import {
   type FC,
   type HTMLAttributes,
   isValidElement,
-  type ReactElement,
   type Ref,
 } from 'react';
 import type { ChangeSource } from '@wallarm-org/behaviors';
-import { AvatarRoot, Slot } from '@wallarm-org/behaviors/react';
+import { AvatarRoot } from '@wallarm-org/behaviors/react';
 import { AvatarContent } from '../../../components/Avatar/AvatarContent';
 import { AvatarSizeProvider } from '../../../components/Avatar/AvatarContext';
 import { type AvatarSize, avatarVariants } from '../../../components/Avatar/classes';
@@ -54,7 +53,8 @@ type ButtonAttributes = Pick<
  * A user's photo on a rounded plate, falling back to initials or an icon while the photo loads,
  * when it fails, or when there is none. Add `AvatarContent` for the user item: plate + name
  * (+ description) in one row. The image status is the behaviors `avatar` primitive; the root is
- * this file's own element, so a `data-slot` passed in (FileUploadTrigger, NavRail) wins.
+ * the behaviors `AvatarRoot` span (or the asChild child), whose `dataSlot` takes a `data-slot` passed
+ * in (FileUploadTrigger, NavRail).
  */
 export const Avatar: FC<AvatarProps> = ({
   ref,
@@ -66,7 +66,15 @@ export const Avatar: FC<AvatarProps> = ({
   'data-testid': testId,
   ...rest
 }) => {
-  const { disabled, type, name, value, form, ...props } = rest as typeof rest & ButtonAttributes;
+  const {
+    disabled,
+    type,
+    name,
+    value,
+    form,
+    'data-slot': dataSlot,
+    ...props
+  } = rest as typeof rest & ButtonAttributes & { 'data-slot'?: string };
   // A labelled standalone plate is an image; an asChild root keeps its own role. A user
   // item (with AvatarContent) gets none: role=img would hide its visible name from assistive tech.
   const hasContent = Children.toArray(children).some(
@@ -90,26 +98,22 @@ export const Avatar: FC<AvatarProps> = ({
       source: details.source,
     });
 
-  const rootProps = {
-    // Before the spread, so a data-slot passed in (FileUploadTrigger, NavRail) wins.
-    'data-slot': 'avatar',
-    ...props,
-    ...buttonAttributes,
-    ref,
-    role,
-    'data-testid': testId,
-    className: cn(avatarVariants({ size }), className),
-  };
-
   return (
     <TestIdProvider value={testId}>
       <AvatarSizeProvider value={size ?? 'lg'}>
-        <AvatarRoot onStatusChange={handleStatusChange}>
-          {asChild ? (
-            <Slot {...rootProps}>{children as ReactElement}</Slot>
-          ) : (
-            <span {...rootProps}>{children}</span>
-          )}
+        <AvatarRoot
+          {...props}
+          {...buttonAttributes}
+          // A data-slot passed in (FileUploadTrigger, NavRail) replaces the part's `avatar`.
+          dataSlot={dataSlot}
+          ref={ref}
+          role={role}
+          data-testid={testId}
+          className={cn(avatarVariants({ size }), className)}
+          asChild={asChild}
+          onStatusChange={handleStatusChange}
+        >
+          {children}
         </AvatarRoot>
       </AvatarSizeProvider>
     </TestIdProvider>

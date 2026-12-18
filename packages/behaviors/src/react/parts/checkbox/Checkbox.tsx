@@ -13,6 +13,7 @@ import { useMergedRef } from '../../mergeProps';
 const single = createParts(checkbox, {
   root: 'label',
   control: 'div',
+  indicator: 'span',
   label: 'span',
   description: 'p',
   input: 'input',
@@ -25,6 +26,12 @@ const group = createParts(checkboxGroup, { root: 'div', input: 'input' });
  * @stable
  */
 export const { Control, Label, Description, Input } = single;
+/**
+ * The mark inside `Control` (`aria-hidden`): shown while checked, or with `indeterminate` while
+ * indeterminate, `hidden` otherwise, as Ark's `Checkbox.Indicator`.
+ * @stable
+ */
+export const Indicator = single.Indicator;
 /** @stable */
 export const GroupRoot = group.Root;
 /**

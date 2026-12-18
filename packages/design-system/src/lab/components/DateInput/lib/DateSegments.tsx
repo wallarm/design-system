@@ -18,6 +18,8 @@ const elements = {
   root: { as: 'div', slot: 'input' },
   segment: 'span',
   literal: 'span',
+  // The DS draws its own Clear (no data-slot, hidden while empty); this one is never rendered.
+  clear: 'button',
   description: 'span',
   'hidden-input': 'input',
 } as const;

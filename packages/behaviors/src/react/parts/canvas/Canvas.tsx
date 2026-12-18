@@ -13,6 +13,7 @@ const parts = createParts(canvas, {
   unlink: 'button',
   wire: 'path',
   lasso: 'div',
+  controls: 'div',
   'zoom-in': 'button',
   'zoom-out': 'button',
   fit: 'button',
@@ -53,8 +54,20 @@ Port.displayName = 'CanvasPort';
  * Unstyled Canvas parts on the behaviors kernel; published from `./react` as `Canvas<Part>`.
  * @stable
  */
-export const { Root, World, Edge, Unlink, Wire, Lasso, ZoomIn, ZoomOut, Fit, Zoom, Instructions } =
-  parts;
+export const {
+  Root,
+  World,
+  Edge,
+  Unlink,
+  Wire,
+  Lasso,
+  Controls,
+  ZoomIn,
+  ZoomOut,
+  Fit,
+  Zoom,
+  Instructions,
+} = parts;
 export { Node, Port };
 /**
  * `select(state, api)` of the enclosing Canvas Root.

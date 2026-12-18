@@ -52,7 +52,7 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ offset, showArrows, showJu
           {grid.weeks.map(week => (
             <CalendarWeek key={week[0]?.date}>
               {week.map(cell => (
-                <Day key={cell.date} cell={cell} offset={offset} />
+                <Day key={cell.date} cell={cell} />
               ))}
             </CalendarWeek>
           ))}
@@ -64,7 +64,7 @@ export const CalendarGrid: FC<CalendarGridProps> = ({ offset, showArrows, showJu
 
 CalendarGrid.displayName = 'CalendarGrid';
 
-const Day: FC<{ cell: CalendarCell; offset: number }> = ({ cell, offset }) => {
+const Day: FC<{ cell: CalendarCell }> = ({ cell }) => {
   const { readOnly, today } = useCalendarContext();
   const dayId = useTestId('day');
   // Range mode: a day of the month on the other grid's side shows nothing (DS).
@@ -74,19 +74,14 @@ const Day: FC<{ cell: CalendarCell; offset: number }> = ({ cell, offset }) => {
 
   if (cell.outside || readOnly) {
     return (
-      <CalendarDay value={cell.date} offset={offset}>
+      <CalendarDay value={cell.date}>
         <StaticDay date={cell.date} outside={cell.outside} label={label} today={isToday} />
       </CalendarDay>
     );
   }
   return (
-    <CalendarDay value={cell.date} offset={offset}>
-      <CalendarDayTrigger
-        value={cell.date}
-        offset={offset}
-        data-testid={dayId}
-        className={triggerClass}
-      >
+    <CalendarDay value={cell.date}>
+      <CalendarDayTrigger value={cell.date} data-testid={dayId} className={triggerClass}>
         <span className={triggerDayClass}>{label}</span>
         {isToday && (
           <span className={cn(todayDotClass, '[[data-selected]_&]:bg-text-primary-alt')} />

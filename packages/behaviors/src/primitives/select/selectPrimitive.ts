@@ -1975,6 +1975,15 @@ export const select = definePrimitive({
   },
   slots: {
     root: {},
+    // The box around the trigger and its clear button (Ark's `Control`): no role, the trigger's
+    // states. The positioner still anchors to the trigger, as Zag's.
+    control: {
+      attrs: state => ({
+        'data-state': state.open ? 'open' : 'closed',
+        'data-disabled': present(isOff(state)),
+        'data-invalid': present(state.invalid),
+      }),
+    },
     trigger: {
       role: 'combobox',
       focus: (_state, view) =>

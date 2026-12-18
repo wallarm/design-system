@@ -916,6 +916,10 @@ export const tour = definePrimitive({
         },
       },
     },
+    // Ark's `Tour.Control`: the row around the progress and the actions.
+    control: {
+      attrs: (s, view) => ({ 'data-type': view.api.current()?.type, ...placed(s, view.api) }),
+    },
     progress: {},
   },
 });

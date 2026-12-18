@@ -16,7 +16,17 @@ import { checkPattern } from '../../../testing';
 import { trustedEvent } from '../../../testing/input';
 import { mount as mountMarkup } from '../../../testing/mount';
 import { useShortcut } from '../../useShortcut';
-import { Empty, Group, GroupLabel, Input, Item, List, Root, useCommandState } from './Command';
+import {
+  Empty,
+  Group,
+  GroupLabel,
+  Input,
+  Item,
+  List,
+  Root,
+  Status,
+  useCommandState,
+} from './Command';
 
 type Row = { value?: string; label: string; disabled?: boolean; href?: string };
 const ROWS: Row[] = [
@@ -651,6 +661,42 @@ describe('UI SDK c0159a7b: value, index, paging and announcements', () => {
       fireEvent.change(input(), { target: { value: 'scan' } });
       act(() => rs.advanceTimersByTime(600));
       expect(announced).not.toHaveBeenCalled();
+    } finally {
+      rs.useRealTimers();
+      setAnnouncer(undefined);
+    }
+  });
+  // UI SDK statusPart: a polite live region of its own, so the root's announcer keeps quiet.
+  it('a Status part is a live region with data-loading, and the root says nothing while it is mounted', async () => {
+    const announced = rs.fn();
+    setAnnouncer(announced);
+    rs.useFakeTimers();
+    try {
+      const { rerender } = render(
+        <Root status='loading' data-testid='cmd'>
+          <Input aria-label='Search' />
+          <List />
+          <Status>Loading…</Status>
+        </Root>,
+      );
+      await act(() => Promise.resolve());
+      const status = screen.getByTestId('cmd--status');
+      expect(status).toHaveAttribute('role', 'status');
+      expect(status).toHaveAttribute('aria-live', 'polite');
+      expect(status).toHaveAttribute('aria-atomic', 'true');
+      expect(status).toHaveAttribute('data-loading', '');
+      expect(status).toHaveAttribute('data-slot', 'command-status');
+      fireEvent.change(input(), { target: { value: 'zzz' } });
+      act(() => rs.advanceTimersByTime(600));
+      expect(announced).not.toHaveBeenCalled();
+      rerender(
+        <Root status='idle' data-testid='cmd'>
+          <Input aria-label='Search' />
+          <List />
+          <Status />
+        </Root>,
+      );
+      expect(screen.getByTestId('cmd--status')).not.toHaveAttribute('data-loading');
     } finally {
       rs.useRealTimers();
       setAnnouncer(undefined);

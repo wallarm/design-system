@@ -147,7 +147,7 @@ function paintVars(
  * the closest thumb (a tie to the higher one) and drags it; a thumb press drags it from where it
  * was grabbed; thumbs never cross. LTR only, like the DS. Position: `--slider-thumb-position`
  * on each thumb, `--slider-range-start`/`--slider-range-end` on the range, `--slider-marker-position`
- * on each marker, as percentages along the control. The root has no role: give a named one
+ * on each marker (inside a `SliderMarkerGroup`), as percentages along the control. The root has no role: give a named one
  * `role="group"` yourself, and each thumb its own `aria-label`. Each `SliderThumb` takes the
  * `index` of its value, the first when it has none. Only the arrows along the orientation step
  * (as Ark), so `checkPattern(el, 'slider')` on a horizontal one takes
@@ -515,6 +515,10 @@ export const slider = definePrimitive({
           if (thumbs.get(at) === el) thumbs.delete(at);
         };
       },
+    },
+    // The row the markers sit in. No role: Ark hides its group, but our markers are pressable.
+    'marker-group': {
+      attrs: state => ({ 'data-orientation': state.orientation }),
     },
     marker: {
       role: 'presentation',

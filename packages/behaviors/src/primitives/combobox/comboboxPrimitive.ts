@@ -290,7 +290,7 @@ const CREATE = '\u0000create';
 
 // The parts that make up the control around the list. Presses on them don't
 // dismiss it, and focus moving among them doesn't close it.
-const controlSlots = ['input', 'chips', 'trigger', 'clear', 'label'];
+const controlSlots = ['control', 'input', 'chips', 'trigger', 'clear', 'label'];
 
 // What an item part registers with: its props, and the group it's in.
 type ComboboxItemMeta = {
@@ -416,7 +416,8 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
   let closing: ComboboxOpenChangeReason | null = null;
 
   const inputElement = () => element('input') as HTMLInputElement | undefined;
-  const anchorElement = () => element('chips') ?? inputElement();
+  // The list aligns with the whole box around the input when there is one, as Ark's positioner does.
+  const anchorElement = () => element('control') ?? element('chips') ?? inputElement();
   const contentElement = () => content ?? undefined;
   const editable = () => {
     const state = store.get();
@@ -1345,6 +1346,11 @@ export const combobox = definePrimitive({
           unbind();
         };
       },
+    },
+    // The box around the input, its buttons and chips (Ark's `Control`): no role, the root's states.
+    control: {
+      attrs: state => ({ ...formAttrs(state), 'data-state': state.open ? 'open' : 'closed' }),
+      bind: bindElement('control'),
     },
     input: {
       role: 'combobox',

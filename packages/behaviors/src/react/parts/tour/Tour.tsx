@@ -12,6 +12,7 @@ const parts = createParts(tour, {
   title: 'h2',
   description: 'div',
   close: 'button',
+  control: 'div',
   action: 'button',
   progress: 'div',
 });
@@ -25,7 +26,8 @@ const progressText = (state: TourState, api: TourApi) =>
  * `react/primitives.ts`). `Root` renders no element; put the other parts in a `Portal`.
  * @stable
  */
-export const { Root, Backdrop, Spotlight, Positioner, Title, Description, Close, Action } = parts;
+export const { Root, Backdrop, Spotlight, Positioner, Title, Description, Close, Control, Action } =
+  parts;
 /**
  * `select(state, api)` of the enclosing tour Root (e.g. `api.start()`).
  * @stable

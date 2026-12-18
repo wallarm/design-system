@@ -65,13 +65,14 @@ const parts = createCommandParts({
   group: 'div',
   'group-label': 'div',
   empty: 'div',
+  status: 'div',
 });
 
 /**
  * Unstyled Command parts on the behaviors kernel; published from `./react` as `Command<Part>`.
  * @stable
  */
-export const { Root, Input, List, Item, Group, GroupLabel, Empty } = parts;
+export const { Root, Input, List, Item, Group, GroupLabel, Empty, Status } = parts;
 /**
  * `select(state, api)` of the enclosing Command Root (e.g. its `query`).
  * @experimental

@@ -13,10 +13,10 @@ const parts = createParts(rating, { root: 'div', item: 'span', radio: 'button', 
 const StarContext = createContext<{ index: number; step: number } | null>(null);
 
 /**
- * A radio picking one score, `value` (`"3"`, `"2.5"`), as `RatingItem` renders them over its icon:
- * absolutely placed, a part of its star wide, with no box of its own (override it with `style`).
- * Render it yourself for a scale whose radio is the visible button, like a row of numbered
- * buttons. Published as `RatingRadio`.
+ * A radio picking one score, `value` (`"3"`, `"2.5"`). `RatingItem` renders them over its icon,
+ * placed absolutely, a part of its star wide. Render it yourself, with its label inside, for a
+ * scale whose radio is the visible button, like a row of numbered buttons: it is placed like any
+ * button then. Published as `RatingRadio`.
  * @experimental
  */
 export const Radio = parts.Radio;
@@ -78,9 +78,23 @@ export function Item({
   const star = useContext(StarContext);
   if (!star) throw new Error('RatingItem must be used inside <RatingRoot>.');
   const state = parts.useRoot(root => ratingItemState(root, star.index));
-  const radios = ratingItemValues(star.index, star.step).map(score => (
+  const scores = ratingItemValues(star.index, star.step);
+  const radios = scores.map((score, at) => (
     <Fragment key={score}>
-      <parts.Radio value={String(score)} />
+      <parts.Radio
+        value={String(score)}
+        // The radios split their star between them, under its icon.
+        style={{
+          position: 'absolute',
+          insetBlock: 0,
+          insetInlineStart: `${(at / scores.length) * 100}%`,
+          width: `${100 / scores.length}%`,
+          margin: 0,
+          padding: 0,
+          border: 0,
+          background: 'none',
+        }}
+      />
       <parts.Input value={String(score)} />
     </Fragment>
   ));

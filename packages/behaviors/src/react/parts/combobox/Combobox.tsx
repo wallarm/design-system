@@ -78,6 +78,7 @@ type Inner = (props: Record<string, unknown>) => ReactElement;
 const parts = createComboboxParts({
   root: 'div',
   label: 'label',
+  control: 'div',
   input: 'input',
   trigger: 'button',
   clear: 'button',
@@ -114,6 +115,7 @@ const parts = createComboboxParts({
 export const {
   Root,
   Label,
+  Control,
   Input,
   Trigger,
   Clear,

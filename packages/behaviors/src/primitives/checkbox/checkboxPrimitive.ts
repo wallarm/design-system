@@ -10,7 +10,7 @@ import {
 import { createSelection } from '../../behaviors/selection/selection';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
-import { definePrimitive } from '../../kernel/definePrimitive';
+import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mounted } from '../../kernel/mounted';
 import { inDocumentOrder } from '../../kernel/order';
 import type { ChangeOptions } from '../../kernel/reasons';
@@ -226,6 +226,18 @@ export const checkbox = definePrimitive({
         'data-hover': present(state.hover),
         'data-active': present(state.active),
         'data-focus-visible': present(state.focusVisible),
+      }),
+    },
+    // Ark's: inside the control, `hidden` unless the state is checked (or, with `indeterminate`,
+    // indeterminate).
+    indicator: {
+      props: slotProps<{ indeterminate?: boolean }>({ indeterminate: 'boolean' }),
+      attrs: (state, { props }) => ({
+        'aria-hidden': true,
+        hidden:
+          (props.indeterminate ? state.checked !== 'indeterminate' : state.checked !== true) ||
+          undefined,
+        ...look(state),
       }),
     },
     label: {

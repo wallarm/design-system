@@ -6,6 +6,7 @@ const elements = {
   root: 'div',
   segment: 'span',
   literal: 'span',
+  clear: 'button',
   description: 'span',
   'hidden-input': 'input',
 } as const;
@@ -37,6 +38,7 @@ TimeSegment.displayName = 'TimeInputSegment';
 export const {
   Root: DateRoot,
   Literal: DateLiteral,
+  Clear: DateClear,
   Description: DateDescription,
   HiddenInput: DateHiddenInput,
 } = dateParts;
@@ -54,6 +56,7 @@ export const useDateInputState = dateParts.useRoot;
 export const {
   Root: TimeRoot,
   Literal: TimeLiteral,
+  Clear: TimeClear,
   Description: TimeDescription,
   HiddenInput: TimeHiddenInput,
 } = timeParts;

@@ -514,6 +514,12 @@ export const canvas = definePrimitive({
       attrs: () => ({ 'aria-hidden': 'true' }),
       bind: (el, { api }) => api.lasso.bindStyle(el),
     },
+    // React Flow's `<Controls>` panel: the zoom buttons as one named group. A press on it never
+    // pans or lassos (`rootPointerdown` starts only on the surface itself).
+    controls: {
+      role: 'group',
+      attrs: () => ({ 'aria-label': 'Zoom' }),
+    },
     'zoom-in': {
       attrs: () => ({ type: 'button', 'aria-label': 'Zoom in' }),
       press: ({ api }, event) => {

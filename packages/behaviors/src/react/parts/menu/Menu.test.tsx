@@ -4,6 +4,7 @@
 import { type ComponentProps, type ReactNode, StrictMode, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { setPlatform } from '../../../behaviors/focus-and-keys/shortcut';
 import { topLayer } from '../../../behaviors/popups-and-layers/layers';
 import { createController } from '../../../kernel/controller';
 import type { ChangeDetails } from '../../../kernel/types';
@@ -26,6 +27,7 @@ import {
   ItemGroup,
   ItemGroupLabel,
   ItemIndicator,
+  ItemShortcut,
   Positioner,
   RadioItem,
   RadioItemGroup,
@@ -2293,4 +2295,43 @@ describe("Android's back gesture (UI SDK)", () => {
     expect(level('share')).toBe(null);
     expect(level('menu')).not.toBe(null);
   });
+});
+
+describe('Menu ItemShortcut', () => {
+  afterEach(() => setPlatform('other'));
+
+  it.each([
+    ['apple', '⌘P', 'Meta+P'],
+    ['other', 'Ctrl+P', 'Control+P'],
+  ] as const)(
+    'shows the item shortcut for %s, hidden from screen readers',
+    async (platform, text, aria) => {
+      setPlatform(platform);
+      render(
+        <Root defaultOpen>
+          <Trigger>Actions</Trigger>
+          <Positioner>
+            <Content>
+              <Item value='profile' shortcut='mod+p'>
+                Profile
+                <ItemShortcut data-testid='keys' />
+              </Item>
+              <CheckboxItem value='bold' shortcut='mod+b'>
+                Bold
+                <ItemShortcut>B</ItemShortcut>
+              </CheckboxItem>
+            </Content>
+          </Positioner>
+        </Root>,
+      );
+      await act(settle);
+      const keysEl = screen.getByTestId('keys');
+      expect(keysEl.tagName).toBe('SPAN');
+      expect(keysEl.dataset.slot).toBe('menu-item-shortcut');
+      expect(keysEl.getAttribute('aria-hidden')).toBe('true');
+      expect(keysEl.textContent?.replace(/[\u2066\u2069]/g, '')).toBe(text);
+      expect(item('Profile').getAttribute('aria-keyshortcuts')).toBe(aria);
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Bold' }).textContent).toBe('BoldB');
+    },
+  );
 });

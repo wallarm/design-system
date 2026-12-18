@@ -2,9 +2,11 @@ import type { ComponentProps, FC, ReactNode, Ref } from 'react';
 import type { ChangeDetails, ChangeSource, OtpInputOptions } from '@wallarm-org/behaviors';
 import {
   OtpInputControl,
+  OtpInputGroup,
   OtpInputHiddenInput,
   OtpInputInput,
   OtpInputRoot,
+  OtpInputSeparator,
   TestIdProvider,
 } from '@wallarm-org/behaviors/react';
 import {
@@ -173,22 +175,18 @@ export const OTPInput: FC<OTPInputProps> = ({
   for (let start = 0; start < count; start += perGroup) {
     if (start > 0)
       groups.push(
-        <span
-          key={`sep-${start}`}
-          aria-hidden='true'
-          className={otpInputSeparatorVariants({ size })}
-        >
-          {separator}
-        </span>,
+        <OtpInputSeparator key={`sep-${start}`} asChild>
+          <span className={otpInputSeparatorVariants({ size })}>{separator}</span>
+        </OtpInputSeparator>,
       );
     groups.push(
-      <div key={`group-${start}`} className={otpInputGroupVariants({ size })}>
+      <OtpInputGroup key={`group-${start}`} className={otpInputGroupVariants({ size })}>
         {Array.from({ length: Math.min(perGroup, count - start) }, (_, i) => start + i).map(
           index => (
             <OtpInputInput key={index} index={index} className={otpInputCellVariants({ size })} />
           ),
         )}
-      </div>,
+      </OtpInputGroup>,
     );
   }
 

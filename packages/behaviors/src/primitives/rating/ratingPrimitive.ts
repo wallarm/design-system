@@ -347,8 +347,6 @@ export const rating = definePrimitive({
       attrs: (state, view) => {
         const key = String(view.key);
         const value = Number(key);
-        const parts = partsPerStar(state.step);
-        const part = Math.round((value - Math.ceil(value) + 1) * parts);
         const off = isRatingDisabled(state);
         return {
           type: 'button',
@@ -358,17 +356,6 @@ export const rating = definePrimitive({
           tabIndex: off || state.readOnly ? -1 : view.api.roving.tabIndex(state.stop, key),
           // A read-only rating is one image, which names the score itself.
           'aria-hidden': state.readOnly ? 'true' : undefined,
-          // The radios split their star between them, under its icon.
-          style: {
-            position: 'absolute',
-            insetBlock: '0',
-            insetInlineStart: `${((part - 1) / parts) * 100}%`,
-            width: `${100 / parts}%`,
-            margin: '0',
-            padding: '0',
-            border: '0',
-            background: 'none',
-          },
         };
       },
       press: (ctx, event) => {

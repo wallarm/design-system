@@ -1325,6 +1325,11 @@ export const menu = definePrimitive({
         'data-disabled': present(props.disabled),
       }),
     },
+    // UI SDK's `shortcut`: the keys of its item's `shortcut`, shown inside the item. The item
+    // already names them in `aria-keyshortcuts`, so screen readers skip this text.
+    'item-shortcut': {
+      attrs: () => ({ 'aria-hidden': 'true' }),
+    },
     // An area whose right press or touch long-press opens the menu at the pointer. No
     // aria-haspopup or aria-expanded, as Ark's (measured).
     'context-trigger': {

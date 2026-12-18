@@ -462,6 +462,17 @@ export const otpInput = definePrimitive({
       }),
     },
     control: {},
+    // A run of cells (UI SDK's `group`); not `aria-hidden`: the cells inside are the real inputs.
+    group: {
+      attrs: state => ({
+        'data-disabled': present(state.disabled),
+        'data-invalid': present(state.invalid),
+      }),
+    },
+    // Drawn between groups, out of the accessibility tree (UI SDK's `separator`).
+    separator: {
+      attrs: state => ({ 'aria-hidden': 'true', 'data-disabled': present(state.disabled) }),
+    },
     input: {
       focus: 'native',
       props: slotProps<{ index: number }>({ index: 'number' }),

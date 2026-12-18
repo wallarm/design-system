@@ -1,7 +1,11 @@
 // The trigger's inner parts, as components/Select draws them: Ark's Control, Indicator (SelectArrow),
 // ValueText and SelectValueIcon. Not exported from the lab index, as in the DS.
 import type { FC, HTMLAttributes } from 'react';
-import { useSelectState, SelectValueText as ValueTextPart } from '@wallarm-org/behaviors/react';
+import {
+  SelectControl as ControlPart,
+  useSelectState,
+  SelectValueText as ValueTextPart,
+} from '@wallarm-org/behaviors/react';
 import { ChevronDown } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { useSelectContext, useSelectedItems } from './SelectContext';
@@ -18,18 +22,14 @@ const stateAttrs = (state: {
   'data-invalid': present(state.invalid),
 });
 
-// Ark's state attributes on the control and the indicator.
+// Ark's state attributes on the indicator.
 const useStateAttrs = () => useSelectState(stateAttrs);
 
 /** Ark's `Select.Control`: the box around the trigger. */
 export const SelectControl: FC<Pick<HTMLAttributes<HTMLDivElement>, 'children' | 'className'>> = ({
   children,
   className,
-}) => (
-  <div {...useStateAttrs()} data-slot='select-control' className={className}>
-    {children}
-  </div>
-);
+}) => <ControlPart className={className}>{children}</ControlPart>;
 
 SelectControl.displayName = 'SelectControl';
 

@@ -81,17 +81,24 @@ const declarationsOf = (id: Node) => {
   return (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations() ?? [];
 };
 
-/** The config of a `const x = definePrimitive({ … })` that `expr` names, directly or through one const. */
+/** The config of a `const x = definePrimitive({ … })` that `expr` names, directly or through up to two consts. */
 function spreadConfigs(expr: Node): Node[] {
   const ids = (node: Node) =>
     [node, ...node.getDescendants()].filter(n => n.isKind(SyntaxKind.Identifier));
   const inits = (node: Node) =>
     ids(node).flatMap(id =>
       declarationsOf(id).flatMap(
-        d => d.asKind(SyntaxKind.VariableDeclaration)?.getInitializer() ?? [],
+        // `const { a, ...rest } = base.slots`: a binding's own declaration holds the initializer.
+        d =>
+          (
+            d.asKind(SyntaxKind.VariableDeclaration) ??
+            d.getFirstAncestorByKind(SyntaxKind.VariableDeclaration)
+          )?.getInitializer() ?? [],
       ),
     );
-  return [...inits(expr), ...inits(expr).flatMap(inits)].flatMap(value => {
+  const chain = (node: Node, depth: number): Node[] =>
+    depth ? inits(node).flatMap(value => [value, ...chain(value, depth - 1)]) : [];
+  return chain(expr, 3).flatMap(value => {
     const call = value.asKind(SyntaxKind.CallExpression);
     return call?.getExpression().getText() === 'definePrimitive'
       ? (call.getArguments()[0]?.asKind(SyntaxKind.ObjectLiteralExpression) ?? [])

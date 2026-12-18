@@ -81,6 +81,27 @@ describe('avatar primitive (UI SDK cases)', () => {
     expect(fb()).toHaveAttribute('hidden');
     expect(fb()).toHaveAttribute('data-state', 'hidden');
   });
+
+  it('renders the root as a span holding both parts; dataSlot replaces its data-slot', () => {
+    const onStatusChange = rs.fn();
+    const { rerender } = render(
+      <Fixture data-testid='a' role='img' aria-label='Ada' src='a.png' />,
+    );
+    const root = screen.getByTestId('a');
+    expect(root.tagName).toBe('SPAN');
+    expect(root).toHaveAttribute('data-slot', 'avatar');
+    expect(root).toHaveAttribute('role', 'img');
+    expect(root).toContainElement(img());
+    expect(root).toContainElement(fb());
+    rerender(
+      <Fixture data-testid='a' dataSlot='mine' src='a.png' onStatusChange={onStatusChange} />,
+    );
+    expect(screen.getByTestId('a')).toHaveAttribute('data-slot', 'mine');
+    expect(img()).toHaveAttribute('data-testid', 'img');
+    fireEvent.load(img());
+    expect(statuses(onStatusChange)).toEqual(['loaded']);
+    expect(fb()).toHaveAttribute('hidden');
+  });
 });
 
 describe('avatar primitive (Zag status rules)', () => {

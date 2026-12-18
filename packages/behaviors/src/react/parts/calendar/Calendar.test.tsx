@@ -13,7 +13,9 @@ import {
   CalendarDay,
   CalendarDayTrigger,
   CalendarGrid,
+  CalendarHeader,
   CalendarHeading,
+  CalendarMonth,
   CalendarNext,
   CalendarPrevious,
   CalendarRoot,
@@ -34,47 +36,47 @@ function Month({ offset }: { offset: number }) {
   const grid = useCalendarState((state, instance) => instance.gridState(offset, state));
   if (!grid) return null;
   return (
-    <CalendarGrid offset={offset} data-testid={`cal--grid-${offset}`}>
-      <thead aria-hidden='true'>
-        <tr>
-          {grid.weekdays.map((name, index) => (
-            <CalendarWeekday key={name} index={index}>
-              {name}
-            </CalendarWeekday>
+    <CalendarMonth offset={offset} data-testid={`cal--month-${offset}`}>
+      <CalendarGrid data-testid={`cal--grid-${offset}`}>
+        <thead aria-hidden='true'>
+          <tr>
+            {grid.weekdays.map((name, index) => (
+              <CalendarWeekday key={name} index={index}>
+                {name}
+              </CalendarWeekday>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {grid.weeks.map(week => (
+            <CalendarWeek key={week[0]?.date} data-testid='cal--week'>
+              {week.map(cell =>
+                cell.hidden ? (
+                  <td key={cell.date} data-testid='cal--empty' />
+                ) : (
+                  <CalendarDay
+                    key={cell.date}
+                    value={cell.date}
+                    data-testid={`cal--day-${cell.date}`}
+                  >
+                    {cell.outside ? (
+                      Number(cell.date.slice(8))
+                    ) : (
+                      <CalendarDayTrigger
+                        value={cell.date}
+                        data-testid={`cal--trigger-${cell.date}`}
+                      >
+                        {Number(cell.date.slice(8))}
+                      </CalendarDayTrigger>
+                    )}
+                  </CalendarDay>
+                ),
+              )}
+            </CalendarWeek>
           ))}
-        </tr>
-      </thead>
-      <tbody>
-        {grid.weeks.map(week => (
-          <CalendarWeek key={week[0]?.date} data-testid='cal--week'>
-            {week.map(cell =>
-              cell.hidden ? (
-                <td key={cell.date} data-testid='cal--empty' />
-              ) : (
-                <CalendarDay
-                  key={cell.date}
-                  value={cell.date}
-                  offset={offset}
-                  data-testid={`cal--day-${cell.date}`}
-                >
-                  {cell.outside ? (
-                    Number(cell.date.slice(8))
-                  ) : (
-                    <CalendarDayTrigger
-                      value={cell.date}
-                      offset={offset}
-                      data-testid={`cal--trigger-${cell.date}`}
-                    >
-                      {Number(cell.date.slice(8))}
-                    </CalendarDayTrigger>
-                  )}
-                </CalendarDay>
-              ),
-            )}
-          </CalendarWeek>
-        ))}
-      </tbody>
-    </CalendarGrid>
+        </tbody>
+      </CalendarGrid>
+    </CalendarMonth>
   );
 }
 
@@ -90,9 +92,11 @@ function Cal(props: RootProps) {
     <>
       <button type='button'>before</button>
       <CalendarRoot data-testid='cal' locale='en-US' {...props}>
-        <CalendarPrevious>Previous</CalendarPrevious>
-        <CalendarHeading>Heading</CalendarHeading>
-        <CalendarNext>Next</CalendarNext>
+        <CalendarHeader data-testid='cal--header'>
+          <CalendarPrevious>Previous</CalendarPrevious>
+          <CalendarHeading>Heading</CalendarHeading>
+          <CalendarNext>Next</CalendarNext>
+        </CalendarHeader>
         <Grids />
         <ApiProbe />
       </CalendarRoot>
@@ -405,6 +409,11 @@ describe('calendar (UI SDK api cases)', () => {
     expect(day('2026-06-30')).toHaveTextContent('30');
     expect(screen.queryByTestId('cal--trigger-2026-06-30')).toBe(null);
     expect(day('2026-09-05')).toBeInTheDocument();
+    // Each Month's offset reaches its Grid; the Month and the Header are bare divs.
+    expect(screen.getByTestId('cal--grid-1')).toHaveAttribute('aria-label', 'August 2026');
+    expect(screen.getByTestId('cal--month-1')).toHaveAttribute('data-slot', 'calendar-month');
+    expect(screen.getByTestId('cal--month-1')).not.toHaveAttribute('role');
+    expect(screen.getByTestId('cal--header')).toHaveAttribute('data-slot', 'calendar-header');
   });
 
   it('a controlled month changes only when the app passes it, and focus follows', async () => {

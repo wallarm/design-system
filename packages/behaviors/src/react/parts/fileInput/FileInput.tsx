@@ -1,7 +1,8 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 // `List`, `Item` and `ItemRemove` from UI SDK c0159a7b `packages/react/src/file-input.tsx`.
 
-import { type ComponentProps, createContext, type ReactNode, useContext } from 'react';
+import { type ComponentProps, createContext, Fragment, type ReactNode, useContext } from 'react';
+import { type FileRejection, formatFileSize } from '../../../behaviors/platform/files';
 import { fileInput, fileKey } from '../../../primitives/fileInput/fileInputPrimitive';
 import { createParts } from '../../createParts';
 
@@ -12,7 +13,10 @@ const parts = createParts(fileInput, {
   dropzone: 'div',
   list: 'ul',
   item: 'li',
+  'item-name': 'span',
+  'item-size': 'span',
   'item-remove': 'button',
+  rejections: 'div',
 });
 
 /**
@@ -85,4 +89,45 @@ export function ItemRemove({
 }: Omit<ComponentProps<typeof parts.ItemRemove>, 'file' | 'value'> & { file?: File }) {
   const file = useItemFile('FileInputItemRemove', own);
   return <parts.ItemRemove {...props} file={file} />;
+}
+
+/**
+ * Its item's file name, unless given children.
+ * @experimental
+ */
+export function ItemName({ children, ...props }: ComponentProps<typeof parts.ItemName>) {
+  const file = useItemFile('FileInputItemName', undefined);
+  return <parts.ItemName {...props}>{children ?? file.name}</parts.ItemName>;
+}
+
+/**
+ * Its item's file size, as `formatFileSize` writes it ("32 kB"), unless given children.
+ * @experimental
+ */
+export function ItemSize({ children, ...props }: ComponentProps<typeof parts.ItemSize>) {
+  const file = useItemFile('FileInputItemSize', undefined);
+  return <parts.ItemSize {...props}>{children ?? formatFileSize(file.size)}</parts.ItemSize>;
+}
+
+/**
+ * The files the last pick or drop rejected, as an alert: its function child renders once for
+ * each, with the file and its reasons. Empty until something is rejected; the next accepted
+ * file clears it.
+ * @experimental
+ */
+export function Rejections({
+  children,
+  ...props
+}: Omit<ComponentProps<typeof parts.Rejections>, 'children'> & {
+  children: (rejection: FileRejection) => ReactNode;
+}) {
+  const rejected = useFileInputState(state => state.rejected) ?? [];
+  return (
+    <parts.Rejections {...props}>
+      {rejected.map((rejection, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: each pick replaces the list whole, never reorders it.
+        <Fragment key={index}>{children(rejection)}</Fragment>
+      ))}
+    </parts.Rejections>
+  );
 }

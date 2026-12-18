@@ -17,6 +17,7 @@ import {
   Description,
   GroupInput,
   GroupRoot,
+  Indicator,
   Input,
   Label,
   Root,
@@ -97,6 +98,31 @@ describe('Checkbox primitive', () => {
     expect(await warnings()).toEqual([
       '[behaviors] checkbox.input has no accessible name. Add text, aria-label or aria-labelledby. (WDS-B010)',
     ]);
+  });
+
+  // Ark's Checkbox.Indicator: shown while its state matches, `hidden` otherwise.
+  it('shows the indicator matching the state: checked by default, indeterminate with the prop', async () => {
+    render(
+      <Root defaultChecked='indeterminate'>
+        <Control>
+          <Indicator data-testid='check'>✓</Indicator>
+          <Indicator data-testid='mixed' indeterminate>
+            –
+          </Indicator>
+        </Control>
+        <Label>Accept</Label>
+        <Input />
+      </Root>,
+    );
+    const check = screen.getByTestId('check');
+    const mixed = screen.getByTestId('mixed');
+    expect(check).toHaveAttribute('aria-hidden', 'true');
+    expect(check).toHaveAttribute('data-state', 'indeterminate');
+    expect([check.hidden, mixed.hidden]).toEqual([true, false]);
+    await userEvent.click(box());
+    expect([check.hidden, mixed.hidden]).toEqual([false, true]);
+    await userEvent.click(box());
+    expect([check.hidden, mixed.hidden]).toEqual([true, true]);
   });
 
   it('is a native checkbox inside its label, labelled by Label and described by Description', () => {

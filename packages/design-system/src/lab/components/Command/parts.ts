@@ -19,6 +19,7 @@ export const dialogParts = createDialogParts({
 /**
  * The kernel `command` parts: the field is new (`command-input-field`; DS's `<input>` has no
  * slot, its wrapper keeps `command-input`), the rest keep the DS `command-*` slots.
+ * `status` is not rendered (DS Command has none).
  */
 export const commandParts = createCommandParts({
   root: null,
@@ -28,4 +29,5 @@ export const commandParts = createCommandParts({
   group: { as: 'div', slot: 'command-group' },
   'group-label': { as: 'div', slot: 'command-group-label' },
   empty: { as: 'div', slot: 'command-empty' },
+  status: 'div',
 });

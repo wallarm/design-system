@@ -56,17 +56,6 @@ function Score({
       data-score={n}
       data-testid={testId?.(`score-${n}`)}
       onKeyDown={onKeyDown}
-      // The rating's hit-area box is for a radio over an icon; this radio is the button itself.
-      style={{
-        position: undefined,
-        insetBlock: undefined,
-        insetInlineStart: undefined,
-        width: undefined,
-        margin: undefined,
-        padding: undefined,
-        border: undefined,
-        background: undefined,
-      }}
       className={cn(
         buttonBaseRecipe({ size: 'small', fullWidth: true }),
         toggleButtonRecipe({ variant: 'outline', color: 'neutral', active: score === n }),

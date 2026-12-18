@@ -881,6 +881,10 @@ export const calendar = definePrimitive({
       }),
       bind: (el, ctx) => ctx.api.bindRoot(el),
     },
+    // A month's Heading with its Previous and Next (Ark's view control).
+    header: {
+      attrs: state => ({ 'data-disabled': present(state.disabled) }),
+    },
     heading: {},
     previous: {
       typeOnButtonHost: true,
@@ -902,9 +906,14 @@ export const calendar = definePrimitive({
       }),
       press: (ctx, event) => ctx.api.step(1, event as Event),
     },
+    // One month: its header and grid. Its `offset` reaches the Grid inside.
+    month: {
+      props: slotProps<{ offset?: number }>({ offset: true }),
+    },
     grid: {
       role: 'grid',
-      props: slotProps<{ offset?: number }>({ offset: true }),
+      // The enclosing Month's when left out, else 0.
+      props: slotProps<{ offset?: number }>({ offset: { kind: 'number', from: 'month' } }),
       attrs: (state, view) => ({
         'aria-roledescription': 'calendar month',
         'aria-label': gridStateOf(state, view.props.offset ?? 0)?.label,
@@ -931,7 +940,7 @@ export const calendar = definePrimitive({
     day: {
       role: 'gridcell',
       focus: { none: 'Its day trigger takes focus.' },
-      props: slotProps<{ value: ISODate; offset?: number }>({ value: true, offset: true }),
+      props: slotProps<{ value: ISODate }>({ value: true }),
       attrs: (state, view) => {
         const date = view.props.value;
         const day = dayState(state, date);
@@ -947,7 +956,7 @@ export const calendar = definePrimitive({
     'day-trigger': {
       role: 'button',
       focus: 'roving',
-      props: slotProps<{ value: ISODate; offset?: number }>({ value: true, offset: true }),
+      props: slotProps<{ value: ISODate }>({ value: true }),
       attrs: (state, view) => {
         const date = view.props.value;
         const day = dayState(state, date);

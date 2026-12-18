@@ -18,6 +18,7 @@ import {
   Backdrop,
   Close,
   Content,
+  Control,
   Description,
   Positioner,
   Progress,
@@ -73,10 +74,12 @@ function Fixture({ title = true, description = true, body, custom, ...props }: F
               {title && <Title>Title</Title>}
               {description && <Description>About</Description>}
               <Close>X</Close>
-              <Action action='previous'>Back</Action>
-              <Action action='next'>Next</Action>
-              {custom && <Action action={custom}>Custom</Action>}
-              <Progress />
+              <Control>
+                <Progress />
+                <Action action='previous'>Back</Action>
+                <Action action='next'>Next</Action>
+                {custom && <Action action={custom}>Custom</Action>}
+              </Control>
               {body}
             </Content>
           </Positioner>
@@ -148,6 +151,11 @@ describe('tour view: content', () => {
     expect(el.getAttribute('aria-labelledby')).toBe(byId('tour--title')!.id);
     expect(el.getAttribute('aria-describedby')).toBe(byId('tour--description')!.id);
     expect(byId('tour--title')).toHaveAttribute('data-placement', 'center');
+    const control = byId('tour--control')!;
+    expect(control).toHaveAttribute('data-slot', 'tour-control');
+    expect(control).toHaveAttribute('data-type', 'dialog');
+    expect(control).toHaveAttribute('data-placement', 'center');
+    expect(control).not.toHaveAttribute('role');
     await press('Escape');
     expect(content()).toBe(null);
     expect(byId('tour--backdrop')).toBe(null);

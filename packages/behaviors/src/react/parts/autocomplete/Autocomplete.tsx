@@ -82,6 +82,7 @@ type Inner = (props: Record<string, unknown>) => ReactElement;
 const parts = createAutocompleteParts({
   root: 'div',
   label: 'label',
+  control: 'div',
   input: 'input',
   trigger: 'button',
   clear: 'button',
@@ -105,6 +106,7 @@ const parts = createAutocompleteParts({
 export const {
   Root,
   Label,
+  Control,
   Input,
   Trigger,
   Clear,

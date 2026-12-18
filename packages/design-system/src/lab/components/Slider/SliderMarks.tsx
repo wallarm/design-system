@@ -1,5 +1,8 @@
 import { type FC, type Ref, useLayoutEffect } from 'react';
-import { SliderMarker as MarkerPart } from '@wallarm-org/behaviors/react';
+import {
+  SliderMarkerGroup as MarkerGroupPart,
+  SliderMarker as MarkerPart,
+} from '@wallarm-org/behaviors/react';
 import {
   sliderMarkerClassNames,
   sliderMarkerGroupClassNames,
@@ -39,12 +42,10 @@ export const SliderMarks: FC<SliderMarksProps> = ({ marks, className, ref }) => 
   if (marks.length === 0) return null;
 
   return (
-    <div
+    <MarkerGroupPart
       ref={ref}
       role='presentation'
       aria-hidden
-      data-slot='slider-marker-group'
-      data-orientation='horizontal'
       data-testid={testId}
       className={cn(sliderMarkerGroupClassNames, className)}
     >
@@ -57,7 +58,7 @@ export const SliderMarks: FC<SliderMarksProps> = ({ marks, className, ref }) => 
           {mark.label}
         </MarkerPart>
       ))}
-    </div>
+    </MarkerGroupPart>
   );
 };
 
