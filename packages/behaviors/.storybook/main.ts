@@ -10,6 +10,8 @@ const config: StorybookConfig = {
   stories: ['../stories/**/*.mdx', '../stories/**/*.stories.tsx'],
   addons: [getAbsolutePath('@storybook/addon-docs')],
   docs: { defaultName: 'Overview' },
+  // The stories have no args and log nothing: the addon panel opens on Code (`manager.ts`).
+  features: { controls: false, actions: false, interactions: false },
   rsbuildFinal: (config, { configType }) => {
     if (configType === 'PRODUCTION' && config.output) {
       config.output.assetPrefix = '/design-system/behaviors/';
@@ -26,6 +28,18 @@ const config: StorybookConfig = {
           rspackConfig.resolve = {
             ...rspackConfig.resolve,
             conditionNames: ['development', '...'],
+          };
+          // Each story's code as written (`storySource.cjs`), for "Show code" and the Code panel.
+          rspackConfig.module = {
+            ...rspackConfig.module,
+            rules: [
+              ...(rspackConfig.module?.rules ?? []),
+              {
+                test: /[\\/]stories[\\/][^\\/]+\.stories\.tsx$/,
+                enforce: 'pre',
+                loader: fileURLToPath(new URL('./storySource.cjs', import.meta.url)),
+              },
+            ],
           };
         },
       ],
