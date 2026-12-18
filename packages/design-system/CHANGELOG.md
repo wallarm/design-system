@@ -1,3 +1,9 @@
+## [5.8.4](https://github.com/wallarm/design-system/compare/v5.8.3...v5.8.4) (2026-12-18)
+
+### Bug Fixes
+
+* **table:** keep row heights in a sized non-virtualized table CORE-2892 ([#595](https://github.com/wallarm/design-system/issues/595)) ([ca1a18b](https://github.com/wallarm/design-system/commit/ca1a18b74b60c8d50ee442a7c4bd75176910c630))
+
 ## [5.8.3](https://github.com/wallarm/design-system/compare/v5.8.2...v5.8.3) (2026-12-18)
 
 ### Bug Fixes
