@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { CalendarApi, CalendarCell, CalendarValue, ISOMonth } from '@wallarm-org/behaviors';
+import type { CalendarValue, ISOMonth } from '@wallarm-org/behaviors';
 import {
+  CalendarClear,
   CalendarDay,
   CalendarDayTrigger,
   CalendarGrid,
@@ -11,9 +12,10 @@ import {
   CalendarNext,
   CalendarPrevious,
   CalendarRoot,
-  CalendarWeek,
+  CalendarToday,
   CalendarWeekday,
-  useCalendarState,
+  CalendarWeekdays,
+  CalendarWeeks,
 } from '@wallarm-org/behaviors/react';
 import { ChevronLeft, ChevronRight } from './icons';
 
@@ -28,59 +30,36 @@ export default meta;
 // A story's "today", so the today mark and the first tab stop don't move with the clock.
 const TODAY = '2026-07-15';
 
-const renderWeekday = (name: string, index: number) => (
-  <CalendarWeekday key={name} index={index}>
-    {name}
-  </CalendarWeekday>
-);
-
-/** One month: its heading, the arrows when `nav` is set, and the grid. Inside the root. */
-function Month({ offset, nav }: { offset: number; nav: boolean }) {
-  const grid = useCalendarState((state, api) => api.gridState(offset, state));
-  if (!grid) return null;
-
-  const renderCell = (day: CalendarCell) => {
-    if (day.hidden) return <td key={day.date} />;
-    const label = Number(day.date.slice(8));
-    return (
-      <CalendarDay key={day.date} value={day.date}>
-        {day.outside ? label : <CalendarDayTrigger value={day.date}>{label}</CalendarDayTrigger>}
-      </CalendarDay>
-    );
-  };
-  const renderWeek = (week: CalendarCell[]) => (
-    <CalendarWeek key={week[0]?.date}>{week.map(renderCell)}</CalendarWeek>
-  );
-
-  return (
-    <CalendarMonth offset={offset}>
-      <CalendarHeader>
-        <CalendarHeading>{grid.label}</CalendarHeading>
-        {nav && (
-          <>
-            <CalendarPrevious>
-              <ChevronLeft />
-            </CalendarPrevious>
-            <CalendarNext>
-              <ChevronRight />
-            </CalendarNext>
-          </>
-        )}
-      </CalendarHeader>
-      <CalendarGrid>
-        <thead aria-hidden='true'>
-          <tr>{grid.weekdays.map(renderWeekday)}</tr>
-        </thead>
-        <tbody>{grid.weeks.map(renderWeek)}</tbody>
-      </CalendarGrid>
-    </CalendarMonth>
-  );
-}
-
 /** Click 20: it fills and takes focus. Then try the arrows, Page Down (next month) and Home or End (the month's first or last day). The dot marks today, July 15. */
 export const Single: StoryFn<typeof meta> = () => (
   <CalendarRoot data-testid='calendar' locale='en-US' defaultMonth='2026-07' today={TODAY}>
-    <Month offset={0} nav />
+    <CalendarMonth offset={0}>
+      <CalendarHeader>
+        <CalendarHeading />
+        <CalendarPrevious>
+          <ChevronLeft />
+        </CalendarPrevious>
+        <CalendarNext>
+          <ChevronRight />
+        </CalendarNext>
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
   </CalendarRoot>
 );
 
@@ -94,8 +73,54 @@ export const Range: StoryFn<typeof meta> = () => (
     defaultMonth='2026-07'
     today={TODAY}
   >
-    <Month offset={0} nav={false} />
-    <Month offset={1} nav />
+    <CalendarMonth offset={0}>
+      <CalendarHeader>
+        <CalendarHeading />
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
+    <CalendarMonth offset={1}>
+      <CalendarHeader>
+        <CalendarHeading />
+        <CalendarPrevious>
+          <ChevronLeft />
+        </CalendarPrevious>
+        <CalendarNext>
+          <ChevronRight />
+        </CalendarNext>
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
   </CalendarRoot>
 );
 
@@ -121,7 +146,33 @@ export const Controlled: StoryFn<typeof meta> = () => {
         onMonthChange={handleMonthChange}
         today={TODAY}
       >
-        <Month offset={0} nav />
+        <CalendarMonth offset={0}>
+          <CalendarHeader>
+            <CalendarHeading />
+            <CalendarPrevious>
+              <ChevronLeft />
+            </CalendarPrevious>
+            <CalendarNext>
+              <ChevronRight />
+            </CalendarNext>
+          </CalendarHeader>
+          <CalendarGrid>
+            <CalendarWeekdays aria-hidden='true'>
+              {index => <CalendarWeekday index={index} />}
+            </CalendarWeekdays>
+            <CalendarWeeks>
+              {cell =>
+                cell.outside ? (
+                  <CalendarDay value={cell.date} />
+                ) : (
+                  <CalendarDay value={cell.date}>
+                    <CalendarDayTrigger value={cell.date} />
+                  </CalendarDay>
+                )
+              }
+            </CalendarWeeks>
+          </CalendarGrid>
+        </CalendarMonth>
       </CalendarRoot>
     </>
   );
@@ -136,7 +187,33 @@ export const MinMax: StoryFn<typeof meta> = () => (
     max='2026-07-24'
     today={TODAY}
   >
-    <Month offset={0} nav />
+    <CalendarMonth offset={0}>
+      <CalendarHeader>
+        <CalendarHeading />
+        <CalendarPrevious>
+          <ChevronLeft />
+        </CalendarPrevious>
+        <CalendarNext>
+          <ChevronRight />
+        </CalendarNext>
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
   </CalendarRoot>
 );
 
@@ -151,7 +228,33 @@ export const UnavailableDates: StoryFn<typeof meta> = () => (
     allowUnavailable={false}
     today={TODAY}
   >
-    <Month offset={0} nav />
+    <CalendarMonth offset={0}>
+      <CalendarHeader>
+        <CalendarHeading />
+        <CalendarPrevious>
+          <ChevronLeft />
+        </CalendarPrevious>
+        <CalendarNext>
+          <ChevronRight />
+        </CalendarNext>
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
   </CalendarRoot>
 );
 
@@ -165,7 +268,33 @@ export const ReadOnly: StoryFn<typeof meta> = () => (
     readOnly
     today={TODAY}
   >
-    <Month offset={0} nav />
+    <CalendarMonth offset={0}>
+      <CalendarHeader>
+        <CalendarHeading />
+        <CalendarPrevious>
+          <ChevronLeft />
+        </CalendarPrevious>
+        <CalendarNext>
+          <ChevronRight />
+        </CalendarNext>
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
   </CalendarRoot>
 );
 
@@ -178,7 +307,33 @@ export const Disabled: StoryFn<typeof meta> = () => (
     disabled
     today={TODAY}
   >
-    <Month offset={0} nav />
+    <CalendarMonth offset={0}>
+      <CalendarHeader>
+        <CalendarHeading />
+        <CalendarPrevious>
+          <ChevronLeft />
+        </CalendarPrevious>
+        <CalendarNext>
+          <ChevronRight />
+        </CalendarNext>
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
   </CalendarRoot>
 );
 
@@ -195,31 +350,69 @@ export const LocaleAndWeeks: StoryFn<typeof meta> = () => (
     defaultMonth='2026-02'
     today={TODAY}
   >
-    <Month offset={0} nav />
+    <CalendarMonth offset={0}>
+      <CalendarHeader>
+        <CalendarHeading />
+        <CalendarPrevious>
+          <ChevronLeft />
+        </CalendarPrevious>
+        <CalendarNext>
+          <ChevronRight />
+        </CalendarNext>
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
   </CalendarRoot>
 );
 
-/** Today and Clear call the api from inside the root. */
-function Actions() {
-  const api = useCalendarState((_state, calendarApi: CalendarApi) => calendarApi);
-  const handleToday = () => api?.goToToday();
-  const handleClear = () => api?.clear();
-  return (
-    <div>
-      <button type='button' onClick={handleToday}>
-        Today
-      </button>
-      <button type='button' onClick={handleClear}>
-        Clear
-      </button>
-    </div>
-  );
-}
-
-/** A footer on the api, as a date picker's popover has. Turn to another month and click Today: July shows and July 15 takes focus. Click Clear: the value empties and focus goes to today. */
+/** A footer of `CalendarToday` and `CalendarClear`, as a date picker's popover has. Turn to another month and click Today: July shows and July 15 takes focus. Click Clear: the value empties and focus goes to today. */
 export const TodayAndClear: StoryFn<typeof meta> = () => (
   <CalendarRoot data-testid='calendar' locale='en-US' defaultValue='2026-08-04' today={TODAY}>
-    <Month offset={0} nav />
-    <Actions />
+    <CalendarMonth offset={0}>
+      <CalendarHeader>
+        <CalendarHeading />
+        <CalendarPrevious>
+          <ChevronLeft />
+        </CalendarPrevious>
+        <CalendarNext>
+          <ChevronRight />
+        </CalendarNext>
+      </CalendarHeader>
+      <CalendarGrid>
+        <CalendarWeekdays aria-hidden='true'>
+          {index => <CalendarWeekday index={index} />}
+        </CalendarWeekdays>
+        <CalendarWeeks>
+          {cell =>
+            cell.outside ? (
+              <CalendarDay value={cell.date} />
+            ) : (
+              <CalendarDay value={cell.date}>
+                <CalendarDayTrigger value={cell.date} />
+              </CalendarDay>
+            )
+          }
+        </CalendarWeeks>
+      </CalendarGrid>
+    </CalendarMonth>
+    <div>
+      <CalendarToday>Today</CalendarToday>
+      <CalendarClear>Clear</CalendarClear>
+    </div>
   </CalendarRoot>
 );

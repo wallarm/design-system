@@ -5,13 +5,7 @@ import {
   createInputController,
   type InputValueChangeReason,
 } from '@wallarm-org/behaviors';
-import {
-  InputClear,
-  InputGroup,
-  InputRoot,
-  TextareaRoot,
-  useInputGroupState,
-} from '@wallarm-org/behaviors/react';
+import { InputClear, InputGroup, InputRoot, TextareaRoot } from '@wallarm-org/behaviors/react';
 import { Search, X } from './icons';
 
 const meta = {
@@ -64,27 +58,26 @@ export const CancelChange: StoryFn<typeof meta> = () => {
   );
 };
 
-/** The shortcut hint, shown while the field is empty: `useInputGroupState` reads what the group knows about its field. */
-function GroupStatus() {
-  const filled = useInputGroupState(state => state.filled);
-  return <span aria-hidden='true'>{filled ? '' : '⌘K'}</span>;
-}
-
 /**
- * Type in Search: the × shows, and the ⌘K hint hides. Press the ×, or press Escape, to empty the
- * field; focus stays in it. Click the magnifier: the group's own icons focus the field, as a label would. In Filter,
+ * Type in Search: the × shows, and the ⌘K hint hides: the group's children are a function of its
+ * state, and the hint reads `filled`. Press the ×, or press Escape, to empty the field; focus stays
+ * in it. Click the magnifier: the group's own icons focus the field, as a label would. In Filter,
  * `clearOnEscape={false}` leaves Escape alone, and the × is hidden from Tab and screen readers
  * while there's nothing to clear but keeps its place (`keepMounted="inert"`).
  */
 export const Group: StoryFn<typeof meta> = () => (
   <>
     <InputGroup data-testid='input-group' role='group' aria-label='Search'>
-      <Search />
-      <InputRoot aria-label='Search' placeholder='Search' defaultValue='attacks' />
-      <GroupStatus />
-      <InputClear aria-label='Clear' tabIndex={-1}>
-        <X />
-      </InputClear>
+      {group => (
+        <>
+          <Search />
+          <InputRoot aria-label='Search' placeholder='Search' defaultValue='attacks' />
+          <span aria-hidden='true'>{group.filled ? '' : '⌘K'}</span>
+          <InputClear aria-label='Clear' tabIndex={-1}>
+            <X />
+          </InputClear>
+        </>
+      )}
     </InputGroup>
     <InputGroup data-testid='input-group-filter' clearOnEscape={false}>
       <InputRoot aria-label='Filter' placeholder='Filter' />

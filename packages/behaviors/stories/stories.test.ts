@@ -85,10 +85,20 @@ const hits = (list: string[], pattern: RegExp) =>
   );
 
 /**
- * Parts a story can't show on its own, by primitive, each with why. Empty: every part has a story;
+ * Parts a story can't show on its own, by primitive, each with why: a part another part renders;
  * add one here only when no story can show what the part does.
  */
-const PART_EXEMPTIONS: Record<string, Record<string, string>> = {};
+const PART_EXEMPTIONS: Record<string, Record<string, string>> = {
+  calendar: { CalendarWeek: '`CalendarWeeks` renders one a week' },
+  dateInput: {
+    DateInputSegment: '`DateInputSegments` renders one a segment',
+    DateInputLiteral: '`DateInputSegments` renders one between segments',
+  },
+  dateRangeInput: {
+    DateRangeInputSegment: '`DateRangeInputField` renders one a segment',
+    DateRangeInputLiteral: '`DateRangeInputField` renders one between segments',
+  },
+};
 
 /**
  * Pages with no primitive of the package, so no parts to show, each with why. Not a way out of the
@@ -103,6 +113,8 @@ const NO_PRIMITIVE: Record<string, string> = {
 /** A bare wrapper a story may keep, as `File: Parent > tag > Child, Child`, each with why. */
 type WrapperKey = `${string}: ${string} > ${'div' | 'span'} > ${string}`;
 const WRAPPER_EXEMPTIONS: Partial<Record<WrapperKey, string>> = {
+  'Calendar: CalendarRoot > div > CalendarToday, CalendarClear':
+    'the footer row under the months: no reference has a footer part',
   'Dialog: DialogContent > div > DialogClose, DialogClose':
     'the action row at the end of the panel: no reference has a footer part',
   'Popover: PopoverContent > div > PopoverClose, PopoverClose':
@@ -116,31 +128,10 @@ const WRAPPER_EXEMPTIONS: Partial<Record<WrapperKey, string>> = {
 /**
  * A component a story file may declare, as `File.stories.tsx#Name`, each with why. A story's source
  * is the usage example agents get (the MCP, the Code panel), so every story writes its composition
- * inline. Kept only: a child that calls a hook working only inside the documented Root or provider,
- * and a router's route `component`.
+ * inline. Kept only: a router's route `component`.
  */
 type StoryComponentKey = `${string}.stories.tsx#${string}`;
-const ROOT_HOOK = 'its hook only works inside the Root the story renders';
 const STORY_COMPONENTS: Partial<Record<StoryComponentKey, string>> = {
-  'Calendar.stories.tsx#Month': `\`useCalendarState\`: ${ROOT_HOOK} (\`CalendarRoot\`)`,
-  'Calendar.stories.tsx#Actions': `\`useCalendarState\`: ${ROOT_HOOK} (\`CalendarRoot\`)`,
-  'DateInput.stories.tsx#DateSegments': `\`useDateInputState\`: ${ROOT_HOOK} (\`DateInputRoot\`)`,
-  'DateInput.stories.tsx#TimeSegments': `\`useTimeInputState\`: ${ROOT_HOOK} (\`TimeInputRoot\`)`,
-  'DateRangeInput.stories.tsx#RangeParts': `\`useDateRangeInputState\`: ${ROOT_HOOK} (\`DateRangeInputRoot\`)`,
-  'Field.stories.tsx#BrowserMessage': `\`useFieldState\`: ${ROOT_HOOK} (\`FieldRoot\`)`,
-  'Field.stories.tsx#TokenControl': `\`useFieldState\`: ${ROOT_HOOK} (\`FieldRoot\`); the custom control the story documents`,
-  'Input.stories.tsx#GroupStatus': `\`useInputGroupState\`: ${ROOT_HOOK} (\`InputGroup\`)`,
-  'PasswordInput.stories.tsx#CapsLockHint': `\`usePasswordInputState\`: ${ROOT_HOOK} (\`PasswordInputRoot\`)`,
-  'Rating.stories.tsx#Score': `\`useRatingStar\`: ${ROOT_HOOK} (the star \`RatingRoot\` renders)`,
-  'Select.stories.tsx#RegionPanels': `\`useSelectLevels\`: ${ROOT_HOOK} (\`SelectRoot\`)`,
-  'Select.stories.tsx#SiteLevels': `\`useSelectLevels\`: ${ROOT_HOOK} (\`SelectRoot\`), inside \`SelectList\``,
-  'Select.stories.tsx#SiteRetry': `\`useSelectLevels\`: ${ROOT_HOOK} (\`SelectRoot\`), beside \`SelectList\``,
-  'Select.stories.tsx#PeriodLevels': `\`useSelectLevels\`: ${ROOT_HOOK} (\`SelectRoot\`), inside \`SelectList\``,
-  'Select.stories.tsx#PeriodRange': `\`useSelectState\`: ${ROOT_HOOK} (\`SelectRoot\`), beside \`SelectList\``,
-  'TimeList.stories.tsx#TimeField': `\`useTimeInputState\`: ${ROOT_HOOK} (\`TimeInputRoot\`)`,
-  'TimeList.stories.tsx#DateTimeField': `\`useDateInputState\`: ${ROOT_HOOK} (\`DateInputRoot\`)`,
-  'TimeList.stories.tsx#Times': `\`useTimeListState\`: ${ROOT_HOOK} (\`TimeListRoot\`)`,
-  'Tree.stories.tsx#FlatRows': `\`useTreeState\`: ${ROOT_HOOK} (\`TreeRoot\`, which owns the expanded state)`,
   'Pagination.stories.tsx#Results':
     'the router route `component` (`createRootRoute({ component })`)',
   'Tabs.stories.tsx#RuleSections':

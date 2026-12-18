@@ -8,7 +8,6 @@ import {
   TreeRoot,
   TreeRow,
   TreeToggle,
-  useTreeState,
 } from '@wallarm-org/behaviors/react';
 import { Check, FileText, Folder, LoaderCircle, Minus, SquareMinus, SquarePlus } from './icons';
 
@@ -370,33 +369,36 @@ const FOLDERS: TreeItemData[] = Array.from({ length: 8 }, (_, f) => ({
   })),
 }));
 
-/** The rows that show, flat siblings: what a virtualized window renders. Inside the root. */
-function FlatRows() {
-  const expanded = useTreeState(state => state.expanded) ?? [];
-  return visibleTreeRows(FOLDERS, expanded).map(({ item }) => (
-    <TreeItem key={item.value} value={item.value}>
-      <TreeRow>
-        {item.children ? (
-          <TreeToggle>
-            <SquarePlus />
-            <SquareMinus />
-          </TreeToggle>
-        ) : (
-          <span aria-hidden='true' />
-        )}
-        {item.children ? <Folder /> : <FileText />}
-        {item.label}
-      </TreeRow>
-    </TreeItem>
-  ));
-}
-
-/** Flat mode: the whole tree is data in `items`, and the rows that show render as siblings, with no `TreeGroup`. Focus folder-1 and press Right Arrow: it opens, and its files are level 2 (`aria-level`), 1 to 5 of 5 (`aria-posinset`, `aria-setsize`). `*` opens every folder. */
-export const FlatMode: StoryFn<typeof meta> = () => (
-  <TreeRoot data-testid='tree-view' aria-label='Logs' items={FOLDERS}>
-    <FlatRows />
-  </TreeRoot>
-);
+/** Flat mode: the whole tree is data in `items`, and the rows that show render as siblings, with no `TreeGroup`. Focus folder-1 and press Right Arrow: it opens, and its files are level 2 (`aria-level`), 1 to 5 of 5 (`aria-posinset`, `aria-setsize`). `*` opens every folder. The story owns `expanded`, and `visibleTreeRows` gives the rows that show, what a virtualized window renders. */
+export const FlatMode: StoryFn<typeof meta> = () => {
+  const [expanded, setExpanded] = useState<string[]>([]);
+  return (
+    <TreeRoot
+      data-testid='tree-view'
+      aria-label='Logs'
+      items={FOLDERS}
+      expanded={expanded}
+      onExpandedChange={setExpanded}
+    >
+      {visibleTreeRows(FOLDERS, expanded).map(({ item }) => (
+        <TreeItem key={item.value} value={item.value}>
+          <TreeRow>
+            {item.children ? (
+              <TreeToggle>
+                <SquarePlus />
+                <SquareMinus />
+              </TreeToggle>
+            ) : (
+              <span aria-hidden='true' />
+            )}
+            {item.children ? <Folder /> : <FileText />}
+            {item.label}
+          </TreeRow>
+        </TreeItem>
+      ))}
+    </TreeRoot>
+  );
+};
 
 /** `disabled` on the root disables every item: no tab stop, and a press, a toggle or a checkbox does nothing. */
 export const Disabled: StoryFn<typeof meta> = () => (

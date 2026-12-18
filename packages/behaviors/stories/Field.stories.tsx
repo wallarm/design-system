@@ -1,7 +1,8 @@
-import { type ComponentProps, type FormEvent, type KeyboardEvent, type Ref, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { fieldControlAttrs, type PathNode } from '@wallarm-org/behaviors';
+import type { PathNode } from '@wallarm-org/behaviors';
 import {
+  FieldControl,
   FieldDescription,
   FieldError,
   FieldLabel,
@@ -20,7 +21,6 @@ import {
   SelectRoot,
   SelectTrigger,
   SelectValueText,
-  useFieldState,
   useNativeField,
 } from '@wallarm-org/behaviors/react';
 import { Check, ChevronDown, OctagonAlert } from './icons';
@@ -132,18 +132,7 @@ export const ErrorPerProblem: StoryFn<typeof meta> = () => {
   );
 };
 
-/** The browser's own message, in the reader's language: `useFieldState` reads `validity` once a submit reveals it. */
-function BrowserMessage() {
-  const message = useFieldState(state => state.validity?.message);
-  return message ? (
-    <FieldError match role='alert'>
-      <OctagonAlert />
-      {message}
-    </FieldError>
-  ) : null;
-}
-
-/** Press Save: the browser's own message for a value that isn't a URL shows under the field, in the browser's language. Type `https://example.com`: it goes. */
+/** Press Save: the browser's own message for a value that isn't a URL shows under the field, in the browser's language: `match="any"` shows the error once a submit reveals a problem, and its children read the `message`. Type `https://example.com`: it goes. */
 export const BrowserValidity: StoryFn<typeof meta> = () => {
   const handleSubmit = (event: FormEvent) => event.preventDefault();
   return (
@@ -151,7 +140,14 @@ export const BrowserValidity: StoryFn<typeof meta> = () => {
       <FieldRoot data-testid='field-validity'>
         <FieldLabel>Webhook</FieldLabel>
         <input type='url' name='webhook' required defaultValue='hooks example' />
-        <BrowserMessage />
+        <FieldError match='any' role='alert'>
+          {error => (
+            <>
+              <OctagonAlert />
+              {error.message}
+            </>
+          )}
+        </FieldError>
       </FieldRoot>
       <button type='submit'>Save</button>
     </form>
@@ -246,22 +242,7 @@ export const WithSelect: StoryFn<typeof meta> = () => (
   </FieldRoot>
 );
 
-/** A control of your own: it reads the field's state and registers with `adopt`, so the root writes nothing to it. */
-function TokenControl(props: ComponentProps<'input'>) {
-  const field = useFieldState((state, api, id) => ({
-    attrs: fieldControlAttrs(state, id),
-    adopt: api.adopt,
-  }));
-  return (
-    <input
-      {...(field?.attrs as ComponentProps<'input'>)}
-      {...props}
-      ref={field?.adopt as Ref<HTMLInputElement>}
-    />
-  );
-}
-
-/** Type in API token: the control renders `fieldControlAttrs` itself, so the label still names it and the hint describes it. Press Invalid: the control renders `aria-invalid` and names the error. */
+/** Type in API token: `FieldControl` is the control part, which renders `fieldControlAttrs` itself and registers with the field, so the root writes nothing to it; the label still names it and the hint describes it. Press Invalid: the control renders `aria-invalid` and names the error. */
 export const OwnControl: StoryFn<typeof meta> = () => {
   const [invalid, setInvalid] = useState(false);
 
@@ -271,7 +252,7 @@ export const OwnControl: StoryFn<typeof meta> = () => {
     <>
       <FieldRoot invalid={invalid} data-testid='field-own'>
         <FieldLabel>API token</FieldLabel>
-        <TokenControl placeholder='wk_…' spellCheck={false} />
+        <FieldControl placeholder='wk_…' spellCheck={false} />
         <FieldDescription>Starts with wk_.</FieldDescription>
         {invalid && (
           <FieldError role='alert'>

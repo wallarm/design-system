@@ -1,13 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { createRatingController } from '@wallarm-org/behaviors';
-import {
-  RatingInput,
-  RatingItem,
-  RatingRadio,
-  RatingRoot,
-  useRatingStar,
-} from '@wallarm-org/behaviors/react';
+import { RatingInput, RatingItem, RatingRadio, RatingRoot } from '@wallarm-org/behaviors/react';
 
 const meta = {
   title: 'Behaviors/Primitives/Rating',
@@ -58,18 +52,7 @@ export const ReadOnly: StoryFn<typeof meta> = () => (
 
 const scoreLabel = (value: number) => String(value);
 
-/** One score of the scale: a radio that shows its number. */
-function Score() {
-  const at = String(useRatingStar()?.index ?? 1);
-  return (
-    <>
-      <RatingRadio value={at}>{at}</RatingRadio>
-      <RatingInput value={at} />
-    </>
-  );
-}
-
-/** A scale of numbered boxes: `RatingRadio` and `RatingInput` rendered by hand, one per score, with `useRatingStar()` for the place. Press 4, then Save: the form sends ease=4. Arrows don't wrap. */
+/** A scale of numbered boxes: `RatingRadio` and `RatingInput` rendered by hand, one per score, from the root's children as a function of the star. Press 4, then Save: the form sends ease=4. Arrows don't wrap. */
 export const NumberScale: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('');
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -84,7 +67,12 @@ export const NumberScale: StoryFn<typeof meta> = () => {
         data-testid='rating-scale'
         getValueLabel={scoreLabel}
       >
-        <Score />
+        {star => (
+          <>
+            <RatingRadio value={String(star.index)}>{star.index}</RatingRadio>
+            <RatingInput value={String(star.index)} />
+          </>
+        )}
       </RatingRoot>
       <button type='submit'>Save</button>
       <output>{sent || 'Not submitted'}</output>

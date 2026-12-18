@@ -9,7 +9,6 @@ import {
   PasswordInputControl,
   PasswordInputRoot,
   PasswordInputToggle,
-  usePasswordInputState,
 } from '@wallarm-org/behaviors/react';
 import { Eye, EyeOff } from './icons';
 
@@ -21,21 +20,19 @@ const meta = {
 
 export default meta;
 
-/** The Caps Lock hint, inside the root: `usePasswordInputState` reads `capsLock`. */
-function CapsLockHint() {
-  const capsLock = usePasswordInputState(state => state.capsLock);
-  return capsLock ? <p role='status'>Caps Lock is on</p> : null;
-}
-
-/** Type a password, then press Show password: the text shows and focus stays in the field, with the caret where it was. With Caps Lock on, the field says so. The toggle swaps its eye on `data-visible`. */
+/** Type a password, then press Show password: the text shows and focus stays in the field, with the caret where it was. With Caps Lock on, the field says so: the root's children are a function of its state, which has `capsLock`. The toggle swaps its eye on `data-visible`. */
 export const Basic: StoryFn<typeof meta> = () => (
   <PasswordInputRoot data-testid='password-input'>
-    <PasswordInputControl aria-label='Password' placeholder='Password' />
-    <PasswordInputToggle aria-label='Show password'>
-      <Eye />
-      <EyeOff />
-    </PasswordInputToggle>
-    <CapsLockHint />
+    {password => (
+      <>
+        <PasswordInputControl aria-label='Password' placeholder='Password' />
+        <PasswordInputToggle aria-label='Show password'>
+          <Eye />
+          <EyeOff />
+        </PasswordInputToggle>
+        {password.capsLock && <p role='status'>Caps Lock is on</p>}
+      </>
+    )}
   </PasswordInputRoot>
 );
 

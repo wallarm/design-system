@@ -1,27 +1,17 @@
 import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type {
-  ChangeDetails,
-  DateInputSegmentData,
-  DateInputState,
-  EditableType,
-  LayoutItem,
-} from '@wallarm-org/behaviors';
+import type { ChangeDetails, DateInputSegmentData, LayoutItem } from '@wallarm-org/behaviors';
 import {
   DateInputClear,
   DateInputDescription,
   DateInputHiddenInput,
-  DateInputLiteral,
   DateInputRoot,
-  DateInputSegment,
+  DateInputSegments,
   TimeInputClear,
   TimeInputDescription,
   TimeInputHiddenInput,
-  TimeInputLiteral,
   TimeInputRoot,
-  TimeInputSegment,
-  useDateInputState,
-  useTimeInputState,
+  TimeInputSegments,
 } from '@wallarm-org/behaviors/react';
 import { Calendar, Clock, X } from './icons';
 
@@ -38,72 +28,6 @@ const logChange = (value: string | null, details: ChangeDetails) => {
   console.info('onValueChange', value, details.reason);
 };
 
-interface View {
-  segments: DateInputSegmentData[];
-  description: string;
-}
-
-const selectView = (state: DateInputState): View => ({
-  segments: state.segments,
-  description: state.description,
-});
-
-const renderDateSegment = (item: DateInputSegmentData, index: number) =>
-  item.editable ? (
-    <DateInputSegment key={item.type} type={item.type as EditableType}>
-      {item.text}
-    </DateInputSegment>
-  ) : (
-    <DateInputLiteral key={`literal-${index}`} index={index}>
-      {item.text}
-    </DateInputLiteral>
-  );
-
-const renderTimeSegment = (item: DateInputSegmentData, index: number) =>
-  item.editable ? (
-    <TimeInputSegment key={item.type} type={item.type as EditableType}>
-      {item.text}
-    </TimeInputSegment>
-  ) : (
-    <TimeInputLiteral key={`literal-${index}`} index={index}>
-      {item.text}
-    </TimeInputLiteral>
-  );
-
-/** The segments of the enclosing DateInput root, its clear button, description and hidden input. */
-function DateSegments() {
-  const view = useDateInputState(selectView);
-  if (!view) return null;
-  return (
-    <>
-      <Calendar />
-      {view.segments.map(renderDateSegment)}
-      <DateInputClear>
-        <X />
-      </DateInputClear>
-      <DateInputDescription>{view.description}</DateInputDescription>
-      <DateInputHiddenInput />
-    </>
-  );
-}
-
-/** The segments of the enclosing TimeInput root, its clear button, description and hidden input. */
-function TimeSegments() {
-  const view = useTimeInputState(selectView);
-  if (!view) return null;
-  return (
-    <>
-      <Clock />
-      {view.segments.map(renderTimeSegment)}
-      <TimeInputClear>
-        <X />
-      </TimeInputClear>
-      <TimeInputDescription>{view.description}</TimeInputDescription>
-      <TimeInputHiddenInput />
-    </>
-  );
-}
-
 /** Click mm and type 11042026: each segment moves on once no other digit fits, and the console logs `2026-11-04` once, when the year is done. */
 export const DateOnly: StoryFn<typeof meta> = () => (
   <DateInputRoot
@@ -113,7 +37,13 @@ export const DateOnly: StoryFn<typeof meta> = () => (
     data-testid='date-input'
     onValueChange={logChange}
   >
-    <DateSegments />
+    <Calendar />
+    <DateInputSegments />
+    <DateInputClear>
+      <X />
+    </DateInputClear>
+    <DateInputDescription />
+    <DateInputHiddenInput />
   </DateInputRoot>
 );
 
@@ -127,7 +57,13 @@ export const DateTime: StoryFn<typeof meta> = () => (
     data-testid='date-input'
     onValueChange={logChange}
   >
-    <DateSegments />
+    <Calendar />
+    <DateInputSegments />
+    <DateInputClear>
+      <X />
+    </DateInputClear>
+    <DateInputDescription />
+    <DateInputHiddenInput />
   </DateInputRoot>
 );
 
@@ -141,7 +77,13 @@ export const Time: StoryFn<typeof meta> = () => (
     data-testid='time-input'
     onValueChange={logChange}
   >
-    <TimeSegments />
+    <Clock />
+    <TimeInputSegments />
+    <TimeInputClear>
+      <X />
+    </TimeInputClear>
+    <TimeInputDescription />
+    <TimeInputHiddenInput />
   </TimeInputRoot>
 );
 
@@ -155,7 +97,13 @@ export const Russian: StoryFn<typeof meta> = () => (
     data-testid='date-input'
     onValueChange={logChange}
   >
-    <DateSegments />
+    <Calendar />
+    <DateInputSegments />
+    <DateInputClear>
+      <X />
+    </DateInputClear>
+    <DateInputDescription />
+    <DateInputHiddenInput />
   </DateInputRoot>
 );
 
@@ -187,7 +135,13 @@ export const CustomLayout: StoryFn<typeof meta> = () => (
     data-testid='date-input'
     onValueChange={logChange}
   >
-    <DateSegments />
+    <Calendar />
+    <DateInputSegments />
+    <DateInputClear>
+      <X />
+    </DateInputClear>
+    <DateInputDescription />
+    <DateInputHiddenInput />
   </DateInputRoot>
 );
 
@@ -202,7 +156,13 @@ export const MinMax: StoryFn<typeof meta> = () => (
     data-testid='date-input'
     onValueChange={logChange}
   >
-    <DateSegments />
+    <Calendar />
+    <DateInputSegments />
+    <DateInputClear>
+      <X />
+    </DateInputClear>
+    <DateInputDescription />
+    <DateInputHiddenInput />
   </DateInputRoot>
 );
 
@@ -219,7 +179,13 @@ export const UnavailableAndInvalid: StoryFn<typeof meta> = () => (
       data-testid='date-input'
       onValueChange={logChange}
     >
-      <DateSegments />
+      <Calendar />
+      <DateInputSegments />
+      <DateInputClear>
+        <X />
+      </DateInputClear>
+      <DateInputDescription />
+      <DateInputHiddenInput />
     </DateInputRoot>
     <DateInputRoot
       locale='en-US'
@@ -228,7 +194,13 @@ export const UnavailableAndInvalid: StoryFn<typeof meta> = () => (
       defaultValue='2026-07-08'
       data-testid='date-input-invalid'
     >
-      <DateSegments />
+      <Calendar />
+      <DateInputSegments />
+      <DateInputClear>
+        <X />
+      </DateInputClear>
+      <DateInputDescription />
+      <DateInputHiddenInput />
     </DateInputRoot>
   </>
 );
@@ -243,7 +215,13 @@ export const ReadOnly: StoryFn<typeof meta> = () => (
     defaultValue='2026-07-08'
     data-testid='date-input'
   >
-    <DateSegments />
+    <Calendar />
+    <DateInputSegments />
+    <DateInputClear>
+      <X />
+    </DateInputClear>
+    <DateInputDescription />
+    <DateInputHiddenInput />
   </DateInputRoot>
 );
 
@@ -257,7 +235,13 @@ export const Disabled: StoryFn<typeof meta> = () => (
     defaultValue='2026-07-08'
     data-testid='date-input'
   >
-    <DateSegments />
+    <Calendar />
+    <DateInputSegments />
+    <DateInputClear>
+      <X />
+    </DateInputClear>
+    <DateInputDescription />
+    <DateInputHiddenInput />
   </DateInputRoot>
 );
 
@@ -277,7 +261,13 @@ export const Controlled: StoryFn<typeof meta> = () => {
         onValueChange={handleValueChange}
         data-testid='date-input'
       >
-        <DateSegments />
+        <Calendar />
+        <DateInputSegments />
+        <DateInputClear>
+          <X />
+        </DateInputClear>
+        <DateInputDescription />
+        <DateInputHiddenInput />
       </DateInputRoot>
     </>
   );
@@ -302,7 +292,13 @@ export const Form: StoryFn<typeof meta> = () => {
         required
         data-testid='date-input'
       >
-        <DateSegments />
+        <Calendar />
+        <DateInputSegments />
+        <DateInputClear>
+          <X />
+        </DateInputClear>
+        <DateInputDescription />
+        <DateInputHiddenInput />
       </DateInputRoot>
       <button type='reset'>Reset</button>
       <button type='submit'>Submit</button>

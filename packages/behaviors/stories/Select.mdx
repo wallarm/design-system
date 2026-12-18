@@ -156,7 +156,7 @@ Render a `SelectApplyTrigger` to turn on apply mode. Put the items in a `SelectL
 
 ## Nested
 
-Give a node `children` to make it a branch. Render a `SelectLevel` per open level: `parent={null}` for the top one, then one per branch on the highlighted path. `useSelectLevels()`, called inside the root, returns that list; the story tracks the highlight with `onHighlightChange` instead. The list is then a `tree`, each level a `group` in it, each item a `treeitem`, and the arrows walk that level only.
+Give a node `children` to make it a branch. Render a `SelectLevel` per open level: `parent={null}` for the top one, then one per branch on the highlighted path. `SelectLevels`, inside the root, renders its function child once per open level (`parent`, `kind`, `items`, `status`); this story tracks the highlight with `onHighlightChange` instead. The list is then a `tree`, each level a `group` in it, each item a `treeitem`, and the arrows walk that level only.
 
 A pick stores the path, root first: Amsterdam is `['eu', 'ams']`. A branch only opens its level, unless `allowParentSelection` is set. With `multiple`, a branch is `indeterminate` while some of its leaves are picked and `checked` with all of them.
 
@@ -164,13 +164,13 @@ A pick stores the path, root first: Amsterdam is `['eu', 'ams']`. A branch only 
 
 ### Lazy levels
 
-Mark a node `lazy: true` and pass `loadChildren(value, path, { signal })`: the first highlight of the node loads its level once. While it runs, the level from `useSelectLevels()` has `status: 'loading'` and the parent item `data-loading`; a failed load gives `status: 'error'` and `data-failed`. A `SelectRetryTrigger` with the level's `parent` loads it again. It is a button, so render it outside the tree: the story puts the levels in a `SelectList` and the Retry beside it. A level that loads no items turns its node into a leaf.
+Mark a node `lazy: true` and pass `loadChildren(value, path, { signal })`: the first highlight of the node loads its level once. While it runs, the level `SelectLevels` hands its child has `status: 'loading'` and the parent item `data-loading`; a failed load gives `status: 'error'` and `data-failed`. A `SelectRetryTrigger` with the level's `parent` loads it again. It is a button, so render it outside the tree: the story puts one `SelectLevels` in a `SelectList` and a second beside it for the Retry. A level that loads no items turns its node into a leaf.
 
 <Example of={SelectStories.LazyLevels} />
 
 ### Custom value
 
-A node with `content: true` opens a content level, not a list: render a `SelectContentLevel` for the level of `kind: 'content'`, with your own fields in it, beside a `SelectList` that holds the levels. It is a `dialog` that takes focus and owns its keys but Escape, which goes back to the list. Commit with `commitContent(key, custom)` from `useSelectState`: the value becomes the path to the node, and `onValueChange` gets `custom` as `details.custom`.
+A node with `content: true` opens a content level, not a list: render a `SelectContentLevel` for the level of `kind: 'content'`, with your own fields in it, beside a `SelectList` that holds the levels. It is a `dialog` that takes focus and owns its keys but Escape, which goes back to the list. Put the fields in a `SelectContentForm`: its submit commits `toValue(formData)` (or call `commitContent(key, custom)` from `useSelectState`). The value becomes the path to the node, and `onValueChange` gets `custom` as `details.custom`.
 
 <Example of={SelectStories.CustomRange} />
 

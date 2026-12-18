@@ -1,21 +1,13 @@
 import { type FormEvent, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type {
-  DateInputSegmentData,
-  DateRangeInputChangeDetails,
-  DateRangeInputValue,
-  EditableType,
-} from '@wallarm-org/behaviors';
+import type { DateRangeInputChangeDetails, DateRangeInputValue } from '@wallarm-org/behaviors';
 import {
   DateRangeInputClear,
   DateRangeInputDescription,
   DateRangeInputField,
   DateRangeInputHiddenInput,
-  DateRangeInputLiteral,
   DateRangeInputRoot,
-  DateRangeInputSegment,
   DateRangeInputSeparator,
-  useDateRangeInputState,
 } from '@wallarm-org/behaviors/react';
 import { ArrowRight, Calendar, X } from './icons';
 
@@ -32,56 +24,6 @@ const logChange = (value: DateRangeInputValue | null, details: DateRangeInputCha
   console.info('onValueChange', value, details.reason, details.field);
 };
 
-const selectStart = (state: { segments: { start: DateInputSegmentData[] } }) =>
-  state.segments.start;
-const selectEnd = (state: { segments: { end: DateInputSegmentData[] } }) => state.segments.end;
-const selectDescription = (state: { description: string }) => state.description;
-
-const renderStartSegment = (item: DateInputSegmentData, index: number) =>
-  item.editable ? (
-    <DateRangeInputSegment key={item.type} type={item.type as EditableType}>
-      {item.text}
-    </DateRangeInputSegment>
-  ) : (
-    <DateRangeInputLiteral key={`literal-${index}`} index={index}>
-      {item.text}
-    </DateRangeInputLiteral>
-  );
-
-const renderEndSegment = (item: DateInputSegmentData, index: number) =>
-  item.editable ? (
-    <DateRangeInputSegment key={item.type} type={item.type as EditableType} end>
-      {item.text}
-    </DateRangeInputSegment>
-  ) : (
-    <DateRangeInputLiteral key={`literal-${index}`} index={index} end>
-      {item.text}
-    </DateRangeInputLiteral>
-  );
-
-/** Both fields of the enclosing root, the separator, Clear, the description and hidden inputs. */
-function RangeParts() {
-  const start = useDateRangeInputState(selectStart) ?? [];
-  const end = useDateRangeInputState(selectEnd) ?? [];
-  const description = useDateRangeInputState(selectDescription);
-  return (
-    <>
-      <Calendar />
-      <DateRangeInputField>{start.map(renderStartSegment)}</DateRangeInputField>
-      <DateRangeInputSeparator>
-        <ArrowRight />
-      </DateRangeInputSeparator>
-      <DateRangeInputField end>{end.map(renderEndSegment)}</DateRangeInputField>
-      <DateRangeInputClear>
-        <X />
-      </DateRangeInputClear>
-      <DateRangeInputDescription>{description}</DateRangeInputDescription>
-      <DateRangeInputHiddenInput />
-      <DateRangeInputHiddenInput end />
-    </>
-  );
-}
-
 /** Click mm in the start and type 01012026: focus crosses into the end. Type 01162026 and the console logs `["2026-01-01", "2026-01-16"]` once. Clear empties both fields. */
 export const Dates: StoryFn<typeof meta> = () => (
   <DateRangeInputRoot
@@ -91,7 +33,18 @@ export const Dates: StoryFn<typeof meta> = () => (
     data-testid='date-range-input'
     onValueChange={logChange}
   >
-    <RangeParts />
+    <Calendar />
+    <DateRangeInputField />
+    <DateRangeInputSeparator>
+      <ArrowRight />
+    </DateRangeInputSeparator>
+    <DateRangeInputField end />
+    <DateRangeInputClear>
+      <X />
+    </DateRangeInputClear>
+    <DateRangeInputDescription />
+    <DateRangeInputHiddenInput />
+    <DateRangeInputHiddenInput end />
   </DateRangeInputRoot>
 );
 
@@ -105,7 +58,18 @@ export const Minutes: StoryFn<typeof meta> = () => (
     data-testid='date-range-input'
     onValueChange={logChange}
   >
-    <RangeParts />
+    <Calendar />
+    <DateRangeInputField />
+    <DateRangeInputSeparator>
+      <ArrowRight />
+    </DateRangeInputSeparator>
+    <DateRangeInputField end />
+    <DateRangeInputClear>
+      <X />
+    </DateRangeInputClear>
+    <DateRangeInputDescription />
+    <DateRangeInputHiddenInput />
+    <DateRangeInputHiddenInput end />
   </DateRangeInputRoot>
 );
 
@@ -118,7 +82,18 @@ export const Locale: StoryFn<typeof meta> = () => (
     data-testid='date-range-input'
     onValueChange={logChange}
   >
-    <RangeParts />
+    <Calendar />
+    <DateRangeInputField />
+    <DateRangeInputSeparator>
+      <ArrowRight />
+    </DateRangeInputSeparator>
+    <DateRangeInputField end />
+    <DateRangeInputClear>
+      <X />
+    </DateRangeInputClear>
+    <DateRangeInputDescription />
+    <DateRangeInputHiddenInput />
+    <DateRangeInputHiddenInput end />
   </DateRangeInputRoot>
 );
 
@@ -138,7 +113,18 @@ export const Controlled: StoryFn<typeof meta> = () => {
         data-testid='date-range-input'
         onValueChange={handleValueChange}
       >
-        <RangeParts />
+        <Calendar />
+        <DateRangeInputField />
+        <DateRangeInputSeparator>
+          <ArrowRight />
+        </DateRangeInputSeparator>
+        <DateRangeInputField end />
+        <DateRangeInputClear>
+          <X />
+        </DateRangeInputClear>
+        <DateRangeInputDescription />
+        <DateRangeInputHiddenInput />
+        <DateRangeInputHiddenInput end />
       </DateRangeInputRoot>
     </>
   );
@@ -153,7 +139,18 @@ export const Invalid: StoryFn<typeof meta> = () => (
     defaultValue={['2026-01-01', '2026-01-16']}
     data-testid='date-range-input'
   >
-    <RangeParts />
+    <Calendar />
+    <DateRangeInputField />
+    <DateRangeInputSeparator>
+      <ArrowRight />
+    </DateRangeInputSeparator>
+    <DateRangeInputField end />
+    <DateRangeInputClear>
+      <X />
+    </DateRangeInputClear>
+    <DateRangeInputDescription />
+    <DateRangeInputHiddenInput />
+    <DateRangeInputHiddenInput end />
   </DateRangeInputRoot>
 );
 
@@ -166,7 +163,18 @@ export const ReadOnly: StoryFn<typeof meta> = () => (
     defaultValue={['2026-01-01', '2026-01-16']}
     data-testid='date-range-input'
   >
-    <RangeParts />
+    <Calendar />
+    <DateRangeInputField />
+    <DateRangeInputSeparator>
+      <ArrowRight />
+    </DateRangeInputSeparator>
+    <DateRangeInputField end />
+    <DateRangeInputClear>
+      <X />
+    </DateRangeInputClear>
+    <DateRangeInputDescription />
+    <DateRangeInputHiddenInput />
+    <DateRangeInputHiddenInput end />
   </DateRangeInputRoot>
 );
 
@@ -179,7 +187,18 @@ export const Disabled: StoryFn<typeof meta> = () => (
     defaultValue={['2026-01-01', '2026-01-16']}
     data-testid='date-range-input'
   >
-    <RangeParts />
+    <Calendar />
+    <DateRangeInputField />
+    <DateRangeInputSeparator>
+      <ArrowRight />
+    </DateRangeInputSeparator>
+    <DateRangeInputField end />
+    <DateRangeInputClear>
+      <X />
+    </DateRangeInputClear>
+    <DateRangeInputDescription />
+    <DateRangeInputHiddenInput />
+    <DateRangeInputHiddenInput end />
   </DateRangeInputRoot>
 );
 
@@ -203,7 +222,18 @@ export const Form: StoryFn<typeof meta> = () => {
         required
         data-testid='date-range-input'
       >
-        <RangeParts />
+        <Calendar />
+        <DateRangeInputField />
+        <DateRangeInputSeparator>
+          <ArrowRight />
+        </DateRangeInputSeparator>
+        <DateRangeInputField end />
+        <DateRangeInputClear>
+          <X />
+        </DateRangeInputClear>
+        <DateRangeInputDescription />
+        <DateRangeInputHiddenInput />
+        <DateRangeInputHiddenInput end />
       </DateRangeInputRoot>
       <div>
         <button type='reset'>Reset</button>

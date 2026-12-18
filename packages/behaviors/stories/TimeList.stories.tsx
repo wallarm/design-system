@@ -1,31 +1,22 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type {
-  DateInputApi,
-  DateInputSegmentData,
-  DateInputState,
-  EditableType,
-  ISOTime,
-  TimeListApi,
-  TimeListState,
-  TimeListOption as TimeOption,
-} from '@wallarm-org/behaviors';
+import type { ISOTime } from '@wallarm-org/behaviors';
 import {
   DateInputHiddenInput,
   DateInputLiteral,
   DateInputRoot,
   DateInputSegment,
+  DateInputSegments,
   TimeInputHiddenInput,
   TimeInputLiteral,
   TimeInputRoot,
   TimeInputSegment,
+  TimeInputSegments,
+  TimeListAnchor,
   TimeListControl,
   TimeListList,
   TimeListOption,
   TimeListRoot,
-  useDateInputState,
-  useTimeInputState,
-  useTimeListState,
 } from '@wallarm-org/behaviors/react';
 import { Calendar, Check, Clock } from './icons';
 
@@ -36,83 +27,6 @@ const meta = {
 } satisfies Meta<typeof TimeListRoot>;
 
 export default meta;
-
-const selectSegments = (state: DateInputState, _api: DateInputApi) => ({
-  segments: state.segments,
-  focused: state.focused,
-});
-const selectList = (state: TimeListState, api: TimeListApi) => ({
-  anchor: api.anchorAttrs(state),
-  options: api.options(state),
-});
-
-/** The segments of the enclosing TimeInput root; the focused one names the list's highlight. */
-function TimeField() {
-  const view = useTimeInputState(selectSegments);
-  const list = useTimeListState(selectList);
-  if (!view) return null;
-  const renderSegment = (item: DateInputSegmentData, index: number) =>
-    item.editable ? (
-      <TimeInputSegment
-        key={item.type}
-        type={item.type as EditableType}
-        {...(item.type === view.focused ? list?.anchor : undefined)}
-      >
-        {item.text}
-      </TimeInputSegment>
-    ) : (
-      <TimeInputLiteral key={`literal-${index}`} index={index}>
-        {item.text}
-      </TimeInputLiteral>
-    );
-  return (
-    <>
-      <Clock />
-      {view.segments.map(renderSegment)}
-      <TimeInputHiddenInput />
-    </>
-  );
-}
-
-/** The same for a DateInput root: the list names its highlight from a date segment too. */
-function DateTimeField() {
-  const view = useDateInputState(selectSegments);
-  const list = useTimeListState(selectList);
-  if (!view) return null;
-  const renderSegment = (item: DateInputSegmentData, index: number) =>
-    item.editable ? (
-      <DateInputSegment
-        key={item.type}
-        type={item.type as EditableType}
-        {...(item.type === view.focused ? list?.anchor : undefined)}
-      >
-        {item.text}
-      </DateInputSegment>
-    ) : (
-      <DateInputLiteral key={`literal-${index}`} index={index}>
-        {item.text}
-      </DateInputLiteral>
-    );
-  return (
-    <>
-      <Calendar />
-      {view.segments.map(renderSegment)}
-      <DateInputHiddenInput />
-    </>
-  );
-}
-
-/** The options of the enclosing TimeList root. */
-function Times() {
-  const list = useTimeListState(selectList);
-  const renderOption = ({ value, label, selected }: TimeOption) => (
-    <TimeListOption key={value} value={value}>
-      {label}
-      {selected && <Check />}
-    </TimeListOption>
-  );
-  return <TimeListList aria-label='Time selection'>{list?.options.map(renderOption)}</TimeListList>;
-}
 
 /**
  * Click the hour: the list opens on 09:00, the option closest to 09:05. Press Down Arrow, then
@@ -132,9 +46,28 @@ export const Basic: StoryFn<typeof meta> = () => {
           value={value}
           onValueChange={handleChange}
         >
-          <TimeField />
+          <Clock />
+          <TimeInputSegments>
+            {(segment, index) =>
+              segment.editable ? (
+                <TimeListAnchor>
+                  <TimeInputSegment type={segment.type}>{segment.text}</TimeInputSegment>
+                </TimeListAnchor>
+              ) : (
+                <TimeInputLiteral index={index}>{segment.text}</TimeInputLiteral>
+              )
+            }
+          </TimeInputSegments>
+          <TimeInputHiddenInput />
         </TimeInputRoot>
-        <Times />
+        <TimeListList aria-label='Time selection'>
+          {option => (
+            <TimeListOption value={option.value}>
+              {option.label}
+              {option.selected && <Check />}
+            </TimeListOption>
+          )}
+        </TimeListList>
       </TimeListControl>
     </TimeListRoot>
   );
@@ -155,9 +88,28 @@ export const TwelveHour: StoryFn<typeof meta> = () => {
           value={value}
           onValueChange={handleChange}
         >
-          <TimeField />
+          <Clock />
+          <TimeInputSegments>
+            {(segment, index) =>
+              segment.editable ? (
+                <TimeListAnchor>
+                  <TimeInputSegment type={segment.type}>{segment.text}</TimeInputSegment>
+                </TimeListAnchor>
+              ) : (
+                <TimeInputLiteral index={index}>{segment.text}</TimeInputLiteral>
+              )
+            }
+          </TimeInputSegments>
+          <TimeInputHiddenInput />
         </TimeInputRoot>
-        <Times />
+        <TimeListList aria-label='Time selection'>
+          {option => (
+            <TimeListOption value={option.value}>
+              {option.label}
+              {option.selected && <Check />}
+            </TimeListOption>
+          )}
+        </TimeListList>
       </TimeListControl>
     </TimeListRoot>
   );
@@ -179,9 +131,28 @@ export const DateAndTime: StoryFn<typeof meta> = () => {
           value={value}
           onValueChange={handleChange}
         >
-          <DateTimeField />
+          <Calendar />
+          <DateInputSegments>
+            {(segment, index) =>
+              segment.editable ? (
+                <TimeListAnchor>
+                  <DateInputSegment type={segment.type}>{segment.text}</DateInputSegment>
+                </TimeListAnchor>
+              ) : (
+                <DateInputLiteral index={index}>{segment.text}</DateInputLiteral>
+              )
+            }
+          </DateInputSegments>
+          <DateInputHiddenInput />
         </DateInputRoot>
-        <Times />
+        <TimeListList aria-label='Time selection'>
+          {option => (
+            <TimeListOption value={option.value}>
+              {option.label}
+              {option.selected && <Check />}
+            </TimeListOption>
+          )}
+        </TimeListList>
       </TimeListControl>
     </TimeListRoot>
   );
@@ -216,9 +187,28 @@ export const ControlledOpen: StoryFn<typeof meta> = () => {
             value={value}
             onValueChange={handleChange}
           >
-            <TimeField />
+            <Clock />
+            <TimeInputSegments>
+              {(segment, index) =>
+                segment.editable ? (
+                  <TimeListAnchor>
+                    <TimeInputSegment type={segment.type}>{segment.text}</TimeInputSegment>
+                  </TimeListAnchor>
+                ) : (
+                  <TimeInputLiteral index={index}>{segment.text}</TimeInputLiteral>
+                )
+              }
+            </TimeInputSegments>
+            <TimeInputHiddenInput />
           </TimeInputRoot>
-          <Times />
+          <TimeListList aria-label='Time selection'>
+            {option => (
+              <TimeListOption value={option.value}>
+                {option.label}
+                {option.selected && <Check />}
+              </TimeListOption>
+            )}
+          </TimeListList>
         </TimeListControl>
       </TimeListRoot>
     </>
@@ -239,9 +229,28 @@ export const Disabled: StoryFn<typeof meta> = () => {
           value={value}
           onValueChange={handleChange}
         >
-          <TimeField />
+          <Clock />
+          <TimeInputSegments>
+            {(segment, index) =>
+              segment.editable ? (
+                <TimeListAnchor>
+                  <TimeInputSegment type={segment.type}>{segment.text}</TimeInputSegment>
+                </TimeListAnchor>
+              ) : (
+                <TimeInputLiteral index={index}>{segment.text}</TimeInputLiteral>
+              )
+            }
+          </TimeInputSegments>
+          <TimeInputHiddenInput />
         </TimeInputRoot>
-        <Times />
+        <TimeListList aria-label='Time selection'>
+          {option => (
+            <TimeListOption value={option.value}>
+              {option.label}
+              {option.selected && <Check />}
+            </TimeListOption>
+          )}
+        </TimeListList>
       </TimeListControl>
     </TimeListRoot>
   );
