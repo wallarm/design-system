@@ -6,7 +6,8 @@ Standalone MCP (Model Context Protocol) server for Wallarm Design System. Provid
 
 ```
 src/
-├── index.ts              # Entry point: McpServer setup, tools & resources registration, stdio transport
+├── index.ts              # Entry point: loads metadata and guidelines, connects createServer() to stdio
+├── server.ts             # createServer(): McpServer with every tool and resource registered (no transport)
 ├── metadata.ts           # Metadata resolver: CLI arg → import.meta.resolve → node_modules walk → apps/*, packages/* → bundled snapshot; guidelines.json from the same dir (best-effort, bundled fallback)
 ├── env.d.ts              # `*.md?raw` module type (bundled rules.md fallback)
 ├── tools/
@@ -28,6 +29,7 @@ src/
     ├── budget.test.ts            # Every component × every mode/example/page under RESPONSE_LIMIT, on the real design-system dist (skipped when not built)
     ├── guidelines.test.ts
     ├── metadata.test.ts
+    ├── server.test.ts            # The server over the protocol (in-memory client): every advertised tool has a case and answers it, annotations, validation, resources
     ├── tools.test.ts
     └── resources.test.ts
 ```
@@ -42,6 +44,8 @@ Uses `@modelcontextprotocol/sdk` v1.12+. The server uses the **non-deprecated** 
 - `StdioServerTransport` for stdio communication
 
 **Important**: All non-protocol output MUST go to `stderr` — this is critical for stdio transport. Use the `log()` helper in `index.ts`.
+
+A new tool goes into `server.ts` with a call in `CASES` (`server.test.ts`): the test fails while a tool has none.
 
 ## Search Scoring (search-component.ts)
 
@@ -94,4 +98,4 @@ A word is covered by a name word, or — for an alias word, only alongside a dir
 - `@modelcontextprotocol/sdk` — MCP server SDK
 - `@wallarm-org/mcp-core` — devDependency (not published to npm), shared Zod schemas and types, bundled into `dist/index.js`
 - `@wallarm-org/design-system` — peerDependency (optional), source of `components.json` (components, tokens and `icons` — from `src/icons/index.ts` with their gallery category; older versions lack it) and `guidelines.json` (also copied into `dist/metadata/` by `rslib.config.ts` `output.copy` as the fallback snapshot, so the design system must be built first — turbo's `^build` does it); its `src/guidelines/rules.md` is also bundled (`?raw`) as the instructions fallback for DS versions without `guidelines.json`
-- `zod` — devDependency, used for tool input schemas in `index.ts`
+- `zod` — devDependency, used for tool input schemas in `server.ts`
