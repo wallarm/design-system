@@ -40,7 +40,7 @@ export const TableBody: FC = () => {
           return <TableRow key={row.id} row={row} />;
         })}
         {isLoading && <TableLoadingState />}
-        {virtualized === 'container' && <TableFillerRow />}
+        {virtualized !== 'window' && <TableFillerRow />}
       </TBody>
     </TableBodyRowDndContext>
   );

@@ -1541,6 +1541,22 @@ export const LoadingVirtualized: StoryFn<typeof meta> = () => (
 );
 LoadingVirtualized.tags = ['!autodocs'];
 
+/** A non-virtualized table the consumer gives a height: the rows keep theirs, as in a container table. */
+export const FewRowsFixedHeight: StoryFn<typeof meta> = () => {
+  const rows = useMemo(() => createLargeSecurityEvents(3), []);
+
+  return (
+    <Table
+      data-testid='fixed-height-table'
+      className='h-500'
+      data={rows}
+      columns={securityColumns}
+      getRowId={row => row.id}
+    />
+  );
+};
+FewRowsFixedHeight.tags = ['!autodocs'];
+
 /**
  * `virtualized='window'` measures against the page's own scroll instead, for a table that is
  * the page rather than a panel inside one.

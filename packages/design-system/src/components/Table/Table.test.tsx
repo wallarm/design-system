@@ -1945,9 +1945,17 @@ describe('Empty state layout', () => {
     expect(lastRow?.children).toHaveLength(baseColumns.length);
   });
 
-  it('renders no filler row outside container virtualization', () => {
+  it('ends a non-virtualized body with the filler row too', () => {
     render(<Table data={data} columns={baseColumns} />);
 
-    expect(screen.getByRole('table').querySelector('tr[aria-hidden]')).toBeNull();
+    const lastRow = screen.getByRole('table').querySelector('tbody > tr:last-child');
+    expect(lastRow).toHaveAttribute('aria-hidden', 'true');
+    expect(lastRow?.className).toMatch(/\bh-full\b/);
+  });
+
+  it('renders no filler row in window virtualization', () => {
+    const { container } = render(<Table data={data} columns={baseColumns} virtualized='window' />);
+
+    expect(container.querySelector('tr[aria-hidden].h-full')).toBeNull();
   });
 });
