@@ -4,7 +4,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { OTPInputProps as DsOTPInputProps } from '../../../components/InputOTP/OTPInput';
 import { VStack } from '../../../components/Stack';
 import * as DS from '../../../index';
-import { Field, FieldLabel } from '../Field';
+import { Field, FieldDescription, FieldLabel } from '../Field';
 import { OTPInput, type OTPInputProps } from './index';
 
 const DESCRIPTION = [
@@ -22,6 +22,7 @@ type SharedArgs = Pick<
   | 'groupSize'
   | 'separator'
   | 'placeholder'
+  | 'size'
   | 'invalid'
   | 'disabled'
   | 'readOnly'
@@ -77,6 +78,7 @@ const meta = {
       disabled: false,
       mask: false,
       otp: false,
+      size: 'default',
     }),
     readOnly: false,
     onValueChange: fn(),
@@ -89,6 +91,7 @@ const meta = {
     groupSize: { control: { type: 'number', min: 0, max: 6 } },
     separator: { control: { type: 'text' } },
     placeholder: { control: { type: 'text' } },
+    size: { control: 'inline-radio', options: ['default', 'display'] },
     disabled: { control: 'boolean' },
     mask: { control: 'boolean' },
     otp: { control: 'boolean' },
@@ -192,6 +195,172 @@ export const WithField: Story = args => (
       <DS.Field required>
         <DS.FieldLabel>Label</DS.FieldLabel>
         <DS.OTPInput {...toDs(args)} />
+      </DS.Field>
+    </div>
+  </VStack>
+);
+
+export const Display: Story = args => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <OTPInput
+        {...args}
+        {...toLab({
+          size: 'display',
+          type: 'numeric',
+          otp: true,
+          defaultValue: ['4', '0', '7', '', '', ''],
+        })}
+        data-testid='lab-otp-input'
+      />
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.OTPInput
+        {...toDs(args)}
+        size='display'
+        type='numeric'
+        otp
+        defaultValue={['4', '0', '7', '', '', '']}
+      />
+    </div>
+  </VStack>
+);
+
+export const DisplayGrouped: Story = args => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <OTPInput
+        {...args}
+        {...toLab({
+          size: 'display',
+          type: 'numeric',
+          groupSize: 3,
+          defaultValue: ['4', '0', '7', '1', '8', '2'],
+        })}
+        data-testid='lab-otp-input'
+      />
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.OTPInput
+        {...toDs(args)}
+        size='display'
+        type='numeric'
+        groupSize={3}
+        defaultValue={['4', '0', '7', '1', '8', '2']}
+      />
+    </div>
+  </VStack>
+);
+
+export const DisplayWithError: Story = args => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <OTPInput
+        {...args}
+        {...toLab({
+          size: 'display',
+          type: 'numeric',
+          error: true,
+          defaultValue: ['4', '0', '7', '1', '8', '2'],
+        })}
+        data-testid='lab-otp-input'
+      />
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.OTPInput
+        {...toDs(args)}
+        size='display'
+        type='numeric'
+        error
+        defaultValue={['4', '0', '7', '1', '8', '2']}
+      />
+    </div>
+  </VStack>
+);
+
+export const DisplayDisabled: Story = args => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <OTPInput
+        {...args}
+        {...toLab({
+          size: 'display',
+          type: 'numeric',
+          disabled: true,
+          defaultValue: ['4', '0', '7', '1', '8', '2'],
+        })}
+        data-testid='lab-otp-input'
+      />
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.OTPInput
+        {...toDs(args)}
+        size='display'
+        type='numeric'
+        disabled
+        defaultValue={['4', '0', '7', '1', '8', '2']}
+      />
+    </div>
+  </VStack>
+);
+
+export const DisplayMasked: Story = args => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <OTPInput
+        {...args}
+        {...toLab({
+          size: 'display',
+          type: 'numeric',
+          mask: true,
+          defaultValue: ['4', '0', '7', '1', '8', '2'],
+        })}
+        data-testid='lab-otp-input'
+      />
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.OTPInput
+        {...toDs(args)}
+        size='display'
+        type='numeric'
+        mask
+        defaultValue={['4', '0', '7', '1', '8', '2']}
+      />
+    </div>
+  </VStack>
+);
+
+/** The display size in the lab Field: the label and the description keep their usual size. */
+export const DisplayWithField: Story = args => (
+  <VStack gap={32}>
+    <div data-testid='lab'>
+      <p className={label}>Lab</p>
+      <Field>
+        <FieldLabel>Verification code</FieldLabel>
+        <OTPInput
+          {...args}
+          {...toLab({ size: 'display', type: 'numeric', otp: true })}
+          data-testid='lab-otp-input'
+        />
+        <FieldDescription>We sent a 6-digit code to your email</FieldDescription>
+      </Field>
+    </div>
+    <div data-testid='ds'>
+      <p className={label}>DS</p>
+      <DS.Field>
+        <DS.FieldLabel>Verification code</DS.FieldLabel>
+        <DS.OTPInput {...toDs(args)} size='display' type='numeric' otp />
+        <DS.FieldDescription>We sent a 6-digit code to your email</DS.FieldDescription>
       </DS.Field>
     </div>
   </VStack>

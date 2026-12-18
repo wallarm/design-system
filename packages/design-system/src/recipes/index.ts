@@ -80,9 +80,10 @@ import {
 import { inputVariants } from '../components/Input/classes';
 import { inputGroupAddonVariants, inputGroupVariants } from '../components/InputGroup/classes';
 import {
-  otpInputCellClassName,
-  otpInputGroupClassName,
-  otpInputSeparatorClassName,
+  otpInputCellVariants,
+  otpInputControlVariants,
+  otpInputGroupVariants,
+  otpInputSeparatorVariants,
 } from '../components/InputOTP/classes';
 import { kbdVariants } from '../components/Kbd/classes';
 import { linkVariants } from '../components/Link/classes';
@@ -527,12 +528,14 @@ export const numberInputFieldRecipe = numberInputFieldVariants;
 export const numberInputControlRecipe = numberInputControlVariants;
 /** Increment or decrement button in a number input's stepper column (`size`). @experimental */
 export const numberInputTriggerRecipe = numberInputTriggerVariants;
-/** Row of one-time-code cells. @experimental */
-export const otpInputGroupClasses = otpInputGroupClassName;
-/** One one-time-code cell. Its joined corners use physical `l`/`r` sides. @experimental */
-export const otpInputCellClasses = otpInputCellClassName;
-/** Dash between groups of one-time-code cells. @experimental */
-export const otpInputSeparatorClasses = otpInputSeparatorClassName;
+/** Row of the groups and separators of a one-time-code input (`size`: default, display). @experimental */
+export const otpInputControlRecipe = otpInputControlVariants;
+/** Group of joined one-time-code cells (`size`). @experimental */
+export const otpInputGroupRecipe = otpInputGroupVariants;
+/** One one-time-code cell (`size`). Its joined corners use physical `l`/`r` sides. @experimental */
+export const otpInputCellRecipe = otpInputCellVariants;
+/** Dash between groups of one-time-code cells (`size`). @experimental */
+export const otpInputSeparatorRecipe = otpInputSeparatorVariants;
 /**
  * One page button of a pagination (`size`). It marks the page by `data-selected` and dims by
  * `disabled`: behaviors parts write `data-current` and `aria-disabled`. @experimental

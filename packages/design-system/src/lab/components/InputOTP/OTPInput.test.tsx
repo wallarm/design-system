@@ -54,6 +54,11 @@ const DS_FIXTURES = {
   WithError: dsArgs(DsStories.WithError),
   Numeric: dsArgs(DsStories.Numeric),
   Masked: dsArgs(DsStories.Masked),
+  Display: dsArgs(DsStories.Display),
+  DisplayGrouped: dsArgs(DsStories.DisplayGrouped),
+  DisplayWithError: dsArgs(DsStories.DisplayWithError),
+  DisplayDisabled: dsArgs(DsStories.DisplayDisabled),
+  DisplayMasked: dsArgs(DsStories.DisplayMasked),
 };
 const META = toLab(DS_META);
 const FIXTURES = {
@@ -62,6 +67,11 @@ const FIXTURES = {
   WithError: toLab(DS_FIXTURES.WithError),
   Numeric: toLab(DS_FIXTURES.Numeric),
   Masked: toLab(DS_FIXTURES.Masked),
+  Display: toLab(DS_FIXTURES.Display),
+  DisplayGrouped: toLab(DS_FIXTURES.DisplayGrouped),
+  DisplayWithError: toLab(DS_FIXTURES.DisplayWithError),
+  DisplayDisabled: toLab(DS_FIXTURES.DisplayDisabled),
+  DisplayMasked: toLab(DS_FIXTURES.DisplayMasked),
 };
 
 const root = () => screen.getByTestId('otp');
@@ -170,7 +180,7 @@ describe('DOM per story fixture (recon §5 check 1)', () => {
     for (const span of separators) {
       expect(span.getAttribute('aria-hidden')).toBe('true');
       expect(span.textContent).toBe('—');
-      expect(span.getAttribute('class')).toBe('text-text-secondary text-sm select-none shrink-0');
+      expect(span.getAttribute('class')).toBe('text-text-secondary select-none shrink-0 text-sm');
     }
     for (const group of control.querySelectorAll('div'))
       expect(group.querySelectorAll('input')).toHaveLength(2);
@@ -613,7 +623,17 @@ describe('OTPInput in a lab Field (R129)', () => {
 
 describe('look parity with components/InputOTP', () => {
   const opts = { extraAttrs: ['data-invalid'], ignoreSlots: ['pin-input-hidden-input'] };
-  for (const name of ['Basic', 'Disabled', 'WithError', 'Masked'] as const)
+  for (const name of [
+    'Basic',
+    'Disabled',
+    'WithError',
+    'Masked',
+    'Display',
+    'DisplayGrouped',
+    'DisplayWithError',
+    'DisplayDisabled',
+    'DisplayMasked',
+  ] as const)
     it(name, async () => {
       const lab = <OTPInput {...FIXTURES[name]} />;
       expect(await lookParity(lab, <DsIndex.OTPInput {...DS_FIXTURES[name]} />, opts)).toBe('');

@@ -10,8 +10,8 @@ input. No Ark/Zag type or import, and no hand memoization (the DS `useMemo` is n
 | Part | Element | Role | `data-slot` | Test id |
 | --- | --- | --- | --- | --- |
 | root | `div` (`ref`, rest props, `id`) | — | `pin-input` | the consumer's `data-testid` |
-| control | `div.flex.items-center.gap-8` | — | `pin-input-control` | none |
-| group | `div` (`otpInputGroupClassName`) | — | none | none |
+| control | `div` (`otpInputControlVariants({ size })`) | — | `pin-input-control` | none |
+| group | `div` (`otpInputGroupVariants({ size })`) | — | none | none |
 | cell | `input` × `count` | `textbox` | `pin-input-input` | none (R71) |
 | separator | `span aria-hidden` (`separator`) | — | none | none |
 | hidden input | `input aria-hidden tabindex=-1 .sr-only` | — | `pin-input-hidden-input` | none |
@@ -38,6 +38,7 @@ interface OTPInputProps extends Omit<ComponentProps<'div'>, OwnKeys | 'dir' | 'r
   groupSize?: number;             // default 2; 0 = one group, no separator
   separator?: ReactNode;          // default '—'
   placeholder?: string;           // default ''
+  size?: 'default' | 'display';   // default 'default'; display: the large cells, as DS
   type?: 'numeric' | 'alphanumeric' | 'alphabetic';   // default 'numeric' (Zag)
   pattern?: string;               // unanchored, over the cell's whole string (Zag)
   sanitizeValue?: (value: string) => string;          // paste only

@@ -8,9 +8,10 @@ import {
   TestIdProvider,
 } from '@wallarm-org/behaviors/react';
 import {
-  otpInputCellClassName,
-  otpInputGroupClassName,
-  otpInputSeparatorClassName,
+  otpInputCellVariants,
+  otpInputControlVariants,
+  otpInputGroupVariants,
+  otpInputSeparatorVariants,
 } from '../../../components/InputOTP/classes';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
@@ -96,6 +97,8 @@ export interface OTPInputProps
   separator?: ReactNode;
   /** Default `''`. */
   placeholder?: string;
+  /** Cell size. `default` is the form field; `display` is the large one for a code step that is the whole screen. */
+  size?: 'default' | 'display';
   /** Default `'numeric'`. Ignored when `pattern` is set. */
   type?: 'numeric' | 'alphanumeric' | 'alphabetic';
   /** Tested unanchored over a cell's whole string, as Zag. */
@@ -136,6 +139,7 @@ export const OTPInput: FC<OTPInputProps> = ({
   groupSize = 2,
   separator = '—',
   placeholder = '',
+  size = 'default',
   value,
   defaultValue,
   invalid,
@@ -164,20 +168,26 @@ export const OTPInput: FC<OTPInputProps> = ({
     });
 
   // groupSize 0: one group, no separator. The last group is short when count % groupSize ≠ 0.
-  const size = groupSize > 0 ? groupSize : count;
+  const perGroup = groupSize > 0 ? groupSize : count;
   const groups: ReactNode[] = [];
-  for (let start = 0; start < count; start += size) {
+  for (let start = 0; start < count; start += perGroup) {
     if (start > 0)
       groups.push(
-        <span key={`sep-${start}`} aria-hidden='true' className={otpInputSeparatorClassName}>
+        <span
+          key={`sep-${start}`}
+          aria-hidden='true'
+          className={otpInputSeparatorVariants({ size })}
+        >
           {separator}
         </span>,
       );
     groups.push(
-      <div key={`group-${start}`} className={otpInputGroupClassName}>
-        {Array.from({ length: Math.min(size, count - start) }, (_, i) => start + i).map(index => (
-          <OtpInputInput key={index} index={index} className={otpInputCellClassName} />
-        ))}
+      <div key={`group-${start}`} className={otpInputGroupVariants({ size })}>
+        {Array.from({ length: Math.min(perGroup, count - start) }, (_, i) => start + i).map(
+          index => (
+            <OtpInputInput key={index} index={index} className={otpInputCellVariants({ size })} />
+          ),
+        )}
       </div>,
     );
   }
@@ -204,7 +214,7 @@ export const OTPInput: FC<OTPInputProps> = ({
     >
       {/* The root's test id derives none for the parts, as DS (R71). */}
       <TestIdProvider value={undefined}>
-        <OtpInputControl className='flex items-center gap-8'>{groups}</OtpInputControl>
+        <OtpInputControl className={otpInputControlVariants({ size })}>{groups}</OtpInputControl>
         <OtpInputHiddenInput
           ref={control?.ref}
           aria-describedby={control?.attrs['aria-describedby'] as string | undefined}
