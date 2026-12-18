@@ -23,7 +23,8 @@ function animation({ transition = false } = {}): Running {
   });
   const fake = {
     finished,
-    effect: { getComputedTiming: () => ({ endTime: Number.POSITIVE_INFINITY, localTime: 0 }) },
+    // A minute long: the timeout (its end plus 50 ms) never beats the test on a slow runner.
+    effect: { getComputedTiming: () => ({ endTime: 60_000, localTime: 0 }) },
     ...(transition ? { transitionProperty: 'opacity' } : {}),
   } as unknown as Animation;
   return { animation: fake, resolve };

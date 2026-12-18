@@ -326,12 +326,21 @@ describe('toast region', () => {
     render(<Region store={store} />);
     add('a');
     add('b');
+    // Hold the frames, so a slow runner can't end the ignored frame before the pointer comes.
+    const frames: FrameRequestCallback[] = [];
+    const raf = rs
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(callback => 1e6 + frames.push(callback));
     act(() => {
       store.dismiss('a');
     });
     await act(() => new Promise(resolve => setTimeout(resolve, REMOVE_DELAY + 10)));
     fireEvent.pointerEnter(region());
     expect(toastEl('b')).not.toHaveAttribute('data-stack');
+    raf.mockRestore();
+    act(() => {
+      for (const frame of frames.splice(0)) frame(performance.now());
+    });
     await act(settle);
     fireEvent.pointerEnter(region());
     expect(toastEl('b')).toHaveAttribute('data-stack');
