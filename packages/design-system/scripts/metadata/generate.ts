@@ -7,6 +7,7 @@ import { designSystemMetadataSchema } from '@wallarm-org/mcp-core';
 import { BadgeColorEnum } from '../../src/components/Badge/constants.js';
 import { iconToCategory } from '../../src/icons/module/const.js';
 import { collectPublicApi, INTERNAL_COMPONENTS } from './internal.js';
+import { parseAttributeCatalog } from './parse-attributes.js';
 import { parseCompositions } from './parse-compositions.js';
 import { parseComponentDescription } from './parse-description.js';
 import { parseComponentDocs } from './parse-docs.js';

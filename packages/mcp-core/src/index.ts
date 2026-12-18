@@ -1,4 +1,7 @@
 export type {
+  Attribute,
+  AttributeCatalog,
+  AttributeGrow,
   BehaviorDoc,
   BehaviorsMetadata,
   ComponentDoc,
@@ -16,12 +19,16 @@ export type {
   PrimitiveDoc,
   PropMetadata,
   RecipeMetadata,
+  StatusWord,
   SubComponentMetadata,
   TokenCategory,
   TokenMetadata,
   VariantMetadata,
 } from './schema';
 export {
+  attributeCatalogSchema,
+  attributeGrowSchema,
+  attributeSchema,
   behaviorDocSchema,
   behaviorPartSchema,
   behaviorsMetadataSchema,
@@ -39,6 +46,7 @@ export {
   primitiveDocSchema,
   propMetadataSchema,
   recipeMetadataSchema,
+  statusWordSchema,
   subComponentMetadataSchema,
   tokenCategorySchema,
   tokenMetadataSchema,

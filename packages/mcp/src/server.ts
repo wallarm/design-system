@@ -4,6 +4,7 @@ import { behaviorsIndex, describeBehaviorsSource, loadBehaviors } from './behavi
 import { describeSource, loadBundledGuidelines, loadGuidelines, loadMetadata } from './metadata';
 import { getComponentListContent } from './resources/components';
 import { getTokensContent } from './resources/tokens';
+import { getAttributeDisplayText } from './tools/attributes';
 import { getBehaviorsGuideText } from './tools/behaviors-guide';
 import { checkComponentText } from './tools/check-component';
 import { contrastText } from './tools/check-contrast';
@@ -475,6 +476,31 @@ export async function createServer(options: ServerOptions): Promise<McpServer> {
       }),
     );
   }
+
+  server.registerTool(
+    'get_attribute_display',
+    {
+      description:
+        'Use before writing a table column, a cell or an Attribute row — returns the one cell the design system uses for that attribute (status, IP, last seen, roles, ID, count, …) as JSX, with its column width, how it grows, what it shows for several values and for none, how it looks outside a table (an Attribute row, a card) and which editor edits it in place. Pass the column name; omit it to list the catalog. For `status` it also returns the status vocabulary.',
+      inputSchema: {
+        attribute: z
+          .string()
+          .optional()
+          .describe('The column or attribute name, e.g. "status", "last seen", "created by", "IP"'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ attribute }) => ({
+      content: [
+        {
+          type: 'text',
+          text: guidelines
+            ? `${getAttributeDisplayText(guidelines, attribute)}${guidelinesSource}`
+            : noGuidelines,
+        },
+      ],
+    }),
+  );
 
   // ── Resources ──
 
