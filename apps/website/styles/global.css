@@ -892,6 +892,37 @@ body .rp-code-button-group__icon {
     background-size: 24px 24px;
 }
 
+/* A live story stays inside its frame. A story written for a whole window would otherwise leave
+   it: a fixed layer (Overlay) covers the site, a screen-sized root (h-screen, w-screen) makes a
+   preview as large as the window, a long row runs over the text beside it. So the frame is the
+   story's screen: fixed layers are placed against it, screen sizes resolve to it, and a story
+   wider than the frame scrolls inside it. */
+.doc-story {
+    --doc-story-screen: 480px;
+    contain: layout;
+    overflow: auto;
+}
+
+.doc-story .h-screen {
+    height: var(--doc-story-screen);
+}
+
+.doc-story .min-h-screen {
+    min-height: var(--doc-story-screen);
+}
+
+.doc-story .max-h-screen {
+    max-height: var(--doc-story-screen);
+}
+
+.doc-story .w-screen {
+    width: 100%;
+}
+
+.doc-story .max-w-screen {
+    max-width: 100%;
+}
+
 /* ---- Callouts -------------------------------------------------------------------------------
    Still Rspress's block (the design system's Alert cannot hold long rich text yet), dressed as
    an Alert through tokens: the same surface and border per colour, 12px radius, 12/16 padding,

@@ -84,7 +84,10 @@ function Live({
   return (
     <div
       ref={ref}
-      className={fullscreen ? FULLSCREEN_FRAME : 'flex w-full items-center justify-center'}
+      // Safe centring: a story wider than the frame starts at its left edge, so all of it scrolls.
+      className={
+        fullscreen ? FULLSCREEN_FRAME : 'flex w-full items-center [justify-content:safe_center]'
+      }
     >
       {inView ? <LoadedStory load={load} name={name} /> : <StoryPlaceholder />}
     </div>
@@ -125,8 +128,11 @@ function Preview({ load, name, hideCode = false, fullscreen, hero, children }: S
           className={cn(
             'rp-not-doc flex rounded-12 border border-border-primary-light',
             hero ? 'min-h-[320px]' : 'min-h-120',
-            // A component sits on a checkered artboard; a whole page (fullscreen) fills its frame.
-            fullscreen ? 'overflow-hidden' : 'doc-canvas items-center justify-center p-24',
+            // A component sits on a checkered artboard and takes the frame as its screen
+            // (`doc-story`, global.css); a whole page (fullscreen) fills its frame.
+            fullscreen
+              ? 'overflow-hidden'
+              : 'doc-canvas doc-story items-center justify-center p-24',
           )}
         >
           <BrowserOnly fallback={<StoryPlaceholder />}>

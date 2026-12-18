@@ -68,4 +68,23 @@ describe('StoryPreview', () => {
     await findByText('STORY');
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
   });
+
+  it('makes the frame of a component story its screen, and leaves a whole-page frame alone', () => {
+    mockIntersectionObserver();
+    const load = () => Promise.resolve({ Basic: () => <p>STORY</p> });
+    const component = render(
+      <StoryPreview load={load} name='Basic' hideCode>
+        <pre>CODE</pre>
+      </StoryPreview>,
+    );
+    expect(component.container.querySelector('.doc-story')).not.toBeNull();
+    component.unmount();
+
+    const page = render(
+      <StoryPreview load={load} name='Basic' hideCode fullscreen>
+        <pre>CODE</pre>
+      </StoryPreview>,
+    );
+    expect(page.container.querySelector('.doc-story')).toBeNull();
+  });
 });

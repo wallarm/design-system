@@ -1,5 +1,5 @@
 ---
-examples: [WithIcons, WithInteractiveItems, WithTruncation, IconsOnly, LongBreadcrumbs]
+examples: [WithIcons, WithInteractiveItems, Folded, WithTruncation, IconsOnly, LongBreadcrumbs]
 ---
 
 ## About
@@ -8,12 +8,14 @@ Breadcrumbs shows where a page sits in a hierarchy: each parent level is a link 
 
 You list the items and nothing else. The root puts a chevron between them and marks the last one as the current page.
 
+A trail wider than its container folds by itself: the middle levels move into a "…" menu until the rest fits, and come back when there is room. The first level and the current page always stay.
+
 | Option | What it gives |
 | --- | --- |
 | `href` on an item | A link to that level |
 | `onClick` on an item | A button, for a trail wired to a router |
 | An icon inside an item | The type of the level, shown next to its name |
-| `BreadcrumbsEllipsis` | A long trail folded in the middle |
+| `BreadcrumbsEllipsis` | A trail folded by hand, where you decide what the "…" does |
 | `BreadcrumbsScopeSwitcher` | A level that can be switched from a menu, such as a tenant |
 
 ## Anatomy
@@ -22,7 +24,7 @@ You list the items and nothing else. The root puts a chevron between them and ma
 | --- | --- |
 | `Breadcrumbs` | Required. The trail. Adds the chevrons and marks the last item as current. |
 | `BreadcrumbsItem` | Required. One level: a link with `href`, a button with `onClick`. |
-| `BreadcrumbsEllipsis` | Optional. A "show more" button in place of the folded middle levels. |
+| `BreadcrumbsEllipsis` | Optional. A "…" button you place to fold by hand. With one in the trail the root folds nothing itself. |
 | `BreadcrumbsScopeSwitcher` | Optional. A level that opens a menu of sibling scopes, with a check on the current one. |
 | `BreadcrumbsSeparator` | Optional. Placed by the root. Use it yourself only to render a trail by hand. |
 
@@ -30,8 +32,8 @@ You list the items and nothing else. The root puts a chevron between them and ma
 
 - Do: Use on a page three or more levels deep, so the user sees the path and can jump to a parent.
 - Do: Start at the top level and end on the current page. The last item is always treated as current.
-- Do: Fold a long trail with `BreadcrumbsEllipsis`. Keep the first level and the current page visible.
-- Do: Keep labels short. A long label is not cut, so the trail runs on.
+- Do: Let a long trail fold by itself. Give it a container with a width of its own: a block, or a row shared with other items.
+- Do: Keep labels short. A long label is not cut.
 - Don't: Use to switch between sections of the same level. Use `Tabs` instead.
 - Don't: Use for the steps of a flow. Use `Stepper` instead.
 - Don't: Use in place of the main navigation. Breadcrumbs sit beside the `AppShell` sidebar and never replace it.
@@ -64,6 +66,7 @@ Breadcrumbs is a navigation landmark with an ordered list inside, built from nat
 | [[Shift]] [[Tab]] | Moves focus back |
 | [[Enter]] | Follows the link or runs the item's action |
 | [[Space]] | Runs the action of an item that is a button |
+| [[Enter]] on the "…" | Opens the menu of folded levels; [[↓]] [[↑]] move through it, [[Esc]] closes it |
 
 ### Focus
 
@@ -74,7 +77,7 @@ Breadcrumbs is a navigation landmark with an ordered list inside, built from nat
 
 - The trail is announced as navigation named "Breadcrumb". Pass `aria-label` to rename it.
 - The last item carries `aria-current="page"`. The chevrons are hidden.
-- `BreadcrumbsEllipsis` is a button named "Show more breadcrumbs".
+- The "…" is a button named "Show more breadcrumbs". The root's one opens a menu of the folded levels, each still a link or a button.
 
 ### Your part
 

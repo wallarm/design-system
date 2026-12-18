@@ -8,6 +8,7 @@ const breadcrumbsStory = createStoryHelper('navigation-breadcrumbs', [
   'With Interactive Items',
   'Icons Only',
   'With Truncation',
+  'Folded',
   'Long Breadcrumbs',
 ] as const);
 
@@ -43,6 +44,11 @@ test.describe('Component: Breadcrumbs', () => {
       await expect(page).toHaveScreenshot();
     });
 
+    test('Should fold the middle of a trail that does not fit', async ({ page }) => {
+      await breadcrumbsStory.goto(page, 'Folded');
+      await expect(page).toHaveScreenshot();
+    });
+
     test('Should render long breadcrumbs correctly', async ({ page }) => {
       await breadcrumbsStory.goto(page, 'Long Breadcrumbs');
       await expect(page).toHaveScreenshot();
@@ -50,6 +56,29 @@ test.describe('Component: Breadcrumbs', () => {
   });
 
   test.describe('Interactions', () => {
+    test('Should list the folded levels in a menu and bring them back when there is room', async ({
+      page,
+    }) => {
+      await breadcrumbsStory.goto(page, 'Folded');
+      const trail = page.getByTestId('breadcrumbs');
+      await expect(trail.getByTestId('breadcrumbs--item')).toHaveText([
+        'Home',
+        'Web Development Tools',
+        'Frontend Frameworks and Libraries',
+      ]);
+
+      await trail.getByRole('button', { name: 'Show more breadcrumbs' }).click();
+      await expect(page.getByRole('menuitem')).toHaveText([
+        'Products & Services',
+        'Technology Category',
+        'Software Development',
+      ]);
+      await expect(page.getByRole('menuitem', { name: 'Technology Category' })).toHaveAttribute(
+        'href',
+        '#category',
+      );
+    });
+
     test('Should expand truncated breadcrumbs when ellipsis is clicked', async ({ page }) => {
       await breadcrumbsStory.goto(page, 'With Truncation');
       // Ellipsis button should be visible (BreadcrumbsEllipsis renders a button with "...")
