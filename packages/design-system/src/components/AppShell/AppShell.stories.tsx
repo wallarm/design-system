@@ -11,7 +11,7 @@ import {
   useParams,
   useRouterState,
 } from '@tanstack/react-router';
-import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Home, X } from '../../icons';
 import { AnimatedBackground } from '../AnimatedBackground';
 import { Button } from '../Button';
@@ -103,56 +103,81 @@ const meta = {
 
 export default meta;
 
-interface ShellProps {
-  ambient?: boolean;
-  /** Header actions and product rail show skeletons in place of their items. */
-  loading?: boolean;
-  /** Each product fakes a 2s load when opened, showing its panel and content skeletons. */
-  simulateProductLoading?: boolean;
-  /** Docks the real `WallyAssistant` (driven by `useMockWally`) in `AppShellAside`, open at first and toggled from the header's `ChatTrigger`. */
-  aside?: boolean;
-}
+// Story-only harness: each story render gets its own TanStack Router on a memory history,
+// so the story body can use the router hooks a host shell uses.
+const withStoryRouter: Decorator = Story => (
+  <StoryRouter>
+    <Story />
+  </StoryRouter>
+);
 
-const Shell = ({
-  ambient,
-  loading = false,
-  simulateProductLoading = false,
-  aside = false,
-}: ShellProps) => {
+/** The three regions composed once — `AppShellHeader`, `AppShellRail`, `AppShellRemote` — with the content surface being the only part that scrolls. Pick a product in the rail to drill into it, and the account item at the bottom for appearance and sidebar mode. */
+export const Basic: StoryFn<AppShellProps> = ({ ambient }) => {
   const { activeProduct, goToProduct } = useStoryProductNavigation();
-
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>('adaptive');
-  const [asideOpen, setAsideOpen] = useState(true);
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const { theme, setTheme } = useTheme();
   const railMode = railModeFor(sidebarMode, activeProduct === 'home');
-  const wally = useMockWally({ initial: CONVERSATION });
-  const [feedback, setFeedback] = useState<Record<string, ChatFeedback | null>>({});
-  const [permissions, setPermissions] = useState(CONVERSATION.permissions);
 
   const handleHomeClick = () => goToProduct('home');
-  const handleAssistantToggleClick = () => setAsideOpen(open => !open);
-  // Fixed (UTC) clock text instead of "N hours ago", so screenshots don't drift.
-  const formatTimestamp = (iso: string) => new Date(iso).toISOString().slice(11, 16);
-  const handleFeedback = (message: ChatAssistantMessage, value: ChatFeedback | null) => {
-    setFeedback(f => ({ ...f, [message.id]: value }));
-  };
-  const handlePermissionChange = (permission: ChatToolPermission, allowed: boolean) => {
-    setPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
-  };
 
-  const messages = wally.snapshot.messages.map(m =>
-    m.role === 'assistant' && m.id in feedback ? { ...m, feedback: feedback[m.id] ?? null } : m,
-  );
+  return (
+    <AppShell ambient={ambient} data-testid='app-shell'>
+      <AppShellHeader>
+        <TopHeader>
+          <TopHeaderLogo href='/'>
+            <WallarmLogo />
+          </TopHeaderLogo>
 
-  const assistantToggle = aside && (
-    <ChatTrigger ref={toggleRef} aria-pressed={asideOpen} onClick={handleAssistantToggleClick} />
+          <TopHeaderActions>
+            <HeaderActions />
+          </TopHeaderActions>
+        </TopHeader>
+      </AppShellHeader>
+
+      <AppShellRail>
+        <NavRail mode={railMode}>
+          <NavRailBody>
+            <NavRailItem
+              icon={Home}
+              label='Home'
+              shortcut={['G', 'H']}
+              active={activeProduct === 'home'}
+              onClick={handleHomeClick}
+            />
+            <RecentDropdown />
+
+            <NavRailSeparator />
+
+            <ProductNavItems activeProduct={activeProduct} onSelectProduct={goToProduct} />
+          </NavRailBody>
+
+          <NavRailFooterContent
+            onSelectProduct={goToProduct}
+            activeProduct={activeProduct}
+            sidebarMode={sidebarMode}
+            onSidebarModeChange={setSidebarMode}
+            theme={theme}
+            onThemeChange={setTheme}
+          />
+        </NavRail>
+      </AppShellRail>
+
+      <AppShellRemote>
+        <RemoteForProduct product={activeProduct} simulateLoading={false} />
+      </AppShellRemote>
+    </AppShell>
   );
-  const handleCloseClick = () => {
-    // Focus inside the panel would drop to <body> once it hides: hand it back to the toggle.
-    toggleRef.current?.focus();
-    setAsideOpen(false);
-  };
+};
+Basic.decorators = [withStoryRouter];
+
+/** How the shell looks while the platform loads. The header actions and the product rail hold skeletons that sit exactly where the real items land, so nothing jumps when they arrive. Turn `loading` off in Controls to watch the swap. Opening a product also shows its own panel and content loading. */
+export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient, loading }) => {
+  const { activeProduct, goToProduct } = useStoryProductNavigation();
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>('adaptive');
+  const { theme, setTheme } = useTheme();
+  const railMode = railModeFor(sidebarMode, activeProduct === 'home');
+
+  const handleHomeClick = () => goToProduct('home');
 
   return (
     <AppShell ambient={ambient} data-testid='app-shell'>
@@ -174,7 +199,7 @@ const Shell = ({
                 <QuickHelpDropdown />
               </>
             ) : (
-              <HeaderActions assistantToggle={assistantToggle} />
+              <HeaderActions />
             )}
           </TopHeaderActions>
         </TopHeader>
@@ -213,53 +238,12 @@ const Shell = ({
       </AppShellRail>
 
       <AppShellRemote>
-        <RemoteForProduct product={activeProduct} simulateLoading={simulateProductLoading} />
+        <RemoteForProduct product={activeProduct} simulateLoading />
       </AppShellRemote>
-
-      {aside && (
-        <AppShellAside open={asideOpen} aria-label='Wally'>
-          <WallyAssistant
-            className='min-h-0 flex-1'
-            {...wally.snapshot}
-            messages={messages}
-            permissions={permissions}
-            formatTimestamp={formatTimestamp}
-            onSubmit={wally.send}
-            onStop={wally.stop}
-            onApprovalRespond={wally.respond}
-            onFeedback={handleFeedback}
-            onPermissionChange={handlePermissionChange}
-            headerActions={
-              <Button
-                variant='ghost'
-                color='neutral'
-                size='small'
-                aria-label='Close'
-                onClick={handleCloseClick}
-              >
-                <X />
-              </Button>
-            }
-          />
-        </AppShellAside>
-      )}
     </AppShell>
   );
 };
-
-/** The three regions composed once — `AppShellHeader`, `AppShellRail`, `AppShellRemote` — with the content surface being the only part that scrolls. Pick a product in the rail to drill into it, and the account item at the bottom for appearance and sidebar mode. */
-export const Basic: StoryFn<AppShellProps> = ({ ambient }) => (
-  <StoryRouter>
-    <Shell ambient={ambient} />
-  </StoryRouter>
-);
-
-/** How the shell looks while the platform loads. The header actions and the product rail hold skeletons that sit exactly where the real items land, so nothing jumps when they arrive. Turn `loading` off in Controls to watch the swap. Opening a product also shows its own panel and content loading. */
-export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient, loading }) => (
-  <StoryRouter>
-    <Shell ambient={ambient} loading={loading} simulateProductLoading />
-  </StoryRouter>
-);
+Loading.decorators = [withStoryRouter];
 Loading.args = { loading: true };
 Loading.argTypes = {
   loading: {
@@ -269,13 +253,123 @@ Loading.argTypes = {
 };
 
 /** `AppShellAside` docks a panel right of the content surface — the real `WallyAssistant` here, driven by the `useMockWally` streaming mock and toggled from the header's `ChatTrigger` — that slides in as the canvas narrows, while closing widens the canvas back and hides the region without unmounting what is inside, so the conversation and text typed into the panel survive a close and reopen. */
-export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => (
-  <StoryRouter>
-    <Shell ambient={ambient} aside />
-  </StoryRouter>
-);
+export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => {
+  const { activeProduct, goToProduct } = useStoryProductNavigation();
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>('adaptive');
+  const [asideOpen, setAsideOpen] = useState(true);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const { theme, setTheme } = useTheme();
+  const railMode = railModeFor(sidebarMode, activeProduct === 'home');
+  const wally = useMockWally({ initial: CONVERSATION });
+  const [feedback, setFeedback] = useState<Record<string, ChatFeedback | null>>({});
+  const [permissions, setPermissions] = useState(CONVERSATION.permissions);
 
-const RevealFlowShell = () => {
+  const handleHomeClick = () => goToProduct('home');
+  const handleAssistantToggleClick = () => setAsideOpen(open => !open);
+  // Fixed (UTC) clock text instead of "N hours ago", so screenshots don't drift.
+  const formatTimestamp = (iso: string) => new Date(iso).toISOString().slice(11, 16);
+  const handleFeedback = (message: ChatAssistantMessage, value: ChatFeedback | null) => {
+    setFeedback(f => ({ ...f, [message.id]: value }));
+  };
+  const handlePermissionChange = (permission: ChatToolPermission, allowed: boolean) => {
+    setPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
+  };
+  const handleCloseClick = () => {
+    // Focus inside the panel would drop to <body> once it hides: hand it back to the toggle.
+    toggleRef.current?.focus();
+    setAsideOpen(false);
+  };
+
+  const messages = wally.snapshot.messages.map(m =>
+    m.role === 'assistant' && m.id in feedback ? { ...m, feedback: feedback[m.id] ?? null } : m,
+  );
+
+  return (
+    <AppShell ambient={ambient} data-testid='app-shell'>
+      <AppShellHeader>
+        <TopHeader>
+          <TopHeaderLogo href='/'>
+            <WallarmLogo />
+          </TopHeaderLogo>
+
+          <TopHeaderActions>
+            <HeaderActions
+              assistantToggle={
+                <ChatTrigger
+                  ref={toggleRef}
+                  aria-pressed={asideOpen}
+                  onClick={handleAssistantToggleClick}
+                />
+              }
+            />
+          </TopHeaderActions>
+        </TopHeader>
+      </AppShellHeader>
+
+      <AppShellRail>
+        <NavRail mode={railMode}>
+          <NavRailBody>
+            <NavRailItem
+              icon={Home}
+              label='Home'
+              shortcut={['G', 'H']}
+              active={activeProduct === 'home'}
+              onClick={handleHomeClick}
+            />
+            <RecentDropdown />
+
+            <NavRailSeparator />
+
+            <ProductNavItems activeProduct={activeProduct} onSelectProduct={goToProduct} />
+          </NavRailBody>
+
+          <NavRailFooterContent
+            onSelectProduct={goToProduct}
+            activeProduct={activeProduct}
+            sidebarMode={sidebarMode}
+            onSidebarModeChange={setSidebarMode}
+            theme={theme}
+            onThemeChange={setTheme}
+          />
+        </NavRail>
+      </AppShellRail>
+
+      <AppShellRemote>
+        <RemoteForProduct product={activeProduct} simulateLoading={false} />
+      </AppShellRemote>
+
+      <AppShellAside open={asideOpen} aria-label='Wally'>
+        <WallyAssistant
+          className='min-h-0 flex-1'
+          {...wally.snapshot}
+          messages={messages}
+          permissions={permissions}
+          formatTimestamp={formatTimestamp}
+          onSubmit={wally.send}
+          onStop={wally.stop}
+          onApprovalRespond={wally.respond}
+          onFeedback={handleFeedback}
+          onPermissionChange={handlePermissionChange}
+          headerActions={
+            <Button
+              variant='ghost'
+              color='neutral'
+              size='small'
+              aria-label='Close'
+              onClick={handleCloseClick}
+            >
+              <X />
+            </Button>
+          }
+        />
+      </AppShellAside>
+    </AppShell>
+  );
+};
+WithAside.decorators = [withStoryRouter];
+
+/** `reveal` animates the chrome in on the first application load only. Leave it unset for an ordinary screen; this exists for prototyping the boot moment itself. */
+export const RevealFlow: StoryFn<AppShellProps> = () => {
   const { activeProduct, goToProduct } = useStoryProductNavigation();
 
   const [splashDone, setSplashDone] = useState(false);
@@ -359,17 +453,12 @@ const RevealFlowShell = () => {
     </AppShell>
   );
 };
-
-/** `reveal` animates the chrome in on the first application load only. Leave it unset for an ordinary screen; this exists for prototyping the boot moment itself. */
-export const RevealFlow: StoryFn<AppShellProps> = () => (
-  <StoryRouter>
-    <RevealFlowShell />
-  </StoryRouter>
-);
+RevealFlow.decorators = [withStoryRouter];
 
 const CARD_DIMENSIONS = { width: 480, height: 600, borderRadius: 12 };
 
-const LoginFlowShell = () => {
+/** The whole entrance: the splash hands off, the content surface expands from the sign-in card into the full shell. `onRevealed` fires when it has settled. */
+export const LoginFlow: StoryFn<AppShellProps> = () => {
   const { activeProduct, goToProduct } = useStoryProductNavigation();
 
   const [splashVisible, setSplashVisible] = useState(true);
@@ -490,13 +579,7 @@ const LoginFlowShell = () => {
     </div>
   );
 };
-
-/** The whole entrance: the splash hands off, the content surface expands from the sign-in card into the full shell. `onRevealed` fires when it has settled. */
-export const LoginFlow: StoryFn<AppShellProps> = () => (
-  <StoryRouter>
-    <LoginFlowShell />
-  </StoryRouter>
-);
+LoginFlow.decorators = [withStoryRouter];
 
 // --- TanStack Router ---------------------------------------------------------------
 

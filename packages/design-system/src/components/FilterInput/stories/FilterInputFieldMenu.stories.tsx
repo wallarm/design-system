@@ -1,4 +1,4 @@
-import { type FC, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Meta, StoryObj } from 'storybook-react-rsbuild';
 import { ChevronDown } from '../../../icons';
 import { Button } from '../../Button';
@@ -46,64 +46,6 @@ const meta = {
 export default meta;
 // Every story renders its own harness, so the meta carries no default args.
 type Story = StoryObj;
-
-/**
- * The menu takes no trigger of its own: `FilterInput` owns `open` and hands it a
- * `positioning` object that anchors it to whatever is being edited. Without one
- * the Ark portal has nothing to measure against and lands in the page corner, so
- * every story below anchors it to a `Button` and drives `open` from local state.
- */
-const FieldMenuHarness: FC<
-  Omit<FilterInputFieldMenuProps, 'open' | 'onOpenChange' | 'positioning'> & {
-    showSelection?: boolean;
-  }
-> = ({ showSelection = false, onSelect, ...menuProps }) => {
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<FieldMetadata | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-
-  const positioning = useMemo(
-    () => ({
-      placement: 'bottom-start' as const,
-      gutter: 4,
-      getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
-    }),
-    [],
-  );
-
-  return (
-    <div className='flex items-center gap-16'>
-      <Button
-        ref={triggerRef}
-        variant='outline'
-        color='neutral'
-        data-testid='field-menu-trigger'
-        onClick={() => setOpen(isOpen => !isOpen)}
-      >
-        Add filter
-        <ChevronDown />
-      </Button>
-
-      {showSelection && selected && (
-        <span className='sb-annotation'>selected: {selected.label}</span>
-      )}
-
-      <FilterInputFieldMenu
-        data-testid='field-menu'
-        {...menuProps}
-        open={open}
-        onOpenChange={setOpen}
-        onEscape={() => setOpen(false)}
-        positioning={positioning}
-        onSelect={field => {
-          setSelected(field);
-          setOpen(false);
-          onSelect(field);
-        }}
-      />
-    </div>
-  );
-};
 
 const noop = () => {
   // Stories only need the menu to close; FilterInput does the real work.
@@ -185,12 +127,92 @@ const sampleFields: FieldMetadata[] = [
 
 /** The plain list — every field in the config, label first, whatever its type. */
 export const Default: Story = {
-  render: () => <FieldMenuHarness fields={sampleFields} onSelect={noop} />,
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={sampleFields}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 /** A short config, to check the menu does not pad itself out. */
 export const FewFields: Story = {
-  render: () => <FieldMenuHarness fields={sampleFields.slice(0, 5)} onSelect={noop} />,
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={sampleFields.slice(0, 5)}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 /**
@@ -207,12 +229,97 @@ export const Closed: Story = {
 
 /** Selection wired up, so you can watch which field the menu hands back. */
 export const Interactive: Story = {
-  render: () => <FieldMenuHarness fields={sampleFields} onSelect={noop} showSelection />,
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const [selected, setSelected] = useState<FieldMetadata | null>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = (field: FieldMetadata) => {
+      setSelected(field);
+      setOpen(false);
+    };
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+        {selected && <span className='sb-annotation'>selected: {selected.label}</span>}
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={sampleFields}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 /** Typing filters the list by label and name, case-insensitively — try “status” or “CWE”. */
 export const WithSearch: Story = {
-  render: () => <FieldMenuHarness fields={sampleFields} onSelect={noop} />,
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={sampleFields}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 const recentConditions: Condition[] = [
@@ -227,20 +334,94 @@ const recentConditions: Condition[] = [
  * condition, not just the field.
  */
 export const WithRecentFields: Story = {
-  render: () => (
-    <FieldMenuHarness fields={sampleFields} recentConditions={recentConditions} onSelect={noop} />
-  ),
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={sampleFields}
+          recentConditions={recentConditions}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 /** A curated suggestions section, for the handful of fields most people reach for first. */
 export const WithSuggestions: Story = {
-  render: () => (
-    <FieldMenuHarness
-      fields={sampleFields}
-      suggestedFields={sampleFields.slice(0, 3)}
-      onSelect={noop}
-    />
-  ),
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={sampleFields}
+          suggestedFields={sampleFields.slice(0, 3)}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 /**
@@ -248,20 +429,55 @@ export const WithSuggestions: Story = {
  * every group falling into a trailing headerless section — here, `CWE`.
  */
 export const WithGroups: Story = {
-  render: () => (
-    <FieldMenuHarness
-      fields={sampleFields}
-      fieldGroups={[
-        { label: 'Threat classification', fields: ['status', 'severity', 'blocking_status'] },
-        {
-          label: 'Request features',
-          fields: ['http_status_code', 'endpoint', 'hostname', 'parameter'],
-        },
-        { label: 'Source and identity', fields: ['location', 'network', 'impact'] },
-      ]}
-      onSelect={noop}
-    />
-  ),
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={sampleFields}
+          fieldGroups={[
+            { label: 'Threat classification', fields: ['status', 'severity', 'blocking_status'] },
+            {
+              label: 'Request features',
+              fields: ['http_status_code', 'endpoint', 'hostname', 'parameter'],
+            },
+            { label: 'Source and identity', fields: ['location', 'network', 'impact'] },
+          ]}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 const describedFields: FieldMetadata[] = [
@@ -294,18 +510,53 @@ const describedFields: FieldMetadata[] = [
 
 /** Hovering or keyboard-focusing a row opens a popover beside the menu with the description and, where the value format is not obvious, an example. A row with no description opens nothing, and group headers are inert. */
 export const WithDescriptions: Story = {
-  render: () => (
-    <FieldMenuHarness
-      fields={describedFields}
-      fieldGroups={[
-        {
-          label: 'Threat classification',
-          fields: ['attack_type', 'parameter', 'status_code', 'no_desc'],
-        },
-      ]}
-      onSelect={noop}
-    />
-  ),
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={describedFields}
+          fieldGroups={[
+            {
+              label: 'Threat classification',
+              fields: ['attack_type', 'parameter', 'status_code', 'no_desc'],
+            },
+          ]}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 const manyDescribedFields: FieldMetadata[] = Array.from({ length: 20 }, (_, i) => ({
@@ -317,7 +568,47 @@ const manyDescribedFields: FieldMetadata[] = Array.from({ length: 20 }, (_, i) =
 
 /** A described list long enough to scroll, for checking the popover keeps up with the cursor and the keyboard. */
 export const WithScrollableDescriptions: Story = {
-  render: () => <FieldMenuHarness fields={manyDescribedFields} onSelect={noop} />,
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={manyDescribedFields}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };
 
 /**
@@ -326,12 +617,47 @@ export const WithScrollableDescriptions: Story = {
  * history rather than a second row of shortcuts.
  */
 export const WithRecentAndSuggestions: Story = {
-  render: () => (
-    <FieldMenuHarness
-      fields={sampleFields}
-      recentConditions={recentConditions.slice(0, 2)}
-      suggestedFields={sampleFields.slice(0, 2)}
-      onSelect={noop}
-    />
-  ),
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const positioning = useMemo(
+      () => ({
+        placement: 'bottom-start' as const,
+        gutter: 4,
+        getAnchorRect: () => triggerRef.current?.getBoundingClientRect() ?? null,
+      }),
+      [],
+    );
+
+    const handleTriggerClick = () => setOpen(isOpen => !isOpen);
+    const handleEscape = () => setOpen(false);
+    const handleSelect = () => setOpen(false);
+
+    return (
+      <div className='flex items-center gap-16'>
+        <Button
+          ref={triggerRef}
+          variant='outline'
+          color='neutral'
+          data-testid='field-menu-trigger'
+          onClick={handleTriggerClick}
+        >
+          Add filter
+          <ChevronDown />
+        </Button>
+
+        <FilterInputFieldMenu
+          data-testid='field-menu'
+          fields={sampleFields}
+          recentConditions={recentConditions.slice(0, 2)}
+          suggestedFields={sampleFields.slice(0, 2)}
+          open={open}
+          onOpenChange={setOpen}
+          onEscape={handleEscape}
+          positioning={positioning}
+          onSelect={handleSelect}
+        />
+      </div>
+    );
+  },
 };

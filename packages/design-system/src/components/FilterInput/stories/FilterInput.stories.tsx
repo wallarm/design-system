@@ -375,43 +375,37 @@ const pairedFields: FieldMetadata[] = [
 /** `pairedField` captures two steps in one chip — a parameter name, then its value with its own operator — for an attribute that means nothing on its own. */
 export const PairedField: Story = {
   render: () => {
-    const ParentComponent = () => {
-      const [value, setValue] = useState<ExprNode | null>(null);
-      return (
-        <FilterInput
-          data-testid='filter-input'
-          fields={pairedFields}
-          value={value}
-          onChange={setValue}
-        />
-      );
-    };
-    return <ParentComponent />;
+    const [value, setValue] = useState<ExprNode | null>(null);
+    return (
+      <FilterInput
+        data-testid='filter-input'
+        fields={pairedFields}
+        value={value}
+        onChange={setValue}
+      />
+    );
   },
 };
 
 /** `is set` and `is not set` on the paired half finish the chip with no second value, which is how you ask whether a key is present at all. */
 export const PairedFieldValueIsSet: Story = {
   render: () => {
-    const ParentComponent = () => {
-      const [value, setValue] = useState<ExprNode | null>({
-        type: 'group',
-        operator: 'and',
-        children: [
-          { type: 'condition', field: 'context_param', operator: '=', value: 'header' },
-          { type: 'condition', field: 'context_value', operator: 'is_null', value: null },
-        ],
-      });
-      return (
-        <FilterInput
-          data-testid='filter-input'
-          fields={pairedFields}
-          value={value}
-          onChange={setValue}
-        />
-      );
-    };
-    return <ParentComponent />;
+    const [value, setValue] = useState<ExprNode | null>({
+      type: 'group',
+      operator: 'and',
+      children: [
+        { type: 'condition', field: 'context_param', operator: '=', value: 'header' },
+        { type: 'condition', field: 'context_value', operator: 'is_null', value: null },
+      ],
+    });
+    return (
+      <FilterInput
+        data-testid='filter-input'
+        fields={pairedFields}
+        value={value}
+        onChange={setValue}
+      />
+    );
   },
 };
 
@@ -453,42 +447,36 @@ const describedParamFields: FieldMetadata[] = [
 /** The value rows carry a muted second line because the bold name is not unique: two `request-id` rows differ only by their path, and selecting one commits the path. */
 export const PairedFieldValueDescriptions: Story = {
   render: () => {
-    const ParentComponent = () => {
-      const [value, setValue] = useState<ExprNode | null>(null);
-      return (
-        <FilterInput
-          data-testid='filter-input'
-          fields={describedParamFields}
-          value={value}
-          onChange={setValue}
-        />
-      );
-    };
-    return <ParentComponent />;
+    const [value, setValue] = useState<ExprNode | null>(null);
+    return (
+      <FilterInput
+        data-testid='filter-input'
+        fields={describedParamFields}
+        value={value}
+        onChange={setValue}
+      />
+    );
   },
 };
 
 /** The same paired field arriving pre-filled from a controlled value, rendered as the single chip it becomes. */
 export const PairedFieldPreset: Story = {
   render: () => {
-    const ParentComponent = () => {
-      const [value, setValue] = useState<ExprNode | null>({
-        type: 'condition',
-        field: 'context_param',
-        operator: '=',
-        value: 'header',
-        pair: { operator: '=', value: 'authorization' },
-      });
-      return (
-        <FilterInput
-          data-testid='filter-input'
-          fields={pairedFields}
-          value={value}
-          onChange={setValue}
-        />
-      );
-    };
-    return <ParentComponent />;
+    const [value, setValue] = useState<ExprNode | null>({
+      type: 'condition',
+      field: 'context_param',
+      operator: '=',
+      value: 'header',
+      pair: { operator: '=', value: 'authorization' },
+    });
+    return (
+      <FilterInput
+        data-testid='filter-input'
+        fields={pairedFields}
+        value={value}
+        onChange={setValue}
+      />
+    );
   },
 };
 
@@ -605,25 +593,22 @@ const attackTypeNestedFields: FieldMetadata[] = [
 /** Values grouped under section headers, with one row opening a submenu of sub-types: only leaves commit, so the expression never carries a group. A fully selected group collapses to its own label in the chip while a partial one lists the chosen leaves, and typing flattens the tree to matches at any depth. */
 export const NestedValueSubmenu: Story = {
   render: () => {
-    const ParentComponent = () => {
-      const [value, setValue] = useState<ExprNode | null>(null);
-      return (
-        <>
-          <FilterInput
-            data-testid='filter-input'
-            fields={attackTypeNestedFields}
-            value={value}
-            onChange={setValue}
-            placeholder='Filter by attack type…'
-          />
-          {value && (
-            <div className='mt-16 rounded-8 border border-border-primary bg-bg-light-primary p-8 font-mono text-xs text-text-secondary'>
-              <pre>{JSON.stringify(value, null, 2)}</pre>
-            </div>
-          )}
-        </>
-      );
-    };
-    return <ParentComponent />;
+    const [value, setValue] = useState<ExprNode | null>(null);
+    return (
+      <>
+        <FilterInput
+          data-testid='filter-input'
+          fields={attackTypeNestedFields}
+          value={value}
+          onChange={setValue}
+          placeholder='Filter by attack type…'
+        />
+        {value && (
+          <div className='mt-16 rounded-8 border border-border-primary bg-bg-light-primary p-8 font-mono text-xs text-text-secondary'>
+            <pre>{JSON.stringify(value, null, 2)}</pre>
+          </div>
+        )}
+      </>
+    );
   },
 };

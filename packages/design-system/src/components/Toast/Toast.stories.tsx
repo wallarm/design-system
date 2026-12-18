@@ -53,8 +53,8 @@ export default meta;
 
 const STATIC_DURATION = Number.MAX_SAFE_INTEGER;
 
-// Helper component to demonstrate toast usage
-const ToastDemo = () => {
+/** Every `type` from one place: the icon and colour come from it, and `default` has none. The second row fires the same toasts with the timer stopped, which is what the screenshot tests use. */
+export const Basic: StoryFn = () => {
   const toast = useToast();
 
   const types = [
@@ -102,6 +102,12 @@ const ToastDemo = () => {
     },
   ];
 
+  type ToastOptions = Pick<(typeof types)[number], 'title' | 'description' | 'type'>;
+  const fireTimed = (options: ToastOptions) => () =>
+    toast.create({ ...options, variant: 'extended' });
+  const fireStatic = (options: ToastOptions) => () =>
+    toast.create({ ...options, variant: 'extended', duration: STATIC_DURATION });
+
   return (
     <VStack gap={16} align='start'>
       <VStack gap={4} align='start'>
@@ -112,7 +118,7 @@ const ToastDemo = () => {
               key={label}
               variant='outline'
               color='neutral'
-              onClick={() => toast.create({ title, variant: 'extended', description, type })}
+              onClick={fireTimed({ title, description, type })}
             >
               {icon}
               {label}
@@ -128,15 +134,7 @@ const ToastDemo = () => {
               key={label}
               variant='secondary'
               color='neutral'
-              onClick={() =>
-                toast.create({
-                  title,
-                  variant: 'extended',
-                  description,
-                  type,
-                  duration: STATIC_DURATION,
-                })
-              }
+              onClick={fireStatic({ title, description, type })}
             >
               {icon}
               {label}
@@ -146,11 +144,6 @@ const ToastDemo = () => {
       </VStack>
     </VStack>
   );
-};
-
-/** Every `type` from one place: the icon and colour come from it, and `default` has none. The second row fires the same toasts with the timer stopped, which is what the screenshot tests use. */
-export const Basic: StoryFn = () => {
-  return <ToastDemo />;
 };
 
 /** A toast fired from inside a `Drawer`, and again from a `Dialog` on top of it, to prove it renders above every open overlay rather than behind them. */

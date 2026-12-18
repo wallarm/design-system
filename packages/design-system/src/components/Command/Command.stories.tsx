@@ -188,18 +188,6 @@ function filterItems<T extends NavItem>(items: T[], query: string): T[] {
   return items.filter(item => item.label.toLowerCase().includes(q));
 }
 
-const SearchTriggerButton = () => (
-  <CommandTrigger asChild>
-    <Button variant='outline' color='neutral'>
-      <Search />
-      Search
-      <Kbd size='xsmall'>
-        {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent) ? '\u2318' : 'Ctrl+'}K
-      </Kbd>
-    </Button>
-  </CommandTrigger>
-);
-
 // ---------------------------------------------------------------------------
 // Stories
 // ---------------------------------------------------------------------------
@@ -219,7 +207,18 @@ export const Basic: StoryFn<CommandProps> = () => {
 
   return (
     <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery} data-testid='search'>
-      <SearchTriggerButton />
+      <CommandTrigger asChild>
+        <Button variant='outline' color='neutral'>
+          <Search />
+          Search
+          <Kbd size='xsmall'>
+            {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+              ? '\u2318'
+              : 'Ctrl+'}
+            K
+          </Kbd>
+        </Button>
+      </CommandTrigger>
       <CommandContent>
         <CommandInput placeholder='Search products, features, and more\u2026' />
         <CommandBody>
@@ -313,7 +312,18 @@ export const EmptyRecents: StoryFn<CommandProps> = () => {
 
   return (
     <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
-      <SearchTriggerButton />
+      <CommandTrigger asChild>
+        <Button variant='outline' color='neutral'>
+          <Search />
+          Search
+          <Kbd size='xsmall'>
+            {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+              ? '\u2318'
+              : 'Ctrl+'}
+            K
+          </Kbd>
+        </Button>
+      </CommandTrigger>
       <CommandContent>
         <CommandInput placeholder='Search products, features, and more\u2026' />
         <CommandBody>
@@ -412,7 +422,18 @@ export const SubList: StoryFn<CommandProps> = () => {
 
   return (
     <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
-      <SearchTriggerButton />
+      <CommandTrigger asChild>
+        <Button variant='outline' color='neutral'>
+          <Search />
+          Search
+          <Kbd size='xsmall'>
+            {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+              ? '\u2318'
+              : 'Ctrl+'}
+            K
+          </Kbd>
+        </Button>
+      </CommandTrigger>
       <CommandContent>
         <CommandInput placeholder='Filter creatable items\u2026' />
         <CommandBody>
@@ -472,7 +493,18 @@ export const ItemsAsLinks: StoryFn<CommandProps> = () => {
 
   return (
     <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
-      <SearchTriggerButton />
+      <CommandTrigger asChild>
+        <Button variant='outline' color='neutral'>
+          <Search />
+          Search
+          <Kbd size='xsmall'>
+            {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+              ? '\u2318'
+              : 'Ctrl+'}
+            K
+          </Kbd>
+        </Button>
+      </CommandTrigger>
       <CommandContent>
         <CommandInput placeholder='Search products, features, and more\u2026' />
         <CommandBody>
@@ -531,7 +563,18 @@ export const DisabledItems: StoryFn<CommandProps> = () => {
 
   return (
     <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
-      <SearchTriggerButton />
+      <CommandTrigger asChild>
+        <Button variant='outline' color='neutral'>
+          <Search />
+          Search
+          <Kbd size='xsmall'>
+            {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+              ? '\u2318'
+              : 'Ctrl+'}
+            K
+          </Kbd>
+        </Button>
+      </CommandTrigger>
       <CommandContent>
         <CommandInput placeholder='Search products, features, and more\u2026' />
         <CommandBody>
@@ -595,7 +638,18 @@ export const CloseOnSelectFalse: StoryFn<CommandProps> = () => {
 
   return (
     <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
-      <SearchTriggerButton />
+      <CommandTrigger asChild>
+        <Button variant='outline' color='neutral'>
+          <Search />
+          Search
+          <Kbd size='xsmall'>
+            {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+              ? '\u2318'
+              : 'Ctrl+'}
+            K
+          </Kbd>
+        </Button>
+      </CommandTrigger>
       <CommandContent>
         <CommandInput placeholder='Pick items (modal stays open)\u2026' />
         <CommandBody>
@@ -712,7 +766,18 @@ export const Scrollable: StoryFn<CommandProps> = () => {
 
   return (
     <Command open={open} onOpenChange={setOpen} onQueryChange={setQuery}>
-      <SearchTriggerButton />
+      <CommandTrigger asChild>
+        <Button variant='outline' color='neutral'>
+          <Search />
+          Search
+          <Kbd size='xsmall'>
+            {typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+              ? '\u2318'
+              : 'Ctrl+'}
+            K
+          </Kbd>
+        </Button>
+      </CommandTrigger>
       <CommandContent>
         <CommandInput placeholder='Search products, features, and more\u2026' />
         <CommandBody>

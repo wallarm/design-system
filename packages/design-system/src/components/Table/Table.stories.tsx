@@ -1,4 +1,3 @@
-import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { arrayMove } from '@dnd-kit/sortable';
 import { fn } from 'storybook/test';
@@ -2402,17 +2401,6 @@ const categoryItems: SelectDataItem[] = [
   { label: 'Category D', value: 'd' },
 ];
 
-const StatusBadge: FC<{ value: SecurityEvent['status'] }> = ({ value }) => (
-  <Badge
-    variant='dotted'
-    color={value === 'Blocked' ? 'red' : 'yellow'}
-    type='secondary'
-    size='medium'
-  >
-    {value}
-  </Badge>
-);
-
 /**
  * `EditableTextCell` and `EditableSelectCell` in the plain columns, with the master column
  * deliberately read-only — editing in place suits a value the user owns, not one the system
@@ -2739,7 +2727,14 @@ export const InlineCellEditing: StoryFn<typeof meta> = () => {
             items={statusItems}
             onCommit={value => updateCell(row.id, 'status', value as SecurityEvent['status'])}
           >
-            <StatusBadge value={getValue()} />
+            <Badge
+              variant='dotted'
+              color={getValue() === 'Blocked' ? 'red' : 'yellow'}
+              type='secondary'
+              size='medium'
+            >
+              {getValue()}
+            </Badge>
           </EditableSelectCell>
         ),
       }),

@@ -156,75 +156,6 @@ const threads = createListCollection({
   ],
 });
 
-// Render seams stay at module scope so their identity is stable (ChatViewProvider memoizes on it).
-const renderPart: ChatViewConfig['renderPart'] = part => {
-  if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
-  const { total, blocked } = part.data as AttackSummary;
-  return (
-    <div
-      data-testid='attack-summary'
-      className='rounded-8 border border-border-primary-light p-12 text-sm text-text-primary'
-    >
-      {blocked} of {total} attacks blocked
-    </div>
-  );
-};
-
-const renderStepContent: ChatViewConfig['renderStepContent'] = step =>
-  step.name === 'search_attacks' ? (
-    <table data-testid='search-table' className='text-xs text-text-secondary'>
-      <tbody>
-        {SOURCES.map(s => (
-          <tr key={s.ip}>
-            <td className='pr-12 font-mono'>{s.ip}</td>
-            <td>{s.attacks}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  ) : undefined;
-
-// Overrides: tagged Copy with a German label, an Ellipsis menu, then the default like/dislike/timestamp.
-const renderMessageActions: ChatViewConfig['renderMessageActions'] = (m, a) =>
-  m.role === 'user' ? undefined : (
-    <>
-      <Copyable text={copyTextOf(m)}>
-        <MessageAction aria-label='Kopieren' data-analytics-id='wally.copy'>
-          <CopyableIcon />
-        </MessageAction>
-      </Copyable>
-      {a.like}
-      {a.dislike}
-      <DropdownMenu positioning={{ placement: 'bottom-end' }}>
-        <DropdownMenuTrigger asChild>
-          <MessageAction aria-label='More actions' data-analytics-id='wally.more'>
-            <Ellipsis />
-          </MessageAction>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem data-analytics-id='wally.report'>Report {m.id}</DropdownMenuItem>
-          <DropdownMenuItem>Share</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {a.timestamp}
-    </>
-  );
-
-// Analytics: the default actions, with Copy swapped for one carrying `data-analytics-id`.
-const renderAnalyticsActions: ChatViewConfig['renderMessageActions'] = (m, a) =>
-  m.role === 'user' ? undefined : (
-    <>
-      <Copyable text={copyTextOf(m)}>
-        <MessageAction aria-label='Copy' data-analytics-id='wally.copy'>
-          <CopyableIcon />
-        </MessageAction>
-      </Copyable>
-      {a.like}
-      {a.dislike}
-      {a.timestamp}
-    </>
-  );
-
 // --- stories ------------------------------------------------------------------------------------
 
 /** No messages: the greeting with Large suggestion pills on the strong background. A pill starts a run. */
@@ -440,6 +371,59 @@ export const Overrides: StoryFn<typeof meta> = () => {
     setPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
   };
 
+  const renderPart: ChatViewConfig['renderPart'] = part => {
+    if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
+    const { total, blocked } = part.data as AttackSummary;
+    return (
+      <div
+        data-testid='attack-summary'
+        className='rounded-8 border border-border-primary-light p-12 text-sm text-text-primary'
+      >
+        {blocked} of {total} attacks blocked
+      </div>
+    );
+  };
+
+  const renderStepContent: ChatViewConfig['renderStepContent'] = step =>
+    step.name === 'search_attacks' ? (
+      <table data-testid='search-table' className='text-xs text-text-secondary'>
+        <tbody>
+          {SOURCES.map(s => (
+            <tr key={s.ip}>
+              <td className='pr-12 font-mono'>{s.ip}</td>
+              <td>{s.attacks}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : undefined;
+
+  // A tagged Copy with a German label, an Ellipsis menu, then the default like/dislike/timestamp.
+  const renderMessageActions: ChatViewConfig['renderMessageActions'] = (m, a) =>
+    m.role === 'user' ? undefined : (
+      <>
+        <Copyable text={copyTextOf(m)}>
+          <MessageAction aria-label='Kopieren' data-analytics-id='wally.copy'>
+            <CopyableIcon />
+          </MessageAction>
+        </Copyable>
+        {a.like}
+        {a.dislike}
+        <DropdownMenu positioning={{ placement: 'bottom-end' }}>
+          <DropdownMenuTrigger asChild>
+            <MessageAction aria-label='More actions' data-analytics-id='wally.more'>
+              <Ellipsis />
+            </MessageAction>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem data-analytics-id='wally.report'>Report {m.id}</DropdownMenuItem>
+            <DropdownMenuItem>Share</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {a.timestamp}
+      </>
+    );
+
   return (
     <div className='h-640 w-480'>
       <WallyAssistant
@@ -615,6 +599,11 @@ const AnalyticsInput = ({
       attributes: { 'data-analytics-id': 'wally.context.remove' },
     },
   ]);
+
+  const handleRemoveContext = (removed: ChatContextItem) => {
+    setContext(list => list.filter(c => c.id !== removed.id));
+  };
+
   return (
     <ChatInput
       {...inputProps}
@@ -627,7 +616,7 @@ const AnalyticsInput = ({
                 index={index}
                 item={item}
                 label={labels.removeContext(item.label)}
-                onRemove={removed => setContext(list => list.filter(c => c.id !== removed.id))}
+                onRemove={handleRemoveContext}
               />
             ))
           : undefined
@@ -675,6 +664,21 @@ export const Analytics: StoryFn<typeof meta> = () => {
   const handlePermissionChange = (permission: ChatToolPermission, allowed: boolean) => {
     setPermissions(list => list?.map(x => (x.id === permission.id ? { ...x, allowed } : x)));
   };
+
+  // The default actions, with Copy swapped for one carrying `data-analytics-id`.
+  const renderAnalyticsActions: ChatViewConfig['renderMessageActions'] = (m, a) =>
+    m.role === 'user' ? undefined : (
+      <>
+        <Copyable text={copyTextOf(m)}>
+          <MessageAction aria-label='Copy' data-analytics-id='wally.copy'>
+            <CopyableIcon />
+          </MessageAction>
+        </Copyable>
+        {a.like}
+        {a.dislike}
+        {a.timestamp}
+      </>
+    );
 
   return (
     <div className='h-640 w-480'>

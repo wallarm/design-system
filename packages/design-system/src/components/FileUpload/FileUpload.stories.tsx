@@ -22,17 +22,6 @@ const DESCRIPTION = [
 const MB = 1024 ** 2;
 const sample = (name: string, size = 48 * 1024) => new File([new Uint8Array(size)], name);
 
-const Rows = () => (
-  <FileUploadItemGroup>
-    {file => (
-      <FileUploadItem file={file}>
-        <FileUploadItemReplaceTrigger />
-        <FileUploadItemDeleteTrigger />
-      </FileUploadItem>
-    )}
-  </FileUploadItemGroup>
-);
-
 const meta = {
   title: 'Inputs/FileUpload',
   component: FileUpload,
@@ -68,7 +57,14 @@ export const Basic: StoryFn<FileUploadProps> = args => (
   <FileUpload data-testid='file-upload' {...args}>
     <FileUploadDropzone data-analytics-id='FILE_UPLOAD_DROPZONE' />
     <FileUploadError />
-    <Rows />
+    <FileUploadItemGroup>
+      {file => (
+        <FileUploadItem file={file}>
+          <FileUploadItemReplaceTrigger />
+          <FileUploadItemDeleteTrigger />
+        </FileUploadItem>
+      )}
+    </FileUploadItemGroup>
   </FileUpload>
 );
 
@@ -77,7 +73,14 @@ export const ButtonTrigger: StoryFn<FileUploadProps> = args => (
   <FileUpload data-testid='file-upload' {...args}>
     <FileUploadTrigger />
     <FileUploadError />
-    <Rows />
+    <FileUploadItemGroup>
+      {file => (
+        <FileUploadItem file={file}>
+          <FileUploadItemReplaceTrigger />
+          <FileUploadItemDeleteTrigger />
+        </FileUploadItem>
+      )}
+    </FileUploadItemGroup>
   </FileUpload>
 );
 
@@ -94,7 +97,14 @@ export const InField: StoryFn<FileUploadProps> = args => (
     <FileUpload data-testid='file-upload' accept='.wasm' maxFileSize={32 * MB} {...args}>
       <FileUploadDropzone>Choose a .wasm module or drop it here</FileUploadDropzone>
       <FileUploadError />
-      <Rows />
+      <FileUploadItemGroup>
+        {file => (
+          <FileUploadItem file={file}>
+            <FileUploadItemReplaceTrigger />
+            <FileUploadItemDeleteTrigger />
+          </FileUploadItem>
+        )}
+      </FileUploadItemGroup>
     </FileUpload>
   </Field>
 );
@@ -109,7 +119,14 @@ export const Multiple: StoryFn<FileUploadProps> = args => (
   >
     <FileUploadDropzone />
     <FileUploadError />
-    <Rows />
+    <FileUploadItemGroup>
+      {file => (
+        <FileUploadItem file={file}>
+          <FileUploadItemReplaceTrigger />
+          <FileUploadItemDeleteTrigger />
+        </FileUploadItem>
+      )}
+    </FileUploadItemGroup>
   </FileUpload>
 );
 
@@ -118,7 +135,14 @@ export const SingleFileChosen: StoryFn<FileUploadProps> = args => (
   <FileUpload data-testid='file-upload' {...args} defaultValue={[sample('policy.wasm')]}>
     <FileUploadDropzone />
     <FileUploadError />
-    <Rows />
+    <FileUploadItemGroup>
+      {file => (
+        <FileUploadItem file={file}>
+          <FileUploadItemReplaceTrigger />
+          <FileUploadItemDeleteTrigger />
+        </FileUploadItem>
+      )}
+    </FileUploadItemGroup>
   </FileUpload>
 );
 
@@ -165,7 +189,14 @@ export const Validation: StoryFn<FileUploadProps> = args => (
   <FileUpload data-testid='file-upload' {...args} accept='.so,.dylib' maxFileSize={32 * 1024}>
     <FileUploadDropzone />
     <FileUploadError />
-    <Rows />
+    <FileUploadItemGroup>
+      {file => (
+        <FileUploadItem file={file}>
+          <FileUploadItemReplaceTrigger />
+          <FileUploadItemDeleteTrigger />
+        </FileUploadItem>
+      )}
+    </FileUploadItemGroup>
   </FileUpload>
 );
 
@@ -176,7 +207,14 @@ export const Disabled: StoryFn<FileUploadProps> = args => (
       <FileUploadDropzone />
     </FileUpload>
     <FileUpload {...args} disabled defaultValue={[sample('policy.wasm')]}>
-      <Rows />
+      <FileUploadItemGroup>
+        {file => (
+          <FileUploadItem file={file}>
+            <FileUploadItemReplaceTrigger />
+            <FileUploadItemDeleteTrigger />
+          </FileUploadItem>
+        )}
+      </FileUploadItemGroup>
     </FileUpload>
   </div>
 );
@@ -220,7 +258,14 @@ export const LongFileName: StoryFn<FileUploadProps> = args => (
       sample('flow-policy-artifact-for-the-production-edge-cluster-eu-central-1.wasm'),
     ]}
   >
-    <Rows />
+    <FileUploadItemGroup>
+      {file => (
+        <FileUploadItem file={file}>
+          <FileUploadItemReplaceTrigger />
+          <FileUploadItemDeleteTrigger />
+        </FileUploadItem>
+      )}
+    </FileUploadItemGroup>
   </FileUpload>
 );
 
@@ -234,6 +279,7 @@ export const FormSubmission: StoryFn<FileUploadProps> = args => {
       file instanceof File && file.name ? `${file.name} (${formatFileSize(file.size)})` : 'nothing',
     );
   };
+  const onValueChange = () => setSubmitted('');
   return (
     <form onSubmit={onSubmit} noValidate className='flex flex-col gap-12'>
       <Field required invalid={submitted === 'nothing'}>
@@ -245,10 +291,17 @@ export const FormSubmission: StoryFn<FileUploadProps> = args => {
           data-testid='file-upload'
           name='artifact'
           {...args}
-          onValueChange={() => setSubmitted('')}
+          onValueChange={onValueChange}
         >
           <FileUploadTrigger />
-          <Rows />
+          <FileUploadItemGroup>
+            {file => (
+              <FileUploadItem file={file}>
+                <FileUploadItemReplaceTrigger />
+                <FileUploadItemDeleteTrigger />
+              </FileUploadItem>
+            )}
+          </FileUploadItemGroup>
         </FileUpload>
         {submitted === 'nothing' ? <FieldError>Attach a file</FieldError> : null}
       </Field>

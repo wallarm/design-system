@@ -40,12 +40,6 @@ const meta = {
 
 export default meta;
 
-const CountBadge = ({ value }: { value: number }) => (
-  <Badge size='small' color='slate' type='secondary' textVariant='code'>
-    {value}
-  </Badge>
-);
-
 /** One level of rows. Each `TreeViewItem` is composed like any row — the component supplies the rail, the indentation and the toggle. */
 export const Basic: StoryFn<TreeViewProps> = args => (
   <div className='w-320'>
@@ -237,11 +231,15 @@ export const WithTrailingContent: StoryFn<TreeViewProps> = args => (
       <TreeViewItem defaultOpen>
         <Folder />
         src
-        <CountBadge value={3} />
+        <Badge size='small' color='slate' type='secondary' textVariant='code'>
+          3
+        </Badge>
         <TreeViewItem>
           <FileText />
           index.ts
-          <CountBadge value={12} />
+          <Badge size='small' color='slate' type='secondary' textVariant='code'>
+            12
+          </Badge>
         </TreeViewItem>
         <TreeViewItem>
           <FileText />
@@ -258,7 +256,9 @@ export const WithTrailingContent: StoryFn<TreeViewProps> = args => (
       <TreeViewItem>
         <Folder />
         public
-        <CountBadge value={1} />
+        <Badge size='small' color='slate' type='secondary' textVariant='code'>
+          1
+        </Badge>
         <TreeViewItem>
           <FileText />
           favicon.ico
