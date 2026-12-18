@@ -21,7 +21,6 @@ import {
 import { createTableColumnHelper } from './lib';
 import { Table } from './Table';
 import { TableActionBar, TableActionBarSelection } from './TableActionBar';
-import { TableEmptyState } from './TableEmptyState';
 import {
   TableColumnMenu,
   TableColumnMenuHideItem,
@@ -30,6 +29,7 @@ import {
   TableColumnMenuPinItem,
   TableColumnMenuSortItem,
 } from './TableColumnMenu';
+import { TableEmptyState } from './TableEmptyState';
 import {
   TableScrollHandler,
   TableScrollHandlerLeft,
@@ -1934,5 +1934,20 @@ describe('Empty state layout', () => {
     const table = screen.getByRole('table');
     expect(table.className).toMatch(/\bh-full\b/);
     expect(screen.queryByText('No results')).not.toBeInTheDocument();
+  });
+
+  it('ends a container body with a filler row that takes the spare height', () => {
+    render(<Table data={data} columns={baseColumns} virtualized='container' />);
+
+    const lastRow = screen.getByRole('table').querySelector('tbody > tr:last-child');
+    expect(lastRow).toHaveAttribute('aria-hidden', 'true');
+    expect(lastRow?.className).toMatch(/\bh-full\b/);
+    expect(lastRow?.children).toHaveLength(baseColumns.length);
+  });
+
+  it('renders no filler row outside container virtualization', () => {
+    render(<Table data={data} columns={baseColumns} />);
+
+    expect(screen.getByRole('table').querySelector('tr[aria-hidden]')).toBeNull();
   });
 });

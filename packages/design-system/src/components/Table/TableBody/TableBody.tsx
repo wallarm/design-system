@@ -8,6 +8,7 @@ import { TableRow } from '../TableRow';
 import { TableBodyRowDndContext } from './TableBodyRowDndContext';
 import { TableBodyVirtualizedContainer } from './TableBodyVirtualizedContainer';
 import { TableBodyVirtualizedWindow } from './TableBodyVirtualizedWindow';
+import { TableFillerRow } from './TableFillerRow';
 
 export const TableBody: FC = () => {
   const { table, isLoading, isLoadingPrevious, virtualized, tbodyRef, virtualizerRef } =
@@ -39,6 +40,7 @@ export const TableBody: FC = () => {
           return <TableRow key={row.id} row={row} />;
         })}
         {isLoading && <TableLoadingState />}
+        {virtualized === 'container' && <TableFillerRow />}
       </TBody>
     </TableBodyRowDndContext>
   );

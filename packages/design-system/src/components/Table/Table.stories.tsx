@@ -1475,6 +1475,42 @@ export const SingleRowVirtualized: StoryFn<typeof meta> = () => {
 };
 SingleRowVirtualized.tags = ['!autodocs'];
 
+/** A few rows in a fixed-height container keep their own height; the dividers still reach the bottom. */
+export const FewRowsVirtualized: StoryFn<typeof meta> = () => {
+  const rows = useMemo(() => createLargeSecurityEvents(3), []);
+
+  return (
+    <Table
+      className='h-500'
+      data={rows}
+      columns={securityColumns}
+      getRowId={row => row.id}
+      virtualized='container'
+    />
+  );
+};
+FewRowsVirtualized.tags = ['!autodocs'];
+
+/** No rows in a fixed-height container: the header keeps its height, the empty state sits below it. */
+export const NoResultsVirtualized: StoryFn<typeof meta> = () => (
+  <Table
+    className='h-500'
+    data={[]}
+    columns={securityColumns}
+    getRowId={row => row.id}
+    virtualized='container'
+  >
+    <TableEmptyState>
+      <EmptyState type='collection-empty'>
+        <EmptyStateMessage>
+          <EmptyStateTitle>No results found</EmptyStateTitle>
+        </EmptyStateMessage>
+      </EmptyState>
+    </TableEmptyState>
+  </Table>
+);
+NoResultsVirtualized.tags = ['!autodocs'];
+
 /**
  * `virtualized='window'` measures against the page's own scroll instead, for a table that is
  * the page rather than a panel inside one.

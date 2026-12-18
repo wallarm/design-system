@@ -7,6 +7,7 @@ import { useTableContext } from '../TableContext';
 import { TableLoadingState } from '../TableLoadingState';
 import { TableRow } from '../TableRow';
 import { TableBodyRowDndContext } from './TableBodyRowDndContext';
+import { TableFillerRow } from './TableFillerRow';
 
 /**
  * The virtualizer is a mutable @tanstack/react-virtual instance (a React
@@ -33,7 +34,7 @@ export const TableBodyVirtualizedCore: FC<TableBodyVirtualizedCoreProps> = ({
   scrollMargin,
   measureElement,
 }) => {
-  const { table, isLoading, isLoadingPrevious } = useTableContext();
+  const { table, isLoading, isLoadingPrevious, virtualized } = useTableContext();
   const testId = useTestId('body');
   const rows = useTableValue(() => table.getRowModel().rows);
   const colSpan = useTableValue(() => table.getVisibleLeafColumns().length);
@@ -84,6 +85,7 @@ export const TableBodyVirtualizedCore: FC<TableBodyVirtualizedCoreProps> = ({
             />
           </Tr>
         )}
+        {virtualized === 'container' && <TableFillerRow />}
       </TBody>
     </TableBodyRowDndContext>
   );
