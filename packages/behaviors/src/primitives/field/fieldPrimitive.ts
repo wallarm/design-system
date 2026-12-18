@@ -305,15 +305,17 @@ export interface FieldErrorProps {
   /**
    * When this error renders (UI SDK). `true` always, `false` never; a validity flag, like
    * `"valueMissing"`, only while the browser's validation, revealed by a submit, reports that
-   * problem, the field is enabled and the app doesn't pass `invalid`. Without it, always (the DS
-   * contract).
+   * problem, the field is enabled and the app doesn't pass `invalid`; `"any"` the same for any
+   * problem (Base UI's Error without `match`). Without it, always (the DS contract).
    */
-  match?: boolean | ValidityKey;
+  match?: boolean | ValidityKey | 'any';
 }
 
 const errorShown = (state: FieldState, match: FieldErrorProps['match']) =>
   typeof match === 'string'
-    ? !state.disabled && !state.external && !!state.validity?.flags[match]
+    ? !state.disabled &&
+      !state.external &&
+      (match === 'any' ? state.validity?.valid === false : !!state.validity?.flags[match])
     : match !== false;
 
 // UI SDK `field.ts`: focus inside the field, now (a control focused before the bind, like

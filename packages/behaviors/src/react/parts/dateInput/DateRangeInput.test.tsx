@@ -553,3 +553,22 @@ describe('form', () => {
     ]);
   });
 });
+
+describe('DateRangeInputField', () => {
+  it("renders its end's segments with no children, and the description its text", () => {
+    render(
+      <DateRangeInputRoot
+        locale='en-US'
+        aria-label='Period'
+        defaultValue={['2026-01-01', '2026-01-16']}
+      >
+        <DateRangeInputField data-testid='start' />
+        <DateRangeInputField end data-testid='end' />
+        <DateRangeInputDescription data-testid='description' />
+      </DateRangeInputRoot>,
+    );
+    expect(screen.getByTestId('start').textContent).toBe('01/01/2026');
+    expect(screen.getByTestId('end').textContent).toBe('01/16/2026');
+    expect(screen.getByTestId('description').textContent).not.toBe('');
+  });
+});

@@ -37,6 +37,7 @@ import {
   CancelTrigger,
   ClearTrigger,
   Content,
+  ContentForm,
   ContentLevel,
   HiddenSelect,
   Item,
@@ -49,6 +50,7 @@ import {
   Positioner,
   RetryTrigger,
   Root,
+  Levels as SelectLevels,
   Trigger,
   useSelectLevels,
   useSelectState,
@@ -2790,6 +2792,50 @@ async function fillRange(from: string, to: string) {
 }
 
 describe('select primitive, content level', () => {
+  it('Levels renders each open level and a ContentForm commits toValue(formData)', async () => {
+    const onValueChange = rs.fn();
+    const toValue = (data: FormData) => ({ from: data.get('from'), to: data.get('to') });
+    render(
+      <Root items={periods} onValueChange={onValueChange}>
+        <Trigger aria-label='Period'>
+          <ValueText placeholder='Period' />
+        </Trigger>
+        <Positioner>
+          <Content>
+            <SelectLevels>
+              {level =>
+                level.kind === 'content' ? (
+                  <ContentLevel parent={level.parent ?? ''}>
+                    <ContentForm toValue={toValue}>
+                      <input name='from' aria-label='From' />
+                      <input name='to' aria-label='To' />
+                      <button type='submit'>Set</button>
+                    </ContentForm>
+                  </ContentLevel>
+                ) : (
+                  <Level parent={level.parent}>
+                    {level.items.map(node => (
+                      <Item key={node.value} value={node.value}>
+                        <ItemText>{node.label}</ItemText>
+                      </Item>
+                    ))}
+                  </Level>
+                )
+              }
+            </SelectLevels>
+          </Content>
+        </Positioner>
+      </Root>,
+    );
+    await toCustom();
+    await press(['ArrowRight']);
+    expect(rangeLevel()?.firstElementChild).toHaveAttribute('data-slot', 'select-content-form');
+    await fillRange('1', '7');
+    await click(button('Set'));
+    expect(lastValue(onValueChange)).toEqual([['custom']]);
+    expect(onValueChange.mock.lastCall?.[1].custom).toEqual({ from: '1', to: '7' });
+  });
+
   it('ArrowRight, Enter and Space on a content row open its level and focus its first field', async () => {
     render(<PeriodFixture />);
     await toCustom();

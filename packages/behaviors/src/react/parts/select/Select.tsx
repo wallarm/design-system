@@ -1,4 +1,13 @@
-import { type ComponentProps, createContext, useContext, useId } from 'react';
+import {
+  type ComponentProps,
+  createContext,
+  type FormEvent,
+  Fragment,
+  type ReactNode,
+  useContext,
+  useId,
+} from 'react';
+import type { OpenLevel } from '../../../primitives/select/selectLevels';
 import {
   type SelectInternals,
   type SelectState,
@@ -84,12 +93,48 @@ export const ApplyTrigger = parts.ApplyTrigger;
  * @stable
  */
 export const CancelTrigger = parts.CancelTrigger;
+const ContentLevelPart = parts.ContentLevel;
+// The enclosing ContentLevel's content node, which its ContentForm commits.
+const ContentLevelKey = createContext<string | undefined>(undefined);
+
 /**
  * A content node's level, `role="dialog"`: arbitrary content (fields, a calendar) that owns its keys
- * but Escape, and commits through `commitContent` (R76-R79).
+ * but Escape, and commits through a ContentForm or `commitContent` (R76-R79).
  * @stable
  */
-export const ContentLevel = parts.ContentLevel;
+export function ContentLevel(props: ComponentProps<typeof ContentLevelPart>) {
+  return (
+    <ContentLevelKey value={props.parent}>
+      <ContentLevelPart {...props} />
+    </ContentLevelKey>
+  );
+}
+ContentLevel.displayName = 'SelectContentLevel';
+
+/** @experimental */
+export type ContentFormProps = Omit<ComponentProps<'form'>, 'onSubmit'> & {
+  /** The custom value a submit commits, from the form's fields. */
+  toValue: (data: FormData) => unknown;
+};
+
+const selectApi = (_state: SelectState, api: SelectInternals) => api;
+
+/**
+ * A `<form>` inside a ContentLevel: its submit (Enter in a field or a submit button) commits
+ * `toValue(formData)` as the custom value of the level's node, through `commitContent`.
+ * @experimental
+ */
+export function ContentForm({ toValue, ...props }: ContentFormProps) {
+  const key = useContext(ContentLevelKey);
+  const api = parts.useRoot(selectApi);
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (key !== undefined)
+      api?.commitContent(key, toValue(new FormData(event.currentTarget)), event.nativeEvent);
+  };
+  return <form data-slot='select-content-form' {...props} onSubmit={handleSubmit} />;
+}
+ContentForm.displayName = 'SelectContentForm';
 /**
  * Loads the failed level of branch `parent` again.
  * @stable
@@ -194,6 +239,24 @@ const openLevels = (state: SelectState, api: SelectInternals) =>
  * @stable
  */
 export const useSelectLevels = () => parts.useRoot(openLevels) ?? { levels: [] };
+
+/** @experimental */
+export interface LevelsProps {
+  /** Renders one open level (`parent`, `kind`, `items`, `status`): a Level, a ContentLevel, a RetryTrigger or nothing. */
+  children: (level: OpenLevel) => ReactNode;
+}
+
+/**
+ * The open levels of the enclosing Root, as `useSelectLevels` lists them: renders no element, its
+ * function child once per level, in order (the top one first).
+ * @experimental
+ */
+export function Levels({ children }: LevelsProps) {
+  return useSelectLevels().levels.map(level => (
+    <Fragment key={level.parent ?? ''}>{children(level)}</Fragment>
+  ));
+}
+Levels.displayName = 'SelectLevels';
 
 // The enclosing ItemGroup's key, which its ItemGroupLabel's id is built from.
 const GroupKey = createContext<string | undefined>(undefined);

@@ -8,6 +8,7 @@ import { mount } from '../../../testing/mount';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import * as SelectParts from '../select/Select';
 import {
+  Control,
   Description,
   ErrorText,
   Label,
@@ -26,21 +27,6 @@ const ARK = {
   error: () => 'field::x::error-text',
   control: () => 'x',
 };
-
-// A control part: renders the field's control attrs under its own props and registers itself.
-function Control(props: ComponentProps<'input'>) {
-  const field = useFieldState((state, api, id) => ({
-    attrs: fieldControlAttrs(state, id),
-    adopt: api.adopt,
-  }));
-  return (
-    <input
-      {...(field?.attrs as ComponentProps<'input'>)}
-      {...props}
-      ref={field?.adopt as Ref<HTMLInputElement>}
-    />
-  );
-}
 
 // What the field read from the browser's own validation.
 function NativeMessage() {
@@ -730,6 +716,9 @@ describe('UI SDK c0159a7b field', () => {
           <ErrorText match={false} data-testid='never'>
             Never
           </ErrorText>
+          <ErrorText match='any' data-testid='browser'>
+            {error => `Browser: ${error.message}`}
+          </ErrorText>
         </Root>
       </form>
     );
@@ -742,8 +731,11 @@ describe('UI SDK c0159a7b field', () => {
     expect(screen.getByTestId('any')).toBeInTheDocument();
     expect(screen.queryByTestId('missing')).toBeNull();
     expect(screen.queryByTestId('never')).toBeNull();
+    expect(screen.queryByTestId('browser')).toBeNull();
     submit();
     expect(screen.getByTestId('missing')).toBeInTheDocument();
+    // `"any"`: any problem; function children read the browser's message.
+    expect(screen.getByTestId('browser').textContent).toMatch(/^Browser: .+/);
     expect(screen.queryByTestId('mismatch')).toBeNull();
     fireEvent.input(input(), { target: { value: 'ada' } });
     await waitFor(() => expect(screen.getByTestId('mismatch')).toBeInTheDocument());

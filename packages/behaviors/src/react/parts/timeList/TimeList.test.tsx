@@ -5,18 +5,11 @@ import { Control, List, Option, Root, useTimeListState } from './TimeList';
 
 function Field() {
   const anchor = useTimeListState((state, api) => api.anchorAttrs(state));
-  const options = useTimeListState((state, api) => api.options(state)) ?? [];
   return (
     <Control>
       <span role='spinbutton' tabIndex={0} aria-label='Hour' {...anchor} />
       <span role='spinbutton' tabIndex={0} aria-label='Minute' />
-      <List aria-label='Times'>
-        {options.map(option => (
-          <Option key={option.value} value={option.value}>
-            {option.label}
-          </Option>
-        ))}
-      </List>
+      <List aria-label='Times' />
     </Control>
   );
 }
@@ -31,6 +24,30 @@ const hour = () => screen.getByRole('spinbutton', { name: 'Hour' });
 const flush = () => act(() => Promise.resolve());
 
 describe('timeList', () => {
+  test('List renders its function children once per option', async () => {
+    render(
+      <Root value='01:00' step={360} defaultOpen>
+        <Control>
+          <List aria-label='Times'>
+            {option => (
+              <Option value={option.value}>
+                {option.label}
+                {option.selected && '*'}
+              </Option>
+            )}
+          </List>
+        </Control>
+      </Root>,
+    );
+    await flush();
+    expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
+      '00:00',
+      '06:00',
+      '12:00',
+      '18:00',
+    ]);
+  });
+
   test('labels follow the clock', () => {
     expect(timeLabel('14:30')).toBe('14:30');
     expect(timeLabel('14:30', 12)).toBe('02:30 PM');

@@ -159,7 +159,8 @@ const settings = (options: PasswordInputOptions) => ({
 const isDisabled = (state: PasswordInputStore) =>
   state.disabled || state.formDisabled || state.controlDisabled;
 
-function publicState(state: PasswordInputStore): PasswordInputState {
+/** The state readers of the parts receive, from what the store holds. */
+export function publicState(state: PasswordInputStore): PasswordInputState {
   return {
     visible: state.visible,
     capsLock: state.capsLock,

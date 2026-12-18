@@ -37,6 +37,7 @@ export {
 } from './parts/avatar/Avatar';
 export { type ButtonRootProps, Root as ButtonRoot } from './parts/button/Button';
 export {
+  CalendarClear,
   CalendarDay,
   CalendarDayTrigger,
   CalendarGrid,
@@ -46,8 +47,13 @@ export {
   CalendarNext,
   CalendarPrevious,
   CalendarRoot,
+  CalendarToday,
   CalendarWeek,
   CalendarWeekday,
+  CalendarWeekdays,
+  type CalendarWeekdaysProps,
+  CalendarWeeks,
+  type CalendarWeeksProps,
   useCalendarState,
 } from './parts/calendar/Calendar';
 export {
@@ -135,15 +141,20 @@ export {
   DateClear as DateInputClear,
   DateDescription as DateInputDescription,
   DateHiddenInput as DateInputHiddenInput,
+  type DateInputSegmentItem,
   DateLiteral as DateInputLiteral,
   DateRoot as DateInputRoot,
   DateSegment as DateInputSegment,
+  DateSegments as DateInputSegments,
+  type SegmentsProps as DateInputSegmentsProps,
+  type SegmentsProps as TimeInputSegmentsProps,
   TimeClear as TimeInputClear,
   TimeDescription as TimeInputDescription,
   TimeHiddenInput as TimeInputHiddenInput,
   TimeLiteral as TimeInputLiteral,
   TimeRoot as TimeInputRoot,
   TimeSegment as TimeInputSegment,
+  TimeSegments as TimeInputSegments,
   useDateInputState,
   useTimeInputState,
 } from './parts/dateInput/DateInput';
@@ -151,6 +162,7 @@ export {
   DateRangeInputClear,
   DateRangeInputDescription,
   DateRangeInputField,
+  type DateRangeInputFieldProps,
   DateRangeInputHiddenInput,
   DateRangeInputLiteral,
   DateRangeInputRoot,
@@ -191,6 +203,7 @@ export {
   useDrawerState,
 } from './parts/drawer/Drawer';
 export {
+  Control as FieldControl,
   Description as FieldDescription,
   ErrorText as FieldError,
   Label as FieldLabel,
@@ -386,6 +399,8 @@ export {
   CancelTrigger as SelectCancelTrigger,
   ClearTrigger as SelectClearTrigger,
   Content as SelectContent,
+  ContentForm as SelectContentForm,
+  type ContentFormProps as SelectContentFormProps,
   ContentLevel as SelectContentLevel,
   type ContentProps as SelectContentProps,
   Control as SelectControl,
@@ -398,6 +413,8 @@ export {
   ItemIndicator as SelectItemIndicator,
   ItemText as SelectItemText,
   Level as SelectLevel,
+  Levels as SelectLevels,
+  type LevelsProps as SelectLevelsProps,
   List as SelectList,
   Positioner as SelectPositioner,
   RetryTrigger as SelectRetryTrigger,
@@ -454,10 +471,15 @@ export {
 export {
   Control as TimeListControl,
   List as TimeListList,
+  type ListProps as TimeListListProps,
   Option as TimeListOption,
   Root as TimeListRoot,
   useTimeListState,
 } from './parts/timeList/TimeList';
+export {
+  Anchor as TimeListAnchor,
+  type TimeListAnchorProps,
+} from './parts/timeList/TimeListAnchor';
 export {
   Connector as TimelineConnector,
   Description as TimelineDescription,

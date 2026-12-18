@@ -22,6 +22,7 @@ import {
   DateLiteral,
   DateRoot,
   DateSegment,
+  DateSegments as DateSegmentsPart,
   TimeDescription,
   TimeHiddenInput,
   TimeLiteral,
@@ -1011,5 +1012,39 @@ describe('UI SDK c0159a7b date input fixes', () => {
     await u.keyboard('{Enter}');
     await act(() => Promise.resolve());
     expect(sent).toEqual([]);
+  });
+});
+
+describe('DateInputSegments', () => {
+  it('renders each segment with its text, and the description its text, with no children', () => {
+    render(
+      <DateRoot locale='en-US' aria-label='Date' defaultValue='2026-07-08'>
+        <DateSegmentsPart />
+        <DateDescription />
+      </DateRoot>,
+    );
+    expect(screen.getAllByRole('spinbutton').map(el => el.textContent)).toEqual([
+      '07',
+      '08',
+      '2026',
+    ]);
+    expect(screen.getByRole('group').textContent).toBe('07/08/2026Selected Date: July 8, 2026');
+  });
+
+  it('renders function children once per segment, with its index', () => {
+    render(
+      <DateRoot locale='en-US' aria-label='Date' defaultValue='2026-07-08'>
+        <DateSegmentsPart>
+          {(segment, index) =>
+            segment.editable ? (
+              <DateSegment type={segment.type}>{`${index}:${segment.text}`}</DateSegment>
+            ) : (
+              <DateLiteral index={index}>-</DateLiteral>
+            )
+          }
+        </DateSegmentsPart>
+      </DateRoot>,
+    );
+    expect(screen.getByRole('group').textContent).toBe('0:07-2:08-4:2026');
   });
 });

@@ -1,10 +1,12 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Upstream `react/src/password-input.tsx`. Ours: no Field wiring (pass `controlId` and the Field's
 // states as options), no `render`; `dataSlot` on the control.
-import { createContext, type ReactElement, useContext } from 'react';
+import { createContext, type ReactElement, type ReactNode, useContext } from 'react';
 import {
   type PasswordInputOptions,
+  type PasswordInputState,
   passwordInput,
+  publicState,
 } from '../../../primitives/passwordInput/passwordInputPrimitive';
 import { createParts, type PartProps, usePart } from '../../createParts';
 
@@ -25,21 +27,32 @@ const ignore = () => undefined;
  */
 export type PasswordInputRootProps = Omit<
   PartProps<'div'>,
-  'defaultValue' | 'onChange' | 'onSelect' | keyof PasswordInputOptions
+  'defaultValue' | 'onChange' | 'onSelect' | 'children' | keyof PasswordInputOptions
 > &
-  PasswordInputOptions;
+  PasswordInputOptions & {
+    /** The parts, or a function of the field's state (UI SDK), for a hint like Caps Lock. */
+    children?: ReactNode | ((state: PasswordInputState) => ReactNode);
+  };
+
+// Renders the root's function children inside it, where its state is.
+function StateChildren({ render }: { render: (state: PasswordInputState) => ReactNode }) {
+  const state = parts.useRoot(publicState);
+  return state ? render(state) : null;
+}
 
 /**
  * Holds the field and its toggle. Presses on its own text and icons focus the field; published
  * from `./react` as `PasswordInputRoot`.
  * @stable
  */
-export function PasswordInputRoot(props: PasswordInputRootProps): ReactElement {
+export function PasswordInputRoot({ children, ...props }: PasswordInputRootProps): ReactElement {
   const { value, defaultValue } = props;
   return (
     <ControlValue value={{ value, defaultValue }}>
       {/* The root's `controller` type is the whole api; a `PasswordInputController` drives it. */}
-      <parts.Root {...(props as Omit<PasswordInputRootProps, 'controller'>)} />
+      <parts.Root {...(props as Omit<PasswordInputRootProps, 'controller' | 'children'>)}>
+        {typeof children === 'function' ? <StateChildren render={children} /> : children}
+      </parts.Root>
     </ControlValue>
   );
 }

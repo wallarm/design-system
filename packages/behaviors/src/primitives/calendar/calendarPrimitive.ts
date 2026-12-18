@@ -936,6 +936,9 @@ export const calendar = definePrimitive({
         'aria-label': weekdayNames(localeOf(state), 'long', state.weekStartsOn)[view.props.index],
       }),
     },
+    // The grid's thead and tbody, around the weekday row and the weeks.
+    weekdays: {},
+    weeks: {},
     week: { role: 'row' },
     day: {
       role: 'gridcell',
@@ -996,6 +999,25 @@ export const calendar = definePrimitive({
         focus: (_event, ctx) => ctx.api.focusIn(ctx.props.value),
       },
       bind: (el, ctx) => ctx.api.bindTrigger(el, ctx.props.value),
+    },
+    // Footer actions, as a date picker's popover has (Ark's preset trigger, UI SDK's Clear).
+    today: {
+      typeOnButtonHost: true,
+      attrs: state => ({
+        type: 'button',
+        disabled: state.disabled || undefined,
+        'data-disabled': present(state.disabled),
+      }),
+      press: ctx => ctx.api.goToToday(),
+    },
+    clear: {
+      typeOnButtonHost: true,
+      attrs: state => ({
+        type: 'button',
+        disabled: state.disabled || undefined,
+        'data-disabled': present(state.disabled),
+      }),
+      press: ctx => ctx.api.clear(),
     },
   },
 });

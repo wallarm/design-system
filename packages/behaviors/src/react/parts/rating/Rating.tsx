@@ -45,14 +45,23 @@ export const useRatingState = parts.useRoot;
 
 /**
  * The rating: a `radiogroup` (an `img` when `readOnly`) that renders its children once per star,
- * `max` of them; with no children, a bare `RatingItem` each. Published as `RatingRoot`.
+ * `max` of them; with no children, a bare `RatingItem` each. Children can be a function of the star
+ * (its `index`, from 1, and the `step`), for a scale whose `RatingRadio` you render yourself.
+ * Published as `RatingRoot`.
  * @experimental
  */
-export function Root({ max = 5, step = 1, children, ...props }: ComponentProps<typeof parts.Root>) {
+export function Root({
+  max = 5,
+  step = 1,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof parts.Root>, 'children'> & {
+  children?: ReactNode | ((star: { index: number; step: number }) => ReactNode);
+}) {
   const stars = Array.from({ length: max }, (_, at) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: a star is its place in the row
     <StarContext.Provider key={at} value={{ index: at + 1, step }}>
-      {children ?? <Item />}
+      {typeof children === 'function' ? children({ index: at + 1, step }) : (children ?? <Item />)}
     </StarContext.Provider>
   ));
   return (
