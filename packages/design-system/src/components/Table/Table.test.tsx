@@ -29,6 +29,7 @@ import {
   TableColumnMenuPinItem,
   TableColumnMenuSortItem,
 } from './TableColumnMenu';
+import { TableEmptyState } from './TableEmptyState';
 import {
   TableScrollHandler,
   TableScrollHandlerLeft,
@@ -1903,5 +1904,50 @@ describe('Table: column order after a reset', () => {
     await userEvent.click(within(nameHeader).getByRole('button', { name: 'More' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Move right' }));
     expect(headers()).toEqual(['Id', 'Status', 'Name']);
+  });
+});
+
+describe('Empty state layout', () => {
+  it('does not stretch the header when data is empty', () => {
+    render(
+      <Table data={[]} columns={baseColumns} data-testid='tbl' virtualized='container'>
+        <TableEmptyState>
+          <div>No results</div>
+        </TableEmptyState>
+      </Table>,
+    );
+
+    const table = screen.getByRole('table');
+    expect(table.className).not.toMatch(/\bh-full\b/);
+    expect(screen.getByText('No results')).toBeInTheDocument();
+  });
+
+  it('keeps h-full when the table has rows', () => {
+    render(
+      <Table data={data} columns={baseColumns} data-testid='tbl' virtualized='container'>
+        <TableEmptyState>
+          <div>No results</div>
+        </TableEmptyState>
+      </Table>,
+    );
+
+    const table = screen.getByRole('table');
+    expect(table.className).toMatch(/\bh-full\b/);
+    expect(screen.queryByText('No results')).not.toBeInTheDocument();
+  });
+
+  it('ends a container body with a filler row that takes the spare height', () => {
+    render(<Table data={data} columns={baseColumns} virtualized='container' />);
+
+    const lastRow = screen.getByRole('table').querySelector('tbody > tr:last-child');
+    expect(lastRow).toHaveAttribute('aria-hidden', 'true');
+    expect(lastRow?.className).toMatch(/\bh-full\b/);
+    expect(lastRow?.children).toHaveLength(baseColumns.length);
+  });
+
+  it('renders no filler row outside container virtualization', () => {
+    render(<Table data={data} columns={baseColumns} />);
+
+    expect(screen.getByRole('table').querySelector('tr[aria-hidden]')).toBeNull();
   });
 });

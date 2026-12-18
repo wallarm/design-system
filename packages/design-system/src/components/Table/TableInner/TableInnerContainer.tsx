@@ -100,8 +100,13 @@ export const TableInnerContainer: FC<TableInnerContainerProps> = ({
           {hasSubRowGrouping && (
             <StickyGroupParent tableWidth={tableWidth} headerHeight={headerHeight} />
           )}
+          {/* Filled to the container so the dividers reach its bottom (TableFillerRow takes
+              the spare height). Not when empty: the header row would take it instead. */}
           <table
-            className='table-fixed border-separate border-spacing-0 overflow-clip h-full'
+            className={cn(
+              'table-fixed border-separate border-spacing-0 overflow-clip',
+              !isEmpty && 'h-full',
+            )}
             style={{ width: tableWidth }}
             aria-label={ariaLabel}
           >

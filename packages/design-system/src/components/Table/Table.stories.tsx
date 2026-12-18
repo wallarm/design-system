@@ -1449,6 +1449,7 @@ export const Virtualization: StoryFn<typeof meta> = () => {
 
   return (
     <Table
+      data-testid='virtualized-table'
       className='h-500'
       data={largeData}
       columns={securityColumns}
@@ -1465,6 +1466,7 @@ export const SingleRowVirtualized: StoryFn<typeof meta> = () => {
 
   return (
     <Table
+      data-testid='single-row-table'
       className='h-500'
       data={singleRow}
       columns={securityColumns}
@@ -1474,6 +1476,70 @@ export const SingleRowVirtualized: StoryFn<typeof meta> = () => {
   );
 };
 SingleRowVirtualized.tags = ['!autodocs'];
+
+/** A few rows in a fixed-height container keep their own height; the dividers still reach the bottom. */
+export const FewRowsVirtualized: StoryFn<typeof meta> = () => {
+  const rows = useMemo(() => createLargeSecurityEvents(3), []);
+
+  return (
+    <Table
+      data-testid='few-rows-table'
+      className='h-500'
+      data={rows}
+      columns={securityColumns}
+      getRowId={row => row.id}
+      virtualized='container'
+    />
+  );
+};
+FewRowsVirtualized.tags = ['!autodocs'];
+
+/** `NoResults` in a fixed-height container: the header keeps its height, the empty state sits below it. */
+export const NoResultsVirtualized: StoryFn<typeof meta> = () => (
+  <Table
+    data-testid='no-results-table'
+    className='h-500'
+    data={[]}
+    columns={securityColumns}
+    getRowId={row => row.id}
+    virtualized='container'
+  >
+    <TableEmptyState>
+      <EmptyState type='collection-empty'>
+        <EmptyStateIllustration>
+          <SearchX />
+        </EmptyStateIllustration>
+        <EmptyStateMessage>
+          <EmptyStateTitle>No results found</EmptyStateTitle>
+          <EmptyStateDescription>
+            No events match your current filters. Try adjusting or resetting them.
+          </EmptyStateDescription>
+        </EmptyStateMessage>
+        <EmptyStateActions>
+          <Button size='medium' variant='outline' color='neutral'>
+            <FilterX />
+            Reset filters
+          </Button>
+        </EmptyStateActions>
+      </EmptyState>
+    </TableEmptyState>
+  </Table>
+);
+NoResultsVirtualized.tags = ['!autodocs'];
+
+/** First load in a fixed-height container: skeleton rows keep the row height. */
+export const LoadingVirtualized: StoryFn<typeof meta> = () => (
+  <Table
+    data-testid='loading-table'
+    className='h-500'
+    data={[]}
+    columns={securityColumns}
+    getRowId={row => row.id}
+    virtualized='container'
+    isLoading
+  />
+);
+LoadingVirtualized.tags = ['!autodocs'];
 
 /**
  * `virtualized='window'` measures against the page's own scroll instead, for a table that is
