@@ -6,6 +6,11 @@ import { setComponentValidity } from '../../../behaviors/fields-and-forms/form';
 import { field, fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
 import { mount } from '../../../testing/mount';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
+import {
+  Item as RadioItem,
+  ItemInput as RadioItemInput,
+  Root as RadioRoot,
+} from '../radioGroup/RadioGroup';
 import * as SelectParts from '../select/Select';
 import {
   Control,
@@ -105,6 +110,41 @@ describe('field primitive', () => {
     });
     expect(screen.getByTestId('message')).toHaveTextContent('null');
   });
+
+  // UI SDK e84e44f9 (packages/vue/test/radio-group-nested-field-error.test.ts), as React.
+  it.each([false, true])(
+    "a required radio group shows its field's error when nothing is chosen (each radio in a field of its own: %s)",
+    nested => {
+      render(
+        <form data-testid='form'>
+          <Root>
+            <Label>Plan</Label>
+            <RadioRoot name='plan' required>
+              {['hobby', 'pro'].map(value =>
+                nested ? (
+                  <Root key={value}>
+                    <RadioItem value={value}>
+                      <RadioItemInput value={value} />
+                    </RadioItem>
+                    <Label>{value}</Label>
+                  </Root>
+                ) : (
+                  <RadioItem key={value} value={value}>
+                    <RadioItemInput value={value} aria-label={value} />
+                  </RadioItem>
+                ),
+              )}
+            </RadioRoot>
+            <ErrorText match='valueMissing'>Choose a plan.</ErrorText>
+          </Root>
+        </form>,
+      );
+      act(() => {
+        (screen.getByTestId('form') as HTMLFormElement).checkValidity();
+      });
+      expect(screen.queryByText('Choose a plan.')).not.toBe(null);
+    },
+  );
 
   it('a label names the control part and a description describes it', () => {
     render(

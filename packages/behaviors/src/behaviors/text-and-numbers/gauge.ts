@@ -174,11 +174,20 @@ export function indicatorStyle(percent: number | null) {
 
 /**
  * Until the root binds, like on a server, it points at a label wherever one renders, so the
- * server's HTML names it. Binding keeps it only with a label.
+ * server's HTML names it. Binding keeps it only with a label. A reference outranks
+ * `aria-label`, so the author's non-blank `aria-label` drops it (UI SDK 387c19c0).
  * @internal
  */
-export const labelledBy = (state: { labels: number; bound: boolean }, labelId: string) =>
-  state.labels || !state.bound ? labelId : undefined;
+export const labelledBy = (
+  state: { labels: number; bound: boolean },
+  labelId: string,
+  authorLabel?: unknown,
+) =>
+  typeof authorLabel === 'string' && authorLabel.trim() !== ''
+    ? undefined
+    : state.labels || !state.bound
+      ? labelId
+      : undefined;
 
 /**
  * What Progress and Meter set up: Label parts name the root while any is on the page. `label()`

@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, StrictMode } from 'react';
+import { type ComponentProps, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { layerCount, pushLayer, topLayer } from '../../../behaviors/popups-and-layers/layers';
@@ -644,4 +644,68 @@ describe("Android's back gesture (UI SDK)", () => {
       expect(openCloseWatchers()).toBe(cancelable ? 1 : 0);
     });
   }
+});
+
+describe('UI SDK popover fixes after c0159a7b', () => {
+  // 69d62871, from packages/react/test/popover-unmount-mid-exit.test.tsx.
+  it('a popover removed while it animates out ends its exit at once', async () => {
+    const completed: boolean[] = [];
+    const onOpenChangeComplete = (open: boolean) => completed.push(open);
+    const { unmount } = render(<Fixture defaultOpen onOpenChangeComplete={onOpenChangeComplete} />);
+    await act(settle);
+    const stuck = [
+      {
+        finished: new Promise(() => undefined),
+        effect: { getComputedTiming: () => ({ endTime: 300, localTime: 0 }) },
+      },
+    ] as unknown as Animation[];
+    const getAnimations = rs.fn(() => stuck);
+    Element.prototype.getAnimations = getAnimations;
+    try {
+      act(() => button('One').focus());
+      await keys(document, ['Escape']);
+      expect(completed).not.toContain(false);
+      unmount();
+      expect(completed).toContain(false);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    }
+  });
+
+  // f128ea6e, from packages/react/test/popover-controlled-close-focusout.test.tsx. Ours returns
+  // focus a frame on (as Ark) for an uncontrolled close too, so both hold the content until then.
+  it.each([
+    ['controlled', true],
+    ['uncontrolled', false],
+  ])(
+    'closing a %s popover moves focus to the trigger before the content leaves',
+    async (_, controlled) => {
+      function Controlled() {
+        const [open, setOpen] = useState(true);
+        return <Fixture open={open} onOpenChange={setOpen} />;
+      }
+      render(controlled ? <Controlled /> : <Fixture defaultOpen />);
+      await act(settle);
+      const inside = button('One');
+      act(() => inside.focus());
+      expect(document.activeElement).toBe(inside);
+      const leftFor: (EventTarget | null)[] = [];
+      const onFocusOut = (event: FocusEvent) => leftFor.push(event.relatedTarget);
+      document.addEventListener('focusout', onFocusOut);
+      const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+      // React's own scheduling renders the close before a frame runs.
+      env.IS_REACT_ACT_ENVIRONMENT = false;
+      try {
+        inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(leftFor).toEqual([trigger()]);
+        expect(document.activeElement).toBe(trigger());
+        expect(inside.isConnected).toBe(false);
+      } finally {
+        env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+        document.removeEventListener('focusout', onFocusOut);
+      }
+    },
+  );
 });

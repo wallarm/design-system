@@ -45,18 +45,16 @@ Return an array, or `{ items, hasMore }` when the server pages. A rejected promi
 `useAsyncOptions` from `@wallarm-org/behaviors/react` returns the state and three methods: `setQuery`, `reload` and `loadMore`. The [React adapter](?path=/docs/behaviors-guides-react-adapter--overview#useasyncoptions) lists its options.
 
 ```tsx
-import type { TextChangeDetails } from '@wallarm-org/behaviors';
 import { useAsyncOptions } from '@wallarm-org/behaviors/react';
 
 const cities = useAsyncOptions(searchCities, { minLength: 1 });
 
-// Choosing a city puts its label in the input: that isn't a new search.
-const handleQueryChange = (query: string, details: TextChangeDetails<string>) => {
-  if (details.reason === 'input-change') cities.setQuery(query, details);
-};
+<ComboboxRoot items={cities.items} filter={false} status={cities.status} onQueryChange={cities.setQuery}>
+  …
+</ComboboxRoot>
 ```
 
-Pass the details on: while an input method still converts the text, like a half-typed `とうk` on its way to `東京`, `details.composing` is `true` and `setQuery` waits. The combobox reports the committed text again with `composing: false`, and that one loads.
+Pass the details on: while an input method still converts the text, like a half-typed `とうk` on its way to `東京`, `details.composing` is `true` and `setQuery` waits. The combobox reports the committed text again with `composing: false`, and that one loads. A chosen city puts its label in the input with a `details.reason` like `item-press`. That isn't a search, so `setQuery` takes empty text instead: the full list, or with `minLength` the prompt again, never the answer to the letters typed last.
 
 `load` may be an inline function: the latest one runs. The options are read once, on the first render. Nothing loads while React renders or on the server: an `immediate` load starts when the component mounts, and unmounting cancels a load in flight.
 

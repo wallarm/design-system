@@ -393,9 +393,7 @@ function createTokenView(
   // hosts standing for the value's tokens. A view bound before, as
   // under React's StrictMode, left its own hosts.
   function typedBeforeBind(value: TokenInputValue) {
-    const server = doc.createElement('template');
-    server.innerHTML = renderStaticHtml(value);
-    if (!el.firstChild || el.querySelector(`[${HOST}]`) || el.innerHTML === server.innerHTML) {
+    if (!el.firstChild || el.querySelector(`[${HOST}]`) || holdsStaticMarkup(el, value)) {
       return;
     }
     return read(value.filter(isToken));
@@ -424,6 +422,37 @@ function createTokenView(
 }
 
 type TokenView = ReturnType<typeof createTokenView>;
+
+// The HTML parser reads a carriage return as a line feed.
+const parsed = (text: string) => text.replace(/\r\n?/g, '\n');
+
+// Whether an element holds what the HTML parser builds from
+// `renderStaticHtml(value)`: its text, sentinel and hosts, node for node.
+function holdsStaticMarkup(el: Element, value: TokenInputValue) {
+  const items = layout(value);
+  const nodes = el.childNodes;
+  let tokens = 0;
+  return (
+    nodes.length === items.length &&
+    items.every((item, index) => {
+      const node = nodes[index] as Node;
+      if (typeof item === 'string') {
+        return node.nodeType === Node.TEXT_NODE && node.textContent === parsed(item);
+      }
+      if (item === SENTINEL) {
+        return isSentinel(node) && (node as Element).attributes.length === 1;
+      }
+      const host = node as Element;
+      return (
+        host.nodeType === Node.ELEMENT_NODE &&
+        host.getAttribute(SERVER_INDEX) === `${tokens++}` &&
+        host.getAttribute('data-token-type') === parsed(item.type) &&
+        host.attributes.length === 5 &&
+        host.textContent === parsed(item.label)
+      );
+    })
+  );
+}
 
 /**
  * The same DOM as a string, for a server render that hydrates without the

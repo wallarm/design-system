@@ -6,10 +6,10 @@
  * the group). The one `data-slot` hook is a combobox's trigger (UI SDK 6eb12cca), which closes
  * itself to fields while an input sits beside it, so it's the control only when the input is in
  * the popup; a trigger given a slot of its own (`{ as, slot }`) isn't found. An `aria-hidden`
- * select (a custom select's form mirror) is never the control: its visible trigger is.
+ * select or textarea (a custom control's form mirror) is never the control: its visible part is.
  */
 export const controlSelector =
-  'input:not([type="hidden"]),select:not([aria-hidden="true"]),textarea,[role="checkbox"],[role="switch"],' +
+  'input:not([type="hidden"]),select:not([aria-hidden="true"]),textarea:not([aria-hidden="true"]),[role="checkbox"],[role="switch"],' +
   '[role="radiogroup"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],' +
   '[role="listbox"],[data-slot="combobox-trigger"]';
 

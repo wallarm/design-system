@@ -1,5 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type { AsyncOptionsContext, TextChangeDetails } from '@wallarm-org/behaviors';
+import type { AsyncOptionsContext } from '@wallarm-org/behaviors';
 import {
   ComboboxContent,
   ComboboxEmpty,
@@ -114,10 +114,6 @@ const searchCities = async (query: string, { signal }: AsyncOptionsContext) => {
 /** Type "b": Loading… shows at once, then every city with a b in it. Add "u": the list keeps those cities until Bucharest and Budapest land. Type "zz" to see No cities; clear the field and it asks for a city name again. Type "oops": the fake server fails and Retry shows; pressing it loads "oops" again, and focus stays in the field. */
 export const Search: StoryFn<typeof meta> = () => {
   const cities = useAsyncOptions(searchCities, { minLength: 1 });
-  // Choosing a city puts its label in the input: that isn't a new search.
-  const handleQueryChange = (query: string, details: TextChangeDetails<string>) => {
-    if (details.reason === 'input-change') cities.setQuery(query, details);
-  };
   const handleRetry = () => cities.reload();
   const failed = cities.status === 'error';
   // An empty field hasn't searched yet: it asks for text instead of saying "No cities".
@@ -129,7 +125,7 @@ export const Search: StoryFn<typeof meta> = () => {
       items={cities.items}
       filter={false}
       status={cities.status}
-      onQueryChange={handleQueryChange}
+      onQueryChange={cities.setQuery}
       className={root}
     >
       <ComboboxLabel className={fieldLabelClasses}>City</ComboboxLabel>

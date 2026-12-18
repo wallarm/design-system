@@ -159,6 +159,41 @@ describe('bindFindable', () => {
     el.dispatchEvent(new Event('beforematch', { bubbles: true }));
     expect(reveal).toHaveBeenCalledTimes(1);
   });
+
+  // c34f0aff (`findable-panel.test.ts`).
+  test('a findable panel hidden and shown again before its framework renders shows', () => {
+    const el = document.createElement('div');
+    let shown = true;
+    const found = bindFindable(el, { shown: () => shown, findable: () => true, reveal: rs.fn() });
+    shown = false;
+    found.check();
+    expect(el.getAttribute('hidden')).toBe('until-found');
+    shown = true;
+    found.check();
+    expect(el.hasAttribute('hidden')).toBe(false);
+    found();
+  });
+
+  // 95abf4fd: what it wrote goes on a reopen even once findability is off; a framework's own stays.
+  test('a written until-found clears on reopen once findability is off', () => {
+    const el = document.createElement('div');
+    let shown = false;
+    let findable = true;
+    const found = bindFindable(el, {
+      shown: () => shown,
+      findable: () => findable,
+      reveal: rs.fn(),
+    });
+    expect(el.getAttribute('hidden')).toBe('until-found');
+    findable = false;
+    shown = true;
+    found.check();
+    expect(el.hasAttribute('hidden')).toBe(false);
+    el.setAttribute('hidden', 'until-found');
+    found.check();
+    expect(el.getAttribute('hidden')).toBe('until-found');
+    found();
+  });
 });
 
 describe('animateOut', () => {

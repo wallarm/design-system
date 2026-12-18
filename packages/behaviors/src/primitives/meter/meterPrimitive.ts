@@ -119,7 +119,7 @@ export const meter = definePrimitive({
       state: meterState,
       attrs: (state, view) => ({
         ...gaugeAria(state.value, state),
-        'aria-labelledby': labelledBy(state, view.id('label')),
+        'aria-labelledby': labelledBy(state, view.id('label'), view.props['aria-label']),
         // For anything else that should follow the value, like a ring's sweep.
         style: { '--meter-value': `${roundPercent(percentOf(state))}%` },
       }),

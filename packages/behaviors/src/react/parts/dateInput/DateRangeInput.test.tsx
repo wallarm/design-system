@@ -554,6 +554,48 @@ describe('form', () => {
   });
 });
 
+// UI SDK b42cd13a (packages/react/test/date-picker-form-events.test.tsx), on the range: a picked
+// time, Clear and a typed edit fire input and change on the form; a form reset doesn't.
+describe('form events', () => {
+  it('a picked end, a typed edit and Clear fire input and change on the form', async () => {
+    const u = user();
+    render(
+      <form data-testid='form'>
+        <Range name='period' defaultValue={filled} granularity='minute' />
+      </form>,
+    );
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    const heard: string[] = [];
+    for (const type of ['input', 'change']) {
+      form.addEventListener(type, event => {
+        heard.push(`${type} ${(event.target as HTMLInputElement).name}`);
+      });
+    }
+    const settle = () => act(() => Promise.resolve());
+
+    act(() => api?.setEnd(true, '2026-01-16T12:30', 'item-press'));
+    await settle();
+    expect(new FormData(form).getAll('period')).toEqual(['2026-01-01T00:00', '2026-01-16T12:30']);
+    expect(heard).toEqual(['input period', 'change period']);
+
+    heard.length = 0;
+    await u.click(seg('end-day'));
+    await u.keyboard('{ArrowUp}');
+    await settle();
+    expect(heard).toEqual(['input period', 'change period']);
+
+    heard.length = 0;
+    act(() => form.reset());
+    await settle();
+    expect(heard).toEqual([]);
+
+    await u.click(seg('clear'));
+    await settle();
+    expect(new FormData(form).getAll('period')).toEqual(['', '']);
+    expect(heard).toEqual(['input period', 'change period']);
+  });
+});
+
 describe('DateRangeInputField', () => {
   it("renders its end's segments with no children, and the description its text", () => {
     render(

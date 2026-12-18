@@ -3,12 +3,14 @@
 // Ours: React parts stand in for `bind`, plain inputs join through
 // `useNativeField`, a person's edit is an input or key event under
 // `withSource`, and state is read back through the agent's `snapshot`.
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createController } from '../kernel/controller';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
+import { InputRoot } from '../react/parts/input/Input';
 import * as NumberInput from '../react/parts/numberInput/NumberInput';
+import * as Tabs from '../react/parts/tabs/Tabs';
 import { useNativeField } from '../react/useNativeField';
 import {
   type Agent,
@@ -34,6 +36,7 @@ type Details = { source: string; cancel(): void };
 
 function Digest(props: {
   checked?: boolean;
+  defaultChecked?: boolean;
   onCheckedChange?: (checked: unknown, details: Details) => void;
 }) {
   return (
@@ -329,9 +332,10 @@ describe("a person's undo", () => {
       );
     }
     expect(history.entries()).toHaveLength(3);
+    // Newest first, after UI SDK 956a58b2.
     expect(await history.seek(0, { by: 'person' })).toMatchObject([
-      { key: 'value', value: 'Ada' },
       { key: 'value', value: '[redacted]' },
+      { key: 'value', value: 'Ada' },
     ]);
     expect(['Owner', 'PIN', 'Name'].map(fieldValue)).toEqual(['new', 'new', 'Edge']);
   });
@@ -391,10 +395,11 @@ describe("a person's undo", () => {
         </NumberInput.Root>
       </>,
     );
+    // The undo goes newest first (UI SDK 956a58b2), so the digest, set last, goes back first.
     await agent.act({
       steps: [
-        { ref: 'Weekly digest', action: 'setChecked', args: [true] },
         { ref: 'Seats', action: 'setValue', args: [9] },
+        { ref: 'Weekly digest', action: 'setChecked', args: [true] },
       ],
     });
     expect(await history.undoSource('agent', { by: 'person' })).toEqual([]);
@@ -418,10 +423,11 @@ describe("a person's undo", () => {
         </NumberInput.Root>
       </>,
     );
+    // The undo goes newest first (UI SDK 956a58b2), so the digest, set last, goes back first.
     await agent.act({
       steps: [
-        { ref: 'Weekly digest', action: 'setChecked', args: [true] },
         { ref: 'Seats', action: 'setValue', args: [9] },
+        { ref: 'Weekly digest', action: 'setChecked', args: [true] },
       ],
     });
     expect(await history.undoSource('agent', { by: 'person' })).toHaveLength(1);
@@ -489,5 +495,94 @@ describe('stageChanges', () => {
     expect(staged.applied).toHaveLength(1);
     await act(() => staged.revert());
     expect(checkedOf(agent, 'Wi-Fi')).toBe(false);
+  });
+});
+
+// Tabs whose Notifications panel holds a "Weekly digest" checkbox, mounted while it's selected, as
+// an adapter renders it. Ours: a tabs panel is in the page only while selected.
+function Settings({ onSelect }: { onSelect?: (value: string) => void }) {
+  return (
+    <Tabs.Root defaultValue='general' onValueChange={onSelect}>
+      <Tabs.List aria-label='Settings'>
+        <Tabs.Trigger value='general'>General</Tabs.Trigger>
+        <Tabs.Trigger value='members'>Members</Tabs.Trigger>
+        <Tabs.Trigger value='notifications'>Notifications</Tabs.Trigger>
+      </Tabs.List>
+      <Tabs.Content value='general'>General settings</Tabs.Content>
+      <Tabs.Content value='members'>Members settings</Tabs.Content>
+      <Tabs.Content value='notifications'>
+        <Digest defaultChecked />
+      </Tabs.Content>
+    </Tabs.Root>
+  );
+}
+
+function mountSettings(onSelect?: (value: string) => void, extra?: ReactNode) {
+  const agent = createAgent();
+  const history = createHistory(agent);
+  cleanups.push(history.destroy);
+  render(
+    <>
+      <Settings onSelect={onSelect} />
+      {extra}
+    </>,
+  );
+  const tab = () =>
+    agent.snapshot().find(component => component.label === 'Settings' && !component.offPage)?.value;
+  return { agent, history, tab, digest: () => checkedOf(agent, 'Weekly digest') };
+}
+
+const turnOffDigest = {
+  steps: [{ ref: 'Weekly digest', action: 'setChecked', args: [false] }],
+};
+
+describe('history behind a tab', () => {
+  it('a step behind a closed tab records the tab it selects, not the tabs it looked behind', async () => {
+    const { agent, history } = mountSettings();
+    expect((await agent.act(turnOffDigest)).ok).toBe(true);
+    expect(history.entries().map(({ key, previous, value }) => [key, previous, value])).toEqual([
+      ['value', 'general', 'notifications'],
+      ['checked', true, false],
+    ]);
+  });
+
+  it("what a tab's change callback edits while the bridge looks behind it is recorded", async () => {
+    const viewed = createController<NonNullable<ComponentProps<typeof InputRoot>['controller']>>();
+    const onSelect = (value: string) => viewed.setValue(value);
+    const { agent, history } = mountSettings(
+      onSelect,
+      <InputRoot aria-label='Last viewed' defaultValue='general' controller={viewed} />,
+    );
+    expect((await agent.act(turnOffDigest)).ok).toBe(true);
+    const of = (label: string) =>
+      history
+        .entries()
+        .filter(entry => entry.label === label)
+        .map(({ value }) => value);
+    expect(of('Settings')).toEqual(['notifications']);
+    expect(of('Last viewed')).toEqual([
+      'members',
+      'general',
+      'notifications',
+      'general',
+      'notifications',
+    ]);
+  });
+
+  it('seeking back over a step behind a tab puts the control back before the tab', async () => {
+    const { agent, history, tab, digest } = mountSettings();
+    expect((await agent.act(turnOffDigest)).ok).toBe(true);
+    expect(await act(() => history.seek(0))).toEqual([]);
+    expect(tab()).toBe('general');
+    expect(await act(() => history.seek(history.entries().length))).toEqual([]);
+    expect(tab()).toBe('notifications');
+    expect(digest()).toBe(false);
+  });
+
+  it('undoing a step behind a tab puts the control back before the tab', async () => {
+    const { agent, history, tab } = mountSettings();
+    expect((await agent.act(turnOffDigest)).ok).toBe(true);
+    expect(await act(() => history.undoSource('agent'))).toEqual([]);
+    expect(tab()).toBe('general');
   });
 });

@@ -3,7 +3,7 @@
 // bridge, so it wires to no control. A change made after seeking back drops
 // the entries after it, like undo in an editor.
 import type { Agent } from './agent';
-import { guardedActions } from './guard';
+import { guardedActions, isLooking } from './guard';
 import { type ObservedChange, observe } from './observe';
 import { entries as registered, setterOf } from './registry';
 
@@ -166,6 +166,10 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
     if (!keys.includes(observed.key)) {
       return;
     }
+    // The bridge looking behind a closed tab or section puts it back after.
+    if (isLooking(observed.ref)) {
+      return;
+    }
     const id = idOf(observed);
     // The agent changing a key being put back is the history's own write.
     if (own(observed) && restoring.has(id)) {
@@ -294,8 +298,10 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
         const from = position;
         const before = entries;
         // Every key the skipped stretch touched goes to its value at the target.
+        // Going back, newest first, so a control inside a tab goes back before the tab closes.
+        const skipped = entries.slice(Math.min(target, from), Math.max(target, from));
         const touched = new Map<string, { ref: string; key: string }>();
-        for (const entry of entries.slice(Math.min(target, from), Math.max(target, from))) {
+        for (const entry of target < from ? skipped.reverse() : skipped) {
           touched.set(idOf(entry), { ref: entry.ref, key: entry.key });
         }
         // At the target while it writes, so a change made meanwhile drops the future it replaces.
@@ -336,7 +342,8 @@ function createHistory(agent: Agent, options: HistoryOptions = {}) {
             values.set(id, entry.value);
           }
         }
-        const touched = new Set([...undone].map(idOf));
+        // Newest first, like seeking back.
+        const touched = new Set([...undone].reverse().map(idOf));
         if (!touched.size) {
           return [];
         }

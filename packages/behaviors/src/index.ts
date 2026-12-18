@@ -1131,6 +1131,7 @@ export {
   type ToggleControllerApi,
   type ToggleOptions,
   type TogglePressedChangeReason,
+  type TogglePressedState,
   type ToggleState,
   toggle,
 } from './primitives/toggle/togglePrimitive';

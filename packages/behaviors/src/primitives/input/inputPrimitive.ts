@@ -161,6 +161,7 @@ const textOptions = { value: 'string' } as const;
  */
 export const input = definePrimitive({
   name: 'input',
+  formField: true,
   options: textOptions,
   state: (options: InputOptions): TextState => initialText(options),
   sync: (options: InputOptions) => syncText(options),
@@ -250,6 +251,7 @@ function textareaApi(ctx: PrimitiveContext<TextareaOptions, TextareaStore>) {
  */
 export const textarea = definePrimitive({
   name: 'textarea',
+  formField: true,
   options: {
     ...textOptions,
     autoResize: 'boolean',

@@ -512,35 +512,39 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
     input.setSelectionRange(start, label.length);
   }
 
-  function submit(event?: Event) {
-    options().onSubmit?.(store.get().value, { event });
+  function submit(event?: Event, value = store.get().value) {
+    options().onSubmit?.(value, { event });
     return !event?.defaultPrevented;
   }
 
   // Choosing fills the field with the suggestion's label and closes the list.
+  // A controlled value arrives after the event, so this returns the chosen text.
   function choose(key: string, event?: Event) {
     const entry = core.listbox.find(key);
     if (!entry || core.listbox.disabled(entry) || !editable()) {
       return false;
     }
-    setValue(entry.label, 'item-press', {
+    const chosen = setValue(entry.label, 'item-press', {
       event,
       item: { value: entry.key, label: entry.label },
-    });
+    })
+      ? requested
+      : store.get().value;
     const input = inputElement();
-    if (input && input.value !== store.get().value) {
-      input.value = store.get().value;
+    if (input && input.value !== chosen) {
+      input.value = chosen;
     }
     hide('item-press', event);
-    return true;
+    return chosen;
   }
 
   // A press on a suggestion. With `submitOnSelect`, the form submits, as Enter would.
   function press(key: string, event?: Event) {
-    if (!choose(key, event) || !options().submitOnSelect) {
+    const chosen = choose(key, event);
+    if (chosen === false || !options().submitOnSelect) {
       return;
     }
-    if (submit(event)) {
+    if (submit(event, chosen)) {
       submitImplicitly(inputElement()?.form);
     }
   }
@@ -554,11 +558,12 @@ function autocompleteApi(ctx: PrimitiveContext<AutocompleteOptions, Autocomplete
         event.preventDefault();
         return el.click();
       }
-      if (!choose(highlighted, event)) {
+      const chosen = choose(highlighted, event);
+      if (chosen === false) {
         return event.preventDefault();
       }
       // A chosen suggestion submits only with `submitOnSelect`. Otherwise Enter only fills it in.
-      if (!options().submitOnSelect || !submit(event)) {
+      if (!options().submitOnSelect || !submit(event, chosen)) {
         event.preventDefault();
       }
       return;

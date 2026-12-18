@@ -7,6 +7,16 @@ import { isFocusFromKeyboard, moveFocus, restoreFocus, sourceOf, trackInput } fr
 const event = (type: string, init: Record<string, unknown> = {}) =>
   ({ type, isTrusted: true, ...init }) as unknown as Event;
 
+// Runs `run` on a screen with this many touch points (jsdom has none).
+function withTouchPoints<T>(count: number, run: () => T): T {
+  Object.defineProperty(navigator, 'maxTouchPoints', { value: count, configurable: true });
+  try {
+    return run();
+  } finally {
+    delete (navigator as { maxTouchPoints?: number }).maxTouchPoints;
+  }
+}
+
 describe('source', () => {
   it('keys are the keyboard, and pointers say which kind they are', () => {
     expect(sourceOf(event('keydown'))).toBe('keyboard');
@@ -36,8 +46,24 @@ describe('source', () => {
     const press = new PointerEvent('pointerdown', { ...init, pressure: 0.5 });
     document.dispatchEvent(trustedEvent(press));
     expect(sourceOf(trustedEvent(new PointerEvent('pointerup', init)))).toBe('mouse');
-    document.dispatchEvent(trustedEvent(new PointerEvent('pointerdown', init)));
+    // TalkBack's double tap: a one-pixel mouse with no pressure, on a touch screen.
+    withTouchPoints(5, () =>
+      document.dispatchEvent(trustedEvent(new PointerEvent('pointerdown', init))),
+    );
     expect(sourceOf(trustedEvent(new PointerEvent('pointerup', init)))).toBe('virtual');
+  });
+
+  // UI SDK 3a39f923 (details.test.ts).
+  it('a one-pixel mouse press with no pressure is virtual only on a touch screen', () => {
+    const press = event('pointerdown', {
+      pointerType: 'mouse',
+      width: 1,
+      height: 1,
+      pressure: 0,
+      detail: 0,
+    });
+    expect(withTouchPoints(5, () => sourceOf(press))).toBe('virtual');
+    expect(withTouchPoints(0, () => sourceOf(press))).toBe('mouse');
   });
 
   it('an event a script dispatched is programmatic', () => {

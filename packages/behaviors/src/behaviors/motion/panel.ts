@@ -31,14 +31,25 @@ function bindFindable(
     reveal: (event: Event) => void;
   },
 ) {
+  let wrote = false;
   const keep = () => {
+    const findable = panel.findable();
+    // A panel hidden here and shown again in the same render keeps no
+    // `hidden` from the framework, which never saw it change.
     if (panel.shown()) {
+      if (findable || wrote) {
+        wrote = false;
+        if (el.getAttribute('hidden') === 'until-found') {
+          el.removeAttribute('hidden');
+        }
+      }
       return;
     }
     const hidden = el.getAttribute('hidden');
-    if (panel.findable()) {
+    if (findable) {
       if (hidden !== 'until-found') {
         el.setAttribute('hidden', 'until-found');
+        wrote = true;
       }
     } else if (hidden === 'until-found') {
       el.setAttribute('hidden', '');

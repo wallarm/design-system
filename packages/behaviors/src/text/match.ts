@@ -213,13 +213,14 @@ function letterRanges(haystack: string, needle: string): MatchRange[] {
     if (found === -1) {
       return [];
     }
+    const end = found + char.length;
     const last = ranges.at(-1);
     if (last && last.end === found) {
-      last.end = found + 1;
+      last.end = end;
     } else {
-      ranges.push({ start: found, end: found + 1 });
+      ranges.push({ start: found, end });
     }
-    position = found + 1;
+    position = end;
   }
   return ranges;
 }

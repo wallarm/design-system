@@ -251,6 +251,15 @@ describe('observe', () => {
     ]);
   });
 
+  it('reports a call inside `withSource` to a key the component commits at once', () => {
+    const changes = listen();
+    const volume = mountDial();
+    withSource('keyboard', () => volume.setValue(80));
+    expect(changes).toEqual([
+      expect.objectContaining({ key: 'value', value: 80, source: 'keyboard' }),
+    ]);
+  });
+
   it("reports every change to a key the component doesn't commit", () => {
     const changes = listen();
     const volume = mountDial();

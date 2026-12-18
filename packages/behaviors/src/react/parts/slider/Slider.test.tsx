@@ -914,6 +914,18 @@ describe('Slider primitive: keyboard and ARIA', () => {
     expect(inputs.map(input => input.value)).toEqual(['20', '80']);
   });
 
+  // UI SDK b9eb6c01 (packages/vue/test/author-attributes.test.ts, on our slider thumb).
+  it('a thumb keeps the value text passed to it, like a translated one', () => {
+    render(
+      <Root defaultValue={[20]}>
+        <Control>
+          <Thumb index={0} aria-label='Valeur' aria-valuetext='vingt pour cent' />
+        </Control>
+      </Root>,
+    );
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'vingt pour cent');
+  });
+
   it('a thumb ARIA range keeps minSteps x step from its neighbour (zag getRangeAtIndex)', () => {
     render(<Fixture defaultValue={[20, 80]} thumbs={2} step={5} minStepsBetweenThumbs={2} />);
     expect(thumb(0)).toHaveAttribute('aria-valuemax', '70');

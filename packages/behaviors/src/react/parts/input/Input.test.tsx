@@ -233,6 +233,8 @@ describe('a form reset', () => {
   ] as const)('a controlled %s with defaultValue returns to it on reset', async (_, Control) => {
     // React refuses an element with both `value` and `defaultValue`: the default stays off it.
     const errors = rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    // The default is what a form reset returns to, so it comes with `value` without a warning.
+    const warns = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
     const reasons: string[] = [];
     const el = await typeAndReset(<Controlled Control={Control} reasons={reasons} />);
     expect({ value: el.value, reasons }).toEqual({
@@ -240,7 +242,9 @@ describe('a form reset', () => {
       reasons: ['input-change', 'reset'],
     });
     expect(errors).not.toHaveBeenCalled();
+    expect(warns.mock.calls.some(call => String(call[0]).includes('WDS-B003'))).toBe(false);
     errors.mockRestore();
+    warns.mockRestore();
   });
 
   it.each([

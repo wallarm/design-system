@@ -127,6 +127,59 @@ describe('lockScroll', () => {
     expect(document.body.style.overflowY).toBe('auto');
   });
 
+  // UI SDK a48b8549 (tests/specs/popup.spec.ts "scroll lock", as unit cases): under a root visible
+  // both ways, the body's overflow is the viewport's, so the body is what scrolls.
+  it('a body that gives the viewport its overflow is locked, with the gutter on the root', () => {
+    scrollbar(15);
+    gutterSupport(true);
+    document.body.style.overflowX = 'hidden';
+    document.body.style.overflowY = 'auto';
+    const release = lockScroll();
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(root.style.overflow).toBe('');
+    expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('stable');
+    expect(document.body.style.getPropertyValue('scrollbar-gutter')).toBe('');
+    expect(root.style.getPropertyValue('--scrollbar-width')).toBe('15px');
+    release();
+    expect(document.body.style.overflowY).toBe('auto');
+    expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('');
+  });
+
+  for (const [name, set] of [
+    ['clips one way', () => root.style.setProperty('overflow-x', 'clip')],
+    [
+      'is visible but the body has style containment',
+      () => document.body.style.setProperty('contain', 'style'),
+    ],
+    [
+      'is visible but the body skips its content',
+      () => document.body.style.setProperty('content-visibility', 'auto'),
+    ],
+  ] as const) {
+    it(`a page whose root ${name} scrolls by the root, even with a body that clips`, () => {
+      document.body.style.overflowX = 'hidden';
+      document.body.style.overflowY = 'auto';
+      set();
+      const release = lockScroll();
+      expect(root.style.overflow).toBe('hidden');
+      expect(document.body.style.overflow).toBe('');
+      release();
+    });
+  }
+
+  it("without CSS.supports (a test shim's CSS), the lock pads instead of throwing (UI SDK c3710879)", () => {
+    scrollbar(15);
+    const supports = CSS.supports;
+    Object.defineProperty(CSS, 'supports', { value: undefined, configurable: true });
+    try {
+      const release = lockScroll();
+      expect(root.style.paddingRight).toBe('15px');
+      release();
+    } finally {
+      Object.defineProperty(CSS, 'supports', { value: supports, configurable: true });
+    }
+  });
+
   it('overlay scrollbars: no gutter and no padding', () => {
     scrollbar(0);
     gutterSupport(true);

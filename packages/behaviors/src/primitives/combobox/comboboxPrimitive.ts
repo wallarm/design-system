@@ -428,20 +428,36 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
   // over a value's label filters by nothing, but the list keeps its items.
   let emptyBeforeComposition = false;
 
-  // The text the list filters by. A single combobox showing its value's label
-  // shows every item until the user types.
-  const filterQuery = () => {
+  // A single combobox showing its value's label shows every item until the user
+  // types, and `emptyItems` show while the input is empty, not while it shows the label.
+  const listView = () => {
     const { query, dirty, multiple, composingFrom } = store.get();
-    return composingFrom ?? (multiple || dirty ? query : '');
+    return {
+      query: composingFrom ?? (multiple || dirty ? query : ''),
+      empty: composingFrom === null ? !query.trim() : emptyBeforeComposition,
+    };
   };
+  // The input's text goes back as the list closes, but the list keeps what it
+  // showed until its exit animation ends. The listing first reads it as `open`
+  // turns false, before the close puts the text back.
+  let exitView: ReturnType<typeof listView> | null = null;
+  let choiceView: ReturnType<typeof listView> | null = null;
+  const shownView = () => {
+    const { open, mounted } = store.get();
+    if (open || !mounted) {
+      exitView = null;
+      return listView();
+    }
+    exitView ??= choiceView ?? listView();
+    return exitView;
+  };
+  const filterQuery = () => shownView().query;
 
   const listControl = createListControl<ComboboxOptions, ComboboxState, ComboboxValueChangeReason>(
     ctx,
     {
       focus: () => (store.get().focusInList ? 'real' : 'virtual'),
-      // While the input is empty, not while it shows the value's label.
-      showEmpty: () =>
-        store.get().composingFrom === null ? !store.get().query.trim() : emptyBeforeComposition,
+      showEmpty: () => shownView().empty,
       // Ours: `'fuzzy'` is the fuzzy scorer, as in `autocompleteCore`.
       filter: () => {
         const filter = options().filter ?? 'contains';
@@ -538,6 +554,9 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       }
       return;
     }
+    // Ours: the listing reads lazily, so the view the list exits on is frozen here,
+    // before `revertQuery` puts the text back.
+    shownView();
     session++;
     pendingHighlight = placed = null;
     store.set({ highlighted: null, focusInList: false });
@@ -702,9 +721,15 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
       }
       return;
     }
-    const chosen = commit(entry.value, 'item-press', event);
-    setQuery(chosen ? entry.label : selectedLabel(), { reason: 'item-press', event });
-    hide('item-press', event);
+    // The label goes in while the list is still open, so it closes on the view from before.
+    choiceView = listView();
+    try {
+      const chosen = commit(entry.value, 'item-press', event);
+      setQuery(chosen ? entry.label : selectedLabel(), { reason: 'item-press', event });
+      hide('item-press', event);
+    } finally {
+      choiceView = null;
+    }
   }
 
   function remove(value: unknown, event?: Event) {
@@ -735,7 +760,7 @@ function comboboxApi(ctx: PrimitiveContext<ComboboxOptions, ComboboxState>) {
     if (store.get().composingFrom === null) {
       emptyBeforeComposition = !store.get().query.trim();
     }
-    const composing = composingInput(store, event, filterQuery);
+    const composing = composingInput(store, event, () => listView().query);
     if (
       !setQuery(text, { reason: 'input-change', event, dirty: true, composing }) &&
       input &&

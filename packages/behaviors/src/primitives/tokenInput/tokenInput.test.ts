@@ -4,17 +4,18 @@
 // writes take positional `reason, event` (R337), so `insert`'s `{ at, resolve }` is its fourth
 // argument. The cases after `static markup` are ours: the editor's DOM, a Backspace on a token,
 // the agent's checked value and where analytics attributes land.
-import { afterEach, beforeAll, describe, expect, test } from '@rstest/core';
+import { afterEach, beforeAll, beforeEach, describe, expect, rstest, test } from '@rstest/core';
 import { setAnnouncer } from '../../behaviors/platform/announce';
 import { type Mounted, mount } from '../../testing/mount';
 import type { Token } from '../../text/textEditor';
+import type { TokenInputValue } from './tokenInputModel';
 import {
   type TokenInputInternals,
   type TokenInputOptions,
   type TokenInputState,
   tokenInput,
 } from './tokenInputPrimitive';
-import { renderStaticHtml } from './tokenInputView';
+import { createTokenView, renderStaticHtml } from './tokenInputView';
 
 const file = { type: 'file', value: 'src/a.ts', label: 'a.ts' };
 const tokens = (value: (string | Token)[]) => value.filter(segment => typeof segment !== 'string');
@@ -142,6 +143,31 @@ describe('setValue', () => {
     expect(internal.selection()).toEqual({ start: 10, end: 10 });
   });
 
+  // From 0a10d3ba.
+  test("writing back an edit the owner canceled is still the person's, so a trigger menu follows it", () => {
+    const instance = create({
+      defaultValue: ['Hi '],
+      onValueChange: (_value, details) => {
+        if (details.reason === 'input-change') {
+          details.cancel();
+        }
+      },
+    });
+    const users: boolean[] = [];
+    instance.api.editor().subscribe(change => {
+      if (change.type === 'input') {
+        users.push(change.user);
+      }
+    });
+    instance.api.internal.commit(['Hi @'], {
+      reason: 'input-change',
+      selection: { start: 4, end: 4 },
+    });
+    instance.api.setValue(['Hi @']);
+    instance.api.setValue(['Bye']);
+    expect(users).toEqual([true, false]);
+  });
+
   test.each([
     ['setValue', [{ type: 'mention', value: 'ada' }]],
     ['setValue', [3]],
@@ -158,6 +184,101 @@ describe('setValue', () => {
     expect(() => call(value)).toThrow(TypeError);
     expect(instance.api.getValue()).toEqual(['Ask ']);
     expect(seen).toEqual([]);
+  });
+});
+
+// From packages/core/test/token-input-typed-before-bind.test.ts (1261f736).
+describe('typed before bind', () => {
+  const ada = { type: 'mention', value: 'ada', label: '@ada', id: 'a' };
+  const bob = { type: 'mention', value: 'bob', label: '@bob', id: 'b' };
+  const value: TokenInputValue = ['Hi ', ada, ' there\n'];
+  let editor: HTMLElement;
+
+  const viewOf = (el: HTMLElement) =>
+    createTokenView(el, {
+      describe: () => 'mention',
+      customContent: () => false,
+      onHosts: () => undefined,
+    });
+
+  // The server's markup, as the browser parses it from the page.
+  const serverRender = (rendered: TokenInputValue) => {
+    editor.innerHTML = renderStaticHtml(rendered);
+  };
+
+  beforeEach(() => {
+    editor = document.createElement('div');
+    document.body.append(editor);
+  });
+  afterEach(() => editor.remove());
+
+  test("the server's markup, untouched, reads nothing", () => {
+    serverRender(value);
+    expect(viewOf(editor).typedBeforeBind(value)).toBeUndefined();
+  });
+
+  test.each([
+    ['text', ['Hi']],
+    ['text ending in a new line', ['one\ntwo\n']],
+    ['carriage returns', ['one\r\ntwo\rthree']],
+    ['markup characters', ['<b>&amp;"x"</b>']],
+    ['a lone token', [ada]],
+    ['two tokens side by side', [ada, bob]],
+    ['tokens between text', ['a ', ada, ' b ', bob, ' c']],
+    ['a token with an empty label', ['a ', { ...ada, label: '' }]],
+    [
+      'a token whose label and type hold markup characters',
+      [{ ...ada, type: 'x"<y>', label: '<&>\r\n' }],
+    ],
+  ] satisfies [string, TokenInputValue][])(
+    "the server's markup for %s, untouched, reads nothing",
+    (_, rendered) => {
+      serverRender(rendered);
+      expect(viewOf(editor).typedBeforeBind(rendered)).toBeUndefined();
+    },
+  );
+
+  test("text typed into the server's markup reads, with its tokens", () => {
+    serverRender(value);
+    (editor.firstChild as Node).textContent = 'Hello ';
+    expect(viewOf(editor).typedBeforeBind(value)).toEqual(['Hello ', ada, ' there\n']);
+  });
+
+  test("a host deleted from the server's markup reads without its token", () => {
+    serverRender(value);
+    editor.querySelector('[data-slot="token-input-host"]')?.remove();
+    expect(viewOf(editor).typedBeforeBind(value)).toEqual(['Hi ', ' there\n']);
+  });
+
+  test('an empty editor reads nothing', () => {
+    expect(viewOf(editor).typedBeforeBind(value)).toBeUndefined();
+  });
+
+  test('hosts a view bound before left read nothing', () => {
+    viewOf(editor).render(value);
+    editor.append('typed');
+    expect(viewOf(editor).typedBeforeBind(value)).toBeUndefined();
+  });
+
+  test('checking for text typed before bind neither writes nor reads markup', () => {
+    serverRender(value);
+    const typedInto = editor.cloneNode(true) as HTMLElement;
+    (typedInto.firstChild as Node).textContent = 'Hello ';
+    const descriptor = Object.getOwnPropertyDescriptor(
+      Element.prototype,
+      'innerHTML',
+    ) as PropertyDescriptor;
+    const set = rstest.fn();
+    const get = rstest.fn();
+    Object.defineProperty(Element.prototype, 'innerHTML', { ...descriptor, set, get });
+    try {
+      expect(viewOf(editor).typedBeforeBind(value)).toBeUndefined();
+      expect(viewOf(typedInto).typedBeforeBind(value)).toBeDefined();
+    } finally {
+      Object.defineProperty(Element.prototype, 'innerHTML', descriptor);
+    }
+    expect(set).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
   });
 });
 

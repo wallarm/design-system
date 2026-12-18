@@ -332,6 +332,7 @@ function passwordInputApi(ctx: PrimitiveContext<PasswordInputOptions, PasswordIn
  */
 export const passwordInput = definePrimitive({
   name: 'password-input',
+  formField: true,
   options: {
     value: 'string',
     visible: 'boolean',

@@ -3,7 +3,7 @@
 
 import { checkBoth, DEV, devWarn, forgetControlled, heardControlled } from '#dev';
 import { connectController } from './controller';
-import { currentCause, withSource } from './source';
+import { currentCause, withCause } from './source';
 import { createStore } from './store';
 import type {
   AgentSurface,
@@ -26,6 +26,12 @@ export interface PrimitiveConfig<O, S, A, Slots> {
   sync?(options: O, stored: S): Partial<S>;
   /** State keys a parent may own. Defaults to `open`, `value` and `checked`, those the state has. */
   controlled?: (keyof S & string)[];
+  /**
+   * Whether a part of it is a native form field, like an input's, which a form reset returns to
+   * its default, so `value` or `checked` may come with its default without a development warning.
+   * @experimental
+   */
+  formField?: boolean;
   /**
    * Options by name with their kinds (`orientation: 'string'`, `onValueCommit: 'callback'`), and
    * the controlled state keys with theirs (`checked: 'boolean'`). Adapters keep the options that
@@ -168,7 +174,12 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
           for (const listener of [...changeListeners]) listener(key, value, details);
         },
       };
-      if (DEV) checkBoth(config.name, ctx.controlled, options as object);
+      // A form reset returns a native field to its default, so the two come together.
+      if (DEV) {
+        const paired = config.formField ? ['value', 'checked'] : [];
+        const keys = ctx.controlled.filter(key => !paired.includes(key));
+        checkBoth(config.name, keys, options as object);
+      }
       const api = config.api(ctx);
       // Every primitive takes a `controller` option, which drives its api while it's connected.
       connectController(ctx, api);
@@ -191,7 +202,7 @@ export type SlotsOf<S, A, P> = { [K in keyof P]: SlotDefinition<S, A, unknown, P
           // for it, so what it sets off (a submenu's parent-close) reports that source too.
           let source: ChangeSource | undefined;
           for (const read of syncedReaders) source = read(synced) ?? source;
-          withSource(source ?? currentCause(), () => store.set(synced));
+          withCause(source ?? currentCause(), () => store.set(synced));
           for (const listener of [...optionListeners]) listener();
         },
         connect() {

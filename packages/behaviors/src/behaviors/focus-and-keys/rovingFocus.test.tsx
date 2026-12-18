@@ -1,7 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
@@ -868,12 +868,27 @@ describe('createRovingFocus', () => {
       const view = render(<Page page={0} />);
       act(() => button('0-3').focus());
       await userEvent.keyboard('{ArrowDown}');
+      await act(() => new Promise(resolve => setTimeout(resolve)));
       act(() => button('0-3').blur());
       await flush();
       expect(stops()).toEqual([button('0-3')]);
       view.rerender(<Page keys={['0-3', '9-1']} />);
       await flush();
       expect(document.activeElement).toBe(document.body);
+    });
+
+    // UI SDK c761da9f: a day shown again outside the next month, moved by the render the move
+    // starts, is blurred but stays in the page.
+    it("an item the move's own render blurs and keeps still hands focus to the item it waits for", async () => {
+      const view = render(<Page page={0} />);
+      act(() => button('0-3').focus());
+      // Not userEvent: its key press waits a macrotask, after which a blur does count.
+      fireEvent.keyDown(button('0-3'), { key: 'ArrowDown' });
+      act(() => button('0-3').blur());
+      view.rerender(<Page keys={['0-3', '9-1']} />);
+      await flush();
+      expect(document.activeElement).toBe(button('9-1'));
+      expect(stops()).toEqual([button('9-1')]);
     });
 
     it('a newer key press that stays on the item gives the waiting move up', async () => {

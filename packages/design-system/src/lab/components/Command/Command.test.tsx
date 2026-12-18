@@ -778,16 +778,12 @@ describe('Pattern', () => {
     await key({ key: 'Escape' });
   });
 
-  // The list is always open, so the checker's Escape steps (the popup closes, focus stays on the
-  // field) don't apply: Escape closes the whole dialog and focus goes back to the trigger, pinned
-  // in Focus and Keys above. The fixture names the field: a placeholder is its only name in DS
-  // (browsers use it; the checker doesn't).
+  // The list is always open, so the checker skips its Escape steps: Escape closes the whole
+  // dialog and focus goes back to the trigger, pinned in Focus and Keys above. The fixture names
+  // the field: a placeholder is its only name in DS (browsers use it; the checker doesn't).
   it("checkPattern(input, 'combobox') gives 0 problems", async () => {
     await mount(<Fixture defaultOpen inputProps={{ 'aria-label': 'Search' }} />);
-    await checkPattern(input(), 'combobox', {
-      act,
-      exempt: ['Escape should close its popup', 'focus stays here when Escape closes the popup'],
-    });
+    await checkPattern(input(), 'combobox', { act });
   });
 });
 

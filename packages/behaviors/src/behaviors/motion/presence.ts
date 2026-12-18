@@ -73,15 +73,15 @@ function remaining(animations: Animation[]) {
 // A scroll-driven animation runs on its scroller's timeline, so it has no end in time.
 const onClock = (animation: Animation) => !animation.timeline || !('source' in animation.timeline);
 
-// Only what an exit starts holds it (bbe59fb8, 40a6e137). One it starts in script, like a sheet's
-// settle, starts no earlier than this frame; a progress bar inside started before, or is paused.
-// An enter reads a frame late, so keeps them all.
+// Only what an exit starts holds it (bbe59fb8, 40a6e137): one started in script, like a sheet's
+// settle, starts this frame, though WebKit's clock can read just past it (9f509d10); a progress
+// bar inside started before, or is paused. An enter reads a frame late, so keeps them all.
 const startsNow = (animation: Animation) =>
   onClock(animation) &&
   animation.playState !== 'paused' &&
   (animation.pending ||
     typeof animation.startTime !== 'number' ||
-    animation.startTime >= Number(animation.timeline?.currentTime ?? Number.POSITIVE_INFINITY));
+    animation.startTime + 2 >= Number(animation.timeline?.currentTime ?? Number.POSITIVE_INFINITY));
 
 /**
  * Calls `done` once every running animation on `el` has finished or been canceled, or after a
@@ -284,7 +284,14 @@ function exit(
   const owner = Observer && new Observer(() => (written = true));
   owner?.observe(el, { attributeFilter: ['inert'] });
   let frame = 0;
+  let isReset = false;
+  // Stopped after it settled, as a reopen does, it leaves `inert` to the owner,
+  // whose writes since then nothing observed.
   const reset = () => {
+    if (isReset) {
+      return;
+    }
+    isReset = true;
     cancelAnimationFrame(frame);
     pendingResets.delete(el);
     el.removeAttribute('data-ending-style');

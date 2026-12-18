@@ -87,6 +87,44 @@ describe('progress labels', () => {
   });
 });
 
+// UI SDK 387c19c0 (packages/vue/test/gauge-label.test.ts, first-write.test.ts): a reference
+// outranks aria-label, so a made one gives way to the author's name, on the server too.
+describe('UI SDK 387c19c0 author label', () => {
+  test('a progress named with aria-label keeps that name when a label shows after mount', () => {
+    const { rerender } = render(<Root value={40} aria-label='Upload' data-testid='bar' />);
+    rerender(
+      <Root value={40} aria-label='Upload' data-testid='bar'>
+        <Label>Files</Label>
+      </Root>,
+    );
+    const root = screen.getByTestId('bar');
+    expect(root.getAttribute('aria-label')).toBe('Upload');
+    expect(root.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  test("the server's HTML names the bar with the author's aria-label, not a made reference", () => {
+    const html = renderToString(
+      <Root value={40} aria-label='Upload'>
+        <Label>Files</Label>
+      </Root>,
+    );
+    expect(html).toContain('aria-label="Upload"');
+    expect(html).not.toContain('aria-labelledby');
+  });
+
+  test('a blank aria-label names nothing, so the label still does', () => {
+    const blank = '';
+    render(
+      <Root value={40} aria-label={blank} data-testid='bar'>
+        <Label>Files</Label>
+      </Root>,
+    );
+    expect(screen.getByTestId('bar').getAttribute('aria-labelledby')).toBe(
+      screen.getByText('Files').id,
+    );
+  });
+});
+
 describe('progress, ours', () => {
   test('a value outside the bounds reads as the nearest bound; NaN as 0', () => {
     expect(partAttrs(bar({ value: 150 }), 'root')).toMatchObject({

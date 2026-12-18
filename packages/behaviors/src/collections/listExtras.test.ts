@@ -139,6 +139,59 @@ describe('value icons', () => {
     expect(view.part('value-icon')?.textContent).toBe('★');
     expect(view.part('value-icon')?.getAttribute('aria-hidden')).toBe('true');
   });
+
+  // From packages/core/test/value-icon-late.test.ts (51dae3ef). Ours: mounted from markup, the
+  // icon's item leaves as the list closes.
+  // Ours: the combobox case only; our select has no markup mount (R339), and its value icon is
+  // the same `valueIconPart`.
+  const late = [
+    {
+      name: 'combobox',
+      markup:
+        '<root><value-icon></value-icon><input aria-label="Status"></input><content><list><item value="done"><item-icon></item-icon>Done</item></list></content></root>',
+    },
+  ];
+  const svg = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"></path></svg>';
+
+  test.each(late)(
+    "a $name's value icon shows what its item's icon renders later",
+    async ({ markup }) => {
+      const view = mount(combobox, { defaultValue: 'done', defaultOpen: true }, markup);
+      mounts.push(view);
+      await settle();
+      const icon = view.part('item-icon') as HTMLElement;
+      const value = view.part('value-icon') as HTMLElement;
+      expect(value.innerHTML).toBe('');
+      icon.innerHTML = svg;
+      await settle();
+      expect(value.innerHTML).toBe(icon.innerHTML);
+      icon.querySelector('path')?.setAttribute('d', 'M6 6l12 12');
+      await settle();
+      expect(value.innerHTML).toBe(icon.innerHTML);
+    },
+  );
+
+  test.each(late)(
+    "a $name's value icon keeps its copy when the icon is emptied as its item leaves",
+    async ({ markup }) => {
+      const view = mount(
+        combobox,
+        { defaultValue: 'done', defaultOpen: true },
+        markup.replace('<item-icon></item-icon>', `<item-icon>${svg}</item-icon>`),
+      );
+      mounts.push(view);
+      await settle();
+      const icon = view.part('item-icon') as HTMLElement;
+      const value = view.part('value-icon') as HTMLElement;
+      const copy = icon.innerHTML;
+      expect(value.innerHTML).toBe(copy);
+      (view.api as { setOpen(open: boolean): void }).setOpen(false);
+      await settle();
+      icon.replaceChildren();
+      await settle();
+      expect(value.innerHTML).toBe(copy);
+    },
+  );
 });
 
 describe('typeahead skips the icon', () => {

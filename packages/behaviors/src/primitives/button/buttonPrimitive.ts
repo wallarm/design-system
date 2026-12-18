@@ -7,7 +7,7 @@ import {
 } from '../../behaviors/core/action';
 import { watchFieldsets } from '../../behaviors/fields-and-forms/form';
 import { definePrimitive } from '../../kernel/definePrimitive';
-import { changeSource, withSource } from '../../kernel/source';
+import { changeSource, withCause } from '../../kernel/source';
 
 /**
  * The options `button` takes. A component takes them as props on its root.
@@ -88,7 +88,8 @@ const isPending = (state: State) => state.held || state.running;
 
 function buttonElement(el: HTMLElement): ButtonElement {
   if (el.tagName === 'BUTTON') return 'button';
-  if (el.matches('a[href]')) return 'link';
+  // A link without an href, like a disabled one, says so with `role="link"`.
+  if (el.matches('a[href], [role=link]')) return 'link';
   return 'other';
 }
 
@@ -222,7 +223,7 @@ export const button = definePrimitive({
         if (!event || event.type === 'click') return ctx.api.press(event, undefined, ctx.el);
         // Enter or Space on a host that isn't a button: click it, so the click handler runs it.
         const source = changeSource('', event);
-        withSource(source, () =>
+        withCause(source, () =>
           ctx.el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })),
         );
       },

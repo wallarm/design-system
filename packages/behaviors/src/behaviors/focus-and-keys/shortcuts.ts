@@ -220,6 +220,22 @@ export function isTypingIn(target: EventTarget | null | undefined): boolean {
   return !/^(button|checkbox|radio|submit|reset|range|color|file|image)$/.test(type);
 }
 
+// Whether a key press activates the focused control itself, like Enter on a button or Space on a
+// checkbox (UI SDK 9d8eb4d8).
+function activatesControl(target: EventTarget | null | undefined, key: string) {
+  if ((key !== 'Enter' && key !== ' ') || !(target as Element)?.tagName) return false;
+  const el = target as HTMLElement;
+  if (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY') return true;
+  if (el.tagName === 'A' || el.tagName === 'AREA')
+    return key === 'Enter' && el.hasAttribute('href');
+  if (el.tagName !== 'INPUT') return false;
+  const type = (el as HTMLInputElement).type;
+  return (
+    /^(button|submit|reset|image|file|color)$/.test(type) ||
+    (key === ' ' && /^(checkbox|radio)$/.test(type))
+  );
+}
+
 const findLayer = (el: Element) => {
   const layer = layerOf(el);
   return layer && { order: orderOf(layer) };
@@ -280,7 +296,7 @@ export function createShortcuts(): Shortcuts {
   function shortcutFor(event: KeyboardEvent) {
     if (event.defaultPrevented || isComposing(event)) return undefined;
     // Read only once some keys match, so typing that matches nothing allocates nothing.
-    let context: { typing: boolean; blocking: number | undefined } | undefined;
+    let context: { typing: boolean; activates: boolean; blocking: number | undefined } | undefined;
     let best: { entry: Entry; order: number } | undefined;
     const apple = isApple();
     for (const entry of entries) {
@@ -288,9 +304,14 @@ export function createShortcuts(): Shortcuts {
       const keys = keysOf(entry);
       const matched = keys && matchedShortcut(event, keys, apple);
       if (!matched) continue;
-      context ??= { typing: isTypingIn(event.composedPath()[0]), blocking: topBlocking() };
+      context ??= {
+        typing: isTypingIn(event.composedPath()[0]),
+        activates: activatesControl(event.composedPath()[0], event.key),
+        blocking: topBlocking(),
+      };
       const allow = entry.options.allowInInput ?? 'modifier';
       if (context.typing && !(allow === 'modifier' ? hasCommandModifier(matched) : allow)) continue;
+      if (context.activates && !hasCommandModifier(matched)) continue;
       const order = runnable(entry, context.blocking);
       if (order === null) continue;
       // The topmost layer's shortcut wins, then the newest registration.

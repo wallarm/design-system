@@ -14,6 +14,7 @@
 // case f7d6fed9 added to listbox-rows.test.ts.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
 import { setPlatform } from '../../behaviors/focus-and-keys/shortcut';
+import { selectAllKey } from '../../collections/listboxKeys';
 import type { ListItemData } from '../../collections/listData';
 import { mount } from '../../testing/mount';
 import { fuzzyScore } from '../../text/fuzzy';
@@ -880,5 +881,201 @@ describe('chips that fit', () => {
   test('a chip never measured shows when everything before it fits, so it can be measured', () => {
     expect(chipsThatFit({ ...base, widths: [70, undefined] })).toBe(2);
     expect(chipsThatFit({ ...base, widths: [70, 70, 80, undefined] })).toBe(2);
+  });
+});
+
+// 3b12e0fd's case in packages/core/test/list-reveal.test.ts, on Combobox (Command scrolls by keys
+// alone): typed text highlights its first match before the framework renders the filtered list.
+test('new text scrolls its first match into view where the filtered list shows it, not where it sat before', async () => {
+  const labels = Array.from({ length: 40 }, (_, index) =>
+    index < 30 ? `Page ${index}` : `Chart ${index}`,
+  );
+  const mounted = view(
+    { items: labels, autoHighlight: true },
+    `<root><input aria-label="Search"></input><content><list>${labels
+      .map(label => `<item value="${label}">${label}</item>`)
+      .join('')}</list></content></root>`,
+  );
+  const input = mounted.part('input') as HTMLInputElement;
+  input.focus();
+  (mounted.api as ReturnType<typeof create>['api']).setOpen(true);
+  await settle();
+  const list = mounted.part('list') as HTMLElement;
+  const items = labels.map(label => mounted.part('item', label) as HTMLElement);
+  // The items the page lays out, which a framework renders after the text changes.
+  let rendered = items;
+  Object.defineProperties(list, {
+    scrollTop: { value: 700, writable: true },
+    clientHeight: { value: 100 },
+    scrollHeight: { get: () => rendered.length * 20 },
+  });
+  list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
+  for (const item of items) {
+    Object.defineProperty(item, 'offsetHeight', { value: 20 });
+    item.getBoundingClientRect = () =>
+      new DOMRect(0, rendered.indexOf(item) * 20 - list.scrollTop, 100, 20);
+  }
+  rstest
+    .spyOn(window, 'getComputedStyle')
+    .mockImplementation(() => ({ overflowY: 'auto' }) as CSSStyleDeclaration);
+  input.value = 'chart';
+  input.dispatchEvent(
+    new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'chart' }),
+  );
+  rendered = items.filter(item => item.textContent?.startsWith('Chart'));
+  list.scrollTop = Math.min(list.scrollTop, rendered.length * 20 - 100);
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  expect((mounted.state as { highlighted: string | null }).highlighted).toBe('Chart 30');
+  expect(list.scrollTop).toBe(0);
+});
+
+// From packages/core/test/highlight-index-pinned.test.ts (f88f7b2d). A virtualizer scrolls to
+// `details.index`, which counts the data's rows. A select-all or create option pinned before them
+// has no row of its own. Ours: the pinned option is a slot in the markup.
+describe('the index onHighlight reports', () => {
+  const items = [
+    { value: 'backlog', label: 'Backlog' },
+    { value: 'todo', label: 'Todo' },
+    { value: 'done', label: 'Done' },
+  ];
+  const rows = items.map(item => `<item value="${item.value}">${item.label}</item>`).join('');
+
+  function mountList(pinned: 'select-all' | 'create') {
+    const heard: [unknown, number][] = [];
+    const mounted = view(
+      {
+        items,
+        multiple: pinned === 'select-all',
+        onHighlight: (value, { index }) => heard.push([value, index]),
+      },
+      `<root><input aria-label="Status"></input><content><${pinned}></${pinned}><list>${rows}</list></content></root>`,
+    );
+    const api = mounted.api as ReturnType<typeof create>['api'];
+    if (pinned === 'create') api.internal.setCreateProps({ onCreate: () => undefined });
+    api.setOpen(true);
+    return { api, heard };
+  }
+
+  test("a select-all option before the rows doesn't move a row's index", async () => {
+    const { api, heard } = mountList('select-all');
+    await settle();
+    api.highlight('done');
+    expect(heard.at(-1)).toEqual(['done', 2]);
+    api.internal.listbox.highlight(selectAllKey());
+    expect(heard.at(-1)?.[1]).toBe(-1);
+  });
+
+  test("a create option before the rows doesn't move a row's index", async () => {
+    const { api, heard } = mountList('create');
+    api.setQuery('o');
+    await settle();
+    api.highlight('todo');
+    expect(heard.at(-1)).toEqual(['todo', 1]);
+    api.internal.listbox.highlight('\u0000create');
+    expect(heard.at(-1)?.[1]).toBe(-1);
+  });
+});
+
+// From UI SDK 640cd8e7 (packages/core/test/combobox-exit-query.test.ts). Ours: `vi` is `rstest`,
+// and the mounts unmount in `afterEach`.
+describe('combobox exit query', () => {
+  const markup = '<input aria-label="Framework"></input><content><list></list></content>';
+  const items = ['Angular', 'Astro', 'Next.js', 'Nuxt'];
+
+  const frames = () => new Promise(resolve => setTimeout(resolve, 50));
+
+  // Gives the content an exit that lasts until the returned function runs.
+  function exitPending(content: Element) {
+    const computed = window.getComputedStyle;
+    const fading: Record<PropertyKey, string> = {
+      transitionDuration: '10s',
+      transitionDelay: '0s',
+      animationDuration: '0s',
+      animationDelay: '0s',
+    };
+    rstest.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = computed(el, pseudo);
+      if (el !== content) {
+        return style;
+      }
+      return new Proxy(style, {
+        get: (target, key) => {
+          if (key in fading) {
+            return fading[key];
+          }
+          const value = Reflect.get(target, key);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    });
+    let end: () => void = () => undefined;
+    const finished = new Promise<void>(resolve => {
+      end = resolve;
+    });
+    Object.assign(content, {
+      getAnimations: () => [{ finished, effect: null }],
+    });
+    return end;
+  }
+
+  async function typedInto(options: Omit<ComboboxOptions, 'items'>, text: string) {
+    const mounted = view({ ...options, items }, markup);
+    (mounted.part('input') as HTMLInputElement).focus();
+    await mounted.type(text);
+    const end = exitPending(mounted.part('content') as Element);
+    const listed = () => mounted.api.internal.listbox.entries().map(e => e.label);
+    return { view: mounted, end, listed };
+  }
+
+  test("a single combobox's list keeps the typed filter while it animates out", async () => {
+    const { view, end, listed } = await typedInto({}, 'n');
+    expect(listed()).toEqual(['Angular', 'Next.js', 'Nuxt']);
+    await view.keys('Escape');
+    expect(view.state.open).toBe(false);
+    expect(view.state.query).toBe('');
+    expect(view.state.mounted).toBe(true);
+    expect(listed()).toEqual(['Angular', 'Next.js', 'Nuxt']);
+    end();
+    await frames();
+    expect(view.state.mounted).toBe(false);
+    expect(listed()).toEqual(items);
+  });
+
+  test("a multiple combobox's list keeps the typed filter while it animates out", async () => {
+    const { view, end, listed } = await typedInto({ multiple: true }, 'n');
+    await view.keys('Escape');
+    expect(view.state.query).toBe('');
+    expect(listed()).toEqual(['Angular', 'Next.js', 'Nuxt']);
+    end();
+    await frames();
+    expect(listed()).toEqual(items);
+  });
+
+  test('choosing an item closes the list on the typed filter, not the chosen label', async () => {
+    const { view, end, listed } = await typedInto({}, 'n');
+    view.api.internal.choose('Nuxt');
+    expect(view.state.open).toBe(false);
+    expect(view.state.query).toBe('Nuxt');
+    expect(listed()).toEqual(['Angular', 'Next.js', 'Nuxt']);
+    end();
+    await frames();
+    expect(listed()).toEqual(items);
+  });
+
+  test('emptyItems stay hidden while a filtered list animates out', async () => {
+    const { view, end, listed } = await typedInto({ emptyItems: ['Recent'] }, 'n');
+    await view.keys('Escape');
+    expect(listed()).toEqual(['Angular', 'Next.js', 'Nuxt']);
+    end();
+    await frames();
+    expect(listed()).toEqual(['Recent']);
+  });
+
+  test('typing while the list animates out filters by the new text at once', async () => {
+    const { view, listed } = await typedInto({}, 'n');
+    await view.keys('Escape');
+    await view.type('as');
+    expect(view.state.open).toBe(true);
+    expect(listed()).toEqual(['Astro']);
   });
 });

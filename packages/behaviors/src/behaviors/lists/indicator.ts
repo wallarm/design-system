@@ -54,6 +54,23 @@ function trackHover(options: {
   };
 }
 
+const measuring = new Set<() => (() => void) | undefined>();
+
+// Indicators that remeasure in the same task, like every tab list of a page
+// as it mounts, read all their boxes before any writes, so layout runs once.
+function measureTogether(measure: () => (() => void) | undefined) {
+  if (!measuring.size) {
+    queueMicrotask(flushMeasures);
+  }
+  measuring.add(measure);
+}
+
+function flushMeasures() {
+  const batch = [...measuring];
+  measuring.clear();
+  for (const write of batch.map(measure => measure())) write?.();
+}
+
 /**
  * What `bindIndicator` takes.
  * @experimental
@@ -106,7 +123,7 @@ interface IndicatorOptions {
  * @experimental
  */
 function bindIndicator(options: IndicatorOptions) {
-  const update = () => {
+  const measure = () => {
     const list = options.list();
     // A list an ancestor hides measures as an empty box. The last one stays,
     // so showing it again doesn't animate from nothing.
@@ -114,8 +131,10 @@ function bindIndicator(options: IndicatorOptions) {
       return;
     }
     const item = hover.hovered() ?? options.active();
-    options.write(item && list ? layoutBox(item, list) : undefined);
+    const box = item && list ? layoutBox(item, list) : undefined;
+    return () => options.write(box);
   };
+  const update = () => measure()?.();
   const hover = trackHover({
     list: options.list,
     itemOf: target => {
@@ -161,7 +180,7 @@ function bindIndicator(options: IndicatorOptions) {
       observer?.observe(target);
     }
     hover.listen();
-    update();
+    measureTogether(measure);
   };
   const unsubscribe = options.subscribe(remeasure);
   // A new `dir` moves every item to the other side without resizing one.
@@ -177,6 +196,7 @@ function bindIndicator(options: IndicatorOptions) {
   queueMicrotask(remeasure);
   return () => {
     stopped = true;
+    measuring.delete(measure);
     unsubscribe();
     observer?.disconnect();
     flips?.disconnect();

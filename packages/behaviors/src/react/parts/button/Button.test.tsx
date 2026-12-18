@@ -214,6 +214,22 @@ describe('Button (react)', () => {
     expect(navigations).toEqual(['/enabled', '/pending']);
   });
 
+  // packages/web/test/button.test.ts (UI SDK 72c07f85).
+  it('a disabled link without an href keeps its link role', () => {
+    render(
+      <Button disabled asChild>
+        {/* biome-ignore lint/a11y/useValidAnchor: the case is a disabled link with no href */}
+        <a role='link' aria-disabled='true'>
+          View order
+        </a>
+      </Button>,
+    );
+    const link = screen.getByText('View order');
+    expect(link.getAttribute('role')).toBe('link');
+    expect(link.getAttribute('aria-disabled')).toBe('true');
+    expect(link.getAttribute('tabindex')).not.toBe('0');
+  });
+
   it('Enter and Space press a button rendered as an SVG element', async () => {
     const action = rs.fn();
     render(

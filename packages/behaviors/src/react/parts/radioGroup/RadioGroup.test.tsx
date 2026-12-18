@@ -396,6 +396,21 @@ describe('RadioGroup primitive', () => {
     expect([...data.entries()]).toEqual([['size', 'a']]);
   });
 
+  it('readOnly: a radio focused another way takes the tab stop until focus leaves (UI SDK d84cef33)', async () => {
+    render(
+      <>
+        <Fixture readOnly defaultValue='b' />
+        <button type='button'>after</button>
+      </>,
+    );
+    expect(stops()).toEqual([radio('b')]);
+    act(() => radio('a').focus());
+    expect(checked()).toEqual(['b']);
+    expect(stops()).toEqual([radio('a')]);
+    act(() => screen.getByRole('button', { name: 'after' }).focus());
+    expect(stops()).toEqual([radio('b')]);
+  });
+
   it('readOnly with focusableWhenReadOnly false (Zag): aria-readonly on the root, data-readonly on the item parts, the inputs disabled; clicks do nothing', async () => {
     const onValueChange = rs.fn();
     render(

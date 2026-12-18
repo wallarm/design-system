@@ -484,10 +484,25 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
   };
 
   // Ours: `'fuzzy'` is the fuzzy scorer and scores rank, as in combobox and autocomplete.
-  const filter = (): ListFilter => {
+  const levelFilter = (): ListFilter => {
     const level = levels.current();
     const own = (level && rules()[level.rule]?.filter) ?? 'contains';
     return isLoader(levelItems()) ? false : own === 'fuzzy' ? fuzzyFilter : own;
+  };
+  // The level ends as the menu closes, but the list keeps what it showed
+  // until its exit animation ends, or another level starts.
+  let exit: { query: string; filter: ListFilter } | null = null;
+  const exiting = () => {
+    const { open, mounted } = store.get();
+    if (open || !mounted || shown) {
+      exit = null;
+    }
+    return exit;
+  };
+  const listQuery = () => exiting()?.query ?? store.get().query;
+  const filter = (): ListFilter => {
+    const view = exiting();
+    return view ? view.filter : levelFilter();
   };
 
   const listbox: Listbox = createFilteredListbox({
@@ -499,7 +514,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     toKey,
     filter,
     rank: () => typeof filter() === 'function',
-    query: () => store.get().query,
+    query: listQuery,
     loop: () => options().loop ?? true,
     active: () => store.get().open,
     onHighlight: (key, index, event) =>
@@ -619,6 +634,9 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
       settle(open, event);
     },
     close(reason, event) {
+      if (store.get().open) {
+        exit = { query: store.get().query, filter: levelFilter() };
+      }
       shown = null;
       requested = null;
       loader.cancel();
@@ -1040,6 +1058,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
       options,
       editor,
       choose: (key: string, event?: Event) => select.choose(key, event),
+      listQuery,
       onKeyDown,
       fieldAttrs,
       itemCount: () => listbox.entries().length,
@@ -1425,9 +1444,9 @@ export const triggerMenu = definePrimitive({
     // A listbox may only hold options and groups, so separators are hidden from assistive technology.
     separator: {
       role: 'none',
-      attrs: state => ({
+      attrs: (state, { api }) => ({
         'aria-hidden': 'true',
-        hidden: state.query && !state.items ? true : undefined,
+        hidden: api.internal.listQuery() && !state.items ? true : undefined,
       }),
     },
     // Shown while no item matches. Rendering it keeps the menu open with no matches.

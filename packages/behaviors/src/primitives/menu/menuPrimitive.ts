@@ -39,7 +39,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
-import { clickForKey, withSource } from '../../kernel/source';
+import { clickForKey, withCause } from '../../kernel/source';
 import type {
   ChangeDetails,
   PrimitiveContext,
@@ -693,7 +693,7 @@ export const menu = definePrimitive({
       // Promise from either, or from the root's `onAction` (plain items only), keeps it pending.
       runAction(
         ({ source }) =>
-          withSource(source, () => {
+          withCause(source, () => {
             if (item.type) check(item, value, item.type === 'radio' || !item.checked, details);
             const waits = [
               item.onSelect?.(details),
@@ -1013,7 +1013,7 @@ export const menu = definePrimitive({
         }
         if (item.disabled || (item.type === 'radio' && !checked)) return false;
         const details = changeDetails('item-press' as const);
-        return withSource(details.source, () => check(item, value, checked, details));
+        return withCause(details.source, () => check(item, value, checked, details));
       },
       keydown,
       openOn: (at, event, from) => {

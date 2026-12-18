@@ -155,6 +155,29 @@ function revealInList(el: HTMLElement, stop: HTMLElement | undefined): void {
   }
 }
 
+/**
+ * Scrolls the page to an item outside the window while the list is in use:
+ * focus is in `list`, or on a field whose `aria-controls` names it. A list on
+ * the page, like an inline command palette, can run past the window's edge.
+ * A highlight the list picks itself, like its first item, doesn't move the page.
+ * @experimental
+ */
+function revealInWindow(el: HTMLElement, list: HTMLElement | undefined): void {
+  const doc = el.ownerDocument;
+  const focused = doc.activeElement;
+  const controls = focused?.getAttribute('aria-controls')?.split(/\s+/);
+  const inUse =
+    !!list && !!focused && (list.contains(focused) || (!!list.id && !!controls?.includes(list.id)));
+  const view = doc.defaultView;
+  if (!inUse || !view) {
+    return;
+  }
+  const { top, bottom } = el.getBoundingClientRect();
+  if (top < 0 || bottom > view.innerHeight) {
+    el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
 // What a mounted item says about itself, read live, so a changed label or
 // disabled state applies at once. A pinned entry, like a combobox's create
 // option, is never filtered, and comes after data items.
@@ -567,6 +590,22 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
     return before.length || after.length ? [...before, ...flat, ...after] : flat;
   }
 
+  // An entry's index among the data's rows, which is what a virtualizer
+  // renders. Pinned entries, like a select-all option, have no row.
+  function rowOf(list: ListEntry[], index: number) {
+    if (index === -1 || !pinned.size || !visibleData()) {
+      return index;
+    }
+    if (list[index]?.pinned) {
+      return -1;
+    }
+    let before = 0;
+    while (list[before]?.pinned) {
+      before++;
+    }
+    return index - before;
+  }
+
   // Mounted items that match, cached until the items, the query or a label change.
   function composedEntries() {
     const list = registry.list();
@@ -645,20 +684,43 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
     return undefined;
   }
 
+  let frame = 0;
+
   // Focuses a mounted item, or only scrolls it into view with virtual focus.
-  function reveal(el: HTMLElement, focus: boolean) {
+  // A list that new text or data just changed renders after this pass, so its
+  // item scrolls a frame later, from where it sits in the new list.
+  function reveal(el: HTMLElement, focus: boolean, rerendering = false) {
     if (focusMode() === 'real' && focus && config.active()) {
       el.focus({ preventScroll: true });
     }
-    if (config.keepInView?.() !== false) {
-      revealInList(el, (config.scrollRoot ?? config.container)?.());
+    if (config.keepInView?.() === false) {
+      return;
     }
+    if (rerendering && typeof requestAnimationFrame === 'function') {
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const key = store.get().highlighted;
+          const current = key === null ? undefined : registry.get(key)?.el;
+          if (current?.isConnected) {
+            reveal(current, false);
+          }
+        });
+      }
+      return;
+    }
+    revealInList(el, (config.scrollRoot ?? config.container)?.());
+    revealInWindow(el, config.container?.());
   }
 
   // The highlight last scrolled into view, so one that mounts highlighted, like
   // a default value's, scrolls into view once, and not again each time a
   // virtualized list mounts it.
   let shown: string | null = null;
+  // The text and data the list held when its first item mounted, then at
+  // each highlight it scrolled to.
+  let listedQuery: string | undefined;
+  let listedItems: unknown;
 
   function highlight(
     key: string | null,
@@ -668,7 +730,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
     if (config.onHighlight || config.onLastReached) {
       const list = entries();
       const index = key === null ? -1 : indexOf(list, key);
-      config.onHighlight?.(key, index, event);
+      config.onHighlight?.(key, rowOf(list, index), event);
       if (config.onLastReached && index !== -1) {
         // Skipped items at the end can't be reached, so the last one left counts.
         let last = list.length - 1;
@@ -688,7 +750,12 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
     const el = registry.get(key)?.el;
     if (el?.isConnected) {
       shown = key;
-      reveal(el, focus);
+      const query = config.query();
+      const items = config.items();
+      const rerendering = query !== listedQuery || items !== listedItems;
+      listedQuery = query;
+      listedItems = items;
+      reveal(el, focus, rerendering);
     }
   }
 
@@ -915,7 +982,11 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
   }
 
   let unwatchReturn: (() => void) | undefined;
-  config.onDestroy?.(() => unwatchReturn?.());
+  let destroyed = false;
+  config.onDestroy?.(() => {
+    destroyed = true;
+    unwatchReturn?.();
+  });
 
   // A highlighted item that mounts late, like in a virtualized list, takes focus.
   function focusWhenMounted(key: string, el: HTMLElement) {
@@ -935,6 +1006,10 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
     mountsVersion++;
     if (DEV) {
       warnIfShared(key, el);
+    }
+    if (listedQuery === undefined) {
+      listedQuery = config.query();
+      listedItems = config.items();
     }
     const entry = { key, el, meta };
     const remove = registry.add(entry);
@@ -993,7 +1068,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
   // list, so the keys keep working and the list stays open. An item still in
   // the data only scrolled out of a virtualized list, and stays highlighted.
   function left(key: string, el: HTMLElement) {
-    if (registry.get(key) || store.get().highlighted !== key) {
+    if (destroyed || registry.get(key) || store.get().highlighted !== key) {
       return;
     }
     const lost = focusMode() === 'real' && config.active() && focusLost(el);
@@ -1285,5 +1360,6 @@ export {
   type ListStatusState,
   noFiltering,
   revealInList,
+  revealInWindow,
   toListItem,
 };

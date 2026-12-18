@@ -123,6 +123,33 @@ describe('meter labels', () => {
   });
 });
 
+// UI SDK 387c19c0 (packages/vue/test/gauge-label.test.ts): a reference outranks aria-label, so a
+// made one gives way to the author's name.
+describe('UI SDK 387c19c0 author label', () => {
+  test('a meter named with aria-label keeps that name when a label shows after mount', () => {
+    const { rerender } = render(<Root value={40} aria-label='Storage' data-testid='m' />);
+    rerender(
+      <Root value={40} aria-label='Storage' data-testid='m'>
+        <Label>Disk</Label>
+      </Root>,
+    );
+    const root = screen.getByTestId('m');
+    expect(root.getAttribute('aria-label')).toBe('Storage');
+    expect(root.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  test('a blank aria-label names nothing, so the label still does', () => {
+    render(
+      <Root value={40} aria-label=' ' data-testid='m'>
+        <Label>Disk</Label>
+      </Root>,
+    );
+    expect(screen.getByTestId('m').getAttribute('aria-labelledby')).toBe(
+      screen.getByText('Disk').id,
+    );
+  });
+});
+
 describe('meter, ours', () => {
   test('renders the parts with the value text', () => {
     render(

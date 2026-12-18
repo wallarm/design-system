@@ -128,9 +128,8 @@ function trackInput() {
 }
 
 // A pointer with no size and no pressure is one assistive technology made up,
-// like VoiceOver's double tap on iOS, rather than a finger or a mouse.
-// TalkBack's double tap on Android comes as a one-pixel mouse with no pressure
-// and no click count, which no real mouse sends: their pressure is 0.5.
+// like VoiceOver's double tap on iOS. TalkBack's on Android is a one-pixel mouse
+// with no pressure or click count, which some desktop clicks send too.
 function isSyntheticPointer(event: PointerEvent) {
   if (event.type === 'pointermove') {
     return false;
@@ -145,6 +144,8 @@ function isSyntheticPointer(event: PointerEvent) {
   }
   return (
     event.pointerType === 'mouse' &&
+    typeof navigator !== 'undefined' &&
+    navigator.maxTouchPoints > 0 &&
     event.width === 1 &&
     event.height === 1 &&
     event.pressure === 0 &&

@@ -2,7 +2,7 @@
 import { checkPrevented, DEV, expectControlled } from '#dev';
 import { trackInput } from './modality';
 import { checkEvent } from './reasons';
-import { changeSource, createDetails, withSource } from './source';
+import { changeSource, createDetails, withCause } from './source';
 import type { ChangeSource, PrimitiveContext } from './types';
 import { afterChange, cancels } from './watchers';
 
@@ -72,7 +72,7 @@ export function createChange<O, S>(ctx: PrimitiveContext<O, S>) {
     changing.set(key, value);
     let accepted = false;
     try {
-      withSource(callbackDetails.source, () => {
+      withCause(callbackDetails.source, () => {
         const name = `on${key.charAt(0).toUpperCase()}${key.slice(1)}Change`;
         const callback = current[name];
         if (typeof callback === 'function') {

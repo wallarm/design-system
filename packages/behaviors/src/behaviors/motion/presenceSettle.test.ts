@@ -197,6 +197,37 @@ describe('animateOut holds only what it starts', () => {
     stop();
   });
 
+  // 9f509d10: WebKit's clock can read just past a settle started this frame.
+  it("a settle started in script just before the timeline's time holds the exit", async () => {
+    const settle = {
+      pending: false,
+      startTime: 999,
+      timeline: { currentTime: 1000 },
+      finished: new Promise(() => undefined),
+      effect: timing(500, 1),
+    } as unknown as Animation;
+    const done = rs.fn();
+    animateOut(mounted([settle]), done);
+    await rs.advanceTimersByTimeAsync(100);
+    expect(done).not.toHaveBeenCalled();
+    await rs.advanceTimersByTimeAsync(1000);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  // 22d4adc5
+  it('an exit stopped after it settles leaves inert as its owner last wrote it', async () => {
+    const el = mounted([
+      { pending: true, startTime: null, finished: Promise.resolve() } as unknown as Animation,
+    ]);
+    el.setAttribute('inert', '');
+    const stop = animateOut(el, () => undefined);
+    await rs.advanceTimersByTimeAsync(100);
+    expect(el.hasAttribute('inert')).toBe(true);
+    el.removeAttribute('inert');
+    stop();
+    expect(el.hasAttribute('inert')).toBe(false);
+  });
+
   it('an enter animation already playing when the starting style ends holds done until it finishes', async () => {
     let end = () => undefined as void;
     const playing = {

@@ -3,7 +3,7 @@
 // settles. `useAction` and a dialog's Close part share this. Ours: layer 1, since it announces; no
 // `canceledAction`, which only upstream's web components return.
 import { DEV, devWarn } from '#dev';
-import { withSource } from '../../kernel/source';
+import { withCause } from '../../kernel/source';
 import type { ChangeSource } from '../../kernel/types';
 import { announce } from '../platform/announce';
 
@@ -86,7 +86,7 @@ export function runAction(
     }
     handlers.failed(error);
   };
-  const done = () => withSource(source, handlers.done);
+  const done = () => withCause(source, handlers.done);
   let result: unknown;
   try {
     result = action({ source });

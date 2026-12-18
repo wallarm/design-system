@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, rstest, test } from '@rstest/core';
 import { setAnnouncer } from '../../behaviors/platform/announce';
 import type { SlotDefinition } from '../../kernel/types';
+import { mount } from '../../testing/mount';
 import type { EditorChange, TextEditorAdapter, TokenInsert } from '../../text/textEditor';
 import {
   type TriggerDefinition,
@@ -166,6 +167,20 @@ describe('matching', () => {
 });
 
 describe('choosing', () => {
+  // From f2af69a9. Ours: the element is a real textarea, since the menu writes its ARIA there.
+  test('choosing before a space takes its place, so the text keeps one space', () => {
+    const { editor, api } = setup([{ char: '@', items: people }]);
+    const field = document.createElement('textarea');
+    Object.defineProperty(field, 'value', { get: () => editor.text });
+    Object.assign(editor, { element: field });
+    editor.type('Ask about pricing');
+    editor.moveCaret(3);
+    editor.type(' @bo');
+    api.internal.choose('bob');
+    expect(editor.text).toBe('Ask @Bob about pricing');
+    expect(editor.selection()).toEqual({ start: 9, end: 9 });
+  });
+
   // From a804a0a6.
   test("choosing an argument's suggestion takes that one, not the highlighted one", () => {
     const onSelect = rstest.fn();
@@ -775,5 +790,108 @@ describe('highlight', () => {
     await flush();
     expect(attrs()['aria-posinset']).toBeUndefined();
     expect(attrs()['aria-setsize']).toBeUndefined();
+  });
+});
+
+// From packages/core/test/trigger-menu-exit-query.test.ts (c6d02cc4), titles upstream's. Ours: the
+// view is `testing/mount`, an item's `hidden` is read as a property, and the editor is this file's.
+describe('exit query', () => {
+  const guests = [
+    { value: 'hollis', label: 'Hollis Grant' },
+    { value: 'ines', label: 'Inès Moreau' },
+  ];
+  const markup = `<root><content><list>${guests
+    .map(({ value, label }) => `<item value="${value}" label="${label}">${label}</item>`)
+    .join('')}<separator></separator></list></content></root>`;
+  const frames = () => new Promise(resolve => setTimeout(resolve, 50));
+  const views: { unmount: () => void }[] = [];
+  afterEach(() => {
+    for (const view of views.splice(0)) view.unmount();
+    rstest.restoreAllMocks();
+    document.body.replaceChildren();
+  });
+
+  // Gives the content an exit that lasts until the returned function runs.
+  function exitPending(content: Element) {
+    const computed = window.getComputedStyle;
+    const fading: Record<PropertyKey, string> = {
+      transitionDuration: '10s',
+      transitionDelay: '0s',
+      animationDuration: '0s',
+      animationDelay: '0s',
+    };
+    rstest.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = computed(el, pseudo);
+      if (el !== content) {
+        return style;
+      }
+      return new Proxy(style, {
+        get: (target, key) => {
+          if (key in fading) {
+            return fading[key];
+          }
+          const value = Reflect.get(target, key);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    });
+    let end: () => void = () => undefined;
+    const finished = new Promise<void>(resolve => {
+      end = resolve;
+    });
+    Object.assign(content, {
+      getAnimations: () => [{ finished, effect: null }],
+    });
+    return end;
+  }
+
+  function view(triggers: TriggerDefinition[]) {
+    const editor = fakeEditor();
+    const mounted = mount(triggerMenu, { editor, triggers }, markup);
+    views.push(mounted);
+    const shown = () =>
+      guests
+        .filter(({ value }) => !(mounted.part('item', value) as HTMLElement).hidden)
+        .map(({ label }) => label);
+    return { editor, view: mounted, shown };
+  }
+
+  test('the list keeps the items that matched while it animates out', async () => {
+    const { editor, view: mounted, shown } = view([{ char: '@' }]);
+    editor.type('@hol');
+    await frames();
+    expect(shown()).toEqual(['Hollis Grant']);
+    const end = exitPending(mounted.part('content') as Element);
+    mounted.api.internal.choose('hollis');
+    await frames();
+    expect(mounted.state.open).toBe(false);
+    expect(mounted.state.query).toBe('');
+    expect(mounted.state.mounted).toBe(true);
+    expect(shown()).toEqual(['Hollis Grant']);
+    expect((mounted.part('separator') as HTMLElement).hidden).toBe(true);
+    end();
+    await frames();
+    expect(mounted.state.mounted).toBe(false);
+    editor.type(' @');
+    await frames();
+    expect(shown()).toEqual(['Hollis Grant', 'Inès Moreau']);
+  });
+
+  test('a new trigger typed while the list animates out filters by its own query', async () => {
+    const { editor, view: mounted } = view([
+      { char: '@', type: 'mention' },
+      { char: '/', type: 'command', filter: false },
+    ]);
+    editor.type('@hol');
+    await frames();
+    const end = exitPending(mounted.part('content') as Element);
+    mounted.api.close();
+    expect(mounted.state.open).toBe(false);
+    expect(mounted.state.mounted).toBe(true);
+    editor.type(' /');
+    await frames();
+    expect(mounted.state.open).toBe(true);
+    expect(mounted.api.internal.itemCount()).toBe(2);
+    end();
   });
 });

@@ -1,9 +1,11 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { isComposing } from '../kernel/events';
+import { command } from '../primitives/command/commandPrimitive';
 import { danglingReferences } from './aria';
 import { checkPattern, patternProblems, STRICTER_THAN_APG } from './checkPattern';
 import { settle } from './index';
+import { mount } from './mount';
 import { popupOf, triggerOf } from './patternContext';
 
 afterEach(() => {
@@ -219,6 +221,24 @@ function gridCombobox(haspopup: string, { imeAware = true } = {}) {
   });
   return root;
 }
+
+// UI SDK 1e924168: a list shown in the same layer as its input is always open, so its open and
+// close keys aren't checked.
+it('combobox, always open, like a command palette', async () => {
+  const view = mount(
+    command,
+    {},
+    `<root>
+      <input as="input" aria-label="Search"></input>
+      <list><item value="new">New file</item><item value="open">Open file</item></list>
+    </root>`,
+  );
+  try {
+    await checkPattern(view.root, 'combobox');
+  } finally {
+    view.unmount();
+  }
+});
 
 it('a hand-made combobox with a grid popup passes with aria-haspopup naming it', async () => {
   await checkPattern(gridCombobox(`aria-haspopup="grid"`), 'combobox');
@@ -701,6 +721,16 @@ describe('broken markup fails', () => {
       'checkPattern found 2 problems with the dialog pattern:\n- div[role=dialog]: Tab keeps focus on button#one',
     );
     expect(String(error)).toContain('- div[role=dialog]: Shift+Tab keeps focus on button#one');
+  });
+
+  // UI SDK 1e924168.
+  it("an open combobox whose list sits in a popover and Escape doesn't close", async () => {
+    const root = render(`
+      <div>
+        <input role="combobox" aria-label="Date" aria-expanded="true" aria-controls="dates" aria-haspopup="grid">
+        <div popover style="display: block"><div role="grid" id="dates" aria-label="Dates"><div role="row"><div role="gridcell">1</div></div></div></div>
+      </div>`);
+    await expect(checkPattern(root, 'combobox')).rejects.toThrow(/Escape should close its popup/);
   });
 
   it('a combobox with a grid popup and no aria-haspopup', async () => {

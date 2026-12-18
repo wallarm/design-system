@@ -560,3 +560,64 @@ describe('shortcuts in an iframe', () => {
     set.destroy();
   });
 });
+
+// UI SDK 9d8eb4d8 (packages/core/test/shortcut-activates-control.test.ts).
+describe('a key that activates the focused control', () => {
+  const control = (html: string) => {
+    document.body.innerHTML = html;
+    return document.body.firstElementChild as Element;
+  };
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('Enter and Space on a button stay with the button', () => {
+    const set = createShortcuts();
+    const enter = rs.fn();
+    const space = rs.fn();
+    set.register('enter', enter);
+    set.register('space', space);
+    const button = control(`<button type="button">Save</button>`);
+    expect(press(button, { key: 'Enter' })).toBe(false);
+    expect(press(button, { key: ' ' })).toBe(false);
+    expect(enter).not.toHaveBeenCalled();
+    expect(space).not.toHaveBeenCalled();
+    set.destroy();
+  });
+
+  it("Enter on a link and Space on a checkbox stay with them, other keys don't", () => {
+    const set = createShortcuts();
+    const enter = rs.fn();
+    const space = rs.fn();
+    set.register('enter', enter);
+    set.register('space', space);
+    const link = control(`<a href="#next">Next</a>`);
+    expect(press(link, { key: 'Enter' })).toBe(false);
+    expect(press(link, { key: ' ' })).toBe(true);
+    const checkbox = control(`<input type="checkbox" />`);
+    expect(press(checkbox, { key: ' ' })).toBe(false);
+    expect(press(checkbox, { key: 'Enter' })).toBe(true);
+    expect(enter).toHaveBeenCalledTimes(1);
+    expect(space).toHaveBeenCalledTimes(1);
+    set.destroy();
+  });
+
+  it('a shortcut with Command or Control still runs from a button', () => {
+    const set = createShortcuts();
+    const send = rs.fn();
+    set.register('ctrl+enter', send);
+    const button = control(`<button type="button">Save</button>`);
+    expect(press(button, { key: 'Enter', ctrlKey: true })).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    set.destroy();
+  });
+
+  it('Enter on the page runs its shortcut', () => {
+    const set = createShortcuts();
+    const enter = rs.fn();
+    set.register('enter', enter);
+    expect(press(document.body, { key: 'Enter' })).toBe(true);
+    expect(enter).toHaveBeenCalledTimes(1);
+    set.destroy();
+  });
+});

@@ -4,7 +4,7 @@
 // event option, `notify` for the rest.
 // Each passes the source, and runs the callback under it.
 import { trackInput } from './modality';
-import { changeSource, createDetails, withSource } from './source';
+import { changeSource, createDetails, withCause } from './source';
 import type { ChangeSource, PrimitiveContext } from './types';
 import { watchers } from './watchers';
 
@@ -53,7 +53,7 @@ export function commitFrom(
   ): void => {
     const commitDetails = { ...details, source: source(details.reason, details.event) };
     const callback = callbackOf(ctx, `on${key.charAt(0).toUpperCase()}${key.slice(1)}Commit`);
-    if (callback) withSource(commitDetails.source, () => callback(value, commitDetails));
+    if (callback) withCause(commitDetails.source, () => callback(value, commitDetails));
     watchers.commit?.(ctx.id, key, value, commitDetails);
   };
 }
@@ -85,7 +85,7 @@ export function dispatch(
     details.source ?? changeSource(details.reason, details.event),
   );
   const callback = callbackOf(ctx, name);
-  if (callback) withSource(callbackDetails.source, () => callback(value, callbackDetails));
+  if (callback) withCause(callbackDetails.source, () => callback(value, callbackDetails));
   return callbackDetails.canceled;
 }
 
@@ -103,5 +103,5 @@ export function notify(
   const callback = callbackOf(ctx, name);
   if (!callback) return;
   const source = changeSource(details.reason ?? '', details.event);
-  withSource(source, () => callback(value, { ...details, source }));
+  withCause(source, () => callback(value, { ...details, source }));
 }

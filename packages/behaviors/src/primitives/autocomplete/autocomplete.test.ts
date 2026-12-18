@@ -141,6 +141,25 @@ describe('autocomplete headless', () => {
     expect(onSubmit).toHaveBeenCalledWith('Banana', expect.anything());
   });
 
+  // From UI SDK f5b3e1fa.
+  test('with submitOnSelect, a controlled field submits the chosen suggestion', () => {
+    const onSubmit = rstest.fn();
+    const instance = create({
+      items: fruits,
+      value: 'ban',
+      onValueChange: rstest.fn(),
+      submitOnSelect: true,
+      autoHighlight: true,
+      onSubmit,
+    });
+    type(instance, 'ban');
+    instance.api.internal.press('Banana');
+    expect(onSubmit).toHaveBeenLastCalledWith('Banana', expect.anything());
+    type(instance, 'blu');
+    instance.api.internal.onInputKeyDown(key('Enter'));
+    expect(onSubmit).toHaveBeenLastCalledWith('Blueberry', expect.anything());
+  });
+
   test('a pick says which suggestion it was, though two share a label', () => {
     const onValueChange = rstest.fn();
     const instance = create({

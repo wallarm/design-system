@@ -392,7 +392,7 @@ async function modal(context: PatternContext, role: 'dialog' | 'alertdialog') {
 const dialog = (context: PatternContext) => modal(context, 'dialog');
 const alertdialog = (context: PatternContext) => modal(context, 'alertdialog');
 
-/** Combobox: a name and aria-expanded, Down opening its popup, Down and Up moving the active option, and Escape. */
+/** Combobox: a name and aria-expanded, Down opening its popup, Down and Up moving the active option, and Escape. A list that's always open skips the open and close keys. */
 async function combobox(context: PatternContext) {
   const box = findWidget(context, ['combobox']);
   if (!box) {
@@ -411,6 +411,11 @@ async function combobox(context: PatternContext) {
     context.problem(box, "isn't a tab stop; a combobox takes Tab (APG combobox).");
   }
   const wasOpen = expanded();
+  // A list shown before the check in the same layer as its input, like a
+  // command palette's, is always open: it has no open or close key to check.
+  const shownBefore = wasOpen ? popupOf(box, ['listbox', 'grid', 'tree', 'dialog']) : undefined;
+  const layerOf = (element: Element) => element.closest('[popover], dialog');
+  const alwaysOpen = !!shownBefore && isShown(shownBefore) && layerOf(shownBefore) === layerOf(box);
   await context.focus(box);
   if (!expanded()) {
     await context.press('ArrowDown');
@@ -451,6 +456,9 @@ async function combobox(context: PatternContext) {
   if (kind === 'tree' && withRoleOwned(popup, ['treeitem']).length) {
     // Read from the combobox: a portalled popup sits outside its `dir`.
     await checkCascade(context, popup, isRtl(box));
+  }
+  if (alwaysOpen) {
+    return;
   }
   await context.press('Escape');
   if (expanded()) {

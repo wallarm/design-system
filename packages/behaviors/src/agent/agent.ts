@@ -22,10 +22,10 @@ import { closest } from '../kernel/closest';
 import type { Instance } from '../kernel/definePrimitive';
 import { fieldsetDisabled, isDisabledElement } from '../kernel/disabled';
 import { documentOrder, inDocumentOrder } from '../kernel/order';
-import { withSource } from '../kernel/source';
+import { withCause } from '../kernel/source';
 import type { ChangeSource } from '../kernel/types';
 import { foldText } from '../text/match';
-import { guardedActions } from './guard';
+import { guardedActions, withLook } from './guard';
 import { confirmOf, humanOnly, isOffLimits, isSecret, nameOf, textOf } from './marks';
 import { elementOf } from './observe';
 import {
@@ -1195,7 +1195,7 @@ function createAgent(
   // Calls the api as the agent, so its changes report the source `"agent"`, and reads the page again after.
   const asAgent = <T>(call: () => T, source: ChangeSource = 'agent') => {
     try {
-      return withSource(source, call);
+      return withCause(source, call);
     } finally {
       scanned = undefined;
     }
@@ -1839,7 +1839,7 @@ function createAgent(
 
   // Opens a place once `allow` lets it, and returns how it goes back. Its
   // holder is read from the page now: opening another place can make it again.
-  async function enter({ ref, item, swaps }: Place) {
+  async function enter({ ref, item, swaps }: Place, look = false) {
     const holder = live().find(({ entry }) => entry.ref === ref);
     if (!holder) {
       return;
@@ -1902,7 +1902,11 @@ function createAgent(
           ? now.open === false
           : 'value' in now && !differs(value, now.value);
     };
-    asAgent(go);
+    if (look) {
+      withLook(ref, () => asAgent(go));
+    } else {
+      asAgent(go);
+    }
     await frames();
     // A parent that holds the change, like a transition, gets about a second to open it.
     for (let tries = 0; tries < patience && shut() && !callerSignal?.aborted; tries++) {
@@ -1912,7 +1916,7 @@ function createAgent(
       return;
     }
     return async () => {
-      asAgent(back);
+      withLook(ref, () => asAgent(back));
       await frames();
       // The same wait going back, or the next place would go back to this one.
       for (let tries = 0; tries < patience && !shut() && !callerSignal?.aborted; tries++) {
@@ -1953,7 +1957,7 @@ function createAgent(
           partial = true;
           break;
         }
-        const back = await enter(place);
+        const back = await enter(place, true);
         if (!back) {
           partial = true;
           continue;
@@ -2928,7 +2932,13 @@ function createAgent(
     // Replacing or clearing a value also asks the items it takes out, so
     // dropping a marked selection needs a person just as adding it does.
     const changed = () => {
-      if (action !== 'setValue' && !/^clear/.test(action)) {
+      // A group that holds one, like a toggle group, lets go of it as it takes another. Ours: read
+      // from its options, as the step's checks above do.
+      const lets =
+        action === 'toggle' &&
+        entry.component === 'toggle-group' &&
+        !(instance.options() as { multiple?: boolean }).multiple;
+      if (action !== 'setValue' && !/^clear/.test(action) && !lets) {
         return args[0];
       }
       const current = (instance.store.get() as { value?: unknown }).value;

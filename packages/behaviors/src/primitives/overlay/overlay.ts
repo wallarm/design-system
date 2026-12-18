@@ -134,11 +134,34 @@ export function trackPresence(ctx: {
   return presence;
 }
 
-/** The pending exit of each leaving content: its cancel. */
-const exits = new WeakMap<HTMLElement, () => void>();
-export const stopExit = (el: HTMLElement) => {
-  exits.get(el)?.();
+/** What holds each overlay's finished exit (by its instance store; see `holdExit`). */
+const holds = new WeakMap<object, (end: () => void) => void>();
+
+/**
+ * Lets an overlay hold an exit that has finished: `hold` gets its end, to call now or later, like
+ * after the close has given focus back, so the content's blur says where focus went (f128ea6e).
+ * A reopen or an unbind before then settles it as usual.
+ * @internal
+ */
+export function holdExit(store: object, hold: (end: () => void) => void) {
+  holds.set(store, hold);
+}
+
+/** The pending exit of each leaving content: its cancel, and its end. */
+const exits = new WeakMap<HTMLElement, { cancel: () => void; end: () => void }>();
+// A reopen cancels the exit: the part stays.
+const cancelExit = (el: HTMLElement) => {
+  exits.get(el)?.cancel();
   exits.delete(el);
+};
+/**
+ * A part's unbind: removed mid-exit, its exit ends now rather than on a timer after it's gone
+ * (69d62871), so `mounted` goes false and `onOpenChangeComplete(false)` runs.
+ */
+export const stopExit = (el: HTMLElement) => {
+  const exit = exits.get(el);
+  exit?.end();
+  exit?.cancel();
 };
 
 /**
@@ -154,17 +177,25 @@ export const stopExit = (el: HTMLElement) => {
   return (el: HTMLElement, ctx: { store: Store<Record<K, boolean>> }) => {
     const presence = settles ? presences.get(ctx.store) : undefined;
     presence?.see(el);
-    if (el.getAttribute('data-state') !== 'closed') stopExit(el);
+    if (el.getAttribute('data-state') !== 'closed') cancelExit(el);
     else if (!exits.has(el)) {
       // With nothing animating, `done` runs inside `whenExitEnds`: nothing is left pending.
       let ended = false;
-      const cancel = whenExitEnds(el, () => {
+      let canceled = false;
+      const end = () => {
+        if (ended || canceled) return;
         ended = true;
         exits.delete(el);
         ctx.store.set({ [key]: false } as Record<K, boolean>);
         presence?.end(false);
-      });
-      if (!ended) exits.set(el, cancel);
+      };
+      const hold = presence && holds.get(ctx.store);
+      const stop = whenExitEnds(el, () => (hold ? hold(end) : end()));
+      const cancel = () => {
+        canceled = true;
+        stop();
+      };
+      if (!ended) exits.set(el, { cancel, end });
     }
   };
 }

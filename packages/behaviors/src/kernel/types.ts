@@ -67,7 +67,11 @@ export interface CommitDetails<R extends string = string> {
  * @stable
  */
 export type ListHighlightDetails = {
-  /** The item's place in its list's visible order, for a virtualizer to scroll to; -1 for none. */
+  /**
+   * The item's place in its list's visible order, for a virtualizer to scroll to. With `items`,
+   * options pinned around them, like select all or create, don't count. -1 when nothing is
+   * highlighted, or a pinned option is.
+   */
   index: number;
   /** The event behind it, if any. */
   event?: Event;

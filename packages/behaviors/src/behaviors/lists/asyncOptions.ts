@@ -76,10 +76,11 @@ export interface AsyncOptions<Item> {
   subscribe(listener: () => void): () => void;
   /**
    * Loads for new text once typing pauses, replacing any load still running. Text an input method
-   * is still composing, with `details.composing`, waits until it's committed: pass a combobox's
+   * is still composing, with `details.composing`, waits until it's committed. Text a choice or a
+   * close puts in the field, by `details.reason`, loads the full list. Pass a combobox's
    * `onQueryChange` details straight through.
    */
-  setQuery(query: string, details?: { composing?: boolean }): void;
+  setQuery(query: string, details?: { composing?: boolean; reason?: string }): void;
   /** Loads the current text again, now, from page 0. */
   reload(): void;
   /** Loads the next page and appends it, when `load` said there's more. After a failed page 0 it retries page 0. */
@@ -87,6 +88,9 @@ export interface AsyncOptions<Item> {
   /** Stops any pending or running load. */
   cancel(): void;
 }
+
+// Reasons whose text is a search: typing, code, and Autocomplete's arrow keys.
+const searches = new Set(['input-change', 'imperative', 'list-navigation']);
 
 /**
  * Loads options for a text, latest first.
@@ -171,8 +175,10 @@ export function createAsyncOptions<Item>(
         listeners.delete(listener);
       };
     },
-    setQuery(next, details) {
+    setQuery(text, details) {
       if (details?.composing) return;
+      // A chosen label isn't a search: the list shows everything, as with static items.
+      const next = details?.reason && !searches.has(details.reason) ? '' : text;
       if (next === state.query && (state.status === 'loading' || timer !== undefined)) return;
       if (tooShort(next)) {
         clear(next);

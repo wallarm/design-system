@@ -4,7 +4,7 @@ import { type MenuInternals, menu } from '../primitives/menu/menuPrimitive';
 import { trustedEvent } from '../testing/input';
 import { createChange } from './createChange';
 import { definePrimitive } from './definePrimitive';
-import { changeSource, currentCause, PROGRAMMATIC_REASONS, withSource } from './source';
+import { changeSource, currentCause, PROGRAMMATIC_REASONS, withCause, withSource } from './source';
 import type { ChangeDetails, ChangeSource } from './types';
 
 // Stand-ins for DOM events, since `changeSource` reads only their fields.
@@ -72,6 +72,23 @@ describe('source', () => {
     expect(copy.withSource).not.toBe(withSource);
     copy.withSource('agent', () => expect(changeSource('drag')).toBe('agent'));
     expect(currentCause()).toBeUndefined();
+  });
+
+  it("a controller call inside the app's withSource reports its source, and the kernel's own scope clears it", () => {
+    expect(withSource('keyboard', () => changeSource('imperative'))).toBe('keyboard');
+    // The other reasons no person causes stay programmatic.
+    expect(withSource('keyboard', () => changeSource('reset'))).toBe('programmatic');
+    expect(withCause('keyboard', () => changeSource('imperative'))).toBe('programmatic');
+    expect(
+      withSource('keyboard', () => withCause('keyboard', () => changeSource('imperative'))),
+    ).toBe('programmatic');
+    // The kernel's scope puts the app's source back after it.
+    expect(
+      withSource('keyboard', () => {
+        withCause('mouse', () => undefined);
+        return changeSource('imperative');
+      }),
+    ).toBe('keyboard');
   });
 
   it('an agent cause wins over every event', () => {

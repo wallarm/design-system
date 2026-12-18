@@ -36,7 +36,11 @@ describe('slotAttrs', () => {
   });
 
   it('author-owned attrs given by the consumer are dropped from slot attrs', () => {
-    expect(AUTHOR_OWNED).toHaveLength(10);
+    expect(AUTHOR_OWNED).toHaveLength(12);
+    // UI SDK 8c2b4eb5, b9eb6c01: role description and value text can be translated.
+    expect(AUTHOR_OWNED).toEqual(
+      expect.arrayContaining(['aria-roledescription', 'aria-valuetext']),
+    );
     const def: Def = {
       attrs: () => ({ 'aria-label': 'built-in', title: 'built-in', 'aria-controls': 'p1' }),
     };

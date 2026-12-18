@@ -67,6 +67,21 @@ describe('match ranges', () => {
     expect(matchRanges('Calendar', 'xyz', 'fuzzy')).toEqual([]);
   });
 
+  // UI SDK 375732b6.
+  it('fuzzy keeps a letter outside the basic plane, like an emoji, whole', () => {
+    const ranges = matchRanges('x😀ya', '😀a', 'fuzzy');
+    expect(ranges).toEqual([
+      { start: 1, end: 3 },
+      { start: 4, end: 5 },
+    ]);
+    expect(matchSegments('x😀ya', ranges)).toEqual([
+      { text: 'x', match: false },
+      { text: '😀', match: true },
+      { text: 'y', match: false },
+      { text: 'a', match: true },
+    ]);
+  });
+
   it('no query and no match leave the text whole', () => {
     expect(matchRanges('Apple', '  ', 'contains')).toEqual([]);
     expect(matchSegments('Apple', [])).toEqual([{ text: 'Apple', match: false }]);

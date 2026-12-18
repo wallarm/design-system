@@ -143,7 +143,7 @@ export const progress = definePrimitive({
         const percent = percentOf(state);
         return {
           ...gaugeAria(state.value, state),
-          'aria-labelledby': labelledBy(state, view.id('label')),
+          'aria-labelledby': labelledBy(state, view.id('label'), view.props['aria-label']),
           ...statusAttrs(state),
           // For anything else that should follow the value, like a gradient stop.
           style: percent === null ? undefined : { '--progress-value': `${roundPercent(percent)}%` },

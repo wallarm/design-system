@@ -5,9 +5,9 @@
 // trigger to the popup's near edge (padded 8 px) are ignored while they
 // progress toward the popup, until the pointer rests.
 //
-// Ark (Zag) bounds the grace with its 100 ms close timer, so the default
-// `restTimeout` is 100 (UI SDK uses 300): a pointer that has not reached the
-// popup 100 ms after leaving the trigger loses it, as in Ark.
+// Ark (Zag) bounds the grace with its 100 ms close timer, and so does UI SDK
+// since 872a0bbd: the default `restTimeout` is 100, so a pointer that has not
+// reached the popup 100 ms after leaving the trigger loses it, as in Ark.
 
 type Point = { x: number; y: number };
 

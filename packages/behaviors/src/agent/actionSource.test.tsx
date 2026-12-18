@@ -8,6 +8,7 @@ import { afterEach, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createController } from '../kernel/controller';
 import type { ChangeSource } from '../kernel/types';
+import * as Button from '../react/parts/button/Button';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Menu from '../react/parts/menu/Menu';
 import { trustedEvent } from '../testing/input';
@@ -39,9 +40,17 @@ function Actions({ onSelect }: { onSelect: (details: { source: ChangeSource }) =
   );
 }
 
-function Box({ label, controller }: { label: string; controller?: CheckboxApi }) {
+function Box({
+  label,
+  controller,
+  onCheckedChange,
+}: {
+  label: string;
+  controller?: CheckboxApi;
+  onCheckedChange?: () => void;
+}) {
   return (
-    <Checkbox.Root controller={controller} data-testid={label}>
+    <Checkbox.Root controller={controller} data-testid={label} onCheckedChange={onCheckedChange}>
       <Checkbox.Control />
       <Checkbox.Label>{label}</Checkbox.Label>
       <Checkbox.Input />
@@ -121,4 +130,84 @@ it('a change made after an await under withSource keeps the agent, and undoSourc
   await act(() => history.undoSource('agent'));
   expect(checkedOf(agent, 'Saved')).toBe(false);
   expect(checkedOf(agent, 'Weekly digest')).toBe(true);
+});
+
+const checkedChanges = (changes: ObservedChange[]) =>
+  changes
+    .filter(change => change.key === 'checked')
+    .map(({ label, source }) => ({ label, source }));
+
+it('a change the action makes after an await reports the keyboard that pressed', async () => {
+  const changes: ObservedChange[] = [];
+  cleanups.push(observe(change => changes.push(change)));
+  const status = createController<CheckboxApi>();
+  let finish = () => {};
+  let saved: Promise<unknown> | undefined;
+  const onClick = (_event: unknown, { source }: { source: ChangeSource }) => {
+    saved = new Promise<void>(resolve => {
+      finish = resolve;
+    }).then(() => withSource(source, () => status.setChecked(true)));
+    return saved;
+  };
+  render(
+    <>
+      <Button.Root onClick={onClick}>Save</Button.Root>
+      <Box label='Status' controller={status} />
+    </>,
+  );
+  const save = screen.getByRole('button', { name: 'Save' });
+  act(() => {
+    save.focus();
+    save.dispatchEvent(
+      trustedEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })),
+    );
+    save.dispatchEvent(trustedEvent(new MouseEvent('click', { bubbles: true, detail: 0 })));
+  });
+  finish();
+  await act(() => saved);
+  expect(checkedChanges(changes)).toEqual([{ label: 'Status', source: 'keyboard' }]);
+  // Outside `withSource`, the same call is the code's.
+  act(() => status.setChecked(false));
+  expect(changes.at(-1)?.source).toBe('programmatic');
+});
+
+it("a controller call from a person's change callback stays the code's", () => {
+  const changes: ObservedChange[] = [];
+  cleanups.push(observe(change => changes.push(change)));
+  const status = createController<CheckboxApi>();
+  const onCheckedChange = () => status.setChecked(true);
+  render(
+    <>
+      <Box label='Status' controller={status} />
+      <Box label='Box' onCheckedChange={onCheckedChange} />
+    </>,
+  );
+  act(() => {
+    screen
+      .getByLabelText('Box')
+      .dispatchEvent(trustedEvent(new MouseEvent('click', { bubbles: true, detail: 1 })));
+  });
+  expect(checkedChanges(changes)).toEqual([
+    { label: 'Status', source: 'programmatic' },
+    { label: 'Box', source: 'mouse' },
+  ]);
+});
+
+it("a controller call from a change callback inside `withSource` stays the code's", () => {
+  const changes: ObservedChange[] = [];
+  cleanups.push(observe(change => changes.push(change)));
+  const status = createController<CheckboxApi>();
+  const box = createController<CheckboxApi>();
+  const onCheckedChange = () => status.setChecked(true);
+  render(
+    <>
+      <Box label='Status' controller={status} />
+      <Box label='Box' controller={box} onCheckedChange={onCheckedChange} />
+    </>,
+  );
+  act(() => withSource('keyboard', () => box.setChecked(true)));
+  expect(checkedChanges(changes)).toEqual([
+    { label: 'Status', source: 'programmatic' },
+    { label: 'Box', source: 'keyboard' },
+  ]);
 });

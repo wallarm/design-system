@@ -1,5 +1,10 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-import { closedToFields, fieldRoots, holdRoot } from '../../behaviors/fields-and-forms/fieldRoot';
+import {
+  closedToFields,
+  fieldOf,
+  fieldRoots,
+  holdRoot,
+} from '../../behaviors/fields-and-forms/fieldRoot';
 import { findControl } from '../../behaviors/fields-and-forms/formControl';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { type Ids, slotId } from '../../kernel/ids';
@@ -126,6 +131,19 @@ const ownControl = (root: HTMLElement) => (el: HTMLElement) => {
     if (closedToFields(node, el)) return false;
   }
   return false;
+};
+// UI SDK e84e44f9 `validatesFor`: a radio's validity is its whole group's, so it belongs to the
+// field around the group, even when a field around that one radio describes it (labels stay with
+// `ownControl`).
+const validatesFor = (root: HTMLElement) => {
+  const owns = ownControl(root);
+  return (el: HTMLElement) => {
+    const group =
+      (el as HTMLInputElement).type === 'radio'
+        ? el.parentElement?.closest<HTMLElement>('[role="radiogroup"]')
+        : null;
+    return group && fieldOf(group) ? owns(group) : owns(el);
+  };
 };
 // Elements a `<label for>` names; others get `aria-labelledby` from a found-control field.
 const LABELABLE = 'input,select,textarea,button,meter,output,progress';
@@ -427,7 +445,7 @@ export const field = definePrimitive({
         const { refresh, unbind } = bindFoundControl(el, ctx.api, ctx.store);
         resync = refresh;
         const { store } = ctx;
-        const unvalidate = bindValidity(el, ownControl(el), !!store.get().validity, next => {
+        const unvalidate = bindValidity(el, validatesFor(el), !!store.get().validity, next => {
           const now = store.get().validity;
           const flags = (validity: FieldValidity | null) =>
             Object.keys(validity?.flags ?? {}).join();

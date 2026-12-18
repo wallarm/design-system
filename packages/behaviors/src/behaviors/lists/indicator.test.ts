@@ -85,3 +85,38 @@ test('stopped before its first measure, it watches nothing', async () => {
   await wait();
   expect(writes).toBe(0);
 });
+
+// UI SDK 65e20537 (packages/core/test/indicator-measure-together.test.ts).
+function countedIndicator(index: number, calls: string[]) {
+  const list = document.body.appendChild(document.createElement('div'));
+  const item = list.appendChild(document.createElement('button'));
+  item.setAttribute('data-item', '');
+  list.checkVisibility = () => {
+    calls.push(`read ${index}`);
+    return true;
+  };
+  return bindIndicator({
+    list: () => list,
+    active: () => item,
+    itemSelector: '[data-item]',
+    subscribe: () => () => undefined,
+    write: () => calls.push(`write ${index}`),
+    followHover: () => false,
+  });
+}
+
+test('indicators that bind together read every box before any writes', async () => {
+  const calls: string[] = [];
+  const stops = [0, 1, 2].map(index => countedIndicator(index, calls));
+  expect(calls).toEqual([]);
+  await wait();
+  expect(calls).toEqual(['read 0', 'read 1', 'read 2', 'write 0', 'write 1', 'write 2']);
+  for (const stop of stops) stop();
+});
+
+test('an indicator unbound in the task it binds measures nothing', async () => {
+  const calls: string[] = [];
+  countedIndicator(0, calls)();
+  await wait();
+  expect(calls).toEqual([]);
+});

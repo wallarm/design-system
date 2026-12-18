@@ -37,6 +37,7 @@ import {
   disabledTriggerAttrs,
   type FinalFocus,
   focusTarget,
+  holdExit,
   type InitialFocus,
   keepsFocus,
   type OpenOptions,
@@ -270,6 +271,12 @@ export const popover = definePrimitive({
     // carries any.
     const dismiss = (event?: Event) =>
       (!store.get().open || dismissal.allows('imperative', event)) && setOpen(false, 'imperative');
+    let handingOver = false;
+    let held: (() => void) | undefined;
+    holdExit(store, end => {
+      if (handingOver) held = end;
+      else end();
+    });
     ctx.onConnect(() => {
       let { open } = store.get();
       return store.subscribe(() => {
@@ -281,6 +288,13 @@ export const popover = definePrimitive({
         if (open && !state.mounted) store.set({ mounted: true });
         const back = restore;
         restore = true;
+        // Focus returns a frame on, so a content with focus in it and nothing to animate stays until
+        // then, and its blur says where focus went (f128ea6e).
+        handingOver =
+          !open &&
+          back &&
+          ctx.options().finalFocus !== 'none' &&
+          !!content?.contains(content.ownerDocument.activeElement);
         // A frame later, once the content is in the page or the focus that closed it has moved, as in Ark.
         requestAnimationFrame(() => {
           if (store.get().open !== open) return;
@@ -289,6 +303,11 @@ export const popover = definePrimitive({
             if (to !== false) focusInto(content, to ?? initialFocus(content));
           }
           if (!open && back && ctx.options().finalFocus !== 'none') returns.restore();
+          if (!open) {
+            handingOver = false;
+            held?.();
+            held = undefined;
+          }
         });
       });
     });

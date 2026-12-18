@@ -2,11 +2,16 @@ import { DEV, type DevCode, devError } from '#dev';
 import { FOCUSABLE_ROLES } from './roles';
 import type { Attrs, SlotDefinition, SlotView } from './types';
 
-/** Attributes that name an element or hint how to type in it: the author's value replaces the slot's. */
+/**
+ * Attributes that name or describe an element or hint how to type in it: the author's value
+ * replaces the slot's, like a translated one.
+ */
 export const AUTHOR_OWNED: readonly string[] = [
   'aria-label',
   'aria-labelledby',
   'aria-description',
+  'aria-roledescription',
+  'aria-valuetext',
   'title',
   'autocomplete',
   'autocapitalize',

@@ -796,6 +796,21 @@ describe('NumberInput primitive', () => {
 // B19 probes (R294): each case asserts the fix a UI SDK 64223f12 commit made, adapted to this
 // input's Zag results (R68): steps add without snapping, Enter formats and only blur clamps, and
 // partial text (`-`) reads as no value.
+// UI SDK 8c2b4eb5 (packages/react/test/carousel-ssr.test.tsx, on our number input).
+describe('UI SDK 8c2b4eb5 author role description', () => {
+  it("an author's role description replaces the input's, for another language", () => {
+    render(
+      <Root>
+        <Input aria-label='Quantité' aria-roledescription='champ numérique' />
+      </Root>,
+    );
+    expect(screen.getByRole('spinbutton')).toHaveAttribute(
+      'aria-roledescription',
+      'champ numérique',
+    );
+  });
+});
+
 describe('UI SDK 64223f12 number input fixes', () => {
   /** Presses Alt+ArrowUp `times` times on the field rendered with `props`, and returns its text. */
   const altUp = (props: RootProps, times: number) => {

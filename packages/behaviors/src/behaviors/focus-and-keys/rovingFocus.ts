@@ -226,8 +226,9 @@ export function createRovingFocus<O, S>(
     pointed = null;
     clearPending();
     if (enterStop(event, byPointer)) return;
-    if (!remember) return;
     // Focus that came another way (a click, `el.focus()`) also makes the item the one focused last.
+    // A group that doesn't remember holds it only while focus stays (`onFocusOut` forgets it), so a
+    // click that doesn't move the stop, like a radio in a read-only group, still lets Tab leave.
     for (const [key, entry] of entries) {
       if (entry.el !== focused) continue;
       if (!focusable(entry)) return;

@@ -24,12 +24,15 @@ export const PROGRAMMATIC_REASONS: ReadonlySet<string> = new Set([
 ]);
 
 // The source of the change being dispatched, for changes it causes in turn,
-// like a submenu closing because its parent did. Ours: one per realm, so an agent's `withSource`
-// from one copy of behaviors reaches the components another copy made. Its shape is a protocol
-// between package copies: change it only with a new key.
+// like a submenu closing because its parent did, and `given`, the source the app's own `withSource`
+// gives: its controller calls report it, while one made from a change callback stays the code's.
+// Ours: one per realm, so an agent's `withSource` from one copy of behaviors reaches the components
+// another copy made. Its shape is a protocol between package copies: a field may be added, which
+// an older copy ignores (it leaves `given` set across its own scopes), but a field's meaning
+// changes only with a new key.
 const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.source@1')] ??= {
   cause: undefined,
-}) as { cause: ChangeSource | undefined };
+}) as { cause: ChangeSource | undefined; given?: ChangeSource };
 
 /** The source of the change running now, if any: what a change without an event inherits. */
 export function currentCause(): ChangeSource | undefined {
@@ -48,7 +51,7 @@ export function resolveSource(reason: string, eventSource?: () => ChangeSource):
     return cause;
   }
   if (PROGRAMMATIC_REASONS.has(reason)) {
-    return 'programmatic';
+    return reason === 'imperative' && realm.given ? realm.given : 'programmatic';
   }
   if (eventSource) {
     const source = eventSource();
@@ -62,12 +65,35 @@ export function resolveSource(reason: string, eventSource?: () => ChangeSource):
 export const changeSource = (reason: string, event?: Event): ChangeSource =>
   resolveSource(reason, event && (() => sourceOf(event)));
 
+// Runs `run` under `cause` and `given`, and puts the outer ones back after.
+function within<T>(cause: ChangeSource | undefined, given: ChangeSource | undefined, run: () => T) {
+  const { cause: outer, given: outerGiven } = realm;
+  realm.cause = cause;
+  realm.given = given;
+  try {
+    return run();
+  } finally {
+    realm.cause = outer;
+    realm.given = outerGiven;
+  }
+}
+
+/**
+ * Runs `run` as the change with `source`, in a scope the kernel makes itself, like the one a
+ * change's callbacks run in, so a controller call inside it is the code's, whatever the app's
+ * `withSource` around it. UI SDK's internal `withSource`.
+ */
+export function withCause<T>(source: ChangeSource | undefined, run: () => T): T {
+  return within(source, undefined, run);
+}
+
 /**
  * Runs `run` as part of an interaction made with `source`, and returns what it
- * returns. The changes it makes report what they would have during the
- * interaction itself, so an agent's stay the agent's. An action that awaits
- * runs on after its press ended, so wrap what it changes after the `await`
- * with the source the action received.
+ * returns. The changes it makes, controller calls included, report what they would have during the
+ * interaction itself, so an agent's stay the agent's and a person's key stays `keyboard`. An
+ * action that awaits runs on after its press ended, so wrap what it changes after the `await`
+ * with the source the action received. A controller call made from a change callback still
+ * reports `programmatic`.
  *
  * @example
  * async function save(event: MouseEvent, { source }: CommitDetails) {
@@ -77,13 +103,7 @@ export const changeSource = (reason: string, event?: Event): ChangeSource =>
  * @experimental
  */
 export function withSource<T>(source: ChangeSource | undefined, run: () => T): T {
-  const outer = realm.cause;
-  realm.cause = source;
-  try {
-    return run();
-  } finally {
-    realm.cause = outer;
-  }
+  return within(source, source, run);
 }
 
 /**
@@ -92,7 +112,7 @@ export function withSource<T>(source: ChangeSource | undefined, run: () => T): T
  */
 export function clickForKey(el: HTMLElement, event: Event, later = false): void {
   const source = changeSource('', event);
-  const click = () => withSource(source, () => el.click());
+  const click = () => withCause(source, () => el.click());
   if (later) queueMicrotask(click);
   else click();
 }

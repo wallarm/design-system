@@ -51,10 +51,10 @@ const BARE_COMPOSING =
   /\.isComposing\b|\[\s*['"`]isComposing|\{[^}]*\bisComposing\b[^}]*\}\s*=[^=>]|\b(keyCode|which)\s*[!=]==?\s*229\b|\b229\s*[!=]==?/;
 
 /**
- * The UI SDK commits we port from: `220c1a0` first, then `64223f12` and `c0159a7b` for ports made
- * or re-synced since.
+ * The UI SDK commits we port from: `220c1a0` first, then `64223f12`, `c0159a7b` and `c6507be6` for
+ * ports made or re-synced since.
  */
-const PORT_BASES = ['220c1a0', '64223f12', 'c0159a7b'] as const;
+const PORT_BASES = ['220c1a0', '64223f12', 'c0159a7b', 'c6507be6'] as const;
 type PortBase = (typeof PORT_BASES)[number];
 
 const portHeader = (base: PortBase) =>

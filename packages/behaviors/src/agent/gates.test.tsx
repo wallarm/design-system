@@ -404,6 +404,58 @@ describe('data-agent-confirm on items', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  // A toggle group that holds one, "publish" marked and pressed. Ours: a ToggleGroup, whose single
+  // mode is its options' `multiple`, not its value's shape.
+  function singleGroup() {
+    const onValueChange = rs.fn();
+    const utils = render(
+      <ToggleGroup.Root aria-label='Status' defaultValue='publish' onValueChange={onValueChange}>
+        <ToggleGroup.Item value='publish' data-agent-confirm='Unpublishes the post'>
+          publish
+        </ToggleGroup.Item>
+        <ToggleGroup.Item value='draft'>draft</ToggleGroup.Item>
+      </ToggleGroup.Root>,
+    );
+    const pressed = () =>
+      ['publish', 'draft'].filter(
+        name => utils.getByRole('button', { name }).getAttribute('aria-pressed') === 'true',
+      );
+    return { onValueChange, pressed };
+  }
+
+  it('pressing another toggle in a group that holds one asks for the marked toggle it releases', async () => {
+    const { onValueChange, pressed } = singleGroup();
+    const outcome = await createAgent().act({
+      steps: [{ ref: 'Status', action: 'toggle', args: ['draft'] }],
+    });
+    expect(outcome.error?.message).toMatch(/^Needs a person: "Unpublishes the post"/);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(pressed()).toEqual(['publish']);
+  });
+
+  it('a person who refuses releasing the marked toggle leaves the group as it was', async () => {
+    const { onValueChange, pressed } = singleGroup();
+    const allow = rs.fn(() => false);
+    const outcome = await createAgent({ allow }).act({
+      steps: [{ ref: 'Status', action: 'toggle', args: ['draft'] }],
+    });
+    expect(allow).toHaveBeenCalled();
+    expect(outcome.ok).toBe(false);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(pressed()).toEqual(['publish']);
+  });
+
+  it('a person who allows releasing the marked toggle presses the other', async () => {
+    const { onValueChange, pressed } = singleGroup();
+    const outcome = await createAgent({ allow: () => true }).act({
+      steps: [{ ref: 'Status', action: 'toggle', args: ['draft'] }],
+    });
+    expect(outcome.ok).toBe(true);
+    // Ours: a single group's value is one string, not a list.
+    expect(onValueChange.mock.lastCall?.[0]).toBe('draft');
+    expect(pressed()).toEqual(['draft']);
+  });
+
   it('a marked option that renders only while its select is open needs a person', async () => {
     const agent = createAgent();
     const onValueChange = rs.fn();

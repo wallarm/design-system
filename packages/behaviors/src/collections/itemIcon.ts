@@ -250,6 +250,7 @@ function valueIconPart<State extends { icons: number }, Api extends ValueIconApi
     attrs: () => ({ 'aria-hidden': 'true' }),
     bind(el, { api, store }) {
       let shown: Element | undefined;
+      let changes: MutationObserver | undefined;
       const write = () => {
         const icon = selectedIcon(api);
         if (icon === shown) {
@@ -257,9 +258,34 @@ function valueIconPart<State extends { icons: number }, Api extends ValueIconApi
         }
         shown = icon;
         copyIcon(icon, el);
+        changes?.disconnect();
+        // An icon library can fill an icon in after it renders, like an SVG it
+        // loads, so the copy follows the icon while it's on the page.
+        const view = icon?.isConnected ? icon.ownerDocument.defaultView : null;
+        if (icon && view?.MutationObserver) {
+          // An icon whose item left is remembered as a copy, and the element
+          // itself may be emptied on its way out, so the copy shows instead.
+          changes ??= new view.MutationObserver(() => {
+            if (selectedIcon(api) === shown) {
+              copyIcon(shown, el);
+            } else {
+              write();
+            }
+          });
+          changes.observe(icon, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+          });
+        }
       };
       write();
-      return store.subscribe(write);
+      const unsubscribe = store.subscribe(write);
+      return () => {
+        unsubscribe();
+        changes?.disconnect();
+      };
     },
   };
 }

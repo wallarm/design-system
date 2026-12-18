@@ -17,6 +17,7 @@ import { compareTemporal } from '../../date/time';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
+import { dispatchChange } from '../../kernel/writeValue';
 import { userLocale } from '../../text/locale';
 import {
   type Buffer,
@@ -357,6 +358,8 @@ export const dateRangeInput = definePrimitive({
     const change = createChange(ctx);
     const segmentEls = new Map<string, HTMLElement>();
     const sides = new WeakMap<HTMLElement, Side>();
+    // The hidden inputs that take part in the form.
+    const hiddenEls: Partial<Record<Side, HTMLInputElement>> = {};
     const read = (): DateRangeInputState => ({
       ...store.get(),
       ...settingsOf(options(), store.get()),
@@ -379,7 +382,11 @@ export const dateRangeInput = definePrimitive({
       event?: Event,
     ) => {
       const details = { reason, event, field };
-      return change('value', next, details);
+      const done = change('value', next, details);
+      // UI SDK b42cd13a: the form hears a user's change (a picked time, Clear, a typed edit; the
+      // segments aren't inputs, so typing fires nothing of its own), not its own reset.
+      if (done && reason !== 'reset') dispatchChange(hiddenEls.start ?? hiddenEls.end);
+      return done;
     };
 
     // Both ends after an edit, and the range they make. A segment that may take another digit holds
@@ -599,12 +606,20 @@ export const dateRangeInput = definePrimitive({
         };
       },
       bindHidden(el, end) {
+        const side = sideOf(end);
+        hiddenEls[side] = el;
+        const unhold = () => {
+          if (hiddenEls[side] === el) delete hiddenEls[side];
+        };
         const { form } = el;
         // One listener per range: the start's hidden input resets both ends.
-        if (!form || end) return () => undefined;
+        if (!form || end) return unhold;
         const reset = (event: Event) => setValue(options().defaultValue ?? null, 'reset', event);
         form.addEventListener('reset', reset);
-        return () => form.removeEventListener('reset', reset);
+        return () => {
+          unhold();
+          form.removeEventListener('reset', reset);
+        };
       },
       focusSegment(type, end) {
         const { buffer, focused } = store.get();

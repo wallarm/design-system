@@ -29,6 +29,26 @@ describe('createAsyncOptions', () => {
     expect(asked).toEqual(['東京']);
   });
 
+  // UI SDK 8d970b52 (packages/core/test/async-options-choice.test.ts).
+  test('a chosen label loads the full list instead of searching for it', async () => {
+    rs.useFakeTimers();
+    const asked: string[] = [];
+    const options = createAsyncOptions(
+      (query: string) => {
+        asked.push(query);
+        return Promise.resolve([query]);
+      },
+      { debounce: 0 },
+    );
+    options.setQuery('Ro', { reason: 'input-change' });
+    await rs.advanceTimersByTimeAsync(10);
+    options.setQuery('Rome', { reason: 'item-press' });
+    await rs.advanceTimersByTimeAsync(10);
+    options.setQuery('Mi', { reason: 'imperative' });
+    await rs.advanceTimersByTimeAsync(10);
+    expect(asked).toEqual(['Ro', '', 'Mi']);
+  });
+
   // UI SDK 91bea177 (packages/core/test/async-options-empty-result.test.ts).
   test('a loader that resolves to nothing leaves no items and stops loading', async () => {
     rs.useFakeTimers();

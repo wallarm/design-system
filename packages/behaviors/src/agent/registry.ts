@@ -510,8 +510,11 @@ function rowOf(parts: Bound[]): string | undefined {
   }
   const own = parts.flatMap(({ el }) => [el, ...labelElements(el)]);
   const words: string[] = [];
+  let length = -1;
   const walker = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+  // A row holding many components is walked once for each, so the walk stops
+  // once it has all the text that's kept.
+  for (let node = walker.nextNode(); node && length < 200; node = walker.nextNode()) {
     const text = node;
     if (
       !own.some(el => el.contains(text)) &&
@@ -521,7 +524,9 @@ function rowOf(parts: Bound[]): string | undefined {
       !text.parentElement?.closest(unread) &&
       text.textContent?.trim()
     ) {
-      words.push(text.textContent.trim());
+      const kept = text.textContent.trim();
+      words.push(kept);
+      length += kept.length + 1;
     }
   }
   return words.join(' ').slice(0, 200) || undefined;
@@ -557,7 +562,12 @@ function report(id: string, key: string, value: unknown, details: Details, previ
   if (!listeners.size) {
     return;
   }
-  const held = !!entry.commits?.includes(key) && source !== 'programmatic' && source !== 'agent';
+  // A controller call never commits, whatever source it reports.
+  const held =
+    !!entry.commits?.includes(key) &&
+    source !== 'programmatic' &&
+    details.reason !== 'imperative' &&
+    source !== 'agent';
   // A person's first step keeps the value before it. A change no person made
   // between steps is reported now, so the commit starts after it.
   if (entry.started.has(key) !== held) {

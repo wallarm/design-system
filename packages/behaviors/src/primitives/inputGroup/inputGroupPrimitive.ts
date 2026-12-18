@@ -140,7 +140,7 @@ export const inputGroup = definePrimitive({
         let cleanups: (() => void)[] = [];
         let active = true;
         const update = () => {
-          if (!field) return;
+          if (!field || !active) return;
           store.set({
             filled: field.value !== '',
             disabled: field.disabled || fieldsetDisabled,
@@ -159,8 +159,16 @@ export const inputGroup = definePrimitive({
           if (!field) return;
           const observer = new MutationObserver(update);
           observer.observe(field, { attributeFilter: ['disabled', 'readonly'] });
+          el.addEventListener('input', update);
           cleanups = [
-            watchValue(field, update),
+            // UI SDK 09196a73: typing reaches the group as the event bubbles, after the field
+            // took it in, or in a task if the app stopped it. Sooner, a framework renders in
+            // between and writes the field's old value back.
+            watchValue(field, source => {
+              if (source === 'input') setTimeout(update);
+              else update();
+            }),
+            () => el.removeEventListener('input', update),
             watchFieldsets(field, disabled => {
               fieldsetDisabled = disabled;
               update();

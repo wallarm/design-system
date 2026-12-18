@@ -3,12 +3,13 @@
 // public entry. Ours: React parts stand in for `bind`, plain inputs join through
 // `useNativeField`, and the `snapshot` / `query` halves are here; `act` halves
 // follow with `act` (Task 12).
-import { afterEach, describe, expect, it } from '@rstest/core';
+import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { AgentSurface } from '../kernel/types';
 import { checkbox } from '../primitives/checkbox/checkboxPrimitive';
 import { createParts } from '../react/createParts';
+import * as Button from '../react/parts/button/Button';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import { DateRoot, DateSegment } from '../react/parts/dateInput/DateInput';
 import * as Dialog from '../react/parts/dialog/Dialog';
@@ -513,6 +514,36 @@ describe('agent rows', () => {
     );
     const shown = agent.snapshot().filter(component => !component.offPage);
     expect(shown.map(component => component.row)).toEqual(['Priya Shah Admin', 'Tom Becker Admin']);
+  });
+
+  it('a row holding many components reads only as much of its text as it keeps', () => {
+    const agent = createAgent();
+    const count = 200;
+    const cards = Array.from({ length: count }, (_, index) => `Open card ${index}`);
+    render(
+      <ul>
+        <li>
+          Column
+          {cards.map(card => (
+            <article key={card}>
+              <Button.Root>{card}</Button.Root>
+              {'Some text'}
+              {'More text'}
+              {'Status'}
+            </article>
+          ))}
+        </li>
+      </ul>,
+    );
+    const nextNode = rs.spyOn(TreeWalker.prototype, 'nextNode');
+    const shown = agent.snapshot().filter(component => !component.offPage);
+    const words = ['Column', 'Some text', 'More text', 'Status'];
+    for (let index = 1; index < count; index++) {
+      words.push(`Open card ${index}`, 'Some text', 'More text', 'Status');
+    }
+    expect(shown[0]?.row).toBe(words.join(' ').slice(0, 200));
+    expect(nextNode.mock.calls.length).toBeLessThan(count * 100);
+    nextNode.mockRestore();
   });
 
   it("a component that leaves and comes back, like a tab's, keeps its ref", () => {
