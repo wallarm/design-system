@@ -1,0 +1,189 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as ToastStories from './Toast.stories';
+
+<Meta of={ToastStories} />
+
+# Toast
+
+Short notifications that stack at the bottom of the page and close on their own.
+
+Use a toast to confirm an action or report a result the user doesn't have to act on, like a saved rule or a finished export. Toasts live in a store, not in the tree: code anywhere calls `create`, and one `ToastRegion` shows them. The parts bring the stack, the timers, focus and ARIA; you bring the look.
+
+<Example of={ToastStories.Basic} />
+
+## Import
+
+```ts
+import { createToastStore, type ToastStore } from '@wallarm-org/behaviors';
+import {
+  ToastAction,
+  ToastClose,
+  ToastDescription,
+  ToastProgress,
+  ToastRegion,
+  ToastRoot,
+  ToastTitle,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+ToastRegion
+└── ToastRoot (one per toast)
+    ├── ToastTitle
+    ├── ToastDescription
+    ├── ToastAction (optional)
+    ├── ToastClose
+    └── ToastProgress (optional)
+```
+
+`ToastRegion` takes the `store` but renders no toasts itself: subscribe to the store and render one `ToastRoot` per toast, with the toast's id as `value`. Render all of them; the region shows only the first `max`. The other parts read the id from the enclosing `ToastRoot`. Mount one region per store, once, near the app root.
+
+The store holds the toasts, newest first. Each has an `id`, a `type`, a `duration` in milliseconds and your own `content`:
+
+- `create({ id?, type?, duration, content })` adds a toast and returns its id. Without an `id` it makes one; `type` defaults to `'info'`. An id that is already showing updates that toast instead of adding another.
+- `update(id, patch)` merges `type`, `duration` or `content` into a toast. A missing id creates the toast.
+- `dismiss(id)` closes one toast; `dismiss()` closes them all. A closed toast gets `data-state="closed"` and leaves the store 200 ms later.
+
+`sharedToastStore()` returns one store shared by every copy of the package on the page.
+
+## Usage
+
+```tsx
+import { useSyncExternalStore } from 'react';
+import { createToastStore, type ToastStore } from '@wallarm-org/behaviors';
+import {
+  ToastClose,
+  ToastRegion,
+  ToastRoot,
+  ToastTitle,
+} from '@wallarm-org/behaviors/react';
+
+type Content = { title: string };
+
+export const toasts = createToastStore<Content>();
+
+export const Notifications = () => {
+  const list = useSyncExternalStore(toasts.subscribe, toasts.toasts, toasts.toasts);
+  return (
+    <ToastRegion store={toasts as ToastStore} data-testid='notifications'>
+      {list.map(item => (
+        <ToastRoot key={item.id} value={item.id}>
+          <ToastTitle>{item.content.title}</ToastTitle>
+          <ToastClose>Close</ToastClose>
+        </ToastRoot>
+      ))}
+    </ToastRegion>
+  );
+};
+
+// Anywhere in the app:
+toasts.create({ type: 'success', duration: 5000, content: { title: 'Rule saved' } });
+```
+
+`data-testid` on the region cascades to the parts inside a toast: `notifications--title`, `notifications--description`, `notifications--close`. Give each `ToastRoot` its own `data-testid`, like the toast id.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`toast-region`, `toast`, `toast-title`, `toast-close`, …), by the state attributes they write and by their CSS variables; the [Parts](#toastregion-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+`ToastRegion` writes its own inline `position: fixed`, the bottom and side offsets, and the highest `z-index`; give it a width. Each toast is `position: absolute` at the region's bottom, and must set `translate: var(--x) var(--y)`, `scale: var(--scale, 1)`, `z-index: var(--z-index)`, `height: var(--height)` and `opacity: var(--opacity)`, with a transition on them. Without them the toasts sit on top of each other. Each toast is a tab stop: give it a focus ring.
+
+The region writes the stack as inline CSS variables on each toast, without a render: `--x`, `--y`, `--scale`, `--z-index`, `--height` and `--opacity`, plus `--gap` and `--first-height` on the region. A toast with no layout yet, like one under a hidden ancestor, gets no height variables until it is laid out, so `height: var(--height)` leaves it its natural height instead of 0. Style the states from the attributes:
+
+- `data-first` on the newest toast, `data-stack` on every toast while the stack is expanded. The theme here washes out the toasts behind the first one until the stack expands.
+- `data-state="open"` or `"closed"`: shorten the transition while closing.
+- `data-type` with the toast's type, and `data-paused` while the timers are paused or the toast never expires.
+- `data-mounted` one frame after the toast mounts, so its entry transitions from below.
+
+Each `ToastRoot` renders two empty `[data-ghost]` divs around your children. They keep the pointer inside the stack across the gaps; leave them unstyled.
+
+`ToastProgress` is the timer's bar: see [Action and progress](#action-and-progress).
+
+## Build your own
+
+The parts are `createParts(toastRegion, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { toastRegion } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Notifications,
+  Toast: Notification,
+  Title: NotificationTitle,
+  Description: NotificationText,
+  Close: NotificationClose,
+} = createParts(toastRegion, {
+  root: { as: 'section', slot: 'notifications' },
+  toast: { as: 'div', slot: 'notification' },
+  title: 'div',
+  description: 'div',
+  close: 'button',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`. Raw parts don't share the toast id: pass `value={toast.id}` to the toast and to its title, description and close. Render an empty `div` with `data-ghost` set to `before` first and one set to `after` last inside each toast, as `ToastRoot` does, or the stack collapses when the pointer crosses a gap.
+
+## Timers
+
+Each shown toast counts down its `duration`, then closes. A `type: 'loading'` toast, or a `duration` of `Infinity`, stays until it is dismissed. The pointer or keyboard focus in the region pauses every timer and expands the stack; leaving resumes each timer with the time it had left. Focus from a mouse press, like a click on a toast's button, does neither, so the timers run again once the pointer leaves. A toast that closes under the pointer keeps the stack expanded and paused until it is gone, so the stack doesn't jump under the cursor. A hidden browser tab pauses the timers too.
+
+Two options change what pauses. `pauseOnHover={false}` lets the timers run under the pointer; the stack still expands. `pauseOnWindowBlur` pauses them while the window has lost focus, like when the user switches to another app; it is off by default. Both apply at once when they change, also while the pointer is on the region or the window is away.
+
+<Example of={ToastStories.PauseOptions} />
+
+Only the first `max` toasts show, 3 by default. Later ones wait, timers stopped, and show when one leaves. `gap` sets the pixels between expanded toasts, 12 by default.
+
+## Update a toast
+
+Create a toast with your own `id`, then `update` it as the work goes on. A change of `type` or `duration` restarts the timer at the new full duration, so a loading toast that turns into a success closes on time.
+
+<Example of={ToastStories.UpdateToast} />
+
+## Action and progress
+
+`ToastAction` is a button that runs `onAction(event, details)`, then dismisses its toast; `dismiss={false}` keeps it open. When `onAction` returns a Promise, the button gets `data-pending`, `aria-busy` and `aria-disabled` until it settles, and its toast's timer waits. If it throws or rejects, the toast stays and the region's `onActionError(error, id)` runs. Style the pending state from `aria-disabled` or `data-pending`. To keep a button component of your own, wrap it: `<ToastAction asChild onAction={undo}><MyButton>Undo</MyButton></ToastAction>`.
+
+`ToastProgress` is a bar that runs out with the timer. It renders only for a toast that closes on its own, with `aria-hidden`. Animate it with CSS over `var(--toast-duration)` and pause it on `[data-paused]`; the region seeks the animation to the timer when the bar mounts and when the timer restarts. The bar on this page shrinks to nothing over the duration, along the toast's bottom edge. `data-paused` is on it while the timers are paused, the toast is closing or an action is pending.
+
+<Example of={ToastStories.UndoAction} />
+
+## Not closable
+
+Set `closable={false}` on a `ToastRoot` to ignore Escape on it, and render no `ToastClose`. Keep a timer or dismiss it from code.
+
+<Example of={ToastStories.NotClosable} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Alt + T', 'Moves focus to the region and expands the stack. It matches the T key by position, so it works in any keyboard layout.'],
+    ['Tab', 'Moves through the toasts and their close buttons. Each toast is focusable. When focus leaves the region, it goes back to where it was before it entered.'],
+    ['Escape', 'On a focused toast: dismisses it, unless it has `closable={false}`.'],
+    ['Enter / Space', 'On a `ToastClose`: dismisses its toast. On a `ToastAction`: runs its action, then dismisses the toast.'],
+  ]}
+/>
+
+When a focused toast is dismissed, focus goes back to where it was before it entered the region.
+
+## Accessibility
+
+`ToastRegion` is a `region` named "Notifications"; set `label` to rename it. It is a polite live region (`aria-live="polite"`, `aria-relevant="additions text"`) with `aria-keyshortcuts="Alt+T"`, so screen readers announce new toasts without moving focus. Each `ToastRoot` is a [`status`](https://www.w3.org/TR/wai-aria-1.2/#status) with `aria-atomic="true"`, labelled by its `ToastTitle` and described by its `ToastDescription` while they are rendered.
+
+Give an icon-only `ToastClose` an `aria-label`. Nothing important may live only in a toast: it disappears.
+
+The region is a persistent layer. Pressing a toast doesn't close an open popover, and a modal dialog opened later leaves the region outside its inert area, so toasts stay reachable.
+
+## Agent
+
+<PrimitiveAgent name='toastRegion' />
+
+An agent sees the region only while it holds toasts, and reads how many there are. It has no actions of its own.
+
+## API reference
+
+<PrimitiveApi name='toastRegion' />

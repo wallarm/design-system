@@ -8,12 +8,15 @@ import { BadgeColorEnum } from '../../src/components/Badge/constants.js';
 import { iconToCategory } from '../../src/icons/module/const.js';
 import { collectPublicApi, INTERNAL_COMPONENTS } from './internal.js';
 import { parseAttributeCatalog } from './parse-attributes.js';
+import { parseCompositions } from './parse-compositions.js';
 import { parseComponentDescription } from './parse-description.js';
 import { parseComponentDocs } from './parse-docs.js';
 import { parseExamples } from './parse-examples.js';
+import { parseGuarantees } from './parse-guarantees.js';
 import { parseComponentGuide } from './parse-guide.js';
 import { parseGuidelines, resolveStoryRefs } from './parse-guidelines.js';
 import { parseComponentProps } from './parse-props.js';
+import { parseRecipes } from './parse-recipes.js';
 import { parseTokens } from './parse-tokens.js';
 import { parseVariantsForComponent } from './parse-variants.js';
 
@@ -56,6 +59,7 @@ const main = () => {
     const docs = parseComponentDocs(componentDir);
 
     const guide = parseComponentGuide(componentDir, name);
+    const guarantees = parseGuarantees(name);
 
     components.push({
       name,
@@ -70,6 +74,7 @@ const main = () => {
       examples,
       ...(docs.length > 0 && { docs }),
       ...(guide && { guide }),
+      ...(guarantees.length > 0 && { guarantees }),
     });
   }
 
@@ -96,6 +101,8 @@ const main = () => {
     components,
     tokens,
     icons,
+    recipes: parseRecipes(path.join(ROOT, 'src/recipes/index.ts')),
+    compositions: parseCompositions(path.join(ROOT, 'src')),
   };
 
   // Validate with Zod
@@ -118,6 +125,8 @@ const main = () => {
   );
   console.log(`  Token categories: ${tokens.length}`);
   console.log(`  Icons: ${icons.length}`);
+  console.log(`  Recipes: ${metadata.recipes?.length ?? 0}`);
+  console.log(`  Compositions: ${metadata.compositions?.length ?? 0}`);
   console.log(`  Total tokens: ${tokens.reduce((sum, cat) => sum + cat.tokens.length, 0)}`);
 
   // Guidelines: validate, emit guidelines.json, and ship the raw markdown

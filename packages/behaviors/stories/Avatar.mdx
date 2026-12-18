@@ -1,0 +1,95 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as AvatarStories from './Avatar.stories';
+
+<Meta of={AvatarStories} />
+
+# Avatar
+
+Show a person's photo, with a fallback while it loads or when it fails.
+
+Use Avatar for a person in a comment, a member list or an account menu. The fallback holds initials or an icon until the photo loads, and stays when there is no photo or it breaks. The parts track the image's status; you bring the look.
+
+<Example of={AvatarStories.Basic} />
+
+## Import
+
+```ts
+import { AvatarFallback, AvatarImage, AvatarRoot } from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+AvatarRoot
+├── AvatarImage
+└── AvatarFallback
+```
+
+`AvatarRoot` renders a `span`, the plate, and shares the status with its parts. Render `AvatarImage` even when there is no photo, and pass `src={undefined}`: the status is then `error` and the fallback shows. Both parts stay mounted and swap with `hidden`.
+
+## Usage
+
+```tsx
+import { AvatarFallback, AvatarImage, AvatarRoot } from '@wallarm-org/behaviors/react';
+
+export const UserPhoto = ({ src }: { src?: string }) => (
+  <AvatarRoot data-testid='user'>
+    <AvatarImage src={src} alt='Ada Lovelace' />
+    <AvatarFallback>AL</AvatarFallback>
+  </AvatarRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `user--image`, `user--fallback`.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`avatar`, `avatar-image`, `avatar-fallback`), by the state attributes they write; the [Parts](#avatar-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+Put the image and the fallback in one grid cell of the root, `[data-slot='avatar']`, so they swap in place. Both parts write `data-state` (`visible` or `hidden`) and the `hidden` attribute; a `display` of your own overrides `hidden`, so keep it hidden on `[data-state='hidden']`. Give the image `object-fit: cover`, so a photo of any shape fills the plate.
+
+## Build your own
+
+The parts are `createParts(avatar, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { avatar } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: UserPhoto,
+  Image: UserPhotoImage,
+  Fallback: UserPhotoInitials,
+} = createParts(avatar, {
+  root: 'span',
+  image: 'img',
+  fallback: { as: 'span', slot: 'initials' },
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `initials`. The image part must stay an `img`: the primitive reads its `complete` and natural size.
+
+## Status change
+
+Pass `onStatusChange(status, details)` to learn when the photo loads or fails. It runs on a change into `loaded` or `error`, with the reason `image-load` or `image-error`, and never for `loading` or a repeat. An image already decoded when it mounts, like a `data:` URL or a cached file, is `loaded` before the first paint, so its fallback never flashes. A `src` or `srcset` change goes back to `loading` and shows the fallback until the new image settles, unless the new image is already decoded: then it is `loaded` at once.
+
+<Example of={AvatarStories.StatusChange} />
+
+## Accessibility
+
+The parts write no role or ARIA. `AvatarImage` is a plain `img`: give it an `alt` with the person's name, or `alt=''` when the name is visible next to it. While the status isn't `loaded`, the image is `hidden`, so a screen reader reads the fallback's text instead.
+
+Initials don't name a person. When no name is visible nearby, put `role='img'` and an `aria-label` on `AvatarRoot`, give the image `alt=''` and the fallback `aria-hidden`, as the DS Avatar does.
+
+<Example of={AvatarStories.Named} />
+
+## Agent
+
+<PrimitiveAgent name='avatar' />
+
+An agent reads the avatar's `status` (`loading`, `loaded` or `error`) and can't change it.
+
+## API reference
+
+<PrimitiveApi name='avatar' />

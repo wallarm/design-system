@@ -4,7 +4,7 @@ Copy-ready component tests (Rstest + Testing Library) that prove the [analytics-
 
 **Locator hygiene (applies to every snippet):** never query by the same `data-*` attribute you are asserting. Locate the element by `data-testid` (or `getByRole`) — never by `data-slot` — then assert the analytics attribute on it.
 
-The shared `captureAnalyticsClicks` helper mirrors how analytics SDKs resolve clicks (`closest('[data-analytics-id]')` from `event.target`) and auto-cleans up after each test:
+The shared `captureAnalyticsClicks` helper mirrors how analytics SDKs resolve clicks (`closest('[data-analytics-id]')` from `event.target`), skips clicks the agent bridge makes (`isAgentEvent`, see [Agent Actions](./contract.md#agent-actions)) and auto-cleans up after each test:
 
 ```typescript
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';

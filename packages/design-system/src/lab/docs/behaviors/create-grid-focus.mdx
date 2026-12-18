@@ -1,0 +1,228 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as GridFocusStories from './examples/create-grid-focus.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/createGridFocus' />
+
+# createGridFocus
+
+Move focus through rows and columns with the arrow keys, and give the whole grid one Tab stop.
+
+`createGridFocus` is for anything laid out in rows and columns: the cells of a data grid, the days of a calendar, a table of toggles. Tab reaches the grid once, and the arrow keys move from cell to cell inside it, as the [APG grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) asks.
+
+<Example of={GridFocusStories.Basic} />
+
+## What it does
+
+You keep the active cell in state, as a row and a column. `createGridFocus` moves it:
+
+- **One Tab stop.** Only the active cell has `tabIndex` 0. Before the grid is entered, the first cell that isn't disabled has it, row by row.
+- **Arrow keys.** Each arrow moves one cell. Left and Right flip when the cell's computed direction is right to left.
+- **Longer jumps.** Home and End go to the ends of the row. With Control, or Command on a Mac, they go to the first and last cell of the grid. Page Up and Page Down move `pageSize` rows, 10 unless you set it.
+- **Cells to skip.** The arrows pass over cells you mark as disabled.
+- **Rows that aren't rendered.** It works by index, so it can move to a row that renders later. Focus lands once that cell binds.
+- **Shift.** Each move reports whether Shift was held, which a range selection needs.
+
+## Use it
+
+Import `createGridFocus` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the state it changes.
+
+1. Keep the active cell in state. Start it at `null`, or at a cell to choose where Tab lands:
+
+```ts
+import { createGridFocus, definePrimitive, type GridCell, slotProps } from '@wallarm-org/behaviors';
+
+interface DataGridOptions {
+  rows: number;
+  cols: number;
+}
+
+interface DataGridState {
+  active: GridCell | null;
+}
+```
+
+A `GridCell` is `{ row, col }`, both counted from 0.
+
+2. Call `createGridFocus` once in `api`, and keep it on the api so slots reach it. Tell it which state key holds the active cell and how large the grid is. `rows` and `cols` are functions, so they can read an option or the state. Count a header row only when its cells take focus.
+
+```ts
+const dataGrid = definePrimitive({
+  name: 'data-grid',
+  options: { rows: 'number', cols: 'number' },
+  state: (_options: DataGridOptions): DataGridState => ({ active: null }),
+  api: ctx => ({
+    grid: createGridFocus<DataGridState>(ctx, {
+      key: 'active',
+      rows: () => ctx.options().rows,
+      cols: () => ctx.options().cols,
+    }),
+  }),
+  slots: {
+    root: { role: 'grid' },
+    cell: {
+      role: 'gridcell',
+      focus: 'roving',
+      props: slotProps<GridCell & { value: string }>({ value: true, row: 'number', col: 'number' }),
+      attrs: (state, { api, props }) => ({ tabIndex: api.grid.tabIndex(state, props) }),
+      on: {
+        keydown: (event, { api }) => api.grid.keydown(event),
+        pointerdown: (event, { api, props }) =>
+          api.grid.focus(props, { reason: 'item-press', event }),
+      },
+      bind: (el, { api, props }) => api.grid.bind(el, props),
+    },
+  },
+});
+```
+
+3. Wire the cell slot as above: `tabIndex` in `attrs`, `keydown` and `pointerdown` in `on`, and `grid.bind` in `bind`, which returns its cleanup.
+
+4. Bind the parts with `createParts` and render each cell with its own `value`, like `"1:2"`, so the primitive tells the cells apart:
+
+```tsx
+import { createParts } from '@wallarm-org/behaviors/react';
+
+const DataGrid = createParts(dataGrid, { root: 'table', cell: 'td' });
+
+<DataGrid.Root rows={RULES.length} cols={COLUMNS.length} aria-label='Rules'>
+  <tbody>
+    {RULES.map((rule, row) => (
+      <tr key={rule[0]}>
+        {rule.map((text, col) => (
+          <DataGrid.Cell key={COLUMNS[col]} value={`${row}:${col}`} row={row} col={col}>
+            {text}
+          </DataGrid.Cell>
+        ))}
+      </tr>
+    ))}
+  </tbody>
+</DataGrid.Root>;
+```
+
+When a sort moves a keyed cell to another row, the arrows reach it at its new `row` and `col`.
+
+## Skip cells that can't take focus
+
+Pass `disabled` to skip cells. The arrows jump over a disabled cell to the next one in that direction, and stay put when there is none. Home and End go to the first and last cell of the row that isn't disabled.
+
+```ts
+disabled: cell => ctx.options().disabled?.(cell) ?? false,
+```
+
+<Example of={GridFocusStories.DisabledCells} />
+
+The skipped cells still render. Mark them with `aria-disabled`, and leave out their `tabIndex`, so a click can't focus them either. A slot's `attrs` reads the api, not the options, so return the check from `api` next to the grid:
+
+```ts
+api: ctx => {
+  const isDisabled = (cell: GridCell) => ctx.options().disabled?.(cell) ?? false;
+  return { grid: createGridFocus<DataGridState>(ctx, { /* … */ disabled: isDisabled }), isDisabled };
+},
+```
+
+```ts
+attrs: (state, { api, props }) =>
+  api.isDisabled(props)
+    ? { 'aria-disabled': true }
+    : { tabIndex: api.grid.tabIndex(state, props) },
+```
+
+[createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) works the other way when you pass `skipDisabled: false`: its arrows still reach a disabled item.
+
+## Keep the active cell marked
+
+Tab leaves the grid, and the active cell keeps the tab stop. `grid.isActive(state, cell)` marks it while focus is elsewhere. The grid at the top draws its highlight this way:
+
+```ts
+attrs: (state, { api, props }) => ({
+  tabIndex: api.grid.tabIndex(state, props),
+  'data-active': api.grid.isActive(state, props) ? '' : undefined,
+}),
+```
+
+## Move focus from code
+
+`grid.focus(cell)` makes a cell active, focuses it and returns `true`. It returns `false`, and changes nothing, for a disabled cell or one outside the grid. `grid.active()` reads the active cell, so you can move from where focus is now:
+
+```ts
+const active = api.grid.active();
+if (active) api.grid.focus({ row: active.row + 1, col: active.col });
+```
+
+## Share the keys
+
+`grid.keydown` returns `true` when it handled the key, even at an edge where focus stays put, and calls `preventDefault()` then. That lets another handler see the key first. With an `editing` field in your state, this cell leaves every key to its input while a value is edited, so the arrows move the caret there:
+
+```ts
+on: {
+  keydown: (event, { api, store }) => store.get().editing || api.grid.keydown(event),
+},
+```
+
+Enter, Space and typing are never handled by the grid, so they're yours. It also leaves keys pressed with Alt, the arrows with Control or Command, and any key an earlier handler called `preventDefault()` on.
+
+## Respond to a move
+
+`onMove` runs after the active cell changes. It gets the new cell and `details`: the cell focus came `from`, the `reason`, the `event` and whether `shift` was held. The grid at the top passes them to an `onCellMove` option and prints them.
+
+<KeyTable
+  rows={[
+    ['`list-navigation`', 'A key moved focus.'],
+    ['`item-press`', 'A press on a cell moved it, when the cell passes this reason to `grid.focus`.'],
+    ['`imperative`', 'Your code called `grid.focus(cell)` without a reason.'],
+  ]}
+/>
+
+## Select a range
+
+Use `from` and `shift` to keep the start of a selection. Add an `anchor` field to your state, and move it only when Shift isn't held:
+
+```ts
+onMove: (cell, { from, shift }) => {
+  const anchor = ctx.store.get().anchor ?? from;
+  ctx.store.set({ anchor: shift && anchor ? anchor : cell });
+},
+```
+
+For Shift-click, pass `shift: event.shiftKey` to `grid.focus`:
+
+```ts
+pointerdown: (event, { api, props }) =>
+  api.grid.focus(props, { reason: 'item-press', event, shift: event.shiftKey }),
+```
+
+The cells between the anchor and the active cell are the range. [createCellRange](?path=/docs/behaviors-behaviors-selection-createcellrange--overview) builds on `createGridFocus` and adds dragging and copying: the [RuleTable recipe](?path=/docs/behaviors-recipes-ruletable--overview) uses both.
+
+## Move to rows that aren't rendered
+
+A large grid may render only the rows in view. `reveal` runs before focus moves, so it can scroll the target in. Focus lands when the cell binds. Set `pageSize` to how many rows show:
+
+```ts
+reveal: cell => virtualizer.scrollToIndex(cell.row),
+pageSize: () => 12,
+```
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Arrow keys', 'Move one cell. Left and Right flip in right-to-left text.'],
+    ['Home, End', 'Move to the first or last cell of the row.'],
+    ['Control + Home, Control + End', 'Move to the first or last cell of the grid. Command on a Mac.'],
+    ['Page Up, Page Down', 'Move `pageSize` rows, 10 unless set.'],
+    ['Shift with any of these', 'Makes the same move, and reports `shift` to `onMove`.'],
+    ['Tab', 'Leaves the grid. The active cell keeps the tab stop.'],
+  ]}
+/>
+
+Every move skips disabled cells. Control + Home and Control + End search row by row, so they reach the first and last cell that isn't disabled, even when a row isn't full.
+
+## Used by
+
+- [RuleTable](?path=/docs/behaviors-recipes-ruletable--overview): `createGridFocus` with `createCellRange`.
+- [ScheduleGrid](?path=/docs/behaviors-agent-built-schedulegrid--overview): an agent-built grid of hours.
+
+## API reference
+
+<BehaviorApi names={['gridFocus']} />

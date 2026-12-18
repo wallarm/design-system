@@ -83,6 +83,7 @@ const toPublicSpecifier = (
   const rel = path.relative(srcDir, abs).split(path.sep).join('/');
 
   if (rel === 'index') return PKG;
+  if (rel === 'recipes') return `${PKG}/recipes`;
   if (rel === 'icons' || rel.startsWith('icons/')) return `${PKG}/icons`;
   if (rel.startsWith('utils/')) return `${PKG}/${rel}`;
 
@@ -220,8 +221,11 @@ export const toCopyableCode = (
   const fn = stripUnusedParams(sourceFile.getProject(), noSpread);
   const stripped = stripAnnotations(sourceFile.getProject(), fn ?? noSpread);
   const own = fn ? `export const ${exportName} = ${stripped};` : stripped;
-  const code = preamble ? `${preamble}\n\n${own}` : own;
+  return withPublicImports(sourceFile, preamble ? `${preamble}\n\n${own}` : own, srcDir);
+};
 
+/** `code` below the imports of `sourceFile` it uses, relative ones mapped to public entries. */
+export const withPublicImports = (sourceFile: SourceFile, code: string, srcDir: string): string => {
   const names = referencedNames(sourceFile.getProject(), code);
   const used = (name: string) => names.has(name);
   const imports = new Map<string, ImportEntry>();

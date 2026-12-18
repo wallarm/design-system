@@ -1,0 +1,39 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as CopyStories from './examples/create-copy.stories';
+
+<Meta title='Behaviors/Behaviors/Selection/createCopy' />
+
+# createCopy
+
+Copy text to the clipboard and show it was copied, for a moment.
+
+`createCopy` is the copy button's behavior: a token, a command, a link. A press writes the text, `copied()` turns true so the icon can become a check and the label "Copied", and after `resetDelay` it goes back. In React, `useCopy` gives you `copied` and `copy`.
+
+<Example of={CopyStories.Basic} />
+
+## What it does
+
+- **Writes the text.** The Clipboard API, or a hidden textarea and `execCommand('copy')` where the API is missing or refuses (`copyText`). `copy()` resolves whether it copied.
+- **Holds `copied`.** True at once, false after `resetDelay` (2000 ms). A press meanwhile restarts the timer; `reset()` ends it early, like when a "Copied" tooltip closes.
+- **Says it.** Once the clipboard took the text, screen readers hear "Copied" (`announcement`), since a changed icon says nothing to them. Pass `false` when a tooltip or a live region of yours already says it.
+- **Reads late.** Pass a function to read the text at the press, like an editor's current text.
+
+## Use it
+
+```tsx
+import { useCopy } from '@wallarm-org/behaviors/react';
+
+const { copied, copy } = useCopy({ onCopied: () => toast('Token copied') });
+<button type='button' onClick={() => copy(token)}>{copied ? 'Copied' : 'Copy'}</button>;
+```
+
+Without React, `createCopy({ onCopiedChange })` returns `copy`, `copied`, `reset` and `destroy`; call `destroy` when the button goes away.
+
+## Related
+
+The lab Copyable twin (`Behaviors/Components/Copyable`) is the DS `Copyable` on `useCopy` and the lab Tooltip. [createCellRange](?path=/docs/behaviors-behaviors-selection-createcellrange--overview) copies a block of cells as text.
+
+## API reference
+
+<BehaviorApi names={['copy']} />

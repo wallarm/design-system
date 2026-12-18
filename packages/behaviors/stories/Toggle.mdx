@@ -1,0 +1,125 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as ToggleStories from './Toggle.stories';
+
+<Meta of={ToggleStories} />
+
+# Toggle
+
+A button that stays pressed.
+
+Use a Toggle for one setting the reader flips in place and sees the effect of: pin a column, wrap lines, mute, star. For one of several options use a ToggleGroup; for a setting in a form, a Switch. The part brings `aria-pressed`, the keys and the disabled rules; you bring the look.
+
+<Example of={ToggleStories.Basic} />
+
+## Import
+
+```ts
+import { ToggleIcon, ToggleRoot } from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+ToggleRoot
+└── ToggleIcon   (optional)
+```
+
+`ToggleRoot` is a `<button type="button">`: it never submits a form. Pass `asChild` to put the toggle on your own element.
+
+## Usage
+
+```tsx
+import { useState } from 'react';
+import { ToggleRoot } from '@wallarm-org/behaviors/react';
+
+export const PinColumn = () => {
+  const [pinned, setPinned] = useState(false);
+  return (
+    <ToggleRoot pressed={pinned} onPressedChange={setPinned} data-testid='pin-column'>
+      Pin column
+    </ToggleRoot>
+  );
+};
+```
+
+`onPressedChange(pressed, details)` runs before the change, with the reason `press` (a click, Enter or Space) or `imperative` (a controller, the `api` or an agent). `details.cancel()` keeps it as it is. Without `pressed`, it holds its own state from `defaultPressed`.
+
+<Example of={ToggleStories.Uncontrolled} />
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`toggle`, `toggle-icon`), by the state attributes they write and by their CSS variables; the [Parts](#toggle-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+The toggle writes `aria-pressed`, `data-pressed` while pressed and `data-disabled` while disabled. It writes no `data-state`, so a tooltip or popover trigger around it (`asChild`) keeps its own `data-state="open"`. A disabled toggle is natively `disabled`; with `focusableWhenDisabled` it is `aria-disabled` instead, so style both. `ToggleIcon` writes `data-mirror` when it flips.
+
+## Build your own
+
+The parts are `createParts(toggle, { root: 'button', icon: 'span' })`. Call it yourself to name them, or to give them another `data-slot`:
+
+```ts
+import { toggle } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const { Root: StarToggle, Icon: StarIcon } = createParts(toggle, {
+  root: { as: 'button', slot: 'star-toggle' },
+  icon: 'span',
+});
+```
+
+To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through.
+
+## Mixed
+
+`pressed="mixed"` (or `defaultPressed="mixed"`) shows a toggle that is only partly pressed, like Bold over a selection that is partly bold: `aria-pressed="mixed"` and `data-mixed` instead of `data-pressed`. A press asks for `true`; `isPressed()` is false while mixed.
+
+<Example of={ToggleStories.Mixed} />
+
+## Icons
+
+Put an icon in `ToggleIcon`. It is hidden from screen readers, the toggle gets `data-has-icon` (a ToggleGroup root `data-has-icons`), and `mirror` flips it in right-to-left pages, for icons that point a way: flip it on `[data-mirror]` under `:dir(rtl)`. A toggle with only an icon needs an `aria-label`.
+
+<Example of={ToggleStories.MirroredIcon} />
+
+## With a tooltip
+
+A toggle goes under `TooltipTrigger asChild` as one button: it keeps `aria-pressed`, gets the tooltip's `aria-describedby`, and both run their handlers.
+
+<Example of={ToggleStories.WithTooltip} />
+
+## Disabled
+
+`disabled` stops presses and takes the toggle out of the tab order. Add `focusableWhenDisabled` to keep it focusable with `aria-disabled`, so its tooltip can say why. A `<fieldset disabled>` around it disables it too.
+
+<Example of={ToggleStories.Disabled} />
+
+## Controller
+
+`createToggleController()` presses it from outside: `isPressed()`, `setPressed(pressed)`, `toggle()` and `focus()`. Pass it as `controller`. Writes report the reason `imperative`; a disabled toggle refuses them.
+
+<Example of={ToggleStories.Controller} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves focus to the toggle; a disabled one is skipped unless `focusableWhenDisabled`.'],
+    ['Enter / Space', 'Presses or releases it.'],
+  ]}
+/>
+
+## Accessibility
+
+The part is a [toggle button](https://www.w3.org/WAI/ARIA/apg/patterns/button/): a native `button` with `aria-pressed="true"` or `"false"`. Keep its name the same in both states (`Wrap lines`, not `Wrap` and `Unwrap`): the state is `aria-pressed`, and a name that changes too announces it twice.
+
+In a `ToolbarRoot` it joins the toolbar's one tab stop and arrows on its own; don't wrap it in a `ToolbarItem`. Pass `scope={null}` to keep a toggle out, like one in a popover over the toolbar.
+
+## Agent
+
+<PrimitiveAgent name='toggle' />
+
+An agent presses it with `setPressed(true)` or `setPressed(false)`, naming it by its label. The change reaches `onPressedChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too.
+
+## API reference
+
+<PrimitiveApi name='toggle' />

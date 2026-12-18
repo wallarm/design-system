@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import type { DesignSystemMetadata } from '@wallarm-org/mcp-core';
+import { contrastText } from '../tools/check-contrast';
 import { formatPropsTable, formatType, paginate } from '../tools/format';
 import {
   exampleEntries,
@@ -11,6 +12,7 @@ import {
   getComponent,
 } from '../tools/get-component';
 import { getExampleText } from '../tools/get-example';
+import { getGuaranteesText } from '../tools/get-guarantees';
 import { formatTokenCategory, getTokenCategory } from '../tools/get-token-category';
 import {
   ALIASES,
@@ -535,5 +537,56 @@ describe('formatTokenCategory', () => {
     expect(text).toContain('# test');
     expect(text).toContain('Total: 1 tokens');
     expect(text).not.toContain('\n\n\n');
+  });
+});
+
+describe('check_contrast', () => {
+  it('reads tokens, utilities and hex', () => {
+    expect(contrastText(metadata, 'text-text-primary', 'bg-bg-surface-2')).toMatch(
+      /^1\d\.\d+:1 \(light\)/,
+    );
+    expect(contrastText(metadata, '#777777', '#ffffff')).toContain('4.48:1');
+    expect(contrastText(metadata, '#777777', '#ffffff')).toContain('fails AA for text (4.5)');
+    expect(contrastText(metadata, '#000', '#fff')).toBe('21.00:1 (light) passes AA for text (4.5)');
+    const warning = contrastText(metadata, 'text-text-warning', 'bg-bg-surface-2');
+    for (const name of ['--color-text-warning', 'text-warning', 'var(--color-text-warning)'])
+      expect(contrastText(metadata, name, 'white')).toBe(warning);
+  });
+
+  it('takes the dark values of a theme', () => {
+    const dark = contrastText(metadata, 'text-text-warning', 'bg-bg-surface-2', 'dark');
+    // #ffd230 on #141829
+    expect(dark).toBe('12.17:1 (dark) passes AA for text (4.5)');
+  });
+
+  it('puts a half-transparent background on the surface first', () => {
+    // 12% of #ff6633 on white is #ffede7.
+    expect(contrastText(metadata, '#000000', 'bg-states-brand-active')).toBe(
+      contrastText(metadata, '#000000', '#ffede7'),
+    );
+    // A half-transparent text is seen through, too.
+    expect(contrastText(metadata, '#00000080', '#ffffff')).toBe(
+      contrastText(metadata, '#7f7f7f', '#ffffff'),
+    );
+  });
+
+  it('an unknown token gets the closest ones', () => {
+    expect(contrastText(metadata, 'nope', '#fff')).toMatch(/^Token "nope" not found\. Closest: /);
+    expect(contrastText(metadata, '#fff', 'text-text-warnin')).toContain('`--color-text-warning`');
+    // A font size is no color.
+    expect(contrastText(metadata, '--spacing-4', '#fff')).toContain('not found');
+  });
+});
+
+describe('get_component_guarantees', () => {
+  it('lists what the tests of a component check', () => {
+    const text = getGuaranteesText(metadata, undefined, 'Popover');
+    expect(text).toContain('- Should close popover via Escape key');
+    expect(getGuaranteesText(metadata, undefined, 'PopoverContent')).toBe(text);
+  });
+
+  it('says when there are none, and nothing for an unknown name', () => {
+    expect(getGuaranteesText(metadata, undefined, 'Badge')).toContain('lists no guarantees');
+    expect(getGuaranteesText(metadata, undefined, 'tokenInput')).toBeUndefined();
   });
 });

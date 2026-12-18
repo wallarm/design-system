@@ -1,0 +1,60 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as RecoveryStories from './examples/create-focus-recovery.stories';
+
+<Meta title='Behaviors/Behaviors/Focus and keys/createFocusRecovery' />
+
+# createFocusRecovery
+
+Keep focus in a collection when the focused part leaves the page.
+
+When a focused row is deleted, or an item sits inside a branch that collapses, the browser drops focus on the page body and a keyboard user loses their place. `createFocusRecovery` catches that moment and focuses the element you name instead.
+
+<Example of={RecoveryStories.DeleteRows} />
+
+## What it does
+
+- **It watches bound parts.** Each part you `bind` reports when focus enters it. Nested parts work: focus belongs to the innermost bound part around it.
+- **It acts on the way out.** When a bound part's cleanup runs while focus is inside it, or focus just fell from it to the page, it calls `fallback` with the lost part's `key`, `props` and element.
+- **It waits for the framework.** The fallback runs a microtask later, once the removal is done, and focuses what it returns with `preventScroll`. Return nothing to let focus go.
+- **It leaves taken focus alone.** If something else took focus meanwhile, like a dialog the removal opened, nothing moves.
+- **A rebind keeps focus.** A part bound again with focus still inside, like React's StrictMode second mount or a row whose props changed, keeps it.
+
+## Use it
+
+Create it once in `api` and bind each part from its slot's `bind`:
+
+```ts
+import { createFocusRecovery } from '@wallarm-org/behaviors';
+
+api: ctx => {
+  const recovery = createFocusRecovery<ItemProps>({
+    fallback: lost => ctx.element('item', lost.props.parent),
+  });
+  return { recovery };
+},
+// In the item slot:
+bind: (el, part) => part.api.recovery.bind(el, part),
+```
+
+Outside a primitive, call `bind(el, { key, props })` wherever the element mounts and run the cleanup it returns when it unmounts. In React, a ref callback that returns the cleanup does both.
+
+## Related
+
+[createRovingFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createrovingfocus--overview) has its own recovery through an item's `fallback`; use this one for a collection without roving focus. [createReturnFocus](?path=/docs/behaviors-behaviors-focus-and-keys-createreturnfocus--overview) picks where focus goes when an overlay closes.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Enter / Space', 'On a part that removes itself, like a Delete button: focus goes to the fallback instead of the page.'],
+  ]}
+/>
+
+## Differences from UI SDK
+
+None in behavior.
+
+## API reference
+
+<BehaviorApi names={['focusRecovery']} />

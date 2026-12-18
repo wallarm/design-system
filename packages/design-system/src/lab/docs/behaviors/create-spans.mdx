@@ -1,0 +1,165 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as SpansStories from './examples/create-spans.stories';
+
+<Meta title='Behaviors/Behaviors/Moving and resizing/createSpans' />
+
+# createSpans
+
+Draw, move and resize ranges on tracks, as a week calendar or a Gantt chart does.
+
+`createSpans` lays ranges on tracks: events in a week's days, bars in a Gantt chart's rows, bookings on a room's timeline. A drag on an empty stretch of a track draws a range, a drag on a range moves it, along its track and to other tracks, and a drag on one of its edges resizes it. Every value snaps to a step.
+
+<Example of={SpansStories.Basic} />
+
+## What it does
+
+You keep the ranges in state as an array of `Span`s, `{ id, track, start, end }`, in the track's own units, like minutes from midnight. `createSpans` changes them:
+
+- **One change per drag.** While a pointer drags, the ranges live in a draft that renders as it changes. Only the drop commits, so a drag is one change and one undo. Escape puts the range back.
+- **A click stays a click.** A press becomes a drag once the pointer moves 3 pixels (`dragThreshold`). With `size`, a click on an empty track makes a range that long.
+- **Keyboard.** Each arrow commits at once, as a slider's does: along the axis it moves a range one step, with Shift it moves its end, and across it moves the range to the next track. Delete and Backspace delete it.
+- **Rules.** `min`, `max`, `step`, `minSize` and `maxSize` shape every range, and `overlap: false` stops a drag where it would overlap another range on its track.
+- **Announcements.** Screen readers hear the range's new place after each change.
+- **A late value.** When the parent saves first and passes the ranges back later, the dropped draft stays on screen until they arrive, for up to a second.
+
+## Use it
+
+Import `createSpans` from `@wallarm-org/behaviors`. It lives in a primitive's `api`, next to the state it changes. [Define a primitive](?path=/docs/behaviors-core-define-a-primitive--overview) covers the shape.
+
+### Keep the ranges in state
+
+Keep the ranges and a draft for the drag in progress. Start the draft at `null`. Extend `Span` with whatever a range carries, like a title:
+
+```ts
+import type { Span, SpansDraft } from '@wallarm-org/behaviors';
+
+interface Meeting extends Span {
+  title: string;
+}
+
+interface WeekState {
+  events: Meeting[];
+  draft: SpansDraft<Meeting> | null;
+}
+```
+
+### Add the behavior
+
+Call `createSpans` in `api`. `key` and `draft` name the two state keys, and `set` reports each change through `createChange`, so `onEventsChange` hears it:
+
+```ts
+spans: createSpans<WeekState, Meeting>(ctx, {
+  key: 'events',
+  draft: 'draft',
+  set: (value, details) => change('events', value, details),
+  min: () => 8 * 60,
+  max: () => 18 * 60,
+  step: () => 15,
+  size: () => 60,
+  overlap: false,
+  create: span => ({ ...span, id: crypto.randomUUID(), title: 'New event' }),
+  label: span => `${span.title}, ${span.track} ${span.start} to ${span.end}`,
+}),
+```
+
+`create` makes the range a press on an empty track starts to draw. Without it, nothing is drawn. `axis` is `'y'` by default, for tracks that run down like a calendar's days; pass `'x'` for rows that run across like a Gantt chart's. `tracks` lists the tracks in the order the arrows across them go through, and defaults to the bound tracks in document order.
+
+### Connect tracks and ranges
+
+A track's element runs the whole range, from `min` to `max`. Bind it, and start a draw from its `pointerdown`:
+
+```ts
+day: {
+  props: slotProps<{ value: string }>({ value: true }),
+  bind: (el, { api, props }) => api.spans.bindTrack(el, props.value),
+  on: { pointerdown: (event, { api, props }) => api.spans.trackPointerdown(event, props.value) },
+},
+```
+
+A range binds its element, writes `spanAttrs`, and hands its presses and keys to the behavior. Paint its place from the store with `paintStyle`, so a drag renders nothing:
+
+```ts
+event: {
+  role: 'button',
+  focus: 'tab-stop',
+  props: slotProps<{ value: string }>({ value: true }),
+  attrs: (state, { api, props }) => ({ tabIndex: 0, ...api.spans.spanAttrs(state, props.value) }),
+  bind: (el, { api, props, store }) => {
+    const unbind = api.spans.bindSpan(el, props.value);
+    const unpaint = paintStyle(el, () => {
+      const span = api.spans.spans(store.get()).find(other => other.id === props.value);
+      return span && api.spans.spanStyle(span);
+    }, store.subscribe);
+    return () => {
+      unbind();
+      unpaint();
+    };
+  },
+  on: {
+    pointerdown: (event, { api, props }) => api.spans.spanPointerdown(event, props.value),
+    keydown: (event, { api, props }) => {
+      api.spans.keydown(event, props.value);
+    },
+  },
+},
+```
+
+Put an element with `data-span-edge="start"` or `"end"` inside a range for each edge it resizes from. `spanAttrs` writes `data-span-id`, and `data-dragging`, `data-resizing` or `data-drawing` while a pointer does, for styling.
+
+`spanStyle(span, lane)` places a range in its track in percentages, with `--span-start` and `--span-size` from 0 to 1. The example above puts every range in one overlay over the days and adds the day's column to that style, so a range dragged to another day follows the pointer there before it drops. A range being drawn is only in the draft until the drop: paint a slot from `store.get().draft` to show it.
+
+## Share a track
+
+`stackSpans(spans)` says where each range sits beside the ranges it overlaps on its track: lane `lane` of `lanes`. Pass it to `spanStyle` so overlapping events share their day's width. Ranges that only touch don't overlap:
+
+```ts
+const lanes = stackSpans(api.spans.spans(state));
+api.spans.spanStyle(span, lanes.get(span.id));
+```
+
+`isSpanFree(spans, span)` says whether a range overlaps no other on its track, for a check of your own.
+
+## Change from code
+
+`update(id, patch)` changes a range at once, like from a form, within the same rules, and `remove(id)` deletes one. Both report the reason `imperative`. `valueAt(track, x, y)` is the snapped value under a point, for a hover line or a "new event at" menu. `cancel()` ends a pointer drag and puts its range back.
+
+## Respond to a change
+
+`set` gets every range and a `details` object with the range's `id`, the `action` (`draw`, `move`, `resize` or `delete`) and a `reason`:
+
+<KeyTable
+  head={['Reason', 'When']}
+  rows={[
+    ['`drag`', 'A pointer drew, moved or resized a range, or a click made one.'],
+    ['`move-key`', 'An arrow key moved or resized a range.'],
+    ['`remove-press`', 'Delete or Backspace deleted a range.'],
+    ['`imperative`', 'Your code called `update` or `remove`.'],
+  ]}
+/>
+
+Return `false` from `set` to refuse the change: the range goes back, and nothing is announced.
+
+## What's read out
+
+`label` names a range, and defaults to its track and range. `message` writes the sentence for each change from a `SpansMessage`: its `type` (an action, or `cancel` when a drag put the range back), the `span` and its `label`. `spansMessage` is the default wording, in English: "Added Standup, Mon 9:00 to 9:30."
+
+## Keyboard
+
+On a focused range, with tracks that run down (`axis: 'y'`):
+
+<KeyTable
+  rows={[
+    ['`ArrowUp` / `ArrowDown`', 'Move the range one step.'],
+    ['`Shift` + `ArrowUp` / `ArrowDown`', 'Move its end one step; it never gets shorter than `minSize`.'],
+    ['`ArrowLeft` / `ArrowRight`', 'Move it to the track before or after.'],
+    ['`Delete` / `Backspace`', 'Delete it.'],
+    ['`Escape`, while dragging', 'Ends the drag and puts the range back.'],
+  ]}
+/>
+
+With `axis: 'x'`, Left and Right move along the track and Up and Down move across. Right to left swaps Left and Right. Keys typed in a field inside the range, like its title, are left to the field, and Alt, Ctrl and ⌘ with a key are left alone.
+
+## API reference
+
+<BehaviorApi names={['spans']} />

@@ -1,16 +1,61 @@
 import { afterEach, expect } from '@rstest/core';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { cleanup } from '@testing-library/react';
+import { collectNameWarnings } from '@wallarm-org/behaviors/testing';
 
 // jest-dom ships a Vitest-only entry (`@testing-library/jest-dom/vitest`), so
 // register its matchers on Rstest's `expect` directly. Their types come from
 // `src/testUtils/rstest-env.d.ts`.
 expect.extend(matchers);
 
+// Lab parts nobody can name fail the test that rendered them (R233): a lab twin that renders the
+// same unnamed element as its DS original is listed here, with the lab test that triggers it.
+// Shrink-only: delete a key once no lab test triggers it.
+const KNOWN_UNNAMED: Record<string, string> = {
+  'button.root':
+    'icon-only button from the ported DS story, unnamed as in DS (Skeleton.test.tsx > Shapes, Wrap)',
+  'command.input':
+    'Command input has only a placeholder, as DS Command (Command.test.tsx > details.cancel() keeps the value > on escape)',
+  'dialog.content': 'Dialog fixtures with no title, as in DS (Dialog.test.tsx)',
+  'drawer.content':
+    'Drawer fixtures with no title, as in DS (Drawer.test.tsx; TimeDropdown.test.tsx > Inside a lab Drawer)',
+  'input.root':
+    'Input rendered with no label, as DS Input (Input.test.tsx > Attribute pass-through; Field.test.tsx)',
+  'textarea.root':
+    'Textarea rendered with no label, as DS Textarea (Textarea.test.tsx > Attribute pass-through)',
+  'password-input.control':
+    'PasswordInput rendered with no label, as DS PasswordInput (PasswordInput.test.tsx)',
+  'number-input.input':
+    'NumberInput rendered with no label, as DS (NumberInput.test.tsx > Attribute pass-through (wrapper-level))',
+  'popover.content':
+    'Popover/Calendar content with no title, as DS (Popover.test.tsx; Calendar.test.tsx > Attribute pass-through)',
+  'select.trigger':
+    'Select rendered with no label, as DS (Select.test.tsx; Dialog.test.tsx > a lab Select and DropdownMenu in a nested dialog)',
+  'tabs.trigger':
+    'icon-only tab from the ported Ark story, as DS (Tabs.test.tsx > IconsOnly; SegmentedTabs.test.tsx > WithIcons)',
+  'toolbar.item':
+    'icon-only item from the ported DS story (Toolbar.test.tsx > IconOnly: the toolbar passes checkPattern toolbar)',
+  'tooltip.trigger':
+    'icon-only trigger named by nothing, as DS Tooltip (Tooltip.test.tsx > Look parity > Basic)',
+  'tour.content':
+    'Tour step with no title, as DS (Tour.test.tsx > Status table > a function action next() on the last step)',
+  'tree-view.checkbox':
+    'row checkbox with no name of its own, as DS TreeView (TreeView.test.tsx > Checks > the checkbox is a tab stop after its row)',
+};
+// A change whose event its reason doesn't list fails the test too (the same drain).
+// The check runs a task after mount: wait one (with the real timer) before unmounting.
+const drain = collectNameWarnings();
 // Testing Library only auto-registers cleanup when it finds a global `afterEach`
 // at import time; unmount explicitly so the DOM never leaks between tests.
-afterEach(() => {
+const later = globalThis.setTimeout;
+
+afterEach(async () => {
+  await new Promise(resolve => later(resolve));
+  const warnings = drain();
   cleanup();
+  expect(
+    warnings.filter(m => !Object.keys(KNOWN_UNNAMED).some(p => m.startsWith(`[behaviors] ${p} `))),
+  ).toEqual([]);
 });
 
 // Element is absent under `@rstest-environment node` (SSR tests).
@@ -27,6 +72,11 @@ if (typeof Element !== 'undefined') {
   // Mock scrollBy which jsdom omits; the Table horizontal scroll controls call it.
   // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op mock
   Element.prototype.scrollBy = (() => {}) as Element['scrollBy'];
+
+  // createAutoScroll reads what's under a dragging pointer and scrolls the window.
+  document.elementsFromPoint ??= () => [];
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op mock
+  window.scrollBy = (() => {}) as Window['scrollBy'];
 }
 
 // Mock IntersectionObserver which is not implemented in jsdom

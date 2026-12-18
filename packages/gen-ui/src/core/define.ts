@@ -64,6 +64,8 @@ export interface GenUiComponent<S extends z.ZodObject = z.ZodObject> {
 export interface GenUiAction {
   name: string;
   description: string;
+  /** What it does, for the person `gateActions` must ask first: "Blocks the source IPs". */
+  confirm?: string;
 }
 
 /** Where both formats deliver a fired action; `params` comes from the spec, never from the View. */

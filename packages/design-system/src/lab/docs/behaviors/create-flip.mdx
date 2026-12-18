@@ -1,0 +1,172 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as FlipStories from './examples/create-flip.stories';
+
+<Meta title='Behaviors/Behaviors/Motion/createFlip' />
+
+# createFlip
+
+Slide items to their new places when a list changes order, instead of letting them jump.
+
+`createFlip` is for any change that moves items around: a sort, a shuffle, a drop in a sortable list, a card sent to another column. It uses the FLIP technique. It measures every item before the change (First), lets the page render it (Last), then animates each moved item from its old box (Invert) to its new one (Play). Your state holds only the new order. The slide lives in the page.
+
+<Example of={FlipStories.Reorder} />
+
+## What it does
+
+- **Two calls.** `snapshot(items)` remembers each item's box, by key, before the change. `play(items)` slides each item that moved from its remembered box to where it is now.
+- **Keyed, not by element.** An item mounted again under the same key, like a card moved to another column, slides from its old place too.
+- **Only what moved.** An item in the same place, or a key the snapshot lacks (a new item), doesn't animate.
+- **Mid-slide.** `snapshot` measures items as they show, so a change during a slide starts the next slide from where each item is now. `play` cancels an item's running slide before it starts a new one.
+- **One use.** `play` forgets the snapshot. A second `play` without a new `snapshot` does nothing.
+- **Transform only.** The slide animates `transform` with the Web Animations API, 150 ms by default. It leaves layout and your classes alone.
+- **Reduced motion.** With `prefers-reduced-motion: reduce`, `play` animates nothing, and items move at once.
+
+## Use it
+
+`createFlip` comes from `@wallarm-org/behaviors`. It lives in a primitive's `api`, and plays from the root slot. The steps below build the list above.
+
+### Keep the order in state
+
+The order is the state a change writes. Each item is a part with a key:
+
+```ts
+interface RulesState {
+  value: string[];
+}
+```
+
+### Make the flip once
+
+Call `createFlip` once per instance, in `api`. Collect the items as `[key, element]` pairs from `ctx.parts()`. Snapshot them right before the change:
+
+```ts
+api: ctx => {
+  const change = createChange(ctx);
+  const flip = createFlip();
+  const items = () =>
+    [...ctx.parts()].filter(part => part.slot === 'item').map(part => [part.key, part.el] as const);
+  const reorder = (next: string[], event?: Event) => {
+    flip.snapshot(items());
+    change('value', next, { reason: 'action', event });
+  };
+  return {
+    flip,
+    items,
+    sort: (event?: Event) => reorder([...ctx.store.get().value].sort(), event),
+  };
+},
+```
+
+The snapshot must come before the state changes: after it, the page may already show the new order.
+
+### Play after the commit
+
+Play from the root slot's `update`. `track` makes the root re-render on a new order, so `update` runs after the commit that shows it:
+
+```ts
+slots: {
+  root: {
+    track: state => state.value,
+    update: (_el, { api }) => api.flip.play(api.items()),
+  },
+  list: { role: 'list' },
+  item: { role: 'listitem', props: slotProps<{ value: string }>({ value: true }) },
+  sort: {
+    role: 'button',
+    focus: 'native',
+    attrs: () => ({ type: 'button' }),
+    press: ({ api }, event) => api.sort(event),
+  },
+},
+```
+
+`update` runs in a layout effect, before the browser paints. So the items never show in their new places without the slide.
+
+### Render the parts
+
+Make the parts with `createParts(rules, { root: 'div', list: 'ul', item: 'li', sort: 'button' })`. Give each item a stable `value`, the key `play` matches it by. Use the same value as the React `key`:
+
+```tsx
+<Rules.List aria-label='Rules'>
+  {order.map(rule => (
+    <Rules.Item key={rule} value={rule}>
+      {rule}
+    </Rules.Item>
+  ))}
+</Rules.List>
+```
+
+## Move between lists
+
+Keys connect the two snapshots, not elements. A lane that renders its own items mounts a moved item again, as a new element. It still slides from its old box, as long as its key stays the same:
+
+<Example of={FlipStories.Lanes} />
+
+The lanes play the same way: snapshot before the change, `play` from the root's `update`, `track` on the lanes. A new element doesn't keep focus, so the lanes note a focused item before the move and focus it again after `play`:
+
+```ts
+move(item: string, event?: Event) {
+  refocus = document.activeElement === elOf(item) ? item : null;
+  flip.snapshot(items());
+  change('value', { ...value, [item]: lane }, { reason: 'item-press', event });
+},
+settle() {
+  flip.play(items());
+  const el = refocus === null ? undefined : elOf(refocus);
+  refocus = null;
+  if (el instanceof HTMLElement && document.activeElement !== el) el.focus();
+},
+```
+
+## Without a primitive
+
+`createFlip` doesn't need a primitive. In a plain component, snapshot in the handler and play in a layout effect on the order:
+
+```tsx
+const [flip] = useState(() => createFlip());
+const items = () =>
+  [...(listRef.current?.children ?? [])].map(el => [el.getAttribute('data-key'), el] as const);
+const handleSort = () => {
+  flip.snapshot(items());
+  setOrder([...order].sort());
+};
+useLayoutEffect(() => flip.play(items()), [order]);
+```
+
+## Change the duration
+
+`duration` sets how long a slide runs, in milliseconds. The default is 150:
+
+```ts
+createFlip({ duration: 250 });
+```
+
+The easing is fixed at `cubic-bezier(0.2, 0, 0, 1)`.
+
+## Respect reduced motion
+
+`play` asks `reducedMotion()` first. When the person asked for less motion, it animates nothing and forgets the snapshot. You don't need a check of your own. `reducedMotion` is exported too, for animations you write yourself.
+
+## Keyboard and screen readers
+
+`createFlip` has no keys and writes no ARIA. The slide only animates `transform`, so the DOM order is the new order at once, and so is focus order. An item that mounts again as a new element loses focus, so focus it again yourself, as the lanes above and KanbanBoard do. A moved item can leave the view, so say what changed with `announce` when it matters, as SortableList does.
+
+## Where it's used
+
+The lab's agent-built components slide their items with it:
+
+- [SortableList](?path=/docs/behaviors-agent-built-sortablelist--overview): items reordered by drag or keyboard.
+- [KanbanBoard](?path=/docs/behaviors-agent-built-kanbanboard--overview): cards moved within and between columns.
+- [ReorderTree](?path=/docs/behaviors-agent-built-reordertree--overview): nodes moved in a tree.
+- [DashboardGrid](?path=/docs/behaviors-agent-built-dashboardgrid--overview): widgets moved on a grid.
+
+## Related
+
+- [createDragPreview](?path=/docs/behaviors-behaviors-drag-and-drop-createdragpreview--overview): the copy that follows the pointer while the other items slide.
+- [bindIndicator](?path=/docs/behaviors-behaviors-lists-bindindicator--overview): one element that slides to the active item.
+- [animateIn](?path=/docs/behaviors-behaviors-motion-animatein--overview): enter and exit styles for a part that comes and goes.
+
+## API reference
+
+<BehaviorApi names={['flip']} />
