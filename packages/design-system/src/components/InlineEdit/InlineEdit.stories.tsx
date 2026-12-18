@@ -149,35 +149,10 @@ const tagItems: SelectDataItem[] = [
   { label: 'monitored', value: 'monitored' },
 ];
 
-function renderSelectOptions(items: SelectDataItem[]) {
-  return items.map(item => (
-    <SelectOption key={item.value} item={item}>
-      <SelectOptionText>{item.label}</SelectOptionText>
-      <SelectOptionIndicator />
-    </SelectOption>
-  ));
-}
-
-// SelectInput does not self-cascade its testid (unlike SelectButton) — derive
-// it explicitly. Must be its own component: useTestId only resolves from a
-// descendant of <InlineEdit>, not from the story function that renders it.
-function SelectInputTrigger() {
-  const testId = useTestId('input');
-  return <SelectInput data-testid={testId} size='inline-edit' />;
-}
-
-// SelectButton naturally cascades to the `button` slot, but this specific
-// consumer (ConfirmCommit's Role row) needs to preserve the pre-existing
-// `input` slot name that InlineEdit.e2e.ts depends on — same reasoning as
-// SelectInputTrigger above, just for the single-select trigger.
-function SelectButtonTrigger() {
-  const testId = useTestId('input');
-  return <SelectButton data-testid={testId} size='inline-edit' />;
-}
-
-// `Calendar` never re-provides its own testid cascade, so this resolves
-// straight from the ambient InlineEdit root — same reasoning as
-// SelectInputTrigger above, just without needing a bridge.
+// Reads the InlineEdit draft through useInlineEdit(), so it must render below
+// <InlineEdit>: InlineEdit exposes the draft only through context. `Calendar`
+// never re-provides its own testid cascade, so useTestId resolves straight
+// from the ambient InlineEdit root.
 function DateInputTrigger({ granularity }: { granularity: 'day' | 'minute' }) {
   const testId = useTestId('input');
   const { value, setValue } = useInlineEdit<DateValue | null>();
@@ -303,7 +278,14 @@ export const SelectEditor: StoryFn<typeof meta> = args => {
               <InlineEditSelect items={roleItems}>
                 <SelectButton size='inline-edit' />
                 <SelectPositioner>
-                  <SelectContent>{renderSelectOptions(roleItems)}</SelectContent>
+                  <SelectContent>
+                    {roleItems.map(item => (
+                      <SelectOption key={item.value} item={item}>
+                        <SelectOptionText>{item.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
                 </SelectPositioner>
               </InlineEditSelect>
             </InlineEditControl>
@@ -339,7 +321,14 @@ export const MultiSelectEditor: StoryFn<typeof meta> = args => {
               <InlineEditSelect items={roleItems} multiple>
                 <SelectButton size='inline-edit' />
                 <SelectPositioner>
-                  <SelectContent>{renderSelectOptions(roleItems)}</SelectContent>
+                  <SelectContent>
+                    {roleItems.map(item => (
+                      <SelectOption key={item.value} item={item}>
+                        <SelectOptionText>{item.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
                 </SelectPositioner>
               </InlineEditSelect>
             </InlineEditControl>
@@ -379,9 +368,16 @@ export const TagsEditor: StoryFn<typeof meta> = args => {
             </InlineEditPreview>
             <InlineEditControl>
               <InlineEditSelect items={tagItems} multiple>
-                <SelectInputTrigger />
+                <SelectInput data-testid='tags--input' size='inline-edit' />
                 <SelectPositioner>
-                  <SelectContent>{renderSelectOptions(tagItems)}</SelectContent>
+                  <SelectContent>
+                    {tagItems.map(item => (
+                      <SelectOption key={item.value} item={item}>
+                        <SelectOptionText>{item.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
                 </SelectPositioner>
               </InlineEditSelect>
             </InlineEditControl>
@@ -568,7 +564,14 @@ export const HorizontalLayout: StoryFn<typeof meta> = args => {
               <InlineEditSelect items={roleItems}>
                 <SelectButton size='inline-edit' />
                 <SelectPositioner>
-                  <SelectContent>{renderSelectOptions(roleItems)}</SelectContent>
+                  <SelectContent>
+                    {roleItems.map(item => (
+                      <SelectOption key={item.value} item={item}>
+                        <SelectOptionText>{item.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
                 </SelectPositioner>
               </InlineEditSelect>
             </InlineEditControl>
@@ -778,9 +781,16 @@ export const ConfirmCommit: StoryFn<typeof meta> = args => {
             </InlineEditPreview>
             <InlineEditControl>
               <InlineEditSelect items={roleItems}>
-                <SelectButtonTrigger />
+                <SelectButton data-testid='confirm-role--input' size='inline-edit' />
                 <SelectPositioner>
-                  <SelectContent>{renderSelectOptions(roleItems)}</SelectContent>
+                  <SelectContent>
+                    {roleItems.map(item => (
+                      <SelectOption key={item.value} item={item}>
+                        <SelectOptionText>{item.label}</SelectOptionText>
+                        <SelectOptionIndicator />
+                      </SelectOption>
+                    ))}
+                  </SelectContent>
                 </SelectPositioner>
               </InlineEditSelect>
             </InlineEditControl>

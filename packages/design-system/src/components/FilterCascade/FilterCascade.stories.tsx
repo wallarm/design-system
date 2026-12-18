@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { FilterCascade } from './FilterCascade';
+import { FilterCascade, type FilterCascadeValueChangeDetails } from './FilterCascade';
 import { FilterCascadeClear } from './FilterCascadeClear';
 import { FilterCascadeContent } from './FilterCascadeContent';
+import type { FilterCascadeEntry } from './FilterCascadeContext';
 import {
   FilterCascadeGroupLabel,
   FilterCascadeItems,
@@ -35,9 +36,6 @@ const DOT: Record<Kind, string> = {
   deployment: 'bg-badge-sky-strong',
   application: 'bg-badge-teal-strong',
 };
-const Dot = ({ kind }: { kind: Kind }) => (
-  <span aria-hidden className={`inline-block size-6 shrink-0 rounded-full ${DOT[kind]}`} />
-);
 
 const policies = (count?: number) =>
   count === undefined
@@ -81,7 +79,9 @@ const scopeAccessors = {
   getValue: (scope: Scope) => scope.uid,
   getLabel: (scope: Scope) => scope.name,
   hasChildren: (scope: Scope) => scope.kind === 'deployment',
-  getIcon: (scope: Scope) => <Dot kind={scope.kind} />,
+  getIcon: (scope: Scope) => (
+    <span aria-hidden className={`inline-block size-6 shrink-0 rounded-full ${DOT[scope.kind]}`} />
+  ),
   getDescription: (scope: Scope) => policies(scope.policies),
 };
 
@@ -132,47 +132,15 @@ export const Default: StoryFn<typeof FilterCascade> = () => (
   </FilterCascade>
 );
 
-/** The Flow management Scope menu, as in Figma. */
-const ScopeMenu = ({ withToggle = true }: { withToggle?: boolean }) => {
-  const [showOrganization, setShowOrganization] = useState(true);
-  return (
-    <FilterCascadeContent>
-      <FilterCascadeSearch placeholder='Search' />
-      <FilterCascadeLevels>
-        {level =>
-          level.depth === 0 ? (
-            <>
-              <FilterCascadeItems filter={item => item.node.value === organizationOnly.uid} />
-              <FilterCascadeGroupLabel>Deployments</FilterCascadeGroupLabel>
-              <FilterCascadeItems filter={item => item.node.value !== organizationOnly.uid} />
-            </>
-          ) : (
-            <>
-              <FilterCascadeParentItem />
-              <FilterCascadeGroupLabel>Applications</FilterCascadeGroupLabel>
-              <FilterCascadeItems />
-            </>
-          )
-        }
-      </FilterCascadeLevels>
-      {withToggle && (
-        <FilterCascadeSection>
-          <FilterCascadeCheckboxItem
-            icon={<Dot kind='organization' />}
-            checked={showOrganization}
-            onCheckedChange={setShowOrganization}
-          >
-            Show organization policies
-          </FilterCascadeCheckboxItem>
-        </FilterCascadeSection>
-      )}
-    </FilterCascadeContent>
-  );
-};
-
 /** The Scope filter of Flow management: lazy applications, «Deployment level», search, toggle. */
 export const ScopeFilter: StoryFn<typeof FilterCascade> = () => {
   const [value, setValue] = useState<string[]>([]);
+  const [showOrganization, setShowOrganization] = useState(true);
+  const handleValueChange = (details: FilterCascadeValueChangeDetails<Scope>) =>
+    setValue(details.value);
+  const isOrganization = (item: FilterCascadeEntry) => item.node.value === organizationOnly.uid;
+  const isDeployment = (item: FilterCascadeEntry) => item.node.value !== organizationOnly.uid;
+
   return (
     <div className='flex flex-col gap-12'>
       <FilterCascade
@@ -181,13 +149,46 @@ export const ScopeFilter: StoryFn<typeof FilterCascade> = () => {
         loadChildren={loadApplications}
         parentLabel='Deployment level'
         value={value}
-        onValueChange={details => setValue(details.value)}
+        onValueChange={handleValueChange}
         data-testid='filter-cascade-scope'
       >
         <FilterCascadeTrigger>
           <FilterCascadeClear data-analytics-id='SCOPE_CLEAR' />
         </FilterCascadeTrigger>
-        <ScopeMenu />
+        <FilterCascadeContent>
+          <FilterCascadeSearch placeholder='Search' />
+          <FilterCascadeLevels>
+            {level =>
+              level.depth === 0 ? (
+                <>
+                  <FilterCascadeItems filter={isOrganization} />
+                  <FilterCascadeGroupLabel>Deployments</FilterCascadeGroupLabel>
+                  <FilterCascadeItems filter={isDeployment} />
+                </>
+              ) : (
+                <>
+                  <FilterCascadeParentItem />
+                  <FilterCascadeGroupLabel>Applications</FilterCascadeGroupLabel>
+                  <FilterCascadeItems />
+                </>
+              )
+            }
+          </FilterCascadeLevels>
+          <FilterCascadeSection>
+            <FilterCascadeCheckboxItem
+              icon={
+                <span
+                  aria-hidden
+                  className='inline-block size-6 shrink-0 rounded-full bg-badge-violet-strong'
+                />
+              }
+              checked={showOrganization}
+              onCheckedChange={setShowOrganization}
+            >
+              Show organization policies
+            </FilterCascadeCheckboxItem>
+          </FilterCascadeSection>
+        </FilterCascadeContent>
       </FilterCascade>
       <code className='text-xs text-text-secondary'>value: {JSON.stringify(value)}</code>
     </div>
@@ -200,49 +201,101 @@ const longCollection = createFilterCascadeCollection<Scope>(
 );
 
 /** A picked application: the trigger reads the path; only the deployment segment truncates. */
-export const Picked: StoryFn<typeof FilterCascade> = () => (
-  <FilterCascade
-    label='Scope'
-    collection={longCollection}
-    loadChildren={async (): Promise<Scope[]> => [
-      { kind: 'application', uid: 'checkout', name: 'checkout-api' },
-    ]}
-    defaultValue={['eu1', 'checkout']}
-    data-testid='filter-cascade-picked'
-  >
-    <FilterCascadeTrigger />
-    <FilterCascadeContent />
-  </FilterCascade>
-);
+export const Picked: StoryFn<typeof FilterCascade> = () => {
+  const loadChildren = async (): Promise<Scope[]> => [
+    { kind: 'application', uid: 'checkout', name: 'checkout-api' },
+  ];
+  return (
+    <FilterCascade
+      label='Scope'
+      collection={longCollection}
+      loadChildren={loadChildren}
+      defaultValue={['eu1', 'checkout']}
+      data-testid='filter-cascade-picked'
+    >
+      <FilterCascadeTrigger />
+      <FilterCascadeContent />
+    </FilterCascade>
+  );
+};
 
 /** The deployment itself, picked through «Deployment level». */
-export const ParentPicked: StoryFn<typeof FilterCascade> = () => (
-  <FilterCascade
-    label='Scope'
-    collection={scopes}
-    loadChildren={loadApplications}
-    parentLabel='Deployment level'
-    defaultValue={['staging-us']}
-    data-testid='filter-cascade-parent'
-  >
-    <FilterCascadeTrigger />
-    <ScopeMenu withToggle={false} />
-  </FilterCascade>
-);
+export const ParentPicked: StoryFn<typeof FilterCascade> = () => {
+  const isOrganization = (item: FilterCascadeEntry) => item.node.value === organizationOnly.uid;
+  const isDeployment = (item: FilterCascadeEntry) => item.node.value !== organizationOnly.uid;
+
+  return (
+    <FilterCascade
+      label='Scope'
+      collection={scopes}
+      loadChildren={loadApplications}
+      parentLabel='Deployment level'
+      defaultValue={['staging-us']}
+      data-testid='filter-cascade-parent'
+    >
+      <FilterCascadeTrigger />
+      <FilterCascadeContent>
+        <FilterCascadeSearch placeholder='Search' />
+        <FilterCascadeLevels>
+          {level =>
+            level.depth === 0 ? (
+              <>
+                <FilterCascadeItems filter={isOrganization} />
+                <FilterCascadeGroupLabel>Deployments</FilterCascadeGroupLabel>
+                <FilterCascadeItems filter={isDeployment} />
+              </>
+            ) : (
+              <>
+                <FilterCascadeParentItem />
+                <FilterCascadeGroupLabel>Applications</FilterCascadeGroupLabel>
+                <FilterCascadeItems />
+              </>
+            )
+          }
+        </FilterCascadeLevels>
+      </FilterCascadeContent>
+    </FilterCascade>
+  );
+};
 
 /** A level that fails to load offers a retry. */
-export const LoadError: StoryFn<typeof FilterCascade> = () => (
-  <FilterCascade
-    label='Scope'
-    collection={scopes}
-    loadChildren={() => Promise.reject(new Error('Unavailable'))}
-    parentLabel='Deployment level'
-    data-testid='filter-cascade-error'
-  >
-    <FilterCascadeTrigger />
-    <ScopeMenu withToggle={false} />
-  </FilterCascade>
-);
+export const LoadError: StoryFn<typeof FilterCascade> = () => {
+  const loadChildren = () => Promise.reject(new Error('Unavailable'));
+  const isOrganization = (item: FilterCascadeEntry) => item.node.value === organizationOnly.uid;
+  const isDeployment = (item: FilterCascadeEntry) => item.node.value !== organizationOnly.uid;
+
+  return (
+    <FilterCascade
+      label='Scope'
+      collection={scopes}
+      loadChildren={loadChildren}
+      parentLabel='Deployment level'
+      data-testid='filter-cascade-error'
+    >
+      <FilterCascadeTrigger />
+      <FilterCascadeContent>
+        <FilterCascadeSearch placeholder='Search' />
+        <FilterCascadeLevels>
+          {level =>
+            level.depth === 0 ? (
+              <>
+                <FilterCascadeItems filter={isOrganization} />
+                <FilterCascadeGroupLabel>Deployments</FilterCascadeGroupLabel>
+                <FilterCascadeItems filter={isDeployment} />
+              </>
+            ) : (
+              <>
+                <FilterCascadeParentItem />
+                <FilterCascadeGroupLabel>Applications</FilterCascadeGroupLabel>
+                <FilterCascadeItems />
+              </>
+            )
+          }
+        </FilterCascadeLevels>
+      </FilterCascadeContent>
+    </FilterCascade>
+  );
+};
 
 export const Disabled: StoryFn<typeof FilterCascade> = () => (
   <FilterCascade

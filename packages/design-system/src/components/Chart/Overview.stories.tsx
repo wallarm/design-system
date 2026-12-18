@@ -33,6 +33,7 @@ import {
   PieChartCenterLabel,
   PieChartCenterValue,
 } from '../PieChart/PieChartCenter';
+import type { PieChartDatum } from '../PieChart/PieChartContext';
 import { PieChartDonut } from '../PieChart/PieChartDonut';
 import { PieChartLegend } from '../PieChart/PieChartLegend';
 import { PieChartLegendItem } from '../PieChart/PieChartLegendItem';
@@ -93,139 +94,117 @@ const meta = {
 
 export default meta;
 
-const BarChartCard = () => (
-  <Chart>
-    <ChartHeader>
-      <ChartTitle>Top 5 endpoints</ChartTitle>
-    </ChartHeader>
-    <BarList max={barTotal}>
-      {barRows.map(row => (
-        <BarListItem key={row.name} value={row.value}>
-          <BarListBar />
-          <BarListLabel>{row.name}</BarListLabel>
-          <BarListValue>
-            {formatValue(row.value)}
-            <BarListPercent />
-          </BarListValue>
-        </BarListItem>
-      ))}
-    </BarList>
-  </Chart>
-);
-
-const PieChartCard = () => (
-  <Chart>
-    <ChartHeader>
-      <ChartTitle>Response status</ChartTitle>
-    </ChartHeader>
-    <PieChart data={pieRows} total={pieTotal}>
-      <PieChartDonut>
-        <PieChartCenter>
-          <PieChartCenterValue formatHoveredValue={d => formatValue(d.value)}>
-            {formatValue(pieTotal)}
-          </PieChartCenterValue>
-          <PieChartCenterLabel
-            className='whitespace-nowrap'
-            pluralize={{ one: 'request', other: 'requests' }}
-          />
-        </PieChartCenter>
-      </PieChartDonut>
-      <PieChartLegend>
-        {pieRows.map(row => (
-          <PieChartLegendItem key={row.name} name={row.name}>
-            <Badge color={row.badgeColor} type='secondary' textVariant='code'>
-              {row.name}
-            </Badge>
-            <PieChartLegendValue>
-              {formatValue(row.value)}
-              <LegendDot />
-              <PieChartLegendPercent />
-            </PieChartLegendValue>
-          </PieChartLegendItem>
-        ))}
-      </PieChartLegend>
-    </PieChart>
-  </Chart>
-);
-
-const LineChartCard = () => {
-  const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
-  return (
-    <Chart>
-      <ChartHeader>
-        <ChartTitle>Requests per hour</ChartTitle>
-      </ChartHeader>
-      <LineChart data={hourlyData24} series={singleSeries} xKey='timestamp'>
-        <LineChartBody>
-          <LineChartGrid />
-          <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
-          <LineChartYAxis tickFormatter={formatYTick} />
-          <LineChartLine seriesKey='requests' curve='linear' />
-          <LineChartTooltip xTickFormatter={formatHourWithTimezone} />
-        </LineChartBody>
-      </LineChart>
-    </Chart>
-  );
-};
-
-const HorizontalBarStackCard = () => (
-  <Chart>
-    <ChartHeader>
-      <ChartTitle>Findings by severity</ChartTitle>
-    </ChartHeader>
-    <HorizontalBarStack data={severityData}>
-      <MetricHeader>
-        <MetricValue>91</MetricValue>
-        <MetricDelta value={10} trend='up' sentiment='negative' />
-      </MetricHeader>
-    </HorizontalBarStack>
-  </Chart>
-);
-
-const MetricCard = () => (
-  <Chart>
-    <ChartHeader>
-      <ChartTitle>Blocked attacks</ChartTitle>
-    </ChartHeader>
-    <Metric>
-      <MetricHeader>
-        <MetricValue>91</MetricValue>
-        <MetricTotal connector='of'>120</MetricTotal>
-        <MetricDelta value={10} trend='up' sentiment='negative' />
-      </MetricHeader>
-      <MetricCaption>Last 24 hours</MetricCaption>
-    </Metric>
-  </Chart>
-);
-
-const FunnelCard = () => (
-  <Chart>
-    <ChartHeader>
-      <ChartTitle>False positives</ChartTitle>
-    </ChartHeader>
-    <Funnel>
-      {funnelSteps.map(step => (
-        <FunnelStep key={step.name} {...step} />
-      ))}
-    </Funnel>
-  </Chart>
-);
-
 /**
  * One card per chart, at its default: a `BarList` top-five, a `PieChart` share-of-total, a
  * `LineChart` over time, a `HorizontalBarStack` composition, a bare `Metric` and a `Funnel` of steps.
  */
-export const Default: StoryFn<typeof meta> = () => (
-  <div className='flex flex-col gap-16 w-832'>
-    <div className='grid grid-cols-2 gap-16'>
-      <BarChartCard />
-      <PieChartCard />
+export const Default: StoryFn<typeof meta> = () => {
+  const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
+  const formatHoveredValue = (datum: PieChartDatum) => formatValue(datum.value);
+
+  return (
+    <div className='flex flex-col gap-16 w-832'>
+      <div className='grid grid-cols-2 gap-16'>
+        <Chart>
+          <ChartHeader>
+            <ChartTitle>Top 5 endpoints</ChartTitle>
+          </ChartHeader>
+          <BarList max={barTotal}>
+            {barRows.map(row => (
+              <BarListItem key={row.name} value={row.value}>
+                <BarListBar />
+                <BarListLabel>{row.name}</BarListLabel>
+                <BarListValue>
+                  {formatValue(row.value)}
+                  <BarListPercent />
+                </BarListValue>
+              </BarListItem>
+            ))}
+          </BarList>
+        </Chart>
+        <Chart>
+          <ChartHeader>
+            <ChartTitle>Response status</ChartTitle>
+          </ChartHeader>
+          <PieChart data={pieRows} total={pieTotal}>
+            <PieChartDonut>
+              <PieChartCenter>
+                <PieChartCenterValue formatHoveredValue={formatHoveredValue}>
+                  {formatValue(pieTotal)}
+                </PieChartCenterValue>
+                <PieChartCenterLabel
+                  className='whitespace-nowrap'
+                  pluralize={{ one: 'request', other: 'requests' }}
+                />
+              </PieChartCenter>
+            </PieChartDonut>
+            <PieChartLegend>
+              {pieRows.map(row => (
+                <PieChartLegendItem key={row.name} name={row.name}>
+                  <Badge color={row.badgeColor} type='secondary' textVariant='code'>
+                    {row.name}
+                  </Badge>
+                  <PieChartLegendValue>
+                    {formatValue(row.value)}
+                    <LegendDot />
+                    <PieChartLegendPercent />
+                  </PieChartLegendValue>
+                </PieChartLegendItem>
+              ))}
+            </PieChartLegend>
+          </PieChart>
+        </Chart>
+      </div>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Requests per hour</ChartTitle>
+        </ChartHeader>
+        <LineChart data={hourlyData24} series={singleSeries} xKey='timestamp'>
+          <LineChartBody>
+            <LineChartGrid />
+            <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
+            <LineChartYAxis tickFormatter={formatYTick} />
+            <LineChartLine seriesKey='requests' curve='linear' />
+            <LineChartTooltip xTickFormatter={formatHourWithTimezone} />
+          </LineChartBody>
+        </LineChart>
+      </Chart>
+      <div className='grid grid-cols-2 gap-16'>
+        <Chart>
+          <ChartHeader>
+            <ChartTitle>Findings by severity</ChartTitle>
+          </ChartHeader>
+          <HorizontalBarStack data={severityData}>
+            <MetricHeader>
+              <MetricValue>91</MetricValue>
+              <MetricDelta value={10} trend='up' sentiment='negative' />
+            </MetricHeader>
+          </HorizontalBarStack>
+        </Chart>
+        <Chart>
+          <ChartHeader>
+            <ChartTitle>Blocked attacks</ChartTitle>
+          </ChartHeader>
+          <Metric>
+            <MetricHeader>
+              <MetricValue>91</MetricValue>
+              <MetricTotal connector='of'>120</MetricTotal>
+              <MetricDelta value={10} trend='up' sentiment='negative' />
+            </MetricHeader>
+            <MetricCaption>Last 24 hours</MetricCaption>
+          </Metric>
+        </Chart>
+      </div>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>False positives</ChartTitle>
+        </ChartHeader>
+        <Funnel>
+          {funnelSteps.map(step => (
+            <FunnelStep key={step.name} {...step} />
+          ))}
+        </Funnel>
+      </Chart>
     </div>
-    <LineChartCard />
-    <div className='grid grid-cols-2 gap-16'>
-      <HorizontalBarStackCard />
-      <MetricCard />
-    </div>
-    <FunnelCard />
-  </div>
-);
+  );
+};

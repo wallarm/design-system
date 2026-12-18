@@ -209,52 +209,6 @@ export const Navigation: StoryFn<StepperProps> = () => {
   );
 };
 
-const usePolicyFlow = () => {
-  const [step, setStep] = useState(0);
-  const [statuses, setStatuses] = useState<StepperItemStatus[]>(POLICY_STEPS.map(() => 'upcoming'));
-  // The page owns the status: mark the step being left, here as completed (Rules as danger).
-  const goTo = (next: number) => {
-    setStatuses(prev => prev.map((s, i) => (i === step ? (i === 1 ? 'danger' : 'completed') : s)));
-    setStep(next);
-  };
-  return { step, statuses, goTo };
-};
-
-/**
- * Back is hidden on the first step and Next gives way to the submit button on the last, so the
- * footer button a keyboard user just pressed can unmount and drop focus to `<body>`. Keep focus
- * on the footer instead: Back hands it to Next before it goes, and the submit button takes it
- * when it replaces Next.
- */
-const useFooterFocus = (step: number) => {
-  const nextRef = useRef<HTMLButtonElement>(null);
-  const focusSubmit = useRef(false);
-  const submitRef = useCallback((node: HTMLButtonElement | null) => {
-    if (node && focusSubmit.current) {
-      focusSubmit.current = false;
-      node.focus();
-    }
-  }, []);
-  return {
-    nextRef,
-    submitRef,
-    onBackClick: () => {
-      if (step === 1) nextRef.current?.focus();
-    },
-    onNextClick: () => {
-      focusSubmit.current = step === POLICY_STEPS.length - 2;
-    },
-  };
-};
-
-const BodyPlaceholder = ({ label }: { label: string }) => (
-  <div className='flex h-200 w-full items-center justify-center rounded-12 bg-bg-surface-5'>
-    <Text size='sm' color='secondary'>
-      {label}
-    </Text>
-  </div>
-);
-
 /**
  * Inside a create drawer: the step list sits under the header, `StepperContent` shows the current
  * step's body (every body stays mounted, so fields keep their values) and the footer moves with
@@ -264,8 +218,31 @@ const BodyPlaceholder = ({ label }: { label: string }) => (
  * root take its test ids (`stepper--body`, `stepper--footer`), not the Drawer's.
  */
 export const InDrawer: StoryFn<StepperProps> = () => {
-  const { step, statuses, goTo } = usePolicyFlow();
-  const { nextRef, submitRef, onBackClick, onNextClick } = useFooterFocus(step);
+  const [step, setStep] = useState(0);
+  const [statuses, setStatuses] = useState<StepperItemStatus[]>(POLICY_STEPS.map(() => 'upcoming'));
+  // The page owns the status: mark the step being left, here as completed (Rules as danger).
+  const onStepChange = (details: { step: number }) => {
+    setStatuses(prev => prev.map((s, i) => (i === step ? (i === 1 ? 'danger' : 'completed') : s)));
+    setStep(details.step);
+  };
+  // Back is hidden on the first step and Next gives way to the submit button on the last, so the
+  // footer button a keyboard user just pressed can unmount and drop focus to `<body>`. Keep focus
+  // on the footer instead: Back hands it to Next before it goes, and the submit button takes it
+  // when it replaces Next.
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const focusSubmit = useRef(false);
+  const submitRef = useCallback((node: HTMLButtonElement | null) => {
+    if (node && focusSubmit.current) {
+      focusSubmit.current = false;
+      node.focus();
+    }
+  }, []);
+  const onBackClick = () => {
+    if (step === 1) nextRef.current?.focus();
+  };
+  const onNextClick = () => {
+    focusSubmit.current = step === POLICY_STEPS.length - 2;
+  };
   const [submitted, setSubmitted] = useState(0);
   const last = step === POLICY_STEPS.length - 1;
   const onSubmit = (event: FormEvent) => {
@@ -288,7 +265,7 @@ export const InDrawer: StoryFn<StepperProps> = () => {
             data-testid='stepper'
             count={POLICY_STEPS.length}
             step={step}
-            onStepChange={details => goTo(details.step)}
+            onStepChange={onStepChange}
             className='flex min-h-0 flex-1 flex-col'
           >
             <StepperList aria-label='Create policy steps'>
@@ -305,7 +282,11 @@ export const InDrawer: StoryFn<StepperProps> = () => {
             <DrawerBody>
               {POLICY_STEPS.map((title, i) => (
                 <StepperContent key={title} index={i} className='py-16'>
-                  <BodyPlaceholder label={`${title} fields`} />
+                  <div className='flex h-200 w-full items-center justify-center rounded-12 bg-bg-surface-5'>
+                    <Text size='sm' color='secondary'>
+                      {`${title} fields`}
+                    </Text>
+                  </div>
                 </StepperContent>
               ))}
               <span className='sb-annotation' data-testid='stepper-submitted'>
@@ -385,28 +366,36 @@ export const LongLabel: StoryFn<StepperProps> = () => (
 
 const SIX_STEPS = ['General', 'Conditions', 'Actions', 'Notifications', 'Schedule', 'Review'];
 
-const SixStepStepper = ({ testId }: { testId: string }) => (
-  <Stepper data-testid={testId} count={SIX_STEPS.length} defaultStep={2}>
-    <StepperList aria-label='Create trigger steps'>
-      {SIX_STEPS.map((title, i) => (
-        <StepperItem key={title} index={i} status={i < 2 ? 'completed' : 'upcoming'}>
-          <StepperTrigger>
-            <StepperIndicator />
-            <StepperTitle>{title}</StepperTitle>
-          </StepperTrigger>
-          <StepperSeparator />
-        </StepperItem>
-      ))}
-    </StepperList>
-  </Stepper>
-);
-
 /** Six steps, the most the design supports — at full width, then in a 640px drawer where titles truncate earlier. */
 export const SixSteps: StoryFn<StepperProps> = () => (
   <VStack gap={24}>
-    <SixStepStepper testId='stepper' />
+    <Stepper data-testid='stepper' count={SIX_STEPS.length} defaultStep={2}>
+      <StepperList aria-label='Create trigger steps'>
+        {SIX_STEPS.map((title, i) => (
+          <StepperItem key={title} index={i} status={i < 2 ? 'completed' : 'upcoming'}>
+            <StepperTrigger>
+              <StepperIndicator />
+              <StepperTitle>{title}</StepperTitle>
+            </StepperTrigger>
+            <StepperSeparator />
+          </StepperItem>
+        ))}
+      </StepperList>
+    </Stepper>
     <div className='w-640'>
-      <SixStepStepper testId='stepper-narrow' />
+      <Stepper data-testid='stepper-narrow' count={SIX_STEPS.length} defaultStep={2}>
+        <StepperList aria-label='Create trigger steps'>
+          {SIX_STEPS.map((title, i) => (
+            <StepperItem key={title} index={i} status={i < 2 ? 'completed' : 'upcoming'}>
+              <StepperTrigger>
+                <StepperIndicator />
+                <StepperTitle>{title}</StepperTitle>
+              </StepperTrigger>
+              <StepperSeparator />
+            </StepperItem>
+          ))}
+        </StepperList>
+      </Stepper>
     </div>
   </VStack>
 );
@@ -416,22 +405,46 @@ export const SixSteps: StoryFn<StepperProps> = () => (
  * `StepperNextTrigger` as `Next: <destination>` on the right, both `asChild` with a `Button`. On
  * the last step the page renders its own submit button instead: Next is disabled there. When
  * Back or Next unmounts under the keyboard, the page moves focus to the right-hand footer button
- * (`useFooterFocus` here), so it never falls to `<body>`.
+ * (`onBackClick`, `onNextClick` and `submitRef` here), so it never falls to `<body>`.
  */
 export const WithFooter: StoryFn<StepperProps> = () => {
-  const { step, statuses, goTo } = usePolicyFlow();
-  const { nextRef, submitRef, onBackClick, onNextClick } = useFooterFocus(step);
+  const [step, setStep] = useState(0);
+  const [statuses, setStatuses] = useState<StepperItemStatus[]>(POLICY_STEPS.map(() => 'upcoming'));
+  // The page owns the status: mark the step being left, here as completed (Rules as danger).
+  const onStepChange = (details: { step: number }) => {
+    setStatuses(prev => prev.map((s, i) => (i === step ? (i === 1 ? 'danger' : 'completed') : s)));
+    setStep(details.step);
+  };
+  // Back is hidden on the first step and Next gives way to the submit button on the last, so the
+  // footer button a keyboard user just pressed can unmount and drop focus to `<body>`. Keep focus
+  // on the footer instead: Back hands it to Next before it goes, and the submit button takes it
+  // when it replaces Next.
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const focusSubmit = useRef(false);
+  const submitRef = useCallback((node: HTMLButtonElement | null) => {
+    if (node && focusSubmit.current) {
+      focusSubmit.current = false;
+      node.focus();
+    }
+  }, []);
+  const onBackClick = () => {
+    if (step === 1) nextRef.current?.focus();
+  };
+  const onNextClick = () => {
+    focusSubmit.current = step === POLICY_STEPS.length - 2;
+  };
   const last = step === POLICY_STEPS.length - 1;
+  const onSubmit = (event: FormEvent) => event.preventDefault();
   return (
     <form
-      onSubmit={event => event.preventDefault()}
+      onSubmit={onSubmit}
       className='flex w-640 flex-col overflow-hidden rounded-12 border-1 border-border-primary-light'
     >
       <Stepper
         data-testid='stepper'
         count={POLICY_STEPS.length}
         step={step}
-        onStepChange={details => goTo(details.step)}
+        onStepChange={onStepChange}
       >
         <StepperList aria-label='Create policy steps'>
           {POLICY_STEPS.map((title, i) => (
@@ -446,7 +459,11 @@ export const WithFooter: StoryFn<StepperProps> = () => {
         </StepperList>
         {POLICY_STEPS.map((title, i) => (
           <StepperContent key={title} index={i} className='px-24 py-16'>
-            <BodyPlaceholder label={`${title} fields`} />
+            <div className='flex h-200 w-full items-center justify-center rounded-12 bg-bg-surface-5'>
+              <Text size='sm' color='secondary'>
+                {`${title} fields`}
+              </Text>
+            </div>
           </StepperContent>
         ))}
         <DrawerFooter>
