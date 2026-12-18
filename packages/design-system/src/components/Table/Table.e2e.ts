@@ -25,6 +25,7 @@ const tableStory = createStoryHelper('data-display-table', [
   'Few Rows Virtualized',
   'No Results Virtualized',
   'Loading Virtualized',
+  'Few Rows Fixed Height',
 ] as const);
 
 // The Bidirectional story header renders "Window of {N} rows around the anchor".
@@ -686,6 +687,19 @@ test.describe('Component: Table', () => {
       ).toBeLessThanOrEqual(1);
     });
 
+    test('Should keep the row height when a non-virtualized table is taller than its rows', async ({
+      page,
+    }) => {
+      await tableStory.goto(page, 'Few Rows Fixed Height');
+
+      const rows = page.getByTestId('fixed-height-table--container--row');
+      await expect(rows).toHaveCount(3);
+
+      for (const row of await rows.all()) {
+        expect((await row.boundingBox())!.height).toBeLessThan(60);
+      }
+    });
+
     test('Should keep the header height and show the empty state when a container table has no rows', async ({
       page,
     }) => {
@@ -743,6 +757,14 @@ test.describe('Component: Table', () => {
     test('Should render a container table with a few rows correctly', async ({ page }) => {
       await tableStory.goto(page, 'Few Rows Virtualized');
       await expect(page.getByTestId('few-rows-table--container--row')).toHaveCount(3);
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render a non-virtualized table taller than its rows correctly', async ({
+      page,
+    }) => {
+      await tableStory.goto(page, 'Few Rows Fixed Height');
+      await expect(page.getByTestId('fixed-height-table--container--row')).toHaveCount(3);
       await expect(page).toHaveScreenshot();
     });
 

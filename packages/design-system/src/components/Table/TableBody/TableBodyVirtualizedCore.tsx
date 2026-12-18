@@ -85,7 +85,7 @@ export const TableBodyVirtualizedCore: FC<TableBodyVirtualizedCoreProps> = ({
             />
           </Tr>
         )}
-        {virtualized === 'container' && <TableFillerRow />}
+        {virtualized !== 'window' && <TableFillerRow />}
       </TBody>
     </TableBodyRowDndContext>
   );
