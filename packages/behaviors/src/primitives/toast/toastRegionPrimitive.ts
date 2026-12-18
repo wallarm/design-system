@@ -14,6 +14,7 @@ import { insideActiveTrap } from '../../behaviors/focus-and-keys/focusTrap';
 import { bindPersistentLayer } from '../../behaviors/popups-and-layers/layers';
 import { overlays } from '../../behaviors/popups-and-layers/overlays';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { sourceOf, trackInput } from '../../kernel/modality';
 import { changeSource } from '../../kernel/source';
 import type { Store } from '../../kernel/types';
 import type { ToastRecord, ToastStore } from './toaster';
@@ -34,6 +35,16 @@ export interface ToastRegionOptions {
   onActionError?: (error: unknown, id: string) => void;
   /** What a pending `ToastAction` says after a second. Default `'Loading'`. */
   pendingAnnouncement?: string;
+  /**
+   * Whether the pointer resting on the region pauses its timers. It expands the stack either way,
+   * and keyboard focus in the region always pauses. Default true.
+   */
+  pauseOnHover?: boolean;
+  /**
+   * Whether the window losing focus, like to another app, pauses the timers. A hidden page always
+   * does. Default false (UI SDK defaults to true; DS never paused on it).
+   */
+  pauseOnWindowBlur?: boolean;
 }
 
 /**
@@ -288,7 +299,7 @@ const persistsAttr = (toast: ToastRecord) =>
 function createRegion(
   store: Store<ToastRegionState>,
   options: () => ToastRegionOptions,
-): ToastRegionApi & { connect(): () => void } {
+): ToastRegionApi & { connect(): () => void; applyPauses(): void } {
   const toastEls = new Map<string, HTMLElement>();
   const heights = new Map<string, number>();
   const mounted = new Set<string>();
@@ -300,6 +311,16 @@ function createRegion(
   const running = new WeakSet<HTMLElement>();
   const reasons = new Set<ToastPauseReason>();
   let region: HTMLElement | undefined;
+  // The pointer on the region, as the stack sees it, and whether the window is away.
+  let pointerWithin = false;
+  let windowAway = false;
+  // UI SDK ea96a17d: a closing toast takes no pointer, so the pointer on it falls through and the
+  // region hears it leave. The stack stays as it was until that toast is gone.
+  let pointedToast: string | undefined;
+  const closingUnderPointer = new Set<string>();
+  let pointerLeft = false;
+  // The bound region's leave, run once the last toast closing under the pointer is gone.
+  let leave = () => undefined as void;
   let timers: ReturnType<typeof createToastTimers> | undefined;
   let ignoring = false;
   let ignoreFrame = 0;
@@ -361,6 +382,12 @@ function createRegion(
     });
   }
 
+  // UI SDK e086404b: each option applies at once, also while the pointer or the window is away.
+  function applyPauses() {
+    setPaused('item-hover', pointerWithin && (options().pauseOnHover ?? true));
+    setPaused('window-blur', windowAway && !!options().pauseOnWindowBlur);
+  }
+
   function setPaused(reason: ToastPauseReason, on: boolean) {
     if (on === reasons.has(reason)) return;
     if (on) {
@@ -414,6 +441,25 @@ function createRegion(
     const max = options().max ?? 3;
     const waited = new Set(previous.slice(max).map(toast => toast.id));
     if (previous.some(toast => !toasts.some(next => next.id === toast.id))) ignoreMouse();
+    for (const toast of toasts) {
+      const was = previous.find(item => item.id === toast.id);
+      if (
+        was?.state === 'open' &&
+        toast.state !== 'open' &&
+        pointerWithin &&
+        pointedToast === toast.id
+      ) {
+        closingUnderPointer.add(toast.id);
+      }
+    }
+    if (closingUnderPointer.size) {
+      for (const id of closingUnderPointer) {
+        if (!toasts.some(toast => toast.id === id && toast.state !== 'open')) {
+          closingUnderPointer.delete(id);
+        }
+      }
+      if (!closingUnderPointer.size && pointerLeft) leave();
+    }
     timers?.show(toasts.map(timed));
     for (const id of rebound) if (!toasts.some(toast => toast.id === id)) rebound.delete(id);
     // Zag `collapsedIfEmpty`: one toast or none never stays expanded.
@@ -429,12 +475,14 @@ function createRegion(
   }
 
   return {
+    applyPauses,
     pause: reason => setPaused(reason, true),
     resume: reason => setPaused(reason, false),
     dismiss: id => toastStore().dismiss(id),
     max: () => options().max ?? 3,
     remaining: id => timers?.remaining(id) ?? 0,
     connect() {
+      trackInput();
       timers = createToastTimers(id => toastStore().dismiss(id), undefined, options().max ?? 3);
       for (const reason of reasons) timers.pause(reason);
       for (const id of pending.keys()) timers.hold(id, true);
@@ -456,8 +504,10 @@ function createRegion(
     bindRegion(el) {
       region = el;
       const doc = el.ownerDocument;
-      let pointerWithin = false;
+      const view = doc.defaultView ?? window;
       let focusWithin = false;
+      // Focus that came by Alt+T counts as the keyboard's whatever the last press was.
+      let enteredByShortcut = false;
       // Where focus came from when it entered, outside the region (Zag `lastFocusedEl`).
       let lastFocused: HTMLElement | null = null;
       const restoreFocus = () => {
@@ -472,16 +522,21 @@ function createRegion(
       };
       const onEnter = (event: PointerEvent) => {
         if (ignoring || event.pointerType === 'touch') return;
+        pointerLeft = false;
         pointerWithin = true;
-        setPaused('item-hover', true);
+        applyPauses();
         expand();
+      };
+      leave = () => {
+        pointerWithin = false;
+        applyPauses();
+        collapse();
+        if (!focusWithin) restoreFocus();
       };
       const onLeave = (event: PointerEvent) => {
         if (ignoring || event.pointerType === 'touch') return;
-        pointerWithin = false;
-        setPaused('item-hover', false);
-        collapse();
-        if (!focusWithin) restoreFocus();
+        pointerLeft = true;
+        if (!closingUnderPointer.size) leave();
       };
       const onFocusIn = (event: FocusEvent) => {
         if (!focusWithin) {
@@ -489,11 +544,16 @@ function createRegion(
           const from = event.relatedTarget;
           if (from instanceof HTMLElement && !el.contains(from)) lastFocused = from;
         }
-        setPaused('focus-in', true);
-        expand();
+        // UI SDK ea96a17d: a press focuses the button it lands on, which would hold the stack open
+        // and paused until a press somewhere else; only keyboard focus counts.
+        const source = sourceOf();
+        const keyboard = enteredByShortcut || source === 'keyboard' || source === 'virtual';
+        setPaused('focus-in', keyboard);
+        if (keyboard) expand();
       };
       const blur = () => {
         focusWithin = false;
+        enteredByShortcut = false;
         setPaused('focus-in', false);
         // Focus that came from an open modal goes back at once: waiting for the pointer to leave
         // (Zag `lastFocusedEl`) would leave keyboard focus outside the modal (Task 16 B7, R150).
@@ -514,10 +574,30 @@ function createRegion(
       };
       // Zag's hotkey: Alt + the T key, by code, in capture.
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.altKey && event.code === 'KeyT') queueMicrotask(() => el.focus());
+        if (event.altKey && event.code === 'KeyT') {
+          queueMicrotask(() => {
+            enteredByShortcut = true;
+            el.focus();
+          });
+        }
       };
       // O2: Zag's page-idle pause never ran; a hidden page pauses here.
       const onVisibility = () => setPaused('page-hide', doc.visibilityState === 'hidden');
+      // UI SDK `watchAttention`: focus moving into an iframe on the page leaves the window too.
+      let blurTimer = 0;
+      const onWindowBlur = () => {
+        clearTimeout(blurTimer);
+        blurTimer = window.setTimeout(() => {
+          if (doc.activeElement?.tagName === 'IFRAME') return;
+          windowAway = true;
+          applyPauses();
+        });
+      };
+      const onWindowFocus = () => {
+        clearTimeout(blurTimer);
+        windowAway = false;
+        applyPauses();
+      };
       el.addEventListener('pointerenter', onEnter);
       el.addEventListener('pointermove', onEnter);
       el.addEventListener('pointerleave', onLeave);
@@ -525,6 +605,8 @@ function createRegion(
       el.addEventListener('focusout', onFocusOut);
       doc.addEventListener('keydown', onKeyDown, true);
       doc.addEventListener('visibilitychange', onVisibility);
+      view.addEventListener('blur', onWindowBlur);
+      view.addEventListener('focus', onWindowFocus);
       onVisibility();
       // Inside every layer for its whole mounted life: pressing a toast dismisses no popover, and a
       // modal opened later keeps it out of its inert.
@@ -538,12 +620,19 @@ function createRegion(
         el.removeEventListener('focusout', onFocusOut);
         doc.removeEventListener('keydown', onKeyDown, true);
         doc.removeEventListener('visibilitychange', onVisibility);
+        view.removeEventListener('blur', onWindowBlur);
+        view.removeEventListener('focus', onWindowFocus);
+        clearTimeout(blurTimer);
         release();
+        pointerWithin = false;
+        windowAway = false;
+        closingUnderPointer.clear();
         for (const reason of [...reasons]) setPaused(reason, false);
         collapse();
         if (region === el) {
           region = undefined;
           afterRemoval = () => undefined;
+          leave = () => undefined;
         }
       };
     },
@@ -591,6 +680,14 @@ function createRegion(
         typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
       resizes?.observe(el);
       for (const child of el.children) resizes?.observe(child);
+      const onPointerEnter = () => {
+        pointedToast = id;
+      };
+      const onPointerLeave = () => {
+        if (pointedToast === id) pointedToast = undefined;
+      };
+      el.addEventListener('pointerenter', onPointerEnter);
+      el.addEventListener('pointerleave', onPointerLeave);
       // Ours: the start style (hidden, a full height down) goes on before anything reads the
       // toast's layout. A read without it (measure below, or a child's bind) resolves the toast
       // visible in place, and the variables would then transition it out and back in, with no
@@ -613,6 +710,8 @@ function createRegion(
         bound = false;
         cancelAnimationFrame(frame);
         resizes?.disconnect();
+        el.removeEventListener('pointerenter', onPointerEnter);
+        el.removeEventListener('pointerleave', onPointerLeave);
         if (toastEls.get(id) === el) {
           // An entered toast unbound while still listed (StrictMode's rebind) comes back in place.
           if (mounted.has(id) && store.get().toasts.some(toast => toast.id === id)) rebound.add(id);
@@ -641,8 +740,8 @@ const keyed = (store: Store<ToastRegionState>, list: 'titled' | 'described', key
 
 /**
  * A toast region on a `ToastStore` (Zag's bottom-placed group, R158). The region is the `root`
- * slot: a persistent layer, Alt+T focuses it, pointer or focus inside expands the stack and pauses
- * every timer (a hidden page pauses too, O2). One `toast` part per toast (`value` = its id): one
+ * slot: a persistent layer, Alt+T focuses it, the pointer or keyboard focus inside expands the
+ * stack and pauses every timer (`pauseOnHover`, `pauseOnWindowBlur`; a hidden page pauses too, O2). One `toast` part per toast (`value` = its id): one
  * behind `max` open toasts is hidden at its stack place with its timer stopped (O6), and shows
  * from there once one in front starts closing. Stack geometry is written as Zag's
  * CSS variables in `bind`, on the toast and its two `[data-ghost]` children, without a render.
@@ -666,10 +765,19 @@ export const toastRegion = definePrimitive({
     max: 'number',
     onActionError: 'callback',
     pendingAnnouncement: 'string',
+    pauseOnHover: 'boolean',
+    pauseOnWindowBlur: 'boolean',
   },
   api: (ctx): ToastRegionApi => {
     const region = createRegion(ctx.store, ctx.options);
-    ctx.onConnect(region.connect);
+    ctx.onConnect(() => {
+      const disconnect = region.connect();
+      const offOptions = ctx.onOptions(region.applyPauses);
+      return () => {
+        offOptions();
+        disconnect();
+      };
+    });
     return region;
   },
   // After UI SDK 2087c1e4: an empty region is no component to an agent.

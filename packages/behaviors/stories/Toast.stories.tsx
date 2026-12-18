@@ -238,3 +238,48 @@ export const NotClosable: StoryFn<typeof meta> = () => {
     </div>
   );
 };
+
+const pauseStore = createToastStore<Content>();
+
+const handleNotify = () => {
+  count += 1;
+  pauseStore.create({
+    type: 'success',
+    duration: 3000,
+    content: {
+      title: `Report #${count} ready`,
+      description: 'Hovering keeps it moving; switching windows holds it.',
+    },
+  });
+};
+
+/** `pauseOnHover={false}` and `pauseOnWindowBlur`: click Notify, then hover the toast. The stack spreads out, but the bar keeps running and the toast closes after 3 seconds. Switch to another window instead: the timer waits until you come back. Tab into the toast: keyboard focus still pauses it. */
+export const PauseOptions: StoryFn<typeof meta> = () => {
+  const toasts = useSyncExternalStore(pauseStore.subscribe, pauseStore.toasts, pauseStore.toasts);
+  return (
+    <div data-testid='toast-pause'>
+      <button type='button' onClick={handleNotify}>
+        Notify
+      </button>
+      <ToastRegion
+        data-testid='toast-pause-region'
+        store={pauseStore as ToastStore}
+        label='Reports'
+        pauseOnHover={false}
+        pauseOnWindowBlur
+      >
+        {toasts.map(toast => (
+          <ToastRoot key={toast.id} value={toast.id} data-testid={toast.id}>
+            <CircleCheck />
+            <ToastTitle>{toast.content.title}</ToastTitle>
+            <ToastDescription>{toast.content.description}</ToastDescription>
+            <ToastClose aria-label='Close'>
+              <X />
+            </ToastClose>
+            <ToastProgress />
+          </ToastRoot>
+        ))}
+      </ToastRegion>
+    </div>
+  );
+};

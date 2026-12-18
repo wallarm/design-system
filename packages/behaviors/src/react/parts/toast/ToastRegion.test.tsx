@@ -1,9 +1,10 @@
 import { StrictMode, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { restoreFocus } from '../../../kernel/modality';
 import { createToastStore, REMOVE_DELAY, type ToastStore } from '../../../primitives/toast/toaster';
 import type { ToastRegionApi } from '../../../primitives/toast/toastRegionPrimitive';
-import { settle } from '../../../testing/input';
+import { click, settle } from '../../../testing/input';
 import { Portal } from '../../Portal';
 import * as DialogParts from '../dialog/Dialog';
 import * as PopoverParts from '../popover/Popover';
@@ -20,10 +21,26 @@ type Content = { title?: string; description?: string; closable?: boolean; heigh
 
 // The DS Toaster's shape, unstyled: one region, one root per toast with a title, an optional
 // description and a close button. `height` stubs the toast's natural height (jsdom has no layout).
-function Region({ store, max }: { store: ToastStore<Content>; max?: number }) {
+function Region({
+  store,
+  max,
+  pauseOnHover,
+  pauseOnWindowBlur,
+}: {
+  store: ToastStore<Content>;
+  max?: number;
+  pauseOnHover?: boolean;
+  pauseOnWindowBlur?: boolean;
+}) {
   const toasts = useSyncExternalStore(store.subscribe, store.toasts, store.toasts);
   return (
-    <ToastRegion data-testid='region' store={store as ToastStore} max={max}>
+    <ToastRegion
+      data-testid='region'
+      store={store as ToastStore}
+      max={max}
+      pauseOnHover={pauseOnHover}
+      pauseOnWindowBlur={pauseOnWindowBlur}
+    >
       {toasts.map(toast => (
         <ToastRoot
           key={toast.id}
@@ -357,6 +374,7 @@ describe('toast region', () => {
     add('b');
     const page = screen.getByRole('button', { name: 'page' });
     page.focus();
+    fireEvent.keyDown(document.body, { key: 'Tab' });
     act(() => toastEl('b')!.focus());
     expect(toastEl('b')).toHaveAttribute('data-paused');
     expect(toastEl('b')).toHaveAttribute('data-stack');
@@ -402,6 +420,7 @@ describe('toast region', () => {
     add('a');
     const page = screen.getByRole('button', { name: 'page' });
     page.focus();
+    fireEvent.keyDown(document.body, { key: 'Tab' });
     act(() => toastEl('a')!.focus());
     // A browser that fires no focusout when the focused element is removed.
     const stop = (event: Event) => event.stopImmediatePropagation();
@@ -616,5 +635,117 @@ describe('toast region', () => {
     await act(settle);
     expect(region().closest('[inert]')).toBeNull();
     expect(toastEl('a')!.closest('[inert]')).toBeNull();
+  });
+
+  // UI SDK ea96a17d (`toast-attention.test.ts`).
+  it('a toast closing under the pointer keeps the stack expanded and paused until it is removed', () => {
+    rs.useFakeTimers();
+    render(<Region store={store} />);
+    add('a');
+    add('b');
+    add('c');
+    fireEvent.pointerEnter(region(), { pointerType: 'mouse' });
+    fireEvent.pointerEnter(toastEl('c')!, { pointerType: 'mouse' });
+    expect(toastEl('a')).toHaveAttribute('data-stack');
+    act(() => store.dismiss('c'));
+    // The pointer falls through the closing toast, out of the region.
+    fireEvent.pointerLeave(toastEl('c')!, { pointerType: 'mouse' });
+    fireEvent.pointerLeave(region(), { pointerType: 'mouse' });
+    expect(toastEl('a')).toHaveAttribute('data-stack');
+    expect(toastEl('a')).toHaveAttribute('data-paused');
+    act(() => rs.advanceTimersByTime(REMOVE_DELAY));
+    expect(toastEl('c')).toBeNull();
+    expect(toastEl('a')).not.toHaveAttribute('data-stack');
+    expect(toastEl('a')).not.toHaveAttribute('data-paused');
+  });
+
+  it('focus from a pointer press neither expands nor pauses, and keyboard focus does', async () => {
+    render(<Region store={store} />);
+    add('a');
+    add('b');
+    await act(settle);
+    await act(() => click(toastEl('a')!));
+    expect(toastEl('a')).toHaveFocus();
+    expect(toastEl('a')).not.toHaveAttribute('data-stack');
+    expect(toastEl('a')).not.toHaveAttribute('data-paused');
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => toastEl('b')!.focus());
+    expect(toastEl('a')).toHaveAttribute('data-stack');
+    expect(toastEl('a')).toHaveAttribute('data-paused');
+  });
+
+  it('a mouse press in a toast, then the pointer leaving: the timers run again', async () => {
+    render(<Region store={store} />);
+    add('a');
+    add('b');
+    await act(settle);
+    fireEvent.pointerEnter(region(), { pointerType: 'mouse' });
+    await act(() => click(toastEl('a')!));
+    fireEvent.pointerLeave(region(), { pointerType: 'mouse' });
+    expect(toastEl('a')).not.toHaveAttribute('data-paused');
+    expect(toastEl('a')).not.toHaveAttribute('data-stack');
+  });
+
+  it('Alt+T expands the stack after a pointer press', async () => {
+    render(<Region store={store} />);
+    add('a');
+    add('b');
+    await act(settle);
+    await act(() => click(toastEl('a')!));
+    fireEvent.keyDown(document.body, { key: '†', code: 'KeyT', altKey: true });
+    await act(settle);
+    expect(region()).toHaveFocus();
+    expect(toastEl('a')).toHaveAttribute('data-stack');
+    expect(toastEl('a')).toHaveAttribute('data-paused');
+  });
+
+  it('keyboard focus coming back from a popup expands the stack', async () => {
+    render(<Region store={store} />);
+    add('a');
+    add('b');
+    const opener = document.body.appendChild(document.createElement('button'));
+    await act(settle);
+    await act(() => click(opener));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    act(() => restoreFocus(screen.getByTestId('a--close')));
+    expect(toastEl('a')).toHaveAttribute('data-stack');
+    opener.remove();
+  });
+
+  // UI SDK e086404b.
+  it('pauseOnHover={false}: hover expands but the timers run; turning it on while hovered pauses', () => {
+    rs.useFakeTimers();
+    const { rerender } = render(<Region store={store} pauseOnHover={false} />);
+    add('a', { title: 'a' }, 4000);
+    add('b', { title: 'b' }, 4000);
+    fireEvent.pointerEnter(region(), { pointerType: 'mouse' });
+    expect(toastEl('a')).toHaveAttribute('data-stack');
+    expect(toastEl('a')).not.toHaveAttribute('data-paused');
+    rerender(<Region store={store} pauseOnHover />);
+    expect(toastEl('a')).toHaveAttribute('data-paused');
+    rerender(<Region store={store} pauseOnHover={false} />);
+    expect(toastEl('a')).not.toHaveAttribute('data-paused');
+    act(() => rs.advanceTimersByTime(4000));
+    expect(store.isVisible('a')).toBe(false);
+  });
+
+  it('pauseOnWindowBlur: off by default; on, the window losing focus pauses, and turning it off resumes', () => {
+    rs.useFakeTimers();
+    const { rerender } = render(<Region store={store} />);
+    add('a', { title: 'a' }, 4000);
+    act(() => {
+      window.dispatchEvent(new FocusEvent('blur'));
+      rs.advanceTimersByTime(0);
+    });
+    expect(toastEl('a')).not.toHaveAttribute('data-paused');
+    rerender(<Region store={store} pauseOnWindowBlur />);
+    expect(toastEl('a')).toHaveAttribute('data-paused');
+    rerender(<Region store={store} pauseOnWindowBlur={false} />);
+    expect(toastEl('a')).not.toHaveAttribute('data-paused');
+    rerender(<Region store={store} pauseOnWindowBlur />);
+    act(() => {
+      window.dispatchEvent(new FocusEvent('focus'));
+    });
+    expect(toastEl('a')).not.toHaveAttribute('data-paused');
   });
 });

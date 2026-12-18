@@ -325,7 +325,16 @@ const KEPT: Record<string, string[]> = {
   ],
   timeline: ['orientation', 'loop', 'feed', 'busy', 'interactive'],
   timeList: ['value', 'step', 'hourCycle', 'disabled', 'defaultOpen', 'onOpenChange', 'onPick'],
-  toastRegion: ['store', 'label', 'gap', 'max', 'onActionError', 'pendingAnnouncement'],
+  toastRegion: [
+    'store',
+    'label',
+    'gap',
+    'max',
+    'onActionError',
+    'pendingAnnouncement',
+    'pauseOnHover',
+    'pauseOnWindowBlur',
+  ],
   toggle: ['disabled', 'focusableWhenDisabled', 'scope'],
   toggleGroup: ['multiple', 'deselectable', 'loop', 'focusableWhenDisabled', 'scope'],
   tokenInput: [

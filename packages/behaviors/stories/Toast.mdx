@@ -129,7 +129,11 @@ export const {
 
 ## Timers
 
-Each shown toast counts down its `duration`, then closes. A `type: 'loading'` toast, or a `duration` of `Infinity`, stays until it is dismissed. Hover or focus in the region pauses every timer and expands the stack; leaving resumes each timer with the time it had left. A hidden browser tab pauses them too.
+Each shown toast counts down its `duration`, then closes. A `type: 'loading'` toast, or a `duration` of `Infinity`, stays until it is dismissed. The pointer or keyboard focus in the region pauses every timer and expands the stack; leaving resumes each timer with the time it had left. Focus from a mouse press, like a click on a toast's button, does neither, so the timers run again once the pointer leaves. A toast that closes under the pointer keeps the stack expanded and paused until it is gone, so the stack doesn't jump under the cursor. A hidden browser tab pauses the timers too.
+
+Two options change what pauses. `pauseOnHover={false}` lets the timers run under the pointer; the stack still expands. `pauseOnWindowBlur` pauses them while the window has lost focus, like when the user switches to another app; it is off by default. Both apply at once when they change, also while the pointer is on the region or the window is away.
+
+<Example of={ToastStories.PauseOptions} />
 
 Only the first `max` toasts show, 3 by default. Later ones wait, timers stopped, and show when one leaves. `gap` sets the pixels between expanded toasts, 12 by default.
 
@@ -157,7 +161,7 @@ Set `closable={false}` on a `ToastRoot` to ignore Escape on it, and render no `T
 
 <KeyTable
   rows={[
-    ['Alt + T', 'Moves focus to the region. It matches the T key by position, so it works in any keyboard layout.'],
+    ['Alt + T', 'Moves focus to the region and expands the stack. It matches the T key by position, so it works in any keyboard layout.'],
     ['Tab', 'Moves through the toasts and their close buttons. Each toast is focusable. When focus leaves the region, it goes back to where it was before it entered.'],
     ['Escape', 'On a focused toast: dismisses it, unless it has `closable={false}`.'],
     ['Enter / Space', 'On a `ToastClose`: dismisses its toast. On a `ToastAction`: runs its action, then dismisses the toast.'],

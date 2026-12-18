@@ -102,6 +102,8 @@ Oracle bugs (recon `toast.md` §2; probe `2026-12-01-behaviors-lab-step10-measur
 | O12 | one store-wide pause: a pointer leave resumes even while focus is inside | pause reasons are separate: a leave with focus inside stays paused until focus leaves (Task 11 ruling) |
 | O13 | the region re-collapses at one toast and never resumes while it stays collapsed | it collapses, stays paused while the pointer or focus is inside, and leaving resumes (Task 11 ruling) |
 | O14 | touch taps expand and pause (Zag mouse events) | touch pointers are ignored, as UI SDK `watchAttention` (Task 11 ruling) |
+| O15 | focus from a mouse press (a click on Close or an action that keeps the toast) pauses and expands like keyboard focus (Zag `focusin`) | **deliberate divergence** (UI SDK ea96a17d): only keyboard focus, Alt+T or focus restored by the keyboard pauses and expands; a mouse-focused button no longer holds the timers once the pointer leaves |
+| O16 | a toast closing under the pointer moves away, the pointer falls out of the region and the stack collapses and resumes mid-exit | **deliberate divergence** (UI SDK ea96a17d): the stack stays expanded and paused until that toast is removed, then collapses if the pointer has left |
 
 Actions: `actions` stays ReactNode in `ToastActions`. A button may opt into the behaviors
 `ToastAction` (`<ToastAction asChild onAction={…}>`): it dismisses the toast after `onAction`, is
@@ -110,7 +112,9 @@ timer. DS buttons with their own `onClick` work as before.
 
 Equal by design: `--duration` is the toast's full duration (`MAX_SAFE_INTEGER` for loading), as Zag
 writes it; DS CSS never reads it. Not ported (spec §5): swipe, `promise`, `onDismiss`, typed
-shortcuts, assertive announcements, placements other than bottom, window-blur pause.
+shortcuts, assertive announcements, placements other than bottom. The window-blur pause is the
+behaviors region's `pauseOnWindowBlur`, off by default as in DS; the `Toaster` doesn't expose it or
+`pauseOnHover` (on, as in DS).
 
 Lab story notes: each lab story mounts the lab `Toaster`; the preview's DS `SingletonToaster` also
 listens for Alt+T, so on a lab story page the two regions compete for focus (R5: probed with the DS
@@ -127,5 +131,5 @@ region removed). `CustomIconColors` uses `lab-custom-icon-<name>` ids beside DS'
 | 4 | `priority` removed |
 | 5 | `Toast` renderer unexported |
 | 6 | Ark DOM gone → `data-slot=toast` / `toast-region` |
-| 7 | O1–O4, O6, O8, O9, O11–O14 |
+| 7 | O1–O4, O6, O8, O9, O11–O16 |
 | 8 | `UseToastReturn`, `CreateToastOptions`, `UpdateToastOptions`, `DismissToastOptions` → `ToasterApi`, `ToastOptions`, `ToastUpdateOptions` |
