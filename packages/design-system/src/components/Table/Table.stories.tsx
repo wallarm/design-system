@@ -1449,6 +1449,7 @@ export const Virtualization: StoryFn<typeof meta> = () => {
 
   return (
     <Table
+      data-testid='virtualized-table'
       className='h-500'
       data={largeData}
       columns={securityColumns}
@@ -1465,6 +1466,7 @@ export const SingleRowVirtualized: StoryFn<typeof meta> = () => {
 
   return (
     <Table
+      data-testid='single-row-table'
       className='h-500'
       data={singleRow}
       columns={securityColumns}
@@ -1481,6 +1483,7 @@ export const FewRowsVirtualized: StoryFn<typeof meta> = () => {
 
   return (
     <Table
+      data-testid='few-rows-table'
       className='h-500'
       data={rows}
       columns={securityColumns}
@@ -1494,6 +1497,7 @@ FewRowsVirtualized.tags = ['!autodocs'];
 /** No rows in a fixed-height container: the header keeps its height, the empty state sits below it. */
 export const NoResultsVirtualized: StoryFn<typeof meta> = () => (
   <Table
+    data-testid='no-results-table'
     className='h-500'
     data={[]}
     columns={securityColumns}
@@ -1510,6 +1514,20 @@ export const NoResultsVirtualized: StoryFn<typeof meta> = () => (
   </Table>
 );
 NoResultsVirtualized.tags = ['!autodocs'];
+
+/** First load in a fixed-height container: skeleton rows keep the row height. */
+export const LoadingVirtualized: StoryFn<typeof meta> = () => (
+  <Table
+    data-testid='loading-table'
+    className='h-500'
+    data={[]}
+    columns={securityColumns}
+    getRowId={row => row.id}
+    virtualized='container'
+    isLoading
+  />
+);
+LoadingVirtualized.tags = ['!autodocs'];
 
 /**
  * `virtualized='window'` measures against the page's own scroll instead, for a table that is

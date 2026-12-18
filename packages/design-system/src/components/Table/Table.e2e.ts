@@ -20,6 +20,11 @@ const tableStory = createStoryHelper('data-display-table', [
   'Infinite Scroll Window In Hidden Pane Anchored',
   'Infinite Scroll Window In Scrolled Pane',
   'Window Virtualization',
+  'Virtualization',
+  'Single Row Virtualized',
+  'Few Rows Virtualized',
+  'No Results Virtualized',
+  'Loading Virtualized',
 ] as const);
 
 // The Bidirectional story header renders "Window of {N} rows around the anchor".
@@ -656,6 +661,42 @@ test.describe('Component: Table', () => {
       }
     });
 
+    test('Should keep the row and header height when the rows do not fill a container table', async ({
+      page,
+    }) => {
+      await tableStory.goto(page, 'Few Rows Virtualized');
+
+      const table = page.getByTestId('few-rows-table');
+      const viewport = page.getByTestId('few-rows-table--container--viewport');
+      const rows = table.getByTestId('few-rows-table--container--row');
+      await expect(rows).toHaveCount(3);
+
+      for (const row of await rows.all()) {
+        expect((await row.boundingBox())!.height).toBeLessThan(60);
+      }
+      expect(
+        (await table.getByTestId('few-rows-table--container--head').boundingBox())!.height,
+      ).toBeLessThan(60);
+
+      // The spare height stays below the rows: the table still fills the container.
+      const tableBox = (await viewport.getByRole('table').boundingBox())!;
+      const viewportBox = (await viewport.boundingBox())!;
+      expect(
+        Math.abs(tableBox.y + tableBox.height - (viewportBox.y + viewportBox.height)),
+      ).toBeLessThanOrEqual(1);
+    });
+
+    test('Should keep the header height and show the empty state when a container table has no rows', async ({
+      page,
+    }) => {
+      await tableStory.goto(page, 'No Results Virtualized');
+
+      const head = page.getByTestId('no-results-table--container--head');
+      await expect(head).toBeVisible();
+      expect((await head.boundingBox())!.height).toBeLessThan(60);
+      await expect(page.getByTestId('no-results-table--container--empty-state')).toBeInViewport();
+    });
+
     test('Should append newer rows when scrolled to the bottom', async ({ page }) => {
       await tableStory.goto(page, 'Bidirectional Infinite Scroll');
 
@@ -681,6 +722,66 @@ test.describe('Component: Table', () => {
   });
 
   test.describe('Visual', () => {
+    test('Should render an empty container table correctly', async ({ page }) => {
+      await tableStory.goto(page, 'No Results Virtualized');
+      await expect(page.getByTestId('no-results-table--container--empty-state')).toBeVisible();
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render the first load of a container table correctly', async ({ page }) => {
+      await tableStory.goto(page, 'Loading Virtualized');
+      await expect(page.getByTestId('loading-table--container--loading')).toBeVisible();
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render a container table with a single row correctly', async ({ page }) => {
+      await tableStory.goto(page, 'Single Row Virtualized');
+      await expect(page.getByTestId('single-row-table--container--row')).toBeVisible();
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render a container table with a few rows correctly', async ({ page }) => {
+      await tableStory.goto(page, 'Few Rows Virtualized');
+      await expect(page.getByTestId('few-rows-table--container--row')).toHaveCount(3);
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render a container table with a few rows scrolled sideways correctly', async ({
+      page,
+    }) => {
+      await tableStory.goto(page, 'Few Rows Virtualized');
+      const viewport = page.getByTestId('few-rows-table--container--viewport');
+      await expect(page.getByTestId('few-rows-table--container--row')).toHaveCount(3);
+
+      // The pinned master column and its divider below the rows stay in place.
+      await viewport.evaluate((el: HTMLElement) => {
+        el.scrollLeft = el.scrollWidth;
+      });
+      await expect.poll(() => viewport.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+
+      await expect(page).toHaveScreenshot();
+    });
+
+    test('Should render a virtualized container table scrolled to the end correctly', async ({
+      page,
+    }) => {
+      await tableStory.goto(page, 'Virtualization');
+      const viewport = page.getByTestId('virtualized-table--container--viewport');
+      await expect(page.getByTestId('virtualized-table--container--row').first()).toBeVisible();
+
+      // Rows are measured as they render: scroll until the end stays the end.
+      await expect
+        .poll(() =>
+          viewport.evaluate(el => {
+            el.scrollTop = el.scrollHeight;
+            return el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+          }),
+        )
+        .toBe(true);
+
+      await expect(page).toHaveScreenshot();
+    });
+
     test('Should render agents in cells without a plate or a clip', async ({ page }) => {
       await tableStory.goto(page, 'Agent Cell');
       await expect(page.getByTestId('agent-cell-agent-1--glyph')).toBeVisible();
