@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { createToggleController } from '@wallarm-org/behaviors';
+import { createToggleController, type TogglePressedState } from '@wallarm-org/behaviors';
 import {
   Portal,
   ToggleIcon,
@@ -40,6 +40,16 @@ export const Uncontrolled: StoryFn<typeof meta> = () => (
     Bold
   </ToggleRoot>
 );
+
+/** `pressed="mixed"` shows a partly pressed toggle, like Bold over text that is only partly bold: `aria-pressed="mixed"` and `data-mixed`. Press it: it asks for `true`, then flips as usual. */
+export const Mixed: StoryFn<typeof meta> = () => {
+  const [pressed, setPressed] = useState<TogglePressedState>('mixed');
+  return (
+    <ToggleRoot data-testid='toggle-mixed' pressed={pressed} onPressedChange={setPressed}>
+      Bold
+    </ToggleRoot>
+  );
+};
 
 /** An icon-only toggle under a tooltip trigger (`asChild`): one button with `aria-pressed` and the tooltip's `aria-describedby`. Hover or focus it to show the tooltip. */
 export const WithTooltip: StoryFn<typeof meta> = () => {

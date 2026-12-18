@@ -46,6 +46,45 @@ describe('Toggle primitive (UI SDK toggle.test.ts)', () => {
     expect(button()).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('a mixed toggle says so, and a press asks for pressed', async () => {
+    const onPressedChange = rs.fn();
+    const { rerender } = render(
+      <Root pressed='mixed' onPressedChange={onPressedChange}>
+        Bold
+      </Root>,
+    );
+    expect(button()).toHaveAttribute('aria-pressed', 'mixed');
+    expect(button()).toHaveAttribute('data-mixed', '');
+    expect(button()).not.toHaveAttribute('data-pressed');
+    await userEvent.click(button());
+    expect(onPressedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: 'press' }),
+    );
+    rerender(
+      <Root pressed onPressedChange={onPressedChange}>
+        Bold
+      </Root>,
+    );
+    expect(button()).toHaveAttribute('aria-pressed', 'true');
+    expect(button()).not.toHaveAttribute('data-mixed');
+  });
+
+  it('an uncontrolled mixed toggle becomes pressed on a press', () => {
+    const controller = createToggleController();
+    render(
+      <Root controller={controller} defaultPressed='mixed'>
+        Bold
+      </Root>,
+    );
+    expect(controller.isPressed()).toBe(false);
+    act(() => {
+      controller.toggle({ reason: 'press' });
+    });
+    expect(controller.isPressed()).toBe(true);
+    expect(button()).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('a disabled toggle ignores presses', () => {
     const controller = createToggleController();
     render(

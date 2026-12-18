@@ -21,14 +21,23 @@ export type TogglePressedChangeReason = 'press' | 'imperative';
 export type ToggleChangeOptions = ChangeOptions<TogglePressedChangeReason>;
 
 /**
+ * Whether a toggle is pressed: `true`, `false` or `"mixed"`, for partly pressed.
+ * @stable
+ */
+export type TogglePressedState = boolean | 'mixed';
+
+/**
  * The options `toggle` takes. A component takes them as props on its root.
  * @stable
  */
 export interface ToggleOptions {
-  /** Whether it's pressed. Pass it with `onPressedChange` to control the toggle. */
-  pressed?: boolean;
+  /**
+   * Whether it's pressed. Pass it with `onPressedChange` to control the toggle. `"mixed"` shows it
+   * as partly pressed, like Bold over text that's only partly bold, and a press asks for `true`.
+   */
+  pressed?: TogglePressedState;
   /** Whether it's pressed at first, when uncontrolled. Defaults to `false`. */
-  defaultPressed?: boolean;
+  defaultPressed?: TogglePressedState;
   /**
    * Runs when a press wants to change it, before it changes. `details.reason` says why, and
    * `details.cancel()` keeps it as it is.
@@ -57,8 +66,8 @@ export interface ToggleOptions {
  * @stable
  */
 export interface ToggleState {
-  /** Whether it's pressed. */
-  pressed: boolean;
+  /** Whether it's pressed: `true`, `false` or `"mixed"` (partly pressed; a press makes it pressed). */
+  pressed: TogglePressedState;
   /** Its `disabled` option. */
   disabled: boolean;
   /** Disabled by a `<fieldset disabled>` around it. */
@@ -78,7 +87,7 @@ export interface ToggleState {
  * @stable
  */
 export interface ToggleControllerApi {
-  /** Whether it's pressed. */
+  /** Whether it's pressed. False while mixed. */
   isPressed(): boolean;
   /** Presses or unpresses it, as a user would; a disabled toggle ignores it. False when canceled. */
   setPressed(pressed: boolean, options?: ToggleChangeOptions): boolean;
@@ -156,7 +165,8 @@ function joinScope(
 
 /**
  * A button that stays pressed (APG button, toggle): a native `<button type="button">` with
- * `aria-pressed` and `data-pressed`, pressed by a click, Enter or Space. It never submits a form.
+ * `aria-pressed` and `data-pressed` (`aria-pressed="mixed"` and `data-mixed` while partly
+ * pressed), pressed by a click, Enter or Space. It never submits a form.
  * Disabled, it is natively disabled, or with `focusableWhenDisabled` it stays focusable with
  * `aria-disabled` and ignores presses. The `icon` slot is the shared item icon: hidden from
  * assistive technology, flipped in right-to-left text with `mirror`, and `data-has-icon` on the
@@ -188,13 +198,14 @@ export const toggle = definePrimitive({
   api: ctx => {
     const change = createChange(ctx);
     const api = {
-      /** Whether it's pressed. */
-      isPressed: () => ctx.store.get().pressed,
+      /** Whether it's pressed. False while mixed. */
+      isPressed: () => ctx.store.get().pressed === true,
       /** Presses or unpresses it, as a user would; a disabled toggle ignores it. False when canceled. */
       setPressed: (pressed: boolean, { reason = 'imperative', event }: ToggleChangeOptions = {}) =>
         !isToggleDisabled(ctx.store.get()) && change('pressed', pressed, { reason, event }),
-      /** Presses it, or unpresses it. */
-      toggle: (options?: ToggleChangeOptions) => api.setPressed(!ctx.store.get().pressed, options),
+      /** Presses it, or unpresses it; a mixed toggle becomes pressed. */
+      toggle: (options?: ToggleChangeOptions) =>
+        api.setPressed(ctx.store.get().pressed !== true, options),
       /** Moves focus to it. */
       focus: () => {
         for (const part of ctx.parts()) if (part.slot === 'root') part.el.focus();
@@ -218,12 +229,13 @@ export const toggle = definePrimitive({
           type: 'button',
           disabled: (off && !state.focusableWhenDisabled) || undefined,
           'aria-disabled': off && state.focusableWhenDisabled ? 'true' : undefined,
-          'aria-pressed': state.pressed ? 'true' : 'false',
+          'aria-pressed': String(state.pressed),
           // In a scope: its stop there; before it joins (a server render), a stop unless native.
           tabIndex: state.inScope
             ? (state.tabStop ?? (off && !state.focusableWhenDisabled ? -1 : 0))
             : undefined,
-          'data-pressed': state.pressed ? '' : undefined,
+          'data-pressed': state.pressed === true ? '' : undefined,
+          'data-mixed': state.pressed === 'mixed' ? '' : undefined,
           'data-disabled': off ? '' : undefined,
         };
       },

@@ -69,6 +69,12 @@ export const { Root: StarToggle, Icon: StarIcon } = createParts(toggle, {
 
 To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through.
 
+## Mixed
+
+`pressed="mixed"` (or `defaultPressed="mixed"`) shows a toggle that is only partly pressed, like Bold over a selection that is partly bold: `aria-pressed="mixed"` and `data-mixed` instead of `data-pressed`. A press asks for `true`; `isPressed()` is false while mixed.
+
+<Example of={ToggleStories.Mixed} />
+
 ## Icons
 
 Put an icon in `ToggleIcon`. It is hidden from screen readers, the toggle gets `data-has-icon` (a ToggleGroup root `data-has-icons`), and `mirror` flips it in right-to-left pages, for icons that point a way: flip it on `[data-mirror]` under `:dir(rtl)`. A toggle with only an icon needs an `aria-label`.
