@@ -573,14 +573,14 @@ jobs:
 
       - name: Serve the lab Storybook & run lab:a11y
         run: |
-          # The build's assetPrefix is /design-system/storybook/
-          mkdir -p storybook-lab-serve/design-system/storybook
-          cp -r packages/design-system/storybook-lab/* storybook-lab-serve/design-system/storybook/
+          # The build's assetPrefix is /storybook/
+          mkdir -p storybook-lab-serve/storybook
+          cp -r packages/design-system/storybook-lab/* storybook-lab-serve/storybook/
           pnpm exec http-server storybook-lab-serve -p 6007 &
-          timeout 60 bash -c 'until curl -fs http://localhost:6007/design-system/storybook/iframe.html; do sleep 1; done'
+          timeout 60 bash -c 'until curl -fs http://localhost:6007/storybook/iframe.html; do sleep 1; done'
           pnpm --filter=@wallarm-org/design-system lab:a11y
         env:
-          STORYBOOK_URL: http://localhost:6007/design-system/storybook
+          STORYBOOK_URL: http://localhost:6007/storybook
 
       # The primitive pages' own Storybook (packages/behaviors/stories): axe on every story. Built
       # only, not deployed, until behaviors is published.
