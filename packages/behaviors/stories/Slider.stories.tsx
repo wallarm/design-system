@@ -4,6 +4,7 @@ import {
   SliderControl,
   SliderHiddenInput,
   SliderMarker,
+  SliderMarkerGroup,
   SliderRange,
   SliderRoot,
   SliderThumb,
@@ -18,9 +19,6 @@ const meta = {
 
 export default meta;
 
-// The thumbs and markers sit in a `div` inset by half a thumb: they travel the control minus one
-// thumb, as the pointer maps.
-
 /** Focus the Volume thumb and press Right Arrow: the value goes from 50 to 51. Shift+Right Arrow or Page Up jumps to the next multiple of 10, and Home or End to 0 or 100. A press on the track jumps the thumb there and drags it. */
 export const Basic: StoryFn<typeof meta> = () => (
   <SliderRoot defaultValue={[50]} data-testid='slider'>
@@ -28,9 +26,7 @@ export const Basic: StoryFn<typeof meta> = () => (
       <SliderTrack>
         <SliderRange />
       </SliderTrack>
-      <div>
-        <SliderThumb index={0} aria-label='Volume' />
-      </div>
+      <SliderThumb index={0} aria-label='Volume' />
     </SliderControl>
   </SliderRoot>
 );
@@ -42,10 +38,8 @@ export const Range: StoryFn<typeof meta> = () => (
       <SliderTrack>
         <SliderRange />
       </SliderTrack>
-      <div>
-        <SliderThumb index={0} aria-label='Minimum' />
-        <SliderThumb index={1} aria-label='Maximum' />
-      </div>
+      <SliderThumb index={0} aria-label='Minimum' />
+      <SliderThumb index={1} aria-label='Maximum' />
     </SliderControl>
   </SliderRoot>
 );
@@ -57,7 +51,7 @@ export const Marks: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState([50]);
   const handleValueChange = (next: number[]) => setValue(next);
   return (
-    <div>
+    <>
       <SliderRoot
         value={value}
         onValueChange={handleValueChange}
@@ -68,18 +62,18 @@ export const Marks: StoryFn<typeof meta> = () => {
           <SliderTrack>
             <SliderRange />
           </SliderTrack>
-          <div>
-            <SliderThumb index={0} aria-label='Level' />
+          <SliderThumb index={0} aria-label='Level' />
+          <SliderMarkerGroup>
             {MARKS.map(mark => (
               <SliderMarker key={mark} value={mark}>
                 {mark}
               </SliderMarker>
             ))}
-          </div>
+          </SliderMarkerGroup>
         </SliderControl>
       </SliderRoot>
       <output>Value: {value.join(', ')}</output>
-    </div>
+    </>
   );
 };
 
@@ -90,9 +84,7 @@ export const Vertical: StoryFn<typeof meta> = () => (
       <SliderTrack>
         <SliderRange />
       </SliderTrack>
-      <div>
-        <SliderThumb index={0} aria-label='Brightness' />
-      </div>
+      <SliderThumb index={0} aria-label='Brightness' />
     </SliderControl>
   </SliderRoot>
 );
@@ -106,7 +98,7 @@ export const Commit: StoryFn<typeof meta> = () => {
   const handleValueChange = (next: number[]) => setLive(next);
   const handleValueCommit = (next: number[]) => setCommitted(next);
   return (
-    <div>
+    <>
       <SliderRoot
         value={live}
         onValueChange={handleValueChange}
@@ -121,14 +113,12 @@ export const Commit: StoryFn<typeof meta> = () => {
           <SliderTrack>
             <SliderRange />
           </SliderTrack>
-          <div>
-            <SliderThumb index={0} aria-label='Retention' />
-          </div>
+          <SliderThumb index={0} aria-label='Retention' />
         </SliderControl>
       </SliderRoot>
       <output data-testid='live'>Changing: {days(live[0] ?? 0)}</output>
       <output data-testid='committed'>Committed: {days(committed[0] ?? 0)}</output>
-    </div>
+    </>
   );
 };
 
@@ -139,24 +129,20 @@ export const Disabled: StoryFn<typeof meta> = () => (
       <SliderTrack>
         <SliderRange />
       </SliderTrack>
-      <div>
-        <SliderThumb index={0} aria-label='Volume' />
-      </div>
+      <SliderThumb index={0} aria-label='Volume' />
     </SliderControl>
   </SliderRoot>
 );
 
 /** Tab to Quota and press Right Arrow: it stays at 40, as the slider is `readOnly`; it keeps its tab stop. Threshold is `invalid`: its thumb has the error border, and it still moves. */
 export const ReadOnlyAndInvalid: StoryFn<typeof meta> = () => (
-  <div>
+  <>
     <SliderRoot defaultValue={[40]} readOnly data-testid='slider-readonly'>
       <SliderControl>
         <SliderTrack>
           <SliderRange />
         </SliderTrack>
-        <div>
-          <SliderThumb index={0} aria-label='Quota' />
-        </div>
+        <SliderThumb index={0} aria-label='Quota' />
       </SliderControl>
     </SliderRoot>
     <SliderRoot defaultValue={[95]} invalid data-testid='slider-invalid'>
@@ -164,12 +150,10 @@ export const ReadOnlyAndInvalid: StoryFn<typeof meta> = () => (
         <SliderTrack>
           <SliderRange />
         </SliderTrack>
-        <div>
-          <SliderThumb index={0} aria-label='Threshold' />
-        </div>
+        <SliderThumb index={0} aria-label='Threshold' />
       </SliderControl>
     </SliderRoot>
-  </div>
+  </>
 );
 
 /** Press Submit: the form sends from=20&to=80, one hidden input per thumb. Move a thumb and press Reset: both go back. */
@@ -188,24 +172,20 @@ export const InAForm: StoryFn<typeof meta> = () => {
           <SliderTrack>
             <SliderRange />
           </SliderTrack>
-          <div>
-            <SliderThumb index={0} aria-label='From'>
-              <SliderHiddenInput index={0} name='from' />
-            </SliderThumb>
-            <SliderThumb index={1} aria-label='To'>
-              <SliderHiddenInput index={1} name='to' />
-            </SliderThumb>
-          </div>
+          <SliderThumb index={0} aria-label='From'>
+            <SliderHiddenInput index={0} name='from' />
+          </SliderThumb>
+          <SliderThumb index={1} aria-label='To'>
+            <SliderHiddenInput index={1} name='to' />
+          </SliderThumb>
         </SliderControl>
       </SliderRoot>
-      <div>
-        <button type='submit' data-testid='submit'>
-          Submit
-        </button>
-        <button type='reset' data-testid='reset'>
-          Reset
-        </button>
-      </div>
+      <button type='submit' data-testid='submit'>
+        Submit
+      </button>
+      <button type='reset' data-testid='reset'>
+        Reset
+      </button>
       <output data-testid='submitted'>{submitted || 'Not submitted'}</output>
     </form>
   );

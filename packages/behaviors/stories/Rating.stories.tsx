@@ -16,25 +16,12 @@ const meta = {
 
 export default meta;
 
-// A hollow star under a filled one that the theme cuts to `--rating-fill`, so a star never relies
-// on colour alone.
-function Star() {
-  return (
-    <>
-      <span aria-hidden='true'>☆</span>
-      <span aria-hidden='true'>★</span>
-    </>
-  );
-}
-
 /** Press the fourth star, or focus the stars and press Right Arrow: the score follows, and the stars up to it fill. Move the pointer over them to preview a score. */
 export const Basic: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState<number | null>(3);
   return (
     <RatingRoot aria-label='Quality' data-testid='rating' value={value} onValueChange={setValue}>
-      <RatingItem>
-        <Star />
-      </RatingItem>
+      <RatingItem>★</RatingItem>
     </RatingRoot>
   );
 };
@@ -42,9 +29,7 @@ export const Basic: StoryFn<typeof meta> = () => {
 /** With `step={0.5}` each star holds two radios: press the left half of the third star for 2.5. */
 export const HalfStars: StoryFn<typeof meta> = () => (
   <RatingRoot aria-label='Value for money' data-testid='rating-half' step={0.5} defaultValue={2.5}>
-    <RatingItem>
-      <Star />
-    </RatingItem>
+    <RatingItem>★</RatingItem>
   </RatingRoot>
 );
 
@@ -58,9 +43,7 @@ export const DeselectableAndLoop: StoryFn<typeof meta> = () => (
     deselectable
     loop
   >
-    <RatingItem>
-      <Star />
-    </RatingItem>
+    <RatingItem>★</RatingItem>
   </RatingRoot>
 );
 
@@ -69,23 +52,20 @@ const average = (value: number, max: number) => `Average rating: ${value} out of
 /** `readOnly` makes one image, named by `getValueLabel`, that shows any score: here an average of 4.2. Tab skips it. */
 export const ReadOnly: StoryFn<typeof meta> = () => (
   <RatingRoot data-testid='rating-average' readOnly value={4.2} getValueLabel={average}>
-    <RatingItem>
-      <Star />
-    </RatingItem>
+    <RatingItem>★</RatingItem>
   </RatingRoot>
 );
 
 const scoreLabel = (value: number) => String(value);
 
-/** One score of the scale: its number in a box, with the radio over the box as its hit area. */
+/** One score of the scale: a radio that shows its number. */
 function Score() {
   const at = String(useRatingStar()?.index ?? 1);
   return (
-    <span>
-      <span aria-hidden='true'>{at}</span>
-      <RatingRadio value={at} />
+    <>
+      <RatingRadio value={at}>{at}</RatingRadio>
       <RatingInput value={at} />
-    </span>
+    </>
   );
 }
 
@@ -106,9 +86,7 @@ export const NumberScale: StoryFn<typeof meta> = () => {
       >
         <Score />
       </RatingRoot>
-      <div>
-        <button type='submit'>Save</button>
-      </div>
+      <button type='submit'>Save</button>
       <output>{sent || 'Not submitted'}</output>
     </form>
   );
@@ -127,14 +105,10 @@ export const Form: StoryFn<typeof meta> = () => {
   return (
     <form data-testid='rating-form' onSubmit={handleSubmit}>
       <RatingRoot aria-label='Quality' name='quality' defaultValue={3} controller={rate}>
-        <RatingItem>
-          <Star />
-        </RatingItem>
+        <RatingItem>★</RatingItem>
       </RatingRoot>
       <RatingRoot aria-label='Delivery' name='delivery' required deselectable defaultValue={4}>
-        <RatingItem>
-          <Star />
-        </RatingItem>
+        <RatingItem>★</RatingItem>
       </RatingRoot>
       <div>
         <button type='submit'>Save</button>
@@ -151,8 +125,6 @@ export const Form: StoryFn<typeof meta> = () => {
 /** `disabled`: the stars can't be focused or changed, and the score isn't submitted. */
 export const Disabled: StoryFn<typeof meta> = () => (
   <RatingRoot aria-label='Quality' data-testid='rating-disabled' defaultValue={2} disabled>
-    <RatingItem>
-      <Star />
-    </RatingItem>
+    <RatingItem>★</RatingItem>
   </RatingRoot>
 );

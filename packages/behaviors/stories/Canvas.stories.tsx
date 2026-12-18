@@ -10,6 +10,7 @@ import type {
   Viewport,
 } from '@wallarm-org/behaviors';
 import {
+  CanvasControls,
   CanvasEdge,
   CanvasFit,
   CanvasInstructions,
@@ -93,7 +94,7 @@ export const NodeEditor: StoryFn<typeof meta> = () => {
         ))}
       </CanvasWorld>
       <CanvasLasso />
-      <div>
+      <CanvasControls>
         <CanvasZoomOut>
           <Minus />
         </CanvasZoomOut>
@@ -104,7 +105,7 @@ export const NodeEditor: StoryFn<typeof meta> = () => {
         <CanvasFit>
           <Maximize />
         </CanvasFit>
-      </div>
+      </CanvasControls>
       <CanvasInstructions>{KEYS}</CanvasInstructions>
     </CanvasRoot>
   );

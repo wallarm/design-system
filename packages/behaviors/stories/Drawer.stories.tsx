@@ -43,9 +43,7 @@ export const Basic: StoryFn<typeof meta> = () => (
             <X />
           </DrawerClose>
           <p>Blocked by rule 42 from 203.0.113.7.</p>
-          <div>
-            <DrawerClose>Done</DrawerClose>
-          </div>
+          <DrawerClose>Done</DrawerClose>
         </DrawerContent>
       </DrawerPositioner>
     </Portal>
@@ -187,9 +185,7 @@ export const SwipeToDismiss: StoryFn<typeof meta> = () => (
             Host
             <input placeholder='example.com' />
           </label>
-          <div>
-            <DrawerClose>Apply</DrawerClose>
-          </div>
+          <DrawerClose>Apply</DrawerClose>
         </DrawerContent>
       </DrawerPositioner>
     </Portal>
@@ -255,9 +251,7 @@ export const Nested: StoryFn<typeof meta> = () => (
             <X />
           </DrawerClose>
           <DrawerRoot data-testid='drawer-nested' side='end' defaultSize={320}>
-            <div>
-              <DrawerTrigger>Edit conditions</DrawerTrigger>
-            </div>
+            <DrawerTrigger>Edit conditions</DrawerTrigger>
             <Portal>
               <DrawerBackdrop />
               <DrawerPositioner>
@@ -342,7 +336,7 @@ export const Controlled: StoryFn<typeof meta> = () => {
           Open from the page
         </button>
       </div>
-      <span data-testid='drawer-reason'>Last change: {reason ?? '—'}</span>
+      <output data-testid='drawer-reason'>Last change: {reason ?? '—'}</output>
       <Portal>
         <DrawerBackdrop />
         <DrawerPositioner>

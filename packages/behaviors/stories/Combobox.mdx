@@ -30,10 +30,11 @@ import {
 ```text
 ComboboxRoot
 ├── ComboboxLabel
-├── ComboboxValueIcon
-├── ComboboxInput
-├── ComboboxTrigger
-├── ComboboxClear
+├── ComboboxControl (optional)
+│   ├── ComboboxValueIcon
+│   ├── ComboboxInput
+│   ├── ComboboxTrigger
+│   └── ComboboxClear
 ├── ComboboxFormInput
 └── ComboboxContent
     ├── ComboboxList
@@ -61,7 +62,7 @@ ComboboxChips
 └── ComboboxInput
 ```
 
-Give each `ComboboxItem` a unique `value`. Its text is its label, or set `label` when the item holds more than its name. `ComboboxLabel` names the input; without one, give the input an `aria-label`. Name every button that shows only an icon: `ComboboxTrigger`, `ComboboxClear` and each `ComboboxChipRemove`. Put `ComboboxContent` in a `Portal` when it must leave the root's box.
+Give each `ComboboxItem` a unique `value`. Its text is its label, or set `label` when the item holds more than its name. `ComboboxLabel` names the input; without one, give the input an `aria-label`. Name every button that shows only an icon: `ComboboxTrigger`, `ComboboxClear` and each `ComboboxChipRemove`. `ComboboxControl` is the box around the field and its buttons, and the list lines up with it. Put `ComboboxContent` in a `Portal` when it must leave the root's box.
 
 ## Usage
 

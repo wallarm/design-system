@@ -218,10 +218,8 @@ export const InForm: StoryFn<typeof meta> = () => {
           </NumberInputDecrementTrigger>
         </NumberInputControl>
       </NumberInputRoot>
-      <div>
-        <button type='reset'>Reset</button>
-        <button type='submit'>Save</button>
-      </div>
+      <button type='reset'>Reset</button>
+      <button type='submit'>Save</button>
       <output data-testid='number-input-sent'>Sent: {sent}</output>
     </form>
   );

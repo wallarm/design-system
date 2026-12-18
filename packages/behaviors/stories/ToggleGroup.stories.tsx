@@ -109,29 +109,29 @@ export const DisabledGroup: StoryFn<typeof meta> = () => (
 export const Icons: StoryFn<typeof meta> = () => (
   <div>
     {(['ltr', 'rtl'] as const).map(dir => (
-      <div key={dir} dir={dir}>
-        <ToggleGroupRoot
-          data-testid={`toggle-group-icons-${dir}`}
-          aria-label={`Direction, ${dir}`}
-          defaultValue='forward'
-        >
-          <ToggleGroupItem value='back' aria-label='Back'>
-            <ToggleGroupItemIcon mirror>
-              <ArrowLeft />
-            </ToggleGroupItemIcon>
-          </ToggleGroupItem>
-          <ToggleGroupItem value='stop' aria-label='Stop'>
-            <ToggleGroupItemIcon>
-              <Minus />
-            </ToggleGroupItemIcon>
-          </ToggleGroupItem>
-          <ToggleGroupItem value='forward' aria-label='Forward'>
-            <ToggleGroupItemIcon mirror>
-              <ArrowRight />
-            </ToggleGroupItemIcon>
-          </ToggleGroupItem>
-        </ToggleGroupRoot>
-      </div>
+      <ToggleGroupRoot
+        key={dir}
+        dir={dir}
+        data-testid={`toggle-group-icons-${dir}`}
+        aria-label={`Direction, ${dir}`}
+        defaultValue='forward'
+      >
+        <ToggleGroupItem value='back' aria-label='Back'>
+          <ToggleGroupItemIcon mirror>
+            <ArrowLeft />
+          </ToggleGroupItemIcon>
+        </ToggleGroupItem>
+        <ToggleGroupItem value='stop' aria-label='Stop'>
+          <ToggleGroupItemIcon>
+            <Minus />
+          </ToggleGroupItemIcon>
+        </ToggleGroupItem>
+        <ToggleGroupItem value='forward' aria-label='Forward'>
+          <ToggleGroupItemIcon mirror>
+            <ArrowRight />
+          </ToggleGroupItemIcon>
+        </ToggleGroupItem>
+      </ToggleGroupRoot>
     ))}
   </div>
 );
@@ -143,8 +143,8 @@ export const Controlled: StoryFn<typeof meta> = () => {
   const handleValueChange = (next: string[]) => setValue(next);
 
   return (
-    <div>
-      <p data-testid='toggle-group-value'>Pressed: {value.join(', ') || 'none'}</p>
+    <>
+      <output data-testid='toggle-group-value'>Pressed: {value.join(', ') || 'none'}</output>
       <ToggleGroupRoot
         data-testid='toggle-group'
         aria-label='Text style'
@@ -155,7 +155,7 @@ export const Controlled: StoryFn<typeof meta> = () => {
         <ToggleGroupItem value='bold'>Bold</ToggleGroupItem>
         <ToggleGroupItem value='italic'>Italic</ToggleGroupItem>
       </ToggleGroupRoot>
-    </div>
+    </>
   );
 };
 

@@ -12,6 +12,7 @@ import {
   TourBackdrop,
   TourClose,
   TourContent,
+  TourControl,
   TourDescription,
   TourPositioner,
   TourProgress,
@@ -109,7 +110,7 @@ export const Basic: StoryFn<typeof meta> = () => {
             <TourContent>
               <TourTitle>{heading}</TourTitle>
               <TourDescription>{text}</TourDescription>
-              <div>
+              <TourControl>
                 <TourProgress />
                 {index === 0 ? (
                   <TourAction action='skip'>Skip</TourAction>
@@ -121,7 +122,7 @@ export const Basic: StoryFn<typeof meta> = () => {
                 ) : (
                   <TourAction action='next'>{index === 0 ? 'Start' : 'Next'}</TourAction>
                 )}
-              </div>
+              </TourControl>
               <TourClose>
                 <X />
               </TourClose>
@@ -176,7 +177,7 @@ export const WaitForPress: StoryFn<typeof meta> = () => {
             <TourContent>
               <TourTitle>{heading}</TourTitle>
               <TourDescription>{text}</TourDescription>
-              <div>
+              <TourControl>
                 <TourProgress />
                 {index === steps.length - 1 && (
                   <>
@@ -184,7 +185,7 @@ export const WaitForPress: StoryFn<typeof meta> = () => {
                     <TourAction action='dismiss'>Finish</TourAction>
                   </>
                 )}
-              </div>
+              </TourControl>
               <TourClose>
                 <X />
               </TourClose>
@@ -266,10 +267,10 @@ export const WaitAndMissingTarget: StoryFn<typeof meta> = () => {
             <TourContent>
               <TourTitle>{heading}</TourTitle>
               <TourDescription>{text}</TourDescription>
-              <div>
+              <TourControl>
                 <TourProgress />
                 <TourAction action='next'>Next</TourAction>
-              </div>
+              </TourControl>
               <TourClose>
                 <X />
               </TourClose>
@@ -335,14 +336,14 @@ export const JumpAndKeepOpen: StoryFn<typeof meta> = () => {
             <TourContent>
               <TourTitle>{heading}</TourTitle>
               <TourDescription>{text}</TourDescription>
-              <div>
+              <TourControl>
                 <TourProgress />
                 {step === 'filters' ? (
                   <TourAction action={backToStart}>Start over</TourAction>
                 ) : (
                   <TourAction action='next'>Next</TourAction>
                 )}
-              </div>
+              </TourControl>
               <TourClose>
                 <X />
               </TourClose>

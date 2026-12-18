@@ -38,7 +38,7 @@ const renderItem = (name: string, index: number) => (
 
 const renderContent = (name: string, index: number) => (
   <StepperContent key={name} index={index}>
-    <div>{name} content</div>
+    {name} content
   </StepperContent>
 );
 
@@ -49,10 +49,8 @@ export const Basic: StoryFn<typeof meta> = () => (
       <ol aria-label='Sign-up steps'>{STEPS.map(renderItem)}</ol>
     </StepperList>
     {STEPS.map(renderContent)}
-    <div>
-      <StepperPrevious>Previous</StepperPrevious>
-      <StepperNext>Next</StepperNext>
-    </div>
+    <StepperPrevious>Previous</StepperPrevious>
+    <StepperNext>Next</StepperNext>
   </StepperRoot>
 );
 
@@ -85,10 +83,8 @@ export const Controlled: StoryFn<typeof meta> = () => {
           <ol aria-label='Sign-up steps'>{STEPS.map(renderControlledItem)}</ol>
         </StepperList>
         {STEPS.map(renderContent)}
-        <div>
-          <StepperPrevious>Previous</StepperPrevious>
-          <StepperNext>Next</StepperNext>
-        </div>
+        <StepperPrevious>Previous</StepperPrevious>
+        <StepperNext>Next</StepperNext>
       </StepperRoot>
       <p data-testid='stepper-value'>Current step: {STEPS[step]}</p>
     </>
@@ -120,10 +116,8 @@ export const VetoChange: StoryFn<typeof meta> = () => {
           <ol aria-label='Sign-up steps'>{STEPS.map(renderItem)}</ol>
         </StepperList>
         {STEPS.map(renderContent)}
-        <div>
-          <StepperPrevious>Previous</StepperPrevious>
-          <StepperNext>Next</StepperNext>
-        </div>
+        <StepperPrevious>Previous</StepperPrevious>
+        <StepperNext>Next</StepperNext>
       </StepperRoot>
     </>
   );
@@ -154,10 +148,8 @@ export const Bounds: StoryFn<typeof meta> = () => {
           <ol aria-label='Sign-up steps'>{steps.map(renderItem)}</ol>
         </StepperList>
         {steps.map(renderContent)}
-        <div>
-          <StepperPrevious>Previous</StepperPrevious>
-          <StepperNext disabled={!accepted}>Next</StepperNext>
-        </div>
+        <StepperPrevious>Previous</StepperPrevious>
+        <StepperNext disabled={!accepted}>Next</StepperNext>
       </StepperRoot>
     </>
   );

@@ -10,3 +10,9 @@
 @import url('./dates.css') layer(bh-docs);
 @import url('./layout.css') layer(bh-docs);
 @import url('./display.css') layer(bh-docs);
+
+/* Storybook's own code blocks ("Show code", MDX fences), outside the layer to beat its styles:
+   airy lines, as in the Code panel (`manager-head.html`). */
+pre.prismjs {
+    line-height: 1.7;
+}

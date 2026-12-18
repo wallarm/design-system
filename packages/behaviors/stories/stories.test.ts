@@ -5,11 +5,17 @@
 // `data-slot` and state. And each story file shows every part of its primitive.
 import { beforeAll, describe, expect, it } from '@rstest/core';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { basename, join, relative } from 'node:path';
 import { type BehaviorsMetadata, buildMetadata } from '../src/tests/docs/model';
 import { importsOf } from '../src/tests/imports';
 
 const ROOT = join(__dirname, '..');
+
+/** Babel's parser, typed here: the package ships no types. */
+const { parseSync } = createRequire(__filename)('@babel/core') as {
+  parseSync: (code: string, options: object) => unknown;
+};
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -94,6 +100,78 @@ const NO_PRIMITIVE: Record<string, string> = {
   Preview: 'a picker the page builds on the `createPreview` behavior',
 };
 
+/** A bare wrapper a story may keep, as `File: Parent > tag > Child, Child`, each with why. */
+type WrapperKey = `${string}: ${string} > ${'div' | 'span'} > ${string}`;
+const WRAPPER_EXEMPTIONS: Partial<Record<WrapperKey, string>> = {
+  'Dialog: DialogContent > div > DialogClose, DialogClose':
+    'the action row at the end of the panel: no reference has a footer part',
+  'Popover: PopoverContent > div > PopoverClose, PopoverClose':
+    'the action row at the end of the panel: no reference has a footer part',
+  'Drawer: DrawerContent > div > DrawerClose, DrawerClose':
+    'the action row at the end of the sheet: no reference has a footer part',
+  'Select: SelectContent > div > SelectCancelTrigger, SelectApplyTrigger':
+    'the sticky footer of the apply pair: no reference has an apply part',
+};
+
+/** A JSX node, as Babel parses it: only the fields the wrapper check reads. */
+interface JsxNode {
+  type: string;
+  value?: string;
+  openingElement?: {
+    name: { type: string; name?: string };
+    attributes: { type: string; name?: { name: string } }[];
+  };
+  children?: JsxNode[];
+}
+
+/** A JSX element's tag name, `undefined` for anything else. */
+const tagOf = (node: JsxNode) =>
+  node.type === 'JSXElement' && node.openingElement?.name.type === 'JSXIdentifier'
+    ? node.openingElement.name.name
+    : undefined;
+
+/**
+ * Every bare `div` or `span` (no attribute but `key`, `role` or `aria-*`) right inside a part whose
+ * children are all parts: the wrapper a part (like a Control) or the theme should replace.
+ */
+const bareWrappers = (file: string, parts: Set<string>) => {
+  const ast = parseSync(readFileSync(file, 'utf8'), {
+    filename: file,
+    babelrc: false,
+    configFile: false,
+    parserOpts: { plugins: ['jsx', 'typescript'] },
+  });
+  const name = basename(file, '.stories.tsx');
+  const found: string[] = [];
+  const visit = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) return node.forEach(visit);
+    const jsx = node as JsxNode;
+    const parent = tagOf(jsx);
+    if (parent && parts.has(parent)) {
+      for (const child of jsx.children ?? []) {
+        const tag = tagOf(child);
+        if (tag !== 'div' && tag !== 'span') continue;
+        const bare = child.openingElement?.attributes.every(attr =>
+          /^(key|role|aria-[a-z]+)$/.test(attr.name?.name ?? '{...}'),
+        );
+        const inner = (child.children ?? []).filter(
+          c => !(c.type === 'JSXText' && !c.value?.trim()),
+        );
+        const tags = inner.map(tagOf);
+        if (bare && tags.length && tags.every(t => t && parts.has(t))) {
+          found.push(`${name}: ${parent} > ${tag} > ${tags.join(', ')}`);
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (key !== 'loc' && key !== 'start' && key !== 'end') visit(value);
+    }
+  };
+  visit(ast);
+  return found;
+};
+
 /** The code alone: comments and Markdown code fences (in a docs string) don't show a part. */
 const codeOf = (text: string) =>
   text
@@ -158,5 +236,12 @@ describe('primitive stories', () => {
         .map(c => `${name}: ${c}`);
     });
     expect(missing).toEqual([]);
+  });
+
+  it('wrap no parts in a bare box a part or the theme can replace', () => {
+    const parts = new Set(meta.primitives.flatMap(p => p.parts.map(part => part.component)));
+    const wrappers = storyFiles.flatMap(file => bareWrappers(file, parts));
+    expect(wrappers.filter(w => !(w in WRAPPER_EXEMPTIONS))).toEqual([]);
+    expect(Object.keys(WRAPPER_EXEMPTIONS).filter(key => !wrappers.includes(key))).toEqual([]);
   });
 });

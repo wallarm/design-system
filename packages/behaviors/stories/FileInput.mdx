@@ -16,7 +16,7 @@ Use FileInput to attach files to a form. The value is the accepted `File[]`. A v
 
 ```ts
 import { formatFileSize, type FileRejection } from '@wallarm-org/behaviors';
-import { FileInputDropzone, FileInputHiddenInput, FileInputItem, FileInputItemRemove, FileInputList, FileInputRoot, FileInputTrigger } from '@wallarm-org/behaviors/react';
+import { FileInputDropzone, FileInputHiddenInput, FileInputItem, FileInputItemName, FileInputItemRemove, FileInputItemSize, FileInputList, FileInputRejections, FileInputRoot, FileInputTrigger } from '@wallarm-org/behaviors/react';
 ```
 
 ## Composition
@@ -26,12 +26,15 @@ FileInputRoot
 ├── FileInputHiddenInput
 ├── FileInputDropzone
 ├── FileInputTrigger
+├── FileInputRejections (optional)
 └── FileInputList
     └── FileInputItem
+        ├── FileInputItemName
+        ├── FileInputItemSize
         └── FileInputItemRemove
 ```
 
-Always render `FileInputHiddenInput`: the dropzone and the trigger open the picker through it, and it is what a form submits. Use a `FileInputDropzone`, a `FileInputTrigger`, or both. The file rows and the rejection messages are yours: render them in a `FileInputList`, whose function child gets each file, or from `value` and `onReject`; inside the root, `useFileInputState((state, api) => …)` reads `value`, `rejected` and the api.
+Always render `FileInputHiddenInput`: the dropzone and the trigger open the picker through it, and it is what a form submits. Use a `FileInputDropzone`, a `FileInputTrigger`, or both. The rows are yours: render them in a `FileInputList`, whose function child gets each file, or from `value`. `FileInputItemName` and `FileInputItemSize` write the item's name and size. `FileInputRejections` is an alert whose function child gets each file the last pick refused, with its reasons; `onReject` reports them too. Inside the root, `useFileInputState((state, api) => …)` reads `value`, `rejected` and the api.
 
 The dropzone is named by its text. A trigger is a native button, named by its text too.
 
@@ -55,7 +58,7 @@ export const Attachments = () => (
 
 ## Styling
 
-The parts render no styles. Style them by `data-slot` (`file-upload`, `file-upload-dropzone`, `file-upload-trigger`, `file-upload-list`, `file-upload-item`, `file-upload-item-remove`) and by the state attributes they write; the [Parts](#fileinput-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+The parts render no styles. Style them by `data-slot` (`file-upload`, `file-upload-dropzone`, `file-upload-trigger`, `file-upload-rejections`, `file-upload-list`, `file-upload-item`, `file-upload-item-name`, `file-upload-item-size`, `file-upload-item-remove`) and by the state attributes they write; the [Parts](#fileinput-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
 The dropzone is a Tab stop, so give it a focus ring. It writes `data-dragging` while a drag with files is over it, with `data-drag-accept` or `data-drag-reject` from the files' types and count, and `data-invalid` and `data-disabled`. The root writes `data-disabled`, `data-readonly` and `data-dragging` too. The hidden input hides itself. `formatFileSize(bytes)` from `@wallarm-org/behaviors` writes a size line. Use logical sides for the rows, so they flip in right-to-left pages.
 
@@ -146,7 +149,7 @@ A click on a control inside the dropzone, like a button, doesn't open the picker
 
 `FileInputDropzone` is a `role="button"` (see the [WAI-ARIA button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/)). It writes `aria-disabled="true"` when disabled or read-only. `FileInputTrigger` is a native `button type="button"`. The hidden input is `aria-hidden` with `tabindex="-1"`, so screen readers and Tab skip it.
 
-Name the dropzone and the trigger with visible text, or `aria-label` when the text isn't enough. Rejections are yours to show: link the message with `aria-describedby`, or give it `role="alert"`.
+Name the dropzone and the trigger with visible text, or `aria-label` when the text isn't enough. `FileInputRejections` is a `role="alert"`; a message of your own needs `aria-describedby` or the same role.
 
 ## Agent
 

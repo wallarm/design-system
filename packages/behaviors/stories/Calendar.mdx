@@ -19,7 +19,9 @@ import {
   CalendarDay,
   CalendarDayTrigger,
   CalendarGrid,
+  CalendarHeader,
   CalendarHeading,
+  CalendarMonth,
   CalendarNext,
   CalendarPrevious,
   CalendarRoot,
@@ -33,21 +35,23 @@ import {
 
 ```text
 CalendarRoot
-├── CalendarHeading
-├── CalendarPrevious
-├── CalendarNext
-└── CalendarGrid            one per month, with its offset
-    ├── thead
-    │   └── CalendarWeekday
-    └── tbody
-        └── CalendarWeek
-            └── CalendarDay
-                └── CalendarDayTrigger   days of the grid's own month
+└── CalendarMonth                one per month, with its offset
+    ├── CalendarHeader
+    │   ├── CalendarHeading
+    │   ├── CalendarPrevious
+    │   └── CalendarNext
+    └── CalendarGrid
+        ├── thead
+        │   └── CalendarWeekday
+        └── tbody
+            └── CalendarWeek
+                └── CalendarDay
+                    └── CalendarDayTrigger   days of the grid's own month
 ```
 
-The parts render no rows or days for you. Read a month with `useCalendarState((state, api) => api.gridState(offset, state))` in a component inside `CalendarRoot`. It gives the month's `weeks` of cells, the `weekdays` names and the `monthLabel`, `yearLabel` and `label` texts. Render one `CalendarGrid` per month, with `offset` 0 for the first. Pass the same `offset` to its `CalendarDay` and `CalendarDayTrigger` parts.
+The parts render no rows or days for you. Read a month with `useCalendarState((state, api) => api.gridState(offset, state))` in a component inside `CalendarRoot`. It gives the month's `weeks` of cells, the `weekdays` names and the `monthLabel`, `yearLabel` and `label` texts. Render one `CalendarMonth` per month, with `offset` 0 for the first: its `CalendarGrid` takes the offset from it. `CalendarHeader` is the row of the heading and the arrows.
 
-Each cell has a `date`, `outside` and `hidden`. A day of the grid's own month gets a `CalendarDayTrigger`: it takes focus and picks. An `outside` day, from the month before or after, is display only, so render its number without a trigger. A `hidden` cell shows nothing: a date another visible month already shows, or any outside day with `showOutsideDays={false}`. Render an empty `<td>`. `CalendarHeading` only adds its `data-slot`; put the month and year in it.
+Each cell has a `date`, `outside` and `hidden`. A day of the grid's own month gets a `CalendarDayTrigger`: it takes focus and picks. An `outside` day, from the month before or after, is display only, so render its number straight in the `CalendarDay`, with no trigger. A `hidden` cell shows nothing: a date another visible month already shows, or any outside day with `showOutsideDays={false}`. Render an empty `<td>`. `CalendarHeading` only adds its `data-slot`; put the month and year in it.
 
 ## Usage
 
@@ -57,7 +61,9 @@ import {
   CalendarDay,
   CalendarDayTrigger,
   CalendarGrid,
+  CalendarHeader,
   CalendarHeading,
+  CalendarMonth,
   CalendarNext,
   CalendarPrevious,
   CalendarRoot,
@@ -74,26 +80,20 @@ function Month({ offset }: { offset: number }) {
     if (cell.hidden) return <td key={cell.date} />;
     const day = Number(cell.date.slice(8));
     return (
-      <CalendarDay key={cell.date} value={cell.date} offset={offset}>
-        {cell.outside ? (
-          <span>{day}</span>
-        ) : (
-          <CalendarDayTrigger value={cell.date} offset={offset}>
-            {day}
-          </CalendarDayTrigger>
-        )}
+      <CalendarDay key={cell.date} value={cell.date}>
+        {cell.outside ? day : <CalendarDayTrigger value={cell.date}>{day}</CalendarDayTrigger>}
       </CalendarDay>
     );
   };
 
   return (
-    <div>
-      <div>
+    <CalendarMonth offset={offset}>
+      <CalendarHeader>
         <CalendarHeading>{grid.label}</CalendarHeading>
         <CalendarPrevious>‹</CalendarPrevious>
         <CalendarNext>›</CalendarNext>
-      </div>
-      <CalendarGrid offset={offset}>
+      </CalendarHeader>
+      <CalendarGrid>
         <thead aria-hidden='true'>
           <tr>
             {grid.weekdays.map((name, index) => (
@@ -107,7 +107,7 @@ function Month({ offset }: { offset: number }) {
           ))}
         </tbody>
       </CalendarGrid>
-    </div>
+    </CalendarMonth>
   );
 }
 

@@ -35,10 +35,11 @@ SliderRoot
     │   └── SliderRange
     ├── SliderThumb
     │   └── SliderHiddenInput
-    └── SliderMarker
+    └── SliderMarkerGroup
+        └── SliderMarker
 ```
 
-The value is an array with one number per thumb, even for one thumb. Render one `SliderThumb` per entry and give each the `index` of its value; a thumb without one is the first. Give every thumb a name with `aria-label`. Give `SliderHiddenInput` the same `index` and a `name`, so a form submits the value; it can sit anywhere inside the root. `SliderRange` and `SliderMarker` are optional.
+The value is an array with one number per thumb, even for one thumb. Render one `SliderThumb` per entry and give each the `index` of its value; a thumb without one is the first. Give every thumb a name with `aria-label`. Give `SliderHiddenInput` the same `index` and a `name`, so a form submits the value; it can sit anywhere inside the root. `SliderRange` and the markers, in a `SliderMarkerGroup`, are optional.
 
 ## Usage
 
@@ -57,10 +58,7 @@ export const Volume = () => (
       <SliderTrack>
         <SliderRange />
       </SliderTrack>
-      {/* Inset by half a thumb: the thumbs travel the control minus one thumb. */}
-      <div>
-        <SliderThumb index={0} aria-label='Volume' />
-      </div>
+      <SliderThumb index={0} aria-label='Volume' />
     </SliderControl>
   </SliderRoot>
 );
@@ -72,7 +70,7 @@ export const Volume = () => (
 
 The parts render no styles and place nothing. Style them by `data-slot` (`slider`, `slider-control`, `slider-track`, `slider-range`, `slider-thumb`, `slider-marker`), by the state attributes they write and by their CSS variables; the [Parts](#slider-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-The primitive writes positions as CSS variables, in percent, and updates them during a drag without a React render: `--slider-thumb-position` on each thumb, `--slider-range-start` and `--slider-range-end` on the range, `--slider-marker-position` on each marker. Place the parts with them: `left: var(--slider-thumb-position)` in a horizontal slider, `bottom` in a vertical one. Thumbs and markers travel the control minus one thumb, as the pointer maps, so put them in a box inset by half a thumb along the track, as the stories' `div` is.
+The primitive writes positions as CSS variables, in percent, and updates them during a drag without a React render: `--slider-thumb-position` on each thumb, `--slider-range-start` and `--slider-range-end` on the range, `--slider-marker-position` on each marker. Place the parts with them: `left: var(--slider-thumb-position)` in a horizontal slider, `bottom` in a vertical one. Thumbs travel the control minus one thumb, as the pointer maps: pull each back by its own share of the way, `translate: calc(-1 * var(--slider-thumb-position)) -50%`, so it starts at the control's edge at 0% and ends at the other edge at 100%. Inset the `SliderMarkerGroup` by half a thumb along the track, so the markers line up with the thumb's centre.
 
 Style the states the parts write: `data-orientation`, `data-disabled` and `data-invalid` on the root, `data-dragging` while a thumb is dragged, `data-focus` on the focused thumb (put it on top, so a press on stacked thumbs reaches it), and `data-state` (`under-value`, `at-value`, `over-value`) on markers.
 

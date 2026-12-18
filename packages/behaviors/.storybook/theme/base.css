@@ -33,6 +33,27 @@
     gap: 0.5rem;
 }
 
+/* A story's own form: each field, line or row on a line of its own; buttons straight in the form
+   share a line. Up to three buttons a line, each in an `auto` column. */
+:where([data-story-root] > form) {
+    display: grid;
+    grid-template-columns: repeat(3, auto) 1fr;
+    align-items: center;
+    justify-items: start;
+    gap: 0.75rem 0.5rem;
+}
+
+:where([data-story-root] > form > :not(button)) {
+    grid-column: 1 / -1;
+}
+
+:where([data-story-root] > form > div:not([data-slot])) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 /* Story content only: an element in the decorator's box, or a part and what's inside it (a popup
    portalled to the body). */
 :where([data-story-root] *, [data-slot], [data-slot] *) {

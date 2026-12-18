@@ -1,7 +1,6 @@
 /* Checkbox, RadioGroup, Switch, Toggle, ToggleGroup, Slider, Rating. */
 
-/* The stories' boxes: a list of checkboxes or switches, a form or a slider with its outputs is a
-   column; a row of buttons in a form stays a row. */
+/* A plain box of checkboxes, switches, sliders or radio groups is a column. */
 :where(
     div:not([data-slot]):has(
         > :is(
@@ -11,57 +10,12 @@
                 [data-slot='checkbox-group'],
                 [data-slot='radio-group']
             )
-    ),
-    form:has(
-        :is(
-                [data-slot='checkbox'],
-                [data-slot='switch'],
-                [data-slot='radio-group'],
-                [data-slot='slider'],
-                [data-slot='rating']
-            )
     )
 ) {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
-}
-
-:where(
-    form:has(
-            :is(
-                    [data-slot='checkbox'],
-                    [data-slot='switch'],
-                    [data-slot='radio-group'],
-                    [data-slot='slider'],
-                    [data-slot='rating']
-                )
-        )
-        > div:not([data-slot])
-) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-:where(
-    :is(form, div):has(
-            > :is(
-                    [data-slot='checkbox'],
-                    [data-slot='checkbox-group'],
-                    [data-slot='switch'],
-                    [data-slot='radio-group'],
-                    [data-slot='slider'],
-                    [data-slot='rating'],
-                    [data-slot='toggle'],
-                    [data-slot='toggle-group']
-                )
-        )
-        output
-) {
-    color: var(--bh-muted-foreground);
-    font-size: 0.875rem;
 }
 
 /* A box, a circle or a track before its label, the description under the label. */
@@ -108,7 +62,7 @@
     white-space: nowrap;
 }
 
-/* Checkbox: a box that fills on `checked` and `indeterminate`, with the matching glyph. */
+/* Checkbox: a box that fills on `checked` and `indeterminate`; the indicator that matches shows. */
 :where([data-slot='checkbox-control'], [data-slot='radio-group-item-control']) {
     box-sizing: border-box;
     display: inline-flex;
@@ -131,16 +85,13 @@
     background: var(--bh-primary);
 }
 
-:where([data-slot='checkbox-control'] > svg) {
-    font-size: 0.875rem;
-    stroke-width: 3;
+:where([data-slot='checkbox-indicator']) {
+    display: inline-flex;
 }
 
-:where(
-    [data-slot='checkbox-control']:not([data-state='checked']) > svg:nth-of-type(1),
-    [data-slot='checkbox-control']:not([data-state='indeterminate']) > svg:nth-of-type(2)
-) {
-    display: none;
+:where([data-slot='checkbox-indicator'] > svg) {
+    font-size: 0.875rem;
+    stroke-width: 3;
 }
 
 /* A group is a column; the items under a select-all box sit one step in. */
@@ -401,9 +352,15 @@
     background: var(--bh-primary);
 }
 
-:where([data-slot='slider-control'] > div:not([data-slot])) {
+/* Markers line up with the thumb's centre, which travels the control minus one thumb. */
+:where([data-slot='slider-marker-group']) {
     position: absolute;
     inset: 0 0.5rem;
+    pointer-events: none;
+}
+
+:where([data-slot='slider-marker-group'][data-orientation='vertical']) {
+    inset: 0.5rem 0;
 }
 
 :where([data-slot='slider-thumb']) {
@@ -413,7 +370,8 @@
     box-sizing: border-box;
     width: 1rem;
     height: 1rem;
-    translate: -50% -50%;
+    /* Pulled back by its share of the way: at 0% it starts at the edge, at 100% it ends there. */
+    translate: calc(-1 * var(--slider-thumb-position)) -50%;
     border: 1px solid var(--bh-primary);
     border-radius: 50%;
     background: var(--bh-background);
@@ -451,6 +409,7 @@
     font-size: 0.75rem;
     line-height: 1;
     cursor: pointer;
+    pointer-events: auto;
 }
 
 :where([data-slot='slider-marker'][data-state='at-value']) {
@@ -479,15 +438,11 @@
     inset: calc(100% - var(--slider-range-end)) 0 var(--slider-range-start);
 }
 
-:where([data-slot='slider-control'][data-orientation='vertical'] > div:not([data-slot])) {
-    inset: 0.5rem 0;
-}
-
 :where([data-slot='slider-thumb'][data-orientation='vertical']) {
     top: auto;
     bottom: var(--slider-thumb-position);
     left: 50%;
-    translate: -50% 50%;
+    translate: -50% var(--slider-thumb-position);
 }
 
 :where([data-slot='slider-marker'][data-orientation='vertical']) {
@@ -497,8 +452,9 @@
     translate: 0 50%;
 }
 
-/* Rating: hollow stars, each with a filled star over it cut to `--rating-fill`. The radios cover
-   the star (the primitive places them); the base button look is taken off them. */
+/* Rating: the item's star filled up to `--rating-fill`, under a hollow star, so a star never
+   relies on colour alone. The radios cover the star (the item places them); the base button look
+   is taken off them. */
 :where([data-slot='rating']) {
     display: inline-flex;
     align-items: center;
@@ -507,24 +463,30 @@
 
 :where([data-slot='rating-item']) {
     display: inline-block;
-    color: var(--bh-muted-foreground);
+    background: linear-gradient(
+            to right,
+            var(--bh-foreground) calc(var(--rating-fill) * 100%),
+            transparent 0
+        )
+        text;
+    color: transparent;
     font-size: 1.5rem;
     line-height: 1;
 }
 
-:where([data-slot='rating-item'][data-highlighted]) {
-    background: none;
-    color: var(--bh-muted-foreground);
+:where([data-slot='rating-item']:dir(rtl)) {
+    background-image: linear-gradient(
+        to left,
+        var(--bh-foreground) calc(var(--rating-fill) * 100%),
+        transparent 0
+    );
 }
 
-:where([data-slot='rating-item'] > span:nth-of-type(2)) {
+:where([data-slot='rating-item'])::before {
+    content: '☆';
     position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    width: calc(var(--rating-fill) * 100%);
-    overflow: hidden;
-    color: var(--bh-foreground);
-    white-space: nowrap;
+    inset: 0;
+    color: var(--bh-muted-foreground);
     pointer-events: none;
 }
 
@@ -535,27 +497,17 @@
     cursor: pointer;
 }
 
-/* A scale whose boxes hold their own radio: an outline box that fills when checked. */
-:where([data-slot='rating'] > span:not([data-slot])) {
-    position: relative;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+/* A scale of radios rendered by hand: outline boxes with the number, the checked one filled. */
+:where([data-slot='rating'] > [data-slot='rating-radio']) {
     min-width: 2.25rem;
     height: 2.25rem;
-    border: 1px solid var(--bh-input);
+    padding: 0 0.5rem;
     border-radius: calc(var(--bh-radius) - 2px);
     box-shadow: var(--bh-shadow-sm);
-    font-weight: 500;
     transition: background-color var(--bh-duration) var(--bh-ease);
 }
 
-:where([data-slot='rating'] > span:not([data-slot]):hover) {
-    background: var(--bh-accent);
-}
-
-:where([data-slot='rating'] > span:not([data-slot]):has(> [aria-checked='true'])) {
+:where([data-slot='rating'] > [data-slot='rating-radio'][aria-checked='true']) {
     border-color: var(--bh-primary);
     background: var(--bh-primary);
     color: var(--bh-primary-foreground);

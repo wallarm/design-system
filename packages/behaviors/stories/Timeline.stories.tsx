@@ -20,17 +20,12 @@ export default meta;
 
 const steps = ['Order placed', 'Order confirmed', 'Order shipped'];
 
-// Each event: the marker and its line in the first box, the text in the second.
 const renderStep = (name: string, index: number) => (
   <TimelineItem key={name} asChild>
     <li>
-      <div>
-        <TimelineMarker decorative={false}>{index + 1}</TimelineMarker>
-        <TimelineConnector />
-      </div>
-      <div>
-        <TimelineTitle>{name}</TimelineTitle>
-      </div>
+      <TimelineMarker decorative={false}>{index + 1}</TimelineMarker>
+      <TimelineConnector />
+      <TimelineTitle>{name}</TimelineTitle>
     </li>
   </TimelineItem>
 );
@@ -58,15 +53,11 @@ const process = [
 
 const renderProcessStep = (step: (typeof process)[number]) => (
   <TimelineItem key={step.value} value={step.value} status={step.status}>
-    <div>
-      <TimelineMarker />
-      <TimelineConnector />
-    </div>
-    <div>
-      <TimelineTitle>{step.label}</TimelineTitle>
-      <TimelineTime dateTime={step.iso || undefined}>{step.when}</TimelineTime>
-      <TimelineDescription>Requested by Trim.</TimelineDescription>
-    </div>
+    <TimelineMarker />
+    <TimelineConnector />
+    <TimelineTitle>{step.label}</TimelineTitle>
+    <TimelineTime dateTime={step.iso || undefined}>{step.when}</TimelineTime>
+    <TimelineDescription>Requested by Trim.</TimelineDescription>
   </TimelineItem>
 );
 
@@ -112,14 +103,10 @@ const events = ['Attack blocked on api.example.com', 'Rule updated by Ada', 'Nod
 
 const renderEvent = (name: string) => (
   <TimelineItem key={name}>
-    <div>
-      <TimelineMarker />
-      <TimelineConnector />
-    </div>
-    <div>
-      <TimelineTitle>{name}</TimelineTitle>
-      <button type='button'>Open</button>
-    </div>
+    <TimelineMarker />
+    <TimelineConnector />
+    <TimelineTitle>{name}</TimelineTitle>
+    <button type='button'>Open</button>
   </TimelineItem>
 );
 

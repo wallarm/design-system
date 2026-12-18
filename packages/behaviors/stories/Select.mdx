@@ -33,9 +33,10 @@ import {
 
 ```text
 SelectRoot
-├── SelectTrigger
-│   └── SelectValueText
-├── SelectClearTrigger
+├── SelectControl (optional)
+│   ├── SelectTrigger
+│   │   └── SelectValueText
+│   └── SelectClearTrigger
 ├── SelectHiddenSelect
 └── Portal
     └── SelectPositioner
@@ -51,7 +52,7 @@ SelectRoot
             └── SelectApplyTrigger
 ```
 
-`SelectRoot` renders no element. Pass the options as data through `items`, a function that returns `PathNode`s (`{ value, label, disabled?, children? }`), and render one `SelectItem` per node with the same `value`. The closed trigger's keys and the agent read `items`, since the list isn't in the page while closed. Put `SelectPositioner` in a `Portal`. Name the trigger with `aria-label` or a `<label>`; the list takes the same name. Groups, the clear trigger and the apply pair are optional.
+`SelectRoot` renders no element. Pass the options as data through `items`, a function that returns `PathNode`s (`{ value, label, disabled?, children? }`), and render one `SelectItem` per node with the same `value`. The closed trigger's keys and the agent read `items`, since the list isn't in the page while closed. Put `SelectPositioner` in a `Portal`. Name the trigger with `aria-label` or a `<label>`; the list takes the same name. Groups, the clear trigger and the apply pair are optional. `SelectControl` holds the trigger and the clear trigger in one box, with the trigger's `data-state`, `data-disabled` and `data-invalid`.
 
 `SelectContent` is the listbox as long as it holds only items. Once it holds more, like a search field, a footer or a content level, wrap the items in a `SelectList`: the List becomes the listbox and takes the focus, and the content is only the popup around it.
 

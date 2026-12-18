@@ -9,8 +9,8 @@ import {
   CommandItem,
   CommandList,
   CommandRoot,
+  CommandStatus,
 } from '@wallarm-org/behaviors/react';
-import { ArrowDown, ArrowUp, CornerDownLeft, Search } from './icons';
 
 const meta = {
   title: 'Behaviors/Primitives/Command',
@@ -42,10 +42,7 @@ export const Basic: StoryFn<typeof meta> = () => {
 
   return (
     <CommandRoot data-testid='command' query={query} onQueryChange={setQuery}>
-      <div>
-        <Search />
-        <CommandInput aria-label='Search' placeholder='Search…' />
-      </div>
+      <CommandInput aria-label='Search' placeholder='Search…' />
       <CommandList>
         {pages.length ? (
           <CommandGroup>
@@ -69,23 +66,6 @@ export const Basic: StoryFn<typeof meta> = () => {
         ) : null}
         {pages.length || docs.length ? null : <CommandEmpty>No results</CommandEmpty>}
       </CommandList>
-      <div>
-        <span>
-          <kbd>
-            <ArrowUp />
-          </kbd>
-          <kbd>
-            <ArrowDown />
-          </kbd>
-          to navigate
-        </span>
-        <span>
-          <kbd>
-            <CornerDownLeft />
-          </kbd>
-          to select
-        </span>
-      </div>
     </CommandRoot>
   );
 };
@@ -101,10 +81,7 @@ export const RunItem: StoryFn<typeof meta> = () => {
     <>
       <output data-testid='command-ran'>Ran: {ran}</output>
       <CommandRoot data-testid='command'>
-        <div>
-          <Search />
-          <CommandInput aria-label='Search actions' placeholder='Search…' />
-        </div>
+        <CommandInput aria-label='Search actions' placeholder='Search…' />
         <CommandList>
           {PAGES.map(page => (
             <CommandItem
@@ -125,10 +102,7 @@ export const RunItem: StoryFn<typeof meta> = () => {
 /** `autoHighlight={false}`: nothing is highlighted, so Enter does nothing. Press Down Arrow to highlight Scanner. */
 export const NoAutoHighlight: StoryFn<typeof meta> = () => (
   <CommandRoot data-testid='command' autoHighlight={false}>
-    <div>
-      <Search />
-      <CommandInput aria-label='Search pages' placeholder='Search…' />
-    </div>
+    <CommandInput aria-label='Search pages' placeholder='Search…' />
     <CommandList>
       {PAGES.map(page => (
         <CommandItem key={page.value} value={page.value} disabled={page.disabled}>
@@ -142,10 +116,7 @@ export const NoAutoHighlight: StoryFn<typeof meta> = () => (
 /** `loop={false}`: press Down Arrow until API Security, then once more: the highlight stays there. Up Arrow on Scanner stays on Scanner. */
 export const NoLoop: StoryFn<typeof meta> = () => (
   <CommandRoot data-testid='command' loop={false}>
-    <div>
-      <Search />
-      <CommandInput aria-label='Search pages' placeholder='Search…' />
-    </div>
+    <CommandInput aria-label='Search pages' placeholder='Search…' />
     <CommandList>
       {PAGES.map(page => (
         <CommandItem key={page.value} value={page.value} disabled={page.disabled}>
@@ -174,10 +145,7 @@ export const Highlight: StoryFn<typeof meta> = () => {
       defaultValue='api'
       announcement={says}
     >
-      <div>
-        <Search />
-        <CommandInput aria-label='Search pages' placeholder='Search…' />
-      </div>
+      <CommandInput aria-label='Search pages' placeholder='Search…' />
       <CommandList>
         {pages.map(page => (
           <CommandItem key={page.value} value={page.value} disabled={page.disabled}>
@@ -225,10 +193,7 @@ export const LoadMore: StoryFn<typeof meta> = () => {
         count={results.length}
         onLoadMore={shown < results.length ? handleLoadMore : undefined}
       >
-        <div>
-          <Search />
-          <CommandInput aria-label='Search rules' placeholder='Search rules…' />
-        </div>
+        <CommandInput aria-label='Search rules' placeholder='Search rules…' />
         <CommandList>
           {results.slice(0, shown).map((rule, index) => (
             <CommandItem key={rule.value} value={rule.value} index={index}>
@@ -237,7 +202,7 @@ export const LoadMore: StoryFn<typeof meta> = () => {
           ))}
           {results.length ? null : <CommandEmpty>No results</CommandEmpty>}
         </CommandList>
-        {status === 'loading' ? <p>Loading…</p> : null}
+        <CommandStatus>{status === 'loading' ? 'Loading…' : null}</CommandStatus>
       </CommandRoot>
     </>
   );

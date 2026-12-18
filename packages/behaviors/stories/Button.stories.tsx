@@ -49,7 +49,7 @@ export const Pending: StoryFn<typeof meta> = () => {
   };
 
   return (
-    <div>
+    <>
       <ButtonRoot
         data-testid='button-deploy'
         pendingAnnouncement='Deploying'
@@ -60,7 +60,7 @@ export const Pending: StoryFn<typeof meta> = () => {
       <output data-testid='button-deployed'>
         Deployed {deployed} times, last by {source}
       </output>
-    </div>
+    </>
   );
 };
 
@@ -74,11 +74,9 @@ export const PendingProp: StoryFn<typeof meta> = () => {
   };
 
   return (
-    <div>
-      <ButtonRoot data-testid='button-sync' pending={syncing} onClick={handleSync}>
-        {syncing ? 'Syncing…' : 'Sync'}
-      </ButtonRoot>
-    </div>
+    <ButtonRoot data-testid='button-sync' pending={syncing} onClick={handleSync}>
+      {syncing ? 'Syncing…' : 'Sync'}
+    </ButtonRoot>
   );
 };
 
@@ -95,7 +93,7 @@ export const ActionError: StoryFn<typeof meta> = () => {
     setError(reason instanceof Error ? reason.message : String(reason));
 
   return (
-    <div>
+    <>
       <ButtonRoot
         data-testid='button-publish'
         onClick={handlePublish}
@@ -108,7 +106,7 @@ export const ActionError: StoryFn<typeof meta> = () => {
           {error}
         </p>
       )}
-    </div>
+    </>
   );
 };
 
@@ -178,11 +176,9 @@ export const InForm: StoryFn<typeof meta> = () => {
 
   return (
     <form onSubmit={handleSubmit} data-testid='button-form'>
-      <div>
-        <ButtonRoot aria-pressed={locked} onClick={handleLock} data-testid='button-lock'>
-          Lock
-        </ButtonRoot>
-      </div>
+      <ButtonRoot aria-pressed={locked} onClick={handleLock} data-testid='button-lock'>
+        Lock
+      </ButtonRoot>
       <fieldset disabled={locked}>
         <legend>Rule name</legend>
         <input aria-label='Rule name' defaultValue='Block scanners' />

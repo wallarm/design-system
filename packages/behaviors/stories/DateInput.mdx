@@ -16,6 +16,7 @@ Use DateInput when people type a date they know, like a birthday or a report day
 
 ```ts
 import {
+  DateInputClear,
   DateInputDescription,
   DateInputHiddenInput,
   DateInputLiteral,
@@ -33,6 +34,7 @@ For a time alone, import the `TimeInput` parts and `useTimeInputState` instead.
 DateInputRoot
 ├── DateInputSegment       one for each editable segment
 ├── DateInputLiteral       one for each separator
+├── DateInputClear         optional
 ├── DateInputDescription
 └── DateInputHiddenInput
 ```
@@ -92,7 +94,7 @@ The parts render no styles. Style them by `data-slot` (`date-input`, `date-input
 
 The root is the box: draw the border on it and its focus ring with `:focus-within`. It writes `data-invalid` when `invalid` is set or the value is out of range, and `data-disabled`, `data-readonly`, `data-required` and `data-empty`. A segment writes `data-placeholder` while it's empty and `data-segment` with its type; style the focused one with `:focus`. A segment is `contenteditable`, so set `caret-color: transparent`, or the browser draws a caret. A read-only or disabled segment isn't `contenteditable`. Give literals `white-space: pre`: a literal like `, ` would lose its space at the edge of a flex item.
 
-The clear button and the icon are yours. The stories draw a calendar or clock icon and an X button that calls `api.clear()`, read with `useDateInputState((state, api) => api)`. Use logical properties, like `margin-inline-end`, so right-to-left pages work.
+The icon is yours. `DateInputClear` and `TimeInputClear` empty the field: a button that is disabled while the field is empty and gone while it is read-only; the stories hide it on the root's `data-empty`. Use logical properties, like `margin-inline-end`, so right-to-left pages work.
 
 ## Build your own
 

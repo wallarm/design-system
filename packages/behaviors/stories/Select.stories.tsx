@@ -8,6 +8,7 @@ import {
   SelectClearTrigger,
   SelectContent,
   SelectContentLevel,
+  SelectControl,
   SelectEmpty,
   SelectHiddenSelect,
   SelectItem,
@@ -382,7 +383,7 @@ export const Clearable: StoryFn<typeof meta> = () => (
     positioning={positioning}
     data-testid='select-clear'
   >
-    <div>
+    <SelectControl>
       <SelectTrigger aria-label='Frameworks'>
         <SelectValueText placeholder='Choose...' />
         <ChevronDown />
@@ -390,7 +391,7 @@ export const Clearable: StoryFn<typeof meta> = () => (
       <SelectClearTrigger>
         <X />
       </SelectClearTrigger>
-    </div>
+    </SelectControl>
     <Portal>
       <SelectPositioner>
         <SelectContent>
@@ -464,9 +465,9 @@ function SiteRetry() {
   const { levels } = useSelectLevels();
   return levels.map(level =>
     level.status === 'error' ? (
-      <div key={level.parent}>
-        <SelectRetryTrigger parent={level.parent ?? ''}>Retry</SelectRetryTrigger>
-      </div>
+      <SelectRetryTrigger key={level.parent} parent={level.parent ?? ''}>
+        Retry
+      </SelectRetryTrigger>
     ) : null,
   );
 }
@@ -572,13 +573,13 @@ export const CustomRange: StoryFn<typeof meta> = () => {
       positioning={positioning}
       data-testid='select-period'
     >
-      <div>
-        <SelectTrigger aria-label='Period'>
-          <SelectValueText placeholder='Period' />
-          <ChevronDown />
-        </SelectTrigger>
-        <span data-testid='select-period-range'>{range ? JSON.stringify(range) : 'No range'}</span>
-      </div>
+      <SelectTrigger aria-label='Period'>
+        <SelectValueText placeholder='Period' />
+        <ChevronDown />
+      </SelectTrigger>
+      <output data-testid='select-period-range'>
+        {range ? JSON.stringify(range) : 'No range'}
+      </output>
       <Portal>
         <SelectPositioner>
           <SelectContent>

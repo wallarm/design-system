@@ -29,7 +29,7 @@ export const RovingAndSelectFollowsFocus: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState<string | null>('medium');
   const handleValueChange = (next: string | null) => setValue(next);
   return (
-    <div>
+    <>
       <RadioGroupRoot
         aria-label='Size'
         value={value}
@@ -47,7 +47,7 @@ export const RovingAndSelectFollowsFocus: StoryFn<typeof meta> = () => {
         ))}
       </RadioGroupRoot>
       <output data-testid='value'>{JSON.stringify(value)}</output>
-    </div>
+    </>
   );
 };
 

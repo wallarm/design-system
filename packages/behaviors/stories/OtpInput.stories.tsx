@@ -3,9 +3,11 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type { CommitDetails } from '@wallarm-org/behaviors';
 import {
   OtpInputControl,
+  OtpInputGroup,
   OtpInputHiddenInput,
   OtpInputInput,
   OtpInputRoot,
+  OtpInputSeparator,
 } from '@wallarm-org/behaviors/react';
 
 // The file is named after the parts (`OtpInput*`); the page keeps its title.
@@ -28,8 +30,8 @@ const renderCell = (index: number) => <OtpInputInput key={index} index={index} /
 
 const renderGroup = (cells: number[], position: number) => (
   <Fragment key={cells[0]}>
-    {position > 0 && <span aria-hidden='true'>—</span>}
-    <div>{cells.map(renderCell)}</div>
+    {position > 0 && <OtpInputSeparator>—</OtpInputSeparator>}
+    <OtpInputGroup>{cells.map(renderCell)}</OtpInputGroup>
   </Fragment>
 );
 

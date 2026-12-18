@@ -215,9 +215,7 @@ export const FormReset: StoryFn<typeof meta> = () => {
         value={value}
         onValueChange={handleValueChange}
       />
-      <div>
-        <button type='reset'>Reset</button>
-      </div>
+      <button type='reset'>Reset</button>
       <output data-testid='input-form-reason'>Last change: {reason ?? '—'}</output>
     </form>
   );

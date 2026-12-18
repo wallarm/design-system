@@ -98,11 +98,20 @@
 
 :where(
     [data-slot='dialog-content'] > div:not([data-slot]),
-    [data-slot='dialog-content'] form > div
+    [data-slot='dialog-content'] form > div:not([data-slot])
 ) {
     display: flex;
     justify-content: flex-end;
     gap: 0.5rem;
+}
+
+/* A lone submit closes the form at its end; a nested dialog's trigger keeps its own width. */
+:where([data-slot='dialog-content'] form > button) {
+    justify-self: end;
+}
+
+:where([data-slot='dialog-content'] > [data-slot='dialog-trigger']) {
+    justify-self: start;
 }
 
 :where([data-slot='dialog-close'][data-pending]) {
@@ -249,12 +258,22 @@
     opacity: 0.3;
 }
 
-/* A row of actions (a plain `div`) at the sheet's end. */
+/* A row of actions (a plain `div`), or a lone Close, at the sheet's end. */
 :where([data-slot='drawer-content'] > div:not([data-slot])) {
     display: flex;
     justify-content: flex-end;
     gap: 0.5rem;
     margin-top: auto;
+}
+
+:where([data-slot='drawer-content'] > [data-slot='drawer-close']:not([aria-label])) {
+    align-self: flex-end;
+    margin-top: auto;
+}
+
+/* A nested drawer's trigger keeps its own width. */
+:where([data-slot='drawer-content'] > [data-slot='drawer-trigger']) {
+    align-self: flex-start;
 }
 
 :where([data-slot='drawer-close'][data-pending]) {
@@ -426,6 +445,15 @@
     gap: 0.75rem;
 }
 
+/* A lone button in the panel or its form keeps its own width. */
+:where(
+    [data-slot='popover-content'] > button,
+    [data-slot='popover-content'] form > button,
+    [data-slot='hover-card-content'] > button
+) {
+    justify-self: start;
+}
+
 :where([data-slot='popover-trigger'][data-state='open']) {
     background: var(--bh-accent);
 }
@@ -462,9 +490,7 @@
     margin: 0;
 }
 
-:where([data-slot='hover-card-content'] > div:not([data-slot])) {
-    display: flex;
-    gap: 0.5rem;
+:where([data-slot='hover-card-content'] > button) {
     margin-top: 0.5rem;
 }
 
@@ -571,7 +597,7 @@
     color: var(--bh-muted-foreground);
 }
 
-:where([data-slot='tour-content'] > div:not([data-slot])) {
+:where([data-slot='tour-control']) {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -611,9 +637,10 @@
 
 :where([data-slot='toast']) {
     box-sizing: border-box;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-content: center;
     align-items: center;
-    gap: 0.75rem;
     width: 100%;
     min-height: 3.5rem;
     padding: 0.75rem 1rem;
@@ -677,15 +704,43 @@
     }
 }
 
-:where([data-slot='toast'] > div:not([data-slot], [data-ghost])) {
-    display: grid;
-    flex: 1;
+/* The icon, the title over the description, then the action and the close, each in its column. */
+:where([data-slot='toast'] > svg) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    margin-inline-end: 0.75rem;
+}
+
+:where([data-slot='toast-title'], [data-slot='toast-description']) {
+    grid-column: 2;
     min-width: 0;
 }
 
+:where(
+    [data-slot='toast']:not(:has(> svg))
+        > :is([data-slot='toast-title'], [data-slot='toast-description'])
+) {
+    grid-column: 1 / span 2;
+}
+
+:where([data-slot='toast-description']) {
+    grid-row: 2;
+}
+
+:where([data-slot='toast-action'], [data-slot='toast-close']) {
+    grid-row: 1 / span 2;
+    margin-inline-start: 0.75rem;
+}
+
+:where([data-slot='toast-action']) {
+    grid-column: 3;
+}
+
+:where([data-slot='toast-close']) {
+    grid-column: 4;
+}
+
 :where([data-slot='toast-title']) {
-    flex: 1;
-    min-width: 0;
     font-weight: 600;
 }
 

@@ -5,7 +5,9 @@ import {
   CalendarDay,
   CalendarDayTrigger,
   CalendarGrid,
+  CalendarHeader,
   CalendarHeading,
+  CalendarMonth,
   CalendarNext,
   CalendarPrevious,
   CalendarRoot,
@@ -41,14 +43,8 @@ function Month({ offset, nav }: { offset: number; nav: boolean }) {
     if (day.hidden) return <td key={day.date} />;
     const label = Number(day.date.slice(8));
     return (
-      <CalendarDay key={day.date} value={day.date} offset={offset}>
-        {day.outside ? (
-          <span>{label}</span>
-        ) : (
-          <CalendarDayTrigger value={day.date} offset={offset}>
-            {label}
-          </CalendarDayTrigger>
-        )}
+      <CalendarDay key={day.date} value={day.date}>
+        {day.outside ? label : <CalendarDayTrigger value={day.date}>{label}</CalendarDayTrigger>}
       </CalendarDay>
     );
   };
@@ -57,8 +53,8 @@ function Month({ offset, nav }: { offset: number; nav: boolean }) {
   );
 
   return (
-    <div>
-      <div>
+    <CalendarMonth offset={offset}>
+      <CalendarHeader>
         <CalendarHeading>{grid.label}</CalendarHeading>
         {nav && (
           <>
@@ -70,14 +66,14 @@ function Month({ offset, nav }: { offset: number; nav: boolean }) {
             </CalendarNext>
           </>
         )}
-      </div>
-      <CalendarGrid offset={offset}>
+      </CalendarHeader>
+      <CalendarGrid>
         <thead aria-hidden='true'>
           <tr>{grid.weekdays.map(renderWeekday)}</tr>
         </thead>
         <tbody>{grid.weeks.map(renderWeek)}</tbody>
       </CalendarGrid>
-    </div>
+    </CalendarMonth>
   );
 }
 
@@ -188,20 +184,19 @@ export const Disabled: StoryFn<typeof meta> = () => (
 
 /** German labels, weeks from Monday (`weekStartsOn={1}`) and two-letter weekdays. `fixedWeeks` keeps six rows in every month, and `showOutsideDays={false}` leaves the days of the months around empty. */
 export const LocaleAndWeeks: StoryFn<typeof meta> = () => (
-  <div lang='de-DE'>
-    <CalendarRoot
-      data-testid='calendar'
-      locale='de-DE'
-      weekStartsOn={1}
-      weekdayFormat='two-letter'
-      fixedWeeks
-      showOutsideDays={false}
-      defaultMonth='2026-02'
-      today={TODAY}
-    >
-      <Month offset={0} nav />
-    </CalendarRoot>
-  </div>
+  <CalendarRoot
+    data-testid='calendar'
+    lang='de-DE'
+    locale='de-DE'
+    weekStartsOn={1}
+    weekdayFormat='two-letter'
+    fixedWeeks
+    showOutsideDays={false}
+    defaultMonth='2026-02'
+    today={TODAY}
+  >
+    <Month offset={0} nav />
+  </CalendarRoot>
 );
 
 /** Today and Clear call the api from inside the root. */

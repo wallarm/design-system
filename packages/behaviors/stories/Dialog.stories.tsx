@@ -195,7 +195,7 @@ export const TrapFocusForm: StoryFn<typeof meta> = () => {
       <div>
         <DialogTrigger>Expand</DialogTrigger>
         <button type='button'>Copy link</button>
-        <span data-testid='dialog-result'>Closed with: {result ?? '—'}</span>
+        <output data-testid='dialog-result'>Closed with: {result ?? '—'}</output>
       </div>
       <Portal>
         <DialogPositioner>
@@ -209,11 +209,9 @@ export const TrapFocusForm: StoryFn<typeof meta> = () => {
                 Name
                 <input defaultValue='Block scanners' />
               </label>
-              <div>
-                <button type='submit' value='rename'>
-                  Rename
-                </button>
-              </div>
+              <button type='submit' value='rename'>
+                Rename
+              </button>
             </form>
           </DialogContent>
         </DialogPositioner>
@@ -277,9 +275,7 @@ export const Nested: StoryFn<typeof meta> = () => (
             <X />
           </DialogClose>
           <DialogRoot data-testid='dialog-nested'>
-            <div>
-              <DialogTrigger>Add condition</DialogTrigger>
-            </div>
+            <DialogTrigger>Add condition</DialogTrigger>
             <Portal>
               <DialogBackdrop />
               <DialogPositioner>
@@ -382,7 +378,7 @@ export const Controlled: StoryFn<typeof meta> = () => {
           Open from the page
         </button>
       </div>
-      <span data-testid='dialog-reason'>Last change: {reason ?? '—'}</span>
+      <output data-testid='dialog-reason'>Last change: {reason ?? '—'}</output>
       <Portal>
         <DialogBackdrop />
         <DialogPositioner>
@@ -419,7 +415,7 @@ export const OpenAndAwait: StoryFn<typeof meta> = () => {
         <button type='button' onClick={handleDelete}>
           Delete rule
         </button>
-        <span data-testid='dialog-answer'>Closed with: {answer ?? '—'}</span>
+        <output data-testid='dialog-answer'>Closed with: {answer ?? '—'}</output>
       </div>
       <Portal>
         <DialogBackdrop />

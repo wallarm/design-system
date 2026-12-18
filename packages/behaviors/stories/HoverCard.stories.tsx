@@ -110,9 +110,7 @@ export const FlowTab: StoryFn<typeof meta> = () => (
         <HoverCardPositioner>
           <HoverCardContent>
             <strong>Jane Cooper</strong>
-            <div>
-              <button type='button'>Message</button>
-            </div>
+            <button type='button'>Message</button>
           </HoverCardContent>
         </HoverCardPositioner>
       </Portal>

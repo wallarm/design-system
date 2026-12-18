@@ -112,10 +112,16 @@
     animation: bh-close-height var(--bh-duration) var(--bh-ease) forwards;
 }
 
-:where([data-slot='accordion-content'] > div) {
+:where([data-slot='accordion-content']) {
     display: grid;
     gap: 0.5rem;
-    padding-bottom: 1rem;
+}
+
+/* The space under the text: inside the panel, so the animated height clips it too. */
+:where([data-slot='accordion-content'])::after {
+    content: '';
+    display: block;
+    height: 0.5rem;
 }
 
 /* Collapsible: a row with a chevron that turns, and a panel that grows to its measured height. */
@@ -164,15 +170,22 @@
     height: 0;
 }
 
-:where([data-slot='collapsible-panel'] > div) {
+:where([data-slot='collapsible-panel']) {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    padding: 0.5rem 0.5rem 0.5rem 2rem;
+    padding-inline: 2rem 0.5rem;
     color: var(--bh-muted-foreground);
 }
 
-:where([data-slot='collapsible-panel'] > div > a) {
+/* The space above and under the text: inside the panel, so the animated height clips it too. */
+:where([data-slot='collapsible-panel'])::before,
+:where([data-slot='collapsible-panel'])::after {
+    content: '';
+    height: 0.25rem;
+}
+
+:where([data-slot='collapsible-panel'] > a) {
     padding: 0.25rem 0;
     color: var(--bh-foreground);
 }
@@ -262,8 +275,8 @@
 
 /* Stepper: numbered badges joined by lines, the content under them, Previous and Next at the end. */
 :where([data-slot='stepper']) {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 1rem;
     width: 36rem;
     max-width: 100%;
@@ -327,7 +340,16 @@
     background: var(--bh-border);
 }
 
-:where([data-slot='stepper-content'] > div) {
+:where([data-slot='stepper'] > :not([data-slot='stepper-previous'], [data-slot='stepper-next'])) {
+    grid-column: 1 / -1;
+}
+
+:where([data-slot='stepper-previous']) {
+    grid-column: 1;
+    justify-self: start;
+}
+
+:where([data-slot='stepper-content']) {
     display: grid;
     place-items: center;
     height: 8rem;
@@ -336,12 +358,9 @@
     color: var(--bh-muted-foreground);
 }
 
-:where([data-slot='stepper'] > div:not([data-slot])) {
-    display: flex;
-    justify-content: space-between;
-}
-
 :where([data-slot='stepper-next']) {
+    grid-column: 2;
+    justify-self: end;
     border-color: var(--bh-primary);
     background: var(--bh-primary);
     color: var(--bh-primary-foreground);
@@ -586,11 +605,12 @@
     border-radius: 0;
 }
 
-:where([data-slot='resizable-panel'] > div:not([data-slot])) {
+/* A panel with only its name: the name in the middle; a collapsed panel hides it. */
+:where([data-slot='resizable-panel']:not(:has(> [data-slot='resizable']))) {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 100%;
+    overflow: hidden;
     color: var(--bh-muted-foreground);
 }
 
@@ -838,22 +858,40 @@
     border-radius: calc(var(--bh-radius) - 2px);
 }
 
-:where([data-slot='timeline-item'] > div:first-child) {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+/* The marker heads the first column and its line runs down the rest of the event, into the space
+   before the next one. The text fills the second column. */
+:where([data-slot='timeline-item'] > [data-slot='timeline-marker']) {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    align-self: start;
 }
 
-:where([data-slot='timeline-item'] > div:last-child) {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.25rem;
-    padding-bottom: 1.25rem;
+:where([data-slot='timeline-item'] > [data-slot='timeline-connector']) {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+    justify-self: center;
+    margin-top: 1.25rem;
 }
 
-:where([data-slot='timeline-item'][data-last] > div:last-child) {
-    padding-bottom: 0;
+:where(
+    [data-slot='timeline-item']:has(> [data-slot='timeline-marker']:not(:empty))
+        > [data-slot='timeline-connector']
+) {
+    margin-top: 1.75rem;
+}
+
+:where(
+    [data-slot='timeline-item']
+        > :not([data-slot='timeline-marker'], [data-slot='timeline-connector'])
+) {
+    grid-column: 2;
+    justify-self: start;
+    margin-bottom: 0.25rem;
+}
+
+:where([data-slot='timeline-item']:not([data-last]) > :last-child) {
+    margin-bottom: 1.25rem;
 }
 
 :where([data-slot='timeline-marker']) {
@@ -888,10 +926,8 @@
 }
 
 :where([data-slot='timeline-connector']) {
-    flex: 1;
     width: 1px;
     min-height: 1rem;
-    margin-top: 0.25rem;
     background: var(--bh-input);
 }
 
@@ -928,22 +964,33 @@
 
 :where([data-slot='timeline-item'][data-orientation='horizontal']) {
     flex: 1;
-    grid-template-columns: none;
-    grid-template-rows: auto 1fr;
-    row-gap: 0.5rem;
+    align-content: start;
 }
 
-:where([data-slot='timeline-item'][data-orientation='horizontal'] > div:first-child) {
-    flex-direction: row;
+/* Horizontal: the marker and its line on the first row, the text under them. */
+:where([data-slot='timeline-item'][data-orientation='horizontal'] > [data-slot='timeline-title']) {
+    margin-top: 0.5rem;
 }
 
-:where([data-slot='timeline-item'][data-orientation='horizontal'] > div:last-child) {
-    padding: 0 1rem 0 0;
+:where(
+    [data-slot='timeline-item'][data-orientation='horizontal'] > [data-slot='timeline-connector']
+) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: stretch;
+}
+
+:where(
+    [data-slot='timeline-item'][data-orientation='horizontal']
+        > :not([data-slot='timeline-marker'], [data-slot='timeline-connector'])
+) {
+    grid-column: 1 / -1;
+    margin: 0 1rem 0.25rem 0;
 }
 
 :where([data-slot='timeline-connector'][data-orientation='horizontal']) {
     width: auto;
     height: 1px;
     min-height: 0;
-    margin: 0 0 0 0.25rem;
+    margin: 0.625rem 0 0 0.25rem;
 }

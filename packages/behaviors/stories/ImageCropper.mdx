@@ -78,7 +78,7 @@ The parts write the inline styles the cropper needs to work: the frame's `aspect
 - `ImageCropperViewport`: absolute and centered in the frame, with a grab cursor that turns to grabbing on `data-panning`.
 - `ImageCropperImage`: `display: block` at the viewport's full size. Hide it while `data-state` is `loading` or `error`.
 - `ImageCropperSelection`: draw the focus ring inside it; the frame clips an outer one.
-- `ImageCropperGrid`: an empty box over the selection. Draw the thirds yourself, like four children, two lines each way, as the Basic story does.
+- `ImageCropperGrid`: an empty box over the selection. Draw the thirds yourself, like its `::before` and `::after`, each a box whose two borders are lines, as the Basic story does.
 
 The root writes `data-state` (`loading`, `loaded` or `error`) and `data-panning` while a drag runs.
 

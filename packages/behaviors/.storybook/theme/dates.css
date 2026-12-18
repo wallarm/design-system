@@ -12,21 +12,21 @@
     box-shadow: var(--bh-shadow-sm);
 }
 
-:where([data-slot='calendar'] > div:has(> div > [data-slot='calendar-heading'])) {
+:where([data-slot='calendar-month']) {
     display: grid;
     gap: 0.5rem;
     align-content: start;
 }
 
 /* A footer, like Today and Clear, on a row under the months. */
-:where([data-slot='calendar'] > div:not(:has([data-slot='calendar-grid']))) {
+:where([data-slot='calendar'] > div:not([data-slot])) {
     grid-row: 2;
     display: flex;
     justify-content: flex-end;
     gap: 0.5rem;
 }
 
-:where(div:has(> [data-slot='calendar-heading'])) {
+:where([data-slot='calendar-header']) {
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -66,8 +66,16 @@
     text-align: center;
 }
 
-/* An outside day is a number with no trigger. */
-:where([data-slot='calendar-day'] > span, [data-slot='calendar-day-trigger']) {
+/* An outside day is a number in the cell, with no trigger. */
+:where([data-slot='calendar-day']:not(:has(> [data-slot='calendar-day-trigger']))) {
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--bh-muted-foreground);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+}
+
+:where([data-slot='calendar-day-trigger']) {
     position: relative;
     display: flex;
     align-items: center;
@@ -77,10 +85,6 @@
     border-radius: calc(var(--bh-radius) - 2px);
     font-variant-numeric: tabular-nums;
     user-select: none;
-}
-
-:where([data-slot='calendar-day'] > span) {
-    color: var(--bh-muted-foreground);
 }
 
 :where([data-slot='calendar-day-trigger']) {
@@ -275,8 +279,8 @@
 
 /* Clear: a small ghost button at the end of the box. */
 :where(
-    [data-slot='date-input'] > button,
-    [data-slot='time-input'] > button,
+    [data-slot='date-input-clear'],
+    [data-slot='time-input-clear'],
     [data-slot='date-range-input-clear']
 ) {
     width: 1.75rem;
@@ -289,19 +293,12 @@
     color: var(--bh-muted-foreground);
 }
 
-:where([data-slot='date-range-input'][data-empty] [data-slot='date-range-input-clear']) {
+:where(
+    [data-slot='date-input'][data-empty] > [data-slot='date-input-clear'],
+    [data-slot='time-input'][data-empty] > [data-slot='time-input-clear'],
+    [data-slot='date-range-input'][data-empty] [data-slot='date-range-input-clear']
+) {
     visibility: hidden;
-}
-
-/* A form around an input: the field, then its buttons, then what it sent. */
-:where([data-story-root] form:has([data-slot^='date-'])) {
-    display: grid;
-    gap: 0.75rem;
-}
-
-:where([data-story-root] form:has([data-slot^='date-']) > div) {
-    display: flex;
-    gap: 0.5rem;
 }
 
 /* TimeList: the list hangs under the input as a grid of times, all on show. Its options take no

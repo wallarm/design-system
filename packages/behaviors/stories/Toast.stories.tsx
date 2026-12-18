@@ -88,12 +88,10 @@ export const Basic: StoryFn<typeof meta> = () => {
           return (
             <ToastRoot key={toast.id} value={toast.id} data-testid={toast.id}>
               {Icon && <Icon />}
-              <div>
-                <ToastTitle>{toast.content.title}</ToastTitle>
-                {toast.content.description && (
-                  <ToastDescription>{toast.content.description}</ToastDescription>
-                )}
-              </div>
+              <ToastTitle>{toast.content.title}</ToastTitle>
+              {toast.content.description && (
+                <ToastDescription>{toast.content.description}</ToastDescription>
+              )}
               <ToastClose aria-label='Close'>
                 <X />
               </ToastClose>
@@ -232,10 +230,8 @@ export const NotClosable: StoryFn<typeof meta> = () => {
       >
         {toasts.map(toast => (
           <ToastRoot key={toast.id} value={toast.id} data-testid={toast.id} closable={false}>
-            <div>
-              <ToastTitle>{toast.content.title}</ToastTitle>
-              <ToastDescription>{toast.content.description}</ToastDescription>
-            </div>
+            <ToastTitle>{toast.content.title}</ToastTitle>
+            <ToastDescription>{toast.content.description}</ToastDescription>
           </ToastRoot>
         ))}
       </ToastRegion>

@@ -29,7 +29,7 @@ function CapsLockHint() {
 
 /** Type a password, then press Show password: the text shows and focus stays in the field, with the caret where it was. With Caps Lock on, the field says so. The toggle swaps its eye on `data-visible`. */
 export const Basic: StoryFn<typeof meta> = () => (
-  <PasswordInputRoot data-testid='password-input' role='group' aria-label='Password'>
+  <PasswordInputRoot data-testid='password-input'>
     <PasswordInputControl aria-label='Password' placeholder='Password' />
     <PasswordInputToggle aria-label='Show password'>
       <Eye />
@@ -56,10 +56,8 @@ export const HidesOnSubmit: StoryFn<typeof meta> = () => {
           <EyeOff />
         </PasswordInputToggle>
       </PasswordInputRoot>
-      <div>
-        <button type='reset'>Reset</button>
-        <button type='submit'>Sign in</button>
-      </div>
+      <button type='reset'>Reset</button>
+      <button type='submit'>Sign in</button>
     </form>
   );
 };

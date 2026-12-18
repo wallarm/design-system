@@ -74,15 +74,11 @@ export const Nested: StoryFn<typeof meta> = () => (
         <PopoverContent aria-label='Outer'>
           <p>A press in the inner one keeps this open; Escape closes the inner one first.</p>
           <PopoverRoot data-testid='inner' positioning={{ placement: 'right-start' }}>
-            <div>
-              <PopoverTrigger>Open inner</PopoverTrigger>
-            </div>
+            <PopoverTrigger>Open inner</PopoverTrigger>
             <Portal>
               <PopoverPositioner>
                 <PopoverContent aria-label='Inner'>
-                  <div>
-                    <button type='button'>Inside</button>
-                  </div>
+                  <button type='button'>Inside</button>
                 </PopoverContent>
               </PopoverPositioner>
             </Portal>
@@ -120,9 +116,7 @@ export const VetoChange: StoryFn<typeof meta> = () => {
         <Portal>
           <PopoverPositioner>
             <PopoverContent aria-label='Details'>
-              <div>
-                <button type='button'>Inside</button>
-              </div>
+              <button type='button'>Inside</button>
             </PopoverContent>
           </PopoverPositioner>
         </Portal>
@@ -183,9 +177,7 @@ export const TitledPanel: StoryFn<typeof meta> = () => (
             <PopoverClose aria-label='Close'>
               <X />
             </PopoverClose>
-            <div>
-              <PopoverClose>Mark all read</PopoverClose>
-            </div>
+            <PopoverClose>Mark all read</PopoverClose>
           </PopoverContent>
         </PopoverPositioner>
       </Portal>
@@ -264,17 +256,15 @@ export const ShortcutAndForm: StoryFn<typeof meta> = () => {
                   Name
                   <input defaultValue='Block scanners' />
                 </label>
-                <div>
-                  <button type='submit' value='rename'>
-                    Rename
-                  </button>
-                </div>
+                <button type='submit' value='rename'>
+                  Rename
+                </button>
               </form>
             </PopoverContent>
           </PopoverPositioner>
         </Portal>
       </PopoverRoot>
-      <span data-testid='popover-result'>Last close: {result ?? '—'}</span>
+      <output data-testid='popover-result'>Last close: {result ?? '—'}</output>
     </>
   );
 };

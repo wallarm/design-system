@@ -41,12 +41,13 @@ TourRoot
         └── TourContent
             ├── TourTitle
             ├── TourDescription
-            ├── TourProgress
-            ├── TourAction
+            ├── TourControl
+            │   ├── TourProgress
+            │   └── TourAction
             └── TourClose
 ```
 
-`TourRoot` renders no element and has no trigger: open it with `open` or `defaultOpen`. Put the other parts in a `Portal`. One `TourContent` serves every step, so render the current step's text in it yourself: control `step` with `onStepChange`, or read it with `useTourState`. Give every step a `TourTitle`: the content is labelled by it. `TourDescription` is optional; when it is there, the content is described by it. You can have several `TourAction` parts, each with its own `action`.
+`TourRoot` renders no element and has no trigger: open it with `open` or `defaultOpen`. Put the other parts in a `Portal`. One `TourContent` serves every step, so render the current step's text in it yourself: control `step` with `onStepChange`, or read it with `useTourState`. Give every step a `TourTitle`: the content is labelled by it. `TourDescription` is optional; when it is there, the content is described by it. You can have several `TourAction` parts, each with its own `action`; `TourControl` holds them with the progress in one row and writes the step's `data-type`, `data-placement` and `data-side`.
 
 Each step in `steps` has a unique `id`, and a `target` or a `type`:
 
@@ -101,7 +102,7 @@ export const SearchHint = () => {
 
 ## Styling
 
-The parts render no styles. Style them by `data-slot` (`tour-backdrop`, `tour-spotlight`, `tour-positioner`, `tour-content`, …), by the state attributes they write and by their CSS variables; the [Parts](#tour-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+The parts render no styles. Style them by `data-slot` (`tour-backdrop`, `tour-spotlight`, `tour-positioner`, `tour-content`, `tour-control`, …), by the state attributes they write and by their CSS variables; the [Parts](#tour-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
 Stack the layers yourself: the spotlight above the backdrop, and the positioner above both. The backdrop, the spotlight and the positioner write `--layer-index`, so `z-index: calc(50 + var(--layer-index))` and up keeps a tour above a dialog it opens over. Draw the ring on `TourSpotlight`, like a border or a `box-shadow`.
 

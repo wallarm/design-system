@@ -37,7 +37,7 @@ export const Details = () => (
   <CollapsibleRoot data-testid='details'>
     <CollapsibleTrigger>Show details</CollapsibleTrigger>
     <CollapsiblePanel>
-      <div>Found 42 blocked requests.</div>
+      Found 42 blocked requests.
     </CollapsiblePanel>
   </CollapsibleRoot>
 );
@@ -49,7 +49,7 @@ export const Details = () => (
 
 The parts render no styles. Style them by `data-slot` (`collapsible`, `collapsible-trigger`, `collapsible-panel`), by the state attributes they write and by their CSS variables; the [Parts](#collapsible-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-Every part writes `data-open` or `data-closed`, and `data-disabled` when disabled; it writes no `data-state`. The panel adds `data-starting-style` on the first frame of an opening and `data-ending-style` while it closes, and waits for your transition before it goes `hidden`. Animate the height from `--collapsible-panel-height` (the measured size while it moves, `auto` once open) to 0 on those attributes, as this page does, or a grid-rows transition. Put padding on a box inside the panel.
+Every part writes `data-open` or `data-closed`, and `data-disabled` when disabled; it writes no `data-state`. The panel adds `data-starting-style` on the first frame of an opening and `data-ending-style` while it closes, and waits for your transition before it goes `hidden`. Animate the height from `--collapsible-panel-height` (the measured size while it moves, `auto` once open) to 0 on those attributes, as this page does, or a grid-rows transition. Keep vertical padding off the panel, which would show while it is closed: put the space in its `::before` and `::after`, which the moving height clips.
 
 ## Build your own
 

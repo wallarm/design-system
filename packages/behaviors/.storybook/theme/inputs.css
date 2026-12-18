@@ -1,17 +1,14 @@
 /* Button, Input, PasswordInput, NumberInput, OTPInput, Field, FileInput, TokenInput. */
 
-/* A story's own form or fieldset: its elements in a column, a plain `div` in it a row. */
-:where([data-story-root] > form, [data-story-root] fieldset) {
+/* A story's fieldset: its elements in a column, a plain `div` in it a row. */
+:where([data-story-root] fieldset) {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
 }
 
-:where(
-    [data-story-root] > form > div:not([data-slot]),
-    [data-story-root] fieldset > div:not([data-slot])
-) {
+:where([data-story-root] fieldset > div:not([data-slot])) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -315,13 +312,13 @@
     gap: 0.5rem;
 }
 
-:where([data-slot='pin-input-control'] > div) {
+:where([data-slot='pin-input-group']) {
     display: flex;
     border-radius: calc(var(--bh-radius) - 2px);
     box-shadow: var(--bh-shadow-sm);
 }
 
-:where([data-slot='pin-input-control'] > span) {
+:where([data-slot='pin-input-separator']) {
     color: var(--bh-muted-foreground);
 }
 
@@ -400,7 +397,9 @@
     opacity: 0.5;
 }
 
-:where([data-slot='field-label'] > [aria-hidden='true']) {
+/* A required field's mark, out of the accessibility tree: the control already says required. */
+:where([data-slot='field-label'][data-required])::after {
+    content: '*' / '';
     color: var(--bh-destructive);
 }
 
@@ -414,7 +413,7 @@
     font-size: 0.875rem;
 }
 
-:where([data-slot='field-error'], [data-story-root] div[role='alert'] > p) {
+:where([data-slot='field-error'], [data-slot='file-upload-rejections'] > *) {
     display: flex;
     align-items: flex-start;
     gap: 0.375rem;
@@ -423,7 +422,7 @@
     font-size: 0.875rem;
 }
 
-:where([data-slot='field-error'] > svg, [data-story-root] div[role='alert'] > p > svg) {
+:where([data-slot='field-error'] > svg, [data-slot='file-upload-rejections'] > * > svg) {
     margin-top: 0.125rem;
     font-size: 0.875rem;
 }
@@ -502,6 +501,10 @@
     font-size: 1.25rem;
 }
 
+:where([data-slot='file-upload'] > [data-slot='file-upload-trigger']) {
+    align-self: flex-start;
+}
+
 :where([data-slot='file-upload'] > textarea) {
     width: 100%;
 }
@@ -526,7 +529,7 @@
     border-radius: calc(var(--bh-radius) - 2px);
 }
 
-:where([data-slot='file-upload-item'] > span:first-of-type) {
+:where([data-slot='file-upload-item-name']) {
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -534,7 +537,7 @@
     white-space: nowrap;
 }
 
-:where([data-slot='file-upload-item'] > svg, [data-slot='file-upload-item'] > span + span) {
+:where([data-slot='file-upload-item'] > svg, [data-slot='file-upload-item-size']) {
     color: var(--bh-muted-foreground);
     font-size: 0.75rem;
 }
@@ -553,7 +556,7 @@
     color: var(--bh-muted-foreground);
 }
 
-:where([data-slot='file-upload'] > [role='alert']:empty) {
+:where([data-slot='file-upload-rejections']:empty) {
     display: none;
 }
 

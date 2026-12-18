@@ -96,7 +96,7 @@ export const Disabled: StoryFn<typeof meta> = () => (
   </div>
 );
 
-/** `mirror` flips an arrow icon in right-to-left text: the second toggle sits in `dir="rtl"`. The icon is hidden from screen readers, so each toggle has its `aria-label`. */
+/** `mirror` flips an arrow icon in right-to-left text: the second toggle is `dir="rtl"`. The icon is hidden from screen readers, so each toggle has its `aria-label`. */
 export const MirroredIcon: StoryFn<typeof meta> = () => {
   const [pressed, setPressed] = useState(false);
   return (
@@ -106,13 +106,11 @@ export const MirroredIcon: StoryFn<typeof meta> = () => {
           <ArrowRight />
         </ToggleIcon>
       </ToggleRoot>
-      <div dir='rtl'>
-        <ToggleRoot aria-label='Follow, right to left'>
-          <ToggleIcon mirror>
-            <ArrowRight />
-          </ToggleIcon>
-        </ToggleRoot>
-      </div>
+      <ToggleRoot dir='rtl' aria-label='Follow, right to left'>
+        <ToggleIcon mirror>
+          <ArrowRight />
+        </ToggleIcon>
+      </ToggleRoot>
     </div>
   );
 };
@@ -125,8 +123,13 @@ const flip = () => pinned.toggle();
 export const Controller: StoryFn<typeof meta> = () => {
   const [pressed, setPressed] = useState(true);
   return (
-    <div data-testid='toggle-controller'>
-      <ToggleRoot controller={pinned} pressed={pressed} onPressedChange={setPressed}>
+    <>
+      <ToggleRoot
+        controller={pinned}
+        pressed={pressed}
+        onPressedChange={setPressed}
+        data-testid='toggle-controller'
+      >
         Pinned
       </ToggleRoot>
       <div>
@@ -141,6 +144,6 @@ export const Controller: StoryFn<typeof meta> = () => {
         </button>
         <output>{pressed ? 'Pinned' : 'Not pinned'}</output>
       </div>
-    </div>
+    </>
   );
 };

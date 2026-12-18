@@ -22,10 +22,8 @@ const gigabytes = (value: number) => `${value} GB`;
 /** Disk usage as a meter. Screen readers read "Data disk, meter, 70%". */
 export const Basic: StoryFn<typeof meta> = () => (
   <MeterRoot value={70} data-testid='meter'>
-    <div>
-      <MeterLabel>Data disk</MeterLabel>
-      <MeterValue />
-    </div>
+    <MeterLabel>Data disk</MeterLabel>
+    <MeterValue />
     <MeterTrack>
       <MeterIndicator />
     </MeterTrack>
@@ -35,10 +33,8 @@ export const Basic: StoryFn<typeof meta> = () => (
 /** A format that isn't a percent reads the value itself: "4.480", not 88%. `locale='de-DE'` formats it in German, whatever the page's language. */
 export const Units: StoryFn<typeof meta> = () => (
   <MeterRoot value={4480} max={5120} format={megabytes} locale='de-DE' data-testid='meter'>
-    <div>
-      <MeterLabel>Log storage, MB</MeterLabel>
-      <MeterValue />
-    </div>
+    <MeterLabel>Log storage, MB</MeterLabel>
+    <MeterValue />
     <MeterTrack>
       <MeterIndicator />
     </MeterTrack>
@@ -57,10 +53,8 @@ export const ValueLabel: StoryFn<typeof meta> = () => (
     getValueLabel={requestsLabel}
     data-testid='meter'
   >
-    <div>
-      <MeterLabel>Rate limit used</MeterLabel>
-      <MeterValue />
-    </div>
+    <MeterLabel>Rate limit used</MeterLabel>
+    <MeterValue />
     <MeterTrack>
       <MeterIndicator />
     </MeterTrack>
@@ -74,19 +68,15 @@ export const ValueLabel: StoryFn<typeof meta> = () => (
 export const Bounds: StoryFn<typeof meta> = () => (
   <>
     <MeterRoot value={95} min={20} max={80} data-testid='meter-over'>
-      <div>
-        <MeterLabel>CPU over the limit</MeterLabel>
-        <MeterValue />
-      </div>
+      <MeterLabel>CPU over the limit</MeterLabel>
+      <MeterValue />
       <MeterTrack>
         <MeterIndicator />
       </MeterTrack>
     </MeterRoot>
     <MeterRoot value={10} min={20} max={80} data-testid='meter-under'>
-      <div>
-        <MeterLabel>CPU under the floor</MeterLabel>
-        <MeterValue />
-      </div>
+      <MeterLabel>CPU under the floor</MeterLabel>
+      <MeterValue />
       <MeterTrack>
         <MeterIndicator />
       </MeterTrack>
@@ -113,10 +103,8 @@ export const LiveReading: StoryFn<typeof meta> = () => {
   return (
     <>
       <MeterRoot value={used} max={512} format={gigabytes} data-testid='meter'>
-        <div>
-          <MeterLabel>Scratch disk</MeterLabel>
-          <MeterValue />
-        </div>
+        <MeterLabel>Scratch disk</MeterLabel>
+        <MeterValue />
         <MeterTrack>
           <MeterIndicator />
         </MeterTrack>

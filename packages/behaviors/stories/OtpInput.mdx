@@ -28,13 +28,15 @@ import {
 ```text
 OtpInputRoot
 ├── OtpInputControl
-│   ├── OtpInputInput index={0}
-│   ├── …
-│   └── OtpInputInput index={count - 1}
+│   ├── OtpInputGroup (optional)
+│   │   ├── OtpInputInput index={0}
+│   │   ├── …
+│   │   └── OtpInputInput index={count - 1}
+│   └── OtpInputSeparator (optional, between groups)
 └── OtpInputHiddenInput
 ```
 
-Render one `OtpInputInput` per cell, with `index` from 0 to `count - 1`. `count` is 6 by default. Groups and separators are your own markup inside `OtpInputControl`; hide a separator with `aria-hidden`.
+Render one `OtpInputInput` per cell, with `index` from 0 to `count - 1`. `count` is 6 by default. Split the cells into `OtpInputGroup`s inside `OtpInputControl` and put an `OtpInputSeparator` between them; the separator is `aria-hidden`.
 
 `OtpInputHiddenInput` holds the joined code. It renders no styles, so hide it visually (clip it to one pixel) in your CSS. To label the code, point a `<label>` at the hidden input: set its id through the root's `ids` prop. A click on the label moves focus to the cell that takes Tab.
 

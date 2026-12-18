@@ -54,8 +54,9 @@ export const Theme = () => {
   const handlePreviewChange = (next: string | null) => setPreview(next);
 
   return (
-    <div data-testid='theme'>
+    <>
       <PreviewPicker
+        data-testid='theme'
         aria-label='Theme'
         defaultValue='Light'
         onValueChange={handleValueChange}
@@ -68,7 +69,7 @@ export const Theme = () => {
         ))}
       </PreviewPicker>
       <p>Showing {preview ?? value}</p>
-    </div>
+    </>
   );
 };
 ```

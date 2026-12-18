@@ -17,6 +17,7 @@ Use a Checkbox for a choice that takes effect on submit, like accepting terms, o
 ```ts
 import {
   CheckboxControl,
+  CheckboxIndicator,
   CheckboxDescription,
   CheckboxGroupInput,
   CheckboxGroupRoot,
@@ -34,6 +35,7 @@ CheckboxGroupRoot (optional)
 ├── CheckboxGroupInput (optional: a required group)
 └── CheckboxRoot
     ├── CheckboxControl
+    │   └── CheckboxIndicator (checked; `indeterminate` for the dash)
     ├── CheckboxLabel
     ├── CheckboxDescription (optional)
     └── CheckboxInput
@@ -48,6 +50,7 @@ CheckboxGroupRoot (optional)
 ```tsx
 import {
   CheckboxControl,
+  CheckboxIndicator,
   CheckboxInput,
   CheckboxLabel,
   CheckboxRoot,
@@ -56,8 +59,8 @@ import {
 export const Terms = () => (
   <CheckboxRoot name='terms' data-testid='terms'>
     <CheckboxControl>
-      <span>✓</span>
-      <span>–</span>
+      <CheckboxIndicator>✓</CheckboxIndicator>
+      <CheckboxIndicator indeterminate>–</CheckboxIndicator>
     </CheckboxControl>
     <CheckboxLabel>Accept the terms</CheckboxLabel>
     <CheckboxInput />
@@ -71,7 +74,7 @@ export const Terms = () => (
 
 The parts render no styles. Style them by `data-slot` (`checkbox`, `checkbox-control`, `checkbox-label`, `checkbox-description`, `checkbox-input`, `checkbox-group`), by the state attributes they write and by their CSS variables; the [Parts](#checkbox-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-`CheckboxControl` draws the box: it writes `data-state` (`checked`, `unchecked`, `indeterminate`) for the fill, and `data-hover`, `data-active` and `data-focus-visible` for hover, press and the focus ring, since the hidden input has the focus but the box shows it. Put a check and a dash icon in it and show the one that matches `data-state`, or read the state with `useCheckboxState(state => state.checked)` inside a `CheckboxRoot` and render one icon. The root, control and label also write `data-disabled`, `data-invalid`, `data-readonly` and `data-required`. In right-to-left pages, lay the parts out with logical properties.
+`CheckboxControl` draws the box: it writes `data-state` (`checked`, `unchecked`, `indeterminate`) for the fill, and `data-hover`, `data-active` and `data-focus-visible` for hover, press and the focus ring, since the hidden input has the focus but the box shows it. Put a check in a `CheckboxIndicator` and a dash in a `CheckboxIndicator indeterminate`: each is `hidden` unless the state matches. Or read the state with `useCheckboxState(state => state.checked)` inside a `CheckboxRoot` and render one icon. The root, control and label also write `data-disabled`, `data-invalid`, `data-readonly` and `data-required`. In right-to-left pages, lay the parts out with logical properties.
 
 ## Build your own
 

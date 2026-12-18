@@ -49,8 +49,8 @@ export const BuildLog: StoryFn<typeof meta> = () => {
   return (
     <section aria-label='Build' data-testid='build'>
       <header>
-        <span>Build output</span>
-        <span>{status}</span>
+        Build output
+        <output>{status}</output>
       </header>
       <div
         ref={scrollerRef}
@@ -104,8 +104,8 @@ export const StreamingAnswer: StoryFn<typeof meta> = () => {
   return (
     <section aria-label='Assistant' data-testid='assistant'>
       <header>
-        <span>Assistant</span>
-        <span>{state.atBottom ? 'At the end' : 'Reading above'}</span>
+        Assistant
+        <output>{state.atBottom ? 'At the end' : 'Reading above'}</output>
       </header>
       <div
         ref={ref}
@@ -156,8 +156,8 @@ export const StartAtTop: StoryFn<typeof meta> = () => {
   return (
     <section aria-label='Events' data-testid='events'>
       <header>
-        <span>Events</span>
-        <span>{state.following ? 'Following' : 'Not following'}</span>
+        Events
+        <output>{state.following ? 'Following' : 'Not following'}</output>
       </header>
       <div
         ref={ref}
@@ -170,14 +170,12 @@ export const StartAtTop: StoryFn<typeof meta> = () => {
           <div key={event}>{event}</div>
         ))}
       </div>
-      <div>
-        <button type='button' onClick={handleAdd}>
-          Add an event
-        </button>
-        <output>
-          {changes} state changes{state.unseen ? ', new events below' : ''}
-        </output>
-      </div>
+      <button type='button' onClick={handleAdd}>
+        Add an event
+      </button>
+      <output>
+        {changes} state changes{state.unseen ? ', new events below' : ''}
+      </output>
     </section>
   );
 };

@@ -42,12 +42,7 @@ export const Basic: StoryFn<typeof meta> = () => {
         <ImageCropperViewport>
           <ImageCropperImage src={PORTRAIT} alt='' />
           <ImageCropperSelection>
-            <ImageCropperGrid>
-              <span />
-              <span />
-              <span />
-              <span />
-            </ImageCropperGrid>
+            <ImageCropperGrid />
           </ImageCropperSelection>
         </ImageCropperViewport>
       </ImageCropperFrame>

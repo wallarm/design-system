@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type {
   DateInputSegmentData,
   DateRangeInputChangeDetails,
@@ -26,12 +26,6 @@ const meta = {
 } satisfies Meta<typeof DateRangeInputRoot>;
 
 export default meta;
-
-const withRussianPage: Decorator = Story => (
-  <div lang='ru-RU'>
-    <Story />
-  </div>
-);
 
 const logChange = (value: DateRangeInputValue | null, details: DateRangeInputChangeDetails) => {
   // biome-ignore lint/suspicious/noConsole: the story shows what the primitive emits
@@ -119,6 +113,7 @@ export const Minutes: StoryFn<typeof meta> = () => (
 export const Locale: StoryFn<typeof meta> = () => (
   <DateRangeInputRoot
     aria-label='Период'
+    lang='ru-RU'
     locale='ru-RU'
     data-testid='date-range-input'
     onValueChange={logChange}
@@ -126,7 +121,6 @@ export const Locale: StoryFn<typeof meta> = () => (
     <RangeParts />
   </DateRangeInputRoot>
 );
-Locale.decorators = [withRussianPage];
 
 /** The page owns the range and prints it. Click the start year and type 2027: the start is after the end, the box turns invalid and the printed range stays. Set the end year to 2027 too and the range updates. */
 export const Controlled: StoryFn<typeof meta> = () => {

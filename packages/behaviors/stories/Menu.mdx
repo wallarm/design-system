@@ -36,6 +36,7 @@ MenuRoot
             ├── MenuItemGroup
             │   ├── MenuItemGroupLabel
             │   └── MenuItem
+            │       └── MenuItemShortcut (optional)
             ├── MenuSeparator
             ├── MenuCheckboxItem
             │   └── MenuItemIndicator
@@ -184,7 +185,7 @@ Pass `open` and `onOpenChange(open, details)` to own the open state; `details.re
 
 ## Shortcuts
 
-`shortcut` on an item, like `shortcut='mod+b'`, selects it while its menu is open and writes `aria-keyshortcuts`. `mod` is Command on Apple platforms and Control elsewhere. Showing the keys is up to you; the Basic story puts them in a `<kbd>`. `shortcut` on `MenuTrigger` opens the menu on its first item, or closes it.
+`shortcut` on an item, like `shortcut='mod+b'`, selects it while its menu is open and writes `aria-keyshortcuts`. `mod` is Command on Apple platforms and Control elsewhere. `MenuItemShortcut` inside the item shows the keys for the platform (⌘P, or Ctrl+P elsewhere), hidden from screen readers since the item already says them. `shortcut` on `MenuTrigger` opens the menu on its first item, or closes it.
 
 ## Disabled items
 

@@ -37,7 +37,7 @@ const renderSection = (section: (typeof SECTIONS)[number], text: string, disable
       </AccordionTrigger>
     </AccordionHeading>
     <AccordionContent value={section.value} disabled={disabled}>
-      <div>{text}</div>
+      {text}
     </AccordionContent>
   </AccordionItem>
 );
@@ -190,7 +190,7 @@ export const ExpandAll: StoryFn<typeof meta> = () => {
               </AccordionTrigger>
             </AccordionHeading>
             <AccordionContent value={section.value} disabled={section.value === 'b'}>
-              <div>{section.title} details.</div>
+              {section.title} details.
             </AccordionContent>
           </AccordionItem>
         ))}
@@ -214,12 +214,10 @@ export const KeepMounted: StoryFn<typeof meta> = () => (
           </AccordionTrigger>
         </AccordionHeading>
         <AccordionContent value={section.value}>
-          <div>
-            <label>
-              {section.title} note
-              <input placeholder='Type, then switch sections…' />
-            </label>
-          </div>
+          <label>
+            {section.title} note
+            <input placeholder='Type, then switch sections…' />
+          </label>
         </AccordionContent>
       </AccordionItem>
     ))}

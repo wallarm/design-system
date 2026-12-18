@@ -30,6 +30,12 @@ lab: `packages/design-system/src/lab/DOCS.md`.
 - Each story file shows every part of its primitive. Add a story for a missing capability (nesting,
   groups, multiple, async, controlled, disabled, invalid, an orientation) rather than an entry in
   `PART_EXEMPTIONS`, which needs a reason no story can meet.
+- No wrapper a part or the theme can replace. The base markup follows Ark UI and UI SDK: a box
+  with a job is a part (`ComboboxControl`, `CalendarHeader`, `TourControl`), and a box only for
+  layout or spacing is the theme's (a grid on the part, an `::after` spacer in a panel whose height
+  animates). A bare `div` or `span` right inside a part that holds only parts fails; a row no
+  reference has a part for (a footer of two actions) goes in `WRAPPER_EXEMPTIONS` with its reason.
+  Buttons go straight in a story's form: the theme puts them on one line.
 - The look is the docs theme, `.storybook/theme/` (`tokens.css`, `base.css` and a file per cluster):
   neutral, light and dark, every rule inside `:where()` and keyed by `data-slot`, state, ARIA role or
   CSS variable. Exit animations are `@keyframes` on `data-state`: presence waits for them.

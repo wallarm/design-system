@@ -84,8 +84,7 @@ const renderMention = (token: Token) => <TokenInputToken>@{token.label}</TokenIn
 /** Type `Ask @gr`, then press Enter: Grace Hopper goes in as a mention token, not as text. */
 export const InTokenInput: StoryFn<typeof meta> = () => (
   <TokenInputRoot data-testid='token-input' renderToken={renderMention}>
-    <span>Prompt (type @ for a mention)</span>
-    <TokenInputEditor aria-label='Prompt' />
+    <TokenInputEditor aria-label='Prompt' placeholder='Type @ for a mention' />
     <TriggerMenuRoot
       data-testid='trigger-menu'
       triggers={[{ char: '@', type: 'mention', items: PEOPLE }]}

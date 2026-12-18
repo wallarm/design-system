@@ -1,6 +1,13 @@
 /* Select, Combobox, Autocomplete, Listbox, Menu, TriggerMenu, Command, Tree. */
 
-/* Select: an outline trigger with a chevron, and a list panel under it. */
+/* Select: an outline trigger with a chevron, and a list panel under it. A control holds the
+   trigger and its clear button in a row. */
+:where([data-slot='select-control']) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 :where([data-slot='select-trigger']) {
     justify-content: flex-start;
     min-width: 12rem;
@@ -142,6 +149,14 @@
 
 :where([data-slot='select-content'] > div > button) {
     height: 2rem;
+    padding: 0 0.75rem;
+}
+
+/* A failed level's Retry, beside the levels. */
+:where([data-slot='select-retry-trigger']) {
+    align-self: flex-start;
+    height: 2rem;
+    margin-inline-start: 0.5rem;
     padding: 0 0.75rem;
 }
 
@@ -445,7 +460,7 @@
     [data-slot='combobox-item-indicator'],
     [data-slot='menu-item-indicator'],
     [data-slot='listbox-item-indicator'],
-    [data-slot$='-item'] > kbd
+    [data-slot='menu-item-shortcut']
 ) {
     display: flex;
     margin-inline-start: auto;
@@ -459,9 +474,8 @@
     scale: -1 1;
 }
 
-:where([data-slot$='-item'] > kbd) {
+:where([data-slot='menu-item-shortcut']) {
     color: var(--bh-muted-foreground);
-    font: inherit;
     font-size: 0.75rem;
     letter-spacing: 0.1em;
 }
@@ -564,25 +578,21 @@
     font-weight: 500;
 }
 
-:where(
-    [data-slot='combobox'] > div:not([data-slot]),
-    [data-slot='autocomplete'] > div:not([data-slot])
-) {
+:where([data-slot='combobox-control'], [data-slot='autocomplete-control']) {
     position: relative;
     display: flex;
     align-items: center;
 }
 
 :where(
-    [data-slot='combobox'] > div:not([data-slot]) > [data-slot='combobox-input'],
-    [data-slot='autocomplete'] > div:not([data-slot]) > [data-slot='autocomplete-input']
+    [data-slot='combobox-control'] > [data-slot='combobox-input'],
+    [data-slot='autocomplete-control'] > [data-slot='autocomplete-input']
 ) {
     padding-inline-end: 4.25rem;
 }
 
 :where(
-    [data-slot='combobox']
-        > div:not([data-slot]):has([data-slot='combobox-value-icon']:not(:empty))
+    [data-slot='combobox-control']:has([data-slot='combobox-value-icon']:not(:empty))
         > [data-slot='combobox-input']
 ) {
     padding-inline-start: 2.25rem;
@@ -786,18 +796,6 @@
     font-size: 0.75rem;
 }
 
-/* A form of fields: one column, its actions a row. */
-:where([data-story-root] > form:has([data-slot='combobox'], [data-slot='autocomplete'])) {
-    display: grid;
-    gap: 1rem;
-    justify-items: start;
-}
-
-:where([data-story-root] > form > div:not([data-slot])) {
-    display: flex;
-    gap: 0.5rem;
-}
-
 /* Lines a story prints. */
 :where([data-story-root] > output, [data-story-root] form > output) {
     color: var(--bh-muted-foreground);
@@ -938,7 +936,7 @@
     visibility: hidden;
 }
 
-/* Command: a palette laid in the page; the field row, the list, the key hints. */
+/* Command: a palette laid in the page; the field, the list, a status line. */
 :where([data-slot='command']) {
     box-sizing: border-box;
     display: flex;
@@ -951,19 +949,12 @@
     box-shadow: var(--bh-shadow-md);
 }
 
-:where([data-slot='command'] > div:not([data-slot]):has(> [data-slot='command-input'])) {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding-inline: 0.75rem;
-    border-bottom: 1px solid var(--bh-border);
-    color: var(--bh-muted-foreground);
-}
-
 :where([data-slot='command-input']) {
     height: 2.75rem;
-    padding: 0;
+    padding: 0 0.75rem;
     border: 0;
+    border-bottom: 1px solid var(--bh-border);
+    border-radius: 0;
     background: transparent;
     box-shadow: none;
     color: var(--bh-foreground);
@@ -994,36 +985,11 @@
     cursor: pointer;
 }
 
-/* The key hints, and a loading line under the list. */
-:where(
-    [data-slot='command'] > div:not([data-slot]):not(:has(> [data-slot='command-input'])),
-    [data-slot='command'] > p
-) {
-    display: flex;
-    gap: 1rem;
+/* A loading line under the list; empty, it takes no room. */
+:where([data-slot='command-status']:not(:empty)) {
     padding: 0.5rem 0.75rem;
     border-top: 1px solid var(--bh-border);
     color: var(--bh-muted-foreground);
-    font-size: 0.75rem;
-}
-
-:where([data-slot='command'] > div > span) {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-
-:where([data-slot='command'] kbd) {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    border: 1px solid var(--bh-border);
-    border-radius: 4px;
-    background: var(--bh-muted);
-}
-
-:where([data-slot='command'] kbd > svg) {
     font-size: 0.75rem;
 }
 

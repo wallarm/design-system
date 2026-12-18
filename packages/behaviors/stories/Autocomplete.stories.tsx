@@ -4,6 +4,7 @@ import type { ListStatus } from '@wallarm-org/behaviors';
 import {
   AutocompleteClear,
   AutocompleteContent,
+  AutocompleteControl,
   AutocompleteEmpty,
   AutocompleteGroup,
   AutocompleteGroupLabel,
@@ -100,7 +101,7 @@ export const SearchBox: StoryFn<typeof meta> = () => {
     <>
       <AutocompleteRoot data-testid='search' submitOnSelect onSubmit={handleSubmit}>
         <AutocompleteLabel>Search</AutocompleteLabel>
-        <div>
+        <AutocompleteControl>
           <AutocompleteInput placeholder='Pages and docs…' />
           <AutocompleteClear aria-label='Clear search'>
             <X />
@@ -108,7 +109,7 @@ export const SearchBox: StoryFn<typeof meta> = () => {
           <AutocompleteTrigger aria-label='Show suggestions'>
             <ChevronDown />
           </AutocompleteTrigger>
-        </div>
+        </AutocompleteControl>
         <AutocompleteContent>
           <AutocompleteList>
             <AutocompleteGroup>
@@ -269,13 +270,11 @@ export const Forms: StoryFn<typeof meta> = () => {
         <AutocompleteLabel>Zone (disabled)</AutocompleteLabel>
         <AutocompleteInput />
       </AutocompleteRoot>
-      <div>
-        <button type='submit'>
-          <Search />
-          Send
-        </button>
-        <button type='reset'>Reset</button>
-      </div>
+      <button type='submit'>
+        <Search />
+        Send
+      </button>
+      <button type='reset'>Reset</button>
       <output data-testid='forms-sent'>Sent: {sent}</output>
     </form>
   );

@@ -1,19 +1,20 @@
 import { type FormEvent, useState } from 'react';
-import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
+import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import type {
   ChangeDetails,
-  DateInputApi,
   DateInputSegmentData,
   DateInputState,
   EditableType,
   LayoutItem,
 } from '@wallarm-org/behaviors';
 import {
+  DateInputClear,
   DateInputDescription,
   DateInputHiddenInput,
   DateInputLiteral,
   DateInputRoot,
   DateInputSegment,
+  TimeInputClear,
   TimeInputDescription,
   TimeInputHiddenInput,
   TimeInputLiteral,
@@ -32,12 +33,6 @@ const meta = {
 
 export default meta;
 
-const withRussianPage: Decorator = Story => (
-  <div lang='ru-RU'>
-    <Story />
-  </div>
-);
-
 const logChange = (value: string | null, details: ChangeDetails) => {
   // biome-ignore lint/suspicious/noConsole: the story shows what the primitive emits
   console.info('onValueChange', value, details.reason);
@@ -46,20 +41,11 @@ const logChange = (value: string | null, details: ChangeDetails) => {
 interface View {
   segments: DateInputSegmentData[];
   description: string;
-  /** Some segment holds something: the clear button shows then. */
-  filled: boolean;
-  readOnly: boolean;
-  disabled: boolean;
-  clear: () => void;
 }
 
-const selectView = (state: DateInputState, api: DateInputApi): View => ({
+const selectView = (state: DateInputState): View => ({
   segments: state.segments,
   description: state.description,
-  filled: state.segments.some(item => item.editable && !item.placeholder),
-  readOnly: state.readOnly,
-  disabled: state.disabled,
-  clear: () => api.clear(),
 });
 
 const renderDateSegment = (item: DateInputSegmentData, index: number) =>
@@ -92,11 +78,9 @@ function DateSegments() {
     <>
       <Calendar />
       {view.segments.map(renderDateSegment)}
-      {view.filled && !view.readOnly && (
-        <button type='button' aria-label='Clear' disabled={view.disabled} onClick={view.clear}>
-          <X />
-        </button>
-      )}
+      <DateInputClear>
+        <X />
+      </DateInputClear>
       <DateInputDescription>{view.description}</DateInputDescription>
       <DateInputHiddenInput />
     </>
@@ -111,11 +95,9 @@ function TimeSegments() {
     <>
       <Clock />
       {view.segments.map(renderTimeSegment)}
-      {view.filled && !view.readOnly && (
-        <button type='button' aria-label='Clear' disabled={view.disabled} onClick={view.clear}>
-          <X />
-        </button>
-      )}
+      <TimeInputClear>
+        <X />
+      </TimeInputClear>
       <TimeInputDescription>{view.description}</TimeInputDescription>
       <TimeInputHiddenInput />
     </>
@@ -167,6 +149,7 @@ export const Time: StoryFn<typeof meta> = () => (
 export const Russian: StoryFn<typeof meta> = () => (
   <DateInputRoot
     aria-label='Дата и время'
+    lang='ru-RU'
     locale='ru-RU'
     granularity='minute'
     data-testid='date-input'
@@ -175,7 +158,6 @@ export const Russian: StoryFn<typeof meta> = () => (
     <DateSegments />
   </DateInputRoot>
 );
-Russian.decorators = [withRussianPage];
 
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 
@@ -322,10 +304,8 @@ export const Form: StoryFn<typeof meta> = () => {
       >
         <DateSegments />
       </DateInputRoot>
-      <div>
-        <button type='reset'>Reset</button>
-        <button type='submit'>Submit</button>
-      </div>
+      <button type='reset'>Reset</button>
+      <button type='submit'>Submit</button>
       <p data-testid='date-input-sent'>Sent: {sent}</p>
     </form>
   );

@@ -54,10 +54,7 @@ export const FoundControl: StoryFn<typeof meta> = () => {
         required
         data-testid='field'
       >
-        <FieldLabel>
-          Email
-          <span aria-hidden='true'>*</span>
-        </FieldLabel>
+        <FieldLabel>Email</FieldLabel>
         <input type='email' placeholder='name@company.com' data-testid='input' />
         {described && <FieldDescription>We never share it.</FieldDescription>}
         {invalid && (
@@ -156,9 +153,7 @@ export const BrowserValidity: StoryFn<typeof meta> = () => {
         <input type='url' name='webhook' required defaultValue='hooks example' />
         <BrowserMessage />
       </FieldRoot>
-      <div>
-        <button type='submit'>Save</button>
-      </div>
+      <button type='submit'>Save</button>
     </form>
   );
 };
@@ -285,11 +280,9 @@ export const OwnControl: StoryFn<typeof meta> = () => {
           </FieldError>
         )}
       </FieldRoot>
-      <div>
-        <button type='button' aria-pressed={invalid} onClick={toggleInvalid}>
-          Invalid
-        </button>
-      </div>
+      <button type='button' aria-pressed={invalid} onClick={toggleInvalid}>
+        Invalid
+      </button>
     </>
   );
 };

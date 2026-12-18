@@ -63,7 +63,7 @@ export const Faq = () => (
         </AccordionTrigger>
       </AccordionHeading>
       <AccordionContent value='shipping'>
-        <div>We ship in two days.</div>
+        We ship in two days.
       </AccordionContent>
     </AccordionItem>
   </AccordionRoot>
@@ -76,7 +76,7 @@ export const Faq = () => (
 
 The parts render no styles. Style them by `data-slot` (`accordion`, `accordion-item`, `accordion-trigger`, `accordion-content`, …), by the state attributes they write and by their CSS variables; the [Parts](#accordion-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-`AccordionItem`, `AccordionTrigger`, `AccordionIndicator` and `AccordionContent` write `data-state="open"` or `"closed"`: turn the chevron on the indicator's. `AccordionContent` writes its measured open height as `--height`; animate the panel's height from 0 to it on `data-state`, and put padding on a box inside the panel, since the panel's own height animates. A panel open at mount writes no `data-state` until it changes, so it doesn't animate in. A closing panel stays shown until its close animation ends, then leaves the page (or hides, with `keepMounted`). A disabled trigger stays focusable and writes `aria-disabled` and `data-disabled`, not a native `disabled`; style both. Every part of a disabled item writes `data-disabled`. In right-to-left pages, use logical properties like `padding-inline-start`.
+`AccordionItem`, `AccordionTrigger`, `AccordionIndicator` and `AccordionContent` write `data-state="open"` or `"closed"`: turn the chevron on the indicator's. `AccordionContent` writes its measured open height as `--height`; animate the panel's height from 0 to it on `data-state`, and put the space under the text in the panel's `::after`, which the animated height clips with it. A panel open at mount writes no `data-state` until it changes, so it doesn't animate in. A closing panel stays shown until its close animation ends, then leaves the page (or hides, with `keepMounted`). A disabled trigger stays focusable and writes `aria-disabled` and `data-disabled`, not a native `disabled`; style both. Every part of a disabled item writes `data-disabled`. In right-to-left pages, use logical properties like `padding-inline-start`.
 
 ## Build your own
 
@@ -153,7 +153,7 @@ A closed panel leaves the page once its close animation ends, as in UI SDK. Set 
 
 ## Find in page
 
-Set `findable` to keep closed panels searchable with the browser's find. A closed panel is then `hidden="until-found"`, and a match opens its section with the reason `find-in-page`, unless `onValueChange` cancels it. A disabled item's panel is not findable. Put padding inside the panel: a closed findable panel keeps its box.
+Set `findable` to keep closed panels searchable with the browser's find. A closed panel is then `hidden="until-found"`, and a match opens its section with the reason `find-in-page`, unless `onValueChange` cancels it. A disabled item's panel is not findable. Put the space in the panel's `::after`, not in its padding: a closed findable panel keeps its box.
 
 <Example of={AccordionStories.FindInPage} />
 

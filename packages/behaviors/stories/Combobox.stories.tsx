@@ -14,6 +14,7 @@ import {
   ComboboxChipsOverflow,
   ComboboxClear,
   ComboboxContent,
+  ComboboxControl,
   ComboboxCreate,
   ComboboxEmpty,
   ComboboxFormInput,
@@ -60,13 +61,13 @@ const regionLabel = (value: string) =>
 export const Single: StoryFn<typeof meta> = () => (
   <ComboboxRoot data-testid='combobox'>
     <ComboboxLabel>Region</ComboboxLabel>
-    <div>
+    <ComboboxControl>
       <ComboboxValueIcon />
       <ComboboxInput placeholder='Start typing…' />
       <ComboboxTrigger aria-label='Show regions'>
         <ChevronDown />
       </ComboboxTrigger>
-    </div>
+    </ComboboxControl>
     <ComboboxContent>
       <ComboboxList>
         {REGIONS.map(region => (
@@ -99,12 +100,12 @@ export const CreateOption: StoryFn<typeof meta> = () => {
   return (
     <ComboboxRoot data-testid='combobox' value={value} onValueChange={onValueChange} autoHighlight>
       <ComboboxLabel>Tag</ComboboxLabel>
-      <div>
+      <ComboboxControl>
         <ComboboxInput placeholder='Type a new tag…' />
         <ComboboxTrigger aria-label='Show tags'>
           <ChevronDown />
         </ComboboxTrigger>
-      </div>
+      </ComboboxControl>
       <ComboboxContent>
         <ComboboxList>
           {tags.map(tag => (
@@ -139,7 +140,7 @@ export const Multiple: StoryFn<typeof meta> = () => {
       onValueChange={onValueChange}
     >
       <ComboboxLabel>Regions</ComboboxLabel>
-      <div>
+      <ComboboxControl>
         <ComboboxChips>
           {value.map(region => (
             <ComboboxChip key={region} value={region}>
@@ -158,7 +159,7 @@ export const Multiple: StoryFn<typeof meta> = () => {
         <ComboboxTrigger aria-label='Show regions'>
           <ChevronDown />
         </ComboboxTrigger>
-      </div>
+      </ComboboxControl>
       <ComboboxContent>
         <ComboboxList>
           <ComboboxSelectAll>
@@ -188,12 +189,12 @@ const TESTING = ['Scanner', 'Threat Replay'];
 export const Groups: StoryFn<typeof meta> = () => (
   <ComboboxRoot data-testid='combobox'>
     <ComboboxLabel>Service</ComboboxLabel>
-    <div>
+    <ComboboxControl>
       <ComboboxInput placeholder='Start typing…' />
       <ComboboxTrigger aria-label='Show services'>
         <ChevronDown />
       </ComboboxTrigger>
-    </div>
+    </ComboboxControl>
     <ComboboxContent>
       <ComboboxList>
         <ComboboxGroup>
@@ -312,12 +313,12 @@ const RULE_ITEMS = pathItems(RULES);
 export const Levels: StoryFn<typeof meta> = () => (
   <ComboboxRoot data-testid='combobox' items={RULE_ITEMS} filter='fuzzy'>
     <ComboboxLabel>Rule</ComboboxLabel>
-    <div>
+    <ComboboxControl>
       <ComboboxInput placeholder='Search rules…' />
       <ComboboxTrigger aria-label='Show rules'>
         <ChevronDown />
       </ComboboxTrigger>
-    </div>
+    </ComboboxControl>
     <ComboboxContent>
       <ComboboxList>
         {RULE_ITEMS.map(rule => (

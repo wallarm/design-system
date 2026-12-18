@@ -19,12 +19,10 @@ export default meta;
 export const Basic: StoryFn<typeof meta> = () => (
   <ProgressRoot value={40} data-testid='progress'>
     <ProgressLabel>Uploading logs</ProgressLabel>
-    <div>
-      <ProgressTrack>
-        <ProgressIndicator />
-      </ProgressTrack>
-      <ProgressValue />
-    </div>
+    <ProgressTrack>
+      <ProgressIndicator />
+    </ProgressTrack>
+    <ProgressValue />
   </ProgressRoot>
 );
 
@@ -58,12 +56,10 @@ export const ValueLabel: StoryFn<typeof meta> = () => {
         data-testid='progress'
       >
         <ProgressLabel>Uploaded files</ProgressLabel>
-        <div>
-          <ProgressTrack>
-            <ProgressIndicator />
-          </ProgressTrack>
-          <ProgressValue />
-        </div>
+        <ProgressTrack>
+          <ProgressIndicator />
+        </ProgressTrack>
+        <ProgressValue />
       </ProgressRoot>
       <div>
         <button type='button' onClick={handleAdd}>

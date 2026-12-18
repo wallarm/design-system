@@ -57,11 +57,11 @@ export const Quality = () => {
 
 The parts render no styles but the radios' hit areas. Style them by `data-slot` (`rating`, `rating-item`, `rating-radio`, `rating-input`), by the state attributes they write and by their CSS variables; the [Parts](#rating-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-Each `RatingItem` carries `--rating-fill` (0 to 1) and `data-filled`, `data-partial`, `data-checked`, `data-highlighted` (the pointer's preview reaches it), `data-disabled` and `data-readonly`. Draw a hollow icon with a filled one over it, cut to `calc(var(--rating-fill) * 100%)` wide, so a star never relies on color alone, as the stories do. The radios sit over the icon, a part of the star wide each, and take the focus: show it on the radio or on the star around it (`:has(:focus-visible)`).
+Each `RatingItem` carries `--rating-fill` (0 to 1) and `data-filled`, `data-partial`, `data-checked`, `data-highlighted` (the pointer's preview reaches it), `data-disabled` and `data-readonly`. Fill the star up to `calc(var(--rating-fill) * 100%)` and draw a hollow one over it, so a star never relies on color alone: the stories clip a gradient to the item's `★` and add a `☆` in its `::before`. The radios sit over the icon, a part of the star wide each, and take the focus: show it on the radio or on the star around it (`:has(:focus-visible)`).
 
 ## Build your own
 
-The parts are `createParts(rating, { root: 'div', item: 'span', radio: 'button', input: 'input' })`, with `RatingRoot` and `RatingItem` rendering the stars. A scale with its own boxes renders `RatingRadio` and `RatingInput` itself, inside the root's children, with `useRatingStar()` for its place: the radio stays a hit area, here over a box that shows the number.
+The parts are `createParts(rating, { root: 'div', item: 'span', radio: 'button', input: 'input' })`, with `RatingRoot` and `RatingItem` rendering the stars. A scale with its own boxes renders `RatingRadio` and `RatingInput` itself, inside the root's children, with `useRatingStar()` for its place: a radio outside a `RatingItem` holds its own label and sits like any button, here a box with the number.
 
 <Example of={RatingStories.NumberScale} />
 

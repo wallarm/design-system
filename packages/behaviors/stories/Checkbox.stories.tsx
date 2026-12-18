@@ -11,6 +11,7 @@ import {
   CheckboxDescription,
   CheckboxGroupInput,
   CheckboxGroupRoot,
+  CheckboxIndicator,
   CheckboxInput,
   CheckboxLabel,
   CheckboxRoot,
@@ -31,7 +32,7 @@ const formEntries = (form: HTMLFormElement) =>
 
 /** Click Starts false, or focus it and press Space: it checks. Starts indeterminate shows a dash, and one press checks it. */
 export const TriState: StoryFn<typeof meta> = () => (
-  <div>
+  <>
     {([false, true, 'indeterminate'] as CheckedState[]).map(checked => (
       <CheckboxRoot
         key={String(checked)}
@@ -39,19 +40,23 @@ export const TriState: StoryFn<typeof meta> = () => (
         data-testid={`checkbox-${checked}`}
       >
         <CheckboxControl>
-          <Check />
-          <Minus />
+          <CheckboxIndicator>
+            <Check />
+          </CheckboxIndicator>
+          <CheckboxIndicator indeterminate>
+            <Minus />
+          </CheckboxIndicator>
         </CheckboxControl>
         <CheckboxLabel>Starts {String(checked)}</CheckboxLabel>
         <CheckboxInput />
       </CheckboxRoot>
     ))}
-  </div>
+  </>
 );
 
 /** Click any of them or press Tab: nothing happens. The inputs are natively disabled, so Tab skips them. */
 export const Disabled: StoryFn<typeof meta> = () => (
-  <div>
+  <>
     {([false, true, 'indeterminate'] as CheckedState[]).map(checked => (
       <CheckboxRoot
         key={String(checked)}
@@ -60,37 +65,49 @@ export const Disabled: StoryFn<typeof meta> = () => (
         data-testid={`checkbox-disabled-${checked}`}
       >
         <CheckboxControl>
-          <Check />
-          <Minus />
+          <CheckboxIndicator>
+            <Check />
+          </CheckboxIndicator>
+          <CheckboxIndicator indeterminate>
+            <Minus />
+          </CheckboxIndicator>
         </CheckboxControl>
         <CheckboxLabel>Disabled, {String(checked)}</CheckboxLabel>
         <CheckboxInput />
       </CheckboxRoot>
     ))}
-  </div>
+  </>
 );
 
 /** Click Archived or press Space on it: it stays checked, and focus stays on it. Terms is invalid: its box has the error border, and its input is `aria-invalid`. */
 export const ReadOnlyAndInvalid: StoryFn<typeof meta> = () => (
-  <div>
+  <>
     <CheckboxRoot readOnly defaultChecked data-testid='checkbox-readonly'>
       <CheckboxControl>
-        <Check />
-        <Minus />
+        <CheckboxIndicator>
+          <Check />
+        </CheckboxIndicator>
+        <CheckboxIndicator indeterminate>
+          <Minus />
+        </CheckboxIndicator>
       </CheckboxControl>
       <CheckboxLabel>Archived (read-only)</CheckboxLabel>
       <CheckboxInput />
     </CheckboxRoot>
     <CheckboxRoot invalid data-testid='checkbox-invalid'>
       <CheckboxControl>
-        <Check />
-        <Minus />
+        <CheckboxIndicator>
+          <Check />
+        </CheckboxIndicator>
+        <CheckboxIndicator indeterminate>
+          <Minus />
+        </CheckboxIndicator>
       </CheckboxControl>
       <CheckboxLabel>Accept the terms</CheckboxLabel>
       <CheckboxDescription>You have to accept the terms to go on.</CheckboxDescription>
       <CheckboxInput />
     </CheckboxRoot>
-  </div>
+  </>
 );
 
 /** Press Submit: the browser stops it until the terms are checked. Check them and submit: the form sends tos=on&news=weekly. Uncheck Weekly news, then press Reset: it is checked again. */
@@ -104,16 +121,24 @@ export const RequiredInAForm: StoryFn<typeof meta> = () => {
     <form data-testid='form' onSubmit={handleSubmit}>
       <CheckboxRoot name='tos' required data-testid='checkbox-tos'>
         <CheckboxControl>
-          <Check />
-          <Minus />
+          <CheckboxIndicator>
+            <Check />
+          </CheckboxIndicator>
+          <CheckboxIndicator indeterminate>
+            <Minus />
+          </CheckboxIndicator>
         </CheckboxControl>
         <CheckboxLabel>Accept the terms (required)</CheckboxLabel>
         <CheckboxInput />
       </CheckboxRoot>
       <CheckboxRoot name='news' value='weekly' defaultChecked data-testid='checkbox-news'>
         <CheckboxControl>
-          <Check />
-          <Minus />
+          <CheckboxIndicator>
+            <Check />
+          </CheckboxIndicator>
+          <CheckboxIndicator indeterminate>
+            <Minus />
+          </CheckboxIndicator>
         </CheckboxControl>
         <CheckboxLabel>Weekly news</CheckboxLabel>
         <CheckboxDescription>
@@ -148,15 +173,19 @@ export const Controlled: StoryFn<typeof meta> = () => {
     setTimeout(() => setSaving(false), 2000);
   };
   return (
-    <div>
+    <>
       <CheckboxRoot
         checked={checked}
         onCheckedChange={handleCheckedChange}
         data-testid='checkbox-controlled'
       >
         <CheckboxControl>
-          <Check />
-          <Minus />
+          <CheckboxIndicator>
+            <Check />
+          </CheckboxIndicator>
+          <CheckboxIndicator indeterminate>
+            <Minus />
+          </CheckboxIndicator>
         </CheckboxControl>
         <CheckboxLabel>Sync on save</CheckboxLabel>
         <CheckboxInput />
@@ -165,7 +194,7 @@ export const Controlled: StoryFn<typeof meta> = () => {
         {String(checked)}
         {saving ? ' (saving…)' : ''}
       </output>
-    </div>
+    </>
   );
 };
 
@@ -174,7 +203,7 @@ export const Group: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState<string[]>(['Vue']);
   const handleValueChange = (next: string[]) => setValue(next);
   return (
-    <div>
+    <>
       <CheckboxGroupRoot
         aria-label='Frameworks'
         name='framework'
@@ -185,8 +214,12 @@ export const Group: StoryFn<typeof meta> = () => {
         {FRAMEWORKS.map(framework => (
           <CheckboxRoot key={framework} value={framework} disabled={framework === 'Svelte'}>
             <CheckboxControl>
-              <Check />
-              <Minus />
+              <CheckboxIndicator>
+                <Check />
+              </CheckboxIndicator>
+              <CheckboxIndicator indeterminate>
+                <Minus />
+              </CheckboxIndicator>
             </CheckboxControl>
             <CheckboxLabel>{framework}</CheckboxLabel>
             <CheckboxInput />
@@ -194,7 +227,7 @@ export const Group: StoryFn<typeof meta> = () => {
         ))}
       </CheckboxGroupRoot>
       <output data-testid='value'>{JSON.stringify(value)}</output>
-    </div>
+    </>
   );
 };
 
@@ -212,19 +245,21 @@ export const RequiredGroup: StoryFn<typeof meta> = () => {
         {FRAMEWORKS.map(framework => (
           <CheckboxRoot key={framework} value={framework}>
             <CheckboxControl>
-              <Check />
-              <Minus />
+              <CheckboxIndicator>
+                <Check />
+              </CheckboxIndicator>
+              <CheckboxIndicator indeterminate>
+                <Minus />
+              </CheckboxIndicator>
             </CheckboxControl>
             <CheckboxLabel>{framework}</CheckboxLabel>
             <CheckboxInput />
           </CheckboxRoot>
         ))}
       </CheckboxGroupRoot>
-      <div>
-        <button type='submit' data-testid='submit'>
-          Submit
-        </button>
-      </div>
+      <button type='submit' data-testid='submit'>
+        Submit
+      </button>
       <output data-testid='submitted'>{submitted || 'Not submitted'}</output>
     </form>
   );
@@ -235,7 +270,7 @@ export const SelectAll: StoryFn<typeof meta> = () => {
   const [value, setValue] = useState<string[]>(['Vue']);
   const handleValueChange = (next: string[]) => setValue(next);
   return (
-    <div>
+    <>
       <CheckboxGroupRoot
         aria-label='Frameworks'
         value={value}
@@ -244,8 +279,12 @@ export const SelectAll: StoryFn<typeof meta> = () => {
       >
         <CheckboxRoot parent data-testid='checkbox-all'>
           <CheckboxControl>
-            <Check />
-            <Minus />
+            <CheckboxIndicator>
+              <Check />
+            </CheckboxIndicator>
+            <CheckboxIndicator indeterminate>
+              <Minus />
+            </CheckboxIndicator>
           </CheckboxControl>
           <CheckboxLabel>All frameworks</CheckboxLabel>
           <CheckboxInput />
@@ -254,8 +293,12 @@ export const SelectAll: StoryFn<typeof meta> = () => {
           {FRAMEWORKS.map(framework => (
             <CheckboxRoot key={framework} value={framework} disabled={framework === 'Svelte'}>
               <CheckboxControl>
-                <Check />
-                <Minus />
+                <CheckboxIndicator>
+                  <Check />
+                </CheckboxIndicator>
+                <CheckboxIndicator indeterminate>
+                  <Minus />
+                </CheckboxIndicator>
               </CheckboxControl>
               <CheckboxLabel>{framework}</CheckboxLabel>
               <CheckboxInput />
@@ -264,7 +307,7 @@ export const SelectAll: StoryFn<typeof meta> = () => {
         </div>
       </CheckboxGroupRoot>
       <output data-testid='value'>{JSON.stringify(value)}</output>
-    </div>
+    </>
   );
 };
 
@@ -275,7 +318,7 @@ export const SelectAllEnabled: StoryFn<typeof meta> = () => {
   const handleValueChange = (next: string[]) => setValue(next);
   const handleLockClick = () => setLocked(!locked);
   return (
-    <div>
+    <>
       <CheckboxGroupRoot
         aria-label='Frameworks'
         value={value}
@@ -285,8 +328,12 @@ export const SelectAllEnabled: StoryFn<typeof meta> = () => {
       >
         <CheckboxRoot parent data-testid='checkbox-all'>
           <CheckboxControl>
-            <Check />
-            <Minus />
+            <CheckboxIndicator>
+              <Check />
+            </CheckboxIndicator>
+            <CheckboxIndicator indeterminate>
+              <Minus />
+            </CheckboxIndicator>
           </CheckboxControl>
           <CheckboxLabel>All frameworks</CheckboxLabel>
           <CheckboxInput />
@@ -299,8 +346,12 @@ export const SelectAllEnabled: StoryFn<typeof meta> = () => {
               disabled={locked || framework === 'Svelte'}
             >
               <CheckboxControl>
-                <Check />
-                <Minus />
+                <CheckboxIndicator>
+                  <Check />
+                </CheckboxIndicator>
+                <CheckboxIndicator indeterminate>
+                  <Minus />
+                </CheckboxIndicator>
               </CheckboxControl>
               <CheckboxLabel>{framework}</CheckboxLabel>
               <CheckboxInput />
@@ -311,7 +362,7 @@ export const SelectAllEnabled: StoryFn<typeof meta> = () => {
       <button type='button' onClick={handleLockClick} data-testid='lock'>
         {locked ? 'Enable' : 'Disable'} every framework
       </button>
-    </div>
+    </>
   );
 };
 
@@ -324,26 +375,37 @@ const clearAll = () => stack.setAll(false);
 
 /** Controllers drive the boxes from outside, with the reason `imperative`: Toggle flips Remember me, Check all and Clear all set every enabled framework. */
 export const Controllers: StoryFn<typeof meta> = () => (
-  <div data-testid='checkbox-controllers'>
+  <>
     <CheckboxRoot controller={remember}>
       <CheckboxControl>
-        <Check />
-        <Minus />
+        <CheckboxIndicator>
+          <Check />
+        </CheckboxIndicator>
+        <CheckboxIndicator indeterminate>
+          <Minus />
+        </CheckboxIndicator>
       </CheckboxControl>
       <CheckboxLabel>Remember me</CheckboxLabel>
       <CheckboxInput />
     </CheckboxRoot>
-    <div>
-      <button type='button' onClick={toggleRemember}>
-        Toggle
-      </button>
-    </div>
-    <CheckboxGroupRoot aria-label='Frameworks' controller={stack} defaultValue={['Vue']}>
+    <button type='button' onClick={toggleRemember}>
+      Toggle
+    </button>
+    <CheckboxGroupRoot
+      aria-label='Frameworks'
+      controller={stack}
+      defaultValue={['Vue']}
+      data-testid='checkbox-controllers'
+    >
       {FRAMEWORKS.map(framework => (
         <CheckboxRoot key={framework} value={framework} disabled={framework === 'Svelte'}>
           <CheckboxControl>
-            <Check />
-            <Minus />
+            <CheckboxIndicator>
+              <Check />
+            </CheckboxIndicator>
+            <CheckboxIndicator indeterminate>
+              <Minus />
+            </CheckboxIndicator>
           </CheckboxControl>
           <CheckboxLabel>{framework}</CheckboxLabel>
           <CheckboxInput />
@@ -358,5 +420,5 @@ export const Controllers: StoryFn<typeof meta> = () => (
         Clear all
       </button>
     </div>
-  </div>
+  </>
 );

@@ -9,11 +9,13 @@ import {
   FileInputDropzone,
   FileInputHiddenInput,
   FileInputItem,
+  FileInputItemName,
   FileInputItemRemove,
+  FileInputItemSize,
   FileInputList,
+  FileInputRejections,
   FileInputRoot,
   FileInputTrigger,
-  useFileInputState,
 } from '@wallarm-org/behaviors/react';
 import { File as FileIcon, OctagonAlert, Share, X } from './icons';
 
@@ -25,31 +27,23 @@ const meta = {
 
 export default meta;
 
-const fileKey = (file: File) => `${file.name}-${file.lastModified}`;
 const rejectionLine = (rejection: FileRejection) =>
   `${rejection.file.name}: ${rejection.reasons.join(', ')}`;
 
-/** The rejections of the last pick or drop, from the root's state. */
-function Rejections() {
-  const rejected = useFileInputState(state => state.rejected) ?? [];
-  return (
-    <div role='alert' data-testid='rejected'>
-      {rejected.map(rejection => (
-        <p key={fileKey(rejection.file)}>
-          <OctagonAlert />
-          {rejectionLine(rejection)}
-        </p>
-      ))}
-    </div>
-  );
-}
+/** A rejected file's line: its name and reasons. */
+const renderRejection = (rejection: FileRejection) => (
+  <p>
+    <OctagonAlert />
+    {rejectionLine(rejection)}
+  </p>
+);
 
 /** One file's row in the list: its name and size, and a remove button. */
 const renderFile = (file: File) => (
   <FileInputItem>
     <FileIcon />
-    <span>{file.name}</span>
-    <span>{formatFileSize(file.size)}</span>
+    <FileInputItemName />
+    <FileInputItemSize />
     <FileInputItemRemove>
       <X />
     </FileInputItemRemove>
@@ -64,7 +58,7 @@ export const Basic: StoryFn<typeof meta> = () => (
       <Share />
       Drop .txt files or click
     </FileInputDropzone>
-    <Rejections />
+    <FileInputRejections data-testid='rejected'>{renderRejection}</FileInputRejections>
     <FileInputList aria-label='Notes'>{renderFile}</FileInputList>
   </FileInputRoot>
 );
@@ -122,9 +116,7 @@ export const DropsOnly: StoryFn<typeof meta> = () => (
       <Share />
       Drop logs here
     </FileInputDropzone>
-    <div>
-      <FileInputTrigger>Browse</FileInputTrigger>
-    </div>
+    <FileInputTrigger>Browse</FileInputTrigger>
     <FileInputList aria-label='Logs'>{renderFile}</FileInputList>
   </FileInputRoot>
 );

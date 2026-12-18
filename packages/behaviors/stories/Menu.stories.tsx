@@ -9,6 +9,7 @@ import {
   MenuItemGroup,
   MenuItemGroupLabel,
   MenuItemIndicator,
+  MenuItemShortcut,
   MenuPositioner,
   MenuRadioItem,
   MenuRadioItemGroup,
@@ -53,11 +54,11 @@ export const Basic: StoryFn<typeof meta> = () => {
                 <MenuItemGroupLabel>My Account</MenuItemGroupLabel>
                 <MenuItem value='profile' shortcut='mod+p'>
                   Profile
-                  <kbd>⌘P</kbd>
+                  <MenuItemShortcut />
                 </MenuItem>
                 <MenuItem value='billing' shortcut='mod+b'>
                   Billing
-                  <kbd>⌘B</kbd>
+                  <MenuItemShortcut />
                 </MenuItem>
                 <MenuItem value='api' disabled>
                   API
@@ -249,7 +250,7 @@ export const RowActions: StoryFn<typeof meta> = () => {
         <div>
           {ROWS.map(name => (
             <div key={name}>
-              <span>{name}</span>
+              {name}
               <MenuTrigger value={name} payload={name} aria-label={`${name} actions`}>
                 <Ellipsis />
               </MenuTrigger>

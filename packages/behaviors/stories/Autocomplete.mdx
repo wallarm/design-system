@@ -32,9 +32,10 @@ import {
 ```text
 AutocompleteRoot
 ├── AutocompleteLabel
-├── AutocompleteInput
-├── AutocompleteTrigger
-├── AutocompleteClear
+├── AutocompleteControl (optional)
+│   ├── AutocompleteInput
+│   ├── AutocompleteTrigger
+│   └── AutocompleteClear
 └── AutocompleteContent
     ├── AutocompleteList
     │   ├── AutocompleteGroup
@@ -49,7 +50,7 @@ AutocompleteRoot
 
 Only `AutocompleteRoot`, `AutocompleteInput`, `AutocompleteContent` and `AutocompleteItem` are required. Give each `AutocompleteItem` a `value`. Its text is the label the field gets when it is chosen. Items can sit right in `AutocompleteContent`; add `AutocompleteList` when the content also holds an empty or status part.
 
-Name the field with `AutocompleteLabel`. `AutocompleteTrigger` opens and closes the list, and `AutocompleteClear` empties the field. Both stay out of the tab order, and a press keeps focus in the field. Pass `keepMounted={false}` to `AutocompleteClear` to render it only while there is text to clear.
+Name the field with `AutocompleteLabel`. `AutocompleteTrigger` opens and closes the list, and `AutocompleteClear` empties the field. Both stay out of the tab order, and a press keeps focus in the field. Pass `keepMounted={false}` to `AutocompleteClear` to render it only while there is text to clear. `AutocompleteControl` is the box around the field and its buttons, and the list lines up with it.
 
 ## Usage
 

@@ -17,22 +17,16 @@ const BROKEN = '/does-not-exist.png';
 export const Basic: StoryFn<typeof meta> = () => (
   <div>
     <AvatarRoot data-testid='avatar-photo'>
-      <span>
-        <AvatarImage src={PORTRAIT} alt='Ada Lovelace' />
-        <AvatarFallback>AL</AvatarFallback>
-      </span>
+      <AvatarImage src={PORTRAIT} alt='Ada Lovelace' />
+      <AvatarFallback>AL</AvatarFallback>
     </AvatarRoot>
     <AvatarRoot data-testid='avatar-broken'>
-      <span>
-        <AvatarImage src={BROKEN} alt='Alan Brown' />
-        <AvatarFallback>AB</AvatarFallback>
-      </span>
+      <AvatarImage src={BROKEN} alt='Alan Brown' />
+      <AvatarFallback>AB</AvatarFallback>
     </AvatarRoot>
     <AvatarRoot data-testid='avatar-none'>
-      <span>
-        <AvatarImage src={undefined} alt='Alan Brown' />
-        <AvatarFallback>AB</AvatarFallback>
-      </span>
+      <AvatarImage src={undefined} alt='Alan Brown' />
+      <AvatarFallback>AB</AvatarFallback>
     </AvatarRoot>
   </div>
 );
@@ -52,10 +46,8 @@ export const StatusChange: StoryFn<typeof meta> = () => {
   return (
     <div>
       <AvatarRoot data-testid='avatar-status' onStatusChange={handleStatusChange}>
-        <span>
-          <AvatarImage src={src} alt='Ada Lovelace' />
-          <AvatarFallback>AL</AvatarFallback>
-        </span>
+        <AvatarImage src={src} alt='Ada Lovelace' />
+        <AvatarFallback>AL</AvatarFallback>
       </AvatarRoot>
       <button type='button' onClick={handleToggle}>
         {src === PORTRAIT ? 'Break the photo' : 'Restore the photo'}
@@ -70,17 +62,13 @@ export const StatusChange: StoryFn<typeof meta> = () => {
 /** No name is visible next to these, so each plate is an image named by `aria-label`, and the initials are `aria-hidden`: a screen reader hears "Grace Hopper, image", not "GH". */
 export const Named: StoryFn<typeof meta> = () => (
   <div>
-    <AvatarRoot data-testid='avatar-named'>
-      <span role='img' aria-label='Grace Hopper'>
-        <AvatarImage src={undefined} alt='' />
-        <AvatarFallback aria-hidden='true'>GH</AvatarFallback>
-      </span>
+    <AvatarRoot data-testid='avatar-named' role='img' aria-label='Grace Hopper'>
+      <AvatarImage src={undefined} alt='' />
+      <AvatarFallback aria-hidden='true'>GH</AvatarFallback>
     </AvatarRoot>
-    <AvatarRoot data-testid='avatar-named-photo'>
-      <span role='img' aria-label='Ada Lovelace'>
-        <AvatarImage src={PORTRAIT} alt='' />
-        <AvatarFallback aria-hidden='true'>AL</AvatarFallback>
-      </span>
+    <AvatarRoot data-testid='avatar-named-photo' role='img' aria-label='Ada Lovelace'>
+      <AvatarImage src={PORTRAIT} alt='' />
+      <AvatarFallback aria-hidden='true'>AL</AvatarFallback>
     </AvatarRoot>
   </div>
 );

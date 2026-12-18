@@ -45,7 +45,7 @@ CanvasRoot
 │       ├── CanvasPort side='in'
 │       └── CanvasPort side='out'
 ├── CanvasLasso
-├── div
+├── CanvasControls
 │   ├── CanvasZoomOut
 │   ├── CanvasZoom
 │   ├── CanvasZoomIn
@@ -57,7 +57,7 @@ Pass the nodes as `nodes`: each has an `id`, a `label` that screen readers hear,
 
 The root renders no edges for you. Render a `CanvasEdge` and a `CanvasUnlink` per edge, each with `value` set to the edge's `id`. Put the edges and the one `CanvasWire` in an `svg` inside `CanvasWorld`, so they pan and zoom with the nodes. An edge goes from an output port to an input port: `{ id, from: 'prompt:out', to: 'search:in' }`.
 
-`CanvasInstructions` is hidden. It holds the keys in words, and the nodes' list points to it with `aria-describedby`.
+`CanvasControls` groups the zoom buttons, as a `group` named Zoom by default. `CanvasInstructions` is hidden. It holds the keys in words, and the nodes' list points to it with `aria-describedby`.
 
 ## Usage
 

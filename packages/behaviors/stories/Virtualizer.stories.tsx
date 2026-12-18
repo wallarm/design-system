@@ -87,9 +87,7 @@ export const VariableRows: StoryFn<typeof meta> = () => {
             aria-posinset={item.index + 1}
             style={{ top: item.start }}
           >
-            <span>
-              {item.index + 1}. {noteText(item.index)}
-            </span>
+            {item.index + 1}. {noteText(item.index)}
           </div>
         ))}
       </div>
@@ -370,7 +368,7 @@ export const LoadEarlier: StoryFn<typeof meta> = () => {
               aria-posinset={item.index + 1}
               style={{ top: item.start, height: ROW }}
             >
-              <span>Message {first + item.index}</span>
+              Message {first + item.index}
             </div>
           ))}
         </div>

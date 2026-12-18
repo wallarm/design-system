@@ -25,7 +25,7 @@ export const Basic: StoryFn<typeof meta> = () => (
       Searched for blocked requests
     </CollapsibleTrigger>
     <CollapsiblePanel>
-      <div>Found 42 requests blocked by the SQL injection rule in the last hour.</div>
+      Found 42 requests blocked by the SQL injection rule in the last hour.
     </CollapsiblePanel>
   </CollapsibleRoot>
 );
@@ -38,7 +38,7 @@ export const FindInPage: StoryFn<typeof meta> = () => (
       Advanced settings
     </CollapsibleTrigger>
     <CollapsiblePanel hiddenUntilFound>
-      <div>The rate limit applies to every API host of the application.</div>
+      The rate limit applies to every API host of the application.
     </CollapsiblePanel>
   </CollapsibleRoot>
 );
@@ -53,10 +53,8 @@ export const NavGroup: StoryFn<typeof meta> = () => (
         <ChevronRight />
       </CollapsibleTrigger>
       <CollapsiblePanel keepMounted role='group'>
-        <div>
-          <a href='#rules'>Rules</a>
-          <a href='#triggers'>Triggers</a>
-        </div>
+        <a href='#rules'>Rules</a>
+        <a href='#triggers'>Triggers</a>
       </CollapsiblePanel>
     </CollapsibleRoot>
   </nav>
@@ -69,9 +67,7 @@ export const Disabled: StoryFn<typeof meta> = () => (
       <ChevronDown />
       Thought for 5s
     </CollapsibleTrigger>
-    <CollapsiblePanel>
-      <div>Never shown.</div>
-    </CollapsiblePanel>
+    <CollapsiblePanel>Never shown.</CollapsiblePanel>
   </CollapsibleRoot>
 );
 
@@ -93,9 +89,7 @@ export const Controller: StoryFn<typeof meta> = () => {
           <ChevronDown />
           Worked for 3m 45s
         </CollapsibleTrigger>
-        <CollapsiblePanel>
-          <div>Checked 12 rules and 3 triggers.</div>
-        </CollapsiblePanel>
+        <CollapsiblePanel>Checked 12 rules and 3 triggers.</CollapsiblePanel>
       </CollapsibleRoot>
       <div>
         <button type='button' onClick={openDetails}>
@@ -104,7 +98,7 @@ export const Controller: StoryFn<typeof meta> = () => {
         <button type='button' onClick={closeDetails}>
           Close
         </button>
-        <span data-testid='collapsible-controller-state'>{open ? 'Open' : 'Closed'}</span>
+        <output data-testid='collapsible-controller-state'>{open ? 'Open' : 'Closed'}</output>
       </div>
     </>
   );
@@ -126,11 +120,9 @@ export const OpenAtFirst: StoryFn<typeof meta> = () => {
           <ChevronDown />
           Read 3 files
         </CollapsibleTrigger>
-        <CollapsiblePanel>
-          <div>rules.yaml, triggers.yaml and nodes.yaml.</div>
-        </CollapsiblePanel>
+        <CollapsiblePanel>rules.yaml, triggers.yaml and nodes.yaml.</CollapsiblePanel>
       </CollapsibleRoot>
-      <p data-testid='collapsible-log'>{log.join(' · ') || 'Nothing finished yet'}</p>
+      <output data-testid='collapsible-log'>{log.join(' · ') || 'Nothing finished yet'}</output>
     </>
   );
 };

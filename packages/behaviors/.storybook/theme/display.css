@@ -7,9 +7,9 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Avatar: the plate is the story's own element around the parts; the image and the fallback
-   share its one grid cell and swap with `hidden`. */
-:where(:has(> [data-slot='avatar-image'])) {
+/* Avatar: the root is the plate; the image and the fallback share its one grid cell and swap
+   with `hidden`. */
+:where([data-slot='avatar']) {
     display: inline-grid;
     flex-shrink: 0;
     width: 2.5rem;
@@ -43,19 +43,24 @@
     box-shadow: inset 0 1px 2px oklch(0 0 0 / 10%);
 }
 
-/* Meter and Progress: a label and a value over a rounded track; the indicator writes its width. */
+/* Meter and Progress: a label, a value and a rounded track in a grid; the indicator writes its width. */
 :where([data-slot='meter'], [data-slot='progress']) {
     display: grid;
-    gap: 0.5rem;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
     width: 20rem;
     max-width: 100%;
 }
 
-:where([data-slot='meter'], [data-slot='progress']) > :where(div:not([data-slot])) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+/* Meter: the label and the value share the first row, the track spans the next. Progress: the
+   label spans the first row, the track and the value share the next. */
+:where(
+    [data-slot='meter-track'],
+    [data-slot='progress-label'],
+    [data-slot='progress-track']:not(:has(+ [data-slot='progress-value']))
+) {
+    grid-column: 1 / -1;
 }
 
 :where([data-slot='meter-label'], [data-slot='progress-label']) {
@@ -155,42 +160,28 @@
     outline-offset: -3px;
 }
 
-/* The thirds: two lines each way. */
+/* The thirds: the grid's two pseudo-elements, each a box whose two borders are lines. */
 :where([data-slot='image-cropper-grid']) {
     position: absolute;
     inset: 0;
     pointer-events: none;
+}
 
-    & > :where(span) {
-        position: absolute;
-        border: 0 solid oklch(1 0 0 / 60%);
-    }
+:where([data-slot='image-cropper-grid'])::before,
+:where([data-slot='image-cropper-grid'])::after {
+    content: '';
+    position: absolute;
+    border: 0 solid oklch(1 0 0 / 60%);
+}
 
-    & > :where(span:nth-child(-n + 2)) {
-        inset-block: 0;
-        border-inline-start-width: 1px;
-    }
+:where([data-slot='image-cropper-grid'])::before {
+    inset: 0 33.333%;
+    border-inline-width: 1px;
+}
 
-    & > :where(span:nth-child(n + 3)) {
-        inset-inline: 0;
-        border-top-width: 1px;
-    }
-
-    & > :where(span:nth-child(1)) {
-        inset-inline-start: 33.333%;
-    }
-
-    & > :where(span:nth-child(2)) {
-        inset-inline-start: 66.667%;
-    }
-
-    & > :where(span:nth-child(3)) {
-        top: 33.333%;
-    }
-
-    & > :where(span:nth-child(4)) {
-        top: 66.667%;
-    }
+:where([data-slot='image-cropper-grid'])::after {
+    inset: 33.333% 0;
+    border-block-width: 1px;
 }
 
 /* The saved crop. */
@@ -331,7 +322,7 @@
 }
 
 /* The control row floats in the corner. */
-:where([data-slot='canvas'] > div:not([data-slot])) {
+:where([data-slot='canvas-controls']) {
     position: absolute;
     inset-inline-end: 0.75rem;
     bottom: 0.75rem;
@@ -483,8 +474,7 @@
         font-weight: 500;
     }
 
-    & > :where(header) > :where(span + span) {
-        color: var(--bh-muted-foreground);
+    & > :where(header) > :where(output) {
         font-weight: 400;
     }
 
@@ -530,10 +520,8 @@
         bottom: 0.75rem;
     }
 
-    & > :where(div:not([role]), button:not(:has(> svg))) {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
+    /* A button under the log, and the line it reports to beside it. */
+    & > :where(button:not(:has(> svg))) {
         margin: 0.5rem 1rem;
     }
 }

@@ -18,12 +18,10 @@ export default meta;
 export const Basic: StoryFn<typeof meta> = () => (
   <ResizableRoot data-testid='resizable-basic'>
     <ResizablePanel id='logs' defaultSize={40} minSize={20} maxSize={80}>
-      <div>Logs</div>
+      Logs
     </ResizablePanel>
     <ResizableHandle aria-label='Resize logs' />
-    <ResizablePanel id='details'>
-      <div>Details</div>
-    </ResizablePanel>
+    <ResizablePanel id='details'>Details</ResizablePanel>
   </ResizableRoot>
 );
 
@@ -31,12 +29,10 @@ export const Basic: StoryFn<typeof meta> = () => (
 export const Collapsible: StoryFn<typeof meta> = () => (
   <ResizableRoot data-testid='resizable-collapsible'>
     <ResizablePanel id='filters' defaultSize='200px' minSize='120px' collapsible>
-      <div>Filters</div>
+      Filters
     </ResizablePanel>
     <ResizableHandle aria-label='Resize filters' />
-    <ResizablePanel id='results'>
-      <div>Results</div>
-    </ResizablePanel>
+    <ResizablePanel id='results'>Results</ResizablePanel>
   </ResizableRoot>
 );
 
@@ -44,18 +40,16 @@ export const Collapsible: StoryFn<typeof meta> = () => (
 export const Nested: StoryFn<typeof meta> = () => (
   <ResizableRoot data-testid='resizable-nested'>
     <ResizablePanel id='files' defaultSize={30}>
-      <div>Files</div>
+      Files
     </ResizablePanel>
     <ResizableHandle aria-label='Resize files' />
     <ResizablePanel id='work'>
       <ResizableRoot orientation='vertical'>
         <ResizablePanel id='editor' defaultSize={60}>
-          <div>Editor</div>
+          Editor
         </ResizablePanel>
         <ResizableHandle aria-label='Resize editor' />
-        <ResizablePanel id='terminal'>
-          <div>Terminal</div>
-        </ResizablePanel>
+        <ResizablePanel id='terminal'>Terminal</ResizablePanel>
       </ResizableRoot>
     </ResizablePanel>
   </ResizableRoot>
@@ -82,12 +76,10 @@ export const Controller: StoryFn<typeof meta> = () => (
     </div>
     <ResizableRoot data-testid='resizable-controller' controller={controller}>
       <ResizablePanel id='sidebar' defaultSize={25} minSize={15} collapsible>
-        <div>Sidebar</div>
+        Sidebar
       </ResizablePanel>
       <ResizableHandle aria-label='Resize sidebar' />
-      <ResizablePanel id='main'>
-        <div>Main</div>
-      </ResizablePanel>
+      <ResizablePanel id='main'>Main</ResizablePanel>
     </ResizableRoot>
   </>
 );
@@ -118,13 +110,9 @@ export const Controlled: StoryFn<typeof meta> = () => {
         onLayoutChange={handleLayoutChange}
         onLayoutCommit={setCommitted}
       >
-        <ResizablePanel id='list'>
-          <div>List</div>
-        </ResizablePanel>
+        <ResizablePanel id='list'>List</ResizablePanel>
         <ResizableHandle aria-label='Resize list' />
-        <ResizablePanel id='preview'>
-          <div>Preview</div>
-        </ResizablePanel>
+        <ResizablePanel id='preview'>Preview</ResizablePanel>
       </ResizableRoot>
       <p data-testid='resizable-layout'>Layout: {round(layout)}</p>
       <p data-testid='resizable-committed'>Committed: {round(committed)}</p>
@@ -135,13 +123,9 @@ export const Controlled: StoryFn<typeof meta> = () => {
 /** `disabled`: the line takes no drag and no keys, and leaves the tab order. */
 export const Disabled: StoryFn<typeof meta> = () => (
   <ResizableRoot data-testid='resizable-disabled' disabled defaultLayout={[30, 70]}>
-    <ResizablePanel id='list'>
-      <div>List</div>
-    </ResizablePanel>
+    <ResizablePanel id='list'>List</ResizablePanel>
     <ResizableHandle aria-label='Resize list' />
-    <ResizablePanel id='preview'>
-      <div>Preview</div>
-    </ResizablePanel>
+    <ResizablePanel id='preview'>Preview</ResizablePanel>
   </ResizableRoot>
 );
 
@@ -149,12 +133,10 @@ export const Disabled: StoryFn<typeof meta> = () => (
 export const Steps: StoryFn<typeof meta> = () => (
   <ResizableRoot data-testid='resizable-steps' step={5} largeStep={25} doubleClick='reset'>
     <ResizablePanel id='logs' defaultSize={40}>
-      <div>Logs</div>
+      Logs
     </ResizablePanel>
     <ResizableHandle aria-label='Resize logs' />
-    <ResizablePanel id='details'>
-      <div>Details</div>
-    </ResizablePanel>
+    <ResizablePanel id='details'>Details</ResizablePanel>
   </ResizableRoot>
 );
 
@@ -162,12 +144,10 @@ export const Steps: StoryFn<typeof meta> = () => (
 export const Saved: StoryFn<typeof meta> = () => (
   <ResizableRoot data-testid='resizable-saved' autoSaveId='behaviors-resizable-story'>
     <ResizablePanel id='list' defaultSize={35}>
-      <div>List</div>
+      List
     </ResizablePanel>
     <ResizableHandle aria-label='Resize list' />
-    <ResizablePanel id='preview'>
-      <div>Preview</div>
-    </ResizablePanel>
+    <ResizablePanel id='preview'>Preview</ResizablePanel>
   </ResizableRoot>
 );
 
@@ -179,11 +159,9 @@ export const SessionStorage: StoryFn<typeof meta> = () => (
     storage={sessionStorage}
   >
     <ResizablePanel id='list' defaultSize={35}>
-      <div>List</div>
+      List
     </ResizablePanel>
     <ResizableHandle aria-label='Resize list' />
-    <ResizablePanel id='preview'>
-      <div>Preview</div>
-    </ResizablePanel>
+    <ResizablePanel id='preview'>Preview</ResizablePanel>
   </ResizableRoot>
 );

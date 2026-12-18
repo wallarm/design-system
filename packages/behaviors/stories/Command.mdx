@@ -31,13 +31,14 @@ import {
 ```text
 CommandRoot
 ├── CommandInput
-└── CommandList
-    ├── CommandGroup
-    │   ├── CommandGroupLabel
-    │   ├── CommandItem
-    │   └── CommandItem
-    ├── CommandItem
-    └── CommandEmpty
+├── CommandList
+│   ├── CommandGroup
+│   │   ├── CommandGroupLabel
+│   │   ├── CommandItem
+│   │   └── CommandItem
+│   ├── CommandItem
+│   └── CommandEmpty
+└── CommandStatus (optional)
 ```
 
 `CommandInput` is the field and `CommandList` holds the items. Items can sit in a `CommandGroup` or straight in the list. Give each `CommandItem` a unique `value`; an item without one gets a generated key. Render `CommandEmpty` yourself when nothing matches.
@@ -77,7 +78,7 @@ export const JumpTo = () => {
 
 The parts render no styles. Style them by `data-slot` (`command`, `command-input`, `command-list`, `command-item`, …), by the state attributes they write and by their CSS variables; the [Parts](#command-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
 
-`CommandItem` writes `data-highlighted` and `data-disabled`, and the highlighted item also gets `aria-selected="true"`. Leave hover alone: moving the pointer already moves the highlight. The search icon row and the footer of key hints in the stories are your own markup, not parts.
+`CommandItem` writes `data-highlighted` and `data-disabled`, and the highlighted item also gets `aria-selected="true"`. Leave hover alone: moving the pointer already moves the highlight.
 
 ## Build your own
 
@@ -137,7 +138,7 @@ The highlight is the `value`. Pass `value` and `onValueChange(value, details)` t
 
 ## Long and paged results
 
-Give each item its `index` among all the results, and the root `count`, when only some render: the items get `aria-posinset` and `aria-setsize`. `status="loading"` sets `aria-busy` on the list. `onLoadMore` runs once per page when the highlight reaches the last enabled item or the list scrolls near its end; again at the same count only after `status="error"`.
+Give each item its `index` among all the results, and the root `count`, when only some render: the items get `aria-posinset` and `aria-setsize`. `status="loading"` sets `aria-busy` on the list. `onLoadMore` runs once per page when the highlight reaches the last enabled item or the list scrolls near its end; again at the same count only after `status="error"`. `CommandStatus` is a polite live region for a line like Loading…: it writes `data-loading` while `status` is `loading`, and while it is in the page the root's own announcement stays quiet, so nothing is read twice.
 
 <Example of={CommandStories.LoadMore} />
 
