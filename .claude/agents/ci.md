@@ -16,11 +16,12 @@ The canonical job list is [`CLAUDE.md` → Pipeline Jobs](../../CLAUDE.md#pipeli
 
 `check-pr-title` and `require-migration` live in their own workflow, `.github/workflows/pr-title.yml`, triggered on `pull_request` — they are **not** part of `main.yml` and do not gate any job below.
 
-The main CI/CD pipeline lives in `.github/workflows/main.yml`, triggered on `push` to any branch (`branches: ['**']`) plus `workflow_dispatch`, and consists of 13 jobs:
+The main CI/CD pipeline lives in `.github/workflows/main.yml`, triggered on `push` to any branch (`branches: ['**']`) plus `workflow_dispatch`, and consists of 14 jobs:
 
 ```
 setup → quality (lint | typecheck | test ×3) → build → e2e (4 shards; fewer on branches) → unit-test-report / e2e-report
-                                                  → e2e-update-screenshots (4 shards) → screenshot-specs → e2e (changed specs) → commit-screenshots → release
+                                                  → e2e-update-screenshots (same specs as e2e) → screenshot-specs → e2e (changed specs) → commit-screenshots → release
+                                                  → remember-verified (after e2e / commit-screenshots, branches)
                                                   → release (stable on main, RC on feature/*, feat/*, fix/*)
 main only:                                        → publish-code-connect
                                                   → release dispatches deploy-site.yml (stable release only)
@@ -36,9 +37,10 @@ main only:                                        → publish-code-connect
 | `claude-design` | Verifies the Claude Design build (`verify`, `test:export`); `continue-on-error`, never fails the run or blocks `release` | After build, parallel with e2e/release |
 | `e2e` | Sharded Playwright tests (4 shards; branches run only the specs `scripts/ci/affected-e2e.mjs` finds affected, on 1–4 shards), run inside the public `mcr.microsoft.com/playwright` container against the Storybook static build served via `http-server` | After build |
 | `unit-test-report` / `e2e-report` | Publish JUnit results via `dorny/test-reporter` | After quality / e2e |
-| `e2e-update-screenshots` | Auto-update visual snapshots (4 shards) | Any branch, `[update-screenshots]` in head commit |
+| `e2e-update-screenshots` | Auto-update visual snapshots of the specs `e2e` would run (all on main, the affected ones on a branch, on 1–4 shards; all when the change reaches no spec) | Any branch, `[update-screenshots]` in head commit |
 | `screenshot-specs` | Maps the changed baselines to their specs for `e2e`, which runs only those against the new baselines | After e2e-update-screenshots |
 | `commit-screenshots` | Commits the verified screenshots back to the branch (`[skip ci]` on main); `screenshot-commit-status` reports the run on the bot commit | After e2e |
+| `remember-verified` | Saves an Actions cache key for the branch's E2E diff (`git diff --raw` of `E2E_PATHS` and `E2E_HARNESS` from the merge base) once E2E passed; `setup` skips E2E when the key exists, e.g. after a rebase | Branches, after a passing e2e or commit-screenshots |
 | `screenshot-commit-status` | Posts the run's quality/E2E result on the bot commit as a `CI/CD Pipeline` commit status, so the PR head shows it | After commit-screenshots pushed a commit |
 | `release` | Runs `semantic-release` for design-system, mcp, and migrator, publishes to npm | Stable on main, RC on `feature/*`/`feat/*`/`fix/*` |
 | `publish-code-connect` | Publishes Figma Code Connect templates (`FIGMA_ACCESS_TOKEN`) | main branch, only when a stable release is due |
@@ -50,7 +52,7 @@ Also separately (PRs only, `pr-title.yml`): `check-pr-title` validates conventio
 ## Special Triggers
 
 - `[update-screenshots]` in commit message → triggers screenshot update job
-- `[skip-e2e]` in commit message → skips E2E tests; also auto-skipped when nothing in `E2E_PATHS` (setup job) changed or, on a branch, the changes reach no spec. Branches compare against the merge base with their open PR's target (`main` before a PR exists); unit tests run with `rstest --changed` from the same base
+- `[skip-e2e]` in commit message → skips E2E tests; also auto-skipped when nothing in `E2E_PATHS` (workflow `env` of `main.yml`) changed or, on a branch, the changes reach no spec or E2E already passed on the same diff (a rebase). Branches compare against the merge base with their open PR's target (`main` before a PR exists); unit tests run with `rstest --changed` from the same base
 - Bot screenshot commits (`github-actions[bot]`) get no run of their own: the `[update-screenshots]` run re-runs the specs whose baselines changed before committing them, then releases the branch
 
 ## Release Flow

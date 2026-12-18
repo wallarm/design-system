@@ -70,13 +70,14 @@ To update visual regression test screenshots in CI:
    ```
 
 2. **CI automatically**:
-   - Runs tests with `--update-snapshots` flag
+   - Runs the specs E2E would run with `--update-snapshots` (on a branch, only the specs the change affects; every spec when it affects none, so an empty `[update-screenshots]` commit regenerates all baselines)
    - Commits updated screenshots (`🖼️ Update screenshots`)
    - Pushes changes back to branch
 
 3. **Protection against loops**:
    - The bot commit message does not contain `[update-screenshots]`, so it never re-triggers regeneration
    - The bot commit gets no run of its own: before committing, the same run re-runs the specs whose baselines changed against the new baselines; after it, it releases the branch and posts the result on the bot commit as a `CI/CD Pipeline` commit status. On `main` the bot commit carries `[skip ci]` so the deploy-key push starts no run
+   - Rebasing the branch afterwards does not re-run E2E: a push whose E2E diff against the target matches one that already passed skips it (lint, typecheck, unit tests, build and the RC release still run)
 
 ### Manual Screenshot Updates
 
