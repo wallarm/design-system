@@ -39,117 +39,192 @@ const meta = {
 
 export default meta;
 
-// One `PaginationItem` (the `li`) per entry of the range, keyed by the entry, so a page keeps its
-// element (and focus) as the range moves.
-const renderItems = (items: PaginationRangeItem[]) =>
-  items.map(item => (
-    <PaginationItem key={item}>
-      {typeof item === 'number' ? (
-        <PaginationLink page={item} />
-      ) : (
-        <PaginationEllipsis>
-          <Ellipsis />
-        </PaginationEllipsis>
-      )}
-    </PaginationItem>
-  ));
-
-const renderSteps = ({ items }: { items: PaginationRangeItem[] }) => (
-  <>
-    <PaginationItem>
-      <PaginationPrevious>
-        <ArrowLeft />
-        Previous
-      </PaginationPrevious>
-    </PaginationItem>
-    {renderItems(items)}
-    <PaginationItem>
-      <PaginationNext>
-        Next
-        <ArrowRight />
-      </PaginationNext>
-    </PaginationItem>
-  </>
-);
-
 /** 12 pages. Click 5: it becomes the current page, and 4 and 6 show beside it. Previous and Next step one page; on page 1, Previous is dimmed but still takes focus, and pressing it does nothing. */
-export const Basic: StoryFn<typeof meta> = () => (
-  <PaginationRoot
-    data-testid='pagination'
-    aria-label='Search results'
-    pageCount={12}
-    defaultPage={2}
-  >
-    <PaginationList>{renderSteps}</PaginationList>
-  </PaginationRoot>
-);
+export const Basic: StoryFn<typeof meta> = () => {
+  // One `PaginationItem` (the `li`) per entry of the range, keyed by the entry, so a page keeps
+  // its element (and focus) as the range moves.
+  const renderSteps = ({ items }: { items: PaginationRangeItem[] }) => (
+    <>
+      <PaginationItem>
+        <PaginationPrevious>
+          <ArrowLeft />
+          Previous
+        </PaginationPrevious>
+      </PaginationItem>
+      {items.map(item => (
+        <PaginationItem key={item}>
+          {typeof item === 'number' ? (
+            <PaginationLink page={item} />
+          ) : (
+            <PaginationEllipsis>
+              <Ellipsis />
+            </PaginationEllipsis>
+          )}
+        </PaginationItem>
+      ))}
+      <PaginationItem>
+        <PaginationNext>
+          Next
+          <ArrowRight />
+        </PaginationNext>
+      </PaginationItem>
+    </>
+  );
+
+  return (
+    <PaginationRoot
+      data-testid='pagination'
+      aria-label='Search results'
+      pageCount={12}
+      defaultPage={2}
+    >
+      <PaginationList>{renderSteps}</PaginationList>
+    </PaginationRoot>
+  );
+};
 
 /** For a dense place, like a table footer: no siblings and no boundary pages, so only the current page shows between the gaps. 240 rows at 20 a page (`defaultPageSize`) make 12 pages. Click Next: 3 becomes current. */
-export const Small: StoryFn<typeof meta> = () => (
-  <PaginationRoot
-    data-testid='pagination'
-    aria-label='Table pages'
-    total={240}
-    defaultPageSize={20}
-    defaultPage={2}
-    siblings={0}
-    boundaries={0}
-  >
-    <PaginationList>{renderSteps}</PaginationList>
-  </PaginationRoot>
-);
+export const Small: StoryFn<typeof meta> = () => {
+  // One `PaginationItem` (the `li`) per entry of the range, keyed by the entry, so a page keeps
+  // its element (and focus) as the range moves.
+  const renderSteps = ({ items }: { items: PaginationRangeItem[] }) => (
+    <>
+      <PaginationItem>
+        <PaginationPrevious>
+          <ArrowLeft />
+          Previous
+        </PaginationPrevious>
+      </PaginationItem>
+      {items.map(item => (
+        <PaginationItem key={item}>
+          {typeof item === 'number' ? (
+            <PaginationLink page={item} />
+          ) : (
+            <PaginationEllipsis>
+              <Ellipsis />
+            </PaginationEllipsis>
+          )}
+        </PaginationItem>
+      ))}
+      <PaginationItem>
+        <PaginationNext>
+          Next
+          <ArrowRight />
+        </PaginationNext>
+      </PaginationItem>
+    </>
+  );
+
+  return (
+    <PaginationRoot
+      data-testid='pagination'
+      aria-label='Table pages'
+      total={240}
+      defaultPageSize={20}
+      defaultPage={2}
+      siblings={0}
+      boundaries={0}
+    >
+      <PaginationList>{renderSteps}</PaginationList>
+    </PaginationRoot>
+  );
+};
 
 /** 50 pages with two siblings and two boundary pages: 1, 2, a gap, 23 to 27, a gap, 49, 50. Click 27: the window slides to 25 to 29, and the list keeps its length. */
-export const ManyPages: StoryFn<typeof meta> = () => (
-  <PaginationRoot
-    data-testid='pagination'
-    aria-label='Event pages'
-    pageCount={50}
-    defaultPage={25}
-    siblings={2}
-    boundaries={2}
-  >
-    <PaginationList>{renderSteps}</PaginationList>
-  </PaginationRoot>
-);
+export const ManyPages: StoryFn<typeof meta> = () => {
+  // One `PaginationItem` (the `li`) per entry of the range, keyed by the entry, so a page keeps
+  // its element (and focus) as the range moves.
+  const renderSteps = ({ items }: { items: PaginationRangeItem[] }) => (
+    <>
+      <PaginationItem>
+        <PaginationPrevious>
+          <ArrowLeft />
+          Previous
+        </PaginationPrevious>
+      </PaginationItem>
+      {items.map(item => (
+        <PaginationItem key={item}>
+          {typeof item === 'number' ? (
+            <PaginationLink page={item} />
+          ) : (
+            <PaginationEllipsis>
+              <Ellipsis />
+            </PaginationEllipsis>
+          )}
+        </PaginationItem>
+      ))}
+      <PaginationItem>
+        <PaginationNext>
+          Next
+          <ArrowRight />
+        </PaginationNext>
+      </PaginationItem>
+    </>
+  );
 
-const renderFirstLast = ({ items }: { items: PaginationRangeItem[] }) => (
-  <>
-    <PaginationItem>
-      <PaginationFirst aria-label='First page'>
-        <ChevronFirst />
-      </PaginationFirst>
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationPrevious aria-label='Previous page'>
-        <ChevronLeft />
-      </PaginationPrevious>
-    </PaginationItem>
-    {renderItems(items)}
-    <PaginationItem>
-      <PaginationNext aria-label='Next page'>
-        <ChevronRight />
-      </PaginationNext>
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationLast aria-label='Last page'>
-        <ChevronLast />
-      </PaginationLast>
-    </PaginationItem>
-  </>
-);
+  return (
+    <PaginationRoot
+      data-testid='pagination'
+      aria-label='Event pages'
+      pageCount={50}
+      defaultPage={25}
+      siblings={2}
+      boundaries={2}
+    >
+      <PaginationList>{renderSteps}</PaginationList>
+    </PaginationRoot>
+  );
+};
 
 /** Icon steps with First and Last. Press Last page: 20 becomes current, and Next page and Last page dim. Press First page to go back to 1. */
-export const FirstAndLast: StoryFn<typeof meta> = () => (
-  <PaginationRoot
-    data-testid='pagination'
-    aria-label='Audit log pages'
-    pageCount={20}
-    defaultPage={8}
-  >
-    <PaginationList>{renderFirstLast}</PaginationList>
-  </PaginationRoot>
-);
+export const FirstAndLast: StoryFn<typeof meta> = () => {
+  const renderFirstLast = ({ items }: { items: PaginationRangeItem[] }) => (
+    <>
+      <PaginationItem>
+        <PaginationFirst aria-label='First page'>
+          <ChevronFirst />
+        </PaginationFirst>
+      </PaginationItem>
+      <PaginationItem>
+        <PaginationPrevious aria-label='Previous page'>
+          <ChevronLeft />
+        </PaginationPrevious>
+      </PaginationItem>
+      {items.map(item => (
+        <PaginationItem key={item}>
+          {typeof item === 'number' ? (
+            <PaginationLink page={item} />
+          ) : (
+            <PaginationEllipsis>
+              <Ellipsis />
+            </PaginationEllipsis>
+          )}
+        </PaginationItem>
+      ))}
+      <PaginationItem>
+        <PaginationNext aria-label='Next page'>
+          <ChevronRight />
+        </PaginationNext>
+      </PaginationItem>
+      <PaginationItem>
+        <PaginationLast aria-label='Last page'>
+          <ChevronLast />
+        </PaginationLast>
+      </PaginationItem>
+    </>
+  );
+
+  return (
+    <PaginationRoot
+      data-testid='pagination'
+      aria-label='Audit log pages'
+      pageCount={20}
+      defaultPage={8}
+    >
+      <PaginationList>{renderFirstLast}</PaginationList>
+    </PaginationRoot>
+  );
+};
 
 /** 120 rows at 10 a page. Go to page 12, then set Rows per page to 50: there are 3 pages now, so the page goes back to 1. */
 export const PageSize: StoryFn<typeof meta> = () => {
@@ -157,6 +232,36 @@ export const PageSize: StoryFn<typeof meta> = () => {
 
   const handleSizeChange = (event: ChangeEvent<HTMLSelectElement>) =>
     setSize(Number(event.target.value));
+
+  // One `PaginationItem` (the `li`) per entry of the range, keyed by the entry, so a page keeps
+  // its element (and focus) as the range moves.
+  const renderSteps = ({ items }: { items: PaginationRangeItem[] }) => (
+    <>
+      <PaginationItem>
+        <PaginationPrevious>
+          <ArrowLeft />
+          Previous
+        </PaginationPrevious>
+      </PaginationItem>
+      {items.map(item => (
+        <PaginationItem key={item}>
+          {typeof item === 'number' ? (
+            <PaginationLink page={item} />
+          ) : (
+            <PaginationEllipsis>
+              <Ellipsis />
+            </PaginationEllipsis>
+          )}
+        </PaginationItem>
+      ))}
+      <PaginationItem>
+        <PaginationNext>
+          Next
+          <ArrowRight />
+        </PaginationNext>
+      </PaginationItem>
+    </>
+  );
 
   return (
     <PaginationRoot
@@ -192,6 +297,36 @@ export const Controlled: StoryFn<typeof meta> = () => {
   const handleUnsavedChange = (event: ChangeEvent<HTMLInputElement>) =>
     setUnsaved(event.target.checked);
 
+  // One `PaginationItem` (the `li`) per entry of the range, keyed by the entry, so a page keeps
+  // its element (and focus) as the range moves.
+  const renderSteps = ({ items }: { items: PaginationRangeItem[] }) => (
+    <>
+      <PaginationItem>
+        <PaginationPrevious>
+          <ArrowLeft />
+          Previous
+        </PaginationPrevious>
+      </PaginationItem>
+      {items.map(item => (
+        <PaginationItem key={item}>
+          {typeof item === 'number' ? (
+            <PaginationLink page={item} />
+          ) : (
+            <PaginationEllipsis>
+              <Ellipsis />
+            </PaginationEllipsis>
+          )}
+        </PaginationItem>
+      ))}
+      <PaginationItem>
+        <PaginationNext>
+          Next
+          <ArrowRight />
+        </PaginationNext>
+      </PaginationItem>
+    </>
+  );
+
   return (
     <>
       <PaginationRoot
@@ -213,31 +348,95 @@ export const Controlled: StoryFn<typeof meta> = () => {
 };
 
 /** While results load, every page and step does nothing: they dim, keep focus, and pressing them leaves page 4 current. */
-export const Disabled: StoryFn<typeof meta> = () => (
-  <PaginationRoot
-    data-testid='pagination'
-    aria-label='Loading results'
-    pageCount={12}
-    defaultPage={4}
-    disabled
-  >
-    <PaginationList>{renderSteps}</PaginationList>
-  </PaginationRoot>
-);
+export const Disabled: StoryFn<typeof meta> = () => {
+  // One `PaginationItem` (the `li`) per entry of the range, keyed by the entry, so a page keeps
+  // its element (and focus) as the range moves.
+  const renderSteps = ({ items }: { items: PaginationRangeItem[] }) => (
+    <>
+      <PaginationItem>
+        <PaginationPrevious>
+          <ArrowLeft />
+          Previous
+        </PaginationPrevious>
+      </PaginationItem>
+      {items.map(item => (
+        <PaginationItem key={item}>
+          {typeof item === 'number' ? (
+            <PaginationLink page={item} />
+          ) : (
+            <PaginationEllipsis>
+              <Ellipsis />
+            </PaginationEllipsis>
+          )}
+        </PaginationItem>
+      ))}
+      <PaginationItem>
+        <PaginationNext>
+          Next
+          <ArrowRight />
+        </PaginationNext>
+      </PaginationItem>
+    </>
+  );
+
+  return (
+    <PaginationRoot
+      data-testid='pagination'
+      aria-label='Loading results'
+      pageCount={12}
+      defaultPage={4}
+      disabled
+    >
+      <PaginationList>{renderSteps}</PaginationList>
+    </PaginationRoot>
+  );
+};
 
 const linkHref = (target: number) => `#results-page-${target}`;
 
 /** With `getHref`, pages and steps are links: hover 3 to see `#results-page-3`. Click it: the page changes and the URL hash follows. Cmd- or Ctrl-click opens the link the browser's way and leaves the page as it is. */
-export const Links: StoryFn<typeof meta> = () => (
-  <PaginationRoot
-    data-testid='pagination'
-    aria-label='Linked results'
-    pageCount={12}
-    getHref={linkHref}
-  >
-    <PaginationList>{renderSteps}</PaginationList>
-  </PaginationRoot>
-);
+export const Links: StoryFn<typeof meta> = () => {
+  // One `PaginationItem` (the `li`) per entry of the range, keyed by the entry, so a page keeps
+  // its element (and focus) as the range moves.
+  const renderSteps = ({ items }: { items: PaginationRangeItem[] }) => (
+    <>
+      <PaginationItem>
+        <PaginationPrevious>
+          <ArrowLeft />
+          Previous
+        </PaginationPrevious>
+      </PaginationItem>
+      {items.map(item => (
+        <PaginationItem key={item}>
+          {typeof item === 'number' ? (
+            <PaginationLink page={item} />
+          ) : (
+            <PaginationEllipsis>
+              <Ellipsis />
+            </PaginationEllipsis>
+          )}
+        </PaginationItem>
+      ))}
+      <PaginationItem>
+        <PaginationNext>
+          Next
+          <ArrowRight />
+        </PaginationNext>
+      </PaginationItem>
+    </>
+  );
+
+  return (
+    <PaginationRoot
+      data-testid='pagination'
+      aria-label='Linked results'
+      pageCount={12}
+      getHref={linkHref}
+    >
+      <PaginationList>{renderSteps}</PaginationList>
+    </PaginationRoot>
+  );
+};
 
 const routeHref = (target: number) => `/results/${target}`;
 

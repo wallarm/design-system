@@ -113,6 +113,57 @@ const WRAPPER_EXEMPTIONS: Partial<Record<WrapperKey, string>> = {
     'the sticky footer of the apply pair: no reference has an apply part',
 };
 
+/**
+ * A component a story file may declare, as `File.stories.tsx#Name`, each with why. A story's source
+ * is the usage example agents get (the MCP, the Code panel), so every story writes its composition
+ * inline. Kept only: a child that calls a hook working only inside the documented Root or provider,
+ * and a router's route `component`.
+ */
+type StoryComponentKey = `${string}.stories.tsx#${string}`;
+const ROOT_HOOK = 'its hook only works inside the Root the story renders';
+const STORY_COMPONENTS: Partial<Record<StoryComponentKey, string>> = {
+  'Calendar.stories.tsx#Month': `\`useCalendarState\`: ${ROOT_HOOK} (\`CalendarRoot\`)`,
+  'Calendar.stories.tsx#Actions': `\`useCalendarState\`: ${ROOT_HOOK} (\`CalendarRoot\`)`,
+  'DateInput.stories.tsx#DateSegments': `\`useDateInputState\`: ${ROOT_HOOK} (\`DateInputRoot\`)`,
+  'DateInput.stories.tsx#TimeSegments': `\`useTimeInputState\`: ${ROOT_HOOK} (\`TimeInputRoot\`)`,
+  'DateRangeInput.stories.tsx#RangeParts': `\`useDateRangeInputState\`: ${ROOT_HOOK} (\`DateRangeInputRoot\`)`,
+  'Field.stories.tsx#BrowserMessage': `\`useFieldState\`: ${ROOT_HOOK} (\`FieldRoot\`)`,
+  'Field.stories.tsx#TokenControl': `\`useFieldState\`: ${ROOT_HOOK} (\`FieldRoot\`); the custom control the story documents`,
+  'Input.stories.tsx#GroupStatus': `\`useInputGroupState\`: ${ROOT_HOOK} (\`InputGroup\`)`,
+  'PasswordInput.stories.tsx#CapsLockHint': `\`usePasswordInputState\`: ${ROOT_HOOK} (\`PasswordInputRoot\`)`,
+  'Rating.stories.tsx#Score': `\`useRatingStar\`: ${ROOT_HOOK} (the star \`RatingRoot\` renders)`,
+  'Select.stories.tsx#RegionPanels': `\`useSelectLevels\`: ${ROOT_HOOK} (\`SelectRoot\`)`,
+  'Select.stories.tsx#SiteLevels': `\`useSelectLevels\`: ${ROOT_HOOK} (\`SelectRoot\`), inside \`SelectList\``,
+  'Select.stories.tsx#SiteRetry': `\`useSelectLevels\`: ${ROOT_HOOK} (\`SelectRoot\`), beside \`SelectList\``,
+  'Select.stories.tsx#PeriodLevels': `\`useSelectLevels\`: ${ROOT_HOOK} (\`SelectRoot\`), inside \`SelectList\``,
+  'Select.stories.tsx#PeriodRange': `\`useSelectState\`: ${ROOT_HOOK} (\`SelectRoot\`), beside \`SelectList\``,
+  'TimeList.stories.tsx#TimeField': `\`useTimeInputState\`: ${ROOT_HOOK} (\`TimeInputRoot\`)`,
+  'TimeList.stories.tsx#DateTimeField': `\`useDateInputState\`: ${ROOT_HOOK} (\`DateInputRoot\`)`,
+  'TimeList.stories.tsx#Times': `\`useTimeListState\`: ${ROOT_HOOK} (\`TimeListRoot\`)`,
+  'Tree.stories.tsx#FlatRows': `\`useTreeState\`: ${ROOT_HOOK} (\`TreeRoot\`, which owns the expanded state)`,
+  'Pagination.stories.tsx#Results':
+    'the router route `component` (`createRootRoute({ component })`)',
+  'Tabs.stories.tsx#RuleSections':
+    'the router route `component` (`createRootRoute({ component })`)',
+};
+
+/**
+ * `const X = (…) =>`, `const X: FC = …`, `function X(`, `memo(` / `forwardRef(`, but not
+ * `const X: StoryFn = …` and not an alias (`const Icon = ICONS[kind]`). As the design-system gate
+ * (`scripts/metadata/__tests__/story-components.test.ts`).
+ */
+const DECLARATION =
+  /^[ \t]*(?:(?:const|let|var)\s+([A-Z]\w*)\s*(:[^=]+)?=\s*(?:async\s*)?(?:\(|[A-Za-z_]\w*\s*=>|function\b|(?:React\.)?(?:memo|forwardRef)\s*\()|function\s+([A-Z]\w*)\b)/gm;
+const STORY_TYPE = /^:\s*(?:StoryFn|StoryObj|Story)\b/;
+
+/** Every component a story file declares, as `File.stories.tsx#Name`; SCREAMING_CASE is data. */
+export const localComponents = (file: string, source: string): string[] =>
+  [...codeOf(source).matchAll(DECLARATION)]
+    .filter(m => !(m[2] && STORY_TYPE.test(m[2].trim())))
+    .map(m => m[1] ?? m[3] ?? '')
+    .filter(name => /[a-z]/.test(name))
+    .map(name => `${basename(file)}#${name}`);
+
 /** A JSX node, as Babel parses it: only the fields the wrapper check reads. */
 interface JsxNode {
   type: string;
@@ -243,5 +294,29 @@ describe('primitive stories', () => {
     const wrappers = storyFiles.flatMap(file => bareWrappers(file, parts));
     expect(wrappers.filter(w => !(w in WRAPPER_EXEMPTIONS))).toEqual([]);
     expect(Object.keys(WRAPPER_EXEMPTIONS).filter(key => !wrappers.includes(key))).toEqual([]);
+  });
+
+  it('declare no component: each story writes its composition inline', () => {
+    const found = storyFiles.flatMap(file => localComponents(file, readFileSync(file, 'utf8')));
+    expect(found.filter(key => !(key in STORY_COMPONENTS))).toEqual([]);
+    expect(Object.keys(STORY_COMPONENTS).filter(key => !found.includes(key))).toEqual([]);
+  });
+
+  it('finds a component declared in a story file', () => {
+    const source = [
+      'const Foo = () => <div />;',
+      'const Bar: FC<Props> = ({ a }) => a;',
+      'function Baz() {}',
+      'const Qux = memo(() => null);',
+      'export const Basic: StoryFn = () => <div />;',
+      'const Icon = ICONS[kind];',
+      'const LABELS = (x: string) => x;',
+    ].join('\n');
+    expect(localComponents('X.stories.tsx', source)).toEqual([
+      'X.stories.tsx#Foo',
+      'X.stories.tsx#Bar',
+      'X.stories.tsx#Baz',
+      'X.stories.tsx#Qux',
+    ]);
   });
 });

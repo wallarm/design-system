@@ -19,9 +19,6 @@ const meta = {
 
 export default meta;
 
-// A leaf's row keeps the toggle's room, so its text lines up with its branch siblings'.
-const spacer = <span aria-hidden='true' />;
-
 /** Click src, or focus it and press Enter: it closes. Right Arrow opens it and Left Arrow closes it. Tab moves between the branches only; utils is disabled and skipped. */
 export const ExpandCollapse: StoryFn<typeof meta> = () => (
   <TreeRoot data-testid='tree-view' aria-label='Files' defaultExpanded={['src']}>
@@ -47,7 +44,7 @@ export const ExpandCollapse: StoryFn<typeof meta> = () => (
           <TreeGroup>
             <TreeItem value='button'>
               <TreeRow>
-                {spacer}
+                <span aria-hidden='true' />
                 <FileText />
                 Button.tsx
               </TreeRow>
@@ -56,7 +53,7 @@ export const ExpandCollapse: StoryFn<typeof meta> = () => (
         </TreeItem>
         <TreeItem value='index'>
           <TreeRow>
-            {spacer}
+            <span aria-hidden='true' />
             <FileText />
             index.ts
           </TreeRow>
@@ -75,7 +72,7 @@ export const ExpandCollapse: StoryFn<typeof meta> = () => (
       <TreeGroup>
         <TreeItem value='cn'>
           <TreeRow>
-            {spacer}
+            <span aria-hidden='true' />
             <FileText />
             cn.ts
           </TreeRow>
@@ -84,7 +81,7 @@ export const ExpandCollapse: StoryFn<typeof meta> = () => (
     </TreeItem>
     <TreeItem value='readme'>
       <TreeRow>
-        {spacer}
+        <span aria-hidden='true' />
         <FileText />
         README.md
       </TreeRow>
@@ -120,14 +117,14 @@ export const SingleSelect: StoryFn<typeof meta> = () => {
           <TreeGroup>
             <TreeItem value='button'>
               <TreeRow>
-                {spacer}
+                <span aria-hidden='true' />
                 <FileText />
                 Button.tsx
               </TreeRow>
             </TreeItem>
             <TreeItem value='input'>
               <TreeRow>
-                {spacer}
+                <span aria-hidden='true' />
                 <FileText />
                 Input.tsx
               </TreeRow>
@@ -136,7 +133,7 @@ export const SingleSelect: StoryFn<typeof meta> = () => {
         </TreeItem>
         <TreeItem value='readme'>
           <TreeRow>
-            {spacer}
+            <span aria-hidden='true' />
             <FileText />
             README.md
           </TreeRow>
@@ -169,7 +166,7 @@ export const MultiSelect: StoryFn<typeof meta> = () => (
         {FRUIT.map(name => (
           <TreeItem key={name} value={name.toLowerCase()}>
             <TreeRow>
-              {spacer}
+              <span aria-hidden='true' />
               {name}
             </TreeRow>
           </TreeItem>
@@ -178,7 +175,7 @@ export const MultiSelect: StoryFn<typeof meta> = () => (
     </TreeItem>
     <TreeItem value='vegetables'>
       <TreeRow>
-        {spacer}
+        <span aria-hidden='true' />
         Vegetables
       </TreeRow>
     </TreeItem>
@@ -214,7 +211,7 @@ export const TriStateChecks: StoryFn<typeof meta> = () => {
             {FRUIT.map(name => (
               <TreeItem key={name} value={name.toLowerCase()} disabled={name === 'Cherry'}>
                 <TreeRow>
-                  {spacer}
+                  <span aria-hidden='true' />
                   <TreeCheckbox aria-label={`Check ${name}`}>
                     <Check />
                     <Minus />
@@ -275,14 +272,14 @@ export const FileBrowser: StoryFn<typeof meta> = () => {
           <TreeGroup>
             <TreeItem value='button'>
               <TreeRow>
-                {spacer}
+                <span aria-hidden='true' />
                 <FileText />
                 Button.tsx
               </TreeRow>
             </TreeItem>
             <TreeItem value='index'>
               <TreeRow>
-                {spacer}
+                <span aria-hidden='true' />
                 <FileText />
                 index.ts
               </TreeRow>
@@ -303,7 +300,7 @@ export const FileBrowser: StoryFn<typeof meta> = () => {
             {workflows?.map(name => (
               <TreeItem key={name} value={name}>
                 <TreeRow>
-                  {spacer}
+                  <span aria-hidden='true' />
                   <FileText />
                   {name}.yml
                 </TreeRow>
@@ -348,7 +345,7 @@ export const ControlledBranches: StoryFn<typeof meta> = () => {
             <TreeGroup>
               <TreeItem value={`${folder}/index`}>
                 <TreeRow>
-                  {spacer}
+                  <span aria-hidden='true' />
                   <FileText />
                   {folder}.md
                 </TreeRow>
@@ -385,7 +382,7 @@ function FlatRows() {
             <SquareMinus />
           </TreeToggle>
         ) : (
-          spacer
+          <span aria-hidden='true' />
         )}
         {item.children ? <Folder /> : <FileText />}
         {item.label}
@@ -425,7 +422,7 @@ export const Disabled: StoryFn<typeof meta> = () => (
       <TreeGroup>
         <TreeItem value='index'>
           <TreeRow>
-            {spacer}
+            <span aria-hidden='true' />
             <TreeCheckbox aria-label='Check index.ts'>
               <Check />
               <Minus />

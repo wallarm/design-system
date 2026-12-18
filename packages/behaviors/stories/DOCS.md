@@ -36,6 +36,13 @@ lab: `packages/design-system/src/lab/DOCS.md`.
   animates). A bare `div` or `span` right inside a part that holds only parts fails; a row no
   reference has a part for (a footer of two actions) goes in `WRAPPER_EXEMPTIONS` with its reason.
   Buttons go straight in a story's form: the theme puts them on one line.
+- No component declared in a story file (`const X = () =>`, `function X(`, `memo`, `forwardRef`),
+  not even one shared by two stories of the file. A story's source is the usage example agents get
+  (the MCP, the Code panel), so each story writes its composition inline: hooks in the story,
+  named handlers before `return`. Data fixtures and `./icons` may be shared. A child stays only
+  when it must: it calls a hook that works only inside the Root the story renders
+  (`useCalendarState` under `CalendarRoot`), or it is a router's route `component`. It goes in
+  `STORY_COMPONENTS` with its reason.
 - The look is the docs theme, `.storybook/theme/` (`tokens.css`, `base.css` and a file per cluster):
   neutral, light and dark, every rule inside `:where()` and keyed by `data-slot`, state, ARIA role or
   CSS variable. Exit animations are `@keyframes` on `data-state`: presence waits for them.
@@ -44,8 +51,7 @@ And these, which no test checks:
 
 - Keep every story export name: story ids and `agentView.test.tsx` (with `agentViewExemptions.ts`)
   use them. Keep `data-testid` on each story root, `aria-label`s and visible texts.
-- No wrapper components, named handlers before `return` (no inline arrows in JSX), overlays closed
-  by default.
+- Named handlers before `return` (no inline arrows in JSX), overlays closed by default.
 - No `parameters.docs.description.component` in the meta: the `.mdx` holds the prose.
 - axe finds nothing on any story, opened or expanded too. A violation from the primitive's own ARIA
   is fixed in the primitive, with a test.

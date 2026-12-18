@@ -46,13 +46,6 @@ const selectList = (state: TimeListState, api: TimeListApi) => ({
   options: api.options(state),
 });
 
-const renderOption = ({ value, label, selected }: TimeOption) => (
-  <TimeListOption key={value} value={value}>
-    {label}
-    {selected && <Check />}
-  </TimeListOption>
-);
-
 /** The segments of the enclosing TimeInput root; the focused one names the list's highlight. */
 function TimeField() {
   const view = useTimeInputState(selectSegments);
@@ -112,6 +105,12 @@ function DateTimeField() {
 /** The options of the enclosing TimeList root. */
 function Times() {
   const list = useTimeListState(selectList);
+  const renderOption = ({ value, label, selected }: TimeOption) => (
+    <TimeListOption key={value} value={value}>
+      {label}
+      {selected && <Check />}
+    </TimeListOption>
+  );
   return <TimeListList aria-label='Time selection'>{list?.options.map(renderOption)}</TimeListList>;
 }
 
