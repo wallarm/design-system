@@ -1,3 +1,9 @@
+## [5.8.3](https://github.com/wallarm/design-system/compare/v5.8.2...v5.8.3) (2026-12-18)
+
+### Bug Fixes
+
+* **table:** keep row and header heights in a container table CORE-2892 ([#593](https://github.com/wallarm/design-system/issues/593)) ([b4dd8a6](https://github.com/wallarm/design-system/commit/b4dd8a6ff2fbbf35820413492db1b03a848d215e))
+
 ## [5.8.2](https://github.com/wallarm/design-system/compare/v5.8.1...v5.8.2) (2026-12-17)
 
 ### Bug Fixes
