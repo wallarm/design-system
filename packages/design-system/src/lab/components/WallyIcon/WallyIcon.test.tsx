@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+import { AgentGlyph } from '../../../components/AgentGlyph';
 import * as DsIndex from '../../../components/WallyIcon';
 import { renderStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
@@ -13,6 +14,7 @@ import { WallyIcon, type WallyIconProps } from './index';
 import * as Stories from './WallyIcon.stories';
 
 const variants = ['simple', 'circle'] as const;
+const paths = (el: Element) => [...el.querySelectorAll('path')].map(p => p.getAttribute('d'));
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 
 describe('look parity with components/WallyIcon', () => {
@@ -38,7 +40,7 @@ describe('WallyIcon', () => {
     renderStory(Stories.Basic, Stories.Basic.args);
     const icon = screen.getByTestId('wally-icon');
     expect(icon.tagName.toLowerCase()).toBe('svg');
-    expect(icon).toHaveAttribute('viewBox', '0 0 64 64');
+    expect(icon).toHaveAttribute('viewBox', '-8 -14 136 128');
     expect(icon).toHaveAttribute('data-slot', 'wally-icon');
     expect(icon).toHaveClass('w-auto');
   });
@@ -54,6 +56,22 @@ describe('WallyIcon', () => {
     expect(screen.getByTestId('wally-icon-simple').innerHTML).not.toBe(
       screen.getByTestId('wally-icon-circle').innerHTML,
     );
+  });
+
+  it('draws the Wally glyph that AgentGlyph draws', () => {
+    render(<AgentGlyph agent='wally' size={24} data-testid='glyph' />);
+    render(<WallyIcon data-testid='icon' />);
+    const glyph = screen.getByTestId('glyph');
+    const icon = screen.getByTestId('icon');
+    expect(paths(icon)).toEqual(paths(glyph));
+    expect(icon.getAttribute('viewBox')).toBe(glyph.getAttribute('viewBox'));
+  });
+
+  it('puts the glyph on a round badge in the circle variant', () => {
+    render(<WallyIcon variant='circle' size='xl' data-testid='icon' />);
+    const icon = screen.getByTestId('icon');
+    expect(icon.querySelector('circle')).toBeTruthy();
+    expect(icon.querySelectorAll('g path').length).toBeGreaterThan(0);
   });
 
   it('forwards consumer attributes, className and ref to the svg', () => {
