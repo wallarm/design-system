@@ -56,7 +56,7 @@ test.describe('Component: Breadcrumbs', () => {
   });
 
   test.describe('Interactions', () => {
-    test('Should list the folded levels in a menu and bring them back when there is room', async ({
+    test('Should list the folded levels in a menu when the ellipsis is clicked', async ({
       page,
     }) => {
       await breadcrumbsStory.goto(page, 'Folded');
@@ -77,6 +77,54 @@ test.describe('Component: Breadcrumbs', () => {
         'href',
         '#category',
       );
+    });
+
+    test('Should fold and unfold the trail when the window is resized', async ({ page }) => {
+      await breadcrumbsStory.goto(page, 'Long Breadcrumbs');
+      const trail = page.getByTestId('breadcrumbs');
+      const ellipsis = trail.getByTestId('breadcrumbs--ellipsis');
+
+      await page.setViewportSize({ width: 600, height: 600 });
+      await expect(ellipsis).toBeVisible();
+      await expect(trail.getByTestId('breadcrumbs--item').first()).toHaveText('Home');
+      await expect(trail.getByTestId('breadcrumbs--item').last()).toHaveText(
+        'Frontend Frameworks and Libraries',
+      );
+
+      await page.setViewportSize({ width: 1600, height: 600 });
+      await expect(ellipsis).toBeHidden();
+      await expect(trail.getByTestId('breadcrumbs--item')).toHaveCount(6);
+    });
+
+    test('Should keep its height when folded in a page column', async ({ page }) => {
+      await breadcrumbsStory.goto(page, 'Folded');
+      const trail = page.getByTestId('breadcrumbs');
+      // The trail as a page header: a 320px column over a main area that takes the rest.
+      await trail.evaluate(nav => {
+        const column = nav.parentElement as HTMLElement;
+        column.style.cssText = 'display: flex; flex-direction: column; width: 320px; height: 400px';
+        const main = document.createElement('div');
+        main.setAttribute('data-testid', 'page-main');
+        main.style.flex = '1';
+        column.append(main);
+      });
+
+      await expect(trail.getByTestId('breadcrumbs--ellipsis')).toBeVisible();
+      expect((await trail.boundingBox())?.height).toBeLessThan(32);
+      expect((await page.getByTestId('page-main').boundingBox())?.height).toBeGreaterThan(360);
+    });
+
+    test('Should fold when centred in a column narrower than the trail', async ({ page }) => {
+      await breadcrumbsStory.goto(page, 'Folded');
+      const trail = page.getByTestId('breadcrumbs');
+      await trail.evaluate(nav => {
+        const column = nav.parentElement as HTMLElement;
+        column.style.cssText =
+          'display: flex; flex-direction: column; align-items: center; width: 320px';
+      });
+
+      await expect(trail.getByTestId('breadcrumbs--ellipsis')).toBeVisible();
+      expect((await trail.boundingBox())?.width).toBeLessThanOrEqual(320);
     });
 
     test('Should expand truncated breadcrumbs when ellipsis is clicked', async ({ page }) => {

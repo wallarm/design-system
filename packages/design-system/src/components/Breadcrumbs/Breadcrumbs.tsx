@@ -32,6 +32,21 @@ type Slot = number | 'fold' | 'separator';
 // that almost fits is not shown and folded again in a loop.
 const UNFOLD_SLACK = 2;
 
+/** Who a level is, across renders and routes: its key, and its link when it has one. */
+const levelId = (child: ReactNode) =>
+  isValidElement<BreadcrumbsItemProps>(child) ? `${child.key}|${child.props.href ?? ''}` : '';
+
+/** How the parent lays the trail out: in a flex row, a flex column, or anything else. */
+type ParentAxis = 'row' | 'column' | 'other';
+
+const parentAxis = (element: HTMLElement): ParentAxis => {
+  const parent = element.parentElement;
+  if (!parent) return 'other';
+  const { display, flexDirection } = getComputedStyle(parent);
+  if (!display.endsWith('flex')) return 'other';
+  return flexDirection.startsWith('column') ? 'column' : 'row';
+};
+
 /**
  * Breadcrumbs component for showing navigation hierarchy.
  *
@@ -63,9 +78,11 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
 }) => {
   const navRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  // Widths of the levels, by child index, as last seen in the trail: what unfolding one costs.
-  const widthsRef = useRef(new Map<number, number>());
+  // Widths of the levels, by `levelId`, as last seen in the trail: what unfolding one costs.
+  // Keyed by identity, not position, so a new trail never inherits the widths of the old one.
+  const widthsRef = useRef(new Map<string, number>());
   const [folded, setFolded] = useState(0);
+  const [axis, setAxis] = useState<ParentAxis>('other');
   // Bumped on resize: a render re-runs the fit check below.
   const [, setResized] = useState(0);
 
@@ -129,19 +146,35 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
     const list = listRef.current;
     if (!nav || !list) return;
 
-    const elements = Array.from(list.children) as HTMLElement[];
-    // Every child is expected to render one <li>; if not, the widths cannot be told apart.
-    const known = elements.length === slots.length;
-    let foldWidth = 0;
+    // The levels lie between the chevrons. A level that renders no <li> (a permission gate) or
+    // several (a fragment) still has its place, so widths are told apart by the chevrons alone.
+    const levels = slots.filter(slot => slot !== 'separator');
+    const levelWidths: number[] = [];
+    let width = 0;
     let separatorWidth = 0;
+    for (const element of Array.from(list.children) as HTMLElement[]) {
+      if (element.dataset.slot === 'breadcrumbs-separator') {
+        separatorWidth = element.offsetWidth;
+        levelWidths.push(width);
+        width = 0;
+      } else {
+        width += element.offsetWidth;
+      }
+    }
+    levelWidths.push(width);
+    // A chevron the consumer placed among the levels: the places cannot be told apart.
+    const known = levelWidths.length === levels.length;
+    let foldWidth = 0;
     if (known) {
-      slots.forEach((slot, i) => {
-        const width = elements[i]?.offsetWidth ?? 0;
-        if (slot === 'fold') foldWidth = width;
-        else if (slot === 'separator') separatorWidth = width;
-        else widthsRef.current.set(slot, width);
+      levels.forEach((slot, i) => {
+        const levelWidth = levelWidths[i] ?? 0;
+        if (slot === 'fold') foldWidth = levelWidth;
+        else widthsRef.current.set(levelId(childrenArray[slot]), levelWidth);
       });
     }
+
+    const nextAxis = parentAxis(nav);
+    if (nextAxis !== axis) setAxis(nextAxis);
 
     const free = nav.clientWidth - list.scrollWidth;
     if (free < 0) {
@@ -151,8 +184,14 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
     if (foldedCount === 0 || !known) return;
 
     const back = foldable[foldedCount - 1];
-    const backWidth = back === undefined ? undefined : widthsRef.current.get(back);
-    if (backWidth === undefined) return;
+    if (back === undefined) return;
+    const backWidth = widthsRef.current.get(levelId(childrenArray[back]));
+    // Never seen in the trail: show it to measure it. If it does not fit, the next check folds it
+    // again, now with its width known, so this runs once per level.
+    if (backWidth === undefined) {
+      setFolded(foldedCount - 1);
+      return;
+    }
     // The level returns with its chevron; the last one to return takes the "…" and its chevron away.
     const cost = foldedCount === 1 ? backWidth - foldWidth : backWidth + separatorWidth;
     if (cost + UNFOLD_SLACK <= free) setFolded(foldedCount - 1);
@@ -160,18 +199,29 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
 
   useEffect(() => {
     const nav = navRef.current;
-    if (!nav || typeof ResizeObserver === 'undefined') return;
+    const list = listRef.current;
+    if (!nav || !list || typeof ResizeObserver === 'undefined') return;
+    // The list too: its levels can change width with the nav staying put (a web font loading).
     const observer = new ResizeObserver(() => setResized(count => count + 1));
     observer.observe(nav);
+    observer.observe(list);
     return () => observer.disconnect();
   }, []);
 
   return (
     <TestIdProvider value={testId}>
       <nav
-        // `min-w-0` lets the trail get narrower than its levels, which is what tells it to fold.
-        // Folded, it takes the room there is, so it can tell when a level fits again.
-        className={cn('flex min-w-0 items-center', foldedCount > 0 && 'grow', className)}
+        // A trail that can fold is never wider than its parent (`min-w-0` in a row, `max-w-full`
+        // in a centred column), which is what tells it to fold; one that cannot keeps its width.
+        // Folded, it takes the room there is, so it can tell when a level fits again: `grow` in a
+        // row, `self-stretch` in a column. In a block it has the width already.
+        className={cn(
+          'flex items-center',
+          foldable.length > 0 && 'min-w-0 max-w-full',
+          foldedCount > 0 && axis === 'row' && 'grow',
+          foldedCount > 0 && axis === 'column' && 'self-stretch',
+          className,
+        )}
         aria-label='Breadcrumb'
         data-testid={testId}
         {...props}
