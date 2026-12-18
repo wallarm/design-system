@@ -1,6 +1,5 @@
 // components/WallyAssistant/views/ChatPartView.tsx on the lab twins: only the import lines change.
 import type { FC, ReactNode } from 'react';
-import { useRenderEveryTime } from '../../../components/Table/lib/useRenderEveryTime';
 import {
   isLiveStep,
   isRunningStatus,
@@ -125,15 +124,13 @@ export const ChatPartView: FC<ChatPartViewProps> = ({
       break;
   }
 
-  const custom = useRenderEveryTime(() =>
-    renderPart?.(part, {
-      message,
-      isLast,
-      streaming,
-      placement,
-      defaultRender: () => defaultNode,
-    }),
-  );
+  const custom = renderPart?.(part, {
+    message,
+    isLast,
+    streaming,
+    placement,
+    defaultRender: () => defaultNode,
+  });
   return custom === undefined ? defaultNode : custom;
 };
 

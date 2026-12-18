@@ -1,6 +1,5 @@
 // components/WallyAssistant/views/ChainOfThoughtView.tsx on the lab twins: only the import lines change.
 import { type FC, useState } from 'react';
-import { useRenderEveryTime } from '../../../components/Table/lib/useRenderEveryTime';
 import {
   isLiveStep,
   isLiveStepStatus,
@@ -78,9 +77,7 @@ const StepView: FC<StepViewProps> = ({ step, message, slot, toggles, onToggle })
       </>
     ) : null;
 
-  const custom = useRenderEveryTime(() =>
-    renderStepContent?.(step, { message, defaultRender: () => defaultNode }),
-  );
+  const custom = renderStepContent?.(step, { message, defaultRender: () => defaultNode });
   const content = custom === undefined ? defaultNode : custom;
 
   return (

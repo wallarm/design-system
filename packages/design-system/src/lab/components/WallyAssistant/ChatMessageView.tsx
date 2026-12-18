@@ -2,7 +2,6 @@
 // (formatRelativeTime from the date-fns-free lab/lib twin, R178).
 import type { FC } from 'react';
 import { useDateFormat } from '../../../components/DateFormatProvider';
-import { useRenderEveryTime } from '../../../components/Table/lib/useRenderEveryTime';
 import {
   copyTextOf,
   getDockedApprovals,
@@ -93,9 +92,7 @@ const ActionsRow: FC<{ message: ChatMessage; visible: boolean }> = ({ message, v
     assistant && hasFeedback ? <FeedbackAction message={assistant} value='negative' /> : null;
   const timestamp = message.createdAt ? <TimestampAction createdAt={message.createdAt} /> : null;
 
-  const custom = useRenderEveryTime(() =>
-    renderMessageActions?.(message, { copy, like, dislike, timestamp }),
-  );
+  const custom = renderMessageActions?.(message, { copy, like, dislike, timestamp });
   if (custom === null) return null;
 
   return (
