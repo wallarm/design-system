@@ -60,27 +60,6 @@ const meta = {
 
 export default meta;
 
-const renderActionsItems = () => (
-  <AttributeActionsContent>
-    <AttributeActionsItem
-      onSelect={() => {
-        /* story mock */
-      }}
-    >
-      <Filter />
-      Investigate by this value
-    </AttributeActionsItem>
-    <AttributeActionsItem
-      onSelect={() => {
-        /* story mock */
-      }}
-    >
-      <Copy />
-      Copy value
-    </AttributeActionsItem>
-  </AttributeActionsContent>
-);
-
 /**
  * The smallest pair — `AttributeLabel` over `AttributeValue` — with the label in
  * sentence case and the value left to whichever component formats that data.
@@ -363,197 +342,305 @@ export const Composition: StoryFn<AttributeProps> = () => (
  * `AttributeActions` turns the value into a `DropdownMenu` trigger: the row picks up
  * a hover surface and the menu carries the actions that belong to that one value.
  */
-export const WithActions: StoryFn<AttributeProps> = () => (
-  <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
-    <Attribute>
-      <AttributeLabel>Status</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions data-testid='attribute-with-actions'>
-          <AttributeActionsTarget>
-            <Badge color='red' variant='dotted'>
-              Blocked
-            </Badge>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+export const WithActions: StoryFn<AttributeProps> = () => {
+  const handleInvestigate = () => {
+    // story mock
+  };
+  const handleCopy = () => {
+    // story mock
+  };
 
-    <Attribute>
-      <AttributeLabel>First seen</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+  return (
+    <div className='grid grid-cols-2 gap-x-8 gap-y-16 w-[874px]'>
+      <Attribute>
+        <AttributeLabel>Status</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attribute-with-actions'>
+            <AttributeActionsTarget>
+              <Badge color='red' variant='dotted'>
+                Blocked
+              </Badge>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
 
-    <Attribute>
-      <AttributeLabel>Attack type</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <OverflowList
-              className='gap-4'
-              items={[
-                'XSS',
-                'BOLA',
-                'SQL Injection',
-                'Scanner',
-                'CSRF',
-                'XXE',
-                'RCE',
-                'LFI',
-                'IDOR',
-              ]}
-              itemRenderer={item => <Tag key={item}>{item}</Tag>}
-            />
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+      <Attribute>
+        <AttributeLabel>First seen</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <FormatDateTime value='2026-04-03T10:15:00Z' format='relative' />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
 
-    <Attribute>
-      <AttributeLabel>Sessions</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <Text size='sm'>3 sessions</Text>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+      <Attribute>
+        <AttributeLabel>Attack type</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <OverflowList
+                className='gap-4'
+                items={[
+                  'XSS',
+                  'BOLA',
+                  'SQL Injection',
+                  'Scanner',
+                  'CSRF',
+                  'XXE',
+                  'RCE',
+                  'LFI',
+                  'IDOR',
+                ]}
+                itemRenderer={item => <Tag key={item}>{item}</Tag>}
+              />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
 
-    <Attribute>
-      <AttributeLabel>Users</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <OverflowList
-              className='gap-4'
-              items={[
-                'artem@acme.com',
-                'uxd@acme.com',
-                'ops@acme.com',
-                'security@acme.com',
-                'admin@acme.com',
-              ]}
-              itemRenderer={item => <Tag key={item}>{item}</Tag>}
-            />
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+      <Attribute>
+        <AttributeLabel>Sessions</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <Text size='sm'>3 sessions</Text>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
 
-    <Attribute>
-      <AttributeLabel>IPs</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <IpList>
+      <Attribute>
+        <AttributeLabel>Users</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <OverflowList
+                className='gap-4'
+                items={[
+                  'artem@acme.com',
+                  'uxd@acme.com',
+                  'ops@acme.com',
+                  'security@acme.com',
+                  'admin@acme.com',
+                ]}
+                itemRenderer={item => <Tag key={item}>{item}</Tag>}
+              />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute>
+        <AttributeLabel>IPs</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <IpList>
+                <Ip>
+                  <IpCountry code='US' />
+                  <IpAddress>142.198.167.52</IpAddress>
+                  <IpProvider>Azure</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='US' />
+                  <IpAddress>34.74.73.20</IpAddress>
+                  <IpProvider>AWS</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='DE' />
+                  <IpAddress>34.74.73.20</IpAddress>
+                  <IpProvider>GCP</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='NL' />
+                  <IpAddress>10.0.0.1</IpAddress>
+                </Ip>
+                <Ip>
+                  <IpCountry code='JP' />
+                  <IpAddress>192.168.1.1</IpAddress>
+                </Ip>
+              </IpList>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute>
+        <AttributeLabel>Source IP</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
               <Ip>
                 <IpCountry code='US' />
                 <IpAddress>142.198.167.52</IpAddress>
                 <IpProvider>Azure</IpProvider>
               </Ip>
-              <Ip>
-                <IpCountry code='US' />
-                <IpAddress>34.74.73.20</IpAddress>
-                <IpProvider>AWS</IpProvider>
-              </Ip>
-              <Ip>
-                <IpCountry code='DE' />
-                <IpAddress>34.74.73.20</IpAddress>
-                <IpProvider>GCP</IpProvider>
-              </Ip>
-              <Ip>
-                <IpCountry code='NL' />
-                <IpAddress>10.0.0.1</IpAddress>
-              </Ip>
-              <Ip>
-                <IpCountry code='JP' />
-                <IpAddress>192.168.1.1</IpAddress>
-              </Ip>
-            </IpList>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
 
-    <Attribute>
-      <AttributeLabel>Source IP</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <Ip>
-              <IpCountry code='US' />
-              <IpAddress>142.198.167.52</IpAddress>
-              <IpProvider>Azure</IpProvider>
-            </Ip>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+      <Attribute>
+        <AttributeLabel>Created at</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <FormatDateTime value='2026-04-02T14:03:00Z' format='datetime' />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
 
-    <Attribute>
-      <AttributeLabel>Created at</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <FormatDateTime value='2026-04-02T14:03:00Z' format='datetime' />
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+      <Attribute>
+        <AttributeLabel>Documentation</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <Link href='#' size='md'>
+                View full report
+              </Link>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
 
-    <Attribute>
-      <AttributeLabel>Documentation</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <Link href='#' size='md'>
-              View full report
-            </Link>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
+      <Attribute>
+        <AttributeLabel>Payload (inline)</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <InlineCodeSnippet code='{ "action": "login", "user_id": 42 }' size='sm' />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
 
-    <Attribute>
-      <AttributeLabel>Payload (inline)</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <InlineCodeSnippet code='{ "action": "login", "user_id": 42 }' size='sm' />
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
-
-    <Attribute>
-      <AttributeLabel>Payload (code)</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions>
-          <AttributeActionsTarget>
-            <Code size='s'>{'{ "action": "login", "user_id": 42 }'}</Code>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
-  </div>
-);
+      <Attribute>
+        <AttributeLabel>Payload (code)</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <Code size='s'>{'{ "action": "login", "user_id": 42 }'}</Code>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+    </div>
+  );
+};
 
 /**
  * `orientation='horizontal'` sets the label beside the value in a cell clamped
@@ -795,134 +882,364 @@ export const HorizontalEmpty: StoryFn<AttributeProps> = () => (
   </div>
 );
 
-const renderActionsAttributes = (disableNestedInteractive: boolean) => (
-  <>
-    <Attribute orientation='horizontal'>
-      <AttributeLabel>Source IP</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions data-testid='attr-source-ip'>
-          <AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
-            <Text size='sm'>142.198.167.52</Text>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
-
-    <Attribute orientation='horizontal'>
-      <AttributeLabel>Status</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions data-testid='attr-badge'>
-          <AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
-            <Badge data-testid='attr-badge-value' color='red' variant='dotted'>
-              Blocked
-            </Badge>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
-
-    <Attribute orientation='horizontal'>
-      <AttributeLabel>IPs</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions data-testid='attr-ip-overflow'>
-          <AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
-            <IpList type='horizontal'>
-              <Ip>
-                <IpCountry code='US' />
-                <IpAddress>142.198.167.52</IpAddress>
-                <IpProvider>Azure</IpProvider>
-              </Ip>
-              <Ip>
-                <IpCountry code='US' />
-                <IpAddress>34.74.73.20</IpAddress>
-                <IpProvider>AWS</IpProvider>
-              </Ip>
-              <Ip>
-                <IpCountry code='DE' />
-                <IpAddress>34.74.73.20</IpAddress>
-                <IpProvider>GCP</IpProvider>
-              </Ip>
-              <Ip>
-                <IpCountry code='NL' />
-                <IpAddress>10.0.0.1</IpAddress>
-              </Ip>
-              <Ip>
-                <IpCountry code='JP' />
-                <IpAddress>192.168.1.1</IpAddress>
-              </Ip>
-            </IpList>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
-
-    <Attribute orientation='horizontal'>
-      <AttributeLabel>Payload</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions data-testid='attr-code-snippet'>
-          <AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
-            <InlineCodeSnippet code='{ "action": "login", "user_id": 42 }' size='sm' />
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
-
-    <Attribute orientation='horizontal'>
-      <AttributeLabel>Documentation</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions data-testid='attr-link'>
-          <AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
-            <Link href='#' size='md'>
-              View full report
-            </Link>
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
-
-    <Attribute orientation='horizontal'>
-      <AttributeLabel>Tags</AttributeLabel>
-      <AttributeValue>
-        <AttributeActions data-testid='attr-tags'>
-          <AttributeActionsTarget disableNestedInteractive={disableNestedInteractive}>
-            <OverflowList
-              className='gap-4'
-              items={['production', 'us-east-1', 'critical', 'tier-1', 'public', 'monitored']}
-              itemRenderer={item => (
-                <Tag key={item} data-testid='attr-tag'>
-                  {item}
-                </Tag>
-              )}
-            />
-          </AttributeActionsTarget>
-          {renderActionsItems()}
-        </AttributeActions>
-      </AttributeValue>
-    </Attribute>
-  </>
-);
-
 /**
  * By default the value keeps its own interactivity: a link, or a snippet's copy
  * button, still does its own job, and the menu opens from the space around it.
  */
-export const HorizontalWithActions: StoryFn<AttributeProps> = () => (
-  <div className='w-[400px] flex flex-col gap-8'>{renderActionsAttributes(false)}</div>
-);
+export const HorizontalWithActions: StoryFn<AttributeProps> = () => {
+  const handleInvestigate = () => {
+    // story mock
+  };
+  const handleCopy = () => {
+    // story mock
+  };
+
+  return (
+    <div className='w-[400px] flex flex-col gap-8'>
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Source IP</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-source-ip'>
+            <AttributeActionsTarget>
+              <Text size='sm'>142.198.167.52</Text>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Status</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-badge'>
+            <AttributeActionsTarget>
+              <Badge data-testid='attr-badge-value' color='red' variant='dotted'>
+                Blocked
+              </Badge>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>IPs</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-ip-overflow'>
+            <AttributeActionsTarget>
+              <IpList type='horizontal'>
+                <Ip>
+                  <IpCountry code='US' />
+                  <IpAddress>142.198.167.52</IpAddress>
+                  <IpProvider>Azure</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='US' />
+                  <IpAddress>34.74.73.20</IpAddress>
+                  <IpProvider>AWS</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='DE' />
+                  <IpAddress>34.74.73.20</IpAddress>
+                  <IpProvider>GCP</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='NL' />
+                  <IpAddress>10.0.0.1</IpAddress>
+                </Ip>
+                <Ip>
+                  <IpCountry code='JP' />
+                  <IpAddress>192.168.1.1</IpAddress>
+                </Ip>
+              </IpList>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Payload</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-code-snippet'>
+            <AttributeActionsTarget>
+              <InlineCodeSnippet code='{ "action": "login", "user_id": 42 }' size='sm' />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Documentation</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-link'>
+            <AttributeActionsTarget>
+              <Link href='#' size='md'>
+                View full report
+              </Link>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Tags</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-tags'>
+            <AttributeActionsTarget>
+              <OverflowList
+                className='gap-4'
+                items={['production', 'us-east-1', 'critical', 'tier-1', 'public', 'monitored']}
+                itemRenderer={item => (
+                  <Tag key={item} data-testid='attr-tag'>
+                    {item}
+                  </Tag>
+                )}
+              />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+    </div>
+  );
+};
 HorizontalWithActions.storyName = 'Horizontal With Actions (default — copy on text, menu outside)';
 
 /**
  * `disableNestedInteractive` renders the value inert, so a click anywhere on the row
  * opens the menu — for values with nothing worth clicking of their own.
  */
-export const HorizontalWithActionsMenuOnly: StoryFn<AttributeProps> = () => (
-  <div className='w-[400px] flex flex-col gap-8'>{renderActionsAttributes(true)}</div>
-);
+export const HorizontalWithActionsMenuOnly: StoryFn<AttributeProps> = () => {
+  const handleInvestigate = () => {
+    // story mock
+  };
+  const handleCopy = () => {
+    // story mock
+  };
+
+  return (
+    <div className='w-[400px] flex flex-col gap-8'>
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Source IP</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-source-ip'>
+            <AttributeActionsTarget disableNestedInteractive>
+              <Text size='sm'>142.198.167.52</Text>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Status</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-badge'>
+            <AttributeActionsTarget disableNestedInteractive>
+              <Badge data-testid='attr-badge-value' color='red' variant='dotted'>
+                Blocked
+              </Badge>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>IPs</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-ip-overflow'>
+            <AttributeActionsTarget disableNestedInteractive>
+              <IpList type='horizontal'>
+                <Ip>
+                  <IpCountry code='US' />
+                  <IpAddress>142.198.167.52</IpAddress>
+                  <IpProvider>Azure</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='US' />
+                  <IpAddress>34.74.73.20</IpAddress>
+                  <IpProvider>AWS</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='DE' />
+                  <IpAddress>34.74.73.20</IpAddress>
+                  <IpProvider>GCP</IpProvider>
+                </Ip>
+                <Ip>
+                  <IpCountry code='NL' />
+                  <IpAddress>10.0.0.1</IpAddress>
+                </Ip>
+                <Ip>
+                  <IpCountry code='JP' />
+                  <IpAddress>192.168.1.1</IpAddress>
+                </Ip>
+              </IpList>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Payload</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-code-snippet'>
+            <AttributeActionsTarget disableNestedInteractive>
+              <InlineCodeSnippet code='{ "action": "login", "user_id": 42 }' size='sm' />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Documentation</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-link'>
+            <AttributeActionsTarget disableNestedInteractive>
+              <Link href='#' size='md'>
+                View full report
+              </Link>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal'>
+        <AttributeLabel>Tags</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions data-testid='attr-tags'>
+            <AttributeActionsTarget disableNestedInteractive>
+              <OverflowList
+                className='gap-4'
+                items={['production', 'us-east-1', 'critical', 'tier-1', 'public', 'monitored']}
+                itemRenderer={item => (
+                  <Tag key={item} data-testid='attr-tag'>
+                    {item}
+                  </Tag>
+                )}
+              />
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+    </div>
+  );
+};
 HorizontalWithActionsMenuOnly.storyName =
   'Horizontal With Actions (disableNestedInteractive — menu only)';
 
@@ -930,18 +1247,21 @@ HorizontalWithActionsMenuOnly.storyName =
 // Canonical nesting: Attribute > AttributeValue > InlineEdit. No manual
 // overflow-visible — AttributeValue's :has() seam supplies it.
 
-function AttributeInlineEditExample({
-  orientation,
-}: {
-  orientation?: AttributeProps['orientation'];
-}) {
+/**
+ * `Attribute` > `AttributeValue` > `InlineEdit` is the sanctioned nesting for an
+ * editable field — the value slot supplies the overflow room the editor needs, so
+ * never add your own.
+ */
+export const WithInlineEdit: StoryFn = () => {
   const [name, setName] = useState('Checkout API');
+  const handleValueCommit = (value: string) => setName(value);
+
   return (
     <div className='w-[420px]'>
-      <Attribute orientation={orientation} data-testid='attr'>
+      <Attribute data-testid='attr'>
         <AttributeLabel>Name</AttributeLabel>
         <AttributeValue>
-          <InlineEditRoot value={name} onValueCommit={v => setName(v as string)}>
+          <InlineEditRoot value={name} onValueCommit={handleValueCommit}>
             <InlineEditPreview>{name}</InlineEditPreview>
             <InlineEditControl>
               <InlineEditInput />
@@ -952,22 +1272,33 @@ function AttributeInlineEditExample({
       </Attribute>
     </div>
   );
-}
-
-/**
- * `Attribute` > `AttributeValue` > `InlineEdit` is the sanctioned nesting for an
- * editable field — the value slot supplies the overflow room the editor needs, so
- * never add your own.
- */
-export const WithInlineEdit: StoryFn = () => <AttributeInlineEditExample />;
+};
 
 /**
  * The same editor in a horizontal row, where it takes the width of the value cell
  * rather than the panel.
  */
-export const HorizontalWithInlineEdit: StoryFn = () => (
-  <AttributeInlineEditExample orientation='horizontal' />
-);
+export const HorizontalWithInlineEdit: StoryFn = () => {
+  const [name, setName] = useState('Checkout API');
+  const handleValueCommit = (value: string) => setName(value);
+
+  return (
+    <div className='w-[420px]'>
+      <Attribute orientation='horizontal' data-testid='attr'>
+        <AttributeLabel>Name</AttributeLabel>
+        <AttributeValue>
+          <InlineEditRoot value={name} onValueCommit={handleValueCommit}>
+            <InlineEditPreview>{name}</InlineEditPreview>
+            <InlineEditControl>
+              <InlineEditInput />
+            </InlineEditControl>
+            <InlineEditError />
+          </InlineEditRoot>
+        </AttributeValue>
+      </Attribute>
+    </div>
+  );
+};
 
 // ─── Mixed hosts ─────────────────────────────────────────────────────────────
 // Plain value, AttributeActions target, and InlineEdit host stacked in one
@@ -975,39 +1306,55 @@ export const HorizontalWithInlineEdit: StoryFn = () => (
 // both orientations (AttributeValue's -ml-7 seam pulls the hover boxes left,
 // not the text).
 
-function AttributeMixedExample({ orientation }: { orientation?: AttributeProps['orientation'] }) {
+/**
+ * A plain value, an actions target and an inline editor stacked in one column: the
+ * text has to start at the same place in all three, which is what the value slot's
+ * 7px pull is for — it moves the hover box left, not the text.
+ */
+export const Mixed: StoryFn = () => {
   const [name, setName] = useState('Checkout API');
+  const handleValueCommit = (value: string) => setName(value);
+  const handleInvestigate = () => {
+    // story mock
+  };
+  const handleCopy = () => {
+    // story mock
+  };
+
   return (
-    <div
-      className={
-        orientation === 'horizontal'
-          ? 'w-[420px] flex flex-col gap-8'
-          : 'w-[420px] flex flex-col gap-16'
-      }
-    >
-      <Attribute orientation={orientation} data-testid='attr-plain'>
+    <div className='w-[420px] flex flex-col gap-16'>
+      <Attribute data-testid='attr-plain'>
         <AttributeLabel>Request ID</AttributeLabel>
         <AttributeValue>
           <Text size='sm'>abc-123-def-456</Text>
         </AttributeValue>
       </Attribute>
 
-      <Attribute orientation={orientation} data-testid='attr-actions'>
+      <Attribute data-testid='attr-actions'>
         <AttributeLabel>Source IP</AttributeLabel>
         <AttributeValue>
           <AttributeActions>
             <AttributeActionsTarget>
               <Text size='sm'>142.198.167.52</Text>
             </AttributeActionsTarget>
-            {renderActionsItems()}
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
           </AttributeActions>
         </AttributeValue>
       </Attribute>
 
-      <Attribute orientation={orientation} data-testid='attr-inline-edit'>
+      <Attribute data-testid='attr-inline-edit'>
         <AttributeLabel>Name</AttributeLabel>
         <AttributeValue>
-          <InlineEditRoot value={name} onValueCommit={v => setName(v as string)}>
+          <InlineEditRoot value={name} onValueCommit={handleValueCommit}>
             <InlineEditPreview>{name}</InlineEditPreview>
             <InlineEditControl>
               <InlineEditInput />
@@ -1018,19 +1365,66 @@ function AttributeMixedExample({ orientation }: { orientation?: AttributeProps['
       </Attribute>
     </div>
   );
-}
-
-/**
- * A plain value, an actions target and an inline editor stacked in one column: the
- * text has to start at the same place in all three, which is what the value slot's
- * 7px pull is for — it moves the hover box left, not the text.
- */
-export const Mixed: StoryFn = () => <AttributeMixedExample />;
+};
 Mixed.storyName = 'Mixed (plain + Actions + InlineEdit)';
 
 /**
  * The same three hosts horizontally, where the label cell fixes the start of every
  * value and the pull has to fit inside the 12px gap between the two cells.
  */
-export const HorizontalMixed: StoryFn = () => <AttributeMixedExample orientation='horizontal' />;
+export const HorizontalMixed: StoryFn = () => {
+  const [name, setName] = useState('Checkout API');
+  const handleValueCommit = (value: string) => setName(value);
+  const handleInvestigate = () => {
+    // story mock
+  };
+  const handleCopy = () => {
+    // story mock
+  };
+
+  return (
+    <div className='w-[420px] flex flex-col gap-8'>
+      <Attribute orientation='horizontal' data-testid='attr-plain'>
+        <AttributeLabel>Request ID</AttributeLabel>
+        <AttributeValue>
+          <Text size='sm'>abc-123-def-456</Text>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal' data-testid='attr-actions'>
+        <AttributeLabel>Source IP</AttributeLabel>
+        <AttributeValue>
+          <AttributeActions>
+            <AttributeActionsTarget>
+              <Text size='sm'>142.198.167.52</Text>
+            </AttributeActionsTarget>
+            <AttributeActionsContent>
+              <AttributeActionsItem onSelect={handleInvestigate}>
+                <Filter />
+                Investigate by this value
+              </AttributeActionsItem>
+              <AttributeActionsItem onSelect={handleCopy}>
+                <Copy />
+                Copy value
+              </AttributeActionsItem>
+            </AttributeActionsContent>
+          </AttributeActions>
+        </AttributeValue>
+      </Attribute>
+
+      <Attribute orientation='horizontal' data-testid='attr-inline-edit'>
+        <AttributeLabel>Name</AttributeLabel>
+        <AttributeValue>
+          <InlineEditRoot value={name} onValueCommit={handleValueCommit}>
+            <InlineEditPreview>{name}</InlineEditPreview>
+            <InlineEditControl>
+              <InlineEditInput />
+            </InlineEditControl>
+            <InlineEditError />
+          </InlineEditRoot>
+        </AttributeValue>
+      </Attribute>
+    </div>
+  );
+};
 HorizontalMixed.storyName = 'Horizontal Mixed (plain + Actions + InlineEdit)';

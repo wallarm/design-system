@@ -6,7 +6,7 @@ import { AgentGlyph } from '../AgentGlyph';
 import { Button } from '../Button';
 import { SearchInput } from '../SearchInput';
 import { SegmentedTabs, SegmentedTabsList, SegmentedTabsTrigger } from '../SegmentedTabs';
-import { FilterDropdown } from './FilterDropdown';
+import { FilterDropdown, type FilterDropdownValueChangeDetails } from './FilterDropdown';
 import { FilterDropdownAllOption } from './FilterDropdownAllOption';
 import { FilterDropdownClear } from './FilterDropdownClear';
 import { FilterDropdownContent } from './FilterDropdownContent';
@@ -61,8 +61,12 @@ const longLabels: Item[] = [
   { value: 'ap', label: 'Asia Pacific — Singapore (ap-southeast-1)' },
 ];
 
-/** The standard menu: every part in the order the spec renders them. */
-const Menu = ({ withHint = false }: { withHint?: boolean }) => {
+/**
+ * The searchable menu, for collections of 8 options or more. `useFilterDropdown().groups` is only
+ * readable inside `FilterDropdown`, so it has to be a child component: it follows the search.
+ * Under 8 options there is no search, and the stories list the options directly.
+ */
+const Menu = () => {
   const { groups } = useFilterDropdown<Item>();
 
   return (
@@ -70,21 +74,13 @@ const Menu = ({ withHint = false }: { withHint?: boolean }) => {
       <FilterDropdownSearch />
       <FilterDropdownAllOption />
       <FilterDropdownSelected<Item>>
-        {item => (
-          <FilterDropdownOption item={item} hint={withHint ? item.count : undefined}>
-            {item.label}
-          </FilterDropdownOption>
-        )}
+        {item => <FilterDropdownOption item={item}>{item.label}</FilterDropdownOption>}
       </FilterDropdownSelected>
       {groups.map(([group, items]) => (
         <FilterDropdownGroup key={group}>
           {group && <FilterDropdownGroupLabel>{group}</FilterDropdownGroupLabel>}
           {items.map(item => (
-            <FilterDropdownOption
-              key={item.value}
-              item={item}
-              hint={withHint ? item.count : undefined}
-            >
+            <FilterDropdownOption key={item.value} item={item}>
               {item.label}
             </FilterDropdownOption>
           ))}
@@ -143,7 +139,16 @@ export const Default: StoryFn<typeof FilterDropdown> = () => (
     data-testid='filter-dropdown'
   >
     <FilterDropdownTrigger data-analytics-id='ENV_FILTER' />
-    <Menu />
+    <FilterDropdownContent>
+      <FilterDropdownAllOption />
+      <FilterDropdownGroup>
+        {environments.map(item => (
+          <FilterDropdownOption key={item.value} item={item}>
+            {item.label}
+          </FilterDropdownOption>
+        ))}
+      </FilterDropdownGroup>
+    </FilterDropdownContent>
   </FilterDropdown>
 );
 
@@ -163,7 +168,16 @@ export const Multi: StoryFn<typeof FilterDropdown> = () => (
     <FilterDropdownTrigger data-analytics-id='TYPE_FILTER'>
       <FilterDropdownClear data-analytics-id='TYPE_FILTER_CLEAR' />
     </FilterDropdownTrigger>
-    <Menu />
+    <FilterDropdownContent>
+      <FilterDropdownGroup>
+        {types.map(item => (
+          <FilterDropdownOption key={item.value} item={item}>
+            {item.label}
+          </FilterDropdownOption>
+        ))}
+      </FilterDropdownGroup>
+      <FilterDropdownFooter />
+    </FilterDropdownContent>
   </FilterDropdown>
 );
 
@@ -218,46 +232,122 @@ export const Agent: StoryFn<typeof FilterDropdown> = () => (
   </div>
 );
 
-const LabelFormRow = ({
-  caption,
-  multiple = false,
-  value,
-  testId,
-}: {
-  caption: string;
-  multiple?: boolean;
-  value: string[];
-  testId: string;
-}) => (
-  <div className='flex items-center gap-16'>
-    <p className='sb-annotation w-160'>{caption}</p>
-    <FilterDropdown
-      label='Type'
-      allLabel='All types'
-      multiple={multiple}
-      collection={createListCollection({ items: types })}
-      defaultValue={value}
-      data-testid={testId}
-    >
-      <FilterDropdownTrigger />
-      <Menu />
-    </FilterDropdown>
-  </div>
-);
-
 /** Every form the trigger takes: dashed while unset, solid with a shadow once set. */
 export const LabelForms: StoryFn<typeof FilterDropdown> = () => (
   <div className='flex flex-col gap-12'>
-    <LabelFormRow caption='single, unset' value={[]} testId='single-unset' />
-    <LabelFormRow caption='single, set' value={['wasm']} testId='single-set' />
-    <LabelFormRow caption='multi, unset' multiple value={[]} testId='multi-unset' />
-    <LabelFormRow caption='multi, one value' multiple value={['lua']} testId='multi-one' />
-    <LabelFormRow
-      caption='multi, several values'
-      multiple
-      value={['lua', 'wasm', 'plugin']}
-      testId='multi-many'
-    />
+    <div className='flex items-center gap-16'>
+      <p className='sb-annotation w-160'>single, unset</p>
+      <FilterDropdown
+        label='Type'
+        allLabel='All types'
+        collection={createListCollection({ items: types })}
+        defaultValue={[]}
+        data-testid='single-unset'
+      >
+        <FilterDropdownTrigger />
+        <FilterDropdownContent>
+          <FilterDropdownAllOption />
+          <FilterDropdownGroup>
+            {types.map(item => (
+              <FilterDropdownOption key={item.value} item={item}>
+                {item.label}
+              </FilterDropdownOption>
+            ))}
+          </FilterDropdownGroup>
+        </FilterDropdownContent>
+      </FilterDropdown>
+    </div>
+    <div className='flex items-center gap-16'>
+      <p className='sb-annotation w-160'>single, set</p>
+      <FilterDropdown
+        label='Type'
+        allLabel='All types'
+        collection={createListCollection({ items: types })}
+        defaultValue={['wasm']}
+        data-testid='single-set'
+      >
+        <FilterDropdownTrigger />
+        <FilterDropdownContent>
+          <FilterDropdownAllOption />
+          <FilterDropdownGroup>
+            {types.map(item => (
+              <FilterDropdownOption key={item.value} item={item}>
+                {item.label}
+              </FilterDropdownOption>
+            ))}
+          </FilterDropdownGroup>
+        </FilterDropdownContent>
+      </FilterDropdown>
+    </div>
+    <div className='flex items-center gap-16'>
+      <p className='sb-annotation w-160'>multi, unset</p>
+      <FilterDropdown
+        label='Type'
+        allLabel='All types'
+        multiple
+        collection={createListCollection({ items: types })}
+        defaultValue={[]}
+        data-testid='multi-unset'
+      >
+        <FilterDropdownTrigger />
+        <FilterDropdownContent>
+          <FilterDropdownGroup>
+            {types.map(item => (
+              <FilterDropdownOption key={item.value} item={item}>
+                {item.label}
+              </FilterDropdownOption>
+            ))}
+          </FilterDropdownGroup>
+          <FilterDropdownFooter />
+        </FilterDropdownContent>
+      </FilterDropdown>
+    </div>
+    <div className='flex items-center gap-16'>
+      <p className='sb-annotation w-160'>multi, one value</p>
+      <FilterDropdown
+        label='Type'
+        allLabel='All types'
+        multiple
+        collection={createListCollection({ items: types })}
+        defaultValue={['lua']}
+        data-testid='multi-one'
+      >
+        <FilterDropdownTrigger />
+        <FilterDropdownContent>
+          <FilterDropdownGroup>
+            {types.map(item => (
+              <FilterDropdownOption key={item.value} item={item}>
+                {item.label}
+              </FilterDropdownOption>
+            ))}
+          </FilterDropdownGroup>
+          <FilterDropdownFooter />
+        </FilterDropdownContent>
+      </FilterDropdown>
+    </div>
+    <div className='flex items-center gap-16'>
+      <p className='sb-annotation w-160'>multi, several values</p>
+      <FilterDropdown
+        label='Type'
+        allLabel='All types'
+        multiple
+        collection={createListCollection({ items: types })}
+        defaultValue={['lua', 'wasm', 'plugin']}
+        data-testid='multi-many'
+      >
+        <FilterDropdownTrigger />
+        <FilterDropdownContent>
+          <FilterDropdownGroup>
+            {types.map(item => (
+              <FilterDropdownOption key={item.value} item={item}>
+                {item.label}
+              </FilterDropdownOption>
+            ))}
+          </FilterDropdownGroup>
+          <FilterDropdownFooter />
+        </FilterDropdownContent>
+      </FilterDropdown>
+    </div>
   </div>
 );
 
@@ -283,7 +373,17 @@ export const States: StoryFn<typeof FilterDropdown> = () => (
           data-testid={`disabled-${caption.replace(/\W+/g, '-')}`}
         >
           <FilterDropdownTrigger />
-          <Menu />
+          <FilterDropdownContent>
+            <FilterDropdownAllOption />
+            <FilterDropdownGroup>
+              {types.map(item => (
+                <FilterDropdownOption key={item.value} item={item}>
+                  {item.label}
+                </FilterDropdownOption>
+              ))}
+            </FilterDropdownGroup>
+            <FilterDropdownFooter />
+          </FilterDropdownContent>
         </FilterDropdown>
       </div>
     ))}
@@ -341,7 +441,16 @@ export const Hint: StoryFn<typeof FilterDropdown> = () => (
     data-testid='filter-dropdown'
   >
     <FilterDropdownTrigger />
-    <Menu withHint />
+    <FilterDropdownContent>
+      <FilterDropdownGroup>
+        {types.map(item => (
+          <FilterDropdownOption key={item.value} item={item} hint={item.count}>
+            {item.label}
+          </FilterDropdownOption>
+        ))}
+      </FilterDropdownGroup>
+      <FilterDropdownFooter />
+    </FilterDropdownContent>
   </FilterDropdown>
 );
 
@@ -359,7 +468,16 @@ export const LongLabels: StoryFn<typeof FilterDropdown> = () => (
       data-testid='filter-dropdown-single'
     >
       <FilterDropdownTrigger />
-      <Menu />
+      <FilterDropdownContent>
+        <FilterDropdownAllOption />
+        <FilterDropdownGroup>
+          {longLabels.map(item => (
+            <FilterDropdownOption key={item.value} item={item}>
+              {item.label}
+            </FilterDropdownOption>
+          ))}
+        </FilterDropdownGroup>
+      </FilterDropdownContent>
     </FilterDropdown>
     <FilterDropdown
       label='Deployment region'
@@ -369,7 +487,16 @@ export const LongLabels: StoryFn<typeof FilterDropdown> = () => (
       data-testid='filter-dropdown-multi'
     >
       <FilterDropdownTrigger />
-      <Menu />
+      <FilterDropdownContent>
+        <FilterDropdownGroup>
+          {longLabels.map(item => (
+            <FilterDropdownOption key={item.value} item={item}>
+              {item.label}
+            </FilterDropdownOption>
+          ))}
+        </FilterDropdownGroup>
+        <FilterDropdownFooter />
+      </FilterDropdownContent>
     </FilterDropdown>
   </div>
 );
@@ -397,7 +524,16 @@ export const FilterRow: StoryFn<typeof FilterDropdown> = () => {
         data-testid='filter-environment'
       >
         <FilterDropdownTrigger data-analytics-id='RULES_ENV_FILTER' />
-        <Menu />
+        <FilterDropdownContent>
+          <FilterDropdownAllOption />
+          <FilterDropdownGroup>
+            {environments.map(item => (
+              <FilterDropdownOption key={item.value} item={item}>
+                {item.label}
+              </FilterDropdownOption>
+            ))}
+          </FilterDropdownGroup>
+        </FilterDropdownContent>
       </FilterDropdown>
       <FilterDropdown
         label='Type'
@@ -406,7 +542,16 @@ export const FilterRow: StoryFn<typeof FilterDropdown> = () => {
         data-testid='filter-type'
       >
         <FilterDropdownTrigger data-analytics-id='RULES_TYPE_FILTER' />
-        <Menu withHint />
+        <FilterDropdownContent>
+          <FilterDropdownGroup>
+            {types.map(item => (
+              <FilterDropdownOption key={item.value} item={item} hint={item.count}>
+                {item.label}
+              </FilterDropdownOption>
+            ))}
+          </FilterDropdownGroup>
+          <FilterDropdownFooter />
+        </FilterDropdownContent>
       </FilterDropdown>
       <FilterDropdown
         label='Scope'
@@ -429,6 +574,9 @@ export const Controlled: StoryFn<typeof FilterDropdown> = () => {
   const [value, setValue] = useState<string[]>(['pre-production']);
   const collection = createListCollection({ items: environments });
 
+  const handleValueChange = (details: FilterDropdownValueChangeDetails) => setValue(details.value);
+  const handleReset = () => setValue([]);
+
   return (
     <div className='flex flex-col items-start gap-12'>
       <FilterDropdown
@@ -436,16 +584,25 @@ export const Controlled: StoryFn<typeof FilterDropdown> = () => {
         allLabel='All environments'
         collection={collection}
         value={value}
-        onValueChange={details => setValue(details.value)}
+        onValueChange={handleValueChange}
         data-testid='filter-dropdown'
       >
         <FilterDropdownTrigger />
-        <Menu />
+        <FilterDropdownContent>
+          <FilterDropdownAllOption />
+          <FilterDropdownGroup>
+            {environments.map(item => (
+              <FilterDropdownOption key={item.value} item={item}>
+                {item.label}
+              </FilterDropdownOption>
+            ))}
+          </FilterDropdownGroup>
+        </FilterDropdownContent>
       </FilterDropdown>
       <p className='sb-annotation' data-testid='filter-dropdown-value'>
         value: {JSON.stringify(value)}
       </p>
-      <Button variant='outline' color='neutral' size='small' onClick={() => setValue([])}>
+      <Button variant='outline' color='neutral' size='small' onClick={handleReset}>
         Reset
       </Button>
     </div>

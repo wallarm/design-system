@@ -73,22 +73,6 @@ const meta = {
 
 export default meta;
 
-const ClusterCard = ({ cluster }: { cluster: Cluster }) => (
-  <Card className='flex-1'>
-    <CardHeader>
-      <CardTitle>{cluster.title}</CardTitle>
-    </CardHeader>
-    <CardContent>
-      <Text size='sm' color='secondary'>
-        {cluster.region}
-      </Text>
-    </CardContent>
-    <CardFooter>
-      <Badge>{cluster.status}</Badge>
-    </CardFooter>
-  </Card>
-);
-
 /**
  * The shape at its smallest: `Selection` around the collection, a `SelectionItem` per card,
  * and a `SelectionBulkBar` that stays out of the way until something is selected.
@@ -107,7 +91,19 @@ export const Default: StoryFn<typeof meta> = () => {
       <VStack gap={12}>
         {clusters.map(c => (
           <SelectionItem key={c.id} itemId={c.id}>
-            <ClusterCard cluster={c} />
+            <Card className='flex-1'>
+              <CardHeader>
+                <CardTitle>{c.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Text size='sm' color='secondary'>
+                  {c.region}
+                </Text>
+              </CardContent>
+              <CardFooter>
+                <Badge>{c.status}</Badge>
+              </CardFooter>
+            </Card>
           </SelectionItem>
         ))}
       </VStack>
@@ -150,7 +146,19 @@ export const WithSelectAll: StoryFn<typeof meta> = () => {
         <VStack gap={12}>
           {clusters.map(c => (
             <SelectionItem key={c.id} itemId={c.id}>
-              <ClusterCard cluster={c} />
+              <Card className='flex-1'>
+                <CardHeader>
+                  <CardTitle>{c.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Text size='sm' color='secondary'>
+                    {c.region}
+                  </Text>
+                </CardContent>
+                <CardFooter>
+                  <Badge>{c.status}</Badge>
+                </CardFooter>
+              </Card>
             </SelectionItem>
           ))}
         </VStack>
@@ -183,7 +191,19 @@ export const Grid: StoryFn<typeof meta> = () => {
       <div className='grid grid-cols-3 gap-12'>
         {clusters.map(c => (
           <SelectionItem key={c.id} itemId={c.id}>
-            <ClusterCard cluster={c} />
+            <Card className='flex-1'>
+              <CardHeader>
+                <CardTitle>{c.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Text size='sm' color='secondary'>
+                  {c.region}
+                </Text>
+              </CardContent>
+              <CardFooter>
+                <Badge>{c.status}</Badge>
+              </CardFooter>
+            </Card>
           </SelectionItem>
         ))}
       </div>
@@ -221,7 +241,19 @@ export const WithDisabled: StoryFn<typeof meta> = () => {
         <VStack gap={12}>
           {clusters.map(c => (
             <SelectionItem key={c.id} itemId={c.id} disabled={c.locked}>
-              <ClusterCard cluster={c} />
+              <Card className='flex-1'>
+                <CardHeader>
+                  <CardTitle>{c.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Text size='sm' color='secondary'>
+                    {c.region}
+                  </Text>
+                </CardContent>
+                <CardFooter>
+                  <Badge>{c.status}</Badge>
+                </CardFooter>
+              </Card>
             </SelectionItem>
           ))}
         </VStack>
@@ -255,7 +287,19 @@ export const RangeSelection: StoryFn<typeof meta> = () => {
         <span className='sb-annotation'>hold shift and click another checkbox</span>
         {clusters.map(c => (
           <SelectionItem key={c.id} itemId={c.id}>
-            <ClusterCard cluster={c} />
+            <Card className='flex-1'>
+              <CardHeader>
+                <CardTitle>{c.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Text size='sm' color='secondary'>
+                  {c.region}
+                </Text>
+              </CardContent>
+              <CardFooter>
+                <Badge>{c.status}</Badge>
+              </CardFooter>
+            </Card>
           </SelectionItem>
         ))}
       </VStack>
@@ -287,7 +331,19 @@ export const BulkActions: StoryFn<typeof meta> = () => {
       <VStack gap={12}>
         {clusters.map(c => (
           <SelectionItem key={c.id} itemId={c.id}>
-            <ClusterCard cluster={c} />
+            <Card className='flex-1'>
+              <CardHeader>
+                <CardTitle>{c.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Text size='sm' color='secondary'>
+                  {c.region}
+                </Text>
+              </CardContent>
+              <CardFooter>
+                <Badge>{c.status}</Badge>
+              </CardFooter>
+            </Card>
           </SelectionItem>
         ))}
       </VStack>
@@ -346,7 +402,19 @@ export const EmptyAndPartial: StoryFn<typeof meta> = () => {
           ) : (
             items.map(c => (
               <SelectionItem key={c.id} itemId={c.id}>
-                <ClusterCard cluster={c} />
+                <Card className='flex-1'>
+                  <CardHeader>
+                    <CardTitle>{c.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Text size='sm' color='secondary'>
+                      {c.region}
+                    </Text>
+                  </CardContent>
+                  <CardFooter>
+                    <Badge>{c.status}</Badge>
+                  </CardFooter>
+                </Card>
               </SelectionItem>
             ))
           )}
@@ -385,7 +453,19 @@ export const WithoutBulkBar: StoryFn<typeof meta> = () => {
         <VStack gap={12}>
           {clusters.map(c => (
             <SelectionItem key={c.id} itemId={c.id}>
-              <ClusterCard cluster={c} />
+              <Card className='flex-1'>
+                <CardHeader>
+                  <CardTitle>{c.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Text size='sm' color='secondary'>
+                    {c.region}
+                  </Text>
+                </CardContent>
+                <CardFooter>
+                  <Badge>{c.status}</Badge>
+                </CardFooter>
+              </Card>
             </SelectionItem>
           ))}
         </VStack>
@@ -462,7 +542,19 @@ export const CompoundBulkBar: StoryFn<typeof meta> = () => {
       <VStack gap={12}>
         {items.map(c => (
           <SelectionItem key={c.id} itemId={c.id}>
-            <ClusterCard cluster={c} />
+            <Card className='flex-1'>
+              <CardHeader>
+                <CardTitle>{c.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Text size='sm' color='secondary'>
+                  {c.region}
+                </Text>
+              </CardContent>
+              <CardFooter>
+                <Badge>{c.status}</Badge>
+              </CardFooter>
+            </Card>
           </SelectionItem>
         ))}
       </VStack>
@@ -510,7 +602,19 @@ export const InsideDrawer: StoryFn<typeof meta> = () => {
               <VStack gap={12}>
                 {clusters.map(c => (
                   <SelectionItem key={c.id} itemId={c.id}>
-                    <ClusterCard cluster={c} />
+                    <Card className='flex-1'>
+                      <CardHeader>
+                        <CardTitle>{c.title}</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <Text size='sm' color='secondary'>
+                          {c.region}
+                        </Text>
+                      </CardContent>
+                      <CardFooter>
+                        <Badge>{c.status}</Badge>
+                      </CardFooter>
+                    </Card>
                   </SelectionItem>
                 ))}
               </VStack>

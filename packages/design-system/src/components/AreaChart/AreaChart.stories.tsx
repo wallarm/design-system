@@ -8,7 +8,7 @@ import { ChartActions } from '../Chart/ChartActions';
 import { ChartHeader } from '../Chart/ChartHeader';
 import { ChartTitle } from '../Chart/ChartTitle';
 import { useChartTimeFormatters } from '../Chart/hooks/useChartTimeFormatters';
-import type { LineChartSeries, LineChartZoomRange } from '../LineChart/LineChartContext';
+import type { LineChartZoomRange } from '../LineChart/LineChartContext';
 import { LineChartEmpty } from '../LineChart/LineChartEmpty';
 import { LineChartGrid } from '../LineChart/LineChartGrid';
 import { LineChartHoverPopoverDot } from '../LineChart/LineChartHoverPopoverDot';
@@ -52,17 +52,6 @@ const meta = {
 
 export default meta;
 
-const MultiLegend = ({ series = multiSeries }: { series?: LineChartSeries[] }) => (
-  <LineChartLegend>
-    {series.map(s => (
-      <LineChartLegendItem key={s.key} seriesKey={s.key}>
-        <LineChartHoverPopoverDot color={s.color} />
-        <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-      </LineChartLegendItem>
-    ))}
-  </LineChartLegend>
-);
-
 /**
  * Three series stacked cumulatively — each band starts where the previous ends, showing the
  * total volume as the top edge of the topmost area.
@@ -81,7 +70,14 @@ export const Default: StoryFn<typeof meta> = () => {
           series={multiSeries}
           xKey='timestamp'
         >
-          <MultiLegend />
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <AreaChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -110,7 +106,14 @@ export const Standard: StoryFn<typeof meta> = () => {
           <ChartTitle>Traffic breakdown (standard)</ChartTitle>
         </ChartHeader>
         <AreaChart data={hourlyData24} series={multiSeries} xKey='timestamp' variant='standard'>
-          <MultiLegend />
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <AreaChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -144,7 +147,14 @@ export const WithMetric: StoryFn<typeof meta> = () => {
               <MetricValue>{2903}</MetricValue>
               <MetricDelta value={10} trend='up' sentiment='negative' />
             </MetricHeader>
-            <MultiLegend />
+            <LineChartLegend>
+              {multiSeries.map(s => (
+                <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                  <LineChartHoverPopoverDot color={s.color} />
+                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                </LineChartLegendItem>
+              ))}
+            </LineChartLegend>
           </div>
           <AreaChartBody>
             <LineChartGrid />
@@ -175,6 +185,7 @@ export const Filterable: StoryFn<typeof meta> = () => {
     });
   };
   const filtered = hidden.length > 0;
+  const handleClearFilter = () => setHidden([]);
 
   return (
     <div className='w-560'>
@@ -190,7 +201,7 @@ export const Filterable: StoryFn<typeof meta> = () => {
                     color='neutral'
                     size='small'
                     aria-label='Clear filter'
-                    onClick={() => setHidden([])}
+                    onClick={handleClearFilter}
                   >
                     <FilterX />
                   </Button>
@@ -237,7 +248,10 @@ export const Filterable: StoryFn<typeof meta> = () => {
   );
 };
 
-const ZoomControlledChart = () => {
+/**
+ * Drag across the plot to choose a range, then confirm in the popover.
+ */
+export const Zoom: StoryFn<typeof meta> = () => {
   const { formatDate, formatDateWithTimezone } = useChartTimeFormatters();
   const [visibleData, setVisibleData] = useState(dailyData60);
   const handleZoom = useCallback((range: LineChartZoomRange | null) => {
@@ -247,6 +261,7 @@ const ZoomControlledChart = () => {
     }
     setVisibleData(prev => prev.slice(range.fromIndex, range.toIndex + 1));
   }, []);
+  const handleResetZoom = () => handleZoom(null);
   const isZoomed = visibleData !== dailyData60;
   const formatDateOnlyRange = useMemo(() => formatRange(formatDate), [formatDate]);
 
@@ -271,63 +286,58 @@ const ZoomControlledChart = () => {
   }, [isZoomed, handleZoom]);
 
   return (
-    <Chart ref={chartRef}>
-      <ChartHeader>
-        <ChartTitle>Drag on the plot, then click "Zoom in" — Esc to cancel</ChartTitle>
-        <ChartActions alwaysVisible={isZoomed}>
-          {isZoomed && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant='ghost'
-                  color='neutral'
-                  size='small'
-                  aria-label='Reset time selection'
-                  onClick={() => handleZoom(null)}
-                >
-                  <ZoomOut />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Reset time selection</TooltipContent>
-            </Tooltip>
-          )}
-        </ChartActions>
-      </ChartHeader>
-      <AreaChart data={visibleData} series={multiSeries} xKey='timestamp' onZoomChange={handleZoom}>
-        <MultiLegend />
-        <AreaChartBody height={220}>
-          <LineChartGrid />
-          <LineChartXAxis tickFormatter={formatDate} minTickGap={48} />
-          <LineChartYAxis tickFormatter={formatYTick} />
-          {multiSeries.map(s => (
-            <AreaChartArea key={s.key} seriesKey={s.key} />
-          ))}
-          <LineChartTooltip xTickFormatter={formatDateWithTimezone} />
-          <LineChartZoomBrush formatRange={formatDateOnlyRange} />
-        </AreaChartBody>
-      </AreaChart>
-    </Chart>
+    <div className='w-560'>
+      <Chart ref={chartRef}>
+        <ChartHeader>
+          <ChartTitle>Drag on the plot, then click "Zoom in" — Esc to cancel</ChartTitle>
+          <ChartActions alwaysVisible={isZoomed}>
+            {isZoomed && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant='ghost'
+                    color='neutral'
+                    size='small'
+                    aria-label='Reset time selection'
+                    onClick={handleResetZoom}
+                  >
+                    <ZoomOut />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Reset time selection</TooltipContent>
+              </Tooltip>
+            )}
+          </ChartActions>
+        </ChartHeader>
+        <AreaChart
+          data={visibleData}
+          series={multiSeries}
+          xKey='timestamp'
+          onZoomChange={handleZoom}
+        >
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
+          <AreaChartBody height={220}>
+            <LineChartGrid />
+            <LineChartXAxis tickFormatter={formatDate} minTickGap={48} />
+            <LineChartYAxis tickFormatter={formatYTick} />
+            {multiSeries.map(s => (
+              <AreaChartArea key={s.key} seriesKey={s.key} />
+            ))}
+            <LineChartTooltip xTickFormatter={formatDateWithTimezone} />
+            <LineChartZoomBrush formatRange={formatDateOnlyRange} />
+          </AreaChartBody>
+        </AreaChart>
+      </Chart>
+    </div>
   );
 };
-
-/**
- * Drag across the plot to choose a range, then confirm in the popover.
- */
-export const Zoom: StoryFn<typeof meta> = () => (
-  <div className='w-560'>
-    <ZoomControlledChart />
-  </div>
-);
-
-const LoadingLegend = ({ orientation }: { orientation?: 'horizontal' | 'vertical' }) => (
-  <LineChartLegend orientation={orientation}>
-    {[0, 1, 2].map(i => (
-      <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
-        <Skeleton width='72px' height='20px' rounded={4} />
-      </LineChartLegendItem>
-    ))}
-  </LineChartLegend>
-);
 
 /**
  * Loading skeleton state composed from the same primitives as a populated chart.
@@ -338,7 +348,13 @@ export const Loading: StoryFn<typeof meta> = () => (
       <ChartHeader>
         <ChartTitle>Loading</ChartTitle>
       </ChartHeader>
-      <LoadingLegend />
+      <LineChartLegend>
+        {[0, 1, 2].map(i => (
+          <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+            <Skeleton width='72px' height='20px' rounded={4} />
+          </LineChartLegendItem>
+        ))}
+      </LineChartLegend>
       <LineChartEmpty />
     </Chart>
   </div>

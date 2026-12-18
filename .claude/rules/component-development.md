@@ -37,3 +37,4 @@ The full step-by-step guide (file structure, examples, Storybook categories, che
 - ❌ `useEffect` for derived state — compute during render
 - ❌ Figma URLs in stories (`parameters.design`), docs or comments — Figma is not public; a node URL belongs only in a `*.figma.ts` Code Connect header
 - ❌ A table actions column — row actions go in the master cell via `meta.renderMenuAction`
+- ❌ Local components in stories — the MCP serves story source to agents as the usage example, so write the composition inline (`story-components.test.ts` holds the few exceptions)

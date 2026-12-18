@@ -1,15 +1,8 @@
-import type { ReactNode } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Flex } from '../Flex';
 import { HStack } from './HStack';
 import { Stack } from './Stack';
 import { VStack } from './VStack';
-
-const Box = ({ children }: { children: ReactNode }) => (
-  <div className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'>
-    {children}
-  </div>
-);
 
 const DESCRIPTION = [
   'A column or row of children with a gap from the spacing scale — `gap` defaults to 4, which is the practical difference from `Flex`.',
@@ -35,9 +28,14 @@ export default meta;
 /** The bare `Stack`: a column, because that is its default direction, with the default gap already applied. */
 export const Basic: StoryFn<typeof meta> = ({ ...args }) => (
   <Stack {...args} gap={4}>
-    <Box>A</Box>
-    <Box>B</Box>
-    <Box>C</Box>
+    {['A', 'B', 'C'].map(label => (
+      <div
+        key={label}
+        className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+      >
+        {label}
+      </div>
+    ))}
   </Stack>
 );
 
@@ -47,18 +45,28 @@ export const Direction: StoryFn<typeof meta> = ({ ...args }) => (
     <Flex direction='column'>
       <p className='sb-annotation'>VStack</p>
       <VStack {...args} gap={4}>
-        <Box>1</Box>
-        <Box>2</Box>
-        <Box>3</Box>
+        {['1', '2', '3'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </VStack>
     </Flex>
 
     <Flex direction='column'>
       <p className='sb-annotation'>HStack</p>
       <HStack {...args} gap={4}>
-        <Box>1</Box>
-        <Box>2</Box>
-        <Box>3</Box>
+        {['1', '2', '3'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </HStack>
     </Flex>
   </Flex>
@@ -70,27 +78,42 @@ export const Alignment: StoryFn<typeof meta> = ({ ...args }) => (
     <Flex direction='column'>
       <p className='sb-annotation'>align start</p>
       <VStack {...args} align='start'>
-        <Box>A</Box>
-        <Box>B</Box>
-        <Box>C</Box>
+        {['A', 'B', 'C'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </VStack>
     </Flex>
 
     <Flex direction='column'>
       <p className='sb-annotation'>align center</p>
       <VStack {...args} align='center'>
-        <Box>A</Box>
-        <Box>B</Box>
-        <Box>C</Box>
+        {['A', 'B', 'C'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </VStack>
     </Flex>
 
     <Flex direction='column'>
       <p className='sb-annotation'>align end</p>
       <VStack {...args} align='end'>
-        <Box>A</Box>
-        <Box>B</Box>
-        <Box>C</Box>
+        {['A', 'B', 'C'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </VStack>
     </Flex>
   </Flex>
@@ -102,27 +125,42 @@ export const Spacing: StoryFn<typeof meta> = ({ ...args }) => (
     <Flex direction='column'>
       <p className='sb-annotation'>gap 2</p>
       <VStack {...args} gap={2}>
-        <Box>A</Box>
-        <Box>B</Box>
-        <Box>C</Box>
+        {['A', 'B', 'C'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </VStack>
     </Flex>
 
     <Flex direction='column'>
       <p className='sb-annotation'>gap 4</p>
       <VStack {...args} gap={4}>
-        <Box>A</Box>
-        <Box>B</Box>
-        <Box>C</Box>
+        {['A', 'B', 'C'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </VStack>
     </Flex>
 
     <Flex direction='column'>
       <p className='sb-annotation'>gap 8</p>
       <VStack {...args} gap={8}>
-        <Box>A</Box>
-        <Box>B</Box>
-        <Box>C</Box>
+        {['A', 'B', 'C'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </VStack>
     </Flex>
   </Flex>
@@ -136,7 +174,14 @@ export const Wrap: StoryFn<typeof meta> = ({ ...args }) => (
       {new Array(40).fill(null).map((_, index) => {
         const key = `${index + 1}`;
 
-        return <Box key={key}>{key}</Box>;
+        return (
+          <div
+            key={key}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {key}
+          </div>
+        );
       })}
     </HStack>
   </Flex>
@@ -148,18 +193,28 @@ export const FlexBehavior: StoryFn<typeof meta> = ({ ...args }) => (
     <Flex direction='column'>
       <p className='sb-annotation'>default</p>
       <HStack {...args} gap={4}>
-        <Box>A</Box>
-        <Box>B</Box>
-        <Box>C</Box>
+        {['A', 'B', 'C'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </HStack>
     </Flex>
 
     <Flex direction='column'>
       <p className='sb-annotation'>fullWidth</p>
       <HStack {...args} gap={4} fullWidth>
-        <Box>A</Box>
-        <Box>B</Box>
-        <Box>C</Box>
+        {['A', 'B', 'C'].map(label => (
+          <div
+            key={label}
+            className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+          >
+            {label}
+          </div>
+        ))}
       </HStack>
     </Flex>
 
@@ -167,11 +222,24 @@ export const FlexBehavior: StoryFn<typeof meta> = ({ ...args }) => (
       <p className='sb-annotation'>flexGrow</p>
       <HStack>
         <VStack {...args} gap={4} flexGrow>
-          <Box>A</Box>
-          <Box>B</Box>
+          {['A', 'B'].map(label => (
+            <div
+              key={label}
+              className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+            >
+              {label}
+            </div>
+          ))}
         </VStack>
         <VStack {...args} gap={4}>
-          <Box>C</Box>
+          {['C'].map(label => (
+            <div
+              key={label}
+              className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+            >
+              {label}
+            </div>
+          ))}
         </VStack>
       </HStack>
     </Flex>
@@ -180,11 +248,14 @@ export const FlexBehavior: StoryFn<typeof meta> = ({ ...args }) => (
       <p className='sb-annotation'>flexShrink false</p>
       <div className='w-48 overflow-hidden border border-gray-300 rounded'>
         <HStack {...args} gap={4} flexShrink={false}>
-          <Box>A</Box>
-          <Box>B</Box>
-          <Box>C</Box>
-          <Box>D</Box>
-          <Box>E</Box>
+          {['A', 'B', 'C', 'D', 'E'].map(label => (
+            <div
+              key={label}
+              className='flex h-24 w-24 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'
+            >
+              {label}
+            </div>
+          ))}
         </HStack>
       </div>
     </Flex>
