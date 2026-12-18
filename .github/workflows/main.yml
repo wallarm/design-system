@@ -23,6 +23,23 @@ env:
   PNPM_VERSION: "10.33.2"
   PLAYWRIGHT_VERSION: "1.63.0"
   SCREENSHOT_COMMIT_MESSAGE: "🖼️ Update screenshots"
+  # Anything that changes the built Storybook or the test run. Dependency versions (incl.
+  # catalog and pnpm.overrides) all land in pnpm-lock.yaml. Pathspecs, used unquoted.
+  E2E_PATHS: >-
+    packages/design-system/src
+    packages/design-system/.storybook
+    packages/design-system/package.json
+    packages/design-system/playwright.config.ts
+    packages/design-system/rsbuild.config.ts
+    packages/design-system/postcss.config.js
+    packages/configs/playwright-config
+    packages/configs/rsbuild-config
+    packages/configs/tailwind-config
+    package.json
+    pnpm-workspace.yaml
+    pnpm-lock.yaml
+  # How CI runs E2E: part of the verified-diff key (see setup), not a reason to run E2E by itself
+  E2E_HARNESS: .github/workflows/main.yml scripts/ci
 
 jobs:
   # ========================================
@@ -32,10 +49,12 @@ jobs:
     name: Setup & Check Triggers
     runs-on: ubuntu-latest
     outputs:
-      should-update-screenshots: ${{ steps.check-screenshots.outputs.should_update }}
+      # Nothing to update when E2E is skipped (no affected spec, [skip-e2e], diff already verified)
+      should-update-screenshots: ${{ steps.check-screenshots.outputs.should_update == 'true' && steps.check-e2e-skip.outputs.should_skip != 'true' }}
       should-skip-e2e: ${{ steps.check-e2e-skip.outputs.should_skip }}
       e2e-specs: ${{ steps.check-e2e-skip.outputs.specs }}
       e2e-shards: ${{ steps.check-e2e-skip.outputs.shards || '[1, 2, 3, 4]' }}
+      base: ${{ steps.base.outputs.sha }}
       unit-changed-since: ${{ steps.unit-scope.outputs.since }}
       should-release-mcp: ${{ steps.check-mcp.outputs.should_release }}
       playwright-version: ${{ env.PLAYWRIGHT_VERSION }}
@@ -106,11 +125,35 @@ jobs:
             echo "Unit tests: dependency or test config changed - full run"
           fi
 
+      # A rebase that leaves the branch's E2E diff as it was (often with the screenshot commit
+      # on top) needs no second E2E run: `remember-verified` keyed the diff after it passed.
+      # The raw diff holds both blob ids of every file, so main changing a file of the branch
+      # changes the key. Main itself is verified after the merge by its own full run.
+      - name: Key the E2E diff
+        id: e2e-key
+        if: steps.base.outputs.sha != ''
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: echo "key=e2e-verified-$(git diff --raw --no-abbrev "$BASE" HEAD -- $E2E_PATHS $E2E_HARNESS | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Look up an earlier run that verified the diff
+        id: verified
+        if: steps.base.outputs.sha != ''
+        uses: actions/cache/restore@v6
+        with:
+          path: .e2e-verified
+          key: ${{ steps.e2e-key.outputs.key }}
+          lookup-only: true
+
       - name: Check E2E skip trigger
         id: check-e2e-skip
         env:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
           BASE: ${{ steps.base.outputs.sha }}
+          VERIFIED: ${{ steps.verified.outputs.cache-hit }}
+          # An explicit update is never skipped automatically, only by [skip-e2e]: with no
+          # affected spec it regenerates every baseline, as the way to fix one outside the diff
+          UPDATE: ${{ steps.check-screenshots.outputs.should_update }}
         run: |
           if [[ "$COMMIT_MSG" == *"[skip-e2e]"* ]]; then
             echo "should_skip=true" >> $GITHUB_OUTPUT
@@ -125,38 +168,29 @@ jobs:
             RANGE="HEAD~1..HEAD"
           fi
 
-          # Anything that changes the built Storybook or the test run. Dependency
-          # versions (incl. catalog and pnpm.overrides) all land in pnpm-lock.yaml.
-          E2E_PATHS=(
-            packages/design-system/src
-            packages/design-system/.storybook
-            packages/design-system/package.json
-            packages/design-system/playwright.config.ts
-            packages/design-system/rsbuild.config.ts
-            packages/design-system/postcss.config.js
-            packages/configs/playwright-config
-            packages/configs/rsbuild-config
-            packages/configs/tailwind-config
-            package.json
-            pnpm-workspace.yaml
-            pnpm-lock.yaml
-          )
-
-          if git diff --quiet "$RANGE" -- "${E2E_PATHS[@]}"; then
+          if [ "$UPDATE" != true ] && git diff --quiet "$RANGE" -- $E2E_PATHS; then
             echo "should_skip=true" >> $GITHUB_OUTPUT
             echo "✅ No E2E-relevant changes ($RANGE) - will skip E2E tests"
             exit 0
           fi
 
+          if [ "$VERIFIED" = true ] && [ "$UPDATE" != true ]; then
+            echo "should_skip=true" >> $GITHUB_OUTPUT
+            echo "✅ An earlier run passed E2E on this same diff (a rebase) - will skip E2E tests"
+            exit 0
+          fi
+
           # On branches run only the specs whose stories import a changed file (main runs all)
           if [ -n "$BASE" ]; then
-            SPECS=$(git diff --name-only "$RANGE" -- "${E2E_PATHS[@]}" | node scripts/ci/affected-e2e.mjs)
-            if [ -z "$SPECS" ]; then
+            SPECS=$(git diff --name-only "$RANGE" -- $E2E_PATHS | node scripts/ci/affected-e2e.mjs)
+            if [ -z "$SPECS" ] && [ "$UPDATE" = true ]; then
+              echo "✅ [update-screenshots] reaches no spec - updating all baselines"
+            elif [ -z "$SPECS" ]; then
               echo "should_skip=true" >> $GITHUB_OUTPUT
               echo "✅ Changes reach no E2E spec - will skip E2E tests"
               exit 0
             fi
-            if [ "$SPECS" != ALL ]; then
+            if [ -n "$SPECS" ] && [ "$SPECS" != ALL ]; then
               COUNT=$(wc -w <<< "$SPECS")
               # Affected specs skew heavy (Table, patterns, templates): 33 of them took 7 min on
               # one shard. Keep the full run's 4 shards unless there are fewer specs than that.
@@ -552,7 +586,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        # The same specs as `e2e` would run: all on main, the affected ones on a branch
+        shard: ${{ fromJSON(needs.setup.outputs.e2e-shards) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -609,13 +644,15 @@ jobs:
           # Written or rewritten baselines pass (exit 0) under --update-snapshots, so a
           # non-zero exit is a real failure (interaction, a11y, timeout) and fails the job:
           # nothing is committed and the run shows red.
-          pnpm --filter=@wallarm-org/design-system exec playwright test \
+          # $SPECS is empty (all specs) or setup's affected list; unquoted to split into file args
+          pnpm --filter=@wallarm-org/design-system exec playwright test $SPECS \
             --shard=${{ matrix.shard }}/${{ strategy.job-total }} \
             --project=chromium \
             --retries=2 \
             --forbid-only \
             --update-snapshots
         env:
+          SPECS: ${{ needs.setup.outputs.e2e-specs }}
           STORYBOOK_URL: http://localhost:6006/storybook
 
       - name: Stage changed screenshots
@@ -775,6 +812,40 @@ jobs:
             echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
           echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # Keys the branch's E2E diff once E2E passed on it, so setup can skip E2E after a rebase
+  # that leaves the diff as it was. In an [update-screenshots] run the verified diff ends
+  # at the screenshot commit.
+  remember-verified:
+    name: Remember the verified E2E diff
+    runs-on: ubuntu-latest
+    needs: [setup, e2e, commit-screenshots]
+    if: |
+      !cancelled() && needs.setup.outputs.base != '' && (
+        needs.setup.outputs.should-update-screenshots == 'true' && needs.commit-screenshots.result == 'success' ||
+        needs.setup.outputs.should-update-screenshots != 'true' && needs.e2e.result == 'success'
+      )
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.commit-screenshots.outputs.head || github.sha }}
+          fetch-depth: 0
+
+      # The same key as setup's "Key the E2E diff"
+      - name: Key the E2E diff
+        id: key
+        env:
+          BASE: ${{ needs.setup.outputs.base }}
+        run: |
+          git diff --raw --no-abbrev "$BASE" HEAD -- $E2E_PATHS $E2E_HARNESS > .e2e-verified
+          echo "key=e2e-verified-$(sha256sum < .e2e-verified | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Save the key
+        uses: actions/cache/save@v6
+        with:
+          path: .e2e-verified
+          key: ${{ steps.key.outputs.key }}
 
   # ========================================
   # Release
