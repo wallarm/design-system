@@ -75,6 +75,13 @@ export type CodeSnippetContextValue<TLanguage extends string = string> = {
   // Fullscreen
   isFullscreen: boolean;
 
+  /**
+   * Width of the longest line in `ch` units, accounting for `tab-size`.
+   * Used by the virtualized renderer to reserve horizontal scroll width.
+   * `undefined` when not computed (non-virtualized mode computes it lazily).
+   */
+  maxLineWidth: number | undefined;
+
   // Actions
   copyToClipboard: () => Promise<void>;
   setWrapLines: (wrap: boolean) => void;

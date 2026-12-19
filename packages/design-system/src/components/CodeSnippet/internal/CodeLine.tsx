@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
 import { cn } from '../../../utils/cn';
+import { useTestId } from '../../../utils/testId';
 import type { LineConfig } from '../CodeSnippetContext';
 import type { FoldRegion } from '../lib/foldUtils';
 import { LINE_COLOR_STYLES } from '../lib/lineStyles';
@@ -36,6 +37,7 @@ export const CodeLine: FC<CodeLineProps> = ({
   hasFolds = false,
   children,
 }) => {
+  const testId = useTestId('line');
   const {
     colorClass,
     textStyleClass,
@@ -47,6 +49,7 @@ export const CodeLine: FC<CodeLineProps> = ({
 
   return (
     <div
+      data-testid={testId}
       className={cn(
         lineHeightClass,
         showInlineGutter && 'flex',
