@@ -1,5 +1,5 @@
 # Multi-stage build for UI Storybook
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@latest --activate

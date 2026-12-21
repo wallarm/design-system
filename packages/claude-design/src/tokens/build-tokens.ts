@@ -68,7 +68,7 @@ const LENGTH = /^(?:-?(?:\d*\.)?\d+(?:px|rem|em|%)|0)$/;
 const OMIT = new Set(['--temp-token', '--color-data-viz-1']);
 const normalize = (value: string) => value.trim().replace(/\s+/g, ' ');
 // The existing metadata tool has its own TS project. Keep it unchanged and load
-// its erasable TypeScript under Node 24/tsx without importing that project here.
+// its erasable TypeScript under Node/tsx without importing that project here.
 const { parseTokens } = createRequire(import.meta.url)(
   '../../../design-system/scripts/metadata/parse-tokens.ts',
 ) as {

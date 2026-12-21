@@ -19,7 +19,6 @@ permissions:
 
 env:
   HUSKY: "0"
-  NODE_VERSION: "24"
   PNPM_VERSION: "10.33.2"
   PLAYWRIGHT_VERSION: "1.63.0"
   SCREENSHOT_COMMIT_MESSAGE: "🖼️ Update screenshots"
@@ -269,7 +268,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
 
       - name: Cache node_modules
@@ -342,7 +341,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
 
       - name: Cache node_modules
@@ -432,7 +431,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
 
       - name: Cache node_modules
@@ -600,7 +599,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
 
       - name: Cache node_modules
@@ -868,7 +867,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
 
       - name: Cache node_modules
@@ -937,7 +936,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           registry-url: 'https://registry.npmjs.org'
 
@@ -1166,7 +1165,7 @@ jobs:
         if: steps.check.outputs.release == 'true'
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
 
       - name: Cache node_modules
