@@ -134,7 +134,11 @@ test.describe('Component: Breadcrumbs', () => {
       });
       await expect(trail.getByTestId('breadcrumbs--ellipsis')).toBeHidden();
       await expect(trail.getByTestId('breadcrumbs--item')).toHaveCount(6);
-      expect((await page.getByTestId('row-search').boundingBox())?.width).toBeGreaterThan(300);
+      // The trail takes only its own width; the search field gets all the rest of the row.
+      const trailWidth = (await trail.boundingBox())?.width ?? 0;
+      const searchWidth = (await page.getByTestId('row-search').boundingBox())?.width ?? 0;
+      expect(trailWidth + searchWidth).toBeCloseTo(1400, 0);
+      expect(searchWidth).toBeGreaterThan(40);
     });
 
     test('Should fold when centred in a column narrower than the trail', async ({ page }) => {
