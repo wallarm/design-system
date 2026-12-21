@@ -146,7 +146,7 @@
     "@wallarm-org/tailwind-config": "workspace:*",
     "@wallarm-org/typescript-config": "workspace:*",
     "babel-plugin-react-compiler": "1.0.0",
-    "glob": "15.0.3",
+    "glob": "15.0.5",
     "jsdom": "catalog:",
     "postcss": "8.5.28",
     "react": "catalog:",
