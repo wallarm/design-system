@@ -10,11 +10,10 @@ import { useTheme } from './useTheme';
  * implementation in this environment. That global exists (`typeof
  * localStorage === 'object'`) but every method throws
  * `TypeError: ... is not a function`, so a real Storage stub is needed for
- * the ThemeProvider persistence assertions below. The repo pins Node 24 and
- * CI runs Node 24, where this does not happen, but this in-file stub keeps
- * the suite working on both. Scoped here via `rs.stubGlobal` rather than in
- * the shared `rstest.setup.ts`, since this suite is the only one that
- * reads/writes `localStorage`.
+ * the ThemeProvider persistence assertions below. The repo runs the Node of
+ * `.nvmrc` (26), so this in-file stub is what keeps the suite working.
+ * Scoped here via `rs.stubGlobal` rather than in the shared `rstest.setup.ts`,
+ * since this suite is the only one that reads/writes `localStorage`.
  */
 const createMemoryStorage = (): Storage => {
   const store = new Map<string, string>();

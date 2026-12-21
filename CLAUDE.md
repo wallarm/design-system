@@ -128,7 +128,7 @@ New compound component workflow: `component-architect` → `design-system` → `
 
 ### CI/CD Environment
 
-- **Node.js**: v24
+- **Node.js**: v26 LTS — single source `.nvmrc` (every `setup-node` reads it via `node-version-file`)
 - **pnpm**: v10.33.2
 - **Playwright**: v1.63.0-noble
 - **Runners**: Ubuntu latest
