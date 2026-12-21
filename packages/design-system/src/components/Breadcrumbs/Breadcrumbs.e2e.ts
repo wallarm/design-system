@@ -134,10 +134,13 @@ test.describe('Component: Breadcrumbs', () => {
       });
       await expect(trail.getByTestId('breadcrumbs--ellipsis')).toBeHidden();
       await expect(trail.getByTestId('breadcrumbs--item')).toHaveCount(6);
-      // The trail takes only its own width; the search field gets all the rest of the row.
+      // The trail takes only its own width; the search field gets all the rest of the row (as wide
+      // as the window lets it be, not the 1400px asked for).
+      const rowWidth = await trail.evaluate(nav => (nav.parentElement as HTMLElement).clientWidth);
       const trailWidth = (await trail.boundingBox())?.width ?? 0;
       const searchWidth = (await page.getByTestId('row-search').boundingBox())?.width ?? 0;
-      expect(trailWidth + searchWidth).toBeCloseTo(1400, 0);
+      // `clientWidth` is whole pixels; the boxes are not.
+      expect(Math.abs(trailWidth + searchWidth - rowWidth)).toBeLessThanOrEqual(1);
       expect(searchWidth).toBeGreaterThan(40);
     });
 
