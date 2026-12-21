@@ -53,4 +53,29 @@ describe('calculateVisibleCount', () => {
     });
     expect(count).toBe(0);
   });
+
+  it('counts from the end with collapseFrom="start", so the last items stay', () => {
+    // 60px room, a 10px indicator: 50px for items. From the start only the
+    // forced first item (100px) shows; from the end 20 + 20 fit, 100 does not.
+    const params = { itemWidths: [100, 20, 20], gap: 0, availableWidth: 60, indicatorWidth: 10 };
+    expect(calculateVisibleCount(params)).toBe(1);
+    expect(calculateVisibleCount({ ...params, collapseFrom: 'end' })).toBe(1);
+    expect(calculateVisibleCount({ ...params, collapseFrom: 'start' })).toBe(2);
+  });
+
+  it('shows every item from either end when everything fits', () => {
+    const params = { itemWidths: [10, 20, 30], gap: 4, availableWidth: 100, indicatorWidth: 10 };
+    expect(calculateVisibleCount({ ...params, collapseFrom: 'start' })).toBe(3);
+  });
+
+  it('always shows at least one item from the kept end', () => {
+    const count = calculateVisibleCount({
+      itemWidths: [500, 500],
+      gap: 0,
+      availableWidth: 100,
+      indicatorWidth: 40,
+      collapseFrom: 'start',
+    });
+    expect(count).toBe(1);
+  });
 });

@@ -7,7 +7,7 @@ import { useOverflowListContext } from './OverflowListContext';
 export interface OverflowListMoreItemsProps<T>
   extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>,
     TestableProps {
-  /** `all` lists every item (visible ones first); `hidden` only the folded ones. */
+  /** `all` lists every item, in list order; `hidden` only the folded ones. */
   show?: 'all' | 'hidden';
   /** Fade the items that are already visible in the row. Only with `show='all'`. */
   dimVisible?: boolean;
@@ -28,11 +28,14 @@ export const OverflowListMoreItems = <T,>({
   ...props
 }: OverflowListMoreItemsProps<T>) => {
   const testId = useTestId('items', testIdProp);
-  const { allItems, hiddenItems, itemRenderer } = useOverflowListContext<T>();
+  const { allItems, hiddenItems, itemRenderer, collapseFrom } = useOverflowListContext<T>();
   const render = renderItem ?? itemRenderer;
-  // The split is always a prefix/tail, so classify by position — a Set of
-  // values would misfile duplicates.
+  // The split is always a head and a tail, so classify by position — a Set of
+  // values would misfile duplicates. The hidden part is the tail, or the head
+  // with `collapseFrom='start'`.
   const firstHidden = allItems.length - hiddenItems.length;
+  const isHiddenAt = (index: number) =>
+    collapseFrom === 'start' ? index < hiddenItems.length : index >= firstHidden;
   const itemTestId = testId && `${testId}--item`;
 
   return (
@@ -45,7 +48,7 @@ export const OverflowListMoreItems = <T,>({
       {/* Reset the cascade so item Tags don't inherit the popover's test id. */}
       <TestIdProvider value={undefined}>
         {allItems.map((item, index) => {
-          const isHidden = index >= firstHidden;
+          const isHidden = isHiddenAt(index);
           if (show === 'hidden' && !isHidden) return null;
           return (
             <div

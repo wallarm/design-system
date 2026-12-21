@@ -36,6 +36,7 @@ export const BreadcrumbsSeparator: FC<BreadcrumbsSeparatorProps> = ({
     <li
       className={cn('flex items-center justify-center w-20 h-20', className)}
       aria-hidden='true'
+      data-slot='breadcrumbs-separator'
       data-testid={testId}
       {...props}
     >

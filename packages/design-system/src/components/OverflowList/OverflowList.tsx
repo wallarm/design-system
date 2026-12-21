@@ -46,6 +46,10 @@ export interface OverflowListProps<T> extends HTMLAttributes<HTMLDivElement>, Te
   /** Keep at least this many items visible however narrow the row gets. */
   minVisibleItems?: number;
   onOverflow?: (hiddenItems: T[]) => void;
+  /**
+   * Which end folds into the indicator: `end` (default) hides the last items, `start` hides
+   * the first ones and puts the indicator before the rest.
+   */
   collapseFrom?: CollapseDirection;
   /**
    * Call `overflowRenderer` even when nothing is hidden. `OverflowListMore`
@@ -104,12 +108,13 @@ const OverflowListComponent = <T,>({
     renderItem: memoizedMeasurementRenderer,
     overflowRenderer: measurementOverflowRenderer,
     reserveSpace: OVERFLOW_RESERVE_SPACE,
+    collapseFrom,
   });
 
   // Apply the minVisibleItems floor to the engine's split.
   const { visibleItems: finalVisibleItems, hiddenItems: finalHiddenItems } = useMemo(
-    () => resolveVisibleItems({ items, visibleItems, hiddenItems, minVisibleItems }),
-    [items, visibleItems, hiddenItems, minVisibleItems],
+    () => resolveVisibleItems({ items, visibleItems, hiddenItems, minVisibleItems, collapseFrom }),
+    [items, visibleItems, hiddenItems, minVisibleItems, collapseFrom],
   );
 
   // Notify about overflow as a side-effect, not during render. `finalHiddenItems`
@@ -137,8 +142,9 @@ const OverflowListComponent = <T,>({
       containerRef,
       measuring: false,
       testId,
+      collapseFrom,
     }),
-    [items, finalVisibleItems, finalHiddenItems, itemRenderer, containerRef, testId],
+    [items, finalVisibleItems, finalHiddenItems, itemRenderer, containerRef, testId, collapseFrom],
   );
 
   const measurementContext = useMemo<OverflowListContextValue<T>>(
@@ -150,8 +156,9 @@ const OverflowListComponent = <T,>({
       containerRef,
       measuring: true,
       testId: undefined,
+      collapseFrom,
     }),
-    [items, itemRenderer, containerRef],
+    [items, itemRenderer, containerRef, collapseFrom],
   );
 
   const overflowElement = useMemo(() => {
