@@ -5,6 +5,7 @@ import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Breadcrumbs } from './Breadcrumbs';
 import { BreadcrumbsEllipsis } from './BreadcrumbsEllipsis';
 import { BreadcrumbsItem } from './BreadcrumbsItem';
+import { BreadcrumbsScopeSwitcher } from './BreadcrumbsScopeSwitcher';
 
 describe('Attribute pass-through', () => {
   it('forwards data-analytics-id to the link branch <a>', () => {
@@ -358,7 +359,7 @@ describe('Unfolding and changing a folded trail', () => {
     expect(screen.getByTestId('trail')).not.toHaveClass('max-w-full');
   });
 
-  it('takes the room of a flex row only while folded, along the row', () => {
+  it('asks a flex row for its unfolded width instead of growing into it', () => {
     room.available = 700;
     const { rerender } = render(
       <div style={{ display: 'flex' }}>
@@ -366,8 +367,9 @@ describe('Unfolding and changing a folded trail', () => {
       </div>,
     );
     expect(screen.getByTestId('trail--ellipsis')).toBeInTheDocument();
-    expect(screen.getByTestId('trail')).toHaveClass('grow');
-    expect(screen.getByTestId('trail')).not.toHaveClass('self-stretch');
+    // 5 levels and 4 chevrons of 100px, the trail unfolded, and the 2px an unfold needs.
+    expect(screen.getByTestId('trail')).toHaveStyle({ flexBasis: '902px' });
+    expect(screen.getByTestId('trail')).not.toHaveClass('grow');
 
     room.available = 2000;
     rerender(
@@ -376,7 +378,7 @@ describe('Unfolding and changing a folded trail', () => {
       </div>,
     );
     expect(screen.queryByTestId('trail--ellipsis')).not.toBeInTheDocument();
-    expect(screen.getByTestId('trail')).not.toHaveClass('grow');
+    expect(screen.getByTestId('trail')).toHaveStyle({ flexBasis: '902px' });
   });
 
   it('stretches across a flex column while folded, and never grows down it', () => {
@@ -414,10 +416,11 @@ describe('Unfolding and changing a folded trail', () => {
         <BreadcrumbsItem>Current</BreadcrumbsItem>
       </Breadcrumbs>
     );
+    // The gate is not a plain level: the run that folds stops at it, so B stays.
     room.fold = 40;
     room.available = 500;
     const { rerender } = render(gated());
-    expect(visible()).toEqual(['Home', 'Current']);
+    expect(visible()).toEqual(['Home', 'B', 'Current']);
 
     room.available = 2000;
     rerender(gated());
@@ -475,5 +478,97 @@ describe('Unfolding and changing a folded trail', () => {
     } finally {
       globalThis.ResizeObserver = Original;
     }
+  });
+
+  it('does not count the nav padding as room for the levels', () => {
+    // 5 levels and 4 chevrons: 900px in a 920px nav, 32px of it padding.
+    room.available = 920;
+    const padded = (padding: number) => (
+      <Breadcrumbs data-testid='trail' style={{ paddingLeft: padding, paddingRight: padding }}>
+        <BreadcrumbsItem href='/'>Home</BreadcrumbsItem>
+        <BreadcrumbsItem href='/a'>A</BreadcrumbsItem>
+        <BreadcrumbsItem href='/b'>B</BreadcrumbsItem>
+        <BreadcrumbsItem href='/c'>C</BreadcrumbsItem>
+        <BreadcrumbsItem>Current</BreadcrumbsItem>
+      </Breadcrumbs>
+    );
+    const { unmount } = render(padded(0));
+    expect(screen.queryByTestId('trail--ellipsis')).not.toBeInTheDocument();
+    unmount();
+
+    render(padded(16));
+    expect(screen.getByTestId('trail--ellipsis')).toBeInTheDocument();
+  });
+
+  it('tells apart levels with no key and no link by their text', () => {
+    const onClick = rs.fn();
+    const route = (label: string) => (
+      <Breadcrumbs data-testid='trail'>
+        <BreadcrumbsItem onClick={onClick}>Home</BreadcrumbsItem>
+        <BreadcrumbsItem onClick={onClick}>{label}</BreadcrumbsItem>
+        <BreadcrumbsItem onClick={onClick}>Staging</BreadcrumbsItem>
+        <BreadcrumbsItem>Current</BreadcrumbsItem>
+      </Breadcrumbs>
+    );
+    // On one page the second level is wide and folds...
+    room.widths = { 'Very Long Category Name': 400 };
+    room.available = 700;
+    const { rerender } = render(route('Very Long Category Name'));
+    expect(visible()).toEqual(['Home', 'Staging', 'Current']);
+
+    // ...on the next one the level in its place is short and comes back.
+    room.available = 1000;
+    rerender(route('Cat'));
+    expect(visible()).toEqual(['Home', 'Cat', 'Staging', 'Current']);
+  });
+
+  it('folds only the levels before a scope switcher, so the menu keeps the hierarchy', async () => {
+    const user = userEvent.setup();
+    room.available = 100;
+    render(
+      <Breadcrumbs data-testid='trail'>
+        <BreadcrumbsItem href='/'>Home</BreadcrumbsItem>
+        <BreadcrumbsItem href='/a'>A</BreadcrumbsItem>
+        <BreadcrumbsScopeSwitcher
+          value='acme'
+          items={[{ id: 'acme', label: 'Acme', href: '/acme' }]}
+          onSelect={rs.fn()}
+        >
+          Acme
+        </BreadcrumbsScopeSwitcher>
+        <BreadcrumbsItem href='/b'>B</BreadcrumbsItem>
+        <BreadcrumbsItem>Current</BreadcrumbsItem>
+      </Breadcrumbs>,
+    );
+    expect(visible()).toEqual(['Home', 'B', 'Current']);
+
+    await user.click(screen.getByTestId('trail--ellipsis'));
+    expect((await screen.findAllByRole('menuitem')).map(item => item.textContent)).toEqual(['A']);
+  });
+
+  it('does not fold a trail again once its own "…" was taken away to show every level', () => {
+    const onExpand = rs.fn();
+    const handTrail = (expanded: boolean) => (
+      <Breadcrumbs data-testid='trail'>
+        <BreadcrumbsItem href='/'>Home</BreadcrumbsItem>
+        {expanded
+          ? [
+              <BreadcrumbsItem key='a' href='/a'>
+                A
+              </BreadcrumbsItem>,
+              <BreadcrumbsItem key='b' href='/b'>
+                B
+              </BreadcrumbsItem>,
+            ]
+          : [<BreadcrumbsEllipsis key='ellipsis' onClick={onExpand} />]}
+        <BreadcrumbsItem href='/c'>C</BreadcrumbsItem>
+        <BreadcrumbsItem>Current</BreadcrumbsItem>
+      </Breadcrumbs>
+    );
+    room.available = 100;
+    const { rerender } = render(handTrail(false));
+    rerender(handTrail(true));
+    expect(visible()).toEqual(['Home', 'A', 'B', 'C', 'Current']);
+    expect(screen.queryByRole('button', { name: 'Show more breadcrumbs' })).not.toBeInTheDocument();
   });
 });

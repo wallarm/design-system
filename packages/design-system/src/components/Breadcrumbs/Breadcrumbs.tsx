@@ -11,6 +11,7 @@ import {
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
+import { levelId, type ParentAxis, paddingX, parentAxis } from './Breadcrumbs.helpers';
 import { BreadcrumbsEllipsis } from './BreadcrumbsEllipsis';
 import { BreadcrumbsFold } from './BreadcrumbsFold';
 import { BreadcrumbsItem, type BreadcrumbsItemProps } from './BreadcrumbsItem';
@@ -32,21 +33,6 @@ type Slot = number | 'fold' | 'separator';
 // that almost fits is not shown and folded again in a loop.
 const UNFOLD_SLACK = 2;
 
-/** Who a level is, across renders and routes: its key, and its link when it has one. */
-const levelId = (child: ReactNode) =>
-  isValidElement<BreadcrumbsItemProps>(child) ? `${child.key}|${child.props.href ?? ''}` : '';
-
-/** How the parent lays the trail out: in a flex row, a flex column, or anything else. */
-type ParentAxis = 'row' | 'column' | 'other';
-
-const parentAxis = (element: HTMLElement): ParentAxis => {
-  const parent = element.parentElement;
-  if (!parent) return 'other';
-  const { display, flexDirection } = getComputedStyle(parent);
-  if (!display.endsWith('flex')) return 'other';
-  return flexDirection.startsWith('column') ? 'column' : 'row';
-};
-
 /**
  * Breadcrumbs component for showing navigation hierarchy.
  *
@@ -55,7 +41,9 @@ const parentAxis = (element: HTMLElement): ParentAxis => {
  *
  * A trail wider than its container folds by itself: the middle levels, starting from the one
  * after the first, move into a "…" menu until the rest fits. The first level and the current
- * page always stay. Place a `BreadcrumbsEllipsis` yourself to fold by hand instead.
+ * page always stay; only the first run of plain levels folds, so a scope switcher keeps its
+ * place in the hierarchy. Place a `BreadcrumbsEllipsis` yourself to fold by hand instead: the
+ * root then folds nothing, also after you take the "…" away to show every level.
  *
  * @example
  * ```tsx
@@ -72,6 +60,7 @@ const parentAxis = (element: HTMLElement): ParentAxis => {
 export const Breadcrumbs: FC<BreadcrumbsProps> = ({
   ref,
   className,
+  style,
   children,
   'data-testid': testId,
   ...props
@@ -83,24 +72,33 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
   const widthsRef = useRef(new Map<string, number>());
   const [folded, setFolded] = useState(0);
   const [axis, setAxis] = useState<ParentAxis>('other');
+  // The width of the whole trail, every level shown, with the nav's padding: what it asks for in a row.
+  const [trailBasis, setTrailBasis] = useState<number>();
   // Bumped on resize: a render re-runs the fit check below.
   const [, setResized] = useState(0);
 
   const childrenArray = Children.toArray(children);
   const lastIndex = childrenArray.length - 1;
 
-  // A trail the consumer folds by hand is left alone. Otherwise the middle levels can fold;
-  // anything that is not a plain item (a scope switcher) stays in the trail.
-  const foldedByHand = childrenArray.some(
+  // A trail the consumer folds by hand is left alone, and stays so once they take the "…" away
+  // to show every level: folding it again would undo the click.
+  const hasEllipsis = childrenArray.some(
     child => isValidElement(child) && child.type === BreadcrumbsEllipsis,
   );
-  const foldable = foldedByHand
-    ? []
-    : childrenArray.flatMap((child, index) =>
-        index > 0 && index < lastIndex && isValidElement(child) && child.type === BreadcrumbsItem
-          ? [index]
-          : [],
-      );
+  const [foldedByHand, setFoldedByHand] = useState(hasEllipsis);
+  if (hasEllipsis && !foldedByHand) setFoldedByHand(true);
+
+  // Otherwise the first run of plain middle levels can fold. It stops at anything else (a scope
+  // switcher), so the "…" never holds levels from both sides of it.
+  const isPlainLevel = (child: ReactNode, index: number) =>
+    index > 0 && index < lastIndex && isValidElement(child) && child.type === BreadcrumbsItem;
+  const runStart = childrenArray.findIndex(isPlainLevel);
+  const foldable: number[] = [];
+  if (!foldedByHand && runStart > 0) {
+    for (let index = runStart; isPlainLevel(childrenArray[index], index); index++) {
+      foldable.push(index);
+    }
+  }
   const foldedCount = Math.min(folded, foldable.length);
   const hidden = foldable.slice(0, foldedCount);
 
@@ -176,7 +174,27 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
     const nextAxis = parentAxis(nav);
     if (nextAxis !== axis) setAxis(nextAxis);
 
-    const free = nav.clientWidth - list.scrollWidth;
+    // The trail unfolded: the levels in the "…" and their chevrons in place of it and its own.
+    let nextTrailWidth: number | undefined = list.scrollWidth;
+    if (foldedCount > 0) {
+      const hiddenWidths = hidden.map(index =>
+        widthsRef.current.get(levelId(childrenArray[index])),
+      );
+      nextTrailWidth = hiddenWidths.every(levelWidth => levelWidth !== undefined)
+        ? list.scrollWidth -
+          foldWidth +
+          hiddenWidths.reduce<number>((sum, levelWidth) => sum + (levelWidth ?? 0), 0) +
+          (foldedCount - 1) * separatorWidth
+        : undefined;
+    }
+    // The nav's padding is not room for the levels, but it is part of what the trail asks for. So
+    // is the slack an unfold needs: asking for the bare width would leave the last level 2px short.
+    const padding = paddingX(nav);
+    const nextBasis =
+      nextTrailWidth === undefined ? undefined : nextTrailWidth + padding + UNFOLD_SLACK;
+    if (known && nextBasis !== undefined && nextBasis !== trailBasis) setTrailBasis(nextBasis);
+
+    const free = nav.clientWidth - padding - list.scrollWidth;
     if (free < 0) {
       if (foldedCount < foldable.length) setFolded(foldedCount + 1);
       return;
@@ -213,15 +231,22 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
       <nav
         // A trail that can fold is never wider than its parent (`min-w-0` in a row, `max-w-full`
         // in a centred column), which is what tells it to fold; one that cannot keeps its width.
-        // Folded, it takes the room there is, so it can tell when a level fits again: `grow` in a
-        // row, `self-stretch` in a column. In a block it has the width already.
+        // Folded, it still has the room it could use, so it can tell when a level fits again. In a
+        // row it asks for its unfolded width (`flex-basis`) and gives up only what the row lacks,
+        // so a growing neighbour never takes the room it needs; in a column it stretches across;
+        // in a block it has the width already.
         className={cn(
           'flex items-center',
           foldable.length > 0 && 'min-w-0 max-w-full',
-          foldedCount > 0 && axis === 'row' && 'grow',
           foldedCount > 0 && axis === 'column' && 'self-stretch',
           className,
         )}
+        style={
+          foldable.length > 0 && axis === 'row' && trailBasis !== undefined
+            ? // A measured width: no class can hold it.
+              { flexBasis: trailBasis, ...style }
+            : style
+        }
         aria-label='Breadcrumb'
         data-testid={testId}
         {...props}

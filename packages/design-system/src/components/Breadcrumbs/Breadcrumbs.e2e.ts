@@ -114,6 +114,29 @@ test.describe('Component: Breadcrumbs', () => {
       expect((await page.getByTestId('page-main').boundingBox())?.height).toBeGreaterThan(360);
     });
 
+    test('Should unfold beside a growing neighbour when the row has room', async ({ page }) => {
+      await breadcrumbsStory.goto(page, 'Folded');
+      const trail = page.getByTestId('breadcrumbs');
+      // The trail and a search field that takes the rest of the row, in a row too narrow for it.
+      await trail.evaluate(nav => {
+        const row = nav.parentElement as HTMLElement;
+        row.style.cssText = 'display: flex; width: 600px';
+        const search = document.createElement('div');
+        search.setAttribute('data-testid', 'row-search');
+        search.style.cssText = 'flex: 1; min-width: 40px';
+        row.append(search);
+      });
+      await expect(trail.getByTestId('breadcrumbs--ellipsis')).toBeVisible();
+
+      // Room for the whole trail: it unfolds, and the search field gets what is left.
+      await trail.evaluate(nav => {
+        (nav.parentElement as HTMLElement).style.width = '1400px';
+      });
+      await expect(trail.getByTestId('breadcrumbs--ellipsis')).toBeHidden();
+      await expect(trail.getByTestId('breadcrumbs--item')).toHaveCount(6);
+      expect((await page.getByTestId('row-search').boundingBox())?.width).toBeGreaterThan(300);
+    });
+
     test('Should fold when centred in a column narrower than the trail', async ({ page }) => {
       await breadcrumbsStory.goto(page, 'Folded');
       const trail = page.getByTestId('breadcrumbs');
