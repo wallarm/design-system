@@ -470,133 +470,138 @@ const handleRailClick = (event: MouseEvent<HTMLAnchorElement>) => {
 };
 
 const getIntegrationId = (integration: Integration) => integration.id;
-
-const renderEvent = (event: EventKind) => <Tag key={event}>{EVENT_LABELS[event]}</Tag>;
-
-const renderIntegration = ({ row }: TableCellContext<Integration, unknown>) => {
-  const { icon: Icon, provider, name, destination } = row.original;
-  return (
-    <HStack gap={12} className='min-w-0'>
-      <span className='flex size-32 shrink-0 items-center justify-center rounded-8 border border-border-primary bg-bg-surface-2 text-text-secondary'>
-        <Icon size='lg' />
-      </span>
-      <VStack gap={2} align='stretch' className='min-w-0 flex-1'>
-        <Text size='sm' weight='medium' color='primary' truncate>
-          {provider === name ? provider : `${provider} · ${name}`}
-        </Text>
-        <Text size='xs' color='secondary' truncate>
-          {destination || 'Not set up'}
-        </Text>
-      </VStack>
-    </HStack>
-  );
-};
-
-const renderStatus = ({ row }: TableCellContext<Integration, unknown>) => (
-  <Badge variant='dotted' type='secondary' color={STATUS[row.original.status].color}>
-    {STATUS[row.original.status].label}
-  </Badge>
-);
-
-const renderEvents = ({ row }: TableCellContext<Integration, unknown>) =>
-  row.original.events.length > 0 ? (
-    <OverflowList className='gap-4' items={row.original.events} itemRenderer={renderEvent} />
-  ) : (
-    '—'
-  );
-
-const renderLastDelivery = ({ row }: TableCellContext<Integration, unknown>) => (
-  <FormatDateTime value={row.original.lastDelivery} format='datetime' layout='inline' />
-);
-
 // The master column; each story adds its row menu through `meta.renderMenuAction`.
 const INTEGRATION_COLUMN: TableColumnDef<Integration> = {
   accessorKey: 'provider',
   header: 'Integration',
   size: 350,
-  cell: renderIntegration,
+  cell: ({ row }: TableCellContext<Integration, unknown>) => {
+    const { icon: Icon, provider, name, destination } = row.original;
+    return (
+      <HStack gap={12} className='min-w-0'>
+        <span className='flex size-32 shrink-0 items-center justify-center rounded-8 border border-border-primary bg-bg-surface-2 text-text-secondary'>
+          <Icon size='lg' />
+        </span>
+        <VStack gap={2} align='stretch' className='min-w-0 flex-1'>
+          <Text size='sm' weight='medium' color='primary' truncate>
+            {provider === name ? provider : `${provider} · ${name}`}
+          </Text>
+          <Text size='xs' color='secondary' truncate>
+            {destination || 'Not set up'}
+          </Text>
+        </VStack>
+      </HStack>
+    );
+  },
 };
 
 // Columns that only read the row; the Notifications column needs the story's state.
 const INFO_COLUMNS: TableColumnDef<Integration>[] = [
   { accessorKey: 'category', header: 'Category', size: 110 },
-  { accessorKey: 'status', header: 'Status', size: 150, cell: renderStatus },
-  { accessorKey: 'events', header: 'Events', size: 200, enableSorting: false, cell: renderEvents },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    size: 150,
+    cell: ({ row }: TableCellContext<Integration, unknown>) => (
+      <Badge variant='dotted' type='secondary' color={STATUS[row.original.status].color}>
+        {STATUS[row.original.status].label}
+      </Badge>
+    ),
+  },
+  {
+    accessorKey: 'events',
+    header: 'Events',
+    size: 200,
+    enableSorting: false,
+    cell: ({ row }: TableCellContext<Integration, unknown>) =>
+      row.original.events.length > 0 ? (
+        <OverflowList
+          className='gap-4'
+          items={row.original.events}
+          itemRenderer={(event: EventKind) => <Tag key={event}>{EVENT_LABELS[event]}</Tag>}
+        />
+      ) : (
+        '—'
+      ),
+  },
   {
     accessorKey: 'lastDelivery',
     header: 'Last delivery',
     size: 160,
-    cell: renderLastDelivery,
+    cell: ({ row }: TableCellContext<Integration, unknown>) => (
+      <FormatDateTime value={row.original.lastDelivery} format='datetime' layout='inline' />
+    ),
   },
 ];
 
 // The same controls with mock handlers, for the Loading story's column headers.
-const renderStaticNotifications = ({ row }: TableCellContext<Integration, unknown>) =>
-  row.original.status === 'disconnected' ? (
-    '—'
-  ) : (
-    <Switch checked={row.original.notify} onCheckedChange={onToggleNotifications}>
-      <SwitchControl />
-      <SwitchLabel className='sr-only'>Notifications for {row.original.provider}</SwitchLabel>
-    </Switch>
-  );
-
-const renderStaticMenuAction = (row: TableRow<Integration>) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button
-        variant='ghost'
-        color='neutral'
-        size='small'
-        aria-label={`Actions for ${row.original.provider}`}
-      >
-        <Ellipsis />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent>
-      {row.original.status === 'disconnected' ? (
-        <DropdownMenuItem onSelect={onEdit}>
-          <DropdownMenuItemIcon>
-            <Plug />
-          </DropdownMenuItemIcon>
-          <DropdownMenuItemText>Connect {row.original.provider}</DropdownMenuItemText>
-        </DropdownMenuItem>
-      ) : (
-        <>
-          <DropdownMenuItem onSelect={onEdit}>
-            <DropdownMenuItemIcon>
-              <Pencil />
-            </DropdownMenuItemIcon>
-            <DropdownMenuItemText>Edit</DropdownMenuItemText>
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onSendTest}>
-            <DropdownMenuItemIcon>
-              <Zap />
-            </DropdownMenuItemIcon>
-            <DropdownMenuItemText>Send test notification</DropdownMenuItemText>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant='destructive' onSelect={onDisconnect}>
-            <DropdownMenuItemIcon>
-              <Unplug />
-            </DropdownMenuItemIcon>
-            <DropdownMenuItemText>Disconnect {row.original.provider}</DropdownMenuItemText>
-          </DropdownMenuItem>
-        </>
-      )}
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
-
 const STATIC_COLUMNS: TableColumnDef<Integration>[] = [
-  { ...INTEGRATION_COLUMN, meta: { renderMenuAction: renderStaticMenuAction } },
+  {
+    ...INTEGRATION_COLUMN,
+    meta: {
+      renderMenuAction: (row: TableRow<Integration>) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant='ghost'
+              color='neutral'
+              size='small'
+              aria-label={`Actions for ${row.original.provider}`}
+            >
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {row.original.status === 'disconnected' ? (
+              <DropdownMenuItem onSelect={onEdit}>
+                <DropdownMenuItemIcon>
+                  <Plug />
+                </DropdownMenuItemIcon>
+                <DropdownMenuItemText>Connect {row.original.provider}</DropdownMenuItemText>
+              </DropdownMenuItem>
+            ) : (
+              <>
+                <DropdownMenuItem onSelect={onEdit}>
+                  <DropdownMenuItemIcon>
+                    <Pencil />
+                  </DropdownMenuItemIcon>
+                  <DropdownMenuItemText>Edit</DropdownMenuItemText>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={onSendTest}>
+                  <DropdownMenuItemIcon>
+                    <Zap />
+                  </DropdownMenuItemIcon>
+                  <DropdownMenuItemText>Send test notification</DropdownMenuItemText>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant='destructive' onSelect={onDisconnect}>
+                  <DropdownMenuItemIcon>
+                    <Unplug />
+                  </DropdownMenuItemIcon>
+                  <DropdownMenuItemText>Disconnect {row.original.provider}</DropdownMenuItemText>
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  },
   ...INFO_COLUMNS,
   {
     id: 'notify',
     header: 'Notifications',
     size: 110,
     enableSorting: false,
-    cell: renderStaticNotifications,
+    cell: ({ row }: TableCellContext<Integration, unknown>) =>
+      row.original.status === 'disconnected' ? (
+        '—'
+      ) : (
+        <Switch checked={row.original.notify} onCheckedChange={onToggleNotifications}>
+          <SwitchControl />
+          <SwitchLabel className='sr-only'>Notifications for {row.original.provider}</SwitchLabel>
+        </Switch>
+      ),
   },
 ];
 

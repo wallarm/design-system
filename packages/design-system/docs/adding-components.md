@@ -363,14 +363,19 @@ export const Sizes: StoryFn<typeof meta> = ({ ...args }) => (
 - No local components — no PascalCase function or const returning JSX, not even one shared
   by stories of the same file. Write the composition inline in each story that uses it, with
   hooks directly in the story function.
-- Shared only: data fixtures, mocks and mock services, and decoration that is not the
-  component's API.
+- No JSX helpers either — no module-level function that returns JSX (`status('Active')`,
+  `renderCell`) and no JSX constant. A table cell is written in its column definition; a
+  callback goes in the story body.
+- Shared only: data fixtures, mocks and mock services, harnesses (a router), and decoration that
+  is not the component's API. A story-only `.tsx` module (`story-content/`, `stories/`,
+  `mocks.tsx`) never holds design-system compositions.
 - Callbacks are named functions declared in the story body before `return`, not inline arrows
   in JSX props.
 - The exception is a component the story cannot avoid: a hook that only works under the
   component's own provider, or a router `component`. Add it to `ALLOWED` in
   `scripts/metadata/__tests__/story-components.test.ts` with its reason; that test fails on any
-  other local component in a `*.stories.tsx`.
+  other local component or JSX helper in a `*.stories.tsx`, and on any story-only `.tsx` module
+  missing from `SHARED_ALLOWED`.
 
 ### Storybook Categories
 

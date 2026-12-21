@@ -1,11 +1,32 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { CheckCheck, History, Settings, TriangleAlert } from '../../icons';
+import {
+  Activity,
+  Book,
+  CheckCheck,
+  CircleHelp,
+  History,
+  LifeBuoy,
+  NotebookText,
+  Settings,
+  SquareArrowOutUpRight,
+  TriangleAlert,
+} from '../../icons';
 import { AppShell } from '../AppShell/AppShell';
 import { AppShellHeader } from '../AppShell/AppShellHeader';
-import { QuickHelpDropdown, WallarmLogo } from '../AppShell/story-content';
+import { WallarmLogo } from '../AppShell/story-content';
 import { Button } from '../Button';
 import { ChatTrigger } from '../Chat';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuItemContent,
+  DropdownMenuItemIcon,
+  DropdownMenuItemText,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../DropdownMenu';
 import {
   EmptyStateActions,
   EmptyStateDescription,
@@ -15,6 +36,8 @@ import {
 } from '../EmptyState';
 import { NumericBadge } from '../NumericBadge';
 import { TabsContent, TabsTrigger } from '../Tabs';
+import { Text } from '../Text';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { TopHeader, TopHeaderActions, TopHeaderLogo, TopHeaderSeparator } from '../TopHeader';
 import { NotificationCenter } from './NotificationCenter';
 import {
@@ -81,6 +104,12 @@ export default meta;
 
 const MINUTE = 60_000;
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * MINUTE);
+
+const openDocumentation = () => window.open('https://docs.wallarm.com/', '_blank');
+const openServiceStatus = () => window.open('https://status.wallarm.com/', '_blank');
+const openSupport = () => window.open('mailto:support@wallarm.com');
+const openBlog = () => window.open('https://lab.wallarm.com', '_blank');
+const openPlayground = () => window.open('https://playground.wallarm.com', '_blank');
 
 /**
  * The four kinds of notification are plain composition: two actions for a decision, one call to
@@ -529,7 +558,89 @@ export const InTopHeader: StoryFn<typeof meta> = () => (
               </NotificationCenterTabs>
             </NotificationCenterContent>
           </NotificationCenter>
-          <QuickHelpDropdown />
+          <DropdownMenu positioning={{ placement: 'bottom-end', gutter: 4 }}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className='inline-flex'>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant='ghost' size='small' color='neutral' aria-label='Quick Help'>
+                      <CircleHelp />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>Quick help</TooltipContent>
+            </Tooltip>
+
+            <DropdownMenuContent className='w-320'>
+              <DropdownMenuItem onSelect={openDocumentation}>
+                <DropdownMenuItemIcon>
+                  <Book />
+                </DropdownMenuItemIcon>
+
+                <DropdownMenuItemContent>
+                  <DropdownMenuItemText>Documentation</DropdownMenuItemText>
+                  <Text size='xs' color='secondary'>
+                    Setup, deployment, and how-tos
+                  </Text>
+                </DropdownMenuItemContent>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem onSelect={openServiceStatus}>
+                <DropdownMenuItemIcon>
+                  <Activity />
+                </DropdownMenuItemIcon>
+
+                <DropdownMenuItemContent>
+                  <DropdownMenuItemText>Service status</DropdownMenuItemText>
+                  <Text size='xs' color='secondary'>
+                    Live uptime and alerts
+                  </Text>
+                </DropdownMenuItemContent>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem onSelect={openSupport}>
+                <DropdownMenuItemIcon>
+                  <LifeBuoy />
+                </DropdownMenuItemIcon>
+
+                <DropdownMenuItemContent>
+                  <DropdownMenuItemText>Support</DropdownMenuItemText>
+                  <Text size='xs' color='secondary'>
+                    Talk to our team
+                  </Text>
+                </DropdownMenuItemContent>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem onSelect={openBlog}>
+                <DropdownMenuItemIcon>
+                  <NotebookText />
+                </DropdownMenuItemIcon>
+
+                <DropdownMenuItemContent>
+                  <DropdownMenuItemText>Blog</DropdownMenuItemText>
+                  <Text size='xs' color='secondary'>
+                    Security news and updates
+                  </Text>
+                </DropdownMenuItemContent>
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem onSelect={openPlayground}>
+                <DropdownMenuItemIcon>
+                  <SquareArrowOutUpRight />
+                </DropdownMenuItemIcon>
+
+                <DropdownMenuItemContent>
+                  <DropdownMenuItemText>Wallarm Playground</DropdownMenuItemText>
+                  <Text size='xs' color='secondary'>
+                    Try the platform without any setup
+                  </Text>
+                </DropdownMenuItemContent>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </TopHeaderActions>
       </TopHeader>
     </AppShellHeader>
