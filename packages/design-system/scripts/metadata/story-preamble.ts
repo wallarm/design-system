@@ -1,9 +1,8 @@
 import type { ComponentMetadata } from '@wallarm-org/mcp-core';
 
 /**
- * An example served by the MCP carries the module-level declarations its story needs (data,
- * helpers), so it pastes and runs as is. A long preamble buries the composition under a fixture:
- * keep the data a story shows short, or move a production-size fixture to a file of its own.
+ * Story locals and inlined fixtures share this budget. A long preamble buries the composition,
+ * so a fixture that would exceed it stays a marked import for the reader to replace.
  */
 export const PREAMBLE_LIMIT = 100;
 

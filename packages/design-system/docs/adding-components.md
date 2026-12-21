@@ -357,8 +357,8 @@ export const Sizes: StoryFn<typeof meta> = ({ ...args }) => (
 
 ### Stories are usage examples
 
-`@wallarm-org/mcp` serves each story's source to agents as the usage example for the component
-(`scripts/metadata/story-source.ts`), so every story is self-contained:
+`@wallarm-org/mcp` serves each story's source to agents as a usage example.
+Keep the composition self-contained so readers can copy it into their own app.
 
 - No local components — no PascalCase function or const returning JSX, not even one shared
   by stories of the same file. Write the composition inline in each story that uses it, with
@@ -370,10 +370,17 @@ export const Sizes: StoryFn<typeof meta> = ({ ...args }) => (
   is not the component's API. A story-only `.tsx` module (`story-content/`, `stories/`,
   `mocks.tsx`) never holds design-system compositions. `Table/mocks.tsx` is the one temporary
   exception, allowlisted until the Table stories are inlined.
-- The example carries the module-level data and helpers its story uses, so it pastes and runs
-  as is; keep that data short. Over 100 lines fails `pnpm generate-metadata`: move a
-  production-size fixture to a file of its own (`FilterInput/stories/*Fixture.ts`), or add the
-  story to `PREAMBLE_ALLOWED` in `scripts/metadata/story-preamble.ts` with its reason.
+- The extractor (`scripts/metadata/story-source.ts`) includes the module-level declarations
+  the story reads and follows their dependencies. Put reusable data in named exports in
+  `mocks.ts`, `fixtures.ts` or `*Fixture.ts`. These declarations and story locals share a
+  budget of 100 non-blank lines before the example.
+- Prefer public imports. In component and pattern examples, the extractor marks remaining
+  relative imports with `// Story-local import. Supply your own data or implementation.`
+  This includes oversized fixtures, private helpers and story-only UI. The extractor never
+  copies internal component implementations into the example.
+- If story locals alone exceed the budget, `pnpm generate-metadata` fails. Move production-size
+  data to a separate fixture file or justify an exception in `PREAMBLE_ALLOWED` in
+  `scripts/metadata/story-preamble.ts`.
 - Callbacks are named functions declared in the story body before `return`, not inline arrows
   in JSX props.
 - The exception is a component the story cannot avoid: a hook that only works under the

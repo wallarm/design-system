@@ -410,6 +410,8 @@ export const NoResults = () => <Stack />;
       'guidelines/patterns/empty.stories.tsx': stories,
       'components/Stack/index.ts': STACK_INDEX,
       'components/Stack/Stack.tsx': 'export const Stack = () => null;',
+      'components/Stack/fixtures.ts': 'export const rows = [1];',
+      'guidelines/patterns/mocks.ts': `export const many = [\n${'1,\n'.repeat(101)}];`,
     });
     return parseGuidelines({ dir: path.join(src, 'guidelines'), version: '1.0.0', api: API });
   };
@@ -417,6 +419,15 @@ export const NoResults = () => <Stack />;
   it('accepts pattern stories that import a public component index', () => {
     const [g] = parseSrc(storyWith("import { Stack } from '../../components/Stack';")).guidelines;
     expect(g?.stories?.[0]?.code).toContain("from '@wallarm-org/design-system/Stack'");
+  });
+
+  it('inlines shared sample data and accepts a marked oversized fixture in a pattern', () => {
+    const source = storyWith(`import { Stack } from '../../components/Stack';
+import { rows } from '../../components/Stack/fixtures';
+import { many } from './mocks';`).replace('<Stack />', '<Stack>{rows}{many}</Stack>');
+    const [g] = parseSrc(source).guidelines;
+    expect(g?.stories?.[0]?.code).toContain('const rows = [1];');
+    expect(g?.stories?.[0]?.code).toContain("from './mocks'; // Story-local import.");
   });
 
   it('rejects internal, deep and unexported imports in pattern stories', () => {
