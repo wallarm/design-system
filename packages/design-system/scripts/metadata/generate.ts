@@ -16,6 +16,7 @@ import { parseGuidelines, resolveStoryRefs } from './parse-guidelines.js';
 import { parseComponentProps } from './parse-props.js';
 import { parseTokens } from './parse-tokens.js';
 import { parseVariantsForComponent } from './parse-variants.js';
+import { checkPreambles } from './story-preamble.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -97,6 +98,12 @@ const main = () => {
     tokens,
     icons,
   };
+
+  const preambleProblems = checkPreambles(components);
+  if (preambleProblems.length > 0) {
+    console.error(`Example preamble over budget:\n  ${preambleProblems.join('\n  ')}`);
+    process.exit(1);
+  }
 
   // Validate with Zod
   const result = designSystemMetadataSchema.safeParse(metadata);

@@ -1,5 +1,5 @@
 import path from 'path';
-import { type Node, type Project, type SourceFile, SyntaxKind } from 'ts-morph';
+import { Node, type Project, type SourceFile, SyntaxKind } from 'ts-morph';
 
 const PKG = '@wallarm-org/design-system';
 const DROPPED = (spec: string) =>
@@ -162,6 +162,99 @@ export const referencedNames = (project: Project, code: string): Set<string> => 
   }
 };
 
+/** An identifier that only names something: a property key, a JSX attribute, the `b` of `a.b`. */
+const isNameOnly = (id: Node): boolean => {
+  const parent = id.getParent();
+  if (Node.isJsxAttribute(parent)) return true;
+  if (Node.isQualifiedName(parent)) return parent.getRight() === id;
+  if (Node.isBindingElement(parent)) return parent.getPropertyNameNode() === id;
+  if (
+    Node.isPropertyAccessExpression(parent) ||
+    Node.isPropertyAssignment(parent) ||
+    Node.isPropertySignature(parent) ||
+    Node.isPropertyDeclaration(parent) ||
+    Node.isMethodDeclaration(parent) ||
+    Node.isMethodSignature(parent)
+  )
+    return parent.getNameNode() === id;
+  return false;
+};
+
+/** An identifier that declares a binding of the code itself (a local, a parameter). */
+const isDeclaration = (id: Node): boolean => {
+  const parent = id.getParent();
+  return (
+    (Node.isVariableDeclaration(parent) ||
+      Node.isParameterDeclaration(parent) ||
+      Node.isBindingElement(parent) ||
+      Node.isFunctionDeclaration(parent) ||
+      Node.isClassDeclaration(parent)) &&
+    parent.getNameNode() === id
+  );
+};
+
+/**
+ * Names the code reads from the scope around it: not a property key or JSX attribute that merely
+ * shares a name (`meta:` in a column def, `onRemove=`), and not a name the code declares itself.
+ * ponytail: names, not scopes; a module name shadowed in one block and read in another is missed.
+ */
+const freeNames = (project: Project, code: string): Set<string> => {
+  const tmp = project.createSourceFile('/__free_tmp__.tsx', code, { overwrite: true });
+  try {
+    const ids = tmp.getDescendantsOfKind(SyntaxKind.Identifier).filter(id => !isNameOnly(id));
+    const declared = new Set(ids.filter(isDeclaration).map(id => id.getText()));
+    return new Set(ids.map(id => id.getText()).filter(name => !declared.has(name)));
+  } finally {
+    project.removeSourceFile(tmp);
+  }
+};
+
+/** Names a top-level statement declares (`const a = …, b = …`, a function, class, type or enum). */
+const declaredNames = (statement: Node): string[] => {
+  if (Node.isVariableStatement(statement)) return statement.getDeclarations().map(d => d.getName());
+  if (
+    Node.isFunctionDeclaration(statement) ||
+    Node.isClassDeclaration(statement) ||
+    Node.isInterfaceDeclaration(statement) ||
+    Node.isTypeAliasDeclaration(statement) ||
+    Node.isEnumDeclaration(statement)
+  )
+    return [statement.getName() ?? ''].filter(Boolean);
+  return [];
+};
+
+/**
+ * Module-level declarations an instance needs (data such as a list collection, a shared helper),
+ * followed transitively, in source order and without `export`, so its code pastes and runs as is.
+ */
+export const localDeclarations = (
+  module: SourceFile,
+  exportName: string,
+  code: string,
+): string | undefined => {
+  const candidates = module
+    .getStatements()
+    .map(statement => ({ statement, names: declaredNames(statement) }))
+    .filter(({ names }) => names.length > 0 && !names.includes(exportName));
+  const project = module.getProject();
+  const picked = new Set<Node>();
+  const used = freeNames(project, `const __instance = ${code};`);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const { statement, names } of candidates)
+      if (!picked.has(statement) && names.some(name => used.has(name))) {
+        picked.add(statement);
+        for (const name of freeNames(project, statement.getText())) used.add(name);
+        grew = true;
+      }
+  }
+  if (picked.size === 0) return undefined;
+  return candidates
+    .filter(({ statement }) => picked.has(statement))
+    .map(({ statement }) => statement.getText().replace(/^export\s+/, ''))
+    .join('\n\n');
+};
+
 const ANNOTATION = /(?:^|\s)sb-annotation(?:-alt)?(?:\s|$)/;
 
 /** Remove Storybook `sb-annotation` label elements that sit in a JSX children position. */
@@ -206,6 +299,46 @@ const stripAnnotations = (project: Project, code: string): string => {
 };
 
 /**
+ * Storybook spies as what they stand for in an app: `fn(impl).mockName('x')` becomes `impl`, a
+ * bare `fn()` a no-op. Their `storybook/test` import is dropped with the rest of Storybook.
+ */
+const unspy = (sourceFile: SourceFile, code: string): string => {
+  const spy = sourceFile
+    .getImportDeclarations()
+    .filter(d => d.getModuleSpecifierValue() === 'storybook/test')
+    .flatMap(d => d.getNamedImports())
+    .find(n => n.getName() === 'fn');
+  if (!spy) return code;
+  const local = spy.getAliasNode()?.getText() ?? 'fn';
+  const project = sourceFile.getProject();
+  const tmp = project.createSourceFile('/__spy_tmp__.tsx', code, { overwrite: true });
+  try {
+    const edits = tmp
+      .getDescendantsOfKind(SyntaxKind.CallExpression)
+      .filter(call => call.getExpression().getText() === local)
+      .map(call => {
+        let node: Node = call;
+        for (
+          let access = node.getParent();
+          Node.isPropertyAccessExpression(access) &&
+          access.getName().startsWith('mock') &&
+          Node.isCallExpression(access.getParent());
+          access = node.getParent()
+        )
+          node = access.getParentOrThrow();
+        const replacement = call.getArguments()[0]?.getText() ?? '() => {}';
+        return [node.getStart(), node.getEnd(), replacement] as const;
+      })
+      .sort((a, b) => b[0] - a[0]);
+    let out = code;
+    for (const [from, to, text] of edits) out = out.slice(0, from) + text + out.slice(to);
+    return out;
+  } finally {
+    project.removeSourceFile(tmp);
+  }
+};
+
+/**
  * Paste-ready source: story code without args plus a public-import header. `preamble` (module-level
  * declarations the code needs) goes between the imports and the code, and its imports count too.
  */
@@ -220,7 +353,7 @@ export const toCopyableCode = (
   const fn = stripUnusedParams(sourceFile.getProject(), noSpread);
   const stripped = stripAnnotations(sourceFile.getProject(), fn ?? noSpread);
   const own = fn ? `export const ${exportName} = ${stripped};` : stripped;
-  const code = preamble ? `${preamble}\n\n${own}` : own;
+  const code = unspy(sourceFile, preamble ? `${preamble}\n\n${own}` : own);
 
   const names = referencedNames(sourceFile.getProject(), code);
   const used = (name: string) => names.has(name);

@@ -1,7 +1,12 @@
 import path from 'path';
 import { type Node, Project, type SourceFile, SyntaxKind } from 'ts-morph';
 import type { ExampleMetadata } from '@wallarm-org/mcp-core';
-import { findStoryFiles, readStoryTitle, toCopyableCode } from './story-source.js';
+import {
+  findStoryFiles,
+  localDeclarations,
+  readStoryTitle,
+  toCopyableCode,
+} from './story-source.js';
 
 // Stories are read syntactically, so they get their own type-checker-free project:
 // adding them to the caller's tsconfig project invalidates its program, and the
@@ -97,7 +102,13 @@ export const parseStoryFile = (
 
       const example: ExampleMetadata = {
         name,
-        code: toCopyableCode(sourceFile, name, code, srcDir),
+        code: toCopyableCode(
+          sourceFile,
+          name,
+          code,
+          srcDir,
+          localDeclarations(sourceFile, name, code),
+        ),
         storyFile,
       };
       if (storyTitle) example.storyTitle = storyTitle;

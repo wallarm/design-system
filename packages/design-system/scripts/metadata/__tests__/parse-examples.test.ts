@@ -242,6 +242,27 @@ D.tags = dynamic;`,
     });
   });
 
+  describe('BarChart (module-level data)', () => {
+    const examples = parseExamples(project, path.join(componentsDir, 'BarChart'), 'BarChart');
+    const code = examples.find(e => e.name === 'Default')!.code;
+
+    it('declares the data the story uses, transitively and before the story', () => {
+      const story = code.indexOf('export const Default =');
+      for (const decl of ['const verdicts', 'const toRows', 'const findings =', 'const totalsOf']) {
+        expect(code.indexOf(decl), decl).toBeGreaterThan(-1);
+        expect(code.indexOf(decl), decl).toBeLessThan(story);
+      }
+    });
+
+    it('imports the types the preamble needs and leaves out what the story does not use', () => {
+      expect(code).toMatch(
+        /import \{[^}]*type LineChartSeries[^}]*\} from '@wallarm-org\/design-system\/LineChart'/,
+      );
+      expect(code).not.toContain('const meta');
+      expect(code).not.toContain('const tenRows');
+    });
+  });
+
   describe('Input (StoryObj pattern)', () => {
     const examples = parseExamples(project, path.join(componentsDir, 'Input'), 'Input');
 
