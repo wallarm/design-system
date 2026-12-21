@@ -852,6 +852,12 @@ export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient
 
   // Each product's remote loads for 2s when it opens, to show the panel and content skeletons.
   const [loadedProduct, setLoadedProduct] = useState<Product>();
+  // Opening another product starts its load over, however the reader got there.
+  const [loadingProduct, setLoadingProduct] = useState(activeProduct);
+  if (loadingProduct !== activeProduct) {
+    setLoadingProduct(activeProduct);
+    setLoadedProduct(undefined);
+  }
   useEffect(() => {
     const timer = setTimeout(() => setLoadedProduct(activeProduct), 2000);
     return () => clearTimeout(timer);
@@ -2098,6 +2104,12 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
 
   // Each product's remote loads for 2s when it opens, to show the panel and content skeletons.
   const [loadedProduct, setLoadedProduct] = useState<Product>();
+  // Opening another product starts its load over, however the reader got there.
+  const [loadingProduct, setLoadingProduct] = useState(activeProduct);
+  if (loadingProduct !== activeProduct) {
+    setLoadingProduct(activeProduct);
+    setLoadedProduct(undefined);
+  }
   useEffect(() => {
     if (!splashDone) return;
     const timer = setTimeout(() => setLoadedProduct(activeProduct), 2000);
@@ -2665,6 +2677,12 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
 
   // Each product's remote loads for 2s when it opens, to show the panel and content skeletons.
   const [loadedProduct, setLoadedProduct] = useState<Product>();
+  // Opening another product starts its load over, however the reader got there.
+  const [loadingProduct, setLoadingProduct] = useState(activeProduct);
+  if (loadingProduct !== activeProduct) {
+    setLoadingProduct(activeProduct);
+    setLoadedProduct(undefined);
+  }
   useEffect(() => {
     if (!showShell) return;
     const timer = setTimeout(() => setLoadedProduct(activeProduct), 2000);
