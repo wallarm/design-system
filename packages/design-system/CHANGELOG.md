@@ -1,3 +1,9 @@
+## [5.9.0](https://github.com/wallarm/design-system/compare/v5.8.4...v5.9.0) (2026-12-21)
+
+### Features
+
+* **breadcrumbs:** fold a long trail into an ellipsis menu, keep site previews in their frame ([#584](https://github.com/wallarm/design-system/issues/584)) ([6787fd4](https://github.com/wallarm/design-system/commit/6787fd48c9eb29447a0a4fe91097dba160d83ffa))
+
 ## [5.8.4](https://github.com/wallarm/design-system/compare/v5.8.3...v5.8.4) (2026-12-18)
 
 ### Bug Fixes
