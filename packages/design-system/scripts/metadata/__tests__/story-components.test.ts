@@ -62,7 +62,7 @@ const SHARED_ALLOWED: Record<string, string> = {
   'components/FilterInput/stories/mockFilterInputContext.tsx':
     'mock provider that lets a FilterInput part render on its own',
   'components/Table/mocks.tsx':
-    'Table fixtures with column cells; the Table stories still use them',
+    'temporary: Table fixtures with column cells, pending the Table stories inline pass; must go',
 };
 
 // `const X = (…) =>`, `const X: FC = p =>`, `function X(`, `memo(`/`forwardRef(`, but not

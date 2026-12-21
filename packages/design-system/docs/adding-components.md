@@ -368,7 +368,8 @@ export const Sizes: StoryFn<typeof meta> = ({ ...args }) => (
   callback goes in the story body.
 - Shared only: data fixtures, mocks and mock services, harnesses (a router), and decoration that
   is not the component's API. A story-only `.tsx` module (`story-content/`, `stories/`,
-  `mocks.tsx`) never holds design-system compositions.
+  `mocks.tsx`) never holds design-system compositions. `Table/mocks.tsx` is the one temporary
+  exception, allowlisted until the Table stories are inlined.
 - Callbacks are named functions declared in the story body before `return`, not inline arrows
   in JSX props.
 - The exception is a component the story cannot avoid: a hook that only works under the
