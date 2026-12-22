@@ -70,7 +70,7 @@ here was fixed: the pass only wrote guides. Sort into tickets in a batch.
 - `InlineEdit`: during an uncontrolled async commit the preview spinner never shows; tooltip says "Discard", the label says "Cancel".
 - `UserMessage`: `showMore={null}` on long text clips at 11 lines with no way to expand.
 - `Stack`: silently drops bare string children.
-- `InputGroup`: `size` does not reach the `Input` inside. `InputGroupInput.tsx` is an empty file.
+- `InputGroup`: `size` does not reach the `Input` inside.
 - `Country`: default size is `small` in props and `medium` in context.
 - `Kbd`, `KbdGroup`, `Heading`: `className` is silently dropped. `Text`: `ref` typed as heading on a `<p>`; `md` and `sm` are both 14/20. `Code` renders a `<p>` and never uses its `ref`.
 - `SplashScreen`: no timeout and no minimum display time.
