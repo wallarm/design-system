@@ -86,7 +86,10 @@ export async function canvasRslibConfig(options: CanvasBuildOptions): Promise<Rs
       cleanDistPath: false,
       distPath: { root: options.outDir },
       filename: { js: '[name].js' },
-      minify: true,
+      // These IIFEs share a page as classic scripts. Rslib's module-mode
+      // minification can hoist their loaders into that shared global scope,
+      // so loading stories.js overwrites bundle.js's runtime.
+      minify: { jsOptions: { minimizerOptions: { module: false } } },
       legalComments: 'inline',
       sourceMap: false,
     },

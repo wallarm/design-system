@@ -130,7 +130,7 @@ New compound component workflow: `component-architect` → `design-system` → `
 
 - **Node.js**: v26 LTS — single source `.nvmrc` (every `setup-node` reads it via `node-version-file`)
 - **pnpm**: v10.33.2
-- **Playwright**: v1.63.0-noble
+- **Playwright**: v1.66.1-noble
 - **Runners**: Ubuntu latest
 
 ## 🎯 Best Practices

@@ -10,6 +10,23 @@ const headingOnly = new Set([
   'FilterInput/Closed', // the menu is closed, so there is nothing but the heading until it opens
 ]);
 describe('compiled Storybook previews', () => {
+  it('keeps each standalone runtime private when scripts share a page', () => {
+    const env = createReact18Window();
+    try {
+      for (const [file, namespace] of [
+        ['bundle.js', 'WallarmDS'],
+        ['Button/stories.js', 'WallarmPreview'],
+      ]) {
+        const before = new Set(Object.getOwnPropertyNames(env.window));
+        env.window.eval(readFileSync(resolve(`.claude-design/project/components/${file}`), 'utf8'));
+        const added = Object.getOwnPropertyNames(env.window).filter(name => !before.has(name));
+        expect(added, file).toEqual([namespace]);
+      }
+    } finally {
+      env.dom.window.close();
+    }
+  });
+
   for (const name of names)
     it(`mounts real ${name} stories using the shared canvas components`, async () => {
       const env = createReact18Window();

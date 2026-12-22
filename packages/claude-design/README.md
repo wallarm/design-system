@@ -87,6 +87,12 @@ All under `src/`. Outside it: `bin/claude-design.js` (the npm CLI, plain Node ES
 | `pack.ts` | `prepack`: `.claude-design/` → `dist/` for npm (SVGs moved to `dist/assets/` with `assets.json`, rendered `SETUP.md` and `UPDATE.md`, canvas sampler and skeleton) |
 | `build.ts`, `verify.ts` | Builder and repeatability check |
 
+The standalone bundle and story IIFEs use classic-script minification
+(`minimizerOptions.module: false`). With Rslib 1.1's default runtime, module-mode
+minification can hoist loaders into the page scope, so a preview overwrites the
+bundle's runtime. The React 18 harness checks that each script adds only its
+public namespace to the page.
+
 ### Commands
 
 `export`, `bundle`, `verify` and `test:export` need a built design system. Through turbo it is built first:

@@ -53,19 +53,15 @@ const waitForBakes = (page: Page) =>
     }),
   );
 
-// The open and close delays run on zag timers; a fake clock steps over them without real waits.
-const gotoWithClock = async (
-  page: Page,
-  story: typeof INTERACTIVE_STORY | 'In Table' | 'With Tooltip',
-) => {
-  await hoverCardStory.goto(page, story);
-  await page.clock.install();
+const expectOpen = async (page: Page, story: Story) => {
+  await expect(getContent(page, story)).toBeVisible();
+  // Interact once the entrance is complete, with native RAF and CSS animations in sync.
+  await expect(getContent(page, story)).toHaveCSS('opacity', '1');
 };
 
 const hoverOpen = async (page: Page, story: Story) => {
   await getTrigger(page, story).hover();
-  await page.clock.runFor(OPEN_DELAY);
-  await expect(getContent(page, story)).toBeVisible();
+  await expectOpen(page, story);
 };
 
 // A tooltip has pointer-events: none (zag, non-interactive), which elementFromPoint skips:
@@ -96,24 +92,45 @@ test.describe('Component: HoverCard', () => {
   });
 
   test.describe('Interactions', () => {
-    test('Should open card when trigger is hovered', async ({ page }) => {
-      await gotoWithClock(page, INTERACTIVE_STORY);
-      await expect(getContent(page, INTERACTIVE_STORY)).toBeHidden();
+    test('Should respect tooltip, open and close delays', async ({ page }) => {
+      // Install before component timers exist, then stop automatic time progression.
+      // CSS exit visibility is covered by the real-time interaction tests below.
+      await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+      await hoverCardStory.goto(page, 'With Tooltip');
+      await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
+      const card = getContent(page, 'With Tooltip');
+      const tooltip = page.getByTestId('tooltip-card-tooltip--content');
+      await expect(card).toBeHidden();
+      await expect(tooltip).toBeHidden();
 
-      await getTrigger(page, INTERACTIVE_STORY).hover();
-      await page.clock.runFor(OPEN_DELAY - 100);
-      await expect(getContent(page, INTERACTIVE_STORY)).toBeHidden();
+      await getTrigger(page, 'With Tooltip').hover();
+      await page.clock.runFor(TOOLTIP_OPEN_DELAY - 1);
+      await expect(tooltip).toBeHidden();
+      await expect(card).toBeHidden();
+      await page.clock.runFor(1);
+      await expect(tooltip).toBeVisible();
+      await expect(card).toBeHidden();
 
-      await page.clock.runFor(100);
-      await expect(getContent(page, INTERACTIVE_STORY)).toBeVisible();
+      await page.clock.runFor(OPEN_DELAY - TOOLTIP_OPEN_DELAY - 1);
+      await expect(card).toBeHidden();
+      await page.clock.runFor(1);
+      await expect(card).toBeVisible();
+
+      await page.mouse.move(0, 0);
+      await page.clock.runFor(CLOSE_DELAY - 1);
+      await expect(card).toHaveAttribute('data-state', 'open');
+      await expect(card).toBeVisible();
+      await page.clock.runFor(1);
+      await expect(card).toHaveAttribute('data-state', 'closed');
     });
 
     test('Should stay open when pointer moves onto the card', async ({ page }) => {
-      await gotoWithClock(page, INTERACTIVE_STORY);
+      await hoverCardStory.goto(page, INTERACTIVE_STORY);
       await hoverOpen(page, INTERACTIVE_STORY);
 
       await getPart(page, INTERACTIVE_STORY, 'header').hover();
-      await page.clock.runFor(CLOSE_DELAY * 3);
+      // A negative assertion must cover the original close-delay window.
+      await page.waitForTimeout(CLOSE_DELAY * 3);
       await expect(getContent(page, INTERACTIVE_STORY)).toBeVisible();
     });
 
@@ -131,42 +148,39 @@ test.describe('Component: HoverCard', () => {
     });
 
     test('Should stay open when pointer moves onto a tooltip inside the card', async ({ page }) => {
-      await gotoWithClock(page, 'In Table');
+      await hoverCardStory.goto(page, 'In Table');
       await hoverOpen(page, 'In Table');
 
       // Step onto the card first, then rest on the title.
       await getPart(page, 'In Table', 'header').hover();
-      await page.clock.runFor(CLOSE_DELAY);
+      await page.waitForTimeout(CLOSE_DELAY);
       await getPart(page, 'In Table', 'title').hover();
-      await page.clock.runFor(OPEN_DELAY);
       const tooltip = getPart(page, 'In Table', 'title--content');
       await expect(tooltip).toBeVisible();
 
       // The tooltip takes no pointer events (force skips that check): the pointer resting over it
       // must not close the card.
       await tooltip.hover({ force: true });
-      await page.clock.runFor(CLOSE_DELAY * 3);
+      await page.waitForTimeout(CLOSE_DELAY * 3);
       await expect(getContent(page, 'In Table')).toBeVisible();
     });
 
     test('Should close card when pointer leaves', async ({ page }) => {
-      await gotoWithClock(page, INTERACTIVE_STORY);
+      await hoverCardStory.goto(page, INTERACTIVE_STORY);
       await hoverOpen(page, INTERACTIVE_STORY);
 
       await page.mouse.move(0, 0);
-      await page.clock.runFor(CLOSE_DELAY);
       await expect(getContent(page, INTERACTIVE_STORY)).toBeHidden();
     });
 
     test('Should show no name tooltip when truncated table name is hovered', async ({ page }) => {
-      await gotoWithClock(page, 'In Table');
+      await hoverCardStory.goto(page, 'In Table');
       await getTrigger(page, 'In Table').hover();
-      await page.clock.runFor(TOOLTIP_OPEN_DELAY);
+      await page.waitForTimeout(TOOLTIP_OPEN_DELAY);
       // On a HoverCard trigger AvatarName drops its overflow tooltip: the card shows the full name.
       // By role: the tooltip's user-row-4--content id is also AvatarContent's.
       await expect(page.getByRole('tooltip')).toHaveCount(0);
-      await page.clock.runFor(OPEN_DELAY - TOOLTIP_OPEN_DELAY);
-      await expect(getContent(page, 'In Table')).toBeVisible();
+      await expectOpen(page, 'In Table');
       await expect(page.getByRole('tooltip')).toHaveCount(0);
       await expect(getTrigger(page, 'In Table')).toHaveCount(1);
     });
@@ -174,17 +188,12 @@ test.describe('Component: HoverCard', () => {
     test('Should replace trigger tooltip with card when trigger with tooltip is hovered', async ({
       page,
     }) => {
-      await gotoWithClock(page, 'With Tooltip');
+      await hoverCardStory.goto(page, 'With Tooltip');
       const trigger = getTrigger(page, 'With Tooltip');
       const tooltip = page.getByTestId('tooltip-card-tooltip--content');
 
-      await trigger.hover();
-      await page.clock.runFor(TOOLTIP_OPEN_DELAY);
-      await expect(tooltip).toBeVisible();
-      await expect(getContent(page, 'With Tooltip')).toBeHidden();
-
-      await page.clock.runFor(OPEN_DELAY - TOOLTIP_OPEN_DELAY);
-      await expect(getContent(page, 'With Tooltip')).toBeVisible();
+      // The earlier tooltip-only phase is checked with controlled time above.
+      await hoverOpen(page, 'With Tooltip');
       await expect(tooltip).toBeHidden();
 
       // Both machines found the shared trigger: the card sits under it, not at the viewport origin.
@@ -196,7 +205,7 @@ test.describe('Component: HoverCard', () => {
       // The tooltip stays off while the card is up.
       await getPart(page, 'With Tooltip', 'header').hover();
       await trigger.hover();
-      await page.clock.runFor(TOOLTIP_OPEN_DELAY * 2);
+      await page.waitForTimeout(TOOLTIP_OPEN_DELAY * 2);
       await expect(tooltip).toBeHidden();
       await expect(getContent(page, 'With Tooltip')).toBeVisible();
     });
@@ -205,12 +214,12 @@ test.describe('Component: HoverCard', () => {
       test.use({ hasTouch: true });
 
       test('Should open no card from touch pointer', async ({ page }) => {
-        await gotoWithClock(page, INTERACTIVE_STORY);
+        await hoverCardStory.goto(page, INTERACTIVE_STORY);
         const trigger = getTrigger(page, INTERACTIVE_STORY);
 
         // zag ignores touch pointers (React's onPointerEnter is driven by pointerover).
         await trigger.dispatchEvent('pointerover', { pointerType: 'touch' });
-        await page.clock.runFor(OPEN_DELAY * 2);
+        await page.waitForTimeout(OPEN_DELAY * 2);
         await expect(getContent(page, INTERACTIVE_STORY)).toBeHidden();
       });
     });
@@ -218,31 +227,27 @@ test.describe('Component: HoverCard', () => {
 
   test.describe('Accessibility', () => {
     test('Should be opened via Tab focus and closed via Tab away', async ({ page }) => {
-      await gotoWithClock(page, INTERACTIVE_STORY);
+      await hoverCardStory.goto(page, INTERACTIVE_STORY);
       const trigger = getTrigger(page, INTERACTIVE_STORY);
 
       await trigger.focus();
       await expect(trigger).toBeFocused();
-      await page.clock.runFor(OPEN_DELAY);
-      await expect(getContent(page, INTERACTIVE_STORY)).toBeVisible();
+      await expectOpen(page, INTERACTIVE_STORY);
 
       // Focus never moves into the card; Tab goes to the next page element and blur closes it.
       await page.keyboard.press('Tab');
       await expect(trigger).not.toBeFocused();
-      await page.clock.runFor(CLOSE_DELAY);
       await expect(getContent(page, INTERACTIVE_STORY)).toBeHidden();
     });
 
     test('Should be dismissible via Escape key', async ({ page }) => {
-      await gotoWithClock(page, INTERACTIVE_STORY);
+      await hoverCardStory.goto(page, INTERACTIVE_STORY);
       const trigger = getTrigger(page, INTERACTIVE_STORY);
 
       await trigger.focus();
-      await page.clock.runFor(OPEN_DELAY);
-      await expect(getContent(page, INTERACTIVE_STORY)).toBeVisible();
+      await expectOpen(page, INTERACTIVE_STORY);
 
       await page.keyboard.press('Escape');
-      await page.clock.runFor(CLOSE_DELAY);
       await expect(getContent(page, INTERACTIVE_STORY)).toBeHidden();
       await expect(trigger).toBeFocused();
     });
