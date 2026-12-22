@@ -142,7 +142,10 @@ export const Heatmap: StoryFn<typeof meta> = () => {
 
 /** While `loading`, the plot is an image named "Loading" and the empty part shows; with no values, "No data". */
 export const Empty: StoryFn<typeof meta> = () => {
-  const empty = rowsToSeries([] as typeof TRAFFIC, { x: 'hour', series: { attacks: 'Attacks' } });
+  const empty = rowsToSeries<(typeof TRAFFIC)[number]>([], {
+    x: 'hour',
+    series: { attacks: 'Attacks' },
+  });
   return (
     <ChartRoot model={empty} label='Attacks per hour' loading data-testid='empty-chart'>
       <ChartPlot />

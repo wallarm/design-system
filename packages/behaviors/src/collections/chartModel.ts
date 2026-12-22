@@ -114,7 +114,7 @@ export function tableModel(table: {
     locale: table.locale ?? 'en-US',
     value: (row, column) => {
       if (row < 0 || column < 0 || row >= rows.length || column >= width) return null;
-      const value = values[row * width + column] as number;
+      const value = values[row * width + column] ?? Number.NaN;
       return Number.isNaN(value) ? null : value;
     },
     datum: (row, column) => data[row * width + column],

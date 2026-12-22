@@ -38,7 +38,7 @@ export function bandScale(
   const step = (hi - lo) / Math.max(1, n - inner + paddingOuter * 2);
   const first = lo + (hi - lo - step * (n - inner)) * align;
   const bandwidth = step * (1 - inner);
-  const scale = ((index: number) => first + step * (reverse ? n - 1 - index : index)) as BandScale;
+  const scale = (index: number) => first + step * (reverse ? n - 1 - index : index);
   return Object.assign(scale, {
     bandwidth,
     step,

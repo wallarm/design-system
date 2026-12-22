@@ -5,13 +5,14 @@ import { ChartGeometryContext } from './ChartGeometryContext';
 
 /**
  * The geometry of the enclosing `ChartPlot`, built in the same render from its `layout`: null
- * until the plot is measured. A mark of your own draws from it; cast `G` to your layout's type.
+ * until the plot is measured. A mark of your own draws from it, and narrows it to its layout's
+ * geometry by checking the fields it reads.
  * @experimental
  */
-export function useChartGeometry<G extends ChartGeometry = ChartGeometry>(): G | null {
+export function useChartGeometry(): ChartGeometry | null {
   const geometry = use(ChartGeometryContext);
   if (geometry === undefined) {
     throw devError('WDS-B026', '[behaviors] Chart marks must be inside <ChartPlot>.');
   }
-  return geometry as G | null;
+  return geometry;
 }

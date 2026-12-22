@@ -136,12 +136,12 @@ export function linearScale(
   if (options.nice) [d0, d1] = niceDomain(d0, d1, options.nice === true ? 10 : options.nice);
   const [r0, r1] = range;
   const span = d1 - d0;
-  const scale = ((value: number) => {
+  const scale = (value: number) => {
     if (!span) return (r0 + r1) / 2;
     let t = (value - d0) / span;
     if (options.clamp) t = Math.min(1, Math.max(0, t));
     return r0 + t * (r1 - r0);
-  }) as LinearScale;
+  };
   return Object.assign(scale, {
     invert: (px: number) => (r1 === r0 ? d0 : d0 + ((px - r0) / (r1 - r0)) * span),
     domain: [d0, d1] as const,

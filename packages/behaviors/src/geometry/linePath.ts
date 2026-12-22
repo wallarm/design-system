@@ -35,26 +35,33 @@ function monotone(points: readonly (readonly [number, number])[]) {
   if (points.length === 1) return `M${first[0]},${first[1]}Z`;
   if (points.length === 2) return `M${first[0]},${first[1]}L${points[1]?.[0]},${points[1]?.[1]}`;
   const n = points.length;
-  const slopes = new Array<number>(n);
+  const point = (i: number) => {
+    const p = points[i];
+    if (!p) throw new RangeError(`monotone: no point at ${i}`);
+    return p;
+  };
+  // Every slope is set below before it is read; the 0 fallback only satisfies the index type.
+  const slopes: number[] = [];
+  const slope = (i: number) => slopes[i] ?? 0;
   for (let i = 1; i < n - 1; i++) {
-    const [x0, y0] = points[i - 1] as readonly [number, number];
-    const [x1, y1] = points[i] as readonly [number, number];
-    const [x2, y2] = points[i + 1] as readonly [number, number];
+    const [x0, y0] = point(i - 1);
+    const [x1, y1] = point(i);
+    const [x2, y2] = point(i + 1);
     slopes[i] = middleSlope(x0, y0, x1, y1, x2, y2);
   }
   const [x0, y0] = first;
-  const [x1, y1] = points[1] as readonly [number, number];
-  slopes[0] = endSlope(x0, y0, x1, y1, slopes[1] as number);
-  const [xa, ya] = points[n - 2] as readonly [number, number];
-  const [xb, yb] = points[n - 1] as readonly [number, number];
-  slopes[n - 1] = endSlope(xa, ya, xb, yb, slopes[n - 2] as number);
+  const [x1, y1] = point(1);
+  slopes[0] = endSlope(x0, y0, x1, y1, slope(1));
+  const [xa, ya] = point(n - 2);
+  const [xb, yb] = point(n - 1);
+  slopes[n - 1] = endSlope(xa, ya, xb, yb, slope(n - 2));
   let d = `M${x0},${y0}`;
   for (let i = 1; i < n; i++) {
-    const [px, py] = points[i - 1] as readonly [number, number];
-    const [cx, cy] = points[i] as readonly [number, number];
+    const [px, py] = point(i - 1);
+    const [cx, cy] = point(i);
     const dx = (cx - px) / 3;
-    const t0 = slopes[i - 1] as number;
-    const t1 = slopes[i] as number;
+    const t0 = slope(i - 1);
+    const t1 = slope(i);
     d += `C${px + dx},${py + dx * t0},${cx - dx},${cy - dx * t1},${cx},${cy}`;
   }
   return d;
