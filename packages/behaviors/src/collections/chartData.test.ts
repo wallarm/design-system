@@ -1,5 +1,23 @@
 import { describe, expect, it, rs } from '@rstest/core';
-import { bucketByTime, pivotSeries, rowsToMatrix, rowsToSeries, topN } from './chartData';
+import {
+  bucketByTime,
+  pivotSeries,
+  rowsToMatrix,
+  rowsToSeries,
+  timeLabeller,
+  topN,
+} from './chartData';
+
+/** Runs `fn` with the local zone set to `zone`. */
+const inZone = (zone: string, fn: () => void) => {
+  const current = process.env.TZ;
+  process.env.TZ = zone;
+  try {
+    fn();
+  } finally {
+    process.env.TZ = current;
+  }
+};
 
 /** Every value of a model, row by row. */
 const table = (model: ReturnType<typeof rowsToSeries>) =>
@@ -67,6 +85,37 @@ describe('rowsToSeries', () => {
       { x: 't', series: ['v'], utc: true },
     );
     expect(days.columns.map(c => c.label)).toEqual(['Jan 1', 'Jan 2']);
+  });
+
+  it('reads ISO strings as time: parsed, sorted, a date-only string a local midnight', () => {
+    const model = rowsToSeries(
+      [
+        { day: '2026-01-02', v: 2 },
+        { day: '2026-01-01', v: 1 },
+      ],
+      { x: 'day', series: ['v'] },
+    );
+    expect(model.xType).toBe('time');
+    expect(model.columns.map(c => c.raw)).toEqual([
+      new Date(2026, 0, 1).getTime(),
+      new Date(2026, 0, 2).getTime(),
+    ]);
+    expect(model.columns.map(c => c.label)).toEqual(['Jan 1', 'Jan 2']);
+    expect(table(model)).toEqual([[1, 2]]);
+  });
+
+  it('with `xType: time`, leaves out an x that is not a time, warning', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const model = rowsToSeries(
+      [
+        { at: '2026-01-01T10:00:00Z', v: 1 },
+        { at: 'soon', v: 2 },
+      ],
+      { x: 'at', series: ['v'], xType: 'time', utc: true },
+    );
+    expect(model.columns.map(c => c.label)).toEqual(['Jan 1, 10:00']);
+    expect(warn.mock.calls[0]?.[0]).toContain('WDS-B070');
+    warn.mockRestore();
   });
 
   it('warns on a repeated x and keeps the last row', () => {
@@ -181,6 +230,47 @@ describe('bucketByTime', () => {
     expect(table(model)).toEqual([[1, 1, 1]]);
   });
 
+  it('labels local days as days across the spring change (Europe/Berlin)', () => {
+    inZone('Europe/Berlin', () => {
+      const model = bucketByTime([new Date(2026, 2, 27, 10), new Date(2026, 2, 30, 10)], {
+        at: d => d,
+        every: 'day',
+      });
+      expect(model.columns.map(c => c.label)).toEqual(['Mar 27', 'Mar 28', 'Mar 29', 'Mar 30']);
+      expect(model.formatX(2)).toBe('Mar 29');
+    });
+  });
+
+  it('labels one bucket by its interval', () => {
+    const one = (every: 'hour' | 'day') =>
+      bucketByTime([new Date(Date.UTC(2026, 0, 5, 13, 20))], { at: d => d, every, utc: true })
+        .columns[0]?.label;
+    expect(one('hour')).toBe('13:00');
+    expect(one('day')).toBe('Jan 5');
+  });
+
+  it('dates the clock when buckets under a day span days', () => {
+    const model = bucketByTime(
+      [new Date(Date.UTC(2026, 2, 8, 1)), new Date(Date.UTC(2026, 2, 10, 1))],
+      { at: d => d, every: '12 hours', utc: true },
+    );
+    expect(model.columns.map(c => c.label)).toEqual([
+      'Mar 8, 00:00',
+      'Mar 8, 12:00',
+      'Mar 9, 00:00',
+      'Mar 9, 12:00',
+      'Mar 10, 00:00',
+    ]);
+  });
+
+  it('steps a part of a day by elapsed time', () => {
+    const model = bucketByTime(
+      [new Date(Date.UTC(2026, 2, 8, 1)), new Date(Date.UTC(2026, 2, 9, 1))],
+      { at: d => d, every: '0.5 days', utc: true },
+    );
+    expect(model.columns).toHaveLength(3);
+  });
+
   it('throws over 50 000 buckets, naming the interval', () => {
     expect(() =>
       bucketByTime([at('00:00:00'), new Date('2026-04-08T00:00:00Z')], {
@@ -212,6 +302,18 @@ describe('rowsToMatrix', () => {
     ]);
   });
 
+  it('reads ISO string x as time', () => {
+    const model = rowsToMatrix(
+      [
+        { at: '2026-03-08T10:00:00Z', service: 'Auth' },
+        { at: '2026-03-08T09:00:00Z', service: 'Auth' },
+      ],
+      { x: 'at', y: 'service', utc: true },
+    );
+    expect(model.xType).toBe('time');
+    expect(model.columns.map(c => c.label)).toEqual(['09:00', '10:00']);
+  });
+
   it('takes the given orders, a y format and a fill', () => {
     const model = rowsToMatrix([{ x: 'b', y: 2 }], {
       x: 'x',
@@ -226,6 +328,15 @@ describe('rowsToMatrix', () => {
       [0, 0],
       [0, 1],
     ]);
+  });
+});
+
+describe('timeLabeller', () => {
+  it('reads one time: a midnight as its day, else the date and the clock', () => {
+    const midnight = Date.UTC(2026, 0, 5);
+    expect(timeLabeller([midnight], { utc: true })(midnight)).toBe('Jan 5');
+    const noon = Date.UTC(2026, 0, 5, 13, 20);
+    expect(timeLabeller([noon], { utc: true })(noon)).toBe('Jan 5, 13:20');
   });
 });
 

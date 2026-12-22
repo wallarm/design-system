@@ -103,7 +103,7 @@ The parts render no styles. Style the `data-slot`s (`chart`, `chart-plot`, `char
 
 ## Build your own
 
-A chart kind the layouts don't cover (ranges on lanes, a bullet) is a layout of your own plus parts: a function `(model, size, rows) => ChartGeometry` built from `chartGutters`, `thinTicks`, `formatTimeTicks` and the scales, whose `box`, `point` and `locate` return null for hidden rows and missing values and whose `pick` reads no DOM. Pass it to `ChartPlot`'s `layout`; `ChartRects` and `ChartAxis` draw from it, `useChartGeometry()` gives it to a mark of your own. The primitive doesn't change: Up and Down cross to the nearest column a sparse row has. Another renderer can hand the chart a `ChartLayout` (`locate`, `pick`) through the root's `layout` option.
+A chart kind the layouts don't cover (ranges on lanes, a bullet) is a layout of your own plus parts: a function `(model, size, rows) => ChartGeometry` built from `chartGutters`, `thinTicks`, `formatTimeTicks`, `fitTicks` and the scales, whose `box`, `point` and `locate` return null for hidden rows and missing values and whose `pick` reads no DOM. Pass it to `ChartPlot`'s `layout`; `ChartRects` and `ChartAxis` draw from it, `useChartGeometry()` gives it to a mark of your own. The primitive doesn't change: Up and Down cross to the nearest column a sparse row has. Another renderer can hand the chart a `ChartLayout` (`locate`, `pick`) through the root's `layout` option.
 
 ## Stacked columns
 
