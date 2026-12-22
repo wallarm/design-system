@@ -1,3 +1,9 @@
+## [5.11.0](https://github.com/wallarm/design-system/compare/v5.10.1...v5.11.0) (2026-12-22)
+
+### Features
+
+* **text:** render any element through as, like Heading ([#624](https://github.com/wallarm/design-system/issues/624)) ([7097fda](https://github.com/wallarm/design-system/commit/7097fdaa39bce49f011233b6bf17eccdfd7cb839))
+
 ## [5.10.1](https://github.com/wallarm/design-system/compare/v5.10.0...v5.10.1) (2026-12-22)
 
 ### Bug Fixes
