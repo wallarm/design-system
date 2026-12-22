@@ -79,7 +79,6 @@ design-system/
 │   ├── mcp-core/            # Shared MCP metadata types and schemas
 │   ├── migrator/            # Migration CLI for consumer upgrades
 │   └── configs/             # Shared configurations
-│       ├── biome-config/    # Biome lint/format configuration
 │       ├── playwright-config/ # Playwright test configuration
 │       ├── publishing/      # Shared semantic-release configuration
 │       ├── rsbuild-config/  # Rsbuild bundler configuration
@@ -108,7 +107,6 @@ design-system/
 - `@wallarm-org/migrator` - Codemod CLI that migrates consumer apps across design-system breaking changes
 - `@wallarm-org/gen-ui` - Generative UI catalog: one definition per component, rendered from A2UI, json-render and OpenUI (experimental)
 - `@wallarm-org/claude-design` - Builds the Claude Design export and installs it from one prompt (`npx -y @wallarm-org/claude-design@latest export`); published by `deploy-site.yml` at each stable release
-- `@wallarm-org/biome-config` - Shared Biome lint/format configuration
 - `@wallarm-org/publish-scripts` - Shared semantic-release configuration
 - `@wallarm-org/typescript-config` - Shared TypeScript configurations
 - `@wallarm-org/playwright-config` - Shared Playwright test configurations
@@ -136,7 +134,7 @@ design-system/
 - **Storybook v10** - Component documentation and development
 - **Rstest** - Rspack-based unit testing framework
 - **Playwright** - Cross-browser E2E testing
-- **Biome** - Linting and formatting
+- **Oxlint + Oxfmt** - Linting and formatting
 - **Husky** - Git hooks for code quality
 - **Figma Code Connect** - Design-to-code synchronization
 
@@ -197,11 +195,55 @@ pnpm storybook        # Run Storybook development server
 ### Code Quality
 
 ```bash
-pnpm lint             # Biome check
-pnpm lint:fix         # Biome check --fix
-pnpm format           # Biome format
+pnpm lint             # Oxlint + Oxfmt check
+pnpm lint:fix         # Oxlint fixes + Oxfmt formatting
+pnpm format           # Oxfmt formatting
+pnpm format:check     # Check formatting without writing
 pnpm typecheck        # TypeScript type checking
 ```
+
+Lint policy lives in `oxlint.config.mts`; there is no separate shared config package.
+It uses Oxlint's native correctness category for TypeScript, React, jsx-a11y,
+imports, Unicorn and Oxc. These checks use the standard `warn` severity, including
+experimental React Compiler diagnostics. Hooks ordering, undeclared/redeclared
+names, type-only imports and duplicate imports are errors; import cycles are
+warnings. This replaces the hand-maintained Biome rule mapping with upstream
+categories, so the warning set intentionally changes. Warnings do not fail CI;
+`pnpm typecheck` is still required.
+
+Tailwind uses [`eslint-plugin-better-tailwindcss`](https://github.com/schoero/eslint-plugin-better-tailwindcss)'s
+published **correctness-warn** preset, loaded directly by Oxlint. It checks
+unknown, conflicting and dynamically concatenated classes against the real v4
+stylesheet and design tokens. Only known unlayered CSS classes, Rspress's `rp-`
+namespace, and arbitrary class names in forwarding tests are exempted from the
+unknown-class check. Existing component violations remain warnings during the
+tooling migration; runtime and UI corrections are deferred to separate changes.
+The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
+no ESLint runner is needed.
+
+`.oxfmtrc.json` keeps single quotes, semicolons, a 100-column width and 2-space
+indentation (4 for CSS). Oxfmt places `react` and its subpath imports first
+(including type imports), then uses standard import groups separated by blank
+lines. It also owns package.json field ordering and theme-aware Tailwind class
+ordering in JSX,
+`cn`, `clsx`, `cva` and `twMerge`. Side-effect imports keep their execution order.
+Long class lists can use arrays passed to `cn`; the formatter does not split
+string contents automatically. The Tailwind line-wrapping rule is intentionally
+not enabled: it conflicts with Oxfmt indentation even with loose wrapping and
+preserved whitespace. Tailwind stylistic rules are not enabled, so two
+tools never compete over class order.
+
+Root commands cover all packages and tooling; `pnpm --filter <package> lint`
+checks one application or the component library. Formatting covers
+JavaScript/TypeScript, JSON/JSONC and CSS. Generated parsers, `*.gen.ts`,
+`__fixtures__`, theme CSS, build/report output and prose files are excluded.
+Oxlint does not lint CSS or run type-aware rules. Narrow source comments retain
+intentional exceptions; Storybook render callbacks are exempt from hooks ordering.
+
+For VS Code, install the [Oxc extension](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode),
+set `editor.defaultFormatter` to `oxc.oxc-vscode`, and enable
+`editor.codeActionsOnSave: { "source.fixAll.oxc": "explicit" }`. Disable the previous
+formatter extension for this workspace so only one formatter runs on save.
 
 ### Versioning & Release
 
@@ -250,7 +292,7 @@ GitHub Actions runs lint, typecheck, unit tests, build, and sharded E2E on every
 1. Clone the repository
 2. Install dependencies: `pnpm install`
 3. Create feature branch: `git checkout -b feature/amazing-feature`
-4. Follow code conventions (Biome: `pnpm lint`)
+4. Follow code conventions (Oxlint + Oxfmt: `pnpm lint`)
 5. Add tests for new functionality
 6. Create Pull Request
 
