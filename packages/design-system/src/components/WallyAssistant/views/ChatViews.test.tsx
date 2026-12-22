@@ -315,7 +315,6 @@ describe('ChainOfThoughtView', () => {
     const renderStepContent: ChatViewConfig['renderStepContent'] = (s, ctx) => {
       if (s.id === 'none') return null;
       if (s.name === 'search_attacks') return <div data-testid='card'>{ctx.message.id}</div>;
-      return undefined;
     };
     withView(<ChainOfThoughtView data-testid='c' part={part} message={msg} />, {
       renderStepContent,
@@ -855,7 +854,6 @@ describe('ChatViewProvider', () => {
     let partRenders = 0;
     const renderPart = () => {
       partRenders++;
-      return undefined;
     };
     const message = reply([{ type: 'text', id: 't', text: 'x' }]);
     const view = (onFeedback: () => void) => (
@@ -913,7 +911,6 @@ describe('ChatViewProvider', () => {
     let calls = 0;
     const renderPart = () => {
       calls++;
-      return undefined;
     };
     const base = longThread(300).messages;
     const Log = ({ messages }: { messages: readonly ChatMessage[] }) => (

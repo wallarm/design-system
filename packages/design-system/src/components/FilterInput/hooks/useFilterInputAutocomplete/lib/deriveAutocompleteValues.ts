@@ -120,12 +120,11 @@ export const deriveAutocompleteValues = ({
 
   const editingSingleValue = (() => {
     if (!editingCondition || !selectedOperator || isMultiSelectOperator(selectedOperator)) {
-      return undefined;
+      return;
     }
     if (editingCondition.value != null && !Array.isArray(editingCondition.value)) {
       return editingCondition.value;
     }
-    return undefined;
   })();
 
   const editingDateRange: [string, string] | undefined = (() => {
@@ -136,7 +135,7 @@ export const deriveAutocompleteValues = ({
       !Array.isArray(editingCondition.value) ||
       editingCondition.value.length < 2
     ) {
-      return undefined;
+      return;
     }
     return [String(editingCondition.value[0]), String(editingCondition.value[1])];
   })();
@@ -148,7 +147,6 @@ export const deriveAutocompleteValues = ({
     }
     // Placeholder makes no-value chip look complete before auto-commit.
     if (selectedOperator && isNoValueOperator(selectedOperator)) return NO_VALUE_PLACEHOLDER;
-    return undefined;
   })();
 
   // While building the paired second value, the base triplet is stashed and the

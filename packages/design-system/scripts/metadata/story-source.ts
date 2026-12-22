@@ -25,7 +25,7 @@ const barrels = new WeakMap<SourceFile, ReturnType<SourceFile['getExportedDeclar
 
 const exportsOf = (project: Project, file: string) => {
   const module = project.getSourceFile(file) ?? project.addSourceFileAtPathIfExists(file);
-  if (!module) return undefined;
+  if (!module) return;
   const cached = barrels.get(module);
   if (cached) return cached;
   const exports = module.getExportedDeclarations();
@@ -383,21 +383,21 @@ const readFixture = (sourceFile: SourceFile, spec: string, bindings: Binding[], 
   const file = ['.ts', '.tsx', '/index.ts', '/index.tsx']
     .map(suffix => base + suffix)
     .find(file => project.getSourceFile(file) || project.getFileSystem().fileExistsSync(file));
-  if (!file) return undefined;
+  if (!file) return;
   const module = project.getSourceFile(file) ?? project.addSourceFileAtPath(file);
   const exported = exportsOf(project, file);
   const names = bindings.map(b => b.name);
   if (new Set(names).size !== names.length || names.some(name => !exported?.has(name))) {
-    return undefined;
+    return;
   }
 
   const picked = pickDeclarations(module, new Set(names));
   const declared = picked.flatMap(d => d.names);
-  if (names.some(name => !declared.includes(name))) return undefined;
+  if (names.some(name => !declared.includes(name))) return;
   const code = unspy(module, declarationCode(picked));
   const imports = usedImports(module, code, srcDir);
   // Keep the original mock as the replacement point if it needs a private provider, etc.
-  if (imports.some(b => b.spec.startsWith('.') || DROPPED(b.spec))) return undefined;
+  if (imports.some(b => b.spec.startsWith('.') || DROPPED(b.spec))) return;
   return { code, declared, imports };
 };
 
@@ -416,7 +416,7 @@ const bindFixture = (code: string, declared: string[], bindings: Binding[], take
   const names = referencedNames(project, code);
   for (const [name, local] of renames) {
     const declaration = copy.getLocal(name)?.getDeclarations()[0];
-    if (names.has(local) || taken.has(local) || !Node.isRenameable(declaration)) return undefined;
+    if (names.has(local) || taken.has(local) || !Node.isRenameable(declaration)) return;
     declaration.rename(local, { usePrefixAndSuffixText: true });
     names.add(local);
   }

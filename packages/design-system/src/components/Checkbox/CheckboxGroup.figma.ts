@@ -2,7 +2,8 @@
 // source=https://github.com/wallarm/design-system/blob/main/packages/design-system/src/components/Checkbox/CheckboxGroup.tsx
 // component=CheckboxGroup
 
-import figma, { type ErrorSection } from 'figma';
+import type { ErrorSection } from 'figma';
+import figma from 'figma';
 
 const instance = figma.selectedInstance;
 

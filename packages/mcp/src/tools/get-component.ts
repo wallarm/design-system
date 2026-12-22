@@ -109,7 +109,7 @@ const GUIDE_INLINE = 'best-practices';
 /** The guide's Best practices up to its first subsection, and whether anything follows it. */
 const bestPracticesList = (guide: NonNullable<ComponentMetadata['guide']>) => {
   const section = guide.sections.find(s => s.id === GUIDE_INLINE);
-  if (!section) return undefined;
+  if (!section) return;
   const [list = '', ...more] = section.markdown.split(/^### /m);
   return { list: list.trim(), hasMore: more.length > 0 };
 };

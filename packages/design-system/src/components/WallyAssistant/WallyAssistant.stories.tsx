@@ -374,7 +374,7 @@ export const Overrides: StoryFn<typeof meta> = () => {
   };
 
   const renderPart: ChatViewConfig['renderPart'] = part => {
-    if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return undefined;
+    if (part.type !== 'custom' || part.kind !== 'wallarm.attack-summary') return;
     const { total, blocked } = part.data as AttackSummary;
     return (
       <div

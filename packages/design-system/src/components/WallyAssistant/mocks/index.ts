@@ -116,7 +116,6 @@ const lastUserId = (s: ChatSnapshot) => {
   for (let i = s.messages.length - 1; i >= 0; i--) {
     if (s.messages[i]?.role === 'user') return s.messages[i]?.id;
   }
-  return undefined;
 };
 
 /** The reply to the last user message, created on demand; its id is the one WallyAssistant's loading row uses. */

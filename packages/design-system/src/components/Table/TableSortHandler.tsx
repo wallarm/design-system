@@ -9,7 +9,7 @@ import { tableHeaderButtonClass } from './classes';
 import { type DSTableFeatures, SORT_LABELS, useTableValue } from './lib';
 import { useTableContext } from './TableContext';
 
-interface TableSortHandler<T extends RowData> {
+interface TableSortHandlerProps<T extends RowData> {
   header: Header<DSTableFeatures, T, unknown>;
 }
 
@@ -24,7 +24,7 @@ const getSortTooltip = (
   return ascLabel;
 };
 
-export const TableSortHandler = <T extends RowData>({ header }: TableSortHandler<T>) => {
+export const TableSortHandler = <T extends RowData>({ header }: TableSortHandlerProps<T>) => {
   const { column } = header;
 
   const ctx = useTableContext<T>();

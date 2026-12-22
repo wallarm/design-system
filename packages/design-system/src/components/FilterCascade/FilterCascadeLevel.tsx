@@ -173,7 +173,7 @@ export const FilterCascadeLevels: FC<FilterCascadeLevelsProps> = ({ children }) 
   const rows = (level: FilterCascadeLevelData) => {
     if (isEmpty) return <FilterCascadeEmpty />;
     // The search list is one plain level — matches with their paths, no groups to lay out.
-    if (isSearchList) return undefined;
+    if (isSearchList) return;
     return children?.(level);
   };
   return levels.map(level => (

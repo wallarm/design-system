@@ -2,7 +2,8 @@
 // source=https://github.com/wallarm/design-system/blob/main/packages/design-system/src/components/SegmentedTabs/SegmentedTabs.tsx
 // component=SegmentedTabs
 
-import figma, { type InstanceHandle, type TextHandle } from 'figma';
+import type { InstanceHandle, TextHandle } from 'figma';
+import figma from 'figma';
 
 const instance = figma.selectedInstance;
 

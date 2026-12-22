@@ -203,13 +203,12 @@ pnpm typecheck        # TypeScript type checking
 ```
 
 Lint policy lives in `oxlint.config.mts`; there is no separate shared config package.
-It uses Oxlint's native correctness category for TypeScript, React, jsx-a11y,
-imports, Unicorn and Oxc. These checks use the standard `warn` severity, including
-experimental React Compiler diagnostics. Hooks ordering, undeclared/redeclared
-names, type-only imports and duplicate imports are errors; import cycles are
-warnings. This replaces the hand-maintained Biome rule mapping with upstream
-categories, so the warning set intentionally changes. Warnings do not fail CI;
-`pnpm typecheck` is still required.
+It keeps every supported error-level Biome rule as an error, including the restricted
+global denylist and JSX/ARIA correctness. Additional native correctness checks for
+TypeScript, React, jsx-a11y, imports, Unicorn and Oxc remain warnings, including
+experimental React Compiler diagnostics. Import cycles remain warnings. Warnings do
+not fail CI; `pnpm typecheck` is still required. Figma templates use separate type
+imports because Code Connect does not accept inline type specifiers.
 
 Tailwind uses [`eslint-plugin-better-tailwindcss`](https://github.com/schoero/eslint-plugin-better-tailwindcss)'s
 published **correctness-warn** preset, loaded directly by Oxlint. It checks

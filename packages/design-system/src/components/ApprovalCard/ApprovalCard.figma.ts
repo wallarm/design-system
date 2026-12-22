@@ -1,7 +1,8 @@
 // url=https://www.figma.com/design/bsqgrzkpIB2yPVlNpgU8jN/Wally-%E2%80%94-AI-Assistnat?node-id=171-1673
 // source=https://github.com/wallarm/design-system/blob/main/packages/design-system/src/components/ApprovalCard/ApprovalCard.tsx
 // component=ApprovalCard
-import figma, { type SlotResult } from 'figma';
+import type { SlotResult } from 'figma';
+import figma from 'figma';
 
 // An empty slot comes back as a guid-less SLOT section that renders "Missing snippet".
 const filled = (slot?: SlotResult) => !!slot?.some(s => s.type !== 'SLOT' || s.guid);

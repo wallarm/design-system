@@ -2,7 +2,8 @@
 // source=https://github.com/wallarm/design-system/blob/main/packages/design-system/src/components/Breadcrumbs/Breadcrumbs.tsx
 // component=Breadcrumbs
 
-import figma, { type InstanceHandle } from 'figma';
+import type { InstanceHandle } from 'figma';
+import figma from 'figma';
 
 const instance = figma.selectedInstance;
 

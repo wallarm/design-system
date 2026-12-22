@@ -45,7 +45,7 @@ const findSection = (id: string, root: HTMLElement | undefined) =>
 const measure = (ids: string[], root: HTMLElement | undefined, offset: number) => {
   const top = containerTop(root);
   const present = ids.filter(id => findSection(id, root));
-  if (present.length === 0) return undefined;
+  if (present.length === 0) return;
   if (isAtBottom(root)) return present[present.length - 1];
   let active = present[0];
   for (const id of present) {

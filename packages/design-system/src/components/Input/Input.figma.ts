@@ -20,18 +20,18 @@ const disabled = box?.getEnum('State', { Disabled: true });
 // Content=Numeric/Select have no InputGroup equivalent.
 let hasText = false;
 const preSuffix = (type: 'Prefix' | 'Suffix') => {
-  if (!box?.getBoolean(type)) return undefined;
+  if (!box?.getBoolean(type)) return;
   const layer = box
     .findLayers(node => node.type === 'INSTANCE' && node.name === '_pre-suffix')
     .find(node => node.type === 'INSTANCE' && node.getEnum('Type', { [type]: true }));
-  if (layer?.type !== 'INSTANCE') return undefined;
+  if (layer?.type !== 'INSTANCE') return;
   const content = layer.getEnum('Content', { Text: 'text', Icon: 'icon' });
   if (content === 'icon') {
     return layer.findConnectedInstances(() => true)[0]?.executeTemplate().example;
   }
-  if (content !== 'text') return undefined;
+  if (content !== 'text') return;
   const label = layer.findText('text');
-  if (label.type !== 'TEXT') return undefined;
+  if (label.type !== 'TEXT') return;
   hasText = true;
   return figma.code`<InputGroupText>${label.textContent}</InputGroupText>`;
 };

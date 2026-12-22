@@ -43,12 +43,12 @@ const unwrap = (node: Node): Node => {
 /** The object literal of the default-exported `meta`, following one identifier hop. */
 export const readMeta = (sourceFile: SourceFile) => {
   const assignment = sourceFile.getExportAssignment(a => !a.isExportEquals());
-  if (!assignment) return undefined;
+  if (!assignment) return;
 
   let target = unwrap(assignment.getExpression());
   if (target.isKind(SyntaxKind.Identifier)) {
     const init = sourceFile.getVariableDeclaration(target.getText())?.getInitializer();
-    if (!init) return undefined;
+    if (!init) return;
     target = unwrap(init);
   }
   return target.asKind(SyntaxKind.ObjectLiteralExpression);

@@ -110,7 +110,7 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
   // rows (grouped sections + suggestions) qualify — recent/AND/OR items and the
   // non-navigable group headers never surface it.
   const highlightedField = useMemo(() => {
-    if (!highlightedValue) return undefined;
+    if (!highlightedValue) return;
     const data = flatItems.find(i => i.id === highlightedValue)?.value as
       | { type?: string; field?: FieldMetadata }
       | undefined;

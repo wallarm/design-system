@@ -1,5 +1,5 @@
 import type { Condition, ExprNode } from '../../types';
-import { FilterParseError } from './error';
+import { createFilterParseError } from './error';
 import type { Token, TokenType } from './tokenizer';
 import type { ParserState } from './types';
 import { validateField, validateOperator, validateValues } from './validators';
@@ -12,7 +12,7 @@ const peek = (s: ParserState): Token | undefined => s.tokens[s.pos];
 
 const advance = (s: ParserState): Token => {
   const token = s.tokens[s.pos];
-  if (!token) throw FilterParseError('Unexpected end of input');
+  if (!token) throw createFilterParseError('Unexpected end of input');
   s.pos++;
   return token;
 };
@@ -21,7 +21,7 @@ const expect = (s: ParserState, type: TokenType): Token => {
   const token = peek(s);
   if (!token || token.type !== type) {
     const found = token ? `'${token.value}' at position ${token.pos}` : 'end of input';
-    throw FilterParseError(`Expected ${type}, found ${found}`);
+    throw createFilterParseError(`Expected ${type}, found ${found}`);
   }
   return advance(s);
 };
@@ -54,7 +54,7 @@ const parseCondition = (s: ParserState): Condition => {
 
   const opToken = peek(s);
   if (!opToken || opToken.type !== 'OPERATOR') {
-    throw FilterParseError(`Expected operator after field '${fieldToken.value}'`);
+    throw createFilterParseError(`Expected operator after field '${fieldToken.value}'`);
   }
   advance(s);
 
@@ -111,7 +111,7 @@ const parseFactor = (s: ParserState): ExprNode => {
     }
 
     const found = next ? `'${next.value}' at position ${next.pos}` : 'end of input';
-    throw FilterParseError(`Expected ')' or connector after condition, found ${found}`);
+    throw createFilterParseError(`Expected ')' or connector after condition, found ${found}`);
   }
 
   if (peek(s)?.type === 'IDENT') {
@@ -119,7 +119,7 @@ const parseFactor = (s: ParserState): ExprNode => {
   }
 
   const token = peek(s);
-  throw FilterParseError(
+  throw createFilterParseError(
     token
       ? `Unexpected token '${token.value}' at position ${token.pos}`
       : 'Unexpected end of input',

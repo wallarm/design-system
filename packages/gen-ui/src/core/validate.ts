@@ -48,7 +48,6 @@ export const textError = (p: TextProps) => {
   if (p.pattern !== undefined && !fullMatch(p.pattern).test(p.value)) {
     return p.patternMessage ?? "Doesn't match the expected format";
   }
-  return undefined;
 };
 
 /**
@@ -62,7 +61,6 @@ export const rangeError = <T extends number | string>(
   if (p.value === undefined || p.value === '') return p.required ? REQUIRED : undefined;
   if (p.min !== undefined && p.value < p.min) return `${below} ${p.min}`;
   if (p.max !== undefined && p.value > p.max) return `${above} ${p.max}`;
-  return undefined;
 };
 
 /** For dates and times: "Not before 2026-11-01". */

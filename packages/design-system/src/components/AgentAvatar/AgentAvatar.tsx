@@ -120,7 +120,7 @@ const Frame: FC<FrameProps> = ({ t, size, dy, veil, agent, seed, label, live, re
     size,
   );
   const bakedImage = (n: SvgNode) => {
-    if (n.attrs['data-j'] === undefined) return undefined;
+    if (n.attrs['data-j'] === undefined) return;
     const layer = t.layers[Number(n.attrs['data-j'])];
     return layer && baked[layerKey(layer)] ? { 'data-ready': true } : undefined;
   };

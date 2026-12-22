@@ -228,16 +228,7 @@ const fetchSvgs = async (nodeIds: string[]) => {
 const kebab = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
 // Oxlint's no-shadow-restricted-names forbids shadowing these global values.
-const RESTRICTED_NAMES = new Set([
-  'Infinity',
-  'NaN',
-  'Map',
-  'Set',
-  'Symbol',
-  'Proxy',
-  'Function',
-  'Date',
-]);
+const RESTRICTED_NAMES = new Set(['NaN', 'Infinity', 'undefined', 'eval', 'arguments']);
 
 /** Icon names like `Infinity` intentionally shadow JS globals. */
 const shadowIgnore = (name: string, indent = '') =>
