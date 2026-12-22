@@ -8,6 +8,7 @@ import {
   button,
   calendar,
   canvas,
+  chart,
   checkbox,
   checkboxGroup,
   collapsible,
@@ -37,6 +38,7 @@ import {
   progress,
   radioGroup,
   rating,
+  seriesModel,
   resizable,
   scrollArea,
   select,
@@ -91,6 +93,18 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     canvas,
     { nodes: [{ id: 'a', label: 'A', inputs: false, outputs: true }], edges: [] },
     '<root aria-label="Flow"><world><node value="a">A</node></world><instructions>Arrows move a node.</instructions></root>',
+  ),
+  chart: fixture(
+    chart,
+    {
+      label: 'Attacks',
+      model: seriesModel([1, 2, 3], {
+        x: d => d,
+        series: [{ key: 'a', label: 'Attacks', value: d => d * 10 }],
+      }),
+    },
+    '<root><plot><readout-row><readout></readout></readout-row><summary></summary><help></help></plot></root>',
+    HORIZONTAL,
   ),
   checkbox: fixture(
     checkbox,

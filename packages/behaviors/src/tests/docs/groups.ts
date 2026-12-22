@@ -212,6 +212,24 @@ export const BEHAVIOR_GROUPS: BehaviorGroup[] = [
     ],
   },
   {
+    slug: 'charts',
+    title: 'Charts',
+    about:
+      'Scales, ticks, line paths and stacks without a chart library; the chart model, keys, layout and readout.',
+    names: [
+      'bandScale',
+      'chartAgent',
+      'chartLayout',
+      'chartModel',
+      'chartNav',
+      'chartReadout',
+      'linePath',
+      'linearScale',
+      'nearest',
+      'stack',
+    ],
+  },
+  {
     slug: 'platform',
     title: 'Platform',
     about:

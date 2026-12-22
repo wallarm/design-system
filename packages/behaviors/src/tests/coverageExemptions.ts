@@ -27,6 +27,7 @@ export const PRIMITIVE_EXEMPTIONS: Record<string, { check: Check; why: string }[
     { check: 'pattern', why: 'a node editor: no APG pattern' },
     { check: 'direction', why: 'arrows move a node in space, the same in both directions' },
   ],
+  chart: [{ check: 'pattern', why: 'a data chart: no APG chart pattern' }],
   checkbox: [{ check: 'direction', why: NOT_HORIZONTAL }],
   checkboxGroup: [{ check: 'direction', why: NOT_HORIZONTAL }],
   collapsible: [{ check: 'direction', why: NOT_HORIZONTAL }],

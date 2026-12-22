@@ -56,6 +56,15 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   button: { args: {} },
   calendar: { args: { setValue: ['2026-12-03'], setMonth: ['2026-12'] } },
   canvas: { args: { setViewport: [{ x: 0, y: 0, zoom: 1 }], select: [['a']] } },
+  chart: {
+    options: {
+      model: behaviors.seriesModel([{ x: 1, a: 2 }], {
+        x: d => d.x,
+        series: [{ key: 'a', label: 'A', value: d => d.a }],
+      }),
+    },
+    args: { readPoints: [{}], showPoint: ['A', '1'], showSeries: ['A', false] },
+  },
   checkbox: { args: { setChecked: [true] } },
   checkboxGroup: { args: { setValue: [['a']], setAll: [true] } },
   collapsible: { args: { setOpen: [true] } },
@@ -125,8 +134,8 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
 
 describe("a primitive's agent surface", () => {
   it('every primitive declares an agent surface', () => {
-    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer, the separator, the toggle, the button, the input, the textarea, the input group, the password input, the collapsible, the progress, the meter, the timeline, the time list, the resizable and the rating.
-    expect(blocks).toHaveLength(54);
+    // Ours: 34 the plan names, the switch, which declares the checkbox's, autocomplete, combobox, token input and trigger menu, the drawer, the separator, the toggle, the button, the input, the textarea, the input group, the password input, the collapsible, the progress, the meter, the timeline, the time list, the resizable, the rating and the chart.
+    expect(blocks).toHaveLength(55);
     const missing = blocks.filter(({ block }) => !/^\s+agent:/m.test(block));
     expect(missing.map(({ file }) => file)).toEqual([]);
   });

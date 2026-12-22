@@ -5,6 +5,11 @@
 
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
+import { seriesModel } from '../../collections/chartModel';
+import { pointScale } from '../../geometry/bandScale';
+import { linearScale } from '../../geometry/linearScale';
+import { cartesian } from '../../primitives/chart/chartLayout';
+import { ChartCursor, ChartPlot, ChartRoot } from '../../react/parts/chart/index';
 import * as Drawer from '../../react/parts/drawer/Drawer';
 import * as Resizable from '../../react/parts/resizable/Resizable';
 import * as ScrollArea from '../../react/parts/scrollArea/ScrollArea';
@@ -48,6 +53,12 @@ const budgets = {
     writes: 2,
     frames: 1,
     why: 'The drag start reads where the sheet is drawn (getComputedStyle) once; a move writes the translate and the backdrop opacity, in a frame.',
+  },
+  'chart.hover': {
+    reads: 0,
+    writes: 3,
+    frames: 0,
+    why: 'The plot rect was read when the pointer came in; a move into a new column picks through the layout (no DOM) and writes the three --chart-* vars that changed (x, left, y); a move inside a column writes none.',
   },
 } satisfies Record<string, Budget>;
 
@@ -250,5 +261,49 @@ describe('layout per pointer move (real browser)', () => {
     await settle();
     await drag('drawer.sheet-drag', screen.getByRole('heading'), { x: 0, y: 2 }, 50, 'touch');
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('chart: 50 pointer moves across a line chart', async () => {
+    const model = seriesModel(
+      Array.from({ length: 100 }, (_, i) => i),
+      { x: i => i, series: [{ key: 'a', label: 'A', value: i => (i * 37) % 100 }] },
+    );
+    render(
+      <ChartRoot model={model} label='A'>
+        <ChartPlot
+          data-testid='plot'
+          style={{ position: 'relative', width: 400, height: 200 }}
+          layout={(size, m, rows) =>
+            cartesian(m, {
+              x: pointScale(m.columns.length, [0, size.width]).center,
+              y: linearScale([0, 100], [size.height, 0]),
+              visibleRows: rows,
+            })
+          }
+        >
+          <ChartCursor />
+        </ChartPlot>
+      </ChartRoot>,
+    );
+    await settle();
+    const plot = screen.getByTestId('plot');
+    let { x, y } = center(plot);
+    await act(async () => {
+      plot.dispatchEvent(pointer('pointermove', x - 1, y, 'mouse', 0));
+    });
+    await settle();
+    counter = countLayout();
+    const moves: Record<string, number>[] = [];
+    for (let i = 0; i < 50; i++) {
+      x += 2;
+      counter.reset();
+      await act(async () => {
+        plot.dispatchEvent(pointer('pointermove', x, y, 'mouse', 0));
+        await counter?.frame();
+      });
+      moves.push(counter.read());
+    }
+    check('chart.hover', moves);
+    expect(plot.getAttribute('aria-activedescendant')).toBeTruthy();
   });
 });

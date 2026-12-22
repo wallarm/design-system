@@ -4,13 +4,13 @@ The Ark-free behaviors engine: primitives, behaviors, React parts, the testing k
 
 ## Layer rule
 
-A source imports only its own layer or a lower one, type-only imports included: `kernel` (0); `behaviors`, `collections`, `text`, `date`, `image` (1); `primitives`, `testing`, `agent` and the root entry (2); `react` (3). Only `react` imports React. Nothing here imports the design system or the lab, and no Ark or Zag. `src/layers.test.ts` enforces it. No new runtime dependency: `@floating-ui/dom` is the only one.
+A source imports only its own layer or a lower one, type-only imports included: `kernel` (0); `behaviors`, `collections`, `text`, `date`, `geometry`, `image` (1); `primitives`, `testing`, `agent` and the root entry (2); `react` (3). Only `react` imports React. Nothing here imports the design system or the lab, and no Ark or Zag. `src/layers.test.ts` enforces it. No new runtime dependency: `@floating-ui/dom` is the only one.
 
 Development checks are imported from `#dev` (`package.json` `imports`): the `development` condition resolves `src/kernel/dev.ts`, every other build `devStub.ts`, which has the same export names and does nothing. Runtime code never imports `kernel/dev` by path (the layer gate flags it); a helper production needs too, like `closest`, lives in its own kernel file. `check:packed` fails when a production bundle contains `__WDS__`, `wds.devtools.history@1` or `console.warn`.
 
 ## Layout
 
-`src/<layer>/` is one layer of the rule above. `kernel`, `collections`, `text`, `date`, `image`, `testing` and `agent` are flat. `behaviors/<slug>/` is a group of `src/tests/docs/groups.ts` (below). `primitives/<name>/` matches `react/parts/<name>/`; `primitives/overlay/` holds what the popup primitives share. A test sits next to its source. Doc pages are keyed by basename, so a source's basename is unique across `src` (`render.test.ts`).
+`src/<layer>/` is one layer of the rule above. `kernel`, `collections`, `text`, `date`, `geometry`, `image`, `testing` and `agent` are flat. `behaviors/<slug>/` is a group of `src/tests/docs/groups.ts` (below). `primitives/<name>/` matches `react/parts/<name>/`; `primitives/overlay/` holds what the popup primitives share. A test sits next to its source. Doc pages are keyed by basename, so a source's basename is unique across `src` (`render.test.ts`).
 
 ## Ports from UI SDK
 

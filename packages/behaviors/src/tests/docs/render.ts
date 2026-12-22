@@ -245,15 +245,19 @@ export function renderReasons(
     .sort()
     .map(reason => {
       const carried = events[reason]?.length ? ` (${codes([...(events[reason] ?? [])])})` : '';
-      const by = meta.primitives
-        .filter(p => p.reasons.includes(reason))
-        .map(p => `[${p.name}](primitives/${p.name}.md)`);
+      // Reference links, defined once under the list: the page lists ~55 primitives a few times each.
+      const by = meta.primitives.filter(p => p.reasons.includes(reason)).map(p => `[${p.name}]`);
       return `- \`${reason}\`${carried}: ${by.length ? by.join(', ') : 'behaviors only'}`;
     });
   return [
     '# Change reasons\n',
     "Every `details.reason` a change reports, the DOM events its `details.event` can be, and the primitives that report it. A primitive of your own reuses one of these when it means the same; when none fits, declare yours in the callback's named union with a one-line comment ([Patterns: reasons the vocabulary lacks](../skills/wallarm-ui/references/patterns.md#reasons-the-vocabulary-lacks)). No events: it never carries one.\n",
     rows.join('\n'),
+    '',
+    meta.primitives
+      .filter(p => p.reasons.length)
+      .map(p => `[${p.name}]: primitives/${p.name}.md`)
+      .join('\n'),
     '',
   ].join('\n');
 }

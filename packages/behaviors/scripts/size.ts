@@ -68,6 +68,7 @@ const CLOSURE: Record<string, RegExp[]> = {
   MenuRoot: [primitive('popover')],
   InputRoot: [inputGroup, primitive('textarea')],
   TextareaRoot: [inputGroup, primitive('input')],
+  ChartRoot: [primitive('popover'), primitive('tooltip')],
 };
 const closure: string[] = [];
 for (const [probe, forbidden] of Object.entries(CLOSURE)) {
