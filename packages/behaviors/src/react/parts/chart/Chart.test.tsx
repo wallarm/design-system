@@ -459,6 +459,10 @@ describe('agent', () => {
     expect(readout()).toHaveTextContent('Blocked, Day 4: 6');
   });
 
+  it('forwards every chart action to the agent', () => {
+    expect(Object.keys(chart.config.agent?.actions ?? {})).toEqual(Object.keys(chartActions));
+  });
+
   it("pages points with readPoints, in the readout's words", () => {
     const created = chart.create(
       { model: rowsToSeries(DATA, { x: 'day', formatX: x => `Day ${x}`, series: SERIES }) },

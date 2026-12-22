@@ -181,6 +181,17 @@ describe('pivotSeries', () => {
       [1, 2],
     ]);
   });
+
+  it('sums numeric-string values as numbers', () => {
+    const model = pivotSeries(
+      [
+        { d: 1, t: 'a', n: '3' },
+        { d: 1, t: 'a', n: '5' },
+      ],
+      { x: 'd', by: 't', value: 'n' },
+    );
+    expect(table(model)).toEqual([[8]]);
+  });
 });
 
 describe('bucketByTime', () => {
@@ -279,6 +290,12 @@ describe('bucketByTime', () => {
         utc: true,
       }),
     ).toThrow(/every second/);
+  });
+
+  it('throws on an interval it cannot read', () => {
+    expect(() => bucketByTime([at('00:00:00')], { at: d => d, every: '1e3 seconds' })).toThrow(
+      /not an interval/,
+    );
   });
 });
 
