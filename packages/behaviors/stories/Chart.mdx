@@ -1,0 +1,143 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as ChartStories from './Chart.stories';
+
+<Meta of={ChartStories} />
+
+# Chart
+
+An interactive data chart you draw yourself: one active point, keys, pointer, tooltip, legend and agent.
+
+Use a Chart to build any chart from SVG, canvas or a chart library: a line, stacked columns, a heatmap. The data is a model, a table of rows (series) by columns (x values). The primitive keeps one active point in it and derives the rest: arrow keys and the pointer move it, a screen reader hears it, the cursor and the tooltip sit on it, the legend hides rows and an agent reads and shows points. You draw every pixel. The primitive reads your geometry through one object, the layout, so the drawing and the hit-test share one source.
+
+<Example of={ChartStories.Basic} />
+
+## Import
+
+```ts
+import {
+  bandScale,
+  cartesian,
+  cellModel,
+  cells,
+  linearScale,
+  linePath,
+  pointScale,
+  seriesModel,
+  stack,
+} from '@wallarm-org/behaviors';
+import {
+  ChartCells,
+  ChartCursor,
+  ChartEmpty,
+  ChartLegend,
+  ChartLegendItem,
+  ChartPlot,
+  ChartPoint,
+  ChartRoot,
+  ChartRows,
+  ChartSeries,
+  ChartTooltip,
+  ChartTooltipItems,
+  useChartLayout,
+  useChartState,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+ChartRoot                 (the model and options)
+├── ChartLegend           (group)
+│   └── ChartRows all  →  ChartLegendItem   (a toggle a row)
+├── ChartPlot             (the tab stop: grid, listbox, or img when empty)
+│   └── ({ width, height, layout }) => your svg
+│       └── ChartRows  →  ChartSeries  →  ChartCells  →  ChartPoint
+│       └── ChartCursor
+├── ChartTooltip          (aria-hidden, placed on the active point)
+│   └── ChartTooltipItems →  a row a point
+└── ChartEmpty            (no data, or loading)
+```
+
+`ChartPlot` measures itself and calls `layout(size, model, visibleRows)`. Return `cartesian(…)` or `cells(…)` built on scales; anything else you put on it (the scales) comes back in the render function. `ChartSeries` and `ChartPoint` only carry state as attributes: render them `asChild` on an SVG element. Name the chart with `label` on the root, or `aria-labelledby` on the plot.
+
+## Usage
+
+```tsx
+const model = seriesModel(data, { x: d => d.hour, series: [{ key: 'attacks', label: 'Attacks', value: d => d.attacks }] });
+
+<ChartRoot model={model} label='Attacks per hour' data-testid='attacks'>
+  <ChartPlot
+    layout={(size, m, rows) => {
+      const x = pointScale(m.columns.length, [0, size.width]);
+      const y = linearScale([0, 300], [size.height, 0]);
+      return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
+    }}
+  >
+    {({ width, height, layout }) => (
+      <svg width={width} height={height} aria-hidden='true'>
+        <path d={linePath(data.map((d, c) => [layout.x.center(c), layout.y(d.attacks)]))} />
+      </svg>
+    )}
+  </ChartPlot>
+  <ChartTooltip>
+    <ChartTooltipItems>{point => <p key={point.pointKey}>{point.valueText}</p>}</ChartTooltipItems>
+  </ChartTooltip>
+</ChartRoot>
+```
+
+## Styling
+
+The parts render no styles. Style the `data-slot`s (`chart`, `chart-plot`, `chart-series`, `chart-point`, `chart-cursor`, `chart-tooltip`, `chart-legend`, `chart-legend-item`, `chart-empty`) and their states: `data-active`, `data-source` (`keyboard`, `pointer` or `agent`) and `data-detail` on the plot, `data-hidden`, `data-emphasized` and `data-dimmed` on series and legend items, `data-active` and `data-missing` on points. The plot carries the active point's place as `--chart-x`, `--chart-y`, `--chart-left`, `--chart-width` and `--chart-height`, painted without a render: put the cursor at `left: var(--chart-x)`. Make the plot `position: relative`. The full list is under [Parts](#chart-parts). The look on this page is a docs-only theme, not a styling source.
+
+## Build your own
+
+`ChartPlot` and the iteration parts are hand-written over `createParts(chart, { root: 'div', plot: 'div', series: 'g', point: 'g', … })`, as `src/react/parts/chart/` builds them. `useChartState(select)` re-renders only when what it selects changes, and `useChartLayout(layout)` hands the chart a layout from inside another renderer, like a recharts chart reading its own scales.
+
+## Stacked columns
+
+`stack()` stacks the visible rows; `cartesian` with `stack`, `bandwidth` and `snap: 'point'` makes each segment its own point. `crossBy='reverse'` lets Up climb the stack.
+
+<Example of={ChartStories.StackedColumns} />
+
+## Heatmap
+
+A chart with no design-system component: `cellModel` indexes the cells by their x and y, and `cells()` lays them out on two band scales. No primitive code is new for it.
+
+<Example of={ChartStories.Heatmap} />
+
+## Empty and loading
+
+With no value at all, or while `loading`, the plot is an image named "No data" or "Loading", out of the tab order, and `ChartEmpty` shows.
+
+<Example of={ChartStories.Empty} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`ArrowRight` / `ArrowLeft`', 'Moves to the next or previous value in the row, skipping missing ones. Mirrored right to left.'],
+    ['`ArrowUp` / `ArrowDown`', 'Moves to the row above or below at the same x: by order, `reverse` or `value` (`crossBy`). In a one-series chart, the same as Left and Right.'],
+    ['`Home` / `End`', 'Moves to the first or last value of the row.'],
+    ['`Ctrl+Home` / `Ctrl+End`', 'Moves to the first value of the first row, or the last of the last.'],
+    ['`PageUp` / `PageDown`', 'Moves a tenth of the columns.'],
+    ['`Enter` / `Space`', 'Calls `onPointActivate` with the active point.'],
+    ['`Escape`', 'Hides the tooltip until the next move; with no tooltip, it is not handled.'],
+  ]}
+/>
+
+Moves clamp at the ends and never wrap. With `flow='vertical'` (horizontal bars) the arrow pairs swap.
+
+## Accessibility
+
+There is no APG chart pattern. The plot is one tab stop: a `grid` (a `listbox` for one series) with `aria-roledescription="chart"`, `aria-rowcount` and `aria-colcount`. It renders one cell, the active point, as its `aria-activedescendant`: a `gridcell` in a `row` with `aria-rowindex` and `aria-colindex` (an `option` with `aria-posinset` in a listbox), visually hidden at the point's place. Its text is the readout, like "Attacks, 14:00: 315"; with `readout='column'`, moving along a row reads the whole column. The tooltip and your drawing are `aria-hidden`: the readout is the one channel. The plot is described by a summary ("2 series, 24 points, values 0 to 315.") and the key help. Hiding a row is announced. Name the chart with `label` or `aria-labelledby`, and name the legend.
+
+## Agent
+
+<PrimitiveAgent name='chart' />
+
+The read is bounded: the first 20 series, each with its point count, missing values, min, max and last. `readPoints({ series, from, limit })` pages the points as text, in the readout's words. `showPoint(series, x)` makes a point active and opens its tooltip without moving focus (`details.source === 'agent'`, reason `imperative`). `showSeries(series, on)` hides or shows a series. A label that matches no row or column, or two, throws before anything changes.
+
+## API reference
+
+<PrimitiveApi name='chart' />
