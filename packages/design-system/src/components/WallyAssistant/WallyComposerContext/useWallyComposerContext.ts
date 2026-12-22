@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+
 import type { WallyComposer } from '../hooks/useWallyComposer';
 import { WallyComposerContext } from './WallyComposerContext';
 

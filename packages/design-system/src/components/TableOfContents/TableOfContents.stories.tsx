@@ -1,9 +1,11 @@
 import { useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
+import { TableOfContents, TableOfContentsItem, type TableOfContentsProps } from '.';
 import { useScrollSpy } from '../../hooks';
 import { SegmentedTabs, SegmentedTabsList, SegmentedTabsTrigger } from '../SegmentedTabs';
 import { Text } from '../Text';
-import { TableOfContents, TableOfContentsItem, type TableOfContentsProps } from '.';
 
 const DESCRIPTION = [
   'Lists the sections of one long page, such as a report, shows which one is being read and jumps to a section on click — reach for `Tabs` or `SegmentedTabs` when only one section shows at a time, and `Stepper` when the sections are steps of a flow.',

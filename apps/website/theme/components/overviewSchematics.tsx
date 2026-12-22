@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { ArrowUp } from '@wallarm-org/design-system/icons/ArrowUp';
 import { Bell } from '@wallarm-org/design-system/icons/Bell';
 import { Check } from '@wallarm-org/design-system/icons/Check';
@@ -25,6 +26,7 @@ import { Trash2 } from '@wallarm-org/design-system/icons/Trash2';
 import { User } from '@wallarm-org/design-system/icons/User';
 import { X } from '@wallarm-org/design-system/icons/X';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import { FIELD, Glyphs, INK, LINE, LINE_PRIMARY, MARK, PRIMARY } from './overviewSpecimens';
 
 /*
@@ -1552,7 +1554,7 @@ const ASSISTANT: Record<string, ReactNode> = {
   ),
   '/components/assistant-message': (
     <span className='flex items-start gap-8'>
-      <Face className='size-24 rounded-full gap-4 [&>span]:h-6 [&>span]:w-2' />
+      <Face className='size-24 gap-4 rounded-full [&>span]:h-6 [&>span]:w-2' />
       <span className='flex flex-col gap-8 pt-8'>
         <Ln w='w-[136px]' />
         <Ln w='w-[104px]' />

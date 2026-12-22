@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { buttonVariants } from './classes';
 
 // The strings Button.tsx rendered inline before the move (a pure move).

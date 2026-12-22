@@ -1,4 +1,6 @@
 import path from 'path';
+
+import type { ExampleMetadata } from '@wallarm-org/mcp-core';
 import {
   type Node,
   type ObjectLiteralExpression,
@@ -6,7 +8,7 @@ import {
   type SourceFile,
   SyntaxKind,
 } from 'ts-morph';
-import type { ExampleMetadata } from '@wallarm-org/mcp-core';
+
 import {
   findStoryFiles,
   localDeclarations,

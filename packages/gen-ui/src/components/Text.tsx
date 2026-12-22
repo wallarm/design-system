@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { Text, type TextProps } from '@wallarm-org/design-system/Text';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf, type Values } from '../core/define';
 
 export const TextComponent = defineComponent({

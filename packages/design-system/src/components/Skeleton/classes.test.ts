@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { skeletonVariants } from './classes';
 
 // The strings Skeleton.tsx rendered inline before the move (a pure move).

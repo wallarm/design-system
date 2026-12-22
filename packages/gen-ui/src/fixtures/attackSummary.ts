@@ -4,6 +4,7 @@
  * Every array is in arrival order: feed it item by item to emulate streaming.
  */
 import type { SpecStreamLine } from '@json-render/core';
+
 import type { A2uiMessage } from '../a2ui';
 import { WALLARM_A2UI_CATALOG_ID } from '../a2ui';
 import type { GenUiAction } from '../core/define';

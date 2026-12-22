@@ -1,12 +1,12 @@
 import { type FC, type KeyboardEvent, useEffect, useRef } from 'react';
+
 import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { SelectSearchInput, type SelectSearchInputProps } from '../Select/SelectSearchInput';
 import { useFilterCascadeContext } from './FilterCascadeContext';
 
 export interface FilterCascadeSearchProps
-  extends Omit<SelectSearchInputProps, 'value' | 'onChange' | 'data-testid'>,
-    TestableProps {
+  extends Omit<SelectSearchInputProps, 'value' | 'onChange' | 'data-testid'>, TestableProps {
   /** Called after the query changes; the root owns the query itself. */
   onChange?: (query: string) => void;
 }

@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import * as z from 'zod';
+
 import { Button } from '@wallarm-org/design-system/Button';
 import {
   EmptyState,
@@ -12,6 +12,8 @@ import {
 } from '@wallarm-org/design-system/EmptyState';
 import { Shapes } from '@wallarm-org/design-system/icons/Shapes';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { allOf, defineComponent } from '../core/define';
 
 /** The View picks the picture, never the agent; the compact `no-results` form has none (DS spec). */

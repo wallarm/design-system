@@ -1,7 +1,9 @@
 import { useState } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { TestIdProvider } from '../../utils/testId';
 import { Dialog, DialogContent } from '../Dialog';
 import { Drawer, DrawerContent } from '../Drawer';
@@ -300,7 +302,9 @@ describe('ChatInput — disclaimer, context, disabled', () => {
     const { rerender } = render(
       <Composer
         data-testid='ci'
-        context={['Attacks'].map(label => <span key={label}>{label}</span>)}
+        context={['Attacks'].map(label => (
+          <span key={label}>{label}</span>
+        ))}
       />,
     );
     expect(screen.getByTestId('ci--context')).toBeTruthy();

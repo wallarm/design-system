@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, FC, FocusEvent, ReactNode, Ref } from 'react';
+
 import { Dialog } from '@ark-ui/react/dialog';
+
 import { X } from '../../icons';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { Button } from '../Button';
@@ -8,8 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { useDrawerContext } from './DrawerContext';
 
 export interface DrawerCloseProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>, TestableProps {
   children?: ReactNode;
   /** Render as child component */
   asChild?: boolean;

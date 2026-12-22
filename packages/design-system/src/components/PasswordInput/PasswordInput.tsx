@@ -1,5 +1,7 @@
 import { type FC, useState } from 'react';
+
 import { useFieldContext } from '@ark-ui/react/field';
+
 import { Eye, EyeOff } from '../../icons';
 import { Input, type InputProps } from '../Input';
 import { InputGroup } from '../InputGroup/InputGroup';
@@ -45,7 +47,7 @@ export const PasswordInput: FC<PasswordInputProps> = ({
               disabled={isDisabled}
               aria-label={visible ? 'Hide password' : 'Show password'}
               onClick={toggle}
-              className='cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex'
+              className='flex cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
             >
               {visible ? (
                 <EyeOff size='md' className='text-icon-secondary' />

@@ -83,5 +83,5 @@ export const separatorVariants = cva('shrink-0 bg-border-primary', {
 /** The dot between attributes in a line of text («Completed • 2 min • run by Radar»): Geist Mono medium 12/16,
  *  tertiary, 4px each side. Decorative, so screen readers hear the attributes, not the dots. */
 export const separatorDotVariants = cva(
-  'mx-4 font-medium font-mono text-text-tertiary text-xs leading-xs',
+  'mx-4 font-mono text-xs leading-xs font-medium text-text-tertiary',
 );

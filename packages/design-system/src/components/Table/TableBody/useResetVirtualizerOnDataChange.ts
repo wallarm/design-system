@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
+
 import type { RowData, Table } from '@tanstack/react-table';
 import type { Virtualizer } from '@tanstack/react-virtual';
+
 import type { DSTableFeatures } from '../lib';
 import { detectDataChange } from '../lib';
 

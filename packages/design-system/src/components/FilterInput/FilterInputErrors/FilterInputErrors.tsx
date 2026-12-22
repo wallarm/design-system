@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { Alert } from '../../Alert/Alert';
 import { AlertContent } from '../../Alert/AlertContent';
 import { AlertIcon } from '../../Alert/AlertIcon';
@@ -21,7 +22,7 @@ export const FilterInputErrors: FC<FilterInputErrorsProps> = ({ errors }) => {
         <AlertTitle>{title}</AlertTitle>
         {/* Skip AlertDescription: it wraps in <p>, and <ul> inside <p> is
             invalid HTML and triggers a hydration error. */}
-        <ul className='list-disc ms-[21px] text-sm text-text-secondary'>
+        <ul className='ms-[21px] list-disc text-sm text-text-secondary'>
           {errors.map((err, idx) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: errors may repeat (same message for different chips); idx disambiguates
             <li key={idx}>{err}</li>

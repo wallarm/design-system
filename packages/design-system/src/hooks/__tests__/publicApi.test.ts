@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import * as root from '../../index';
 import * as hooks from '../index';
 

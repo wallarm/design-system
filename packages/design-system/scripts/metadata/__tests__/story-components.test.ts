@@ -1,8 +1,9 @@
-import { describe, expect, it } from '@rstest/core';
 import fs from 'fs';
 import path from 'path';
-import { ts } from 'ts-morph';
 import { fileURLToPath } from 'url';
+
+import { describe, expect, it } from '@rstest/core';
+import { ts } from 'ts-morph';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(__dirname, '../../../src');

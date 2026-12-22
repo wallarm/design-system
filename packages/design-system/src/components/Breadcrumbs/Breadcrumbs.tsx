@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
@@ -237,7 +238,7 @@ export const Breadcrumbs: FC<BreadcrumbsProps> = ({
         // in a block it has the width already.
         className={cn(
           'flex items-center',
-          foldable.length > 0 && 'min-w-0 max-w-full',
+          foldable.length > 0 && 'max-w-full min-w-0',
           foldedCount > 0 && axis === 'column' && 'self-stretch',
           className,
         )}

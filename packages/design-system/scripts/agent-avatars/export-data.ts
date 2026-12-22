@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { propDef } from '../../src/lib/agent-characters/props';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -28,8 +29,9 @@ export function generate(read: typeof readJson = readJson): string {
   // The geometry is measured on the page (capture-fixtures.ts); refuse to ship it for outlines it was not measured on.
   for (const sh of shapes.shapes as { id: string; d: string }[]) {
     const g = geomData.byShape[sh.id];
-    if (!g || g.d !== sh.d)
+    if (!g || g.d !== sh.d) {
       throw new Error(`geom.json is stale for ${sh.id}: recapture with capture-fixtures.ts`);
+    }
   }
   const extra = Object.keys(geomData.byShape).filter(
     id => !shapes.shapes.some((x: { id: string }) => x.id === id),

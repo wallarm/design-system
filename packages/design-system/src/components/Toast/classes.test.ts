@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { toastVariants } from './classes';
 
 // The strings Toast.tsx rendered inline before the move (a pure move).

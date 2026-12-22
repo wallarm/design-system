@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactElement, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useLineChartActiveKey } from '../LineChart/hooks/useLineChartActiveKey';
@@ -21,8 +22,7 @@ const noop = () => undefined;
  * `yKey` / `series[].key` become compile-time-checked keys of it.
  */
 export interface BarChartProps<T extends LineChartDatum = LineChartDatum>
-  extends HTMLAttributes<HTMLDivElement>,
-    TestableProps {
+  extends HTMLAttributes<HTMLDivElement>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** One entry per bar (category), top to bottom. The chart does not sort them. */
   data: T[];

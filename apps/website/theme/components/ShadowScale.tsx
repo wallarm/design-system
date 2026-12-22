@@ -21,7 +21,7 @@ export interface ShadowScaleProps {
  */
 export function ShadowScale({ rows }: ShadowScaleProps) {
   // The Markdown output keeps the scale as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -31,6 +31,7 @@ export function ShadowScale({ rows }: ShadowScaleProps) {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='shadow-scale'

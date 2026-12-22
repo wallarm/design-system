@@ -1,4 +1,5 @@
 import { Button } from '@wallarm-org/design-system/Button';
+
 import { FoundationPairs, type Pair } from './FoundationPairs';
 
 const TRACK = 'flex gap-4 border border-border-primary-light bg-bg-light-primary p-4';

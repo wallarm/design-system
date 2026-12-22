@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { ChevronLeft, ChevronRight } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { Button } from '../../Button';

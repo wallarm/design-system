@@ -1,4 +1,5 @@
 import type { DesignSystemMetadata, IconMetadata } from '@wallarm-org/mcp-core';
+
 import { words } from './search-component';
 
 /** Import path of every icon export. */
@@ -108,8 +109,9 @@ export function searchIcons(metadata: DesignSystemMetadata, query: string): Icon
       if (icon.name.toLowerCase() === q) score = 100;
       else if (own.length > 0) score = 90 * Math.max(share, aliasShare);
       else if (share === 1) score = 70 - nameWords.length;
-      else if (qw.length > 0 && qw.every(w => covers(w) || hit(w, words(icon.category ?? ''))))
+      else if (qw.length > 0 && qw.every(w => covers(w) || hit(w, words(icon.category ?? '')))) {
         score = 30;
+      }
       return { ...icon, score: Math.round(score) };
     })
     .filter(r => r.score > 0)
@@ -120,8 +122,9 @@ export function searchIcons(metadata: DesignSystemMetadata, query: string): Icon
 
 /** `search_icon` text: up to 20 icons with their import, or what to try on a miss. */
 export function formatIconResults(metadata: DesignSystemMetadata, query: string): string {
-  if (!metadata.icons)
+  if (!metadata.icons) {
     return `Icons are not available: @wallarm-org/design-system v${metadata.version} ships no icon list. Upgrade the design system, or read the exports of \`${ICONS_IMPORT}\`.`;
+  }
   const results = searchIcons(metadata, query);
   if (results.length === 0) {
     const categories = [...new Set(metadata.icons.map(i => i.category).filter(Boolean))];

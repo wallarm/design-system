@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { dialogContentClassNames, dialogPositionerClassNames } from './classes';
 
 // The strings DialogPositioner.tsx and DialogContent.tsx wrote inline after the Drawer recipe.

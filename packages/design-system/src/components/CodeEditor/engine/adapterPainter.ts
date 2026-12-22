@@ -7,6 +7,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
+
 import type { HighlightResult, SyntaxAdapter, TokenType } from '../../CodeSnippet/adapters/types';
 import { TOKEN_CLASSES } from '../../CodeSnippet/internal/CodeToken';
 

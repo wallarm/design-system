@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, FC, MouseEvent } from 'react';
+
 import { isEqual } from '../../../utils/isEqual';
 import { type TestableProps, useTestId } from '../../../utils/testId';
 import { Button } from '../../Button';
@@ -9,7 +10,8 @@ import {
 } from './TableSettingsMenuContentContext';
 
 export interface TableSettingsMenuResetProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'type'>,
+  extends
+    Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color' | 'type'>,
     TestableProps {}
 
 export const TableSettingsMenuReset: FC<TableSettingsMenuResetProps> = ({

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+
 import { listCandidateFiles } from './lib/files';
 import { REPORT_FILE, renderReport } from './lib/report';
 import { runMigrations } from './lib/runner';
@@ -30,8 +31,9 @@ function installedVersion(cwd: string): string {
   for (let dir = cwd; ; dir = path.dirname(dir)) {
     const file = path.join(dir, 'node_modules/@wallarm-org/design-system/package.json');
     if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8')).version;
-    if (path.dirname(dir) === dir)
+    if (path.dirname(dir) === dir) {
       throw new UsageError('could not find installed @wallarm-org/design-system: pass --to');
+    }
   }
 }
 
@@ -99,9 +101,9 @@ export async function main(
     }
     const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
     io.log(
-      `${dry ? '[dry-run] ' : ''}${s(changed.length, 'file')} changed, ${s(manual.length, 'manual item')}` +
-        (skipped.length ? `, ${s(skipped.length, 'file')} skipped` : '') +
-        (writeReport ? `; see ${REPORT_FILE}` : ''),
+      `${dry ? '[dry-run] ' : ''}${s(changed.length, 'file')} changed, ${s(manual.length, 'manual item')}${
+        skipped.length ? `, ${s(skipped.length, 'file')} skipped` : ''
+      }${writeReport ? `; see ${REPORT_FILE}` : ''}`,
     );
     return 0;
   } catch (e) {

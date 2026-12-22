@@ -1,4 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 
 // The root is the row: the plate layers (image, fallback, overlay) share grid cell 1/1 and an
@@ -23,7 +24,7 @@ export const avatarVariants = cva(
     '[&:has(>[data-slot=avatar-overlay][data-visible])>[data-slot=avatar-fallback]>*]:invisible',
     // Interactive root (as='button' / asChild → <button>).
     'enabled:cursor-pointer disabled:cursor-not-allowed',
-    'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-primary',
+    'focus-visible:ring-3 focus-visible:ring-focus-primary focus-visible:outline-none',
   ),
   {
     variants: {

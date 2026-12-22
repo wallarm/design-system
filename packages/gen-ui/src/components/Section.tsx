@@ -1,7 +1,8 @@
-import * as z from 'zod';
 import { Heading } from '@wallarm-org/design-system/Heading';
 import { VStack } from '@wallarm-org/design-system/Stack';
 import { Text } from '@wallarm-org/design-system/Text';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const SectionComponent = defineComponent({

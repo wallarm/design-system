@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { TableOfContents, TableOfContentsItem } from '.';
 
 describe('TableOfContents — test ids', () => {

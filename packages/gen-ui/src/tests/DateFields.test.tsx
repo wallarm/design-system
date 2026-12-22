@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
+
 import { afterEach, describe, expect, it, rstest } from '@rstest/core';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DateFormatProvider } from '@wallarm-org/design-system/DateFormatProvider';
+
 import {
   type A2uiMessage,
   A2uiSurfaces,

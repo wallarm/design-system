@@ -1,4 +1,5 @@
 import { type FC, type HTMLAttributes, type Ref, useEffect, useMemo } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { BarListContext, type BarListContextValue } from './BarListContext';

@@ -3,6 +3,7 @@
 // the block it becomes one of them, "You". People are set in Geist, the agent in Geist Pixel; each
 // has a hue of the palette and the agent wears the brand accent. Copy is placeholder.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+
 import { HEADLINE } from './LandingSections';
 
 type Stage = 'rest' | 'armed' | 'in';
@@ -248,7 +249,7 @@ export function LandingStatement() {
       <div
         ref={you}
         aria-hidden
-        className='pointer-events-none absolute top-0 left-0 z-20 opacity-0 transition-opacity duration-200 select-none will-change-transform'
+        className='pointer-events-none absolute top-0 left-0 z-20 opacity-0 transition-opacity duration-200 will-change-transform select-none'
       >
         <Tag name='You' hue='text-pink-600' />
       </div>

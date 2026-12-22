@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, FC } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import { cn } from '../../../utils/cn';
 import { tableHeadCellVariants } from '../classes';
 
@@ -21,7 +23,7 @@ export const Th: FC<ThProps> = ({
     ref={ref}
     scope='col'
     // biome-ignore lint/a11y/noRedundantRoles: Explicit: window mode lays the table out as two role='presentation' tables, which would strip the implied role.
-    role='columnheader'
+
     className={cn(
       tableHeadCellVariants({ interactive, sorted, pinned, lastPinnedLeft, draggable, dragging }),
       className,

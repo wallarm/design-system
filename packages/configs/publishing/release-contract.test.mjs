@@ -6,8 +6,10 @@ import path from 'node:path';
 import { Writable } from 'node:stream';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
 import { analyzeCommits } from '@semantic-release/commit-analyzer';
 import semanticRelease from 'semantic-release';
+
 import { defineConfig } from './releaserc.mjs';
 import { prepare } from './stamp-migrations.mjs';
 
@@ -109,8 +111,9 @@ test('migration prepare stamps only new IDs on major and leaves patch files unto
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const pkg = path.join(cwd, 'packages/migrator');
   await mkdir(path.join(pkg, 'src/migrations'), { recursive: true });
-  for (const name of ['index', 'old', 'new'])
+  for (const name of ['index', 'old', 'new']) {
     await writeFile(path.join(pkg, `src/migrations/${name}.ts`), '');
+  }
   const file = path.join(pkg, 'versions.json');
   const original = JSON.stringify({ latest: '1.0.0', migrations: { old: '1.0.0' } });
   await writeFile(file, original);

@@ -1,4 +1,5 @@
 import { type FC, type RefObject, useMemo } from 'react';
+
 import { type ChipSegment, SEGMENT_VARIANT } from '../FilterInputField/FilterInputChip';
 import {
   canBorrowCrossFieldLabel,

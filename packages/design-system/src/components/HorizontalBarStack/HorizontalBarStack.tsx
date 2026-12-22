@@ -8,6 +8,7 @@ import type {
   Ref,
 } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
+
 import { useControlled } from '../../hooks';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
@@ -55,8 +56,7 @@ export interface HorizontalBarStackDatum {
 // `onSelect` here is click-to-filter, not the DOM text-selection event — Omit the native
 // handler so the declaration build accepts the narrowed signature (TS2430).
 export interface HorizontalBarStackProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'onSelect'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'onSelect'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** Segments + legend. One array drives both, so colors stay in sync. */
   data: HorizontalBarStackDatum[];

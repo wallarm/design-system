@@ -4,6 +4,7 @@ import type {
   GuidelineKind,
   GuidelinesMetadata,
 } from '@wallarm-org/mcp-core';
+
 import { paginate } from './format';
 
 export const ROUTING = [

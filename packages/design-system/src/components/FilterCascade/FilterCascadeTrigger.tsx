@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+
 import { ChevronDown, ChevronRight } from '../../icons';
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
@@ -22,8 +23,7 @@ import { FilterCascadeClear } from './FilterCascadeClear';
 import { useFilterCascadeContext } from './FilterCascadeContext';
 
 export interface FilterCascadeTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Only a `<FilterCascadeClear />`, to replace the default ✕ (for example to add attributes). */
   children?: ReactNode;

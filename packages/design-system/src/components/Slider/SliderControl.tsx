@@ -1,5 +1,7 @@
 import { Children, type FC, isValidElement, type ReactNode, type Ref } from 'react';
+
 import { Slider as ArkSlider } from '@ark-ui/react/slider';
+
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { sliderControlClassNames, sliderRangeClassNames, sliderTrackClassNames } from './classes';

@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactElement, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useLineChartActiveKey } from '../LineChart/hooks/useLineChartActiveKey';
@@ -21,8 +22,7 @@ const noop = () => undefined;
  * `xKey` / `series[].key` become compile-time-checked keys of it.
  */
 export interface ColumnChartProps<T extends LineChartDatum = LineChartDatum>
-  extends HTMLAttributes<HTMLDivElement>,
-    TestableProps {
+  extends HTMLAttributes<HTMLDivElement>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** One entry per column (step), sorted ascending by `xKey`. */
   data: T[];

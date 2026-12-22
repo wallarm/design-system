@@ -1,6 +1,7 @@
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { z } from 'zod';
 import type { DesignSystemMetadata, GuidelinesMetadata } from '@wallarm-org/mcp-core';
+import { z } from 'zod';
+
 import { getComponentListContent } from './resources/components';
 import { getTokensContent } from './resources/tokens';
 import { getAttributeDisplayText } from './tools/attributes';

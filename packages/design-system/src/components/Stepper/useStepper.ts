@@ -1,4 +1,5 @@
 import { type UseStepsProps, type UseStepsReturn, useSteps } from '@ark-ui/react/steps';
+
 import { STEPPER_MAX_STEPS } from './constants';
 import { clampStep } from './StepperContext';
 
@@ -65,7 +66,8 @@ export const useStepperGuards = ({ count, step, defaultStep, onStepChange }: Ste
 };
 
 export interface UseStepperProps
-  extends Omit<UseStepsProps, StepperOmittedArkProps | keyof StepperGuardProps>,
+  extends
+    Omit<UseStepsProps, StepperOmittedArkProps | keyof StepperGuardProps>,
     StepperGuardProps {}
 
 export type UseStepperReturn = UseStepsReturn;

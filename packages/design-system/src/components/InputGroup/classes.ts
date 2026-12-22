@@ -1,4 +1,5 @@
 import { cva } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 
 export const inputGroupVariants = cva(
@@ -6,7 +7,7 @@ export const inputGroupVariants = cva(
     'group/input-group',
 
     // Layout
-    'w-full flex items-center border rounded-8 bg-component-input-bg relative',
+    'relative flex w-full items-center rounded-8 border bg-component-input-bg',
 
     // Base Input override
     '**:data-[slot=input]:flex-1',
@@ -36,7 +37,7 @@ export const inputGroupVariants = cva(
     '**:data-[slot=textarea]:w-full',
 
     // Static state
-    'border border-border-primary outline-none shadow-xs transition-[color,border,box-shadow]',
+    'border border-border-primary shadow-xs transition-[color,border,box-shadow] outline-none',
     'has-[[data-slot=input]:not(:disabled):not([aria-disabled=true]):not([data-readonly=true]):not(:focus-visible)]:hover:border-component-border-input-hover',
 
     // Focus state (input)
@@ -97,9 +98,9 @@ export const inputGroupVariants = cva(
 export const inputGroupAddonVariants = cva(
   cn([
     // Layout
-    'flex items-center justify-center h-full gap-2 py-8',
+    'flex h-full items-center justify-center gap-2 py-8',
     // Text
-    'text-sm font-sans',
+    'font-sans text-sm',
     // Misc
     'select-none group-data-[disabled=true]/input-group:opacity-50',
     // Icons
@@ -118,10 +119,10 @@ export const inputGroupAddonVariants = cva(
       align: {
         'inline-start': 'order-first pl-12 has-[>kbd]:pl-8',
         'inline-end': 'order-last pr-12 has-[>kbd]:pr-8',
-        'block-end': 'order-last w-full px-8 pb-8 h-auto justify-start',
+        'block-end': 'order-last h-auto w-full justify-start px-8 pb-8',
       },
       variant: {
-        outline: 'px-12 bg-states-primary-default-alt border-border-primary',
+        outline: 'border-border-primary bg-states-primary-default-alt px-12',
         ghost: '[&:not(:has([data-scope=select]))+[data-slot=input]]:px-0',
       },
     },

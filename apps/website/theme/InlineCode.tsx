@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+
 import { InlineCodeSnippet } from '@wallarm-org/design-system/CodeSnippet';
 
 /**

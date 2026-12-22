@@ -3,12 +3,7 @@
  * entry points, `@wallarm-org/gen-ui/a2ui` and `@wallarm-org/gen-ui/json-render`.
  */
 export * from './components';
-export {
-  type AnswerNode,
-  type CheckOptions,
-  describeIssues,
-  type GenUiIssue,
-} from './core/check';
+export { type AnswerNode, type CheckOptions, describeIssues, type GenUiIssue } from './core/check';
 export {
   allOf,
   defineComponent,

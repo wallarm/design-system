@@ -1,7 +1,9 @@
 import type { FC } from 'react';
+
 import { XAxis } from 'recharts';
 import type { TickFormatter } from 'recharts/types/cartesian/CartesianAxis';
 import type { XAxisTickContentProps } from 'recharts/types/util/types';
+
 import { renderAxisTick } from '../LineChart/lib/renderAxisTick';
 import { BAR_VALUE_LABEL_HEIGHT } from './constants';
 

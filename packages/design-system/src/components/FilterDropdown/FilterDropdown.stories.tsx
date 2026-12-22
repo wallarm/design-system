@@ -1,6 +1,8 @@
 import { useState } from 'react';
+
 import { createListCollection } from '@ark-ui/react/collection';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { CAST } from '../../lib/agent-characters/data.gen';
 import { AgentGlyph } from '../AgentGlyph';
 import { Button } from '../Button';

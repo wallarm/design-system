@@ -1,8 +1,10 @@
 import { Children } from 'react';
-import * as z from 'zod';
+
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { HStack, VStack } from '@wallarm-org/design-system/Stack';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wallarm-org/design-system/Tabs';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const TabsComponent = defineComponent({

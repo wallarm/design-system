@@ -1,5 +1,6 @@
 import { describe, expect, it, rstest } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import {
   type A2uiMessage,
   A2uiSurfaces,

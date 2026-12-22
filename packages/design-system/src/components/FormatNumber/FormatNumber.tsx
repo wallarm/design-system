@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import {
   abbreviateNumber,
   formatBytes,
@@ -72,8 +73,9 @@ interface InnerProps {
 }
 
 const Inner: FC<InnerProps> = ({ inherit, secondary, children }) => {
-  if (inherit)
+  if (inherit) {
     return <span className={secondary ? 'text-text-secondary' : undefined}>{children}</span>;
+  }
   return (
     <Text size='sm' color={secondary ? 'secondary' : undefined}>
       {children}

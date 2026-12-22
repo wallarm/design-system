@@ -1,4 +1,5 @@
 import type { ComponentProps, FC, MouseEvent, ReactNode, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { tableOfContentsDashVariants, tableOfContentsItemVariants } from './classes';

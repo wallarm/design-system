@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { FormatDuration } from './FormatDuration';
 
 const DESCRIPTION = [

@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type DurationValue, describeDuration, toDurationMs } from '../../utils/formatDuration';
 import type { TestableProps } from '../../utils/testId';

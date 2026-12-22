@@ -8,7 +8,9 @@
 // skips ahead, a cell under the pointer runs its whole drum round, and the last cell is a button
 // that calls the next line. Lines are placeholders to be edited.
 import { useEffect, useRef, useState } from 'react';
+
 import { RefreshCcw } from '@wallarm-org/design-system/icons/RefreshCcw';
+
 import { flap as clack } from '../sound';
 
 const COLS = 12;
@@ -230,8 +232,9 @@ export function LandingBoard() {
     const show = (drum: Drum, index: number) => {
       drum.at = index;
       drum.left = 0;
-      for (const node of [drum.top, drum.bottom, drum.front, drum.back])
+      for (const node of [drum.top, drum.bottom, drum.front, drum.back]) {
         node.nodeValue = flap(index);
+      }
     };
 
     const schedule = (delay: number) => {

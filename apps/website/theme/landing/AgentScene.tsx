@@ -3,6 +3,7 @@
 // artboard, scaled to its box, and it moves as a storyboard (see storyboard.ts): a part more with
 // every frame, each easing in.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+
 import { Badge } from '@wallarm-org/design-system/Badge';
 import { Button } from '@wallarm-org/design-system/Button';
 import { Plus } from '@wallarm-org/design-system/icons/Plus';
@@ -13,6 +14,7 @@ import {
   PaginationPrevious,
 } from '@wallarm-org/design-system/Pagination';
 import { Table, type TableColumnDef } from '@wallarm-org/design-system/Table';
+
 import { useInView, useStoryboard } from './storyboard';
 
 /** The artboard the scene is drawn on, and how much of it the terminal takes. */

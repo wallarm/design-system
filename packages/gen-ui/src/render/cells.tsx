@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import * as z from 'zod';
+
 import { Attribute, AttributeLabel, AttributeValue } from '@wallarm-org/design-system/Attribute';
 import { Badge } from '@wallarm-org/design-system/Badge';
 import { Code } from '@wallarm-org/design-system/Code';
@@ -18,6 +18,8 @@ import { Ip, IpAddress } from '@wallarm-org/design-system/Ip';
 import { ParameterPath } from '@wallarm-org/design-system/ParameterPath';
 import { ResponseCode } from '@wallarm-org/design-system/ResponseCode';
 import { VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { allOf, type Values } from '../core/define';
 import { formatNumber, NUMBER_FORMATS, type NumberFormat } from '../core/format';
 

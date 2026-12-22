@@ -1,4 +1,5 @@
 import { type FC, Fragment, useEffect, useRef, useState } from 'react';
+
 import {
   createMemoryHistory,
   createRootRoute,
@@ -12,6 +13,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import type { Decorator, Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import {
   Activity,
   Book,
@@ -377,7 +379,7 @@ export const Basic: StoryFn<AppShellProps> = ({ ambient }) => {
                   variant='ghost'
                   size='small'
                   color='neutral'
-                  className='p-4 gap-6 rounded-6'
+                  className='gap-6 rounded-6 p-4'
                   data-slot='top-header-search'
                 >
                   <Code size='s' color='secondary'>
@@ -415,12 +417,12 @@ export const Basic: StoryFn<AppShellProps> = ({ ambient }) => {
                     {!lowerQuery && (
                       <>
                         <CommandItem onSelect={selectSearchItem}>
-                          <Building className='text-text-secondary !icon-md' />
+                          <Building className='!icon-md text-text-secondary' />
                           <Text size='sm'>Switch tenant</Text>
                         </CommandItem>
 
                         <CommandItem onSelect={selectSearchItem}>
-                          <Plus className='text-text-secondary !icon-md' />
+                          <Plus className='!icon-md text-text-secondary' />
                           <Text size='sm'>Create...</Text>
                         </CommandItem>
                       </>
@@ -439,7 +441,7 @@ export const Basic: StoryFn<AppShellProps> = ({ ambient }) => {
                           key={`${item.page}-${item.product}`}
                           onSelect={selectSearchItem}
                         >
-                          <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                          <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                           <Text size='sm' grow truncate>
                             {item.page}
                             <Text size='sm' color='secondary' inline>
@@ -469,7 +471,7 @@ export const Basic: StoryFn<AppShellProps> = ({ ambient }) => {
                       </CommandGroupLabel>
                       {jumpToResults.map(item => (
                         <CommandItem key={item.href} onSelect={selectSearchItem}>
-                          <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                          <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                           <Text size='sm'>{item.name}</Text>
                         </CommandItem>
                       ))}
@@ -483,11 +485,11 @@ export const Basic: StoryFn<AppShellProps> = ({ ambient }) => {
 
             <TopHeaderSeparator />
 
-            <Button variant='ghost' size='small' color='neutral' className='py-4 rounded-6'>
+            <Button variant='ghost' size='small' color='neutral' className='rounded-6 py-4'>
               <Text size='xs' weight='medium'>
                 Tenant Name
               </Text>
-              <span className='text-text-tertiary mx-[-2px]'>•</span>
+              <span className='mx-[-2px] text-text-tertiary'>•</span>
               <Code size='s' color='secondary'>
                 12345
               </Code>
@@ -642,7 +644,7 @@ export const Basic: StoryFn<AppShellProps> = ({ ambient }) => {
                 <NavRailItem icon={History} label='Recent' />
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent className='w-304 h-290 overscroll-none'>
+              <DropdownMenuContent className='h-290 w-304 overscroll-none'>
                 <DropdownMenuLabel className='sticky top-0 z-10 bg-bg-surface-2'>
                   Recent
                 </DropdownMenuLabel>
@@ -709,7 +711,7 @@ export const Basic: StoryFn<AppShellProps> = ({ ambient }) => {
                 <NavRailItem icon={UserRound} label={USER_NAME} avatar />
               </DropdownMenuTrigger>
               <DropdownMenuContent className='w-256'>
-                <div className='rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8 mb-4'>
+                <div className='mb-4 rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8'>
                   <Avatar size='md'>
                     <AvatarImage />
                     <AvatarFallback name={USER_NAME} />
@@ -1026,7 +1028,7 @@ export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient
                       variant='ghost'
                       size='small'
                       color='neutral'
-                      className='p-4 gap-6 rounded-6'
+                      className='gap-6 rounded-6 p-4'
                       data-slot='top-header-search'
                     >
                       <Code size='s' color='secondary'>
@@ -1064,12 +1066,12 @@ export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient
                         {!lowerQuery && (
                           <>
                             <CommandItem onSelect={selectSearchItem}>
-                              <Building className='text-text-secondary !icon-md' />
+                              <Building className='!icon-md text-text-secondary' />
                               <Text size='sm'>Switch tenant</Text>
                             </CommandItem>
 
                             <CommandItem onSelect={selectSearchItem}>
-                              <Plus className='text-text-secondary !icon-md' />
+                              <Plus className='!icon-md text-text-secondary' />
                               <Text size='sm'>Create...</Text>
                             </CommandItem>
                           </>
@@ -1088,7 +1090,7 @@ export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient
                               key={`${item.page}-${item.product}`}
                               onSelect={selectSearchItem}
                             >
-                              <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                              <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                               <Text size='sm' grow truncate>
                                 {item.page}
                                 <Text size='sm' color='secondary' inline>
@@ -1118,7 +1120,7 @@ export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient
                           </CommandGroupLabel>
                           {jumpToResults.map(item => (
                             <CommandItem key={item.href} onSelect={selectSearchItem}>
-                              <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                              <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                               <Text size='sm'>{item.name}</Text>
                             </CommandItem>
                           ))}
@@ -1132,11 +1134,11 @@ export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient
 
                 <TopHeaderSeparator />
 
-                <Button variant='ghost' size='small' color='neutral' className='py-4 rounded-6'>
+                <Button variant='ghost' size='small' color='neutral' className='rounded-6 py-4'>
                   <Text size='xs' weight='medium'>
                     Tenant Name
                   </Text>
-                  <span className='text-text-tertiary mx-[-2px]'>•</span>
+                  <span className='mx-[-2px] text-text-tertiary'>•</span>
                   <Code size='s' color='secondary'>
                     12345
                   </Code>
@@ -1298,7 +1300,7 @@ export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient
                 <NavRailItem icon={History} label='Recent' />
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent className='w-304 h-290 overscroll-none'>
+              <DropdownMenuContent className='h-290 w-304 overscroll-none'>
                 <DropdownMenuLabel className='sticky top-0 z-10 bg-bg-surface-2'>
                   Recent
                 </DropdownMenuLabel>
@@ -1371,7 +1373,7 @@ export const Loading: StoryFn<AppShellProps & { loading: boolean }> = ({ ambient
                 <NavRailItem icon={UserRound} label={USER_NAME} avatar />
               </DropdownMenuTrigger>
               <DropdownMenuContent className='w-256'>
-                <div className='rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8 mb-4'>
+                <div className='mb-4 rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8'>
                   <Avatar size='md'>
                     <AvatarImage />
                     <AvatarFallback name={USER_NAME} />
@@ -1594,7 +1596,7 @@ export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => {
                   variant='ghost'
                   size='small'
                   color='neutral'
-                  className='p-4 gap-6 rounded-6'
+                  className='gap-6 rounded-6 p-4'
                   data-slot='top-header-search'
                 >
                   <Code size='s' color='secondary'>
@@ -1632,12 +1634,12 @@ export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => {
                     {!lowerQuery && (
                       <>
                         <CommandItem onSelect={selectSearchItem}>
-                          <Building className='text-text-secondary !icon-md' />
+                          <Building className='!icon-md text-text-secondary' />
                           <Text size='sm'>Switch tenant</Text>
                         </CommandItem>
 
                         <CommandItem onSelect={selectSearchItem}>
-                          <Plus className='text-text-secondary !icon-md' />
+                          <Plus className='!icon-md text-text-secondary' />
                           <Text size='sm'>Create...</Text>
                         </CommandItem>
                       </>
@@ -1656,7 +1658,7 @@ export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => {
                           key={`${item.page}-${item.product}`}
                           onSelect={selectSearchItem}
                         >
-                          <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                          <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                           <Text size='sm' grow truncate>
                             {item.page}
                             <Text size='sm' color='secondary' inline>
@@ -1686,7 +1688,7 @@ export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => {
                       </CommandGroupLabel>
                       {jumpToResults.map(item => (
                         <CommandItem key={item.href} onSelect={selectSearchItem}>
-                          <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                          <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                           <Text size='sm'>{item.name}</Text>
                         </CommandItem>
                       ))}
@@ -1700,11 +1702,11 @@ export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => {
 
             <TopHeaderSeparator />
 
-            <Button variant='ghost' size='small' color='neutral' className='py-4 rounded-6'>
+            <Button variant='ghost' size='small' color='neutral' className='rounded-6 py-4'>
               <Text size='xs' weight='medium'>
                 Tenant Name
               </Text>
-              <span className='text-text-tertiary mx-[-2px]'>•</span>
+              <span className='mx-[-2px] text-text-tertiary'>•</span>
               <Code size='s' color='secondary'>
                 12345
               </Code>
@@ -1865,7 +1867,7 @@ export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => {
                 <NavRailItem icon={History} label='Recent' />
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent className='w-304 h-290 overscroll-none'>
+              <DropdownMenuContent className='h-290 w-304 overscroll-none'>
                 <DropdownMenuLabel className='sticky top-0 z-10 bg-bg-surface-2'>
                   Recent
                 </DropdownMenuLabel>
@@ -1932,7 +1934,7 @@ export const WithAside: StoryFn<AppShellProps> = ({ ambient }) => {
                 <NavRailItem icon={UserRound} label={USER_NAME} avatar />
               </DropdownMenuTrigger>
               <DropdownMenuContent className='w-256'>
-                <div className='rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8 mb-4'>
+                <div className='mb-4 rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8'>
                   <Avatar size='md'>
                     <AvatarImage />
                     <AvatarFallback name={USER_NAME} />
@@ -2180,7 +2182,7 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
                   variant='ghost'
                   size='small'
                   color='neutral'
-                  className='p-4 gap-6 rounded-6'
+                  className='gap-6 rounded-6 p-4'
                   data-slot='top-header-search'
                 >
                   <Code size='s' color='secondary'>
@@ -2218,12 +2220,12 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
                     {!lowerQuery && (
                       <>
                         <CommandItem onSelect={selectSearchItem}>
-                          <Building className='text-text-secondary !icon-md' />
+                          <Building className='!icon-md text-text-secondary' />
                           <Text size='sm'>Switch tenant</Text>
                         </CommandItem>
 
                         <CommandItem onSelect={selectSearchItem}>
-                          <Plus className='text-text-secondary !icon-md' />
+                          <Plus className='!icon-md text-text-secondary' />
                           <Text size='sm'>Create...</Text>
                         </CommandItem>
                       </>
@@ -2242,7 +2244,7 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
                           key={`${item.page}-${item.product}`}
                           onSelect={selectSearchItem}
                         >
-                          <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                          <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                           <Text size='sm' grow truncate>
                             {item.page}
                             <Text size='sm' color='secondary' inline>
@@ -2272,7 +2274,7 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
                       </CommandGroupLabel>
                       {jumpToResults.map(item => (
                         <CommandItem key={item.href} onSelect={selectSearchItem}>
-                          <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                          <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                           <Text size='sm'>{item.name}</Text>
                         </CommandItem>
                       ))}
@@ -2286,11 +2288,11 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
 
             <TopHeaderSeparator />
 
-            <Button variant='ghost' size='small' color='neutral' className='py-4 rounded-6'>
+            <Button variant='ghost' size='small' color='neutral' className='rounded-6 py-4'>
               <Text size='xs' weight='medium'>
                 Tenant Name
               </Text>
-              <span className='text-text-tertiary mx-[-2px]'>•</span>
+              <span className='mx-[-2px] text-text-tertiary'>•</span>
               <Code size='s' color='secondary'>
                 12345
               </Code>
@@ -2445,7 +2447,7 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
                 <NavRailItem icon={History} label='Recent' />
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent className='w-304 h-290 overscroll-none'>
+              <DropdownMenuContent className='h-290 w-304 overscroll-none'>
                 <DropdownMenuLabel className='sticky top-0 z-10 bg-bg-surface-2'>
                   Recent
                 </DropdownMenuLabel>
@@ -2512,7 +2514,7 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
                 <NavRailItem icon={UserRound} label={USER_NAME} avatar />
               </DropdownMenuTrigger>
               <DropdownMenuContent className='w-256'>
-                <div className='rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8 mb-4'>
+                <div className='mb-4 rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8'>
                   <Avatar size='md'>
                     <AvatarImage />
                     <AvatarFallback name={USER_NAME} />
@@ -2614,7 +2616,7 @@ export const RevealFlow: StoryFn<AppShellProps> = () => {
       </AppShellRail>
 
       <AppShellRemote>
-        <div className='flex gap-8 absolute top-4 right-4 z-10'>
+        <div className='absolute top-4 right-4 z-10 flex gap-8'>
           <Button variant='ghost' size='small' color='neutral' onClick={handleReplay}>
             Replay animation
           </Button>
@@ -2749,7 +2751,7 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
       )}
 
       {!showShell && (
-        <div className='absolute inset-0 flex items-center justify-center z-10'>
+        <div className='absolute inset-0 z-10 flex items-center justify-center'>
           <SplashScreen
             visible={splashVisible}
             shrinkTarget={CARD_DIMENSIONS}
@@ -2789,7 +2791,7 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
                         variant='ghost'
                         size='small'
                         color='neutral'
-                        className='p-4 gap-6 rounded-6'
+                        className='gap-6 rounded-6 p-4'
                         data-slot='top-header-search'
                       >
                         <Code size='s' color='secondary'>
@@ -2827,12 +2829,12 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
                           {!lowerQuery && (
                             <>
                               <CommandItem onSelect={selectSearchItem}>
-                                <Building className='text-text-secondary !icon-md' />
+                                <Building className='!icon-md text-text-secondary' />
                                 <Text size='sm'>Switch tenant</Text>
                               </CommandItem>
 
                               <CommandItem onSelect={selectSearchItem}>
-                                <Plus className='text-text-secondary !icon-md' />
+                                <Plus className='!icon-md text-text-secondary' />
                                 <Text size='sm'>Create...</Text>
                               </CommandItem>
                             </>
@@ -2851,7 +2853,7 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
                                 key={`${item.page}-${item.product}`}
                                 onSelect={selectSearchItem}
                               >
-                                <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                                <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                                 <Text size='sm' grow truncate>
                                   {item.page}
                                   <Text size='sm' color='secondary' inline>
@@ -2881,7 +2883,7 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
                             </CommandGroupLabel>
                             {jumpToResults.map(item => (
                               <CommandItem key={item.href} onSelect={selectSearchItem}>
-                                <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                                <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                                 <Text size='sm'>{item.name}</Text>
                               </CommandItem>
                             ))}
@@ -2895,11 +2897,11 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
 
                   <TopHeaderSeparator />
 
-                  <Button variant='ghost' size='small' color='neutral' className='py-4 rounded-6'>
+                  <Button variant='ghost' size='small' color='neutral' className='rounded-6 py-4'>
                     <Text size='xs' weight='medium'>
                       Tenant Name
                     </Text>
-                    <span className='text-text-tertiary mx-[-2px]'>•</span>
+                    <span className='mx-[-2px] text-text-tertiary'>•</span>
                     <Code size='s' color='secondary'>
                       12345
                     </Code>
@@ -3106,7 +3108,7 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
                       <NavRailItem icon={UserRound} label={USER_NAME} avatar />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className='w-256'>
-                      <div className='rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8 mb-4'>
+                      <div className='mb-4 rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8'>
                         <Avatar size='md'>
                           <AvatarImage />
                           <AvatarFallback name={USER_NAME} />
@@ -3214,7 +3216,7 @@ export const LoginFlow: StoryFn<AppShellProps> = () => {
             </AppShellRail>
 
             <AppShellRemote>
-              <div className='flex gap-8 absolute top-4 right-4 z-10'>
+              <div className='absolute top-4 right-4 z-10 flex gap-8'>
                 <Button variant='ghost' size='small' color='neutral' onClick={handleReplay}>
                   Replay animation
                 </Button>
@@ -3314,7 +3316,7 @@ const RouterRootLayout: FC = () => {
                   variant='ghost'
                   size='small'
                   color='neutral'
-                  className='p-4 gap-6 rounded-6'
+                  className='gap-6 rounded-6 p-4'
                   data-slot='top-header-search'
                 >
                   <Code size='s' color='secondary'>
@@ -3352,12 +3354,12 @@ const RouterRootLayout: FC = () => {
                     {!lowerQuery && (
                       <>
                         <CommandItem onSelect={selectSearchItem}>
-                          <Building className='text-text-secondary !icon-md' />
+                          <Building className='!icon-md text-text-secondary' />
                           <Text size='sm'>Switch tenant</Text>
                         </CommandItem>
 
                         <CommandItem onSelect={selectSearchItem}>
-                          <Plus className='text-text-secondary !icon-md' />
+                          <Plus className='!icon-md text-text-secondary' />
                           <Text size='sm'>Create...</Text>
                         </CommandItem>
                       </>
@@ -3376,7 +3378,7 @@ const RouterRootLayout: FC = () => {
                           key={`${item.page}-${item.product}`}
                           onSelect={selectSearchItem}
                         >
-                          <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                          <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                           <Text size='sm' grow truncate>
                             {item.page}
                             <Text size='sm' color='secondary' inline>
@@ -3406,7 +3408,7 @@ const RouterRootLayout: FC = () => {
                       </CommandGroupLabel>
                       {jumpToResults.map(item => (
                         <CommandItem key={item.href} onSelect={selectSearchItem}>
-                          <CircleDashed className='text-text-primary shrink-0 !icon-md' />
+                          <CircleDashed className='!icon-md shrink-0 text-text-primary' />
                           <Text size='sm'>{item.name}</Text>
                         </CommandItem>
                       ))}
@@ -3420,11 +3422,11 @@ const RouterRootLayout: FC = () => {
 
             <TopHeaderSeparator />
 
-            <Button variant='ghost' size='small' color='neutral' className='py-4 rounded-6'>
+            <Button variant='ghost' size='small' color='neutral' className='rounded-6 py-4'>
               <Text size='xs' weight='medium'>
                 Tenant Name
               </Text>
-              <span className='text-text-tertiary mx-[-2px]'>•</span>
+              <span className='mx-[-2px] text-text-tertiary'>•</span>
               <Code size='s' color='secondary'>
                 12345
               </Code>
@@ -3619,7 +3621,7 @@ const RouterRootLayout: FC = () => {
                 <NavRailItem icon={UserRound} label={USER_NAME} avatar />
               </DropdownMenuTrigger>
               <DropdownMenuContent className='w-256'>
-                <div className='rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8 mb-4'>
+                <div className='mb-4 rounded-6 border border-border-primary-light bg-states-primary-hover px-8 py-8'>
                   <Avatar size='md'>
                     <AvatarImage />
                     <AvatarFallback name={USER_NAME} />

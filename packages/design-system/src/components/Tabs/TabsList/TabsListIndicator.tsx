@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { Tabs as ArkUiTabs } from '@ark-ui/react/tabs';
+
 import { cn } from '../../../utils/cn';
 import { tabsListIndicatorVariants } from '../classes';
 import { useTabsSharedContext } from '../TabsSharedContext';

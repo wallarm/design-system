@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { SvgIcon, type SvgIconProps } from './SvgIcon';
 
 // biome-ignore lint/suspicious/noShadowRestrictedNames: icon name matches Lucide convention

@@ -1,6 +1,8 @@
-import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import { LINE_ROLES, renderCodePage, SYNTAX_ROLES } from '../codePage';
 
 const { tokens } = JSON.parse(

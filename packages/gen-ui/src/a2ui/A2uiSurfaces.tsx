@@ -1,4 +1,5 @@
 import { type FC, useEffect, useRef, useState } from 'react';
+
 import { A2uiSurface } from '@a2ui/react';
 import {
   type Catalog,
@@ -6,6 +7,7 @@ import {
   MessageProcessor,
   type RendererErrorMessage,
 } from '@a2ui/web_core';
+
 import type { GenUiAction, GenUiActionHandler } from '../core/define';
 import { SurfaceBoundary } from '../render/SurfaceBoundary';
 import { warn } from '../render/warn';

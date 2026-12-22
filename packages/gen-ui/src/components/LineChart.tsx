@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   LineChart,
@@ -18,6 +17,8 @@ import {
   LineChartXAxis,
   LineChartYAxis,
 } from '@wallarm-org/design-system/LineChart';
+import * as z from 'zod';
+
 import { allOf, defineComponent, seriesKey, unique, type Values } from '../core/define';
 import { formatNumber, formatTime, numberFormat, timeFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

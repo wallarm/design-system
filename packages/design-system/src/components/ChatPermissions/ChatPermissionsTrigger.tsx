@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, FC, Ref } from 'react';
+
 import { usePopoverContext } from '@ark-ui/react/popover';
+
 import { Settings2 } from '../../icons';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { Button } from '../Button';
@@ -8,8 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { useChatPermissionsContext } from './ChatPermissionsContext';
 
 export interface ChatPermissionsTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
 }
 

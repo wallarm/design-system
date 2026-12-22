@@ -1,6 +1,7 @@
 // No relative imports: `packages/claude-design` loads this file with Node's own TypeScript
 // support (`createRequire`), which does not map `./x.js` to `./x.ts`.
 import path from 'path';
+
 import { type Node, type Project, type SourceFile, SyntaxKind } from 'ts-morph';
 
 /** Every `*.stories.tsx` under `componentDir`: `{Name}.stories.tsx` first, rest sorted. */

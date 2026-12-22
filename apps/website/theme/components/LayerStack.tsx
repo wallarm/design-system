@@ -28,7 +28,7 @@ const PLATE_H = 96;
  */
 export function LayerStack({ rows }: LayerStackProps) {
   // The Markdown output keeps the layers as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -38,6 +38,7 @@ export function LayerStack({ rows }: LayerStackProps) {
         ))}
       </ul>
     );
+  }
   const plates = [
     { label: 'page', backdrop: false },
     ...rows

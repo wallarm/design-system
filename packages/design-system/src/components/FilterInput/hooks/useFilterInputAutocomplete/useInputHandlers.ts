@@ -1,5 +1,6 @@
 import type { ChangeEvent, KeyboardEvent, MutableRefObject, RefObject } from 'react';
 import { useCallback, useRef } from 'react';
+
 import {
   applyAcceptChar,
   getOperatorFromLabel,

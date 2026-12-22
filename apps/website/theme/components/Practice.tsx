@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { Badge } from '@wallarm-org/design-system/Badge';
 
 export interface PracticeProps {
@@ -13,13 +14,14 @@ export interface PracticeProps {
  */
 export function Practice({ kind, children }: PracticeProps) {
   const label = kind === 'do' ? 'do' : "don't";
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <>
         <p>{kind === 'do' ? 'Do' : "Don't"}:</p>
         {children}
       </>
     );
+  }
   return (
     <div data-slot='practice' className='flex items-start gap-16 px-16 py-12'>
       <div className='rp-not-doc flex h-24 w-56 shrink-0 items-center'>

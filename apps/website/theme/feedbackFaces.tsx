@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { SvgIcon, type SvgIconProps } from '@wallarm-org/design-system/icons/SvgIcon';
 
 /**

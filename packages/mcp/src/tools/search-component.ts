@@ -1,4 +1,5 @@
 import type { ComponentMetadata, DesignSystemMetadata } from '@wallarm-org/mcp-core';
+
 import { oneLine } from './format';
 import { call, exampleEntries } from './get-component';
 
@@ -200,8 +201,9 @@ function aliasMatches(query: string): Map<string, string[]> {
   const hits = new Map<string, string[]>();
   for (const [phrase, targets] of Object.entries(ALIASES)) {
     const pw = words(phrase);
-    if (q.includes(` ${pw.join(' ')} `))
+    if (q.includes(` ${pw.join(' ')} `)) {
       for (const t of targets) hits.set(t, [...(hits.get(t) ?? []), ...pw]);
+    }
   }
   return hits;
 }
@@ -295,24 +297,27 @@ export function formatSearchResults(metadata: DesignSystemMetadata, query: strin
   const components = searchComponents(metadata, query).slice(0, 10);
   const examples = searchExamples(metadata, query).slice(0, 5);
   const lines: string[] = [];
-  if (components.length > 0)
-    for (const r of components)
+  if (components.length > 0) {
+    for (const r of components) {
       lines.push(
         `- **${r.name}**${r.description ? ` — ${r.description}` : ''}\n  Import: \`${r.importPath}\``,
       );
-  else lines.push(`No components found for "${query}".`);
+    }
+  } else lines.push(`No components found for "${query}".`);
   if (examples.length > 0) {
     lines.push('', '## Matching examples', '');
-    for (const e of examples)
+    for (const e of examples) {
       lines.push(
         `- ${call({ component: e.component, example: e.key })}${e.description ? ` — ${oneLine(e.description, 100)}` : ''}`,
       );
+    }
     lines.push('', 'Code: `get_example` with these arguments.');
   }
-  if (components.length === 0 && examples.length === 0)
+  if (components.length === 0 && examples.length === 0) {
     lines.push(
       '',
       'For a screen, flow or styling rule try `list_guidelines`; for a colour or spacing value, `search_token`; for an icon, `search_icon`.',
     );
+  }
   return lines.join('\n');
 }

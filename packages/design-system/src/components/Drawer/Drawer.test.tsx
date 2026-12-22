@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import {
   act,
@@ -9,6 +10,7 @@ import {
   waitForElementToBeRemoved,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { Button } from '../Button';
 import { Dialog, DialogBody, DialogContent } from '../Dialog';
 import { Overlay } from '../Overlay';

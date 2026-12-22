@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { FoundationPairs, type Pair } from './FoundationPairs';
 
 const LINE = 'h-2 rounded-full bg-bg-primary';

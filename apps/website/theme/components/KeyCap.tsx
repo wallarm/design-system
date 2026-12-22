@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { Kbd } from '@wallarm-org/design-system/Kbd';
 
 /** A key in a keyboard table (`[[Enter]]` in a component guide), drawn as a key cap. */

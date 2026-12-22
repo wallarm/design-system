@@ -1,6 +1,8 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { Menu } from '@ark-ui/react/menu';
 import type { VariantProps } from 'class-variance-authority';
+
 import { Check } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -10,7 +12,8 @@ import { DropdownMenuItemIndicator } from './DropdownMenuItemIndicator';
 type DropdownMenuRadioItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
 
 export interface DropdownMenuRadioItemProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, 'id'>,
     DropdownMenuRadioItemVariantsProps,
     TestableProps {
   /** Required — identifies this radio within the group */

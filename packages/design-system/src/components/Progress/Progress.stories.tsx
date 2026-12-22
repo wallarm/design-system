@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { VStack } from '../Stack';
 import { ProgressColorEnum } from './constants';
 import type { ProgressProps } from './Progress';

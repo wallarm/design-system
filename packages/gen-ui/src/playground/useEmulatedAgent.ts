@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+
 import type { SpecStreamLine } from '@json-render/core';
 import type {
   ChatApprovalPart,
@@ -10,6 +11,7 @@ import type {
   ChatPart,
   ChatStatus,
 } from '@wallarm-org/design-system/WallyAssistant';
+
 import { type A2uiMessage, createA2uiCatalog } from '../a2ui/catalog';
 import { toExpressLines } from '../a2ui/express';
 import { wallarmComponents } from '../components';

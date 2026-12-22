@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { tagVariants } from './classes';
 
 // The strings Tag.tsx rendered inline before the move (a pure move).

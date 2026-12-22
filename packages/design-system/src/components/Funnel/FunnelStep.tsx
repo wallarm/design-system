@@ -9,7 +9,9 @@ import {
   type Ref,
   useContext,
 } from 'react';
+
 import { cva } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { FormatNumber } from '../FormatNumber';
@@ -42,7 +44,8 @@ const funnelStepCellVariants = cva(
 );
 
 export interface FunnelStepProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'name' | 'children'>,
+  extends
+    Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'name' | 'children'>,
     TestableProps {
   /** Lands on the cell: `<button>` with `onClick`, `<div>` without. */
   ref?: Ref<HTMLElement>;
@@ -98,11 +101,11 @@ export const FunnelStep: FC<FunnelStepProps> = ({
 
   const content = (
     <TestIdProvider value={testId}>
-      <span className='relative text-xs text-text-secondary truncate'>{name}</span>
-      <span className='relative flex items-center gap-4 min-w-0'>
+      <span className='relative truncate text-xs text-text-secondary'>{name}</span>
+      <span className='relative flex min-w-0 items-center gap-4'>
         <span
           data-testid={testId ? `${testId}--value` : undefined}
-          className='font-sans-display text-xl leading-xl font-medium tracking-[-0.1px] text-text-primary truncate'
+          className='truncate font-sans-display text-xl leading-xl font-medium tracking-[-0.1px] text-text-primary'
         >
           {/* No hint on abbreviated values (1.2K): the full number stays in aria-label only. */}
           <FormatNumber value={shown} typography='inherit' tooltip={false} />
@@ -110,7 +113,7 @@ export const FunnelStep: FC<FunnelStepProps> = ({
         {delta}
       </span>
       {caption != null && (
-        <span className='relative text-xs text-text-secondary line-clamp-2'>{caption}</span>
+        <span className='relative line-clamp-2 text-xs text-text-secondary'>{caption}</span>
       )}
     </TestIdProvider>
   );

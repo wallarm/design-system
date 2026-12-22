@@ -1,11 +1,14 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 import { copyText } from '../../utils/copyText';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { plainAdapter } from './adapters/plain';
 import type { SyntaxAdapter, Token } from './adapters/types';
+import { codeSnippetRootVariants } from './classes';
 import {
   CodeSnippetContext,
   type CodeSnippetContextValue,
@@ -17,7 +20,6 @@ import {
   type CodeSnippetFrameContextValue,
 } from './CodeSnippetFrameContext';
 import { CodeSnippetShowMoreButton } from './CodeSnippetShowMoreButton';
-import { codeSnippetRootVariants } from './classes';
 import { useAdapter } from './hooks';
 import { CodeSnippetFrame } from './internal/CodeSnippetFrame';
 import { buildDisplayItems, type FoldRegion, validateFolds } from './lib/foldUtils';

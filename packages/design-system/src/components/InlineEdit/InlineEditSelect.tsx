@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo } from 'react';
+
 import type { ListCollection } from '@ark-ui/react/collection';
+
 import { useTestId } from '../../utils/testId';
 import { createListCollection, Select, type SelectDataItem } from '../Select';
 import { useInlineEdit, useInlineEditSubmitMode } from './InlineEditContext';

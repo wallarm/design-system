@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { useFieldContext } from '@ark-ui/react/field';
 import {
   FileUpload as ArkFileUpload,
@@ -19,6 +20,7 @@ import {
   type UseFileUploadReturn,
   useFileUpload,
 } from '@ark-ui/react/file-upload';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { fileUploadVariants } from './classes';
@@ -30,8 +32,7 @@ import { isSameFile, setInputFiles, toAcceptList, toAcceptString } from './lib';
 import type { FileUploadRejection } from './types';
 
 export interface FileUploadProps
-  extends Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'>,
-    TestableProps {
+  extends Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'>, TestableProps {
   /** Controlled accepted files. */
   value?: File[];
   /** Uncontrolled initial files. */

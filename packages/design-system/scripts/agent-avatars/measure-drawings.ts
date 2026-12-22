@@ -6,11 +6,13 @@
  *   pnpm tsx scripts/agent-avatars/measure-drawings.ts
  */
 
-import type { BrowserType } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import type { BrowserType } from '@playwright/test';
+
 import { charTree } from '../../src/lib/agent-characters/char';
 import { CAST } from '../../src/lib/agent-characters/data.gen';
 import { toSvgString } from '../../src/lib/agent-characters/svg';

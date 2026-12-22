@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { scrollAreaScrollbarThumbVariants, scrollAreaScrollbarVariants } from './classes';
 
 // The strings ScrollAreaScrollbar.tsx rendered inline before the move (a pure move).

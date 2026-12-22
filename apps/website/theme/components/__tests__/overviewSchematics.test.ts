@@ -1,6 +1,8 @@
-import { describe, expect, it } from '@rstest/core';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
+
 import {
   BRAND_SCHEMATICS,
   PATTERN_SCHEMATICS,

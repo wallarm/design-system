@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { NavPanelBack, NavPanelDivider, NavPanelHeader } from '../NavPanel';
 import { Text } from '../Text';
 import { HeaderActions } from './HeaderActions';
@@ -34,11 +35,11 @@ export const NavPanelContent: FC<NavPanelContentProps> = ({
   const activeItemId = entry.activeItemId;
   const hasHeaderActions = !!config.headerActions?.length;
 
-  if (level === 0)
+  if (level === 0) {
     return (
       <>
         {hasHeaderActions ? (
-          <div className='sticky top-0 z-10 flex shrink-0 items-center justify-between pt-2 pl-4 pb-4 bg-bg-page-bg'>
+          <div className='sticky top-0 z-10 flex shrink-0 items-center justify-between bg-bg-page-bg pt-2 pb-4 pl-4'>
             <Text size='sm' weight='medium'>
               {config.productLabel}
             </Text>
@@ -56,6 +57,7 @@ export const NavPanelContent: FC<NavPanelContentProps> = ({
         />
       </>
     );
+  }
 
   const parentEntry = navStack[level - 1]!;
   const drillNode = findDrillNode(parentEntry.items, parentEntry.activeItemId);

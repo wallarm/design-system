@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { AgentAvatar } from '../AgentAvatar';
-import { Avatar, AvatarContent, AvatarName } from '../Avatar';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
+
 import {
   HoverCard,
   HoverCardAction,
@@ -11,6 +9,9 @@ import {
   HoverCardTitle,
   HoverCardTrigger,
 } from '.';
+import { AgentAvatar } from '../AgentAvatar';
+import { Avatar, AvatarContent, AvatarName } from '../Avatar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
 // zag runs a state's effects (the delay timers) and its DOM updates a microtask after the event,
 // so flush before and after moving the clock.

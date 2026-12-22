@@ -1,5 +1,7 @@
 import { type ButtonHTMLAttributes, type MouseEvent, type ReactNode, useCallback } from 'react';
+
 import type { Column, RowData } from '@tanstack/react-table';
+
 import { MoveDown, MoveUp, MoveVertical } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -17,7 +19,8 @@ import {
 import { useTableContext } from './TableContext';
 
 export interface TableSortTriggerProps<T extends RowData = Record<string, unknown>>
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color' | 'type' | 'children'>,
+  extends
+    Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color' | 'type' | 'children'>,
     TestableProps {
   /**
    * Column from the header render context — wires the trigger to TanStack's

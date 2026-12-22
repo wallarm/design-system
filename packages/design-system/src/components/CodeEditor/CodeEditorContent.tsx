@@ -1,10 +1,11 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { flushSync } from 'react-dom';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { useCodeSnippetFrame } from '../CodeSnippet/hooks';
-import { useCodeEditorContext } from './CodeEditorContext';
 import {
   codeEditorContentVariants,
   codeEditorFallbackCodeVariants,
@@ -14,6 +15,7 @@ import {
   codeEditorFallbackVariants,
   codeEditorHostVariants,
 } from './classes';
+import { useCodeEditorContext } from './CodeEditorContext';
 import type { EditorHandle, EngineOptions } from './engine/types';
 import { loadEngine } from './lib/loadEngine';
 import { PortalOutlet } from './lib/PortalOutlet';

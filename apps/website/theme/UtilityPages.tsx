@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+
 import { Head, withBase } from '@rspress/core/runtime';
 import { Button } from '@wallarm-org/design-system/Button';
 import { UtilityPage } from '@wallarm-org/design-system/UtilityPage';

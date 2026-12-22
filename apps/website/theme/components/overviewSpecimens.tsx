@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { ArrowRight } from '@wallarm-org/design-system/icons/ArrowRight';
 import { Calendar } from '@wallarm-org/design-system/icons/Calendar';
 import { ChevronDown } from '@wallarm-org/design-system/icons/ChevronDown';
@@ -74,7 +75,7 @@ export function Glyphs({
           y={76}
           fontSize={sample.size}
           className={cn(
-            '[fill:var(--color-states-primary-pressed)] [stroke:currentColor] [stroke-dasharray:4_3] [stroke-linejoin:round] [stroke-width:1px]',
+            '[fill:var(--color-states-primary-pressed)] [stroke:currentColor] [stroke-width:1px] [stroke-dasharray:4_3] [stroke-linejoin:round]',
             sample.face,
           )}
         >

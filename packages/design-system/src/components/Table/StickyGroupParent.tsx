@@ -1,5 +1,7 @@
 import { type FC, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+
 import type { RowData } from '@tanstack/react-table';
+
 import { cn } from '../../utils/cn';
 import { useStickyGroupParent } from './hooks';
 import {
@@ -121,8 +123,9 @@ export const StickyGroupParent: FC<StickyGroupParentProps> = ({
   const anchorRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const wrapper = anchorRef.current?.parentElement;
-    if (useWindowScroll && stickyRow && wrapper && containerRef.current)
+    if (useWindowScroll && stickyRow && wrapper && containerRef.current) {
       wrapper.scrollLeft = containerRef.current.scrollLeft;
+    }
   }, [useWindowScroll, stickyRow, containerRef]);
 
   // The stuck row is an aria-hidden copy of the real one, still clickable: its
@@ -130,8 +133,9 @@ export const StickyGroupParent: FC<StickyGroupParentProps> = ({
   useLayoutEffect(() => {
     for (const el of anchorRef.current?.querySelectorAll<HTMLElement>(
       'a[href], button, input, select, textarea, [tabindex]',
-    ) ?? [])
+    ) ?? []) {
       el.tabIndex = -1;
+    }
   });
 
   // Always render the sticky anchor to avoid DOM insertion/removal during
@@ -150,7 +154,7 @@ export const StickyGroupParent: FC<StickyGroupParentProps> = ({
         <div className='overflow-hidden' style={{ height: rowRef.current?.offsetHeight ?? 40 }}>
           <div style={{ transform: pushUpOffset ? `translateY(${pushUpOffset}px)` : undefined }}>
             <table
-              className='table-fixed border-separate border-spacing-0 pointer-events-auto'
+              className='pointer-events-auto table-fixed border-separate border-spacing-0'
               style={{ width: tableWidth }}
             >
               <TableColGroup tableWidth={tableWidth} />
@@ -179,9 +183,9 @@ export const StickyGroupParent: FC<StickyGroupParentProps> = ({
                         <Td
                           key={cell.id}
                           className={cn(
-                            'border-b border-border-primary-light bg-bg-surface-2 overlay',
+                            'overlay border-b border-border-primary-light bg-bg-surface-2',
                             'group-hover/row:overlay-states-primary-hover group-data-[selected]/row:overlay-states-primary-active',
-                            'group-data-[preview-active]/row:overlay-states-primary-hover group-has-[[data-state=open]]/row:overlay-states-primary-hover',
+                            'group-has-[[data-state=open]]/row:overlay-states-primary-hover group-data-[preview-active]/row:overlay-states-primary-hover',
                           )}
                           style={{ width: cell.column.getSize() }}
                           aria-hidden='true'

@@ -1,5 +1,6 @@
-import * as z from 'zod';
 import { Stack, type StackProps } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 /** The gaps the catalog offers, each mapped to a DS gap: a gap the DS drops fails typecheck. */

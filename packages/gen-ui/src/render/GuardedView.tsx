@@ -1,4 +1,5 @@
 import { type FC, type ReactNode, useState } from 'react';
+
 import type { GenUiComponent } from '../core/define';
 import { isRecord } from '../core/guards';
 import { Placeholder } from './Placeholder';

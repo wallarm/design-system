@@ -1,12 +1,14 @@
 import type { FC, HTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react';
 import { useEffect } from 'react';
+
 import { Dialog } from '@ark-ui/react/dialog';
+
 import { Portal } from '../../lib/portal/Portal';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { Overlay } from '../Overlay';
-import { useCommandContext } from './CommandContext';
 import { commandContentVariants } from './classes';
+import { useCommandContext } from './CommandContext';
 
 export interface CommandContentProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;

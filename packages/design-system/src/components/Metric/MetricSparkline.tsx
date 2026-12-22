@@ -8,7 +8,9 @@ import {
   useId,
   useState,
 } from 'react';
+
 import { createPortal } from 'react-dom';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { ChartHoverCardRow } from '../Chart/internal/ChartHoverCard';
@@ -38,8 +40,7 @@ export interface MetricSparklinePoint {
 }
 
 export interface MetricSparklineProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'color'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'color'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** The trend over the period, oldest first. */
   data: MetricSparklinePoint[];

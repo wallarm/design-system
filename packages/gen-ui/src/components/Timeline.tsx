@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Badge, type BadgeColor } from '@wallarm-org/design-system/Badge';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { HStack, VStack } from '@wallarm-org/design-system/Stack';
@@ -12,6 +11,8 @@ import {
   TimelineSeparator,
   TimelineTitle,
 } from '@wallarm-org/design-system/Timeline';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf } from '../core/define';
 import { renderValue } from '../render/cells';
 

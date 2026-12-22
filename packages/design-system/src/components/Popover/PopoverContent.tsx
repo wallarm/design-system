@@ -6,7 +6,9 @@ import {
   type Ref,
   useMemo,
 } from 'react';
+
 import { Popover as ArkUiPopover, usePopoverContext } from '@ark-ui/react';
+
 import { Portal as ArkUiPortal } from '../../lib/portal/Portal';
 import { cn } from '../../utils/cn';
 import { useLayerZIndexRef } from '../../utils/syncLayerZIndex';
@@ -16,8 +18,7 @@ import { POPOVER_MAX_HEIGHT, POPOVER_MAX_WIDTH, POPOVER_MIN_WIDTH } from './cons
 import type { PopoverSizeDimension } from './types';
 
 export interface PopoverContentProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'style'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'style'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
   minHeight?: PopoverSizeDimension;

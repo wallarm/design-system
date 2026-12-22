@@ -22,7 +22,7 @@ const FACES = [
  */
 export function TypeFaces() {
   // The Markdown output keeps the faces as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {FACES.map(face => (
@@ -32,6 +32,7 @@ export function TypeFaces() {
         ))}
       </ul>
     );
+  }
   return (
     <div data-slot='type-faces' className='rp-not-doc grid grid-cols-1 gap-16 sm:grid-cols-2'>
       {FACES.map(face => (

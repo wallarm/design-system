@@ -1,6 +1,8 @@
 import type { FC, InputHTMLAttributes, Ref } from 'react';
+
 import { useFieldContext } from '@ark-ui/react/field';
 import type { VariantProps } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
 import { inputVariants } from './classes';

@@ -1,4 +1,5 @@
 import type { Spec } from '@json-render/core';
+
 import { type CheckOptions, checkNodes, type GenUiIssue } from '../core/check';
 import { isRecord } from '../core/guards';
 

@@ -39,12 +39,15 @@ interface TextProps {
 /** An empty value fails only `required`; the other constraints check what was typed. */
 export const textError = (p: TextProps) => {
   if (!p.value?.trim()) return p.required ? REQUIRED : undefined;
-  if (p.minLength !== undefined && p.value.length < p.minLength)
+  if (p.minLength !== undefined && p.value.length < p.minLength) {
     return `At least ${p.minLength} characters`;
-  if (p.maxLength !== undefined && p.value.length > p.maxLength)
+  }
+  if (p.maxLength !== undefined && p.value.length > p.maxLength) {
     return `At most ${p.maxLength} characters`;
-  if (p.pattern !== undefined && !fullMatch(p.pattern).test(p.value))
+  }
+  if (p.pattern !== undefined && !fullMatch(p.pattern).test(p.value)) {
     return p.patternMessage ?? "Doesn't match the expected format";
+  }
   return undefined;
 };
 

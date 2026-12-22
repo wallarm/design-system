@@ -1,5 +1,7 @@
 import { type FC, type LiHTMLAttributes, type ReactNode, type Ref, useContext } from 'react';
+
 import { Steps as ArkSteps, useStepsContext } from '@ark-ui/react/steps';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { stepperItemVariants } from './classes';

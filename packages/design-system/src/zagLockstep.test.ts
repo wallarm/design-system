@@ -1,7 +1,8 @@
-import { expect, it } from '@rstest/core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+import { expect, it } from '@rstest/core';
 
 // Ark keeps layer stack, focus trap and scroll lock as module singletons inside @zag-js/*.
 // Our direct @zag-js pins next to Ark's own zag must resolve to one version, or a second

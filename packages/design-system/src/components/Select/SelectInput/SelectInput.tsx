@@ -1,6 +1,8 @@
 import type { FC } from 'react';
 import { useMemo } from 'react';
+
 import { Select as ArkUiSelect, useSelectContext } from '@ark-ui/react/select';
+
 import { cn } from '../../../utils/cn';
 import { OverflowList } from '../../OverflowList';
 import { selectInputVariants } from '../classes';
@@ -10,8 +12,10 @@ import { SelectInputClear } from './SelectInputClear';
 import { SelectInputItemRenderer } from './SelectInputItemRenderer';
 import { createSelectInputOverflowRenderer } from './SelectInputOverflowRenderer';
 
-interface SelectInputBaseProps
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children' | 'color'> {
+interface SelectInputBaseProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  'children' | 'color'
+> {
   'data-testid'?: string;
   size?: 'small' | 'medium' | 'default' | 'inline-edit';
 }
@@ -43,7 +47,7 @@ export const SelectInput: FC<SelectInputProps> = ({
         >
           {multiple && !isEmpty ? (
             <OverflowList
-              className='flex items-center gap-4 flex-1 h-full pl-6 overflow-hidden'
+              className='flex h-full flex-1 items-center gap-4 overflow-hidden pl-6'
               items={selectedItems}
               itemRenderer={item => (
                 <SelectInputItemRenderer key={item.value} item={item} size={size} />

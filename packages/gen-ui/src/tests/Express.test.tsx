@@ -1,5 +1,6 @@
 import { describe, expect, it, rstest } from '@rstest/core';
 import { render, waitFor } from '@testing-library/react';
+
 import { type A2uiMessage, createA2uiCatalog } from '../a2ui';
 import { ExpressSurfaces, toExpressLines } from '../a2ui/express';
 import { a2uiPrompt } from '../a2ui/prompt';

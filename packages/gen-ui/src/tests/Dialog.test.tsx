@@ -2,6 +2,7 @@ import type { SpecStreamLine } from '@json-render/core';
 import { afterEach, describe, expect, it, rstest } from '@rstest/core';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import {
   type A2uiMessage,
   A2uiSurfaces,

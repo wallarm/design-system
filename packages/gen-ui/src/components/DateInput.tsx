@@ -1,5 +1,4 @@
 import { parseDate } from '@internationalized/date';
-import * as z from 'zod';
 import { DateInput } from '@wallarm-org/design-system/DateInput';
 import {
   Field,
@@ -10,6 +9,8 @@ import {
 } from '@wallarm-org/design-system/Field';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { defineComponent, type GenUiViewProps } from '../core/define';
 import { NOT_BEFORE_AFTER, rangeError } from '../core/validate';
 

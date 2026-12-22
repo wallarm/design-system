@@ -1,10 +1,6 @@
 export { ConsumerRender } from './ConsumerRender';
 export { collectDirectChildren } from './collectDirectChildren';
-export {
-  type ColumnDndStyles,
-  createColumnDndStyles,
-  useColumnDndStyle,
-} from './columnDndStyles';
+export { type ColumnDndStyles, createColumnDndStyles, useColumnDndStyle } from './columnDndStyles';
 export {
   getAlignClass,
   getExpandBorderClass,

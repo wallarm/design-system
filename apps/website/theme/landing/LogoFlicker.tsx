@@ -9,7 +9,9 @@
 // run, written out below), so the two never drift apart by accident. The faces are the design
 // system's live characters, not pictures of them.
 import { useEffect, useRef } from 'react';
+
 import { AgentAvatar } from '@wallarm-org/design-system/AgentAvatar';
+
 import {
   type AgentCharacterId,
   type AgentShapeId,
@@ -246,8 +248,9 @@ export function LogoFlicker() {
     const show = (letter: number, stand: Stand | 'none') => {
       if (shown[letter] === stand) return;
       shown[letter] = stand;
-      for (const node of stands[letter] ?? [])
+      for (const node of stands[letter] ?? []) {
         node.style.opacity = node.dataset.stand === stand ? '1' : '0';
+      }
     };
     let raf = 0;
     let startedAt = 0;

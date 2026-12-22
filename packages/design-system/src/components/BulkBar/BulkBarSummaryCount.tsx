@@ -1,13 +1,12 @@
 import type { ComponentPropsWithoutRef, FC, ReactNode, Ref } from 'react';
+
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { Text, type TextProps } from '../Text';
 
 type TextOwnProps = Pick<TextProps, 'size' | 'color' | 'weight'>;
 
 export interface BulkBarSummaryCountProps
-  extends Omit<ComponentPropsWithoutRef<'p'>, 'children' | 'color'>,
-    TextOwnProps,
-    TestableProps {
+  extends Omit<ComponentPropsWithoutRef<'p'>, 'children' | 'color'>, TextOwnProps, TestableProps {
   /** Renders the default "{count} selected" label. */
   count?: number;
   /** Override the entire content (e.g. "5 hosts" instead of "5 selected"). */

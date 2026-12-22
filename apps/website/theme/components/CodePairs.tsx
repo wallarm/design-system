@@ -6,6 +6,7 @@ import {
   InlineCodeSnippet,
   loadPrismAdapter,
 } from '@wallarm-org/design-system/CodeSnippet';
+
 import { FoundationPairs, type Pair } from './FoundationPairs';
 
 const RULE = `{

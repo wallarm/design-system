@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+
 import { foldService } from '@codemirror/language';
 import type { EditorState, Extension, Range, SelectionRange, Transaction } from '@codemirror/state';
 import { EditorSelection, Facet, Prec, StateEffect, StateField } from '@codemirror/state';
@@ -12,6 +13,7 @@ import {
   ViewPlugin,
   WidgetType,
 } from '@codemirror/view';
+
 import { FoldSummary } from '../../CodeSnippet/internal/FoldSummary';
 import { FoldToggle } from '../../CodeSnippet/internal/FoldToggle';
 import type { FoldRegion } from '../../CodeSnippet/lib/foldUtils';

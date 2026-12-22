@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { type A2uiMessage, checkA2uiAnswer } from '../a2ui';
 import { wallarmComponents } from '../components';
 import { describeIssues } from '../core/check';

@@ -1,5 +1,7 @@
 import { createRef, Fragment, useEffect, useRef, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { CAST } from '../../lib/agent-characters/data.gen';
 import { defaultLook } from '../../lib/agent-characters/look';
 import { Button } from '../Button';

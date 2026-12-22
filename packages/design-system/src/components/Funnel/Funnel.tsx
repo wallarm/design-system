@@ -1,5 +1,6 @@
 import type { CSSProperties, FC, HTMLAttributes, ReactElement, ReactNode, Ref } from 'react';
 import { Children, isValidElement, useEffect, useState } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import type { FunnelColor, FunnelStart } from './constants';
@@ -104,7 +105,7 @@ export const Funnel: FC<FunnelProps> = ({
         <ol
           // biome-ignore lint/a11y/noRedundantRoles: Safari/VoiceOver drops list semantics from lists styled with `list-style: none` (Tailwind preflight); role='list' restores it
           role='list'
-          className='relative flex flex-1 min-w-0'
+          className='relative flex min-w-0 flex-1'
           onPointerLeave={handleListPointerLeave}
         >
           <TestIdProvider value={testId}>

@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { EmptyState, type EmptyStateProps } from '../EmptyState';
@@ -71,8 +72,7 @@ export const NotificationCenterEmpty: FC<NotificationCenterEmptyProps> = ({
 NotificationCenterEmpty.displayName = 'NotificationCenterEmpty';
 
 export interface NotificationCenterSkeletonProps
-  extends HTMLAttributes<HTMLDivElement>,
-    TestableProps {
+  extends HTMLAttributes<HTMLDivElement>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** Number of placeholder rows. */
   rows?: number;

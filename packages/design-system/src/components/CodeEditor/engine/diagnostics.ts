@@ -3,6 +3,7 @@ import { type Diagnostic, linter, setDiagnosticsEffect } from '@codemirror/lint'
 import type { EditorState, Extension, Text } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { Tree } from '@lezer/common';
+
 import type { CodeEditorDiagnostic, CodeEditorLanguage, JsonSchema } from '../types';
 import { type BabelLanguage, babelSyntaxDiagnostics } from './babelSyntax';
 import { findJsonBodyRange } from './languages';

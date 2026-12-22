@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import type { NavConfig, NavConfigDrill } from './model';
@@ -239,7 +240,7 @@ export const RemoteShell: FC<RemoteShellProps> = ({
           data-slot='remote-shell'
           data-testid={testId}
           className={cn(
-            'grid h-full overflow-hidden overscroll-none [grid-template-areas:"panel_breadcrumb""panel_content"] [grid-template-columns:auto_1fr] [grid-template-rows:auto_1fr]',
+            'grid h-full [grid-template-columns:auto_1fr] [grid-template-rows:auto_1fr] overflow-hidden overscroll-none [grid-template-areas:"panel_breadcrumb""panel_content"]',
             '[&:has([data-slot=page-header])_[data-slot=remote-shell-breadcrumb]]:pb-4',
             '[&:has([data-slot=remote-shell-breadcrumb])_[data-slot=page-header]]:pt-4',
             className,

@@ -1,5 +1,7 @@
 import { Children, type FC, isValidElement, type ReactNode, type Ref } from 'react';
+
 import type { Select as ArkUiSelect } from '@ark-ui/react/select';
+
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
@@ -12,8 +14,7 @@ import { FilterDropdownFooter } from './FilterDropdownFooter';
 import { FilterDropdownSearch } from './FilterDropdownSearch';
 
 export interface FilterDropdownContentProps
-  extends Omit<ArkUiSelect.ContentProps, 'asChild' | 'children'>,
-    TestableProps {
+  extends Omit<ArkUiSelect.ContentProps, 'asChild' | 'children'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }

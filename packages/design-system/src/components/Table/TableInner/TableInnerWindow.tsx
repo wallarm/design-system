@@ -1,4 +1,5 @@
 import { type FC, type ReactNode, useEffect, useRef } from 'react';
+
 import { useTestId } from '../../../utils/testId';
 import { ScrollArea, ScrollAreaScrollbar, ScrollAreaViewport } from '../../ScrollArea';
 import {
@@ -83,8 +84,9 @@ export const TableInnerWindow: FC<TableInnerWindowProps> = ({
     // body follows, and its scroll mirrors the rest back. Equal values fire no scroll, no loop.
     const header = headerScrollRef.current;
     const onHeaderScroll = () => {
-      if (header && scrollEl.scrollLeft !== header.scrollLeft)
+      if (header && scrollEl.scrollLeft !== header.scrollLeft) {
         scrollEl.scrollLeft = header.scrollLeft;
+      }
     };
 
     scrollEl.addEventListener('scroll', onScroll, { passive: true });

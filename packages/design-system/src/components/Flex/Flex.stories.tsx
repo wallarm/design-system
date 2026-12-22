@@ -1,4 +1,5 @@
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { VStack } from '../Stack';
 import { Flex } from './Flex';
 
@@ -26,13 +27,13 @@ export default meta;
 /** A row of three, which is the default direction. There is no gap until you ask for one. */
 export const Basic: StoryFn<typeof meta> = ({ ...args }) => (
   <Flex {...args} gap={4}>
-    <div className='flex h-40 py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'>
+    <div className='flex h-40 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
       A
     </div>
-    <div className='flex h-40 py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'>
+    <div className='flex h-40 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
       B
     </div>
-    <div className='flex h-40 py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info'>
+    <div className='flex h-40 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
       C
     </div>
   </Flex>
@@ -44,13 +45,13 @@ export const Direction: StoryFn<typeof meta> = ({ ...args }) => (
     <VStack>
       <p className='sb-annotation'>row — default</p>
       <Flex {...args} direction='row' gap={2}>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           1
         </div>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           2
         </div>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           3
         </div>
       </Flex>
@@ -59,13 +60,13 @@ export const Direction: StoryFn<typeof meta> = ({ ...args }) => (
     <VStack>
       <p className='sb-annotation'>column</p>
       <Flex {...args} direction='column' gap={2}>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           1
         </div>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           2
         </div>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           3
         </div>
       </Flex>
@@ -74,13 +75,13 @@ export const Direction: StoryFn<typeof meta> = ({ ...args }) => (
     <VStack>
       <p className='sb-annotation'>row-reverse</p>
       <Flex {...args} direction='row-reverse' gap={2}>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           1
         </div>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           2
         </div>
-        <div className='flex items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-32 py-2 px-4 text-sm'>
+        <div className='flex h-32 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-4 py-2 font-mono text-sm text-text-info'>
           3
         </div>
       </Flex>
@@ -94,10 +95,10 @@ export const Alignment: StoryFn<typeof meta> = ({ ...args }) => (
     <VStack>
       <p className='sb-annotation'>justify start — default</p>
       <Flex {...args} justify='start' fullWidth>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 w-16 text-xs'>
+        <div className='flex h-16 w-16 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           A
         </div>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 w-16 text-xs'>
+        <div className='flex h-16 w-16 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           B
         </div>
       </Flex>
@@ -106,10 +107,10 @@ export const Alignment: StoryFn<typeof meta> = ({ ...args }) => (
     <VStack>
       <p className='sb-annotation'>justify center</p>
       <Flex {...args} justify='center' fullWidth>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 w-16 text-xs'>
+        <div className='flex h-16 w-16 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           A
         </div>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 w-16 text-xs'>
+        <div className='flex h-16 w-16 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           B
         </div>
       </Flex>
@@ -118,10 +119,10 @@ export const Alignment: StoryFn<typeof meta> = ({ ...args }) => (
     <VStack>
       <p className='sb-annotation'>justify between</p>
       <Flex {...args} justify='between' fullWidth>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 w-16 text-xs'>
+        <div className='flex h-16 w-16 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           A
         </div>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 w-16 text-xs'>
+        <div className='flex h-16 w-16 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           B
         </div>
       </Flex>
@@ -140,7 +141,7 @@ export const Wrap: StoryFn<typeof meta> = ({ ...args }) => (
         return (
           <div
             key={key}
-            className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-20 w-20 text-xs'
+            className='flex h-20 w-20 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'
           >
             {key}
           </div>
@@ -156,13 +157,13 @@ export const GrowShrink: StoryFn<typeof meta> = ({ ...args }) => (
     <VStack>
       <p className='sb-annotation'>grow</p>
       <Flex {...args} fullWidth>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 flex-1 text-xs'>
+        <div className='flex h-16 flex-1 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           Flex-1
         </div>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 flex-1 text-xs'>
+        <div className='flex h-16 flex-1 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           Flex-1
         </div>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 text-xs'>
+        <div className='flex h-16 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           Fixed
         </div>
       </Flex>
@@ -171,10 +172,10 @@ export const GrowShrink: StoryFn<typeof meta> = ({ ...args }) => (
     <VStack>
       <p className='sb-annotation'>shrink</p>
       <Flex {...args} fullWidth>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 flex-shrink text-xs'>
+        <div className='flex h-16 flex-shrink items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           Shrinkable long content
         </div>
-        <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-text-info h-16 flex-shrink-0 text-xs'>
+        <div className='flex h-16 flex-shrink-0 items-center justify-center rounded-6 border border-border-info bg-bg-light-info px-8 py-4 font-mono text-xs text-text-info'>
           No shrink
         </div>
       </Flex>

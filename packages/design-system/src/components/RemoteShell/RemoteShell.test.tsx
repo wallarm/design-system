@@ -8,6 +8,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+
 import type { NavConfig } from './model';
 import { useRemoteShellContext } from './model';
 import { RemoteShell } from './RemoteShell';

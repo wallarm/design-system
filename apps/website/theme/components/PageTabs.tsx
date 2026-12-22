@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
+
 import { Tabs, TabsList, TabsTrigger } from '@wallarm-org/design-system/Tabs';
+
 import { PageTabsContext } from './pageTabsContext';
 
 export interface PageTabsProps {

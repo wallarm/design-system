@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 

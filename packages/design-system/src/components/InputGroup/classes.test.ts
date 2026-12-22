@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { inputGroupAddonVariants, inputGroupVariants } from './classes';
 
 // The strings InputGroup.tsx and InputGroupAddon.tsx rendered inline before the move (a pure move).

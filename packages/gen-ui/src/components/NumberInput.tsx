@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import * as z from 'zod';
+
 import {
   Field,
   FieldDescription,
@@ -10,6 +10,8 @@ import {
 import { NumberInput } from '@wallarm-org/design-system/NumberInput';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 import { rangeError } from '../core/validate';
 

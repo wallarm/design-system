@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Chart, ChartHeader, ChartTitle } from '@wallarm-org/design-system/Chart';
 import {
   HorizontalBarStack,
@@ -10,6 +9,8 @@ import {
   MetricHeader,
   MetricValue,
 } from '@wallarm-org/design-system/Metric';
+import * as z from 'zod';
+
 import { allOf, defineComponent, type Values } from '../core/define';
 import { formatNumber, numberFormat } from '../core/format';
 import { ChartSkeleton } from '../render/ChartSkeleton';

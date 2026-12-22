@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import type { ChatItemAttributes, ChatSuggestionItem } from '../model/model';
 import { withItemAttributes } from './withItemAttributes';
 

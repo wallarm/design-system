@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { List, ListItem } from '@wallarm-org/design-system/List';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const ListComponent = defineComponent({

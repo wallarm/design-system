@@ -5,6 +5,7 @@
 // counted from the card's size. A click calls the next picture, a flap spins under the pointer.
 // The words are placeholders to be edited.
 import { useEffect, useRef } from 'react';
+
 import { flap as clack } from '../sound';
 
 const GAP = 3; // px between flaps, see .landing-picture in global.css
@@ -313,7 +314,7 @@ export function LandingPictureBoard({ className = '' }: { className?: string }) 
   return (
     <div
       data-slot='landing-picture'
-      className={`landing-picture-card rp-not-doc relative overflow-hidden landing-round border border-border-primary-light bg-bg-light-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-focus-primary ${className}`}
+      className={`landing-picture-card rp-not-doc landing-round relative overflow-hidden border border-border-primary-light bg-bg-light-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-focus-primary ${className}`}
     >
       <div
         ref={root}

@@ -1,10 +1,11 @@
-import * as z from 'zod';
 import { Field, FieldLabel } from '@wallarm-org/design-system/Field';
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from '@wallarm-org/design-system/SegmentedControl';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent, unique } from '../core/define';
 
 export const SegmentedControlComponent = defineComponent({

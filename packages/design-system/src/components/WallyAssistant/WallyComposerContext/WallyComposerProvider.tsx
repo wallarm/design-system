@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import type { WallyComposer } from '../hooks/useWallyComposer';
 import { WallyComposerContext } from './WallyComposerContext';
 

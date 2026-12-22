@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Field, FieldDescription, FieldLabel } from '@wallarm-org/design-system/Field';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import {
@@ -9,6 +8,8 @@ import {
   SliderValue,
 } from '@wallarm-org/design-system/Slider';
 import { HStack, VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { defineComponent, unique } from '../core/define';
 
 export const SliderComponent = defineComponent({

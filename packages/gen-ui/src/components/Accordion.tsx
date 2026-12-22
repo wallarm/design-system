@@ -1,5 +1,5 @@
 import { Children } from 'react';
-import * as z from 'zod';
+
 import {
   Accordion,
   AccordionContent,
@@ -9,6 +9,8 @@ import {
 } from '@wallarm-org/design-system/Accordion';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { allOf, defineComponent } from '../core/define';
 
 export const AccordionComponent = defineComponent({

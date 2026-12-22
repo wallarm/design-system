@@ -2,8 +2,10 @@
 // sheets: endless marquee, drag a sheet to spin it (blank back), drag the background to scrub.
 // Numbers come from a trace of the reference scene (camera z 12 / fov 34, arc, speed, tilt).
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
+
 import { BrowserOnly } from '@rspress/core/runtime';
 import { AnimatedBackground } from '@wallarm-org/design-system/AnimatedBackground';
+
 import { SiteHeader } from '../SiteHeader';
 import { play, whoosh } from '../sound';
 import { FACES } from './faces';
@@ -279,8 +281,9 @@ function Stage() {
       // Until the entrance the row may jump into place; after it a resized neighbour glides.
       if (openingAt === null) snap = true;
     });
-    for (const face of stage.querySelectorAll<HTMLElement>('[data-face]'))
+    for (const face of stage.querySelectorAll<HTMLElement>('[data-face]')) {
       faceObserver.observe(face);
+    }
     // Scrolled away or in a background tab: the loop idles.
     const viewObserver = new IntersectionObserver(([entry]) => {
       visible = entry?.isIntersecting ?? true;
@@ -596,7 +599,7 @@ function Stage() {
               sheetRefs.current[i] = el;
             }}
             data-sheet={i}
-            className='absolute top-0 left-0 origin-top-left cursor-pointer [transform-style:preserve-3d] will-change-transform'
+            className='absolute top-0 left-0 origin-top-left cursor-pointer will-change-transform [transform-style:preserve-3d]'
           >
             <div
               className='relative -translate-x-1/2 -translate-y-1/2 [transform-style:preserve-3d]'

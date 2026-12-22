@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+
 import { makeIsHoverSyncTarget } from '../Chart/lib/hoverSync';
 import type { ChartColor } from '../Chart/types';
 

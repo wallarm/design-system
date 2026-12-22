@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { cn } from '@wallarm-org/design-system/utils/cn';
 
 interface Swatch {

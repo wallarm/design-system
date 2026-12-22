@@ -1,4 +1,5 @@
 import { clean, gt, lt, lte, major, prerelease, valid } from 'semver';
+
 import type { Migration, VersionsFile } from './types';
 import { UsageError } from './types';
 

@@ -1,4 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
+
 import type {
   Column,
   ColumnVisibilityState,
@@ -7,6 +8,7 @@ import type {
   RowData,
 } from '@tanstack/react-table';
 import type { Virtualizer } from '@tanstack/react-virtual';
+
 import type { ColumnDndStyles, DSTableFeatures } from '../lib';
 import type {
   TableColumnGroup,
@@ -131,7 +133,9 @@ export interface TableContextValue<T extends RowData> {
   deferColumnVisibility: boolean;
 }
 
-export interface TableProviderProps<T extends RowData>
-  extends Omit<TableProps<T>, 'children' | 'aria-label'> {
+export interface TableProviderProps<T extends RowData> extends Omit<
+  TableProps<T>,
+  'children' | 'aria-label'
+> {
   children: ReactNode;
 }

@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { SearchInput } from '@wallarm-org/design-system/SearchInput';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const SearchInputComponent = defineComponent({
