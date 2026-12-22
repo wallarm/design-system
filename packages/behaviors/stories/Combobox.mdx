@@ -1,0 +1,240 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as ComboboxStories from './Combobox.stories';
+
+<Meta of={ComboboxStories} />
+
+# Combobox
+
+A text field that filters a list and holds the item you choose, or several.
+
+Use a Combobox when people find a choice by typing, like a region among dozens. The text is only a search: the value is an item or nothing. Deleting all the text clears the value, and closing the list with text nobody chose puts the value's label back. Focus stays in the field while the arrows move a highlight through the list. The parts bring the keys, focus and ARIA; you bring the look.
+
+<Example of={ComboboxStories.Single} />
+
+## Import
+
+```ts
+import {
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxRoot,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+ComboboxRoot
+├── ComboboxLabel
+├── ComboboxControl (optional)
+│   ├── ComboboxValueIcon
+│   ├── ComboboxInput
+│   ├── ComboboxTrigger
+│   └── ComboboxClear
+├── ComboboxFormInput
+└── ComboboxContent
+    ├── ComboboxList
+    │   ├── ComboboxSelectAll
+    │   ├── ComboboxGroup
+    │   │   ├── ComboboxGroupLabel
+    │   │   └── ComboboxItem
+    │   ├── ComboboxSeparator
+    │   ├── ComboboxItem
+    │   │   ├── ComboboxItemIcon
+    │   │   ├── ComboboxItemText
+    │   │   └── ComboboxItemIndicator
+    │   └── ComboboxCreate
+    ├── ComboboxStatus
+    └── ComboboxEmpty
+```
+
+With `multiple`, the field is a `ComboboxChips` around the input, with one `ComboboxChip` per value, and a form gets one `ComboboxValueInput` per value:
+
+```text
+ComboboxChips
+├── ComboboxChip
+│   └── ComboboxChipRemove
+├── ComboboxChipsOverflow
+└── ComboboxInput
+```
+
+Give each `ComboboxItem` a unique `value`. Its text is its label, or set `label` when the item holds more than its name. `ComboboxLabel` names the input; without one, give the input an `aria-label`. Name every button that shows only an icon: `ComboboxTrigger`, `ComboboxClear` and each `ComboboxChipRemove`. `ComboboxControl` is the box around the field and its buttons, and the list lines up with it. Put `ComboboxContent` in a `Portal` when it must leave the root's box.
+
+## Usage
+
+```tsx
+import {
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxRoot,
+} from '@wallarm-org/behaviors/react';
+
+export const RegionPicker = () => (
+  <ComboboxRoot data-testid='region'>
+    <ComboboxLabel>Region</ComboboxLabel>
+    <ComboboxInput placeholder='Start typing…' />
+    <ComboboxContent>
+      <ComboboxList>
+        <ComboboxItem value='fra'>Frankfurt</ComboboxItem>
+        <ComboboxItem value='sin'>Singapore</ComboboxItem>
+      </ComboboxList>
+    </ComboboxContent>
+  </ComboboxRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `region--input`, `region--item`, `region--content`.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`combobox-input`, `combobox-content`, `combobox-item`, …), by the state attributes they write and by their CSS variables; the [Parts](#combobox-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+An item writes `data-highlighted`, `data-selected` and `data-disabled`; one that doesn't match the text gets `hidden`, and so do chips that don't fit, so keep `hidden` winning when you give them a `display`. `ComboboxItemIndicator` renders only while its item is selected; with `keepMounted` it stays and writes `data-selected`, to draw a check box. `ComboboxSelectAll` writes `data-checked`, `data-indeterminate` or `data-unchecked`. `ComboboxItemText` wraps what the text matched in a `mark` with `data-matched`. `ComboboxEmpty` writes `data-empty` while no item matches; hide it without. `ComboboxCreate` writes `data-pending` while its `onCreate` runs.
+
+The root, input, trigger and content write `data-state="open"` or `"closed"`: turn the chevron with it, and animate the content, which stays in the page until its exit animation ends. The content writes `min-width: max-content` inline and the positioning variables, like `--reference-width` and `--available-height`. With `multiple`, the focus is on the input inside `ComboboxChips`, so ring the box with `:focus-within`.
+
+## Build your own
+
+The parts are `createComboboxParts(…)`, which is `createParts(combobox, …)` plus marks in `ItemText` and an id for each `Group`. Call it yourself to give the parts your own names or elements. It takes every slot:
+
+```ts
+import { createComboboxParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: RegionPicker,
+  Input: RegionInput,
+  Content: RegionPanel,
+  List: RegionList,
+  Item: Region,
+} = createComboboxParts({
+  root: 'div', label: 'label', input: 'input',
+  trigger: 'button', clear: 'button',
+  content: 'div', list: 'div',
+  item: { as: 'div', slot: 'region' },
+  'item-indicator': 'span', 'item-text': 'span',
+  'item-icon': 'span', 'value-icon': 'span',
+  'select-all': 'div', group: 'div', 'group-label': 'div',
+  separator: 'div', empty: 'div', status: 'div',
+  create: 'div', value: 'span',
+  'form-input': 'input', 'value-input': 'input',
+  chips: 'div', chip: 'div',
+  'chip-remove': 'button', 'chips-overflow': 'span',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `region`. Each part keeps the keys, ARIA and state attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Icons
+
+`ComboboxItemIcon` holds an item's icon. Screen readers skip it, and so do the label and the filter. `ComboboxValueIcon` shows a copy of the chosen item's icon next to the input, and renders only while there is one. The Single story above uses both.
+
+## Create an item
+
+`ComboboxCreate` is an option that offers the typed text as a new item. It shows once the text has `minLength` characters (1 by default) and no item has it as its label. Choosing it calls `onCreate(text)`; add the item and select it there. When `onCreate` returns a Promise, the option writes `data-pending` and `aria-busy` until it settles. With `autoHighlight`, the first match is highlighted as you type, so Enter takes it.
+
+<Example of={ComboboxStories.CreateOption} />
+
+## Multiple
+
+Set `multiple` to hold several values. The list stays open as items toggle, and the input empties after each choice (set `keepQuery` to keep it). Render a `ComboboxChip` per value inside `ComboboxChips`. `ComboboxChipsOverflow` with `text` folds the chips that don't fit on the first line into "+N more". `ComboboxSelectAll` toggles every item the text matches. `maxSelected` disables the other items once that many are chosen. `ComboboxClear` empties the value and the text.
+
+<Example of={ComboboxStories.Multiple} />
+
+
+## Groups
+
+Wrap items in a `ComboboxGroup` with a `ComboboxGroupLabel`: the group is a `group` named by its label, and it hides, label and all, while none of its items match. `ComboboxSeparator` draws a rule between groups, hidden from screen readers. The arrows run across the groups as one list.
+
+<Example of={ComboboxStories.Groups} />
+
+## Virtualized
+
+Pass the items as data with `items`, and mount only the rows in view with `useVirtualizer`. Give each `ComboboxItem` its `index`. The highlight still reaches rows that aren't mounted, and `onHighlight` gets the index to scroll to. Filter the data yourself and pass `filter={false}`, so the rows and the list agree.
+
+<Example of={ComboboxStories.Virtualized} />
+
+## Search a tree
+
+`pathItems(nodes)` turns a tree into one list of its leaves. Each leaf keeps its own label, with its path as a keyword, so a search finds it through any level. Pass `keywords` and `label` to each `ComboboxItem`. `filter` takes `"contains"` (the default), `"startsWith"`, `"fuzzy"`, a function, or `false`.
+
+<Example of={ComboboxStories.Levels} />
+
+## Custom values
+
+Set `allowCustomValue` to accept text that matches no item. Enter with nothing highlighted takes it; without `multiple`, so does closing the list. With `multiple`, Enter adds the text as a chip even while the list stays closed.
+
+<Example of={ComboboxStories.CustomValue} />
+
+## Loading
+
+For results a server filters, pass `filter={false}` and set `status` to `'loading'` while they load: the list is `aria-busy`, and `ComboboxEmpty` and `ComboboxStatus` write `data-loading`. `ComboboxStatus` is a polite live region: with your own words in it, they replace the count screen readers hear once typing pauses. `onLoadMore` runs when the highlight or scrolling reaches the last item.
+
+<Example of={ComboboxStories.AsyncSearch} />
+
+## Forms
+
+Set `name` to submit the value. Without `multiple`, render a `ComboboxFormInput`: a visually hidden input that submits, resets and validates it, so `required` stops a form with no value and focus goes to the field. With `multiple`, render a `ComboboxValueInput` per value: each submits under `name`. `maxSelected` disables the other items once that many are chosen. `ComboboxValue` is a place for a summary of the value, like the chosen labels. A form reset returns to `defaultValue`.
+
+<Example of={ComboboxStories.Forms} />
+
+## Disabled and read-only
+
+`disabled` disables the combobox like a native input: no focus, no changes, nothing submitted. `readOnly` keeps it focusable and its value submitted, and opens the list, but nothing changes.
+
+<Example of={ComboboxStories.States} />
+
+## Keyboard
+
+In the input:
+
+<KeyTable
+  rows={[
+    ['Down Arrow / Up Arrow', 'Opens a closed list on its first or last item. In an open list, moves the highlight to the next or previous item.'],
+    ['Alt + Down Arrow', 'Opens the list without moving the highlight.'],
+    ['Alt + Up Arrow', 'Closes the list.'],
+    ['Home / End', 'In an open list: the first or the last item. In a closed one, they move the caret.'],
+    ['Page Down / Page Up', 'In an open list: 10 items down or up.'],
+    ['Enter', 'In an open list, chooses the highlighted item. With none highlighted: the item whose label is the text, else the create option, else the text itself with `allowCustomValue`.'],
+    ['Escape', 'Closes the list and puts the value\'s label back in the input. If deleting the text cleared the value, Escape brings the value back too.'],
+    ['Tab', 'Closes the list and moves on.'],
+    ['Backspace', 'With `multiple`, in an empty input: removes the last chip.'],
+    ['Left Arrow', 'With `multiple`, with the caret at the start: moves to the last chip. Right Arrow in right-to-left pages.'],
+  ]}
+/>
+
+On a chip:
+
+<KeyTable
+  rows={[
+    ['Left Arrow / Right Arrow', 'The previous or next chip. Past the last chip, back to the input. Swapped in right-to-left pages.'],
+    ['Backspace / Delete', 'Removes the chip. Focus moves to the chip before it, or after it, or to the input.'],
+    ['Escape', 'Back to the input.'],
+  ]}
+/>
+
+Typing or a click on the input opens the list. The arrows wrap at the ends of the list; set `loop={false}` to stop there. On Apple platforms, Ctrl + N and Ctrl + P move the highlight too.
+
+Focus leaving the input closes the list. Some touch browsers, like iOS in-app webviews, blur the input before a tap's click, so during a touch press on the list the close waits for the press to end, and the tap still picks the item.
+
+## Accessibility
+
+Combobox follows the [WAI-ARIA combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) with list autocomplete. `ComboboxInput` is a `combobox` with `aria-autocomplete="list"`, `aria-expanded`, and `aria-controls` pointing at the list. The highlighted item is named by `aria-activedescendant`, since focus stays in the input. `ComboboxList` is the `listbox`, with `aria-multiselectable` under `multiple`. Each `ComboboxItem` is an `option` with `aria-selected`. With `multiple`, `ComboboxChips` is a horizontal `toolbar` named by the label, and each `ComboboxChip` is a `group` named by its value's label. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+Name the input with `ComboboxLabel` or `aria-label`. Name each `ComboboxChipRemove`, like "Remove Frankfurt", and every icon-only `ComboboxTrigger` and `ComboboxClear`.
+
+## Agent
+
+<PrimitiveAgent name='combobox' />
+
+An agent chooses an item by its value or its visible label with `setValue`, and writes the text with `setQuery`. A value that isn't an item is refused, unless `allowCustomValue`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` stops it too.
+
+## API reference
+
+<PrimitiveApi name='combobox' />

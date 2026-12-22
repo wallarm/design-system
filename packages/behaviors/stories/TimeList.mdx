@@ -1,0 +1,133 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as TimeListStories from './TimeList.stories';
+
+<Meta of={TimeListStories} />
+
+# TimeList
+
+Offer the times of a day under a date or time input, while focus stays in the input.
+
+Use TimeList for a time dropdown: a list of times every `step` minutes that opens when the input gets focus. The focused segment keeps the focus and names the list's highlighted option with `aria-activedescendant`, so typing into the segments goes on while the list is open. A click or Enter picks a time; scrolling the list only browses. For a list that takes focus, use [Listbox](?path=/docs/behaviors-primitives-listbox--overview).
+
+<Example of={TimeListStories.Basic} />
+
+## Import
+
+```ts
+import {
+  TimeListControl,
+  TimeListList,
+  TimeListOption,
+  TimeListRoot,
+  useTimeListState,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+TimeListRoot
+└── TimeListControl
+    ├── (the input: its segments)
+    └── TimeListList
+        └── TimeListOption
+```
+
+`TimeListRoot` renders no element: it holds the options. `TimeListControl` goes around the input and the list: focus coming into it opens the list, focus leaving it closes the list, and it takes the list's keys before the segments see them. Spread `api.anchorAttrs(state)` (from `useTimeListState`) on the focused segment only. Name the list with `aria-label`.
+
+## Usage
+
+```tsx
+import type { ISOTime } from '@wallarm-org/behaviors';
+import {
+  TimeListControl,
+  TimeListList,
+  TimeListOption,
+  TimeListRoot,
+  useTimeListState,
+} from '@wallarm-org/behaviors/react';
+
+function Times() {
+  const options = useTimeListState((state, api) => api.options(state)) ?? [];
+  return (
+    <TimeListList aria-label='Time selection'>
+      {options.map(option => (
+        <TimeListOption key={option.value} value={option.value}>
+          {option.label}
+        </TimeListOption>
+      ))}
+    </TimeListList>
+  );
+}
+
+export const AlarmTimes = ({ value, onPick }: { value: string | null; onPick: (time: ISOTime) => void }) => (
+  <TimeListRoot value={value} step={30} onPick={onPick}>
+    <TimeListControl data-testid='alarm-times'>
+      {/* the time input, with api.anchorAttrs(state) on its focused segment */}
+      <Times />
+    </TimeListControl>
+  </TimeListRoot>
+);
+```
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`timeList-control`, `timeList-list`, `timeList-option`), by the state attributes they write and by ARIA; the [Parts](#timelist-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+The list is in the page only while it's open. Place it under the field yourself: the docs theme makes the control `position: relative` and the list `position: absolute` at `top: 100%`, a grid with every time on show. A list that scrolls still works, since the arrows scroll the highlighted option into view, but its options take no focus: Chromium makes such a scroller a Tab stop unless it has `tabIndex={-1}`, and axe reports it (`scrollable-region-focusable`), as the segment that drives it isn't a `combobox`. An option writes `data-highlighted` while the focused segment names it and `data-selected` while it's the value's hour and minute; `aria-selected` says the same to screen readers.
+
+## Build your own
+
+The parts are `createParts(timeList, { root: null, control: 'div', list: 'div', option: 'div' })`. A component that draws its own control element calls `api.bindControl(el)` from a ref instead, like one whose control must keep no `data-slot`.
+
+## 12 hour clock
+
+`hourCycle={12}` labels the options `12:00 AM`, `12:30 AM` and on, to `11:30 PM` with a 30 minute `step`; the values stay `HH:mm`. `step` sets the minutes between options.
+
+<Example of={TimeListStories.TwelveHour} />
+
+## Date and time
+
+The list reads a date-time value too: the option at its hour and minute is selected. `onPick` hands over the time alone, `HH:mm`, so building the value is yours: keep the date and put the new time on it.
+
+<Example of={TimeListStories.DateAndTime} />
+
+## Open state
+
+Pass `open` with `onOpenChange(open, details)` to own it, or `defaultOpen`. `details.reason` says why: `trigger-focus`, `trigger-press`, `focus-out`, `escape-key`, `item-press` or `imperative`; `details.cancel()` keeps it as it is. `onPick` runs before the list closes, and canceling it keeps the list open.
+
+<Example of={TimeListStories.ControlledOpen} />
+
+## Disabled
+
+`disabled` keeps the list closed: nothing opens it, and the input around still takes typing.
+
+<Example of={TimeListStories.Disabled} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`ArrowDown`', 'Open: highlights the next time, from the last wrapping to the first. With none highlighted, the first.'],
+    ['`ArrowUp`', 'Open: highlights the previous time, from the first wrapping to the last. With none highlighted, the last.'],
+    ['`Enter`', 'Open: picks the highlighted time and closes. Closed: opens the list.'],
+    ['`Escape`', 'Closes the list. The key is prevented, so a dialog around it stays open until the next Escape.'],
+  ]}
+/>
+
+Every other key reaches the segments, so typing digits and moving between segments go on while the list is open.
+
+## Accessibility
+
+The list writes `role="listbox"` and each option `role="option"` with `aria-selected`; options are never in the Tab order. While open, the focused segment gets `aria-controls` (the list) and `aria-activedescendant` (the highlighted option), as the field of the [WAI-ARIA combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) pattern. It gets no `aria-expanded`: the segment is a `spinbutton`, which can't take it. A press on the list keeps the focus in the segment. Name the list with `aria-label`.
+
+## Agent
+
+<PrimitiveAgent name='timeList' />
+
+An agent sets the input's value, not the list's: the list only offers times, so agents never list it.
+
+## API reference
+
+<PrimitiveApi name='timeList' />

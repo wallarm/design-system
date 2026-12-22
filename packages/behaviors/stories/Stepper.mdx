@@ -1,0 +1,180 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as StepperStories from './Stepper.stories';
+
+<Meta of={StepperStories} />
+
+# Stepper
+
+A row of numbered steps for a flow split into a few screens, with Previous and Next buttons.
+
+Use Stepper when a task has an order, like a create drawer: General, Rules, Review. Every step is a button, so people can go back and forward freely. Nothing blocks a step: the page decides what each step's state means. The parts bring the buttons, the bounds and the ARIA; you bring the look.
+
+<Example of={StepperStories.Basic} />
+
+## Import
+
+```ts
+import {
+  StepperContent,
+  StepperIndicator,
+  StepperItem,
+  StepperList,
+  StepperNext,
+  StepperPrevious,
+  StepperRoot,
+  StepperSeparator,
+  StepperTrigger,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+StepperRoot
+├── StepperList
+│   └── StepperItem
+│       ├── StepperTrigger
+│       │   └── StepperIndicator
+│       └── StepperSeparator
+├── StepperContent
+├── StepperPrevious
+└── StepperNext
+```
+
+Set `count` on the root, and the same `index`, from 0, on each step's `StepperItem`, `StepperTrigger`, `StepperIndicator`, `StepperSeparator` and `StepperContent`. The parts don't count their siblings. The list and items render `div`s; the indicator and separator render `span`s, so they fit inside the trigger's `<button>`. Pass `asChild` with an `<ol>` and `<li>`s for list semantics, and name the list with `aria-label`, as the examples do. `StepperContent`, `StepperPrevious` and `StepperNext` are optional.
+
+## Usage
+
+```tsx
+import {
+  StepperContent,
+  StepperIndicator,
+  StepperItem,
+  StepperList,
+  StepperNext,
+  StepperPrevious,
+  StepperRoot,
+  StepperSeparator,
+  StepperTrigger,
+} from '@wallarm-org/behaviors/react';
+
+const STEPS = ['General', 'Rules', 'Review'];
+
+export const CreatePolicy = () => (
+  <StepperRoot count={STEPS.length} data-testid='create-policy'>
+    <StepperList asChild>
+      <ol aria-label='Create policy steps'>
+        {STEPS.map((name, index) => (
+          <StepperItem key={name} index={index} asChild>
+            <li>
+              <StepperTrigger index={index}>
+                <StepperIndicator index={index}>{index + 1}</StepperIndicator>
+                {name}
+              </StepperTrigger>
+              <StepperSeparator index={index} />
+            </li>
+          </StepperItem>
+        ))}
+      </ol>
+    </StepperList>
+    {STEPS.map((name, index) => (
+      <StepperContent key={name} index={index}>
+        {name} fields
+      </StepperContent>
+    ))}
+    <StepperPrevious>Back</StepperPrevious>
+    <StepperNext>Next</StepperNext>
+  </StepperRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `create-policy--list`, `create-policy--trigger`, `create-policy--content`, `create-policy--previous`, `create-policy--next`.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`stepper-list`, `stepper-trigger`, `stepper-indicator`, `stepper-separator`, …), by the state attributes they write and by their CSS variables; the [Parts](#stepper-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+The current step's trigger writes `aria-current="step"`: style its indicator and title from it, like `[aria-current='step'] [data-slot='stepper-indicator']`. The step you store is `data-state="open"` on its trigger and content. `StepperSeparator` renders only between steps, not after the last one; draw the line on it. `StepperPrevious` and `StepperNext` write the native `disabled` and `data-disabled` at the ends. Hidden contents keep `hidden`.
+
+The primitive has no completed or error state. The page owns it: compute each step's look from the step you store, as the Controlled example does. Inside the root, `useStepperState((state, api) => api.current())` reads the shown step. Use logical properties like `margin-inline-start` so right-to-left pages work.
+
+## Build your own
+
+The parts are `createParts(stepper, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { stepper } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: Wizard,
+  List: WizardSteps,
+  Item: WizardStep,
+  Trigger: WizardStepButton,
+  Indicator: WizardStepNumber,
+  Separator: WizardStepLine,
+  Content: WizardPanel,
+  Previous: WizardBack,
+  Next: WizardNext,
+} = createParts(stepper, {
+  root: 'div',
+  list: 'ol',
+  item: 'li',
+  trigger: { as: 'button', slot: 'wizard-step' },
+  indicator: 'span',
+  separator: 'span',
+  content: 'div',
+  previous: 'button',
+  next: 'button',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `wizard-step`. A `span` indicator and separator fit inside the list item and the trigger button with no `asChild`. Each part keeps the attributes of its slot. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Controlled
+
+Pass `step` and `onStepChange(step, details)` to own the current step. `onStepChange` runs before the change, never on mount, and not when the current step is pressed again. If you don't store the new step, nothing moves.
+
+<Example of={StepperStories.Controlled} />
+
+## Cancel a change
+
+Call `details.cancel()` in `onStepChange` to keep the current step, like while a form has errors. It works for step buttons, Previous, Next and agents. A consumer `onClick` that calls `event.preventDefault()` cancels the press too.
+
+<Example of={StepperStories.VetoChange} />
+
+## Bounds
+
+`StepperPrevious` is disabled on the first step and `StepperNext` on the last: Next never moves past `count - 1`, so render your own submit button there. A `disabled` you pass stands on the other steps too. With `asChild`, a `<button>` child gets the native `disabled`; any other element gets `aria-disabled="true"`, and a press does nothing.
+
+When `count` shrinks below the current step, the last step shows as current. The stored step stays as it was, so pressing that step calls `onStepChange` with its index. `defaultStep` starts an uncontrolled stepper on another step than the first.
+
+<Example of={StepperStories.Bounds} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab', 'Moves through the step buttons one by one, then what the current content holds, then Previous and Next. A disabled Previous or Next is skipped.'],
+    ['Enter / Space', 'On a step button: makes it the current step. On Previous or Next: moves one step.'],
+  ]}
+/>
+
+Each step is its own tab stop. There are no arrow keys, Home or End: a stepper is not a tab list.
+
+## Accessibility
+
+There is no WAI-ARIA pattern for a stepper. Each `StepperTrigger` is a native `<button type="button">`, with `aria-current="step"` on the current step. `StepperIndicator` and `StepperSeparator` are `aria-hidden`, so the title names the step: keep a visible title in each trigger. A completed or error step needs a screen-reader suffix, like a visually hidden ", completed", or an `aria-label` that starts with the title, as the Controlled example does.
+
+Each `StepperContent` is a `group` with no name, `hidden` unless its step is current. Every content stays mounted, so form fields keep their values between steps. Name the list with `aria-label` or `aria-labelledby`.
+
+## Agent
+
+<PrimitiveAgent name='stepper' />
+
+`setStep` takes the step's index, from 0. `next` and `previous` take nothing and stop at the ends. The change reaches `onStepChange` with `details.source === 'agent'`: the reason is `imperative` for `setStep`, `next-press` for `next` and `previous-press` for `previous`. `details.cancel()` refuses it too.
+
+## API reference
+
+<PrimitiveApi name='stepper' />

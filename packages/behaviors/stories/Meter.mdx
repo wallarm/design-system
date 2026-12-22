@@ -1,0 +1,102 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as MeterStories from './Meter.stories';
+
+<Meta of={MeterStories} />
+
+# Meter
+
+Show a reading within known bounds.
+
+Use Meter for a value that sits between a minimum and a maximum and isn't a task: disk or quota usage, a score, a rate limit's headroom. For a task moving toward done, use [Progress](?path=/docs/behaviors-primitives-progress--overview). It has the same parts as Progress, without the indeterminate state and the status.
+
+<Example of={MeterStories.Basic} />
+
+## Import
+
+```ts
+import {
+  MeterIndicator,
+  MeterLabel,
+  MeterRoot,
+  MeterTrack,
+  MeterValue,
+} from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+MeterRoot
+├── MeterLabel
+├── MeterValue
+└── MeterTrack
+    └── MeterIndicator
+```
+
+Every part goes inside `MeterRoot`, which is the meter. A `MeterLabel` names it; without one, give the root an `aria-label`.
+
+## Usage
+
+```tsx
+import { MeterIndicator, MeterLabel, MeterRoot, MeterTrack } from '@wallarm-org/behaviors/react';
+
+export const Disk = ({ used }: { used: number }) => (
+  <MeterRoot value={used} data-testid='disk-meter'>
+    <MeterLabel>Data disk</MeterLabel>
+    <MeterTrack>
+      <MeterIndicator />
+    </MeterTrack>
+  </MeterRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `disk-meter--label`, `disk-meter--track`, `disk-meter--indicator`.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`meter`, `meter-track`, `meter-indicator`, …) and by the CSS variable the root writes; the [Parts](#meter-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+`MeterIndicator` sets its own `width` inline, the value's place between `min` and `max`: give the track a height and a background, and the indicator a fill. The root writes `--meter-value` (like `70%`) for a ring or an arc of your own. A meter has no state attributes: pick a color for the reading yourself, like red near full.
+
+## Build your own
+
+The parts are `createParts(meter, { root: 'div', track: 'div', indicator: 'div', label: 'span', value: 'span' })`; `MeterValue` adds the formatted text as its children.
+
+## Units
+
+A percent `format` (the default) reads where the value sits between `min` and `max`; any other style reads the value itself. `getValueLabel` sets what screen readers hear, like "750 of 1000 requests".
+
+<Example of={MeterStories.Units} />
+
+<Example of={MeterStories.ValueLabel} />
+
+## Bounds
+
+`min` and `max` default to 0 and 100. A value outside them fills the track to the nearest bound and reads as it, while the state keeps the value as given. A `max` below `min` is `min`.
+
+<Example of={MeterStories.Bounds} />
+
+## A changing reading
+
+`value` is a reading, not something a person changes, so there is no `onValueChange`: pass a new value and the fill and the text follow.
+
+<Example of={MeterStories.LiveReading} />
+
+## Accessibility
+
+The root writes `role="meter"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow` (clamped to the bounds) and `aria-valuetext` ([WAI-ARIA meter](https://www.w3.org/TR/wai-aria-1.2/#meter)). `MeterValue` is `aria-hidden`, so the value isn't read twice. Name the meter with `MeterLabel` or `aria-label`; in development an unnamed one warns. When the `aria-label` already holds the value, set `valueText={false}`, so the value isn't read twice.
+
+<Example of={MeterStories.AriaLabel} />
+
+ A missing or non-numeric value reads as `min`.
+
+## Agent
+
+<PrimitiveAgent name='meter' />
+
+An agent reads the value; there is nothing to change.
+
+## API reference
+
+<PrimitiveApi name='meter' />
