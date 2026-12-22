@@ -17,12 +17,32 @@ import {
 // jsdom lays nothing out: every plot measures 480 × 200 as soon as it's observed.
 const original = globalThis.ResizeObserver;
 beforeAll(() => {
-  globalThis.ResizeObserver = class {
+  globalThis.ResizeObserver = class implements ResizeObserver {
     constructor(private callback: ResizeObserverCallback) {}
     observe(target: Element) {
+      const size = [{ inlineSize: 480, blockSize: 200 }];
+      const contentRect = {
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 480,
+        bottom: 200,
+        width: 480,
+        height: 200,
+        toJSON: () => ({}),
+      };
       this.callback(
-        [{ target, contentRect: { width: 480, height: 200 } } as unknown as ResizeObserverEntry],
-        this as unknown as ResizeObserver,
+        [
+          {
+            target,
+            contentRect,
+            borderBoxSize: size,
+            contentBoxSize: size,
+            devicePixelContentBoxSize: size,
+          },
+        ],
+        this,
       );
     }
     unobserve() {
@@ -31,7 +51,7 @@ beforeAll(() => {
     disconnect() {
       // Nothing to stop: it reported once.
     }
-  } as unknown as typeof ResizeObserver;
+  };
 });
 afterAll(() => {
   globalThis.ResizeObserver = original;
@@ -106,8 +126,8 @@ describe('IncidentLanes', () => {
       { x: 'start', y: 'service', value: i => i.end.getTime() - i.start.getTime(), utc: true },
     );
     const report = await checkComponent(
-      extra =>
-        render(
+      extra => {
+        const root = render(
           <IncidentLanes data={data} label='Incidents' {...extra}>
             <IncidentLanesPlot>
               <IncidentLanesAxis side='left' />
@@ -115,7 +135,10 @@ describe('IncidentLanes', () => {
             </IncidentLanesPlot>
             <IncidentLanesTooltip />
           </IncidentLanes>,
-        ).container.firstElementChild as Element,
+        ).container.firstElementChild;
+        if (!root) throw new Error('Nothing rendered');
+        return root;
+      },
       // The root holds the plot (a tab stop), so its analytics id stays on it, as the Chart's does;
       // a lane's color is the DS chart palette (`chartSeriesColor`), a palette color by design.
       {
