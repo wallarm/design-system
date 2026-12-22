@@ -65,6 +65,59 @@ describe('ChainOfThought', () => {
     expect(action).not.toHaveAttribute('aria-controls');
   });
 
+  it('keeps links outside a leaf action and in the tab order', async () => {
+    const user = userEvent.setup();
+    const onClick = rs.fn();
+    const onLink = rs.fn(event => event.preventDefault());
+    render(
+      <ChainOfThought>
+        <ChainOfThoughtStep
+          data-testid='source-step'
+          label={
+            <a href='/source' onClick={onLink}>
+              Source
+            </a>
+          }
+          onClick={onClick}
+        />
+      </ChainOfThought>,
+    );
+    const action = screen.getByTestId('source-step--action');
+    const link = screen.getByRole('link', { name: 'Source' });
+    expect(action.contains(link)).toBe(false);
+    expect(screen.getByTestId('source-step').tagName).toBe('DIV');
+    await user.tab();
+    expect(action).toHaveFocus();
+    await user.keyboard('{Enter} ');
+    expect(onClick).toHaveBeenCalledTimes(2);
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onLink).toHaveBeenCalledOnce();
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets a consumer leaf key handler own activation without a second native click', async () => {
+    const user = userEvent.setup();
+    const activate = rs.fn();
+    render(
+      <ChainOfThought>
+        <ChainOfThoughtStep
+          label='Legacy action'
+          onClick={activate}
+          onKeyDown={event => {
+            if (event.key === 'Enter' || event.key === ' ') activate();
+          }}
+        />
+      </ChainOfThought>,
+    );
+    await user.tab();
+    await user.keyboard('{Enter} ');
+    expect(activate).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByRole('button', { name: 'Legacy action' }));
+    expect(activate).toHaveBeenCalledTimes(3);
+  });
+
   it('renders a collapsible step as a button wired to its content', () => {
     render(
       <ChainOfThought data-testid='cot'>

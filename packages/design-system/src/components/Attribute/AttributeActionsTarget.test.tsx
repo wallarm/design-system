@@ -2,6 +2,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { Card } from '../Card';
 import { AttributeActions } from './AttributeActions';
 import { AttributeActionsContent } from './AttributeActionsContent';
 import { AttributeActionsItem } from './AttributeActionsItem';
@@ -40,5 +41,18 @@ describe('AttributeActionsTarget keyboard access', () => {
     await user.click(screen.getByRole('button', { name: 'Nested action' }));
     expect(onNestedClick).toHaveBeenCalledOnce();
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+  });
+
+  it('opens attribute actions without activating a surrounding clickable Card', async () => {
+    const user = userEvent.setup();
+    const onCardClick = rs.fn();
+    render(
+      <Card onClick={onCardClick}>
+        <Actions />
+      </Card>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Attribute actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Copy value' })).toBeVisible();
+    expect(onCardClick).not.toHaveBeenCalled();
   });
 });

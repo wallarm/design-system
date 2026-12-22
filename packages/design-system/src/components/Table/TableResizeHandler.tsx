@@ -39,6 +39,11 @@ export const TableResizeHandler = <T extends RowData>({ header }: TableResizeHan
       : header.column.id;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // A separator is not the header's drag activator. Keep the event observable by metrics.
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      return;
+    }
     let next: number;
     if (event.key === 'ArrowLeft') next = width - 10;
     else if (event.key === 'ArrowRight') next = width + 10;
