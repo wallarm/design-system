@@ -1,3 +1,14 @@
+## [5.12.0](https://github.com/wallarm/design-system/compare/v5.11.0...v5.12.0) (2026-12-22)
+
+### Features
+
+* **mcp:** one name for the component argument, descriptions within 250 characters ([#615](https://github.com/wallarm/design-system/issues/615)) ([0159d37](https://github.com/wallarm/design-system/commit/0159d37ee23d158cab271191b25c2d535d435fa3))
+
+### Bug Fixes
+
+* **mcp:** find tokens by several words in any order ([#614](https://github.com/wallarm/design-system/issues/614)) ([c25e195](https://github.com/wallarm/design-system/commit/c25e1955266020a2fe0bc0247ebc04b789799cfb))
+* **mcp:** reject unknown tool arguments and flag lookup misses ([#613](https://github.com/wallarm/design-system/issues/613)) ([dafb6a2](https://github.com/wallarm/design-system/commit/dafb6a23274bb969dc4ab9002761327bf8bb8b67))
+
 ## [5.11.0](https://github.com/wallarm/design-system/compare/v5.10.1...v5.11.0) (2026-12-22)
 
 ### Features
