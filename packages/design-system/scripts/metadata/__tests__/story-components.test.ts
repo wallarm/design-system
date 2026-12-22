@@ -44,6 +44,74 @@ const ALLOWED: Record<string, string> = {
     'decorative grey box standing in for consumer body content',
   'components/AppShell/AppShell.stories.tsx#RemotePage':
     '`useRemoteShellContext` only works inside `RemoteShell`',
+
+  // Lab twins (`lab/`): the same reasons, for the lab half and the DS half the codemod copies.
+  'lab/docs/behaviors/examples/create-overlays.stories.tsx#ConfirmDialog':
+    '`OverlayHost confirm={…}` takes a component type; one in the story would remount every render',
+  'lab/docs/behaviors/examples/bind-drag.stories.tsx#DialFace':
+    'reads the volume through `VolumeDial.useRoot`, which only works inside its Root',
+  'lab/docs/behaviors/examples/bind-drag-preview.stories.tsx#AlbumCount':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag-preview.stories.tsx#CartLines':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag-preview.stories.tsx#FilingPanes':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag-preview.stories.tsx#NoteTags':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag.stories.tsx#OpenFolderMessages':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/bind-drag.stories.tsx#OpenFolderName':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-auto-scroll.stories.tsx#DayHours':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-auto-scroll.stories.tsx#UpNextEpisodes':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-auto-scroll.stories.tsx#WeekDays':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#AlbumPhotos':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#BacklogTasks':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#FormFields':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#HomeScreenApps':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#PlaylistTracks':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#QueueSongs':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#RecipeSteps':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#SeasonItems':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-reorder.stories.tsx#TrackRows':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#BoardColumns':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#ChooserSides':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#PackingLists':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#PlanDays':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-transfer.stories.tsx#StaffingTeams':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#FileTreeFolders':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#FileTreePane':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#FolderRows':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#HandbookSections':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#LayerRows':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/behaviors/examples/create-tree-reorder.stories.tsx#PageRows':
+    "reads its Root's state through `<Parts>.useRoot`, which only works inside that Root",
+  'lab/docs/core/examples/forms.stories.tsx#RatingError':
+    '`useFieldState` only works inside `FieldRoot`',
+  'lab/docs/tools/examples/testing-checks.stories.tsx#tabsFor':
+    "`checkComponent` renders it once per check with that check's props; the factory is the API shown",
 };
 
 /**

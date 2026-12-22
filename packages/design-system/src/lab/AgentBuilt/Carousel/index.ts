@@ -1,0 +1,9 @@
+export { Carousel, type CarouselProps } from './Carousel';
+export { CarouselIndicator, type CarouselIndicatorProps } from './CarouselIndicator';
+export { CarouselIndicators, type CarouselIndicatorsProps } from './CarouselIndicators';
+export { CarouselNext, type CarouselNextProps } from './CarouselNext';
+export { CarouselPrevious, type CarouselPreviousProps } from './CarouselPrevious';
+export { CarouselRotation, type CarouselRotationProps } from './CarouselRotation';
+export { CarouselSlide, type CarouselSlideProps } from './CarouselSlide';
+export { CarouselViewport, type CarouselViewportProps } from './CarouselViewport';
+export { type CarouselReason, carousel } from './carouselPrimitive';
