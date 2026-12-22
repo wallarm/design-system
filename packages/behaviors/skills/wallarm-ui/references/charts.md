@@ -1,115 +1,176 @@
 # Build a chart
 
-A chart DS doesn't ship (a heatmap, a time series with gaps, stacked columns of your own) is three layers on `@wallarm-org/behaviors`: a **model** (the data as rows by columns), a **layout** (where each point is drawn, from dependency-free scales) and the **Chart parts** (keys, pointer, screen reader readout, tooltip, legend, agent). You draw every pixel in SVG; the chart reads your geometry only through the layout, so the drawing and the hit-test share one source. Read `node_modules/@wallarm-org/behaviors/docs/primitives/chart.md` for the full API.
+A chart DS doesn't ship is three layers on `@wallarm-org/behaviors`:
 
-## 1. Model
+1. **Data utilities** turn your rows into a model, a table of rows (series) by columns (x values).
+2. **Layouts** turn the model and the plot's size into geometry: scales, stacks, ticks, gutters.
+3. **Chart parts** draw the geometry as SVG and add the keys, the pointer, a screen reader readout, the tooltip, the legend and the agent surface.
 
-- `seriesModel(data, { x, series, formatX, formatValue })`: a row a series, a column a datum. Lines, areas, columns, bars. A Date `x` becomes its time in `column.raw`; `formatX` gets the Date. Keep `x` unique.
-- `cellModel(cells, { x, y, value, xOrder, yOrder })`: a row a distinct `y`, a column a distinct `x`. Heatmaps, matrices.
+You ship a compound component built from the parts and the DS chart recipes. Its consumers write one utility call and parts, nothing else. The full API is in `node_modules/@wallarm-org/behaviors/docs/primitives/chart.md`.
 
-A null, undefined or NaN value is missing: the line breaks, the keys skip it, nothing reads it as zero.
+## 1. Does DS ship it?
 
-## 2. Layout
+`LineChart`, `AreaChart`, `BarChart`, `ColumnChart`, `PieChart`, `BarList` and `HorizontalBarStack` are DS components: use them (MCP `get_component`) and stop here.
 
-Declare a named `buildLayout(size, model, rows)` before `return` and pass it to `ChartPlot`'s `layout`. `rows` are the visible rows: build scales over them so a hidden series rescales the chart. Return `cartesian(…)` or `cells(…)`, and put the scales on it with `Object.assign`: they reach the render function as `layout.x`, `layout.y`.
+## 2. Shape the data with one utility
 
-| Chart | x | y | layout |
-|---|---|---|---|
-| Line over categories | `pointScale(n, [0, w]).center` | `linearScale(extent, [h, 0], { zero: true, nice: 4 })` | `cartesian` |
-| Time series | `timeScale([first, last], [0, w])` over `column.raw` | `linearScale` | `cartesian` |
-| Columns | `bandScale(n, [0, w])`, `bandwidth` | `linearScale` | `cartesian` with `bandwidth` |
-| Stacked | `bandScale` | `linearScale([st.min, st.max], …)` over `stack(…, { rows })` | `cartesian` with `stack`, `snap: 'point'` |
-| Heatmap | `bandScale(columns)` | `bandScale(rows.length)` | `cells` |
+| Your data | Utility |
+|---|---|
+| Wide rows: one a x, a column a series | `rowsToSeries(rows, { x: 'hour', series: { attacks: 'Attacks' } })` |
+| Long rows: one a x and category | `pivotSeries(rows, { x: 'day', by: 'type', value: 'count' })` |
+| Raw events with a time | `bucketByTime(events, { at: 'at', every: '5 minutes', by: 'path' })` |
+| Cells of x by y (a heatmap, lanes) | `rowsToMatrix(rows, { x: 'hour', y: 'day', value: 'count' })` |
+| Too many series or categories | `top: 5` on a utility, or `topN(model, 5)`: the rest fold into `Other` |
 
-Axis ticks: `layout.y.ticks(4)`, and on a time scale `layout.x.ticks(6)` (round minutes, hours, days, months; a local day tick stays at midnight across daylight saving). A heatmap's y band counts **visible positions**: draw a row at `layout.y(row.position)`, never `row.index`. Values with negatives stack with `offset: 'diverging'`.
+What they infer, each with its override:
 
-## 3. Parts and the DS look
+- **x type**: every x a Date is `time` (labels like `14:00`, `Mar 8`), every x a number is `number`, the rest are categories (`xType`).
+- **Order**: time and numbers ascending, categories first seen (`sort: false`, `xOrder`); pivoted series by total, largest first (`order`).
+- **Repeats**: wide rows keep the last row for a repeated x; long rows, events and cells are summed.
+- **Missing is never zero**: null, undefined and NaN stay missing, the line breaks and the keys skip it. A count fills absent pairs with 0 (`fill`).
+- **Labels and colors**: a series reads its key unless you name it (`{ attacks: { label: 'Attacks', tone: 'green' } }`); `tone` is a `chartColorRecipe` color, else the palette goes by index.
+
+Call it in render: React Compiler memoizes it on its inputs.
+
+## 3. Pick the layout
+
+- Series over x (lines, areas, bars, stacks, a mix): `cartesianLayout`. A time x lays out on a time scale; anything else on bands, so lines and bars share column centers. Options: `stacked`, `x.scale` (`'point'` for edge-to-edge lines, `'linear'` for a continuous number), `y.domain`, `y.zero`, `margin: 0` for a sparkline.
+- Cells: `matrixLayout`. A hidden row leaves no gap; `intensity` shades each cell by its value.
+- Neither: write one (step 6).
+
+Both leave gutters for the tick labels and thin the x labels to fit, so nothing overlaps the legend or each other.
+
+## 4. Build the compound from parts
+
+One part a file, named `<Name>Chart<Part>`, styled only by recipes. This is the DS lab's `DataChart` kit, cut to its core:
 
 ```tsx
-import { cartesian, type ChartModel, extent, linearScale, linePath, pointScale, seriesModel } from '@wallarm-org/behaviors';
-import { ChartCursor, ChartLegend, ChartLegendItem, ChartPlot, ChartRoot, ChartRows, ChartSeries, ChartTooltip, ChartTooltipItems } from '@wallarm-org/behaviors/react';
-import { chartColorRecipe, chartCursorClasses, chartDotClasses, chartGridLineClasses, chartLegendItemClasses, chartTooltipClasses, chartTooltipRowClasses, cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
+import { use, createContext, type ComponentProps } from 'react';
+import { type CartesianOptions, type ChartModel, cartesianLayout, matrixLayout } from '@wallarm-org/behaviors';
+import { ChartLegend, ChartLegendItem, ChartLine, ChartPlot, ChartRects, ChartRoot, ChartRows, ChartSurface, ChartTooltip, ChartTooltipItems, useChartState } from '@wallarm-org/behaviors/react';
+import { chartAxisClasses, chartBarClasses, chartDotClasses, chartLegendClasses, chartLegendItemClasses, chartLineClasses, chartPlotClasses, chartSeriesColor, chartSurfaceClasses, chartTooltipClasses, chartTooltipRowClasses, cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
 
-const COLORS = ['blue', 'brand', 'green'] as const;
-const color = (row: number) => chartColorRecipe({ color: COLORS[row % COLORS.length] });
+// AttacksChartContext.ts
+export const AttacksChartContext = createContext<{ stacked?: boolean }>({});
 
-export function AttacksChart({ data }: { data: { hour: number; attacks: number; blocked: number }[] }) {
-  const model = seriesModel(data, {
-    x: d => d.hour,
-    formatX: hour => `${hour}:00`,
-    series: [
-      { key: 'attacks', label: 'Attacks', value: d => d.attacks },
-      { key: 'blocked', label: 'Blocked', value: d => d.blocked },
-    ],
-  });
-  const buildLayout = (size: { width: number; height: number }, m: ChartModel, rows: readonly number[]) => {
-    const x = pointScale(m.columns.length, [0, size.width]);
-    const values = rows.flatMap(r => m.columns.map((_, c) => m.value(r, c)));
-    const y = linearScale(extent(values) ?? [0, 1], [size.height, 0], { zero: true, nice: 4 });
-    return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
-  };
+// AttacksChart.tsx: the root. Several series read a whole column as the keys walk.
+export function AttacksChart({ data, stacked, className, ...props }: Omit<ComponentProps<typeof ChartRoot>, 'model'> & { data: ChartModel; stacked?: boolean }) {
   return (
-    <ChartRoot model={model} label='Attacks per hour' readout='column' className='flex flex-col gap-12'>
-      <ChartLegend aria-label='Series' className='flex gap-6'>
-        <ChartRows all>
-          {row => (
-            <ChartLegendItem key={row.key} row={row.key} className={cn(focusRingClasses, chartLegendItemClasses)}>
-              <span aria-hidden='true' className={cn(chartDotClasses, 'bg-current', color(row.index))} />
-              {row.label}
-            </ChartLegendItem>
-          )}
-        </ChartRows>
-      </ChartLegend>
-      <ChartPlot layout={buildLayout} className={cn(focusRingClasses, 'relative h-240 rounded-8 [&>svg]:absolute [&>svg]:inset-0 [&>svg]:overflow-visible')}>
-        {({ width, height, layout }) => (
-          <>
-            <svg width={width} height={height} aria-hidden='true'>
-              {layout.y.ticks(4).map(tick => (
-                <line key={tick} x1={0} x2={width} y1={layout.y(tick)} y2={layout.y(tick)} className={chartGridLineClasses} />
-              ))}
-              <ChartRows>
-                {row => (
-                  <ChartSeries key={row.key} row={row.key} asChild>
-                    <path
-                      fill='none'
-                      stroke='currentColor'
-                      strokeWidth={2}
-                      className={cn(color(row.index), 'data-dimmed:opacity-30')}
-                      d={linePath(model.columns.map((_, c) => {
-                        const v = model.value(row.index, c);
-                        return v === null ? null : [layout.x.center(c), layout.y(v)];
-                      }))}
-                    />
-                  </ChartSeries>
-                )}
-              </ChartRows>
-            </svg>
-            <ChartCursor className={chartCursorClasses} />
-          </>
-        )}
-      </ChartPlot>
-      <ChartTooltip className={chartTooltipClasses}>
+    <AttacksChartContext value={{ stacked }}>
+      <ChartRoot model={data} readout={data.rows.length > 1 ? 'column' : 'point'} crossBy={stacked ? 'reverse' : 'value'} {...props} className={cn('relative flex flex-col gap-12', className)} />
+    </AttacksChartContext>
+  );
+}
+
+// AttacksChartPlot.tsx: the tab stop; its children are the marks.
+export function AttacksChartPlot({ className, children, ...props }: Omit<ComponentProps<typeof ChartPlot>, 'layout'>) {
+  const { stacked } = use(AttacksChartContext);
+  const layout = (model: ChartModel, size: { width: number; height: number }, rows: readonly number[]) =>
+    model.shape === 'cells' ? matrixLayout(model, size, rows) : cartesianLayout(model, size, rows, { stacked });
+  return (
+    <ChartPlot {...props} layout={layout} className={cn(chartPlotClasses, className)}>
+      <ChartSurface className={chartSurfaceClasses}>{children}</ChartSurface>
+    </ChartPlot>
+  );
+}
+
+// AttacksChartLine.tsx: a line a series, in its color.
+export function AttacksChartLine({ series, className }: { series?: string | string[]; className?: string }) {
+  return (
+    <ChartRows only={series}>
+      {row => <ChartLine key={row.key} row={row.key} className={cn(chartLineClasses, chartSeriesColor(row), className)} />}
+    </ChartRows>
+  );
+}
+
+// AttacksChartBars.tsx: stacked, or side by side in a column.
+export function AttacksChartBars({ series }: { series?: string | string[] }) {
+  const { stacked } = use(AttacksChartContext);
+  return (
+    <ChartRows only={series}>
+      {(row, i, rows) => (
+        <ChartRects key={row.key} row={row.key} group={stacked || rows.length < 2 ? undefined : { index: i, count: rows.length }} className={cn(chartBarClasses, chartSeriesColor(row))} />
+      )}
+    </ChartRows>
+  );
+}
+
+// AttacksChartLegendItem.tsx and AttacksChartLegend.tsx: the legend fills itself.
+export function AttacksChartLegendItem({ row, className, ...props }: ComponentProps<typeof ChartLegendItem>) {
+  const index = useChartState(state => state.model.rowIndex(row));
+  const series = useChartState(state => state.model.rows[index]);
+  return (
+    <ChartLegendItem row={row} {...props} className={cn(focusRingClasses, chartLegendItemClasses, className)}>
+      <span aria-hidden='true' className={cn(chartDotClasses, 'shrink-0 bg-current', chartSeriesColor({ index, tone: series?.tone }))} />
+      {series?.label}
+    </ChartLegendItem>
+  );
+}
+export function AttacksChartLegend({ className, children, ...props }: ComponentProps<typeof ChartLegend>) {
+  return (
+    <ChartLegend {...props} className={cn(chartLegendClasses, className)}>
+      {children ?? <ChartRows all>{row => <AttacksChartLegendItem key={row.key} row={row.key} />}</ChartRows>}
+    </ChartLegend>
+  );
+}
+
+// AttacksChartTooltip.tsx: fills itself; the rows say what the readout says.
+export function AttacksChartTooltip({ children, className, ...props }: ComponentProps<typeof ChartTooltip>) {
+  return (
+    <ChartTooltip {...props} className={cn(chartTooltipClasses, 'z-30', className)}>
+      {children ?? (
         <ChartTooltipItems>
           {point => (
             <div key={point.pointKey} className={chartTooltipRowClasses}>
-              <span className={cn(chartDotClasses, 'absolute top-4 left-0 bg-current', color(point.address.row))} />
-              {point.rowLabel}
-              <span className='ml-auto'>{point.valueText}</span>
+              <span className={cn(chartDotClasses, 'absolute top-4 left-0 bg-current', chartSeriesColor({ index: point.address.row, tone: point.tone }))} />
+              <span className='min-w-0 truncate'>{point.rowLabel}</span>
+              <span className='ml-auto shrink-0 font-medium'>{point.valueText}</span>
             </div>
           )}
         </ChartTooltipItems>
-      </ChartTooltip>
-    </ChartRoot>
+      )}
+    </ChartTooltip>
   );
 }
 ```
 
-Marks a person can hover one by one (columns, stack segments, heatmap cells) go in `ChartCells` inside `ChartRows`, each a `ChartPoint` `asChild` on its `rect`: it carries `data-active`, `data-dimmed` and `data-missing` for your classes. Ship the chart as parts, like any component: a styled root, plot, legend item, tooltip row and mark, one file each.
+The axes, the grid, the cursor and the marker are one line each: `ChartAxis side='bottom'` and `side='left'` with `chartAxisClasses`, `ChartGrid` with `chartGridLineClasses`, `ChartCursor` with `chartCursorClasses`, `ChartMarker` with `chartMarkerClasses`. `ChartArea` with `chartAreaClasses` fills a series down to its baseline; `ChartRects` with `chartCellClasses` draws a heatmap's cells.
+
+## 5. Check the consumer markup
+
+```tsx
+const traffic = rowsToSeries(rows, { x: 'hour', series: { attacks: 'Attacks', blocked: 'Blocked' } });
+
+<AttacksChart data={traffic} label='Attacks and blocks per hour'>
+  <AttacksChartLegend />
+  <AttacksChartPlot>
+    <AttacksChartXAxis />
+    <AttacksChartYAxis />
+    <AttacksChartBars series='attacks' />
+    <AttacksChartLine series='blocked' />
+  </AttacksChartPlot>
+  <AttacksChartTooltip />
+</AttacksChart>
+```
+
+One utility call, no intrinsic element (`svg`, `path`, `div`), no render function and no transformed data. If the consumer needs one, a part is missing: add it to the compound.
+
+## 6. A kind no layout covers
+
+Ranges on lanes, a bullet, a timeline: write `<kind>Layout(model, size, rows): ChartGeometry` and pass it to your plot's `layout`. The primitive never changes. The contract:
+
+- `plot` comes from `chartGutters(size, { left, bottom })`, the tick labels from `formatTimeTicks` or `thinTicks`, so the axes look like the others.
+- `box`, `point` and `locate` return null for a hidden row and a missing value.
+- y counts **visible positions** (`rows.indexOf(row)`), never model indexes: a hidden row leaves no gap.
+- `pick` reads no DOM and allocates nothing per call: precompute arrays when the geometry is built.
+- Pin pixels in a unit test.
+
+`ChartRects` and `ChartAxis` draw from it as they do from the built-in layouts; `useChartGeometry()` hands it to a mark of your own. Up and Down cross to a sparse row's nearest column, so lanes need no key code. The lab's `IncidentLanes` is the worked example: `rowsToMatrix(incidents, { x: 'start', y: 'service', value: duration })`, a 60-line `rangeLayout` and six small parts.
 
 ## Rules
 
-- **Name it.** `label` on the root names the chart and its plot; name the legend with `aria-label`.
-- **Your drawing is `aria-hidden`**, the tooltip too: the plot's readout is what a screen reader hears, and the tooltip shows the same words.
-- **Never add a tab stop** inside the plot, nor handlers on marks: the plot is the chart's one tab stop and pointer surface.
-- **Pointer moves don't render.** The cursor sits at `left: var(--chart-x)`, which the chart paints; don't put the active point in React state.
-- **Test it** like a component ([testing.md](testing.md)): focus the plot, press Right Arrow, read the cell `aria-activedescendant` names, and check the agent can `showPoint`.
+- **Name it.** `label` on the root names the chart and its plot; the legend is named `Series` unless you name it.
+- **The drawing is `aria-hidden`**, the tooltip too: the plot's readout is what a screen reader hears, and the tooltip shows the same words.
+- **No tab stop and no handler on a mark**: the plot is the chart's one tab stop and pointer surface.
+- **Pointer moves don't render.** The cursor and the marker move by the `--chart-x` and `--chart-y` the chart paints; never put the active point in React state.
+- **Test it** like a component ([testing.md](testing.md)): focus the plot, press Right Arrow, read the cell `aria-activedescendant` names, check the tooltip says the same and that the agent can `showPoint`.
