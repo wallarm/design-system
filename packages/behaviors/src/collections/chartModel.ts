@@ -130,8 +130,10 @@ export function tableModel(table: {
         return null;
       }
       if (!Array.isArray(pair)) return null;
-      const row = rowIndex.get(pair[0]);
-      const column = columnIndex.get(pair[1]);
+      const [rowKey, columnKey]: unknown[] = pair;
+      if (typeof rowKey !== 'string' || typeof columnKey !== 'string') return null;
+      const row = rowIndex.get(rowKey);
+      const column = columnIndex.get(columnKey);
       return row === undefined || column === undefined ? null : { row, column };
     },
     rowIndex: key => rowIndex.get(key) ?? -1,
