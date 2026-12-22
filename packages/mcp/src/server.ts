@@ -70,7 +70,7 @@ export function createServer({
     'search_component',
     {
       description:
-        'Call it before writing a component or a pattern yourself. Use when you need a UI element and do not know which DS component provides it (e.g. "modal", "date picker", "empty state", "sidebar") or want an example of a pattern ("table with row selection", "controlled dialog"). Word-based search over names, descriptions, prop names, variants and common aliases; returns up to 10 components, weak matches dropped, then up to 5 matching examples to open with `get_example`.',
+        'Find the DS component for a UI need ("modal", "date picker", "empty state") or an example of a pattern ("table with row selection"). Call it before building a component yourself. Returns up to 10 components and 5 examples.',
       inputSchema: z.strictObject({
         query: z
           .string()
@@ -87,11 +87,13 @@ export function createServer({
     'get_component',
     {
       description:
-        "Use when you know the component and need its API before writing code. Without `section` returns an overview: description, best practices (when to use it and what instead), import, props, variants, sub-component names, example names, usage docs and related guidelines. Pass `section` for full detail: 'props', 'subcomponents', 'examples', 'guide' (the component guide: about, anatomy, content, accessibility, related; Do / Don't pairs with code) or one of its sections as 'guide/<id>', 'docs/<Name>' or a sub-component name (e.g. 'TableColumnMenu'). Long sections are paginated — pass `page`.",
+        "Get a component's API before writing code. Without `section`: an overview with import, props, variants, best practices and example names. Pass `section` for full props, sub-components, examples or the guide.",
       inputSchema: z.strictObject({
-        name: z
+        component: z
           .string()
-          .describe('Component name (case-insensitive), e.g. "Button", "Alert", "Select"'),
+          .describe(
+            'Component or sub-component name (case-insensitive), e.g. "Button", "Select", "PageHeader"',
+          ),
         section: z
           .string()
           .optional()
@@ -102,7 +104,7 @@ export function createServer({
       }),
       annotations: READ_ONLY,
     },
-    async ({ name, section, page }) => {
+    async ({ component: name, section, page }) => {
       const text = getComponentText(metadata, name, {
         section,
         page,
@@ -142,7 +144,7 @@ export function createServer({
     'search_token',
     {
       description:
-        'Use when styling needs a colour, spacing, radius, shadow or type value — find the token and the Tailwind class to write (e.g. "text-primary", "surface", "spacing-8", "#ff6633", "bg-bg-surface-2"). Returns up to 20 tokens with value and utility classes.',
+        'Find the design token and Tailwind class for a colour, spacing, radius, shadow or type value: by name, by words in any order ("text primary") or by value ("#ff6633"). Returns up to 20 tokens.',
       inputSchema: z.strictObject({
         query: z
           .string()
@@ -203,7 +205,7 @@ export function createServer({
     'search_icon',
     {
       description:
-        'Use when a button, menu item or status needs an icon — find the DS icon instead of inlining an SVG or adding an icon library. Search by what the glyph draws ("trash", "arrow up right", "shield"), by the action ("delete", "close", "edit") or by category ("security"); returns up to 20 icons with the import.',
+        'Find a DS icon by what it draws ("trash", "arrow up right"), by the action ("delete", "close") or by category, instead of inlining an SVG or adding an icon library. Returns up to 20 icons with the import.',
       inputSchema: z.strictObject({
         query: z
           .string()
@@ -239,7 +241,7 @@ export function createServer({
     'get_guideline',
     {
       description:
-        "Use when composing a screen (read the matching pattern first) or applying a foundation — returns the guideline as markdown. Pass `section` to get one section only; `section: 'stories'` returns a pattern's or template's full live-story code (paginated — pass `page`).",
+        "Read a guideline as markdown: the matching pattern before composing a screen, or a foundation. Pass `section` for one section; `section: 'stories'` returns a pattern's or template's full story code.",
       inputSchema: z.strictObject({
         slug: z
           .string()
@@ -266,12 +268,14 @@ export function createServer({
     'get_attribute_display',
     {
       description:
-        'Use before writing a table column, a cell or an Attribute row — returns the one cell the design system uses for that attribute (status, IP, last seen, roles, ID, count, …) as JSX, with its column width, how it grows, what it shows for several values and for none, how it looks outside a table (an Attribute row, a card) and which editor edits it in place. Pass the column name; omit it to list the catalog. For `status` it also returns the status vocabulary.',
+        'Get the standard cell for a table column or Attribute row (status, IP, last seen, roles, ID, …) as JSX, with its width, its look for several values, for none and outside a table, and its editor. Omit `attribute` for the catalog.',
       inputSchema: z.strictObject({
         attribute: z
           .string()
           .optional()
-          .describe('The column or attribute name, e.g. "status", "last seen", "created by", "IP"'),
+          .describe(
+            'The column or attribute name, e.g. "status" (adds the status vocabulary), "last seen", "IP"',
+          ),
       }),
       annotations: READ_ONLY,
     },
