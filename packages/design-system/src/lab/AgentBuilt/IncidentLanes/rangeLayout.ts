@@ -4,6 +4,7 @@ import {
   type ChartGeometry,
   type ChartModel,
   chartGutters,
+  fitTicks,
   formatTimeTicks,
   nearestIndex,
   timeScale,
@@ -12,7 +13,9 @@ import {
 /**
  * Lanes (the model's rows, one a service) on y; a cell is a range from its column's time to that
  * time plus its value in ms. A geometry for `ChartPlot`'s `layout`: the parts draw its boxes and
- * ticks, the chart's pointer and tooltip read the same boxes.
+ * ticks, the chart's pointer and tooltip read the same boxes. A cell is keyed by lane and start,
+ * so two ranges of one lane with the same start are one range (`rowsToMatrix` sums their
+ * durations): key x by an incident id with a time `formatX` when starts can repeat.
  */
 export function rangeLayout(
   model: ChartModel,
@@ -61,7 +64,10 @@ export function rangeLayout(
     width: size.width,
     height: size.height,
     plot,
-    xTicks: ticks.map((t, i) => ({ value: t.getTime(), offset: x(t), label: tickLabels[i] ?? '' })),
+    xTicks: fitTicks(
+      ticks.map((t, i) => ({ value: t.getTime(), offset: x(t), label: tickLabels[i] ?? '' })),
+      plot,
+    ),
     yTicks: labels.map((label, i) => ({ value: i, offset: y.center(i), label })),
     box,
     locate: box,
@@ -75,8 +81,14 @@ export function rangeLayout(
       const lane = lanes[at];
       const starts = lanePx[at];
       if (row === undefined || !lane?.length || !starts) return null;
-      // The range whose start is nearest the pointer.
-      const column = lane[nearestIndex(starts, px)];
+      // The range under the pointer (the latest to start, when they overlap), else the range
+      // whose start is nearest.
+      let column: number | undefined;
+      lane.forEach(c => {
+        const b = box({ row, column: c });
+        if (b && px >= b.x && px <= b.x + b.width) column = c;
+      });
+      column ??= lane[nearestIndex(starts, px)];
       return column === undefined ? null : { row, column };
     },
   };

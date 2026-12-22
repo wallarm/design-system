@@ -643,27 +643,26 @@ export const chartTooltipClasses = chartHoverCardClasses;
 export const chartTooltipRowClasses = chartHoverCardRowClasses;
 /** Series dot of a chart legend or hover card, colored by `bg-current` and `chartColorRecipe`. @experimental */
 export const chartDotClasses = chartHoverCardDotClasses;
+const CHART_COLORS = {
+  brand: 'text-w-orange-500',
+  blue: 'text-blue-500',
+  green: 'text-green-500',
+  red: 'text-red-500',
+  amber: 'text-amber-500',
+  purple: 'text-purple-500',
+  slate: 'text-badge-slate-dark-alt',
+  teal: 'text-teal-500',
+  cyan: 'text-cyan-500',
+  indigo: 'text-indigo-500',
+  pink: 'text-pink-500',
+  rose: 'text-rose-500',
+} as const;
 /**
  * Text color of a chart series (`color`: the DS chart palette): marks draw with `currentColor`,
  * so one class colors a line, a bar, a legend dot and a hover card dot. @experimental
  */
 export const chartColorRecipe = /* @__PURE__ */ cva('', {
-  variants: {
-    color: {
-      brand: 'text-w-orange-500',
-      blue: 'text-blue-500',
-      green: 'text-green-500',
-      red: 'text-red-500',
-      amber: 'text-amber-500',
-      purple: 'text-purple-500',
-      slate: 'text-badge-slate-dark-alt',
-      teal: 'text-teal-500',
-      cyan: 'text-cyan-500',
-      indigo: 'text-indigo-500',
-      pink: 'text-pink-500',
-      rose: 'text-rose-500',
-    },
-  },
+  variants: { color: CHART_COLORS },
   defaultVariants: { color: 'slate' },
 });
 type ChartColor = NonNullable<Parameters<typeof chartColorRecipe>[0]>['color'];
@@ -676,7 +675,11 @@ const CHART_ORDER = ['blue', 'brand', 'green', 'purple', 'amber', 'teal'] as con
  */
 export const chartSeriesColor = (row: { index: number; tone?: string | undefined }) =>
   chartColorRecipe({
-    color: (row.tone ?? CHART_ORDER[row.index % CHART_ORDER.length]) as ChartColor,
+    // A tone the palette doesn't have (a typo, a tone from elsewhere) falls back to the order.
+    color:
+      row.tone && Object.hasOwn(CHART_COLORS, row.tone)
+        ? (row.tone as ChartColor)
+        : CHART_ORDER[row.index % CHART_ORDER.length],
   });
 /**
  * The plot of a chart: `relative`, 240px tall (override `h-*`), the focus ring; 0 tall while empty,

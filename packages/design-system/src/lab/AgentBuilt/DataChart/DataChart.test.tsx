@@ -4,10 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { rowsToSeries } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, formatReport } from '@wallarm-org/behaviors/testing';
+import { chartSeriesColor } from '../../../recipes';
 import { renderStory } from '../../testing/labStory';
 import * as stories from './DataChart.stories';
 import {
   DataChart,
+  DataChartBars,
   DataChartLegend,
   DataChartLine,
   DataChartPlot,
@@ -177,6 +179,34 @@ describe('DataChart: mixed and top types', () => {
     expect(
       Number.parseFloat(plotOf('mixed-chart').style.getPropertyValue('--chart-x')),
     ).toBeCloseTo(center, 3);
+  });
+
+  it('stands bars of two series side by side, each on its own slice', async () => {
+    const data = rowsToSeries(
+      [
+        { d: 'Mon', a: 100, b: 10 },
+        { d: 'Tue', a: 50, b: 40 },
+      ],
+      { x: 'd', series: ['a', 'b'] },
+    );
+    render(
+      <DataChart data={data} label='Grouped' data-testid='grouped'>
+        <DataChartPlot>
+          <DataChartBars />
+        </DataChartPlot>
+      </DataChart>,
+    );
+    await settle();
+    const [a, b] = ['a', 'b'].map(key => screen.getByTestId(`grouped--rect-${key}-Mon`));
+    const x = (rect?: Element) => Number(rect?.getAttribute('x'));
+    const width = (rect?: Element) => Number(rect?.getAttribute('width'));
+    expect(width(a)).toBeCloseTo(width(b), 6);
+    expect(x(b)).toBeCloseTo(x(a) + width(a), 6);
+  });
+
+  it('colors an unknown tone from the palette, not slate', () => {
+    expect(chartSeriesColor({ index: 0, tone: 'bleu' })).toBe(chartSeriesColor({ index: 0 }));
+    expect(chartSeriesColor({ index: 0, tone: 'green' })).toBe('text-green-500');
   });
 
   it('counts the log by type and folds the rest into Other', async () => {
