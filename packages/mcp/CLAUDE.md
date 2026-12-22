@@ -45,7 +45,7 @@ Uses `@modelcontextprotocol/sdk` v1.12+. The server uses the **non-deprecated** 
 
 **Important**: All non-protocol output MUST go to `stderr` — this is critical for stdio transport. Use the `log()` helper in `index.ts`.
 
-A new tool goes into `server.ts` with a call in `CASES` (`server.test.ts`): the test fails while a tool has none.
+A new tool goes into `server.ts` with a call in `CASES` (`server.test.ts`): the test fails while a tool has none. Its `inputSchema` is a `z.strictObject` (unknown arguments are rejected), and it answers through `reply()`, which sets `isError` on a lookup miss (`<Kind> "<name>" not found`, the `MISS` pattern).
 
 ## Search Scoring (search-component.ts)
 

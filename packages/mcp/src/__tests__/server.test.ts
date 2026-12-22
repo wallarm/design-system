@@ -74,6 +74,44 @@ describe('MCP server over the protocol', () => {
     expect(textOf(result)).toMatch(/validation/i);
   });
 
+  it('advertises closed input schemas', async () => {
+    const { tools } = await client.listTools();
+    for (const tool of tools) {
+      expect(tool.inputSchema.additionalProperties, tool.name).toBe(false);
+    }
+  });
+
+  // A typo in an optional argument (`sections` for `section`) used to be dropped silently,
+  // so the agent got a different answer than it asked for and never learned why.
+  it.each(Object.entries(CASES))('%s rejects an unknown argument', async (name, args) => {
+    const result = await client.callTool({ name, arguments: { ...args, sections: 'props' } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('Unrecognized key');
+  });
+
+  it.each([
+    ['get_component', { name: 'Nope' }],
+    ['get_component', { name: 'Button', section: 'nope' }],
+    ['get_example', { component: 'Nope', example: 'Basic' }],
+    ['get_example', { component: 'Button', example: 'Nope' }],
+    ['get_token_category', { name: 'nope' }],
+    ['get_guideline', { slug: 'patterns/nope' }],
+    ['get_guideline', { slug: 'foundations/spacing', section: 'nope' }],
+  ])('%s flags a miss as an error: %j', async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    expect(result.isError, textOf(result)).toBe(true);
+    expect(textOf(result)).toContain('not found');
+  });
+
+  it.each([
+    ['search_component', { query: 'zzzz' }],
+    ['search_token', { query: 'zzzz' }],
+    ['search_icon', { query: 'zzzz' }],
+  ])('%s answers an empty search without an error', async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    expect(result.isError).toBeFalsy();
+  });
+
   it('serves the instructions and every resource', async () => {
     expect(client.getInstructions()).toContain('search_component');
     const { resources } = await client.listResources();
