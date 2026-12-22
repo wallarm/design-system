@@ -1,0 +1,40 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example } from '../../../../.storybook/docs/behaviors/blocks';
+import * as CountdownStories from './examples/create-countdown.stories';
+
+<Meta title='Behaviors/Behaviors/Popups and layers/createCountdown' />
+
+# createCountdown
+
+A countdown that pauses: what makes a toast or a feedback card close on its own.
+
+`createCountdown(duration, onEnd)` calls `onEnd` once `duration` milliseconds have run. `stop()` pauses it and keeps the time it has left; `run()` goes on from there. The toast region's timers are built on it, and so is the lab FeedbackPulse's confirmation.
+
+<Example of={CountdownStories.ClosesOnItsOwn} />
+
+## What it does
+
+- **Starts stopped.** Call `run()` once the surface shows.
+- **Pauses without losing time.** `stop()` while a pointer rests on the surface or focus is in it, `run()` when it leaves: the time left is kept, never reset.
+- **Ends once.** After `onEnd`, `run()` does nothing; `remaining()` is 0.
+- **Never ends** with a duration that is not finite, or above what `setTimeout` can hold, like a toast that stays until dismissed.
+
+## Use it
+
+```ts
+import { createCountdown } from '@wallarm-org/behaviors';
+
+const countdown = createCountdown(5000, () => close());
+countdown.run();
+card.addEventListener('pointerenter', () => countdown.stop());
+card.addEventListener('pointerleave', () => countdown.run());
+// a progress bar: 1 - countdown.remaining() / 5000
+```
+
+## Differences from UI SDK
+
+UI SDK keeps this inside its toast timers; ours is the same countdown taken out on its own.
+
+## API reference
+
+<BehaviorApi names={['countdown']} />
