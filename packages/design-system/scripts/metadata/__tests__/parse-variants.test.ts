@@ -63,7 +63,7 @@ describe('parseVariantsForComponent', () => {
     expect(sizeVariant!.options).toContain('large');
   });
 
-  it('handles Badge dynamic color variant gracefully', () => {
+  it('reads the Badge color variant built from BadgeColorEnum', () => {
     const variants = parseVariantsForComponent(
       project,
       path.join(COMPONENTS_DIR, 'Badge'),
@@ -72,8 +72,9 @@ describe('parseVariantsForComponent', () => {
 
     const colorVariant = variants.find(v => v.name === 'color');
     expect(colorVariant).toBeDefined();
-    // Dynamic variant — options array will be empty since it's generated via Object.values().reduce()
-    expect(colorVariant!.options).toEqual([]);
+    // Built with Object.values(BadgeColorEnum).reduce(): the options are the enum's values.
+    expect(colorVariant!.options).toContain('slate');
+    expect(colorVariant!.options).toContain('w-orange');
   });
 
   it('returns empty array for components without CVA', () => {

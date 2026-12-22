@@ -44,6 +44,7 @@ const toPublicSpecifier = (
   const project = sourceFile.getProject();
 
   if (rel === 'index') return PKG;
+  if (rel === 'recipes') return `${PKG}/recipes`;
   if (rel === 'icons' || rel.startsWith('icons/')) return `${PKG}/icons`;
   if (rel.startsWith('utils/')) return `${PKG}/${rel}`;
   if (rel === 'hooks' || rel === 'hooks/index') {
@@ -341,12 +342,12 @@ const groupImports = (imports: Binding[]) => {
   return groups;
 };
 
-const renderImports = (imports: Binding[]) =>
+const renderImports = (imports: Binding[], markLocal = true) =>
   [...groupImports(imports)]
     .sort(([a], [b]) => rank(a) - rank(b) || (rank(a) === 2 ? a.localeCompare(b) : 0))
     .flatMap(([spec, bindings]) => {
       const out: string[] = [];
-      const from = `from '${spec}';${spec.startsWith('.') ? ` ${STORY_LOCAL}` : ''}`;
+      const from = `from '${spec}';${markLocal && spec.startsWith('.') ? ` ${STORY_LOCAL}` : ''}`;
       const named: string[] = [];
       let def: string | undefined;
       for (const { name, local, typeOnly } of bindings) {
@@ -478,5 +479,15 @@ export const toCopyableCode = (
   const used = usedImports(sourceFile, story, srcDir).filter(b => !DROPPED(b.spec));
   const { code, imports } = inlineFixtures(sourceFile, used, story, exportName, srcDir);
   const header = renderImports(imports);
+  return header ? `${header}\n\n${code}` : code;
+};
+
+/**
+ * `code` below the imports of `sourceFile` it uses, relative ones mapped to public entries. A
+ * relative import stays unmarked: its file ships beside the code (a composition's `files`).
+ */
+export const withPublicImports = (sourceFile: SourceFile, code: string, srcDir: string): string => {
+  const used = usedImports(sourceFile, code, srcDir).filter(b => !DROPPED(b.spec));
+  const header = renderImports(used, false);
   return header ? `${header}\n\n${code}` : code;
 };
