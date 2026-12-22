@@ -30,7 +30,7 @@ export const ScrollArea: FC<ScrollAreaProps> = ({
       className,
     )}
   >
-    <TestIdProvider value={testId}>{children}</TestIdProvider>
+    {testId !== undefined ? <TestIdProvider value={testId}>{children}</TestIdProvider> : children}
   </ArkUiScrollArea.Root>
 );
 
