@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Button } from '../Button';
 import { DropdownMenu } from './DropdownMenu';
@@ -171,6 +171,11 @@ describe('Handler composition', () => {
 });
 
 describe('Interact outside', () => {
+  // A default-open menu is visible before zag installs its deferred outside
+  // pointer listener. Flush that mount frame before sending the outside click.
+  const settleMenu = () =>
+    act(() => new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0))));
+
   it('keeps the menu open on outside interaction when closeOnInteractOutside is false', async () => {
     render(
       <DropdownMenu defaultOpen closeOnInteractOutside={false}>
@@ -185,7 +190,10 @@ describe('Interact outside', () => {
 
     expect(await screen.findByTestId('item')).toBeVisible();
 
+    await settleMenu();
+
     await userEvent.click(document.body);
+    await settleMenu();
 
     expect(screen.getByTestId('item')).toBeVisible();
   });
@@ -203,6 +211,8 @@ describe('Interact outside', () => {
     );
 
     expect(await screen.findByTestId('item')).toBeVisible();
+
+    await settleMenu();
 
     await userEvent.click(document.body);
 

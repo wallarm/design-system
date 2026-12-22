@@ -20,7 +20,7 @@ permissions:
 env:
   HUSKY: "0"
   PNPM_VERSION: "10.33.2"
-  PLAYWRIGHT_VERSION: "1.63.0"
+  PLAYWRIGHT_VERSION: "1.66.1"
   SCREENSHOT_COMMIT_MESSAGE: "🖼️ Update screenshots"
   # Anything that changes the built Storybook or the test run. Dependency versions (incl.
   # catalog and pnpm.overrides) all land in pnpm-lock.yaml. Pathspecs, used unquoted.

@@ -13,8 +13,8 @@
  * @param {string[]} params.gitAssets - Files to commit on release (package.json, CHANGELOG.md)
  * @param {string} params.releaseMessage - Git commit message template
  * @param {string | false} [params.successComment] - GitHub PR comment on successful release
- * @param {import('semantic-release').PluginSpec[]} [params.extraPrepare] - Plugins run on main right before `@semantic-release/git`
- * @returns {import('semantic-release').Options}
+ * @param {import('@semantic-release/core').PluginSpec[]} [params.extraPrepare] - Plugins run on main right before `@semantic-release/git`
+ * @returns {import('@semantic-release/core').Options}
  */
 export function defineConfig({
   tagFormat,
