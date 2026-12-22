@@ -665,9 +665,10 @@ export const chartColorRecipe = /* @__PURE__ */ cva('', {
   variants: { color: CHART_COLORS },
   defaultVariants: { color: 'slate' },
 });
-type ChartColor = NonNullable<Parameters<typeof chartColorRecipe>[0]>['color'];
 // The DS chart palette's order (`Chart/lib/chartPalette`).
 const CHART_ORDER = ['blue', 'brand', 'green', 'purple', 'amber', 'teal'] as const;
+const isChartColor = (tone: string): tone is keyof typeof CHART_COLORS =>
+  Object.hasOwn(CHART_COLORS, tone);
 /**
  * Text color of a chart row: its model `tone` (a `chartColorRecipe` color, `slate` for a folded
  * "Other"), else the palette by the row's index. Takes `ChartRows`' row or a tooltip point's
@@ -677,9 +678,7 @@ export const chartSeriesColor = (row: { index: number; tone?: string | undefined
   chartColorRecipe({
     // A tone the palette doesn't have (a typo, a tone from elsewhere) falls back to the order.
     color:
-      row.tone && Object.hasOwn(CHART_COLORS, row.tone)
-        ? (row.tone as ChartColor)
-        : CHART_ORDER[row.index % CHART_ORDER.length],
+      row.tone && isChartColor(row.tone) ? row.tone : CHART_ORDER[row.index % CHART_ORDER.length],
   });
 /**
  * The plot of a chart: `relative`, 240px tall (override `h-*`), the focus ring; 0 tall while empty,

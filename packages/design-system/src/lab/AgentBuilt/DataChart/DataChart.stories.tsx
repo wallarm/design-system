@@ -205,7 +205,8 @@ export const TopTypes: StoryFn<typeof meta> = () => {
 
 /** While loading, the plot is an image named "Loading" and the empty state shows. */
 export const Loading: StoryFn<typeof meta> = () => {
-  const empty = rowsToSeries([] as typeof TRAFFIC, { x: 'hour', series: ['attacks'] });
+  const noRows: typeof TRAFFIC = [];
+  const empty = rowsToSeries(noRows, { x: 'hour', series: ['attacks'] });
   return (
     <DataChart data={empty} label='Attacks per hour' loading data-testid='loading-chart'>
       <DataChartPlot />

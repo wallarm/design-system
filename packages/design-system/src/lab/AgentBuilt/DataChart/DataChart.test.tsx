@@ -20,12 +20,32 @@ import {
 // jsdom lays nothing out: every plot measures 480 × 240 as soon as it's observed.
 const original = globalThis.ResizeObserver;
 beforeAll(() => {
-  globalThis.ResizeObserver = class {
+  globalThis.ResizeObserver = class implements ResizeObserver {
     constructor(private callback: ResizeObserverCallback) {}
     observe(target: Element) {
+      const size = [{ inlineSize: 480, blockSize: 240 }];
+      const contentRect = {
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 480,
+        bottom: 240,
+        width: 480,
+        height: 240,
+        toJSON: () => ({}),
+      };
       this.callback(
-        [{ target, contentRect: { width: 480, height: 240 } } as unknown as ResizeObserverEntry],
-        this as unknown as ResizeObserver,
+        [
+          {
+            target,
+            contentRect,
+            borderBoxSize: size,
+            contentBoxSize: size,
+            devicePixelContentBoxSize: size,
+          },
+        ],
+        this,
       );
     }
     unobserve() {
@@ -34,7 +54,7 @@ beforeAll(() => {
     disconnect() {
       // Nothing to stop: it reported once.
     }
-  } as unknown as typeof ResizeObserver;
+  };
 });
 afterAll(() => {
   globalThis.ResizeObserver = original;
@@ -257,8 +277,8 @@ describe('DataChart: checkComponent', () => {
       { x: 'day', series: { a: 'Attacks', b: 'Blocked' } },
     );
     const report = await checkComponent(
-      extra =>
-        render(
+      extra => {
+        const root = render(
           <DataChart data={data} label='Attacks' {...extra}>
             <DataChartLegend />
             <DataChartPlot>
@@ -267,7 +287,10 @@ describe('DataChart: checkComponent', () => {
             </DataChartPlot>
             <DataChartTooltip />
           </DataChart>,
-        ).container.firstElementChild as Element,
+        ).container.firstElementChild;
+        if (!root) throw new Error('Nothing rendered');
+        return root;
+      },
       // The root holds the plot and the legend, so its analytics id stays on it; series colors are
       // the DS chart palette (`chartSeriesColor`), palette colors by design.
       {
