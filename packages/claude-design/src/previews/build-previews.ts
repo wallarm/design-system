@@ -7,7 +7,7 @@ import { CLAUDE_DESIGN, DESIGN_SYSTEM_DIR, PACKAGE_DIR } from '../config';
 
 const require = createRequire(import.meta.url);
 const { findStoryFiles, readStoryTitle } =
-  require('../../../design-system/scripts/metadata/story-source.ts') as {
+  require('../../../design-system/scripts/metadata/story-files.ts') as {
     findStoryFiles: (project: Project, dir: string) => string[];
     readStoryTitle: (file: SourceFile) => string | undefined;
   };

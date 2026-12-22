@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { Project } from 'ts-morph';
+import { parseStoryFile } from '../parse-examples.js';
+import { PREAMBLE_LIMIT, preambleLines } from '../story-preamble.js';
 import {
   findStoryFiles,
   localDeclarations,
@@ -116,6 +118,146 @@ import { cn } from '../../utils/cn';`;
     expect(out).toContain("from '@wallarm-org/design-system/icons'");
     expect(out).toContain("from '@wallarm-org/design-system';");
     expect(out).toContain("from '@wallarm-org/design-system/utils/cn'");
+  });
+});
+
+describe('story-local imports', () => {
+  const story = (
+    source: string,
+    files: Record<string, string>,
+    file = '/src/components/Table/Table.stories.tsx',
+  ) => {
+    const project = setup({ ...INDEXES, ...files, [file]: source });
+    return parseStoryFile(project.getSourceFileOrThrow(file), {
+      storyFile: file,
+      componentName: 'Table',
+      srcDir: SRC,
+    })[0]!.code;
+  };
+
+  it('inlines only the fixture declarations in use, before story locals, with their public imports', () => {
+    const code = story(
+      `import { rows } from './mocks';
+import { Button } from '../Button';
+const first = rows[0];
+export const Basic = () => <Button>{first}</Button>;`,
+      {
+        '/src/components/Table/mocks.tsx': `import { fn as spy } from 'storybook/test';
+import { Button } from '../Button/Button';
+import type { ReactNode } from 'react';
+const click = spy().mockName('click');
+const item: ReactNode = <Button onClick={click} />;
+export const rows = [item];
+export const unused = 1;`,
+      },
+    );
+    expect(code).toContain("import { type ReactNode } from 'react';");
+    expect(code.match(/import \{ Button \}/g)).toHaveLength(1);
+    expect(code).toContain("from '@wallarm-org/design-system/Button';");
+    expect(code).toContain('const click = () => {};');
+    expect(code).toContain('const item: ReactNode = <Button onClick={click} />;');
+    expect(code).toContain('const rows = [item];\n\nconst first = rows[0];');
+    expect(code).not.toMatch(/unused|mocks|export const rows|storybook|spy/);
+  });
+
+  it('measures the whole preamble and keeps an oversized fixture as a marked import', () => {
+    const source = `import { rows } from './mocks';
+const first = rows[0];
+export const Basic = () => first;`;
+    const render = (length: number) =>
+      story(source, {
+        '/src/components/Table/mocks.ts': `export const rows = [\n${'1,\n'.repeat(length)}];`,
+      });
+    expect(preambleLines(render(PREAMBLE_LIMIT - 3), 'Basic')).toBe(PREAMBLE_LIMIT);
+    const over = render(PREAMBLE_LIMIT - 2);
+    expect(over).toContain(
+      "import { rows } from './mocks'; // Story-local import. Supply your own data or implementation.",
+    );
+    expect(over).not.toContain('const rows');
+    expect(preambleLines(over, 'Basic')).toBe(1);
+  });
+
+  it('never inlines private implementation, even alongside a public component', () => {
+    const code = story(
+      `import { Button, secret } from '../Button/Button';
+export const Basic = () => <Button>{secret}</Button>;`,
+      { '/src/components/Button/Button.ts': 'export const Button = 1; export const secret = 2;' },
+    );
+    expect(code).toContain("import { Button } from '@wallarm-org/design-system/Button';");
+    expect(code).toContain("import { secret } from '../Button/Button'; // Story-local import.");
+    expect(code).not.toContain('const secret');
+  });
+
+  it('keeps a fixture marked if inlining it would expose a private dependency', () => {
+    const code = story(
+      `import { rows } from './fixtures';
+export const Basic = () => rows;`,
+      {
+        '/src/components/Table/fixtures.ts':
+          "import { hidden } from './lib'; export const rows = [hidden];",
+      },
+    );
+    expect(code).toContain("from './fixtures'; // Story-local import.");
+    expect(code).not.toContain('hidden');
+  });
+
+  it('preserves import aliases and separates a fixture type from a same-named story type', () => {
+    const code = story(
+      `import { rows as data } from './fixtures';
+type TabId = keyof typeof data;
+export const Basic = (id: TabId) => data[id];`,
+      {
+        '/src/components/Table/fixtures.ts': `type TabId = 'request';
+export const rows: Record<TabId, string> = { request: 'A' };`,
+      },
+    );
+    expect(code).toContain("type FixtureTabId = 'request';");
+    expect(code).toContain('const data: Record<FixtureTabId, string>');
+    expect(code).toContain('type TabId = keyof typeof data;');
+    expect(code).not.toContain("from './fixtures'");
+  });
+
+  it('maps shared helpers only when the root exports the same declaration', () => {
+    const code = story(
+      `import { helper, privateValue } from '../../lib/helpers';
+export const Basic = () => helper(privateValue);`,
+      {
+        '/src/index.ts': "export { helper } from './lib/helpers'; export const privateValue = 1;",
+        '/src/lib/helpers.ts': 'export const helper = String; export const privateValue = 2;',
+      },
+    );
+    expect(code).toContain("import { helper } from '@wallarm-org/design-system';");
+    expect(code).toContain(
+      "import { privateValue } from '../../lib/helpers'; // Story-local import.",
+    );
+  });
+
+  it('uses the public hooks barrel and inlines data for pattern stories too', () => {
+    const code = story(
+      `import { useScrollSpy } from '../../hooks';
+import { ids } from './sampleData';
+export const Basic = () => useScrollSpy({ ids });`,
+      {
+        '/src/hooks/index.ts': 'export const useScrollSpy = () => null;',
+        '/src/guidelines/patterns/sampleData.ts': 'export const ids = [1];',
+      },
+      '/src/guidelines/patterns/list.stories.tsx',
+    );
+    expect(code).toContain("from '@wallarm-org/design-system/hooks';");
+    expect(code).toContain('const ids = [1];');
+  });
+
+  it('keeps nested fixture references and the imported meta component when rebuilding args', () => {
+    const code = story(
+      `import { Button } from '../Button';
+import { rows } from './mocks';
+export default { component: Button };
+export const Basic = { args: { values: [{ x: 1, y: rows }] } };`,
+      { '/src/components/Table/mocks.ts': 'export const rows = [1];' },
+    );
+    expect(code).toContain("import { Button } from '@wallarm-org/design-system/Button';");
+    expect(code).toContain('const rows = [1];');
+    expect(code).toContain('<Button values={[{ x: 1, y: rows }]} />');
   });
 });
 

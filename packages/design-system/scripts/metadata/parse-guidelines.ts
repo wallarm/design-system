@@ -9,6 +9,7 @@ import type {
 } from '@wallarm-org/mcp-core';
 import { INTERNAL_COMPONENTS, type PublicApi } from './internal.js';
 import { parsePatternStories, patternStoryImports } from './parse-examples.js';
+import { isStoryFixture, STORY_LOCAL } from './story-source.js';
 
 const PKG = '@wallarm-org/design-system';
 
@@ -126,9 +127,8 @@ export const findInternalUsage = (markdown: string, internal: Set<string>): stri
 };
 
 /**
- * Pattern stories show only public API: imports from `../../components/<Dir>` (its index, a
- * public dir, names that index exports) or `../../icons`, and the extracted code MCP serves
- * imports only `@wallarm-org/design-system`, `/<PublicDir>` or `/icons`.
+ * Keep the source check for private component imports. In extracted examples, story-local
+ * replacements must carry the same explicit marker as component stories.
  */
 export const findPrivateStoryImports = (
   storiesPath: string,
@@ -150,6 +150,7 @@ export const findPrivateStoryImports = (
       continue;
     }
     if (rest.length > 0 && rest.join('/') !== 'index') {
+      if (isStoryFixture(spec)) continue;
       problems.push(`deep import "${spec}"; import from "../../components/${dir}" instead`);
       continue;
     }
@@ -163,11 +164,17 @@ export const findPrivateStoryImports = (
     }
   }
   for (const story of stories) {
-    for (const [, spec = ''] of story.code.matchAll(/^import\s[\s\S]*?\sfrom\s+'([^']+)';/gm)) {
+    for (const [, spec = '', tail] of story.code.matchAll(
+      /^import\s[\s\S]*?\sfrom\s+'([^']+)';(.*)$/gm,
+    )) {
       const sub = spec.startsWith(`${PKG}/`) ? spec.slice(PKG.length + 1) : undefined;
       const ok = spec.startsWith('.')
-        ? false
-        : !spec.startsWith(PKG) || spec === PKG || sub === 'icons' || (!!sub && api.dirs.has(sub));
+        ? tail?.trim() === STORY_LOCAL
+        : !spec.startsWith(PKG) ||
+          spec === PKG ||
+          sub === 'icons' ||
+          sub === 'hooks' ||
+          (!!sub && api.dirs.has(sub));
       if (!ok) problems.push(`story "${story.name}" extracts as a non-public import "${spec}"`);
     }
   }
