@@ -24,7 +24,8 @@ You ship a compound component built from the parts and the DS chart recipes. Its
 
 What they infer, each with its override:
 
-- **x type**: every x a Date is `time` (labels like `14:00`, `Mar 8`), every x a number is `number`, the rest are categories (`xType`).
+- **x type**: every x a Date or an ISO string (`2026-03-08`, `2026-03-08T14:00Z`) is `time`, every x a number is `number`, the rest are categories (`xType`). A date-only string is a local midnight (UTC with `utc`).
+- **Time labels**: by what the times are, never a fixed hour count: all midnights or a day apart read `Mar 8` (a 23-hour day across a daylight-saving change too), a month apart `Mar 2026`, under a day `14:00`, and `Mar 8, 14:00` once they span days, so the tooltip and the readout never repeat a label. `bucketByTime` labels by its interval, one bucket included.
 - **Order**: time and numbers ascending, categories first seen (`sort: false`, `xOrder`); pivoted series by total, largest first (`order`).
 - **Repeats**: wide rows keep the last row for a repeated x; long rows, events and cells are summed.
 - **Missing is never zero**: null, undefined and NaN stay missing, the line breaks and the keys skip it. A count fills absent pairs with 0 (`fill`).
@@ -34,7 +35,7 @@ Call it in render: React Compiler memoizes it on its inputs.
 
 ## 3. Pick the layout
 
-- Series over x (lines, areas, bars, stacks, a mix): `cartesianLayout`. A time x lays out on a time scale; anything else on bands, so lines and bars share column centers. Options: `stacked`, `x.scale` (`'point'` for edge-to-edge lines, `'linear'` for a continuous number), `y.domain`, `y.zero`, `margin: 0` for a sparkline.
+- Series over x (lines, areas, bars, stacks, a mix): `cartesianLayout`. A time x lays out on a time scale; anything else on bands, so lines and bars share column centers. Options: `stacked`, `grouped` (bars side by side: the band is sliced in the layout, so the bar the pointer is on is the one outlined), `only` (the series `stacked` or `grouped` takes: a line over them keeps its value), `x.scale` (`'point'` for edge-to-edge lines, `'linear'` for a continuous number), `y.domain`, `y.zero`, `margin: 0` for a sparkline.
 - Cells: `matrixLayout`. A hidden row leaves no gap; `intensity` shades each cell by its value.
 - Neither: write one (step 6).
 
@@ -45,18 +46,19 @@ Both leave gutters for the tick labels and thin the x labels to fit, so nothing 
 One part a file, named `<Name>Chart<Part>`, styled only by recipes. This is the DS lab's `DataChart` kit, cut to its core:
 
 ```tsx
-import { use, createContext, type ComponentProps } from 'react';
+import { use, createContext, useId, useLayoutEffect, useState, type ComponentProps, type Dispatch, type SetStateAction } from 'react';
 import { type CartesianOptions, type ChartModel, cartesianLayout, matrixLayout } from '@wallarm-org/behaviors';
 import { ChartLegend, ChartLegendItem, ChartLine, ChartPlot, ChartRects, ChartRoot, ChartRows, ChartSurface, ChartTooltip, ChartTooltipItems, useChartState } from '@wallarm-org/behaviors/react';
 import { chartAxisClasses, chartBarClasses, chartDotClasses, chartLegendClasses, chartLegendItemClasses, chartLineClasses, chartPlotClasses, chartSeriesColor, chartSurfaceClasses, chartTooltipClasses, chartTooltipRowClasses, cn, focusRingClasses } from '@wallarm-org/design-system/recipes';
 
-// AttacksChartContext.ts
-export const AttacksChartContext = createContext<{ stacked?: boolean }>({});
+// AttacksChartContext.ts: the layout options, and the bar series the marks report.
+export const AttacksChartContext = createContext<{ stacked?: boolean; bars: Record<string, string[] | null>; setBars?: Dispatch<SetStateAction<Record<string, string[] | null>>> }>({ bars: {} });
 
 // AttacksChart.tsx: the root. Several series read a whole column as the keys walk.
 export function AttacksChart({ data, stacked, className, ...props }: Omit<ComponentProps<typeof ChartRoot>, 'model'> & { data: ChartModel; stacked?: boolean }) {
+  const [bars, setBars] = useState<Record<string, string[] | null>>({});
   return (
-    <AttacksChartContext value={{ stacked }}>
+    <AttacksChartContext value={{ stacked, bars, setBars }}>
       <ChartRoot model={data} readout={data.rows.length > 1 ? 'column' : 'point'} crossBy={stacked ? 'reverse' : 'value'} {...props} className={cn('relative flex flex-col gap-12', className)} />
     </AttacksChartContext>
   );
@@ -64,9 +66,12 @@ export function AttacksChart({ data, stacked, className, ...props }: Omit<Compon
 
 // AttacksChartPlot.tsx: the tab stop; its children are the marks.
 export function AttacksChartPlot({ className, children, ...props }: Omit<ComponentProps<typeof ChartPlot>, 'layout'>) {
-  const { stacked } = use(AttacksChartContext);
+  const { stacked, bars } = use(AttacksChartContext);
+  // Bars stack or stand side by side; a line keeps its own value. (The lab's `arrangeMarks`.)
+  const marks = Object.values(bars);
+  const only = marks.length && !marks.includes(null) ? marks.flat() as string[] : undefined;
   const layout = (model: ChartModel, size: { width: number; height: number }, rows: readonly number[]) =>
-    model.shape === 'cells' ? matrixLayout(model, size, rows) : cartesianLayout(model, size, rows, { stacked });
+    model.shape === 'cells' ? matrixLayout(model, size, rows) : cartesianLayout(model, size, rows, { stacked, grouped: !stacked && marks.length > 0, only });
   return (
     <ChartPlot {...props} layout={layout} className={cn(chartPlotClasses, className)}>
       <ChartSurface className={chartSurfaceClasses}>{children}</ChartSurface>
@@ -83,14 +88,19 @@ export function AttacksChartLine({ series, className }: { series?: string | stri
   );
 }
 
-// AttacksChartBars.tsx: stacked, or side by side in a column.
+// AttacksChartBars.tsx: tells the plot its series before paint (the lab's `useDataChartMark`),
+// so the layout stacks or slices the band for them: drawing and hit-testing share the boxes.
 export function AttacksChartBars({ series }: { series?: string | string[] }) {
-  const { stacked } = use(AttacksChartContext);
+  const { setBars } = use(AttacksChartContext);
+  const id = useId();
+  const keys = series === undefined ? null : [series].flat().join('\n');
+  useLayoutEffect(() => {
+    setBars?.(bars => ({ ...bars, [id]: keys === null ? null : keys.split('\n') }));
+    return () => setBars?.(({ [id]: _, ...rest }) => rest);
+  }, [setBars, id, keys]);
   return (
     <ChartRows only={series}>
-      {(row, i, rows) => (
-        <ChartRects key={row.key} row={row.key} group={stacked || rows.length < 2 ? undefined : { index: i, count: rows.length }} className={cn(chartBarClasses, chartSeriesColor(row))} />
-      )}
+      {row => <ChartRects key={row.key} row={row.key} className={cn(chartBarClasses, chartSeriesColor(row))} />}
     </ChartRows>
   );
 }
@@ -159,13 +169,14 @@ One utility call, no intrinsic element (`svg`, `path`, `div`), no render functio
 
 Ranges on lanes, a bullet, a timeline: write `<kind>Layout(model, size, rows): ChartGeometry` and pass it to your plot's `layout`. The primitive never changes. The contract:
 
-- `plot` comes from `chartGutters(size, { left, bottom })`, the tick labels from `formatTimeTicks` or `thinTicks`, so the axes look like the others.
+- `plot` comes from `chartGutters(size, { left, bottom })`, the tick labels from `formatTimeTicks` or `thinTicks`, and `fitTicks` drops a time tick whose label would run onto the frame, so the axes look like the others.
+- `pick` returns the mark **under** the pointer first (a range containing it, a bar's box), and only then the nearest one: never the nearest start while the pointer sits on another mark.
 - `box`, `point` and `locate` return null for a hidden row and a missing value.
 - y counts **visible positions** (`rows.indexOf(row)`), never model indexes: a hidden row leaves no gap.
 - `pick` reads no DOM and allocates nothing per call: precompute arrays when the geometry is built.
 - Pin pixels in a unit test.
 
-`ChartRects` and `ChartAxis` draw from it as they do from the built-in layouts; `useChartGeometry()` hands it to a mark of your own. Up and Down cross to a sparse row's nearest column, so lanes need no key code. The lab's `IncidentLanes` is the worked example: `rowsToMatrix(incidents, { x: 'start', y: 'service', value: duration })`, a 60-line `rangeLayout` and six small parts.
+`ChartRects` and `ChartAxis` draw from it as they do from the built-in layouts; `useChartGeometry()` hands it to a mark of your own. Up and Down cross to a sparse row's nearest column, so lanes need no key code. The lab's `IncidentLanes` is the worked example: `rowsToMatrix(incidents, { x: 'start', y: 'service', value: duration })`, a short `rangeLayout` and six small parts. A cell is a lane and a start, so two incidents of one service with the same start sum their durations: key x by an incident id when starts can repeat.
 
 ## Rules
 

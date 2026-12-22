@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { ChartArea, ChartRows } from '@wallarm-org/behaviors/react';
 import { chartAreaClasses, chartSeriesColor, cn } from '../../../recipes';
+import { useDataChartMark } from './useDataChartMark';
 
 export type DataChartAreaProps = Omit<ComponentProps<typeof ChartArea>, 'row'> & {
   /** The series to fill, by key. Default: every visible series. */
@@ -9,6 +10,7 @@ export type DataChartAreaProps = Omit<ComponentProps<typeof ChartArea>, 'row'> &
 
 /** Series as light areas down to their baseline (0, or the series below in a stack). */
 export function DataChartArea({ series, className, ...props }: DataChartAreaProps) {
+  useDataChartMark('area', series);
   return (
     <ChartRows only={series}>
       {row => (

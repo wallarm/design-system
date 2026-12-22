@@ -17,7 +17,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "A chart kind DS has no component for, built the way the `wallarm-ui` skill says: one data utility (`rowsToMatrix`: a lane a service, a cell an incident starting at its x and lasting its value), one layout of its own (`rangeLayout`, built from `chartGutters`, `formatTimeTicks` and the scales) and the behaviors Chart parts, styled with the DS chart recipes. Nothing in behaviors changed for it: the keys, the readout, the tooltip and the agent are the Chart primitive's.",
+          "A chart kind DS has no component for, built the way the `wallarm-ui` skill says: one data utility (`rowsToMatrix`: a lane a service, a cell an incident starting at its x and lasting its value), one layout of its own (`rangeLayout`, built from `chartGutters`, `formatTimeTicks`, `fitTicks` and the scales) and the behaviors Chart parts, styled with the DS chart recipes. Nothing in behaviors changed for it: the keys, the readout, the tooltip and the agent are the Chart primitive's. A cell is a service and a start, so two incidents of one service starting at the same minute read as one, their durations summed.",
       },
     },
   },
