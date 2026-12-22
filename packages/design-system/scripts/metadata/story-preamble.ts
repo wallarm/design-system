@@ -9,6 +9,14 @@ export const PREAMBLE_LIMIT = 100;
 
 /** Key: `<story file under components>#<story>`. */
 export const PREAMBLE_ALLOWED: Record<string, string> = {
+  'AppShell/AppShell.stories.tsx#Basic':
+    'the whole shell: its search, notifications, account and theme data is what the story shows',
+  'AppShell/AppShell.stories.tsx#Loading':
+    'the whole shell: its search, notifications, account and theme data is what the story shows',
+  'AppShell/AppShell.stories.tsx#RevealFlow':
+    'the whole shell: its search, notifications, account and theme data is what the story shows',
+  'AppShell/AppShell.stories.tsx#WithAside':
+    'the whole shell: its search, notifications, account and theme data is what the story shows',
   'AppShell/AppShell.stories.tsx#WithTanStackRouter':
     'the route components and the router are the wiring the story shows',
   'FilterInput/stories/FilterInput.stories.tsx#NestedValueSubmenu':
