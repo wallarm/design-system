@@ -1,0 +1,1099 @@
+{
+  "version": "0.0.0",
+  "primitives": [
+    {
+      "name": "listbox",
+      "summary": "Listbox (APG): `role=\"option\"`s in a named `role=\"listbox\"`, one tab stop with arrows and typeahead (no `aria-activedescendant`), single or multiple selection with Shift ranges.",
+      "stability": "experimental",
+      "options": [
+        {
+          "name": "disabled",
+          "doc": "Disables every option."
+        },
+        {
+          "name": "orientation",
+          "kind": "string",
+          "doc": "Which arrows move focus, `aria-orientation` and `data-orientation`. Defaults to vertical."
+        },
+        {
+          "name": "loop",
+          "kind": "boolean",
+          "doc": "Whether the arrows wrap at the ends. Defaults to `false` (APG listbox)."
+        },
+        {
+          "name": "items",
+          "kind": "value",
+          "doc": "Every option in order, for a list that renders only some (a virtualized window). While it is given, the keys, typeahead, Shift ranges and Ctrl+A run over it, not over the mounted options, and a move to an option that isn't mounted focuses it once it mounts. Pass the same array while the options are the same."
+        },
+        {
+          "name": "onHighlight",
+          "kind": "callback",
+          "doc": "A move by keyboard (or to the stop), mounted or not: scroll the window to `details.index`."
+        },
+        {
+          "name": "onLoadMore",
+          "kind": "callback",
+          "doc": "Loads the next page: called once per page when a key or `focus()` moves onto the last enabled row, End or ArrowDown presses against it, or the root's scroller (or one inside it) nears its end. Again at the same count and last row only after an `error`."
+        },
+        {
+          "name": "status",
+          "kind": "string",
+          "doc": "The paged list's status: `loading` sets `aria-busy` on the root. Default `idle`."
+        },
+        {
+          "name": "multiple",
+          "kind": "boolean",
+          "doc": "Any set of options can be selected, with Shift ranges and Ctrl+A. Default false."
+        },
+        {
+          "name": "value",
+          "kind": "value",
+          "doc": "The selected option; `null` selects none."
+        },
+        {
+          "name": "defaultValue",
+          "doc": "The selected option at first, uncontrolled."
+        },
+        {
+          "name": "onValueChange",
+          "doc": "Called before the change; `details.cancel()` keeps the current value."
+        },
+        {
+          "name": "deselectable",
+          "kind": "boolean",
+          "doc": "Whether pressing the selected option clears it. Defaults to `false`."
+        }
+      ],
+      "api": [
+        {
+          "name": "roving",
+          "doc": ""
+        },
+        {
+          "name": "selection",
+          "doc": ""
+        },
+        {
+          "name": "paging",
+          "doc": ""
+        },
+        {
+          "name": "size",
+          "doc": ""
+        },
+        {
+          "name": "data",
+          "doc": "The `items` option: an agent reads them while none are rendered."
+        }
+      ],
+      "reasons": ["item-press", "select-all"],
+      "parts": [
+        {
+          "slot": "root",
+          "component": "ListboxRoot",
+          "dataSlot": "listbox",
+          "role": "listbox",
+          "states": ["data-disabled", "data-orientation"],
+          "vars": []
+        },
+        {
+          "slot": "item",
+          "component": "ListboxItem",
+          "dataSlot": "listbox-item",
+          "role": "option",
+          "states": ["data-disabled", "data-state"],
+          "vars": []
+        },
+        {
+          "slot": "item-text",
+          "component": "ListboxItemText",
+          "dataSlot": "listbox-item-text",
+          "states": ["data-disabled", "data-state"],
+          "vars": []
+        },
+        {
+          "slot": "item-description",
+          "component": "ListboxItemDescription",
+          "dataSlot": "listbox-item-description",
+          "states": ["data-disabled", "data-state"],
+          "vars": []
+        },
+        {
+          "slot": "item-indicator",
+          "component": "ListboxItemIndicator",
+          "dataSlot": "listbox-item-indicator",
+          "states": ["data-state"],
+          "vars": []
+        },
+        {
+          "slot": "group",
+          "component": "ListboxGroup",
+          "dataSlot": "listbox-group",
+          "role": "group",
+          "states": [],
+          "vars": []
+        },
+        {
+          "slot": "group-label",
+          "component": "ListboxGroupLabel",
+          "dataSlot": "listbox-group-label",
+          "states": [],
+          "vars": []
+        }
+      ],
+      "agent": {
+        "actions": ["setValue"],
+        "closed": true,
+        "reveals": false,
+        "secret": false
+      }
+    },
+    {
+      "name": "menu",
+      "summary": "Menu: a menu button's popup. Focus stays on the content and `aria-activedescendant` names the highlighted item, as in Ark (Zag); dismissed like the popover; not modal, but Tab is kept inside.",
+      "stability": "experimental",
+      "options": [
+        {
+          "name": "open",
+          "kind": "boolean",
+          "doc": "Whether it is open; pass it with `onOpenChange` to control it."
+        },
+        {
+          "name": "defaultOpen",
+          "doc": "Whether it starts open, uncontrolled."
+        },
+        {
+          "name": "onOpenChangeComplete",
+          "kind": "callback",
+          "doc": "Called once the content has finished animating in (`true`), or out and unmounted (`false`)."
+        },
+        {
+          "name": "onOpenChange",
+          "doc": "Called before it opens or closes; `details.cancel()` keeps it as it is."
+        },
+        {
+          "name": "positioning",
+          "kind": "value",
+          "doc": "Where the content sits; `autoPosition`'s defaults when not given."
+        },
+        {
+          "name": "anchorPoint",
+          "kind": "value",
+          "doc": "A point to open at instead of the trigger. `positioning.gutter` still applies there, as in Ark (measured: the DS gutter 4 puts the content 4 px below the point)."
+        },
+        {
+          "name": "highlightedValue",
+          "kind": "string",
+          "doc": "The highlighted item; pass it with `onHighlightChange` to control it."
+        },
+        {
+          "name": "defaultHighlightedValue",
+          "kind": "string",
+          "doc": "The item highlighted first, uncontrolled."
+        },
+        {
+          "name": "onHighlightChange",
+          "kind": "callback",
+          "doc": "Called before the highlight moves; `details.cancel()` keeps it."
+        },
+        {
+          "name": "closeOnSelect",
+          "kind": "boolean",
+          "doc": "Default true; covers plain items only. An item's own `closeOnSelect` wins, and checkbox and radio items stay open unless theirs says otherwise (measured on the DS)."
+        },
+        {
+          "name": "closeOnInteractOutside",
+          "kind": "boolean",
+          "doc": "Default true; covers outside press and focus outside."
+        },
+        {
+          "name": "loop",
+          "kind": "boolean",
+          "doc": "Whether arrows wrap past either end. Default false, as in Ark."
+        },
+        {
+          "name": "onSelect",
+          "kind": "callback",
+          "doc": "An item was selected; `details.cancel()` keeps the menu open."
+        }
+      ],
+      "api": [
+        {
+          "name": "select",
+          "doc": ""
+        },
+        {
+          "name": "setChecked",
+          "doc": "An agent's change to a mounted checkbox or radio item: its `onCheckedChange`, without `onSelect` and without closing. Reason `item-press`, the item's own (R255). Throws for a key that is no option on the page; false when disabled or canceled."
+        },
+        {
+          "name": "openOn",
+          "doc": "Opens from the keyboard with the first or last item highlighted."
+        },
+        {
+          "name": "keydown",
+          "doc": ""
+        },
+        {
+          "name": "bindTrigger",
+          "doc": ""
+        },
+        {
+          "name": "bindPositioner",
+          "doc": ""
+        },
+        {
+          "name": "bindContent",
+          "doc": ""
+        },
+        {
+          "name": "bindContextTrigger",
+          "doc": ""
+        },
+        {
+          "name": "contextMenu",
+          "doc": ""
+        },
+        {
+          "name": "longPress",
+          "doc": ""
+        },
+        {
+          "name": "registerItem",
+          "doc": ""
+        },
+        {
+          "name": "keep",
+          "doc": ""
+        },
+        {
+          "name": "key",
+          "doc": "This menu's key among its parent's items: its TriggerItem's value."
+        },
+        {
+          "name": "isOpen",
+          "doc": ""
+        },
+        {
+          "name": "itemId",
+          "doc": "The id of this menu's item `key`, which its `aria-activedescendant` names."
+        },
+        {
+          "name": "triggerItemId",
+          "doc": "A submenu's TriggerItem id, which is its parent's item id."
+        },
+        {
+          "name": "adopt",
+          "doc": "Registers a submenu; the returned cleanup removes it."
+        },
+        {
+          "name": "openChild",
+          "doc": "The open submenu, except the one keyed `except`."
+        },
+        {
+          "name": "hoverItem",
+          "doc": "A pointer move on item `value`. An open submenu whose safe area holds the pointer keeps it (false); otherwise it closes at once and the item takes the highlight (true). `onRest` runs if it rests."
+        },
+        {
+          "name": "holds",
+          "doc": "Whether this submenu's safe area holds the pointer."
+        },
+        {
+          "name": "watch",
+          "doc": "Runs `fn` now and on each store change; the returned cleanup stops it."
+        },
+        {
+          "name": "focusContent",
+          "doc": ""
+        },
+        {
+          "name": "bindTriggerItem",
+          "doc": ""
+        },
+        {
+          "name": "hoverTrigger",
+          "doc": ""
+        },
+        {
+          "name": "leaveTrigger",
+          "doc": ""
+        },
+        {
+          "name": "enterContent",
+          "doc": ""
+        },
+        {
+          "name": "settled",
+          "doc": "Resolves once the content's enter or exit animation has finished; at once when nothing animates."
+        },
+        {
+          "name": "setOpen",
+          "doc": "Opens or closes it through `onOpenChange`; false when canceled."
+        },
+        {
+          "name": "open",
+          "doc": "Opens it with `imperative` and resolves at the next close with its reason, source and `returnValue`; `payload` is `payload()` until then."
+        },
+        {
+          "name": "payload",
+          "doc": "The payload of the `open()` that opened it, until the close."
+        },
+        {
+          "name": "highlight",
+          "doc": ""
+        },
+        {
+          "name": "layer",
+          "doc": "The open menu's layer: the logical parent of a popup opened from inside it."
+        },
+        {
+          "name": "closeChain",
+          "doc": "Closes this menu and every ancestor; used by item selection."
+        }
+      ],
+      "reasons": [
+        "arrow-left",
+        "close",
+        "context-menu",
+        "escape",
+        "focus-outside",
+        "imperative",
+        "item-press",
+        "keyboard",
+        "outside-press",
+        "parent-close",
+        "pointer",
+        "pointer-leave",
+        "submenu-switch",
+        "trigger-hover",
+        "trigger-key",
+        "trigger-press",
+        "typeahead"
+      ],
+      "parts": [
+        {
+          "slot": "root",
+          "component": "MenuRoot",
+          "dataSlot": "menu",
+          "states": [],
+          "vars": []
+        },
+        {
+          "slot": "trigger",
+          "component": "MenuTrigger",
+          "dataSlot": "menu-trigger",
+          "states": ["data-state"],
+          "vars": []
+        },
+        {
+          "slot": "positioner",
+          "component": "MenuPositioner",
+          "dataSlot": "menu-positioner",
+          "states": ["data-align", "data-placement", "data-side"],
+          "vars": [
+            "--available-height",
+            "--available-width",
+            "--reference-height",
+            "--reference-width",
+            "--transform-origin",
+            "--x",
+            "--y",
+            "--z-index"
+          ]
+        },
+        {
+          "slot": "content",
+          "component": "MenuContent",
+          "dataSlot": "menu-content",
+          "role": "menu",
+          "states": [
+            "data-align",
+            "data-floating-content",
+            "data-placement",
+            "data-side",
+            "data-state"
+          ],
+          "vars": ["--layer-index"]
+        },
+        {
+          "slot": "item",
+          "component": "MenuItem",
+          "dataSlot": "menu-item",
+          "states": ["data-disabled", "data-highlighted", "data-state", "data-value"],
+          "vars": []
+        },
+        {
+          "slot": "checkbox-item",
+          "component": "MenuCheckboxItem",
+          "dataSlot": "menu-checkbox-item",
+          "states": ["data-disabled", "data-highlighted", "data-state", "data-value"],
+          "vars": []
+        },
+        {
+          "slot": "radio-item",
+          "component": "MenuRadioItem",
+          "dataSlot": "menu-radio-item",
+          "states": ["data-disabled", "data-highlighted", "data-state", "data-value"],
+          "vars": []
+        },
+        {
+          "slot": "item-indicator",
+          "component": "MenuItemIndicator",
+          "dataSlot": "menu-item-indicator",
+          "states": ["data-disabled", "data-highlighted", "data-state"],
+          "vars": []
+        },
+        {
+          "slot": "context-trigger",
+          "component": "MenuContextTrigger",
+          "dataSlot": "menu-context-trigger",
+          "states": ["data-state"],
+          "vars": []
+        },
+        {
+          "slot": "trigger-item",
+          "component": "MenuTriggerItem",
+          "dataSlot": "menu-trigger-item",
+          "role": "menuitem",
+          "states": [
+            "data-align",
+            "data-disabled",
+            "data-highlighted",
+            "data-placement",
+            "data-side",
+            "data-state"
+          ],
+          "vars": [
+            "--available-height",
+            "--available-width",
+            "--layer-index",
+            "--reference-height",
+            "--reference-width",
+            "--transform-origin",
+            "--x",
+            "--y",
+            "--z-index"
+          ]
+        },
+        {
+          "slot": "item-group",
+          "component": "MenuItemGroup",
+          "dataSlot": "menu-item-group",
+          "role": "group",
+          "states": [],
+          "vars": []
+        },
+        {
+          "slot": "item-group-label",
+          "component": "MenuItemGroupLabel",
+          "dataSlot": "menu-item-group-label",
+          "states": [],
+          "vars": []
+        },
+        {
+          "slot": "separator",
+          "component": "MenuSeparator",
+          "dataSlot": "menu-separator",
+          "role": "separator",
+          "states": [],
+          "vars": []
+        }
+      ],
+      "agent": {
+        "actions": ["setOpen", "setChecked"],
+        "closed": false,
+        "reveals": false,
+        "secret": false
+      }
+    },
+    {
+      "name": "tabs",
+      "summary": "Tabs (APG): a tablist of tabs with one tab stop, each showing its tabpanel when selected.",
+      "stability": "experimental",
+      "options": [
+        {
+          "name": "value",
+          "kind": "string",
+          "doc": "The selected tab, the one tab stop; `null` selects none (the first enabled tab then takes Tab)."
+        },
+        {
+          "name": "defaultValue",
+          "doc": "The selected tab at first, uncontrolled."
+        },
+        {
+          "name": "onValueChange",
+          "doc": "Called before another tab is selected; `details.cancel()` keeps the current one."
+        },
+        {
+          "name": "orientation",
+          "kind": "string",
+          "doc": "Which arrows move between tabs, `aria-orientation` and `data-orientation`. Defaults to horizontal."
+        },
+        {
+          "name": "activationMode",
+          "kind": "string",
+          "doc": "`automatic` selects a tab as focus reaches it; `manual` waits for Enter or Space. Defaults to automatic."
+        },
+        {
+          "name": "loop",
+          "kind": "boolean",
+          "doc": "Whether the arrows wrap at the ends. Defaults to true."
+        }
+      ],
+      "api": [
+        {
+          "name": "roving",
+          "doc": ""
+        },
+        {
+          "name": "selection",
+          "doc": ""
+        }
+      ],
+      "reasons": ["item-press", "list-navigation"],
+      "parts": [
+        {
+          "slot": "root",
+          "component": "TabsRoot",
+          "dataSlot": "tabs",
+          "states": ["data-orientation"],
+          "vars": []
+        },
+        {
+          "slot": "list",
+          "component": "TabsList",
+          "dataSlot": "tabs-list",
+          "role": "tablist",
+          "states": ["data-orientation"],
+          "vars": []
+        },
+        {
+          "slot": "trigger",
+          "component": "TabsTrigger",
+          "dataSlot": "tabs-trigger",
+          "role": "tab",
+          "states": ["data-disabled", "data-focus", "data-orientation", "data-selected"],
+          "vars": []
+        },
+        {
+          "slot": "content",
+          "component": "TabsContent",
+          "dataSlot": "tabs-content",
+          "role": "tabpanel",
+          "states": ["data-orientation", "data-selected", "data-state"],
+          "vars": []
+        }
+      ],
+      "agent": {
+        "actions": ["setValue"],
+        "closed": true,
+        "reveals": true,
+        "secret": false
+      }
+    },
+    {
+      "name": "tokenInput",
+      "summary": "Token input: a text field with atomic tokens, like mentions and files.",
+      "stability": "experimental",
+      "options": [
+        {
+          "name": "value",
+          "kind": "value",
+          "doc": "The value. Pass it to control the input."
+        },
+        {
+          "name": "defaultValue",
+          "doc": "The value at first, when uncontrolled. A form reset returns to it."
+        }
+      ],
+      "api": [
+        {
+          "name": "getValue",
+          "doc": "The value: text and tokens."
+        },
+        {
+          "name": "setValue",
+          "doc": "Replaces the value as one undoable step. Returns false when canceled or nothing changed. Throws on a value that isn't text and tokens."
+        }
+      ],
+      "reasons": [
+        "cut",
+        "drop",
+        "imperative",
+        "input-change",
+        "item-press",
+        "paste",
+        "redo",
+        "remove-press",
+        "reset",
+        "restore",
+        "undo"
+      ],
+      "parts": [
+        {
+          "slot": "root",
+          "component": "TokenInputRoot",
+          "dataSlot": "token-input",
+          "states": [],
+          "vars": []
+        },
+        {
+          "slot": "editor",
+          "component": "TokenInputEditor",
+          "dataSlot": "token-input-editor",
+          "role": "textbox",
+          "states": [
+            "data-announcer",
+            "data-disabled",
+            "data-empty",
+            "data-readonly",
+            "data-selected",
+            "data-token-id",
+            "data-token-index",
+            "data-token-type",
+            "data-ui-sentinel"
+          ],
+          "vars": []
+        }
+      ],
+      "agent": {
+        "actions": ["setValue", "insert", "removeToken", "clear"],
+        "closed": false,
+        "reveals": false,
+        "secret": false
+      },
+      "guarantees": ["Enter calls onSubmit with the value"]
+    },
+    {
+      "name": "toolbar",
+      "summary": "APG toolbar: mixed controls (buttons, links, a nested toggle group with `rovingFocus: false`) with one tab stop, arrows along the orientation, Home/End. The stop stays on the item focused last. Items take no `press`: each control acts natively (a button clicks, a link follows).",
+      "stability": "experimental",
+      "options": [
+        {
+          "name": "orientation",
+          "doc": "Which arrows move focus, `aria-orientation` and `data-orientation`. Defaults to horizontal."
+        },
+        {
+          "name": "loop",
+          "kind": "boolean",
+          "doc": "Whether the arrows wrap at the ends. Defaults to `true`."
+        },
+        {
+          "name": "disabled",
+          "doc": "Disables every item."
+        }
+      ],
+      "api": [
+        {
+          "name": "roving",
+          "doc": ""
+        }
+      ],
+      "reasons": [],
+      "parts": [
+        {
+          "slot": "root",
+          "component": "ToolbarRoot",
+          "dataSlot": "toolbar",
+          "role": "toolbar",
+          "states": ["data-disabled", "data-orientation"],
+          "vars": []
+        },
+        {
+          "slot": "item",
+          "component": "ToolbarItem",
+          "dataSlot": "toolbar-item",
+          "states": ["data-disabled", "data-orientation"],
+          "vars": []
+        },
+        {
+          "slot": "separator",
+          "component": "ToolbarSeparator",
+          "dataSlot": "toolbar-separator",
+          "role": "separator",
+          "states": ["data-orientation"],
+          "vars": []
+        }
+      ],
+      "agent": {
+        "actions": [],
+        "closed": false,
+        "reveals": false,
+        "secret": false
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "name": "checkComponent",
+      "file": "src/testing/checkComponent.ts",
+      "summary": "Tier 1 of `check:component` (R311): one call runs the checks a component outside DS owes — its pattern, names, the test-id cascade, where analytics land, the conventions rules, and, with a primitive fixture, the server and direction checks. It renders through the caller, so it needs no framework.",
+      "exports": [
+        {
+          "name": "CheckName",
+          "kind": "type",
+          "signature": "type CheckName = | 'pattern' | 'name' | 'testid' | 'analytics' | 'conventions' | 'server' | 'direction';",
+          "doc": "",
+          "stability": "experimental",
+          "entry": "./testing"
+        },
+        {
+          "name": "CheckProps",
+          "kind": "interface",
+          "signature": "interface CheckProps",
+          "doc": "The props `checkComponent` hands the render function; spread them on the component.",
+          "stability": "experimental",
+          "entry": "./testing"
+        },
+        {
+          "name": "ComponentReport",
+          "kind": "interface",
+          "signature": "interface ComponentReport",
+          "doc": "",
+          "stability": "experimental",
+          "entry": "./testing"
+        },
+        {
+          "name": "ComponentSpec",
+          "kind": "interface",
+          "signature": "interface ComponentSpec",
+          "doc": "",
+          "stability": "experimental",
+          "entry": "./testing"
+        },
+        {
+          "name": "checkComponent",
+          "kind": "function",
+          "signature": "async function checkComponent( render: (extra: CheckProps) => Element | Promise<Element>, spec: ComponentSpec, ): Promise<ComponentReport>",
+          "doc": "Renders a component through `render(extra)` — spread `extra` on it, return its root element — and runs every check that applies: `name`, `testid` (the root has `data-testid` = the kebab name, every inner test id starts with it and `--`), `analytics` (`data-analytics-id` lands on the control, or on the composite's container), `conventions` (no `dark:` class, no arbitrary color, no inline style but CSS variables, geometry and the styles behaviors writes on its parts — `kernel/kitStyles.ts` — and a `data-slot` on the root), `pattern` (with `spec.pattern`), and `server` and `direction` (with `spec.primitive`). It reports every problem instead of throwing.",
+          "stability": "experimental",
+          "entry": "./testing"
+        },
+        {
+          "name": "formatReport",
+          "kind": "function",
+          "signature": "function formatReport(report: ComponentReport): string",
+          "doc": "The report as one line per check: `PASS|FAIL|SKIP <check>: …`.",
+          "stability": "experimental",
+          "entry": "./testing"
+        }
+      ]
+    },
+    {
+      "name": "layers",
+      "file": "src/behaviors/popups-and-layers/layers.ts",
+      "summary": "Only `bindPersistentLayer`, `persistentLayers` and `keep` are UI SDK's (`platform/layers.ts`); the rest is the kernel's own, after Zag's dismissable layers. Every open overlay is a layer on one stack, shared by every copy of this package on the page. Layers nest through a logical parent, not the DOM, so a popup portaled elsewhere still counts as inside the one that opened it. Escape, outside presses and outside focus go to the right layer, the way Ark's (Zag's) dismissable layers send them.",
+      "exports": [
+        {
+          "name": "activeLayers",
+          "kind": "function",
+          "signature": "function activeLayers(): readonly Layer[]",
+          "doc": "The open layers, oldest first, from every copy of the package.",
+          "stability": "experimental",
+          "entry": "."
+        },
+        {
+          "name": "Layer",
+          "kind": "interface",
+          "signature": "interface Layer",
+          "members": [
+            {
+              "signature": "readonly preset: LayerPreset",
+              "doc": ""
+            },
+            {
+              "signature": "readonly owner?: string",
+              "doc": "`LayerOptions.owner`. Absent on an older copy's layer."
+            }
+          ],
+          "doc": "",
+          "stability": "experimental",
+          "entry": "."
+        },
+        {
+          "name": "LayerPreset",
+          "kind": "type",
+          "signature": "type LayerPreset = 'popover' | 'tooltip' | 'dialog';",
+          "doc": "",
+          "stability": "experimental",
+          "entry": "."
+        }
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "topic": "build-a-component",
+      "title": "Build a Component",
+      "text": "A component the design system doesn't have is one primitive, written once with `definePrimitive`, rendered with `createParts`, styled with the design system's recipes, and checked with `checkComponent`. It gets the same keyboard handling, focus, ARIA, server rendering, right-to-left layout and agent support as the system's own components.\n\n## Read First\n\n1. **Does the design system have it?** Ask the DS MCP (`search_component`). A DS component, or one composed from DS components, beats a new one.\n2. **Does behaviors have the primitive?** `docs/llms.txt` lists every primitive and behavior; the primitive's page lists its parts, states and options. If one covers part of what you build, compose its parts or its behaviors rather than rewriting them.\n3. **The types.** Every export has TSDoc in `dist/**/*.d.ts`. Don't read compiled `dist/*.js`: when the docs and types don't say, probe with a throwaway test that renders it and logs the DOM and the callbacks' arguments.\n\n## 1. Write the Spec Before Any Code\n\nPick the WAI-ARIA pattern from the Authoring Practices and write down its roles, states and keys. Then decide each of these in writing, since they're where components go wrong:\n\n- **Focus on Tab and on open.** Is the group one tab stop? Where does focus land when it opens?\n- **Selection and focus.** Does selection follow focus (radio group, single-select listbox), or do arrows only move focus and Space selects (multi-select listbox)?\n- **Escape.** Who owns it? Inside a popup, the popup closes on it. A field that clears on Escape claims it only when there's something to clear.\n- **Parts that leave.** When the focused part unmounts, where does focus go?\n- **Controls that stop applying.** A control that may hold focus while it can't act is `aria-disabled`, not `disabled`: `disabled` drops focus to the page.\n- **Keys with no APG rule.** Pick one, and say which in your report.\n- **What an agent may call.** Which api methods are actions a person takes? They go in `agent.actions`.\n\nThe rating below is an APG radio group: one tab stop, arrows move and select (selection follows focus), Home and End go to the ends, and an agent may `setValue`.\n\n## 2. Write the Primitive\n\nOptions are `value`/`defaultValue`/`onValueChange(value, details)`; `sync` copies render-time options into state; every visible change goes through `createChange` with a reason; each slot declares its role and, for a focusable role, its `focus`. [Define a Primitive](define-a-primitive.md) explains each piece.\n\n```ts title=\"ratingPrimitive.ts\"\nimport {\n  type ChangeDetails,\n  createChange,\n  createRovingFocus,\n  definePrimitive,\n  slotProps,\n} from '@wallarm-org/behaviors';\n\nexport type RatingReason = 'item-press' | 'list-navigation';\n\nexport interface RatingOptions {\n  value?: number;\n  defaultValue?: number;\n  disabled?: boolean;\n  onValueChange?: (value: number, details: ChangeDetails<RatingReason>) => void;\n}\n\ninterface RatingState {\n  value: number;\n  stop: string | null;\n  disabled: boolean;\n}\n\nconst starOf = (value: number) => (value > 0 ? String(value) : null);\n\nexport const rating = definePrimitive({\n  name: 'rating',\n  state: (options: RatingOptions): RatingState => {\n    const value = options.value ?? options.defaultValue ?? 0;\n    return { value, stop: starOf(value), disabled: false };\n  },\n  sync: options => ({ disabled: options.disabled ?? false }),\n  controlled: ['value'],\n  options: { value: 'number', disabled: 'boolean' },\n  api: ctx => {\n    const change = createChange(ctx);\n    return {\n      set: (value: number, reason: RatingReason = 'item-press', event?: Event) =>\n        !ctx.store.get().disabled && change('value', value, { reason, event }),\n      roving: createRovingFocus(ctx, {\n        key: 'stop',\n        orientation: () => 'both', // APG radio group: all four arrows\n        loop: () => true,\n        preferred: state => starOf(state.value),\n      }),\n    };\n  },\n  agent: { actions: { setValue: (api, value: number) => api.set(value) } },\n  slots: {\n    root: {\n      role: 'radiogroup',\n      attrs: state => ({ 'data-disabled': state.disabled ? '' : undefined }),\n    },\n    star: {\n      role: 'radio',\n      focus: 'roving',\n      props: slotProps<{ value: string }>({ value: true }),\n      attrs: (state, view) => ({\n        type: 'button',\n        'aria-checked': state.value === Number(view.key),\n        tabIndex: view.api.roving.tabIndex(state.stop, String(view.key), state.disabled),\n        'data-state': state.value >= Number(view.key) ? 'on' : 'off',\n      }),\n      press: (ctx, event) => ctx.api.set(Number(ctx.key), 'item-press', event),\n      on: {\n        keydown: (event, ctx) => {\n          const to = ctx.api.roving.keydown(event);\n          if (to) ctx.api.set(Number(to), 'list-navigation', event);\n        },\n      },\n      bind: (el, ctx) =>\n        ctx.api.roving.register(String(ctx.key), el, { disabled: ctx.store.get().disabled }),\n    },\n  },\n});\n```\n\nUse the behaviors, don't rewrite them: `createRovingFocus` for one tab stop and arrows, `createSelection`, `createDisclosure`, `createTypeahead`, `pushLayer` and `whenExitEnds` for anything that opens ([Compose Behaviors](compose-behaviors.md)).\n\n## 3. Style It with Recipes\n\nStyle with the design system's recipes from `@wallarm-org/design-system/recipes` — the same class strings its own components use — and its tokens; never hard-coded colors, `dark:` classes or inline styles. Put the class strings in one file:\n\n```ts title=\"classes.ts\"\n// not checked: it imports the design system's recipes, which this package doesn't resolve\nimport { buttonBaseRecipe, buttonRecipe, cn } from '@wallarm-org/design-system/recipes';\n\nexport const ratingClasses = 'inline-flex items-center gap-2';\nexport const starClasses = cn(\n  buttonBaseRecipe({ size: 'small', fullWidth: false }),\n  buttonRecipe({ variant: 'ghost', color: 'neutral' }),\n  'text-text-secondary data-[state=on]:text-text-warning',\n);\n```\n\nStates come from the primitive's `data-*` attributes (`data-state`, `data-disabled`, `data-orientation`): style them with `data-[state=on]:` variants, never with props.\n\n## 4. Render It\n\n`createParts(primitive, elements)` returns `Root` and one part per slot, typed from the primitive: the Root takes the options as props, each other part its slot's props. The adapter only renders: no key handlers, focus moves or ARIA in the component. Two things the component owes on top:\n\n- **A test-id cascade.** The root takes `data-testid`; every inner part derives `{testId}--{slot}`, and repeated parts add their key. Without a root test id, none render.\n- **Analytics pass-through.** Every other prop — `data-analytics-id`, `data-analytics-props`, `aria-*`, `id` — lands on the real interactive node or, for a composite, its container. Never rename or parse them.\n\n```tsx title=\"Rating.tsx\"\nimport type { ComponentProps } from 'react';\nimport { createParts } from '@wallarm-org/behaviors/react';\nimport { ratingClasses, starClasses } from './classes';\nimport { rating } from './ratingPrimitive';\n\nconst { Root, Star } = createParts(rating, { root: 'div', star: 'button' });\n\nexport type RatingProps = ComponentProps<typeof Root> & { max?: number };\n\nexport function Rating({ max = 5, 'data-testid': testId, ...props }: RatingProps) {\n  const stars = Array.from({ length: max }, (_, index) => String(index + 1));\n  return (\n    <Root data-slot='rating' className={ratingClasses} data-testid={testId} {...props}>\n      {stars.map(star => (\n        <Star\n          key={star}\n          value={star}\n          aria-label={`${star} of ${max}`}\n          className={starClasses}\n          data-testid={testId && `${testId}--star-${star}`}\n        >\n          ★\n        </Star>\n      ))}\n    </Root>\n  );\n}\n```\n\n## 5. Check It\n\n`checkComponent` renders the component through your function with a `data-testid` and a `data-analytics-id` and checks where they land, its names, its conventions, its WAI-ARIA pattern, and, with a `fixture` of the primitive, its server render and right-to-left keys. Add your own tests for what the spec decided ([Testing](testing.md)), break each behavior once to see a test fail, then run `pnpm check:component <path>`.\n\n```tsx title=\"Rating.test.tsx\"\nimport { expect, it } from '@rstest/core';\nimport { act, render } from '@testing-library/react';\nimport { checkComponent, fixture, formatReport } from '@wallarm-org/behaviors/testing';\nimport { Rating } from './Rating';\nimport { rating } from './ratingPrimitive';\n\nconst stars = '<star value=\"1\">1</star><star value=\"2\">2</star><star value=\"3\">3</star>';\n\nit('Rating passes check:component', async () => {\n  const report = await checkComponent(\n    // `extra` is { 'data-testid': 'rating', 'data-analytics-id': 'rating-check' }.\n    extra => render(<Rating aria-label='Rating' defaultValue={3} {...extra} />).container\n      .firstElementChild as Element,\n    {\n      name: 'Rating',\n      pattern: 'radio-group',\n      act,\n      primitive: fixture(rating, { defaultValue: 2 }, `<root aria-label=\"Rating\">${stars}</root>`, [\n        'ArrowRight',\n        'ArrowLeft',\n        'Home',\n        'End',\n      ]),\n    },\n  );\n  expect(formatReport(report)).not.toMatch(/^FAIL/m);\n  expect(report.ok).toBe(true);\n});\n```\n\nWhen it passes, the component is named for screen readers and agents, keyboard complete, safe to render on the server, right in right-to-left pages, testable by `data-testid`, and measurable by `data-analytics-id`."
+    },
+    {
+      "topic": "testing",
+      "title": "Testing",
+      "text": "`@wallarm-org/behaviors/testing` tests a primitive with no framework, drives it with a person's input in the order a browser sends it, and holds it to its WAI-ARIA pattern, the server and right-to-left text. Every helper reports every problem it finds, not the first.\n\n| You built | Test with |\n| --- | --- |\n| A primitive | `mount` with `keys`, `typeText`, `click`, `hover`, `drag`; then `checkPattern`, `checkServer` and `checkDirection` |\n| A component on a primitive | Testing Library for what you wired, then `checkComponent` (names, test ids, analytics, conventions, pattern, server, direction in one call) |\n| An interface from existing parts | Testing Library for names, values and callbacks. The parts are tested already: don't run `checkPattern` on them |\n| Popups, layout, focus moving between fields | Also a real browser |\n\n## Test a Primitive\n\n`mount(primitive, options, markup)` renders the primitive's slots from markup: each tag named after a slot becomes that part, and its attributes are the part's props. It's wired the way `createParts` wires it — attributes, handlers, presses, presence, `bind`/`update` — and the instance connects, so the agent bridge sees it too.\n\n```ts title=\"toggleGroup.test.ts\"\nimport { expect, it } from '@rstest/core';\nimport { toggleGroup } from '@wallarm-org/behaviors';\nimport { checkDirection, checkPattern, checkServer, mount } from '@wallarm-org/behaviors/testing';\n\nconst markup =\n  '<root aria-label=\"Format\"><item value=\"b\">Bold</item><item value=\"i\">Italic</item></root>';\n\nit('arrows move between items and Space presses one', async () => {\n  const view = mount(toggleGroup, { multiple: true }, markup);\n  try {\n    await view.keys('Tab', 'ArrowRight', 'Space');\n    expect(view.state.value).toEqual(['i']);\n    expect(view.changes.at(-1)).toMatchObject({\n      key: 'value',\n      details: { reason: 'item-press', source: 'keyboard' },\n    });\n    await checkPattern(view.container, 'toggle-group');\n  } finally {\n    view.unmount();\n  }\n});\n\nit('renders on the server and follows the reading direction', async () => {\n  checkServer(toggleGroup, { multiple: true }, markup);\n  await checkDirection(toggleGroup, { multiple: true }, markup);\n});\n```\n\n- `view.part('item', 'i')` finds a part by slot and key; `view.state`, `view.api`, `view.changes` (each with `details.reason` and `details.source`) and `view.announced` (what a screen reader heard) read the result.\n- `view.keys('Tab', 'Shift+Tab', 'Space', 'ArrowDown')` presses keys on the focused element; Tab follows tab order. Focus a field before `view.typeText('…')`.\n- `view.asAgent(run)` runs `run` as an agent: its changes report `source: 'agent'`.\n- `view.rerender(options)` renders again with new options, like a parent's next render. Always `unmount`.\n- `checkServer` creates the primitive with no DOM, clock or randomness and renders every part's attributes from state alone; it returns the markup. `checkDirection` checks that in right-to-left text ArrowLeft does what ArrowRight does in left-to-right, with only `dir` on the page.\n\n## Check a Pattern\n\n`checkPattern(element, pattern)` checks roles, required states, names and id references, one tab stop per composite, then drives the pattern's keys from the focused element: arrows by `aria-orientation` (swapped right to left), Home and End, typeahead, Escape, Enter and Space. After every key, focus must not fall to the body or into `aria-hidden` or `inert` content. Patterns are the APG's names: `listbox`, `menu`, `menubar`, `tabs`, `radio-group`, `toolbar`, `tree`, `dialog`, `alertdialog`, `disclosure`, `accordion`, `combobox`, `slider`, `spinbutton`, `switch`, `checkbox`, `tooltip`, `toggle-group` and more.\n\nOpen a menu, dialog or tooltip before checking it, and give a menu safe items: its check presses Enter on one. It is stricter than the APG in a few places (Home and End are required in a listbox, tabs and a toolbar); pass `exempt: STRICTER_THAN_APG` to follow the APG's letter. `patternProblems` returns the list instead of throwing.\n\n## Check a Component\n\n`checkComponent(render, spec)` is the one call a component outside the design system owes. It renders through your `render(extra)` — spread `extra` on the component and return its root — so it needs no framework or runner, and checks:\n\n- `name` — every control has an accessible name;\n- `testid` — the root has `data-testid` set to the kebab name and every inner test id starts with it and `--`;\n- `analytics` — `data-analytics-id` lands on the control, or on a composite's container;\n- `conventions` — no `dark:` class, no arbitrary color, no inline style but CSS variables, geometry and what behaviors writes itself, and a `data-slot` on the root;\n- `pattern` with `spec.pattern`; `server` and `direction` with `spec.primitive` (a `fixture(primitive, options, markup, keys)`).\n\nIt reports instead of throwing: `report.ok`, `report.problems` and `formatReport(report)`, one `PASS|FAIL|SKIP <check>` line each. [Build a Component](build-a-component.md) ends with a full example. From the repo, `pnpm check:component <path>` runs these tests, `compiler:audit` and Biome in one command.\n\n## Break It on Purpose\n\nA test that still passes with the behavior removed tests nothing. For each key behavior of a new component, break it — return early from a handler, skip a `register`, drop an attribute — run the tests, confirm one fails, then restore the file. Report how many breaks your tests caught. For a composite, test both arrow directions, that exactly one item is tabbable, Space and Enter, and every state attribute you set.\n\n## Development Warnings\n\nDevelopment builds warn with a code (`WDS-B…`, listed in `DEV_CODES`) when a part has no name, a change's event isn't one its reason lists, or an api is called before it can act. Make them fail tests: `collectNameWarnings()` returns a drain of the name and reason warnings, and the package's own setup asserts it is empty after each test:\n\n```ts title=\"setup.ts\"\nimport { afterEach, expect } from '@rstest/core';\nimport { cleanup } from '@testing-library/react';\nimport { collectNameWarnings } from '@wallarm-org/behaviors/testing';\n\nconst drain = collectNameWarnings();\nconst later = globalThis.setTimeout;\n\nafterEach(async () => {\n  // The name check runs a task after mount: wait one before unmounting.\n  await new Promise(resolve => later(resolve));\n  const warnings = drain();\n  cleanup();\n  expect(warnings).toEqual([]);\n});\n```\n\n## jsdom\n\n`mount` fills what jsdom lacks itself (animations, visibility, hit testing, popovers). A test that renders parts with React needs the same before anything opens:\n\n```ts title=\"jsdom.ts\"\nElement.prototype.getAnimations ??= () => [];\nElement.prototype.scrollIntoView ??= () => undefined;\nElement.prototype.checkVisibility ??= () => true;\nglobalThis.ResizeObserver ??= class {\n  observe() {}\n  unobserve() {}\n  disconnect() {}\n};\n```\n\nSome state arrives a moment after a render or an event, like an icon button's name from its tooltip, or focus moving into a menu that opened on a press: wait with `await settle()` from `@wallarm-org/behaviors/testing` (inside `act` in React), or query with `findByRole`. Pin the platform for shortcut labels with `setPlatform('apple' | 'other')`.\n\nCheck in a real browser what jsdom can't show: placement, layout, scrolling, a key that moves focus so the next typed character lands in another field. Tab through the whole interface once and confirm every control is reachable and named."
+    }
+  ],
+  "schemas": {
+    "listData": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://wallarm.github.io/design-system/schemas/list-data.json",
+      "title": "ListData",
+      "description": "A list as data. A string is an option whose value is its label.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "$defs": {
+        "entry": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "$ref": "#/$defs/separator"
+            },
+            {
+              "$ref": "#/$defs/group"
+            }
+          ]
+        },
+        "item": {
+          "type": "object",
+          "required": ["value", "label"],
+          "properties": {
+            "type": false,
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "separator": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": ["separator"]
+            }
+          }
+        },
+        "group": {
+          "type": "object",
+          "required": ["type", "items"],
+          "properties": {
+            "type": {
+              "enum": ["group"]
+            },
+            "label": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/entry"
+              }
+            }
+          }
+        }
+      }
+    },
+    "menuData": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://wallarm.github.io/design-system/schemas/menu-data.json",
+      "title": "MenuData",
+      "description": "A menu as data. A string is an item whose value is its label.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "$defs": {
+        "entry": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "$ref": "#/$defs/separator"
+            },
+            {
+              "$ref": "#/$defs/group"
+            },
+            {
+              "$ref": "#/$defs/checkbox"
+            },
+            {
+              "$ref": "#/$defs/radio-group"
+            },
+            {
+              "$ref": "#/$defs/submenu"
+            }
+          ]
+        },
+        "item": {
+          "type": "object",
+          "required": ["value", "label"],
+          "properties": {
+            "type": {
+              "enum": ["item"]
+            },
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "closeOnSelect": {
+              "type": "boolean"
+            },
+            "shortcut": {
+              "type": "string"
+            },
+            "destructive": {
+              "type": "boolean"
+            }
+          }
+        },
+        "separator": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": ["separator"]
+            }
+          }
+        },
+        "group": {
+          "type": "object",
+          "required": ["type", "items"],
+          "properties": {
+            "type": {
+              "enum": ["group"]
+            },
+            "label": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/entry"
+              }
+            }
+          }
+        },
+        "checkbox": {
+          "type": "object",
+          "required": ["type", "value", "label"],
+          "properties": {
+            "type": {
+              "enum": ["checkbox"]
+            },
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "defaultChecked": {
+              "type": "boolean"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "closeOnSelect": {
+              "type": "boolean"
+            }
+          }
+        },
+        "radio-group": {
+          "type": "object",
+          "required": ["type", "name", "items"],
+          "properties": {
+            "type": {
+              "enum": ["radio-group"]
+            },
+            "name": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "value": {
+              "type": ["string", "null"]
+            },
+            "defaultValue": {
+              "type": ["string", "null"]
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["value", "label"],
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "submenu": {
+          "type": "object",
+          "required": ["type", "label", "items"],
+          "properties": {
+            "type": {
+              "enum": ["submenu"]
+            },
+            "label": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/entry"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

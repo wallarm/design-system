@@ -221,13 +221,14 @@ export const buildDocs = async ({
     }
   }
   guides.sort((a, b) => a.name.localeCompare(b.name, 'en'));
-  // Every story file under src/ ships in a guide or is listed with a reason.
+  // Every story file under src/ ships in a guide or is listed with a reason; the Behaviors Lab
+  // (src/lab, local-only Storybook) is not part of the design system and stays out entirely.
   const guided = new Set(
     guides.flatMap(guide => guide.stories.map(story => `components/${story.storyFile}`)),
   );
   for (const file of (await readdir(path.join(packageRoot, 'src'), { recursive: true }))
     .map(file => file.split(path.sep).join('/'))
-    .filter(file => file.endsWith('.stories.tsx') && !guided.has(file))
+    .filter(file => file.endsWith('.stories.tsx') && !file.startsWith('lab/') && !guided.has(file))
     .sort()) {
     const reason = Object.entries(NON_COMPONENT_STORIES).find(([prefix]) =>
       file.startsWith(prefix),

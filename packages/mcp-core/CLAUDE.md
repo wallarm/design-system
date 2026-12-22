@@ -28,6 +28,9 @@ src/
 | `Guideline` | Foundation/pattern: slug, kind, title, description, components[], keywords[], order, markdown, sections[], stories? |
 | `GuidelineSection` | H2 section: id (kebab-case), heading, markdown |
 | `GuidelineStory` | Pattern story (`patterns/<slug>.stories.tsx`): name, code, description? |
+| `BehaviorsMetadata` | Root of `@wallarm-org/behaviors`' `behaviors.json`: version, primitives[], behaviors[], guides[], schemas (`listData`, `menuData`) |
+| `PrimitiveDoc` | Primitive: name, summary, stability, example?, options[], api[], reasons[], parts[] (slot, component, dataSlot, role?, states, vars), agent? |
+| `BehaviorDoc` | Behaviors module: name, file, summary, exports[] (name, kind, signature, doc, stability, entry) |
 
 ## Design Decisions
 
@@ -35,7 +38,8 @@ src/
 - **No runtime dependencies** besides `zod`. This package is intentionally minimal.
 - The Zod schemas are used by:
   - The metadata generator (`design-system/scripts/metadata/generate.ts`) to validate output
-  - The MCP server (`mcp/src/metadata.ts`) to validate loaded JSON
+  - The MCP server (`mcp/src/metadata.ts`, `mcp/src/behaviors.ts`) to validate loaded JSON
+- `behaviorsMetadataSchema` mirrors `BehaviorsMetadata` in `behaviors/src/tests/docs/model.ts` (its generator); change both together.
 
 ## Commands
 

@@ -7,6 +7,7 @@ Every interactive design-system component must be analytics-ready: arbitrary con
 - [`docs/metrics/contract.md`](../../docs/metrics/contract.md) — the contract (read this).
 - [`docs/metrics/new-component-checklist.md`](../../docs/metrics/new-component-checklist.md) — author checklist for every new interactive component.
 - [`docs/metrics/testing-examples.md`](../../docs/metrics/testing-examples.md) — copy-ready test snippets per component shape.
+- [`docs/metrics/contract.md` → Agent Actions](../../docs/metrics/contract.md#agent-actions) — agent steps emit `wds:agent-action`; click capture skips `isAgentEvent(e)` clicks.
 
 ## Hard nevers (full rationale in the contract)
 

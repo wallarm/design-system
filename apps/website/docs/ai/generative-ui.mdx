@@ -263,6 +263,24 @@ A test fails on any `as` cast in a definition, so a cast can't hide a value the 
 longer has. The descriptions for the model, the choice of values and the flattened Views stay
 hand-written: they are decisions, not copies.
 
+### Check an entry an agent built
+
+An agent can write a catalog entry too. Check it before it joins the catalog, with sample props that
+cover each of its looks:
+
+```ts
+import { checkEntry, guarded } from '@wallarm-org/gen-ui';
+
+const issues = checkEntry(RatingComponent, [{ value: 4 }, { value: 0 }]); // [] when it may join
+const Rating = guarded(RatingComponent); // <Rating props={untrusted} />
+```
+
+`checkEntry` reports a reserved prop name, a missing description and every sample the schema rejects.
+`guarded` turns the entry into a component that renders as it would in an answer: props that don't
+match hold the placeholder, and a View that throws renders nothing. Render it in a test and check
+that it uses design tokens and recipes only, no raw color; `checkComponent` from
+`@wallarm-org/behaviors` does that under `conventions`.
+
 ## Render an answer in the chat
 
 Create the catalogs once, at module scope, and render the surface from `renderPart`. Hooks belong in
@@ -399,6 +417,10 @@ Treat everything the agent sends as untrusted input.
   removed, so the library's own confirm dialog never opens.
 - **Side effects need approval.** A button only asks: the app shows an approval card with the
   details and runs the action after the user confirms.
+- **One policy can decide.** `gateActions({ actions, onAction, allow })` returns an `onAction` that
+  asks `allow` first, and a refusal or an error stops the action. `allow` takes the same step as the
+  agent bridge of `@wallarm-org/behaviors`, so one function covers both. Give an action a `confirm`
+  sentence ("Blocks the source IPs") when a person must approve it; `allow` gets it as `step.confirm`.
 - **Props are validated before rendering.** A component renders only with props that match its
   schema; anything else holds a skeleton.
 - **A bad message stays contained.** A2UI messages that fail validation go to `onError` (a console

@@ -211,12 +211,13 @@ export const Fallback: StoryFn<AvatarProps> = () => (
     <Avatar>
       <AvatarFallback />
     </Avatar>
+    {/* `data:,` is an empty image that fails to load on purpose, without a network request. */}
     <Avatar data-testid='avatar-broken-initials'>
-      <AvatarImage src='/does-not-exist.png' />
+      <AvatarImage src='data:,' />
       <AvatarFallback name='Alan Turing' />
     </Avatar>
     <Avatar data-testid='avatar-broken-icon'>
-      <AvatarImage src='/does-not-exist.png' />
+      <AvatarImage src='data:,' />
       <AvatarFallback />
     </Avatar>
   </HStack>

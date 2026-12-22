@@ -15,6 +15,7 @@ import {
   splitSections,
   toSectionId,
 } from '../parse-guidelines.js';
+import { parseRecipes } from '../parse-recipes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GUIDELINES_DIR = path.resolve(__dirname, '../../../src/guidelines');
@@ -348,6 +349,81 @@ describe('parseGuidelines', () => {
       api: collectPublicApi(project, src),
     });
     expect(result.guidelines.length).toBeGreaterThan(0);
+  });
+});
+
+describe('foundations/custom-components', () => {
+  const source = () =>
+    fs.readFileSync(path.join(GUIDELINES_DIR, 'foundations/custom-components.md'), 'utf-8');
+
+  it('custom-components is a foundation under budget whose recipe names all exist', async () => {
+    const parsed = parseFrontmatter(source());
+    expect(parsed?.data.title).toBe('Custom components');
+    const body = parsed?.body ?? '';
+    expect(countProseWords(body)).toBeLessThanOrEqual(700);
+    const recipes = await import('../../../src/recipes/index.js');
+    const named = new Set(
+      [...body.matchAll(/`([A-Za-z]\w*(?:Recipe|Classes))\b/g)].map(m => m[1] ?? ''),
+    );
+    expect(named.size).toBeGreaterThan(0);
+    for (const name of named) expect(Object.keys(recipes)).toContain(name);
+  });
+
+  // The variants block lists, as `parseRecipes` reads them, every named recipe with a variant
+  // that has no default and more than a `true` option: one a part must pass.
+  it('custom-components lists the variants of every named recipe that has one to pass', () => {
+    const body = parseFrontmatter(source())?.body ?? '';
+    const block = /```text\n([\s\S]*?)```/.exec(body)?.[1] ?? '';
+    const listed = new Map(
+      block
+        .trim()
+        .split('\n')
+        .map(line => {
+          const [name = '', rest = ''] = line.trim().split(/\s{2,}/);
+          const entries = rest.split('; ').map(entry => {
+            const [key = '', options = ''] = entry.split(': ');
+            return [key, options.split(' | ')] as const;
+          });
+          const variants = Object.fromEntries(
+            entries.map(([key, options]) => [key, options.map(o => o.replace(/\*$/, ''))]),
+          );
+          const defaults = Object.fromEntries(
+            entries.flatMap(([key, options]) =>
+              options.filter(o => o.endsWith('*')).map(o => [key, o.slice(0, -1)]),
+            ),
+          );
+          return [name, { variants, defaults }] as const;
+        }),
+    );
+    const named = new Set([...body.matchAll(/`([A-Za-z]\w*Recipe)\b/g)].map(m => m[1]));
+    const toPass = parseRecipes(path.resolve(__dirname, '../../../src/recipes/index.ts')).filter(
+      r =>
+        named.has(r.name) &&
+        Object.entries(r.variants).some(
+          ([key, options]) => !(key in r.defaults) && options.join() !== 'true',
+        ),
+    );
+    // A variant parseRecipes can't read would drop out of the comparison: fail on it instead.
+    for (const r of toPass)
+      for (const [key, options] of Object.entries(r.variants))
+        expect(
+          options.length,
+          `${r.name}.${key} has no options parseRecipes can read`,
+        ).toBeGreaterThan(0);
+    expect(Object.fromEntries(listed)).toEqual(
+      Object.fromEntries(toPass.map(r => [r.name, { variants: r.variants, defaults: r.defaults }])),
+    );
+  });
+
+  it('custom-components has the four foundation sections', () => {
+    const { h1, sections } = splitSections(parseFrontmatter(source())?.body ?? '');
+    expect(h1).toBe('Custom components');
+    expect(sections.map(s => s.heading)).toEqual([
+      'What you use',
+      'Rules',
+      'Examples',
+      'Reference',
+    ]);
   });
 });
 

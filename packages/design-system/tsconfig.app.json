@@ -26,6 +26,7 @@
     "**/mocks.tsx",
     "**/mocks/**",
     "src/testUtils",
+    "src/lab",
     "node_modules",
     "dist",
     "storybook-static"

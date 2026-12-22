@@ -1,0 +1,77 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { BehaviorApi, Example, KeyTable } from '../../../../.storybook/docs/behaviors/blocks';
+import * as PickerStories from './examples/bind-scroll-picker.stories';
+
+<Meta title='Behaviors/Behaviors/Lists/bindScrollPicker' />
+
+# bindScrollPicker
+
+Pick by scrolling: the option at the center of a list is its value, like a wheel of hours.
+
+`bindScrollPicker` turns a scrolling listbox into a wheel. Scrolling, a mouse drag or a flick selects the option that passes the center, and the list settles on the nearest enabled option when it stops. When the list selects an option itself, from a click, an arrow key or code, the picker scrolls there.
+
+<Example of={PickerStories.Basic} />
+
+## What it does
+
+- **Scroll to select.** While someone scrolls, each option that reaches the center is selected as it passes. When the scroll stops, the list settles on the nearest enabled option.
+- **Drag and flick with a mouse.** A press that moves 3 pixels along the list drags it. Let go fast and it coasts on, as a scroll view decelerates, then settles. The click the drag ends with is swallowed, so it doesn't pick the option under the pointer.
+- **Follow the list.** When an option's `aria-selected` changes from outside, the picker scrolls it to the center, smoothly unless the reader prefers reduced motion, and selects nothing on the way.
+- **Page by what fits.** Page Up and Page Down move by the number of options in view, less one.
+- **Skip disabled options.** An option with `aria-disabled="true"` is never selected; the list settles on its nearest enabled neighbor.
+- **Draw the wheel in CSS.** Each option gets `--picker-offset`, its distance from the center in options: 0 at the center, 1.5 halfway past the next one.
+- **Hold for trackpads.** Where `scrollend` is missing, or arrives while a trackpad's momentum still runs, as in Safari, it waits for 120 milliseconds of quiet before settling.
+
+## Use it
+
+Call it with the listbox element and keep the cleanup it returns. `onSelect` hears the index of the option at the center; select it there:
+
+```ts
+import { bindScrollPicker } from '@wallarm-org/behaviors';
+
+const unbind = bindScrollPicker(listbox, {
+  onSelect: (index, { event }) => setValue(hours[index]),
+});
+```
+
+The list needs `role="listbox"`, options with `role="option"` and `aria-selected`, a fixed height and `overflow: auto`. Give it `scroll-snap-type: y mandatory` and each option `scroll-snap-align: center`, and pad the list by half its height less half an option, so the first and last options can reach the center. A band over the center row marks the value.
+
+`onSelect` hears scrolls, drags and Page Up or Page Down. Clicks and arrow keys belong to the list: select the option there, and the picker scrolls to it. The details carry the option's `element` and the `event` behind it.
+
+## Draw a wheel
+
+`--picker-offset` lets each option fade or tilt with its distance from the center. The example scales and fades each hour by its distance, up to three hours away:
+
+```css
+[role='option'] {
+  --distance: min(max(var(--picker-offset, 0), -1 * var(--picker-offset, 0)), 3);
+  opacity: calc(1 - var(--distance) * 0.25);
+  scale: calc(1 - var(--distance) * 0.08);
+}
+```
+
+## Scroll sideways
+
+`orientation: 'horizontal'` makes a sideways picker, like a thumbwheel of pages. Without it, the picker reads the list's `aria-orientation`. A horizontal list runs from the right in right-to-left text.
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['PageDown / PageUp', 'Selects the option a view further on or back, and scrolls it to the center.'],
+    ['ArrowDown / ArrowUp', 'Left to the list: select the next or previous option there, and the picker scrolls to it.'],
+  ]}
+/>
+
+## Related
+
+- [createListbox](?path=/docs/behaviors-behaviors-lists-createlistbox--overview): the list's own selection and keys.
+- [createVirtualizer](?path=/docs/behaviors-behaviors-lists-createvirtualizer--overview): for lists too long to render.
+
+## Differences from UI SDK
+
+- It registers the list as paging elsewhere, as UI SDK does, but our listbox primitive still pages Page Up and Page Down by ten itself. Use it on a list whose keys you handle, as the example does.
+
+## API reference
+
+<BehaviorApi names={['scrollPicker']} />

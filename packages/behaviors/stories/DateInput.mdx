@@ -1,0 +1,223 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as DateInputStories from './DateInput.stories';
+
+<Meta of={DateInputStories} />
+
+# DateInput
+
+Type a date, a date and time, or a time, one segment at a time.
+
+Use DateInput when people type a date they know, like a birthday or a report day. Each segment is a spin button: type digits or step it with the arrows. The value is an ISO string, like `2026-07-08`, and `null` while a segment is empty. `TimeInput` is the same primitive for a time alone. The parts bring the keys, focus and ARIA; you bring the look.
+
+<Example of={DateInputStories.DateOnly} />
+
+## Import
+
+```ts
+import {
+  DateInputClear,
+  DateInputDescription,
+  DateInputHiddenInput,
+  DateInputLiteral,
+  DateInputRoot,
+  DateInputSegment,
+  useDateInputState,
+} from '@wallarm-org/behaviors/react';
+```
+
+For a time alone, import the `TimeInput` parts and `useTimeInputState` instead.
+
+## Composition
+
+```text
+DateInputRoot
+├── DateInputSegment       one for each editable segment
+├── DateInputLiteral       one for each separator
+├── DateInputClear         optional
+├── DateInputDescription
+└── DateInputHiddenInput
+```
+
+The root works out the segments from the locale and `granularity`. Read them with `useDateInputState(state => state.segments)` in a component inside the root, and render a `DateInputSegment` with its `type` for each editable one, and a `DateInputLiteral` with its `index` for the rest. Render each segment's `text` as its only child.
+
+Give the root a name with `aria-label` or `aria-labelledby`. Put `DateInputDescription` inside with `state.description` as its text. Add `DateInputHiddenInput` when the value goes to a form.
+
+## Usage
+
+```tsx
+import type { DateInputSegmentData, EditableType } from '@wallarm-org/behaviors';
+import {
+  DateInputDescription,
+  DateInputHiddenInput,
+  DateInputLiteral,
+  DateInputRoot,
+  DateInputSegment,
+  useDateInputState,
+} from '@wallarm-org/behaviors/react';
+
+const renderSegment = (item: DateInputSegmentData, index: number) =>
+  item.editable ? (
+    <DateInputSegment key={item.type} type={item.type as EditableType}>
+      {item.text}
+    </DateInputSegment>
+  ) : (
+    <DateInputLiteral key={`literal-${index}`} index={index}>
+      {item.text}
+    </DateInputLiteral>
+  );
+
+function Segments() {
+  const segments = useDateInputState(state => state.segments) ?? [];
+  const description = useDateInputState(state => state.description);
+  return (
+    <>
+      {segments.map(renderSegment)}
+      <DateInputDescription>{description}</DateInputDescription>
+      <DateInputHiddenInput />
+    </>
+  );
+}
+
+export const DueDate = () => (
+  <DateInputRoot aria-label='Due date' name='due' data-testid='due-date'>
+    <Segments />
+  </DateInputRoot>
+);
+```
+
+`data-testid` on the root cascades to the parts: `due-date--segment`, `due-date--literal`, `due-date--description`, `due-date--hidden-input`.
+
+## Styling
+
+The parts render no styles. Style them by `data-slot` (`date-input`, `date-input-segment`, `date-input-literal`, and `time-input-*` for the TimeInput parts), by the state attributes they write and by ARIA; the [Parts](#dateinput-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+The root is the box: draw the border on it and its focus ring with `:focus-within`. It writes `data-invalid` when `invalid` is set or the value is out of range, and `data-disabled`, `data-readonly`, `data-required` and `data-empty`. A segment writes `data-placeholder` while it's empty and `data-segment` with its type; style the focused one with `:focus`. A segment is `contenteditable`, so set `caret-color: transparent`, or the browser draws a caret. A read-only or disabled segment isn't `contenteditable`. Give literals `white-space: pre`: a literal like `, ` would lose its space at the edge of a flex item.
+
+The icon is yours. `DateInputClear` and `TimeInputClear` empty the field: a button that is disabled while the field is empty and gone while it is read-only; the stories hide it on the root's `data-empty`. Use logical properties, like `margin-inline-end`, so right-to-left pages work.
+
+## Build your own
+
+The parts are `createParts(dateInput, …)` and `createParts(timeInput, …)`. Call it yourself to give the parts your own names or elements:
+
+```ts
+import { dateInput } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const {
+  Root: DateField,
+  Segment: DateFieldSegment,
+  Literal: DateFieldLiteral,
+  Description: DateFieldDescription,
+  HiddenInput: DateFieldHiddenInput,
+  useRoot: useDateField,
+} = createParts(dateInput, {
+  root: { as: 'div', slot: 'input' },
+  segment: 'span',
+  literal: 'span',
+  description: 'span',
+  'hidden-input': 'input',
+});
+```
+
+`{ as, slot }` also changes the part's `data-slot`, here to `input`, so the root takes the styles you already have for an input box. Each part keeps the keys, ARIA and state attributes of its slot. The published `DateInputSegment` also sets `suppressContentEditableWarning`; set it on your segment too. To ship a styled component, wrap each part in one file that adds your classes and passes the consumer's props through. The behaviors guide `docs/guides/build-a-component.md` walks through it.
+
+## Date and time
+
+Set `granularity` to `'hour'`, `'minute'` or `'second'` to add time segments. A 12 hour clock adds an AM/PM segment: type its first letter. `hourCycle` sets 12 or 24 over the locale's clock. The value is a local date and time without a zone, like `2026-07-08T14:30`.
+
+<Example of={DateInputStories.DateTime} />
+
+## Time
+
+`TimeInputRoot` and its parts take a time alone, like `09:05:00`. Its `granularity` defaults to `'minute'`. Page Up and Page Down move minutes and seconds to the next multiple of 15.
+
+<Example of={DateInputStories.Time} />
+
+## Locale
+
+The order, separators, placeholders and segment names follow `locale`. Without it, the root reads the browser's language (`navigator.language`) once it connects, not the page's `lang`. Before that, and on the server, it renders `en-US`. Pass `layout` to set your own order and literals, and `segmentText` to change what a segment shows, like a month name.
+
+<Example of={DateInputStories.Russian} />
+
+`layout` takes a list of `{ type, text }` items, or a function of the segment types and the format that returns one; `layoutOf(format)` is the locale's. `segmentText` only changes the text: the segment keeps its number, its keys and its spin button value.
+
+<Example of={DateInputStories.CustomLayout} />
+
+## Min and max
+
+`min` and `max` take ISO values; a date alone covers its whole day. A value outside them is still kept and emitted, but the root and segments are invalid. `unavailable(date)` marks single dates the same way. Set `invalid` to mark the value invalid for your own reason.
+
+<Example of={DateInputStories.MinMax} />
+
+<Example of={DateInputStories.UnavailableAndInvalid} />
+
+## Read-only
+
+`readOnly` keeps the value on show and in the form. The segments leave the Tab order and get `aria-readonly`; keys and typing change nothing.
+
+<Example of={DateInputStories.ReadOnly} />
+
+## Disabled
+
+`disabled` takes every segment out of the Tab order and sets `aria-disabled` on the group. The hidden input is disabled, so the form leaves the value out.
+
+<Example of={DateInputStories.Disabled} />
+
+## Controlled
+
+Pass `value` and `onValueChange(value, details)` to own the value. `onValueChange` runs once a segment is finished and every segment holds something, so typing a year emits once, not at each digit. Emptying a segment of a full value emits `null`. A date that can't exist, like 02/31, is shown but not emitted; leaving the field fits it to the month's last day and emits that. If you don't store the new value, the segments go back to yours. `details.cancel()` keeps the current value.
+
+<Example of={DateInputStories.Controlled} />
+
+## Paste and forms
+
+Paste a whole value into any segment: an ISO string, or a date in the locale's order, like `11/04/2026` in `en-US`. With `name`, the hidden input submits the ISO value. A form reset goes back to `defaultValue`. `required` sets `aria-required` on the segments and `data-required` on the root It only marks the field: the hidden input is `type="hidden"`, which a form doesn't check, so check an empty value yourself on submit.
+
+<Example of={DateInputStories.Form} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['Tab / Shift + Tab', 'Moves to the next or previous segment. Every editable segment is a stop.'],
+    ['Right Arrow / Left Arrow', 'The next or previous segment. Stops at the ends. Swapped in right-to-left pages.'],
+    ['Up Arrow / Down Arrow', 'Steps the segment by one and wraps within it: minute 59 goes to 00 and the hour stays. An empty segment starts from today at 00:00 (the `today` option).'],
+    ['Page Up / Page Down', 'A bigger step: 5 years, 2 months, 7 days, 2 hours, or 15 minutes or seconds. Years, minutes and seconds land on a multiple of the step.'],
+    ['Home / End', 'The smallest or the largest value of the segment. On a 12 hour clock the hour goes to 12 or 11.'],
+    ['0–9', 'Types into the segment. Focus moves on once no other digit fits, like 4 for a month.'],
+    ['A / P', 'In the AM/PM segment: the period that starts with the letter, in the locale.'],
+    ['Backspace / Delete', 'Drops the last digit: 2026 becomes 202. A segment left with nothing or 0 empties, so 08 empties in one press, and so does AM/PM. On an empty segment, focus moves to the previous one.'],
+    ['Enter', 'Submits the form, as in a native date input: clicks its submit button, or submits a form with at most one other text field.'],
+  ]}
+/>
+
+A separator or another letter in a number segment finishes it, but focus stays. A click on a literal or a gap focuses the segment before it.
+
+## Accessibility
+
+There is no APG pattern for a segmented date field. Each segment follows the [WAI-ARIA spin button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/). The root is a `group` with `aria-invalid` and `aria-disabled`. Each `DateInputSegment` is a `spinbutton` named by its unit in the locale, like `month`, with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and `aria-valuetext`, like `Empty` or `07 – July`. Literals are `aria-hidden`. While there is a value, `DateInputDescription` reads it in words, like `Selected Date: July 8, 2026`, and the root and the first segment point at it with `aria-describedby` (every segment, when invalid). A change in the focused segment is announced.
+
+Name the root with `aria-label` or `aria-labelledby`. Ids are generated; set them through the root's `ids` prop, never an `id` on a part.
+
+## Agent
+
+An agent sets the value with `setValue` and an ISO string, like `2026-07-08`. The change reaches `onValueChange` with `details.source === 'agent'` and the reason `imperative`, so `details.cancel()` refuses it too. A string the input can't show is refused.
+
+### DateInput
+
+<PrimitiveAgent name='dateInput' />
+
+### TimeInput
+
+<PrimitiveAgent name='timeInput' />
+
+## API reference
+
+### DateInput
+
+<PrimitiveApi name='dateInput' />
+
+### TimeInput
+
+<PrimitiveApi name='timeInput' />

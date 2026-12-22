@@ -1,5 +1,5 @@
 import type { CallExpression, ObjectLiteralExpression, Project, SourceFile } from 'ts-morph';
-import { SyntaxKind } from 'ts-morph';
+import { Node, SyntaxKind } from 'ts-morph';
 import type { VariantMetadata } from '@wallarm-org/mcp-core';
 
 /**
@@ -9,8 +9,9 @@ import type { VariantMetadata } from '@wallarm-org/mcp-core';
  * 1. cva('base-classes', { variants: ... })  — string as first arg
  * 2. cva(['base', 'classes'], { variants: ... })  — array as first arg
  *
- * For dynamic variants like Badge's `Object.values().reduce()`,
- * we gracefully degrade by noting the variant exists but can't extract options.
+ * A variant set to a constant map (`color: colorMap`) or built from a constant object
+ * (Badge's `Object.values(BadgeColorEnum).reduce()`) reads its options from that object;
+ * any other dynamic variant is noted with no options.
  */
 
 function findCvaCallsInFile(sourceFile: SourceFile): CallExpression[] {
@@ -26,7 +27,44 @@ function findCvaCallsInFile(sourceFile: SourceFile): CallExpression[] {
   return calls;
 }
 
-function extractVariantsFromConfig(configObj: ObjectLiteralExpression): VariantMetadata[] {
+/** The object literal a constant is set to, followed through an import. */
+function objectOf(node: Node): ObjectLiteralExpression | undefined {
+  if (!node.isKind(SyntaxKind.Identifier)) return undefined;
+  for (const def of node.getDefinitionNodes()) {
+    if (!def.isKind(SyntaxKind.VariableDeclaration)) continue;
+    let init = def.getInitializer();
+    if (init?.isKind(SyntaxKind.AsExpression)) init = init.getExpression();
+    if (init?.isKind(SyntaxKind.ObjectLiteralExpression)) return init;
+  }
+  return undefined;
+}
+
+const unquote = (text: string) => text.replace(/^['"]|['"]$/g, '');
+
+function dynamicOptions(init: Node): string[] {
+  const map = objectOf(init);
+  if (map)
+    return map
+      .getProperties()
+      .flatMap(p => (Node.isPropertyAssignment(p) ? [unquote(p.getName())] : []));
+  // `Object.values(X)` / `Object.keys(X)`, possibly chained (`.reduce(…)`).
+  const call = init
+    .getDescendantsOfKind(SyntaxKind.CallExpression)
+    .concat(init.isKind(SyntaxKind.CallExpression) ? [init] : [])
+    .find(c => /^Object\.(values|keys)$/.test(c.getExpression().getText()));
+  const source = call?.getArguments()[0];
+  const obj = source && objectOf(source);
+  if (!call || !obj) return [];
+  const values = call.getExpression().getText() === 'Object.values';
+  return obj.getProperties().flatMap(p => {
+    if (!Node.isPropertyAssignment(p)) return [];
+    if (!values) return [unquote(p.getName())];
+    const value = p.getInitializer();
+    return value && Node.isStringLiteral(value) ? [value.getLiteralValue()] : [];
+  });
+}
+
+export function extractVariantsFromConfig(configObj: ObjectLiteralExpression): VariantMetadata[] {
   const results: VariantMetadata[] = [];
   const variantsProp = configObj.getProperty('variants');
   if (!variantsProp || !variantsProp.isKind(SyntaxKind.PropertyAssignment)) return results;
@@ -53,15 +91,16 @@ function extractVariantsFromConfig(configObj: ObjectLiteralExpression): VariantM
         .filter(Boolean);
       results.push({ name: variantName, options });
     } else {
-      // Dynamic variant (e.g., Object.values().reduce()) — record variant name with empty options
-      results.push({ name: variantName, options: [] });
+      // A map named by a constant (`color: colorMap`) or built from one
+      // (`Object.values(ColorEnum).reduce(…)`); anything else keeps empty options.
+      results.push({ name: variantName, options: init ? dynamicOptions(init) : [] });
     }
   }
 
   return results;
 }
 
-function extractDefaultVariants(configObj: ObjectLiteralExpression): Record<string, string> {
+export function extractDefaultVariants(configObj: ObjectLiteralExpression): Record<string, string> {
   const defaults: Record<string, string> = {};
   const defaultsProp = configObj.getProperty('defaultVariants');
   if (!defaultsProp || !defaultsProp.isKind(SyntaxKind.PropertyAssignment)) return defaults;
