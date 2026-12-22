@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-import { useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo } from 'react';
 
 import type { ListCollection } from '@ark-ui/react/collection';
 
@@ -63,7 +62,7 @@ export const InlineEditSelect = ({
     const hasItems = items !== undefined;
     const hasCollection = collection !== undefined;
     if (hasItems === hasCollection) {
-      // biome-ignore lint/suspicious/noConsole: dev-only warning surface
+      // dev-only warning surface
       console.warn(
         `InlineEditSelect: provide exactly one of \`items\` or \`collection\` (got ${
           hasItems && hasCollection ? 'both' : 'neither'

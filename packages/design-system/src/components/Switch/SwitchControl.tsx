@@ -1,5 +1,4 @@
-import type { FC } from 'react';
-import { useContext } from 'react';
+import { type FC, useContext } from 'react';
 
 import { Switch as ArkUiSwitch, useSwitchContext } from '@ark-ui/react/switch';
 

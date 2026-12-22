@@ -94,7 +94,6 @@ export const NotificationCenterSkeleton: FC<NotificationCenterSkeletonProps> = (
     className={cn('flex flex-col gap-4', className)}
   >
     {Array.from({ length: rows }, (_, index) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows
       <div key={index} className='flex flex-col gap-2 p-6'>
         <div className='flex items-center justify-between gap-8'>
           <Skeleton width='60%' height='14px' rounded={4} />

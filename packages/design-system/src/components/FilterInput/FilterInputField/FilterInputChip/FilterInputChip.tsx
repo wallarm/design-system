@@ -1,5 +1,11 @@
-import type { FC, HTMLAttributes, MouseEvent as ReactMouseEvent, Ref } from 'react';
-import { useCallback, useRef } from 'react';
+import {
+  type FC,
+  type HTMLAttributes,
+  type MouseEvent as ReactMouseEvent,
+  type Ref,
+  useCallback,
+  useRef,
+} from 'react';
 
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../../utils/testId';

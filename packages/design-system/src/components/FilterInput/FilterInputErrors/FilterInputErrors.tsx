@@ -24,7 +24,7 @@ export const FilterInputErrors: FC<FilterInputErrorsProps> = ({ errors }) => {
             invalid HTML and triggers a hydration error. */}
         <ul className='ms-[21px] list-disc text-sm text-text-secondary'>
           {errors.map((err, idx) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: errors may repeat (same message for different chips); idx disambiguates
+            // errors may repeat (same message for different chips); idx disambiguates
             <li key={idx}>{err}</li>
           ))}
         </ul>

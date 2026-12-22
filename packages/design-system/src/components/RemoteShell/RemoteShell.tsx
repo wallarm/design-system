@@ -1,10 +1,19 @@
-import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type FC,
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
-import type { NavConfig, NavConfigDrill } from './model';
 import {
+  type NavConfig,
+  type NavConfigDrill,
   findFirstLinkPath,
   matchNav,
   notifyPathnameChanged,
@@ -89,7 +98,7 @@ export const RemoteShell: FC<RemoteShellProps> = ({
   const hasOnNavigate = onNavigate !== undefined;
   useEffect(() => {
     if (isControlled && !hasOnNavigate && process.env.NODE_ENV !== 'production') {
-      // biome-ignore lint/suspicious/noConsole: dev-only misuse warning
+      // dev-only misuse warning
       console.warn(
         '[RemoteShell] `pathname` is controlled but `onNavigate` is missing: shell navigations will update `window.history` only, and the shell will keep showing the old route. Pass `onNavigate` to route them through your router.',
       );

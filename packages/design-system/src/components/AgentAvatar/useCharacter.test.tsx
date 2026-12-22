@@ -53,7 +53,9 @@ describe('AgentAvatar live', () => {
   it('plays Done in full, then shows the data state and reports the beat', () => {
     const handle = createRef<AgentAvatarHandle>();
     const ended: string[] = [];
-    const onBeatEnd = (b: string) => void ended.push(b);
+    const onBeatEnd = (b: string) => {
+      ended.push(b);
+    };
     const { container } = render(
       <AgentAvatar
         agent='tune'
@@ -163,7 +165,9 @@ describe('AgentAvatar live', () => {
   it('plays a static beat for its static length when not live', () => {
     const handle = createRef<AgentAvatarHandle>();
     const ended: string[] = [];
-    const onBeatEnd = (b: string) => void ended.push(b);
+    const onBeatEnd = (b: string) => {
+      ended.push(b);
+    };
     const { container } = render(
       <AgentAvatar agent='lens' seed='p1' size={48} handleRef={handle} onBeatEnd={onBeatEnd} />,
     );
@@ -421,7 +425,9 @@ describe('AgentAvatar live engine review fixes', () => {
 
   it('does not report a beat for a data state of Done or Hello', () => {
     const ended: string[] = [];
-    const onBeatEnd = (b: string) => void ended.push(b);
+    const onBeatEnd = (b: string) => {
+      ended.push(b);
+    };
     render(
       <AgentAvatar agent='tune' seed='d2' size={72} live state='done' onBeatEnd={onBeatEnd} />,
     );
@@ -516,7 +522,9 @@ describe('AgentAvatar live engine review fixes', () => {
       setAgentMotion(from);
       const handle = createRef<AgentAvatarHandle>();
       const ended: string[] = [];
-      const onBeatEnd = (b: string) => void ended.push(b);
+      const onBeatEnd = (b: string) => {
+        ended.push(b);
+      };
       const { unmount } = render(
         <AgentAvatar
           agent='tune'

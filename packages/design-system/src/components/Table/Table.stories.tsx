@@ -484,7 +484,6 @@ export const WithAnalytics: StoryFn<typeof meta> = () => {
   // it so the Storybook actions panel shows one consistent stream.
   const track = useCallback(
     (event: string, props?: Record<string, unknown>) =>
-      // biome-ignore lint/suspicious/noConsole: demo story stand-in for an SDK call
       console.info('[analytics]', event, props ?? {}),
     [],
   );

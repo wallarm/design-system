@@ -59,7 +59,6 @@ const AFTER_ENTRANCE = 350;
 function SearchIndex({ onReady }: { onReady: (search: SearchFn) => void }) {
   const { initialized, search } = useFullTextSearch();
   // `search` is re-bound on every render and only becomes usable once `initialized` flips.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: depending on `search` would loop
   useEffect(() => {
     if (initialized && search) onReady(search);
   }, [initialized]);

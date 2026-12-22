@@ -52,7 +52,7 @@ export const OverflowListMoreItems = <T,>({
           if (show === 'hidden' && !isHidden) return null;
           return (
             <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: items carry no identity; the source index is stable for a given list
+              // items carry no identity; the source index is stable for a given list
               key={index}
               data-slot='overflow-list-more-item'
               data-testid={itemTestId}

@@ -59,7 +59,9 @@ describe('bake cache', () => {
       created.push(u);
       return u;
     };
-    URL.revokeObjectURL = u => void revoked.push(u);
+    URL.revokeObjectURL = u => {
+      revoked.push(u);
+    };
     let runs = 0;
     const run = async () => {
       runs++;

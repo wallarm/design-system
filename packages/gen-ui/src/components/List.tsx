@@ -25,7 +25,6 @@ export const ListComponent = defineComponent({
       marker={props.ordered ? 'decimal' : 'disc'}
     >
       {props.items.map((item, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: plain strings, duplicates allowed
         <ListItem key={i}>{item}</ListItem>
       ))}
     </List>

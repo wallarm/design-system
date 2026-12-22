@@ -1,5 +1,4 @@
-import type { FC, HTMLAttributes } from 'react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { type FC, type HTMLAttributes, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
@@ -151,16 +150,18 @@ export const FilterInput: FC<FilterInputProps> = ({
   });
 
   // Dismiss paste error when expression changes (chip created/removed/cleared)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the chip count changes, not on every pasteError/handler change
+  // oxlint-disable react-hooks/exhaustive-deps -- runs only when the chip count changes, not on every pasteError/handler change
   useEffect(() => {
     if (pasteError) dismissPasteError();
   }, [conditions.length]);
+  // oxlint-enable react-hooks/exhaustive-deps
 
   // Re-parse input text while user edits after a failed paste
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the input text changes, not on every pasteError/handler change
+  // oxlint-disable react-hooks/exhaustive-deps -- runs only when the input text changes, not on every pasteError/handler change
   useEffect(() => {
     if (pasteError) retryParse(autocomplete.inputText);
   }, [autocomplete.inputText]);
+  // oxlint-enable react-hooks/exhaustive-deps
 
   const fieldErrors = useMemo(
     () => parseFilterInputErrors(conditions, fields),

@@ -181,7 +181,6 @@ export const HorizontalBarStack: FC<HorizontalBarStackProps> = ({
 
   useEffect(() => {
     if (hasDuplicateNames && process.env.NODE_ENV !== 'production') {
-      // biome-ignore lint/suspicious/noConsole: dev-only misuse warning, stripped in production
       console.warn(
         '[HorizontalBarStack] `data` contains duplicate `name` values. Names are used as the React key ' +
           'and the `data-name` hook — duplicates cause key collisions and ambiguous selectors. Provide unique names.',

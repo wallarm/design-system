@@ -1,4 +1,4 @@
-// biome-ignore-all lint/suspicious/noArrayIndexKey: markdown blocks and spans are positional; while streaming only the tail changes
+// markdown blocks and spans are positional; while streaming only the tail changes
 import { type ComponentType, type FC, Fragment, memo, type ReactNode } from 'react';
 
 import type { MarkedToken, Token } from 'marked';

@@ -1,5 +1,4 @@
-import type { ClipboardEvent, FC, KeyboardEvent } from 'react';
-import { useCallback, useRef } from 'react';
+import { type ClipboardEvent, type FC, type KeyboardEvent, useCallback, useRef } from 'react';
 
 import { composeRefs } from '@radix-ui/react-compose-refs';
 

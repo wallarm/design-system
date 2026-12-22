@@ -132,8 +132,9 @@ function writeAssetIndex(values, cwd) {
   if (values.index) {
     for (const group of Object.values(readIndex(resolve(cwd, values.index)).assetGroups ?? {})) {
       for (const file of Object.values(group?.files ?? {})) {
-        if (typeof file?.sha256 === 'string' && BLOB_ID.test(file.blob ?? ''))
+        if (typeof file?.sha256 === 'string' && BLOB_ID.test(file.blob ?? '')) {
           ids.set(file.sha256, file.blob);
+        }
       }
     }
   }
@@ -292,7 +293,9 @@ function run(argv, cwd) {
     let blobs;
     try {
       blobs = JSON.parse(readFileSync(blobsFile, 'utf8'));
-    } catch {}
+    } catch {
+      // An unreadable blobs.json is rewritten empty below.
+    }
     const bySha = Object.entries(blobs ?? {}).filter(([key]) => SHA256.test(key));
     writeFileSync(blobsFile, `${JSON.stringify(Object.fromEntries(bySha), null, 2)}\n`);
   }

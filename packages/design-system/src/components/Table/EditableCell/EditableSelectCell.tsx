@@ -1,5 +1,4 @@
-import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
-import { useMemo } from 'react';
+import { type FC, type HTMLAttributes, type ReactNode, type Ref, useMemo } from 'react';
 
 import { Select as ArkUiSelect } from '@ark-ui/react/select';
 

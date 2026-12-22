@@ -328,7 +328,6 @@ export function LandingBoard() {
         >
           {Array.from({ length: CELLS - 1 }, (_, i) => (
             <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: the cells are the grid's fixed positions
               key={i}
               data-cell
               className='landing-board-cell'

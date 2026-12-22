@@ -1,5 +1,4 @@
-import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
-import { useEffect } from 'react';
+import { type FC, type HTMLAttributes, type ReactNode, type Ref, useEffect } from 'react';
 
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';

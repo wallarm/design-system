@@ -409,7 +409,7 @@ export const createEditor = (
         view.dispatch({ effects: compartments.language.reconfigure(extension) });
       },
       error => {
-        // biome-ignore lint/suspicious/noConsole: surfaced once per failed load; editor keeps working without structure
+        // surfaced once per failed load; editor keeps working without structure
         console.error(`[CodeEditor] failed to load the ${lang} parser`, error);
       },
     );

@@ -88,7 +88,7 @@ export function SiteFeedback() {
     if (refusal(payload.elapsedMs, readSent(), now)) return;
     rememberSent(now);
     if (!ENDPOINT) {
-      // biome-ignore lint/suspicious/noConsole: dev preview, there is no receiver to send to
+      // oxlint-disable-next-line no-console -- dev preview, there is no receiver to send to
       console.info('[site feedback, not sent: no DOCS_FEEDBACK_ENDPOINT]', payload);
       return;
     }

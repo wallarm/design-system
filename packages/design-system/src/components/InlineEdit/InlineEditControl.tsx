@@ -1,13 +1,15 @@
-import type {
-  FC,
-  FocusEvent,
-  HTMLAttributes,
-  KeyboardEvent,
-  MutableRefObject,
-  ReactNode,
-  Ref,
+import {
+  type FC,
+  type FocusEvent,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type MutableRefObject,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useRef,
 } from 'react';
-import { useCallback, useEffect, useRef } from 'react';
 
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';

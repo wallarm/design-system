@@ -62,7 +62,6 @@ export const FunnelSkeleton: FC<FunnelSkeletonProps> = ({
           <clipPath id={clipId} clipPathUnits='objectBoundingBox'>
             {Array.from({ length: count }, (_, i) => (
               <path
-                // biome-ignore lint/suspicious/noArrayIndexKey: columns are positional
                 key={i}
                 transform={`scale(1 ${1 / FUNNEL_BAND_HEIGHT})`}
                 d={funnelSegmentPath(
@@ -88,7 +87,6 @@ export const FunnelSkeleton: FC<FunnelSkeletonProps> = ({
         <div className='relative flex min-w-0 flex-1'>
           {Array.from({ length: count }, (_, i) => (
             <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: columns are positional
               key={i}
               data-slot='funnel-skeleton-column'
               className={cn(

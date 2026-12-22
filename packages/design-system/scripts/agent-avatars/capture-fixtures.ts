@@ -194,5 +194,4 @@ writeFileSync(
     1,
   )}\n`,
 );
-// biome-ignore lint/suspicious/noConsole: CLI output
 console.log(`fixtures and ${path.relative(process.cwd(), geomOut)} written`);

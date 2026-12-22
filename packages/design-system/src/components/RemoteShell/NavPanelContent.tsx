@@ -3,8 +3,7 @@ import type { FC } from 'react';
 import { NavPanelBack, NavPanelDivider, NavPanelHeader } from '../NavPanel';
 import { Text } from '../Text';
 import { HeaderActions } from './HeaderActions';
-import type { NavStackEntry } from './model';
-import { findDrillNode, useRemoteShellContext } from './model';
+import { type NavStackEntry, findDrillNode, useRemoteShellContext } from './model';
 import { NavItemsList } from './NavItemsList';
 
 interface NavigationSnapshot {

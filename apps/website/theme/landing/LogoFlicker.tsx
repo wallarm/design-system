@@ -288,7 +288,6 @@ export function LogoFlicker() {
           {SHAPES.map((shape, i) => {
             const at = { 'data-letter': i, d: shape.d, fillRule: 'evenodd' } as const;
             return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the letters never reorder
               <g key={i}>
                 <path {...at} data-stand='final' fill='currentColor' />
                 <path

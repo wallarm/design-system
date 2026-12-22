@@ -1,5 +1,12 @@
-import type { FC, HTMLAttributes, Ref } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type FC,
+  type HTMLAttributes,
+  type Ref,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { flushSync } from 'react-dom';
 
@@ -139,7 +146,7 @@ export const CodeEditorContent: FC<CodeEditorContentProps> = ({
       },
       (error: unknown) => {
         if (cancelled) return;
-        // biome-ignore lint/suspicious/noConsole: engine load failures have no onError (spec D12); log and keep the fallback.
+        // engine load failures have no onError (spec D12); log and keep the fallback.
         console.error(
           '[CodeEditor] Failed to load the editor engine; showing read-only text.',
           error,
@@ -165,7 +172,7 @@ export const CodeEditorContent: FC<CodeEditorContentProps> = ({
   // Re-measure after mount and after CodeSnippetFrame moves its host in/out of fullscreen (spec §7.9).
   // A passive effect runs after CodeSnippetFrame's layout effect has attached/moved the host, so the
   // measure (scheduled for the next frame) never reads a detached or stale geometry.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: isFullscreen is the trigger, not an input.
+  // isFullscreen is the trigger, not an input.
   useEffect(() => {
     handle?.view.requestMeasure();
   }, [handle, isFullscreen]);
@@ -176,7 +183,7 @@ export const CodeEditorContent: FC<CodeEditorContentProps> = ({
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' && !hasAccessibleName) {
-      // biome-ignore lint/suspicious/noConsole: dev-only accessibility authoring guard.
+      // dev-only accessibility authoring guard.
       console.warn(
         '[CodeEditor] CodeEditorContent has no accessible name. Pass `aria-label` or `aria-labelledby`.',
       );

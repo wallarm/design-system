@@ -53,7 +53,7 @@ export async function main(
   versions: VersionsFile,
   // Passed in (read at runtime by index.ts): a bundled package.json import would freeze the pre-release version.
   version: string,
-  // biome-ignore lint/suspicious/noConsole: CLI output
+  // CLI output
   io: IO = { log: console.log, error: console.error },
 ): Promise<number> {
   try {

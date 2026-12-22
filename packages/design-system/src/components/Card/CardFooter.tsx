@@ -1,5 +1,4 @@
-import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
-import { Children } from 'react';
+import { type FC, type HTMLAttributes, type ReactNode, type Ref, Children } from 'react';
 
 import { Slot } from '@radix-ui/react-slot';
 

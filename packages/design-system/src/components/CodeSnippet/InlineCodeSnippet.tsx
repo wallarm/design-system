@@ -1,5 +1,10 @@
-import type { ComponentPropsWithRef, FC, ReactElement } from 'react';
-import { cloneElement, isValidElement } from 'react';
+import {
+  type ComponentPropsWithRef,
+  type FC,
+  type ReactElement,
+  cloneElement,
+  isValidElement,
+} from 'react';
 
 import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';

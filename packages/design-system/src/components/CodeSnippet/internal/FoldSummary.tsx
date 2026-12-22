@@ -1,8 +1,7 @@
 import type { FC, MouseEventHandler } from 'react';
 
 import { cn } from '../../../utils/cn';
-import type { FoldRegion } from '../lib/foldUtils';
-import { getFoldSummaryLabel } from '../lib/foldUtils';
+import { type FoldRegion, getFoldSummaryLabel } from '../lib/foldUtils';
 
 export interface FoldSummaryProps {
   fold: FoldRegion;

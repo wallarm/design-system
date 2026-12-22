@@ -1,5 +1,4 @@
-import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
-import { useEffect, useRef } from 'react';
+import { type FC, type HTMLAttributes, type ReactNode, type Ref, useEffect, useRef } from 'react';
 
 import { cn } from '../../../utils/cn';
 import { createSweepEngine, resolveOptions, useGame } from './module';

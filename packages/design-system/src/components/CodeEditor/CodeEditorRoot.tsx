@@ -1,5 +1,14 @@
-import type { HTMLAttributes, ReactNode, Ref } from 'react';
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import {
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import type { VariantProps } from 'class-variance-authority';
 
@@ -203,7 +212,7 @@ export const CodeEditorRoot = ({
     if (process.env.NODE_ENV === 'production') return;
     if (!documentIdWithoutValue || warnedDocumentId.current) return;
     warnedDocumentId.current = true;
-    // biome-ignore lint/suspicious/noConsole: dev-only authoring guard.
+    // dev-only authoring guard.
     console.warn(
       "[CodeEditor] `documentId` requires a controlled `value`: in uncontrolled mode a new document starts from the previous document's text.",
     );

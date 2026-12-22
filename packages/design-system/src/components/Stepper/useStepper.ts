@@ -27,7 +27,7 @@ export interface StepperGuardProps {
 }
 
 const warn = (message: string) =>
-  // biome-ignore lint/suspicious/noConsole: dev-only authoring guard (matches Slider/BarList).
+  // dev-only authoring guard (matches Slider/BarList).
   console.warn(`[Stepper] ${message}`);
 
 /**

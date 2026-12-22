@@ -1,5 +1,4 @@
-import type { FC, ReactNode, Ref } from 'react';
-import { useMemo } from 'react';
+import { type FC, type ReactNode, type Ref, useMemo } from 'react';
 
 import { PinInput as ArkPinInput } from '@ark-ui/react/pin-input';
 

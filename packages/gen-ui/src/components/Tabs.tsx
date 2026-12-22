@@ -34,14 +34,12 @@ export const TabsComponent = defineComponent({
       <Tabs defaultValue='0' lazyMount={false} unmountOnExit={false}>
         <TabsList>
           {props.labels.map((label, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the index is the tab's value; labels may repeat
             <TabsTrigger key={i} value={String(i)}>
               {label}
             </TabsTrigger>
           ))}
         </TabsList>
         {props.labels.map((_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the index is the tab's value; labels may repeat
           <TabsContent key={i} value={String(i)}>
             {/* DS TabsContent has no spacing of its own; keep the pane off the tab underline. */}
             <div className='pt-16'>{panes[i]}</div>
