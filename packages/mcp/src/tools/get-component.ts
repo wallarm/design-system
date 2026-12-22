@@ -83,7 +83,7 @@ const sharedNote = (shared: Set<string>) =>
     ? `_Not repeated per sub-component — most also accept: ${[...shared].map(n => `\`${n}\``).join(', ')}._`
     : '';
 
-/** Inline-code tool arguments, e.g. `{ name: 'Table', page: 2 }`. */
+/** Inline-code tool arguments, e.g. `{ component: 'Table', page: 2 }`. */
 export const call = (args: Record<string, string | number>) =>
   `\`{ ${Object.entries(args)
     .map(([k, v]) => `${k}: ${typeof v === 'number' ? v : `'${v}'`}`)
@@ -143,7 +143,7 @@ function formatOverview(c: ComponentMetadata): string {
     }
     lines.push(
       '',
-      `Props of one: \`get_component\` ${call({ name: c.name, section: c.subComponents[0]?.name ?? '' })}; all: section \`'subcomponents'\`.`,
+      `Props of one: \`get_component\` ${call({ component: c.name, section: c.subComponents[0]?.name ?? '' })}; all: section \`'subcomponents'\`.`,
     );
   }
 
@@ -171,7 +171,7 @@ function formatOverview(c: ComponentMetadata): string {
       '',
       `${rest.map(s => `\`guide/${s.id}\``).join(', ')}.${pairs.length > 0 ? ` Do / Don't pairs with paste-ready code: ${pairs.join(', ')}.` : ''}`,
       '',
-      `Read: \`get_component\` ${call({ name: c.name, section: 'guide' })} (all) or ${call({ name: c.name, section: `guide/${rest[0]?.id ?? GUIDE_INLINE}` })}.`,
+      `Read: \`get_component\` ${call({ component: c.name, section: 'guide' })} (all) or ${call({ component: c.name, section: `guide/${rest[0]?.id ?? GUIDE_INLINE}` })}.`,
     );
   }
 
@@ -181,7 +181,7 @@ function formatOverview(c: ComponentMetadata): string {
       lines.push(`- \`docs/${d.name}\` (${Math.round(d.markdown.length / 1000)}k chars)`);
     lines.push(
       '',
-      `Read: \`get_component\` ${call({ name: c.name, section: `docs/${c.docs[0]?.name}` })}.`,
+      `Read: \`get_component\` ${call({ component: c.name, section: `docs/${c.docs[0]?.name}` })}.`,
     );
   }
 
@@ -307,7 +307,7 @@ export function formatComponent(
   }
 
   const text = paginate(body, page, next =>
-    call({ name: c.name, ...(section && { section }), page: next }),
+    call({ component: c.name, ...(section && { section }), page: next }),
   );
   const footer = s
     ? ''

@@ -17,7 +17,7 @@ const readFixture = <T>(name: string): T =>
  */
 const CASES: Record<string, Record<string, unknown>> = {
   search_component: { query: 'button' },
-  get_component: { name: 'Button' },
+  get_component: { component: 'Button' },
   get_example: { component: 'Button', example: 'Basic' },
   search_token: { query: 'spacing' },
   get_token_category: { name: 'spacing' },
@@ -74,6 +74,23 @@ describe('MCP server over the protocol', () => {
     expect(textOf(result)).toMatch(/validation/i);
   });
 
+  // A description says what the tool does and when to pick it over its sibling; argument details
+  // live in the schema. Long ones cost every session tokens before the first call.
+  it('keeps every description within 250 characters', async () => {
+    const { tools } = await client.listTools();
+    for (const tool of tools) {
+      expect(tool.description?.length ?? 0, tool.name).toBeLessThanOrEqual(250);
+    }
+  });
+
+  it('names the component argument the same in every tool', async () => {
+    const { tools } = await client.listTools();
+    for (const name of ['get_component', 'get_example']) {
+      const tool = tools.find(t => t.name === name);
+      expect(Object.keys(tool?.inputSchema.properties ?? {}), name).toContain('component');
+    }
+  });
+
   it('advertises closed input schemas', async () => {
     const { tools } = await client.listTools();
     for (const tool of tools) {
@@ -90,8 +107,8 @@ describe('MCP server over the protocol', () => {
   });
 
   it.each([
-    ['get_component', { name: 'Nope' }],
-    ['get_component', { name: 'Button', section: 'nope' }],
+    ['get_component', { component: 'Nope' }],
+    ['get_component', { component: 'Button', section: 'nope' }],
     ['get_example', { component: 'Nope', example: 'Basic' }],
     ['get_example', { component: 'Button', example: 'Nope' }],
     ['get_token_category', { name: 'nope' }],
