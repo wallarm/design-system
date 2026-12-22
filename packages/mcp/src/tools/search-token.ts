@@ -70,6 +70,16 @@ function scoreToken(
   // Token name or utility contains query
   if (name.includes(q) || utilities.some(u => u.includes(q))) return 60;
 
+  // Several words in any order ("text primary", "primary text color"): every word is a word of
+  // the name, or failing that is found in the name, a utility class or the category.
+  const parts = q.split(/\s+/).filter(Boolean);
+  if (parts.length > 1) {
+    const nameWords = name.split(/[^a-z0-9#.]+/);
+    if (parts.every(w => nameWords.includes(w))) return 55;
+    if (parts.every(w => name.includes(w) || utilities.some(u => u.includes(w)) || cat.includes(w)))
+      return 25;
+  }
+
   // Value matches (e.g. searching for "#ff6633" or "4px")
   if (val === q) return 50;
   if (val.includes(q)) return 40;
@@ -100,5 +110,9 @@ export function searchTokens(metadata: DesignSystemMetadata, query: string): Tok
     }
   }
 
-  return results.sort((a, b) => b.score - a.score);
+  results.sort((a, b) => b.score - a.score);
+  // As in component search, matches under half the best one are noise: a wrong token costs more
+  // than none.
+  const best = results[0]?.score ?? 0;
+  return results.filter(r => r.score >= best / 2);
 }

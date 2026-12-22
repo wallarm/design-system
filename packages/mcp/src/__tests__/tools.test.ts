@@ -462,6 +462,16 @@ describe('searchTokens', () => {
     expect(results.length).toBe(3);
   });
 
+  it('finds a token by several words in any order', () => {
+    for (const query of ['slate 50', '50 slate', 'color slate 50']) {
+      expect(searchTokens(metadata, query).at(0)?.name, query).toBe('--color-slate-50');
+    }
+    // "primary" is only the category here: found, but below a match on the name's own words.
+    expect(searchTokens(metadata, 'orange primary').at(0)?.name).toBe('--color-w-orange-500');
+    expect(searchTokens(metadata, 'orange primary').at(0)?.score).toBe(25);
+    expect(searchTokens(metadata, 'slate nonexistent')).toEqual([]);
+  });
+
   it('returns empty for no match', () => {
     const results = searchTokens(metadata, 'zzz_nonexistent_zzz');
     expect(results).toEqual([]);
