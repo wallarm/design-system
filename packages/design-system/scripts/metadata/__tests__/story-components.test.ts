@@ -46,6 +46,44 @@ const ALLOWED: Record<string, string> = {
     '`useRemoteShellContext` only works inside `RemoteShell`',
 
   // Lab twins (`lab/`): the same reasons, for the lab half and the DS half the codemod copies.
+  'lab/components/AppShell/AppShell.stories.tsx#RouterRootLayout':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#RouterProductRemote':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#RouterProductPage':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#RemotePage':
+    '`useRemoteShellContext` only works inside `RemoteShell`',
+  'lab/components/AppShell/AppShell.stories.tsx#DsRouterRootLayout':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#DsRouterProductRemote':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/AppShell/AppShell.stories.tsx#DsRouterProductPage':
+    'TanStack `createRoute({ component })` needs a real component',
+  'lab/components/RemoteShell/RemoteShell.stories.tsx#EdgePage':
+    '`useRemoteShellContext` only works inside `RemoteShell`',
+  'lab/components/RemoteShell/RemoteShell.stories.tsx#DsEdgePage':
+    '`useRemoteShellContext` only works inside `RemoteShell`',
+  'lab/components/RemoteShell/RemoteShell.stories.tsx#DsEdgeShell':
+    "the DS half reads its own router, nested in the lab story's; the router hooks need a child under it",
+  'lab/components/FilterDropdown/FilterDropdown.stories.tsx#Menu':
+    '`useFilterDropdown().groups` only works inside `FilterDropdown`',
+  'lab/components/FilterDropdown/FilterDropdown.stories.tsx#DsMenu':
+    '`useFilterDropdown().groups` only works inside `FilterDropdown`',
+  'lab/components/InlineEdit/InlineEdit.stories.tsx#DateInputTrigger':
+    '`useInlineEdit()` draft only exists inside `InlineEdit`',
+  'lab/components/WallyAssistant/WallyAssistant.stories.tsx#AnalyticsInput':
+    '`useWallyComposerContext()` only works inside `WallyAssistant`',
+  'lab/components/WallyAssistant/WallyAssistant.stories.tsx#DsAnalyticsInput':
+    '`useWallyComposerContext()` only works inside `WallyAssistant`',
+  'lab/components/Selection/Selection.stories.tsx#CompoundToolbar':
+    '`useSelectionContext()` only works inside `Selection`',
+  'lab/components/Selection/Selection.stories.tsx#DsCompoundToolbar':
+    '`useSelectionContext()` only works inside `Selection`',
+  'lab/components/Dialog/Dialog.stories.tsx#ContentPlaceholder':
+    'decorative grey box standing in for consumer body content',
+  'lab/components/Drawer/Drawer.stories.tsx#ContentPlaceholder':
+    'decorative grey box standing in for consumer body content',
   'lab/docs/behaviors/examples/create-overlays.stories.tsx#ConfirmDialog':
     '`OverlayHost confirm={…}` takes a component type; one in the story would remount every render',
   'lab/docs/behaviors/examples/bind-drag.stories.tsx#DialFace':
@@ -114,6 +152,9 @@ const ALLOWED: Record<string, string> = {
     "`checkComponent` renders it once per check with that check's props; the factory is the API shown",
 };
 
+const LAB_APP_SHELL =
+  "temporary: the lab AppShell's own half, pending its inline pass (mirror the DS half); must go";
+
 /**
  * Story-only `.tsx` modules (`story-content/`, `stories/`, `mocks.tsx`) that stories import.
  * Only harnesses, mocks and decoration that are not a component's API may stay shared.
@@ -131,6 +172,21 @@ const SHARED_ALLOWED: Record<string, string> = {
     'mock provider that lets a FilterInput part render on its own',
   'components/Table/mocks.tsx':
     'temporary: Table fixtures with column cells, pending the Table stories inline pass; must go',
+
+  // Lab twins (`lab/`).
+  'lab/components/AppShell/stories/_storyRouter.tsx':
+    'harness: a TanStack Router on a memory history per story render',
+  'lab/components/FilterInput/stories/mockFilterInputContext.tsx':
+    'mock provider that lets a FilterInput part render on its own',
+  'lab/components/AppShell/stories/_storyAccountDropdown.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyCommand.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyConfigRenderer.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyHeaderActions.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyNavRailFooter.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyNotificationsInbox.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyProductNavItems.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyQuickHelpDropdown.tsx': LAB_APP_SHELL,
+  'lab/components/AppShell/stories/_storyRecentDropdown.tsx': LAB_APP_SHELL,
 };
 
 // `const X = (…) =>`, `const X: FC = p =>`, `function X(`, `memo(`/`forwardRef(`, but not
