@@ -16,10 +16,9 @@ const AREA = 'area-chart--area';
 const byKey = (page: Page, testId: string, key: string) =>
   page.getByTestId(testId).and(page.locator(`[data-key="${key}"]`));
 
-// Force `prefers-reduced-motion: reduce` for every test in this file. Recharts
-// runs `<Area>` with `isAnimationActive='auto'`, which honours the media query
-// and skips the 400ms mount animation entirely — so the screenshot reflects the
-// final state from the first paint instead of needing an arbitrary sleep.
+// Force `prefers-reduced-motion: reduce` for every test in this file.
+// `AreaChartArea` already renders `<Area isAnimationActive={false}>`; reduced
+// motion keeps the screenshots deterministic if that ever changes.
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
