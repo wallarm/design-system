@@ -39,20 +39,20 @@ export const describeSource = (source: MetadataSource, version: string): string 
     ? `Source: installed @wallarm-org/design-system v${version}`
     : `Source: bundled snapshot v${version} — may differ from your installed version (install @wallarm-org/design-system or pass --metadata-path)`;
 
-function parseMetadataPathArg(args: string[]): string | undefined {
-  const idx = args.indexOf('--metadata-path');
+export function parsePathArg(args: string[], flag = '--metadata-path'): string | undefined {
+  const idx = args.indexOf(flag);
   if (idx !== -1 && idx + 1 < args.length) {
     return args[idx + 1];
   }
   return undefined;
 }
 
-function findMetadataInNodeModules(startDir: string): string | undefined {
+export function findMetadataInNodeModules(startDir: string, rel = DS_METADATA): string | undefined {
   let dir = startDir;
   const root = path.parse(dir).root;
 
   while (dir !== root) {
-    const candidate = path.join(dir, 'node_modules', DS_METADATA);
+    const candidate = path.join(dir, 'node_modules', rel);
     if (fs.existsSync(candidate)) {
       return candidate;
     }
@@ -62,13 +62,13 @@ function findMetadataInNodeModules(startDir: string): string | undefined {
   return undefined;
 }
 
-function findMetadataInWorkspaces(cwd: string): string | undefined {
+export function findMetadataInWorkspaces(cwd: string, rel = DS_METADATA): string | undefined {
   for (const group of ['apps', 'packages']) {
     const groupDir = path.join(cwd, group);
     if (!fs.existsSync(groupDir)) continue;
     for (const entry of fs.readdirSync(groupDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      const candidate = path.join(groupDir, entry.name, 'node_modules', DS_METADATA);
+      const candidate = path.join(groupDir, entry.name, 'node_modules', rel);
       if (fs.existsSync(candidate)) return candidate;
     }
   }
@@ -103,7 +103,7 @@ export async function loadMetadata(
   let kind: MetadataSource['kind'] = 'installed';
 
   // 1. Check CLI arg
-  metadataPath = parseMetadataPathArg(args);
+  metadataPath = parsePathArg(args);
   if (metadataPath) {
     metadataPath = path.resolve(metadataPath);
   }

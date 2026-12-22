@@ -1,5 +1,6 @@
 import type {
   ComponentMetadata,
+  CompositionMetadata,
   DesignSystemMetadata,
   ExampleMetadata,
   GuidelinesMetadata,
@@ -35,7 +36,9 @@ const storyName = (example: ExampleMetadata) => example.storyTitle?.split('/').a
  * Examples in reading order, as the docs page shows them: the lead story (the first one, usually
  * `Basic`), then the ones the guide features (front matter `examples`) in its order, then the rest.
  */
-const orderedExamples = (component: ComponentMetadata): ExampleMetadata[] => {
+const orderedExamples = (
+  component: Pick<ComponentMetadata, 'examples' | 'guide'>,
+): ExampleMetadata[] => {
   const featured = component.guide?.examples ?? [];
   const lead = component.examples[0];
   const rank = (e: ExampleMetadata) => {
@@ -51,8 +54,8 @@ const orderedExamples = (component: ComponentMetadata): ExampleMetadata[] => {
 
 /** Example keys for `get_example`: the story name, qualified with the story file when ambiguous. */
 export function exampleEntries(
-  component: ComponentMetadata,
-): { key: string; example: ExampleMetadata }[] {
+  component: Pick<ComponentMetadata, 'examples'> & Partial<Pick<ComponentMetadata, 'guide'>>,
+): { key: string; example: Example }[] {
   const counts = new Map<string, number>();
   for (const e of component.examples) counts.set(e.name, (counts.get(e.name) ?? 0) + 1);
   return orderedExamples(component).map(example => ({
@@ -222,7 +225,10 @@ function formatSubComponents(c: ComponentMetadata): string {
   return lines.join('\n');
 }
 
-export const formatExample = (key: string, example: ExampleMetadata) =>
+/** A composition's story comes with the files beside it. */
+export type Example = ExampleMetadata & Partial<Pick<CompositionMetadata, 'files'>>;
+
+export const formatExample = (key: string, example: Example) =>
   [
     `### ${key}`,
     ...(example.description ? ['', example.description] : []),
@@ -230,6 +236,10 @@ export const formatExample = (key: string, example: ExampleMetadata) =>
     '```tsx',
     example.code,
     '```',
+    ...(example.files ?? []).map(
+      ({ path, code }) =>
+        `\n### ${path}\n\n\`\`\`${path.slice(path.lastIndexOf('.') + 1)}\n${code}\n\`\`\``,
+    ),
   ].join('\n');
 
 function formatExamples(c: ComponentMetadata): string {
