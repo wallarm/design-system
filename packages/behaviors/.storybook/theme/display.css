@@ -593,8 +593,9 @@
     }
 }
 
-/* Chart: the plot is a positioned box the svg fills; series take a hue each through
-   `currentColor` (a heatmap's svg, which sets `fill`, one hue for all); the cursor is a hairline at `--chart-x`; the tooltip a small popover card. */
+/* Chart: the plot is a positioned box the surface (svg) fills; a series' marks take their hue from
+   its `data-tone` through `currentColor` (blue without one); the cursor is a hairline and the marker
+   a ring, both moved by the `--chart-*` the chart paints; the tooltip a small popover card. */
 :where([data-slot='chart']) {
     position: relative;
     display: flex;
@@ -616,26 +617,34 @@
     outline-offset: 4px;
 }
 
-:where([data-slot='chart-plot'] > svg) {
+:where([data-slot='chart-surface']) {
     position: absolute;
     inset: 0;
     overflow: visible;
 }
 
-:where(svg:not([fill]) > [data-slot='chart-series']:nth-of-type(1)) {
+:where([data-slot='chart-series']) {
     color: oklch(0.55 0.2 260);
 }
 
-:where(svg:not([fill]) > [data-slot='chart-series']:nth-of-type(2)) {
-    color: oklch(0.65 0.17 50);
+:where([data-slot='chart-series'][data-tone='amber']) {
+    color: oklch(0.7 0.16 65);
 }
 
-:where(svg:not([fill]) > [data-slot='chart-series']:nth-of-type(3)) {
+:where([data-slot='chart-series'][data-tone='green']) {
     color: oklch(0.6 0.15 160);
 }
 
-:where([data-slot='chart-plot'] > svg[fill]) {
-    color: oklch(0.55 0.2 260);
+:where([data-slot='chart-series'][data-tone='slate']) {
+    color: oklch(0.6 0.02 260);
+}
+
+:where(path[data-slot='chart-series'][fill='none']) {
+    stroke-width: 2px;
+}
+
+:where(path[data-slot='chart-series'][fill='currentColor']) {
+    fill-opacity: 0.15;
 }
 
 :where([data-slot='chart-series'][data-dimmed]) {
@@ -647,14 +656,24 @@
     stroke-width: 2px;
 }
 
+:where([data-slot='chart-grid']) {
+    stroke: var(--bh-border);
+}
+
+:where([data-slot='chart-axis']) {
+    fill: var(--bh-muted-foreground);
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+}
+
 :where([data-slot='chart-cursor']) {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: var(--chart-x);
-    width: 1px;
-    background: var(--bh-input);
-    pointer-events: none;
+    stroke: var(--bh-input);
+}
+
+:where([data-slot='chart-marker']) {
+    fill: var(--bh-background);
+    stroke: var(--bh-foreground);
+    stroke-width: 2px;
 }
 
 :where([data-slot='chart-tooltip']) {
@@ -669,8 +688,7 @@
     pointer-events: none;
 }
 
-:where([data-slot='chart-tooltip'] p) {
-    margin: 0;
+:where([data-slot='chart-tooltip-item']) {
     white-space: nowrap;
 }
 
@@ -678,6 +696,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+}
+
+:where([data-slot='chart-legend-item']) {
+    font-size: 0.75rem;
 }
 
 :where([data-slot='chart-legend-item'][aria-pressed='false']) {

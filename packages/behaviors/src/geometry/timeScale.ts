@@ -73,6 +73,44 @@ function floor(ms: number, unit: Unit, step: number, utc: boolean) {
 }
 
 /**
+ * A calendar or clock unit a time floors to and steps by: a week starts on Sunday.
+ * @experimental
+ */
+export type TimeUnit = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+
+const UNITS: Record<TimeUnit, [Unit, number]> = {
+  second: ['Seconds', 1],
+  minute: ['Minutes', 1],
+  hour: ['Hours', 1],
+  day: ['Date', 1],
+  week: ['Date', 7],
+  month: ['Month', 1],
+  year: ['FullYear', 1],
+};
+
+/**
+ * The start of the `unit` that holds `ms`, in local time unless `utc`: a local day starts at
+ * midnight across a daylight-saving change.
+ * @experimental
+ */
+export function timeFloor(ms: number, unit: TimeUnit, utc = false): number {
+  const [field, step] = UNITS[unit];
+  return floor(ms, field, step, utc).getTime();
+}
+
+/**
+ * `ms` moved by `n` of `unit` on the calendar, in local time unless `utc`: a day later is the same
+ * clock time the next day, 23 or 25 hours away across a daylight-saving change.
+ * @experimental
+ */
+export function timeOffset(ms: number, unit: TimeUnit, n: number, utc = false): number {
+  const [field, step] = UNITS[unit];
+  const date = new Date(ms);
+  set(date, field, get(date, field, utc) + n * step, utc);
+  return date.getTime();
+}
+
+/**
  * About `count` round times from `start` to `end` (both kept): seconds, minutes and hours step by
  * elapsed time; days, weeks (from Sunday), months and years by the calendar, in local time unless
  * `utc`. Under a second or over many years, 1-2-5 steps of ms or years.

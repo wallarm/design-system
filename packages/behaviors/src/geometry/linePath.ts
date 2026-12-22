@@ -86,3 +86,41 @@ export function linePath(
     .map(draw)
     .join('');
 }
+
+/**
+ * The `d` of an area between `top` and `bottom` (its baseline, point by point: 0, or the segment
+ * below in a stack), closed. A null top or bottom point is a missing value: the area breaks there,
+ * unless `connectNulls` joins across it. A run of one point draws nothing.
+ * @experimental
+ */
+export function areaPath(
+  top: readonly Point[],
+  bottom: readonly Point[],
+  options: { curve?: Curve; connectNulls?: boolean } = {},
+): string {
+  const { curve } = options;
+  const runs: number[][] = [[]];
+  top.forEach((point, i) => {
+    const base = bottom[i];
+    const drawn =
+      point &&
+      base &&
+      Number.isFinite(point[0]) &&
+      Number.isFinite(point[1]) &&
+      Number.isFinite(base[0]) &&
+      Number.isFinite(base[1]);
+    if (drawn) runs.at(-1)?.push(i);
+    else if (!options.connectNulls && runs.at(-1)?.length) runs.push([]);
+  });
+  return runs
+    .filter(run => run.length > 1)
+    .map(run => {
+      const upper = linePath(
+        run.map(i => top[i] ?? null),
+        { curve },
+      );
+      const lower = linePath(run.map(i => bottom[i] ?? null).reverse(), { curve });
+      return `${upper}L${lower.slice(1)}Z`;
+    })
+    .join('');
+}

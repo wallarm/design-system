@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
-import { seriesModel } from './chartModel';
+import { rowsToSeries } from './chartData';
 import { chartMove, firstAddress } from './chartNav';
 
 // Three series over five columns; B misses column 2.
@@ -8,9 +8,11 @@ const VALUES = [
   [2, 1, null, 9, 1],
   [9, 9, 9, 0, 9],
 ];
-const model = seriesModel([0, 1, 2, 3, 4], {
+const model = rowsToSeries([0, 1, 2, 3, 4], {
   x: i => i,
-  series: VALUES.map((row, r) => ({ key: `s${r}`, label: `S${r}`, value: (i: number) => row[i] })),
+  series: Object.fromEntries(
+    VALUES.map((row, r) => [`s${r}`, { label: `S${r}`, value: (i: number) => row[i] }]),
+  ),
 });
 const ALL = [0, 1, 2];
 const grid = { nav: 'grid' } as const;
@@ -45,12 +47,12 @@ describe('chartMove', () => {
 
   it('crosses rows in order, in reverse, or by value', () => {
     const at = { row: 0, column: 2 };
-    // Down goes to the next row with a value here (B has none at 2).
-    expect(chartMove(model, ALL, at, 'ArrowDown', grid)).toEqual({ row: 2, column: 2 });
+    // Down goes to the next row; B has no value at 2, so its nearest column (1 and 3 tie: 1).
+    expect(chartMove(model, ALL, at, 'ArrowDown', grid)).toEqual({ row: 1, column: 1 });
     expect(chartMove(model, ALL, at, 'ArrowUp', grid)).toEqual(at);
     expect(chartMove(model, ALL, at, 'ArrowUp', { ...grid, crossBy: 'reverse' })).toEqual({
-      row: 2,
-      column: 2,
+      row: 1,
+      column: 1,
     });
     // By value at column 3: B 9 > A 4 > C 0, so Up from A is B and Down is C.
     const byValue = { ...grid, crossBy: 'value' } as const;
@@ -65,9 +67,39 @@ describe('chartMove', () => {
   });
 
   it('crosses only visible rows', () => {
-    expect(chartMove(model, [0, 1], { row: 0, column: 2 }, 'ArrowDown', grid)).toEqual({
+    expect(chartMove(model, [0, 2], { row: 0, column: 2 }, 'ArrowDown', grid)).toEqual({
+      row: 2,
+      column: 2,
+    });
+    expect(chartMove(model, [0], { row: 0, column: 2 }, 'ArrowDown', grid)).toEqual({
       row: 0,
       column: 2,
+    });
+  });
+
+  it('crosses a sparse row at its nearest column by time, and by value falls back to order', () => {
+    // Lanes: A at 0 and 10 minutes, B at 3 and 9: from A at 10, Down lands on B at 9.
+    const lanes = rowsToSeries(
+      [
+        { t: new Date(0), a: 1, b: null },
+        { t: new Date(3 * 60_000), a: null, b: 1 },
+        { t: new Date(9 * 60_000), a: null, b: 1 },
+        { t: new Date(10 * 60_000), a: 1, b: null },
+      ],
+      { x: 't', series: ['a', 'b'] },
+    );
+    expect(chartMove(lanes, [0, 1], { row: 0, column: 3 }, 'ArrowDown', grid)).toEqual({
+      row: 1,
+      column: 2,
+    });
+    const byValue = { ...grid, crossBy: 'value' } as const;
+    expect(chartMove(lanes, [0, 1], { row: 0, column: 0 }, 'ArrowUp', byValue)).toEqual({
+      row: 0,
+      column: 0,
+    });
+    expect(chartMove(lanes, [0, 1], { row: 0, column: 0 }, 'ArrowDown', byValue)).toEqual({
+      row: 1,
+      column: 1,
     });
   });
 

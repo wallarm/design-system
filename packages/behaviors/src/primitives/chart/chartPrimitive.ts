@@ -44,7 +44,7 @@ export type ChartReason =
 
 /** @experimental */
 export interface ChartOptions {
-  /** The table to draw and read: `seriesModel` or `cellModel`. */
+  /** The table to draw and read: from `rowsToSeries`, `pivotSeries`, `bucketByTime` or `rowsToMatrix`. */
   model: ChartModel;
   /** The chart's name; or name the plot with `aria-labelledby`. */
   label?: string;
@@ -58,7 +58,7 @@ export interface ChartOptions {
   readout?: 'point' | 'column';
   /** Where the tooltip sits; `autoPosition`'s defaults (bottom) when not given. */
   positioning?: PositionOptions;
-  /** The geometry, when not given through `ChartPlot`'s `layout` or `useChartLayout`. */
+  /** The geometry, when not built by `ChartPlot`'s `layout`: another renderer's, or a test's. */
   layout?: ChartLayout | null;
   /** The active point; pass it with `onActiveChange` to control it. */
   active?: ChartAddress | null;

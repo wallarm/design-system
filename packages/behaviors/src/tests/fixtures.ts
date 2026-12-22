@@ -38,8 +38,8 @@ import {
   progress,
   radioGroup,
   rating,
-  seriesModel,
   resizable,
+  rowsToSeries,
   scrollArea,
   select,
   separator,
@@ -98,9 +98,9 @@ export const FIXTURES: Record<string, PrimitiveFixture> = {
     chart,
     {
       label: 'Attacks',
-      model: seriesModel([1, 2, 3], {
+      model: rowsToSeries([1, 2, 3], {
         x: d => d,
-        series: [{ key: 'a', label: 'Attacks', value: d => d * 10 }],
+        series: { a: { label: 'Attacks', value: d => d * 10 } },
       }),
     },
     '<root><plot><readout-row><readout></readout></readout-row><summary></summary><help></help></plot></root>',

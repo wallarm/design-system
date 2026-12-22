@@ -92,6 +92,10 @@ const hits = (list: string[], pattern: RegExp) =>
  */
 const PART_EXEMPTIONS: Record<string, Record<string, string>> = {
   calendar: { CalendarWeek: '`CalendarWeeks` renders one a week' },
+  chart: {
+    ChartSeries: '`ChartLine`, `ChartArea` and `ChartRects` render one a row',
+    ChartPoint: '`ChartRects` renders one a value',
+  },
   dateInput: {
     DateInputSegment: '`DateInputSegments` renders one a segment',
     DateInputLiteral: '`DateInputSegments` renders one between segments',
@@ -261,6 +265,28 @@ const bareWrappers = (file: string, parts: Set<string>) => {
   return found;
 };
 
+/**
+ * The chart stories, where markup is parts only: the marks, axes, legend and tooltip are parts, so
+ * an intrinsic element (`svg`, `path`, `div`…) means a part is missing.
+ */
+const PARTS_ONLY = /^Chart\.stories\.tsx$/;
+
+/** Every intrinsic element (a lowercase JSX tag) a story file writes, as `File: tag`. */
+export const intrinsicElements = (file: string, source: string): string[] => {
+  const found: string[] = [];
+  const visit = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) return node.forEach(visit);
+    const tag = tagOf(node as JsxNode);
+    if (tag && /^[a-z]/.test(tag)) found.push(`${basename(file)}: ${tag}`);
+    for (const [key, value] of Object.entries(node)) {
+      if (key !== 'loc' && key !== 'start' && key !== 'end') visit(value);
+    }
+  };
+  visit(parse(source, file));
+  return found;
+};
+
 /** The code alone: comments and Markdown code fences (in a docs string) don't show a part. */
 const codeOf = (text: string) =>
   text
@@ -343,6 +369,22 @@ describe('primitive stories', () => {
   it('declare no JSX helper: each story writes its markup inline', () => {
     const found = storyFiles.flatMap(file => jsxHelpers(file, readFileSync(file, 'utf8')));
     expect(found).toEqual([]);
+  });
+
+  it('chart stories write parts only: no intrinsic element', () => {
+    const found = storyFiles
+      .filter(file => PARTS_ONLY.test(basename(file)))
+      .flatMap(file => intrinsicElements(file, readFileSync(file, 'utf8')));
+    expect(found).toEqual([]);
+  });
+
+  it('finds an intrinsic element in a story file', () => {
+    const source =
+      'export const A = () => <ChartRoot><svg><path /></svg><Chart.Plot /></ChartRoot>;';
+    expect(intrinsicElements('Chart.stories.tsx', source)).toEqual([
+      'Chart.stories.tsx: svg',
+      'Chart.stories.tsx: path',
+    ]);
   });
 
   it('finds a JSX helper declared in a story file', () => {

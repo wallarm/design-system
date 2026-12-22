@@ -6,9 +6,9 @@ import * as ChartStories from './Chart.stories';
 
 # Chart
 
-An interactive data chart you draw yourself: one active point, keys, pointer, tooltip, legend and agent.
+An interactive data chart built from parts: one active point, keys, pointer, tooltip, legend and agent.
 
-Use a Chart to build any chart from SVG, canvas or a chart library: a line, stacked columns, a heatmap. The data is a model, a table of rows (series) by columns (x values). The primitive keeps one active point in it and derives the rest: arrow keys and the pointer move it, a screen reader hears it, the cursor and the tooltip sit on it, the legend hides rows and an agent reads and shows points. You draw every pixel. The primitive reads your geometry through one object, the layout, so the drawing and the hit-test share one source.
+Use a Chart to build any chart: a line, stacked columns, a heatmap, or a kind no library has. It comes in three layers. **Data utilities** turn raw rows into a model, a table of rows (series) by columns (x values). **Layouts** turn the model and the plot's size into geometry: scales, stacks, ticks and gutters. **Parts** draw the geometry as SVG and keep one active point in the model: arrow keys and the pointer move it, a screen reader hears it, the cursor and the tooltip sit on it, the legend hides rows and an agent reads and shows points. The drawing and the hit-test read the same geometry.
 
 <Example of={ChartStories.Basic} />
 
@@ -16,98 +16,110 @@ Use a Chart to build any chart from SVG, canvas or a chart library: a line, stac
 
 ```ts
 import {
-  bandScale,
-  cartesian,
-  cellModel,
-  cells,
-  linearScale,
-  linePath,
-  pointScale,
-  seriesModel,
-  stack,
+  bucketByTime,
+  cartesianLayout,
+  matrixLayout,
+  pivotSeries,
+  rowsToMatrix,
+  rowsToSeries,
+  topN,
 } from '@wallarm-org/behaviors';
 import {
-  ChartCells,
+  ChartArea,
+  ChartAxis,
   ChartCursor,
   ChartEmpty,
+  ChartGrid,
   ChartLegend,
   ChartLegendItem,
+  ChartLine,
+  ChartMarker,
   ChartPlot,
-  ChartPoint,
+  ChartRects,
   ChartRoot,
   ChartRows,
-  ChartSeries,
+  ChartSurface,
   ChartTooltip,
   ChartTooltipItems,
-  useChartLayout,
+  useChartGeometry,
   useChartState,
 } from '@wallarm-org/behaviors/react';
 ```
 
+## Data
+
+One call turns your rows into the model. Every inference (the x type, the order, the labels, how a gap reads) has an option that overrides it, and a missing value stays missing, never zero.
+
+| Your data | Utility |
+|---|---|
+| Wide rows: one a x, a column a series | `rowsToSeries(rows, { x: 'hour', series: { attacks: 'Attacks' } })` |
+| Long rows: one a x and category | `pivotSeries(rows, { x: 'day', by: 'type', top: 3 })` |
+| Raw events with a time | `bucketByTime(events, { at: 'at', every: '5 minutes' })` |
+| Cells of x and y | `rowsToMatrix(rows, { x: 'hour', y: 'day', value: 'count' })` |
+| Too many rows or columns | `topN(model, 5)`, or `top` on a utility |
+
+Dates become a `time` x (`column.raw` in ms, labels like `14:00` or `Mar 8`), numbers a `number` x, the rest categories. A series' `tone` reaches its marks, legend item and tooltip row as `data-tone`.
+
 ## Composition
 
 ```text
-ChartRoot                 (the model and options)
-├── ChartLegend           (group)
-│   └── ChartRows all  →  ChartLegendItem   (a toggle a row)
-├── ChartPlot             (the tab stop: grid, listbox, or img when empty)
-│   └── ({ width, height, layout }) => your svg
-│       └── ChartRows  →  ChartSeries  →  ChartCells  →  ChartPoint
-│       └── ChartCursor
-├── ChartTooltip          (aria-hidden, placed on the active point)
-│   └── ChartTooltipItems →  a row a point
-└── ChartEmpty            (no data, or loading)
+ChartRoot                  (the model and options)
+├── ChartLegend            (group; fills itself, a ChartLegendItem a row)
+├── ChartPlot layout       (the tab stop: grid, listbox, or img when empty)
+│   └── ChartSurface       (the aria-hidden svg)
+│       ├── ChartGrid, ChartAxis side
+│       ├── ChartLine, ChartArea, ChartRects row
+│       └── ChartCursor, ChartMarker
+├── ChartTooltip           (aria-hidden, on the active point; fills itself)
+└── ChartEmpty             (no data, or loading)
 ```
 
-`ChartPlot` measures itself and calls `layout(size, model, visibleRows)`. Return `cartesian(…)` or `cells(…)` built on scales; anything else you put on it (the scales) comes back in the render function. `ChartSeries` and `ChartPoint` only carry state as attributes: render them `asChild` on an SVG element. Name the chart with `label` on the root, or `aria-labelledby` on the plot.
+`ChartPlot` measures itself and calls `layout(model, size, visibleRows)`: `cartesianLayout` (lines, areas, bars, stacks: a time x for dates, else bands, so lines and bars mix), `matrixLayout` (cells), or your own. The marks inside read the geometry in the same render. `ChartRows` renders a function a row, for marks of your own; `ChartSeries` and `ChartPoint` carry a row's and a mark's state as attributes, `asChild` on your SVG element. Name the chart with `label` on the root, or `aria-labelledby` on the plot.
 
 ## Usage
 
 ```tsx
-const model = seriesModel(data, { x: d => d.hour, series: [{ key: 'attacks', label: 'Attacks', value: d => d.attacks }] });
-const buildLayout = (size: { width: number; height: number }, m: ChartModel, rows: readonly number[]) => {
-  const x = pointScale(m.columns.length, [0, size.width]);
-  const y = linearScale([0, 300], [size.height, 0]);
-  return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
-};
+const traffic = rowsToSeries(rows, { x: 'hour', series: { attacks: 'Attacks', blocked: 'Blocked' } });
 
-<ChartRoot model={model} label='Attacks per hour' data-testid='attacks'>
-  <ChartPlot layout={buildLayout}>
-    {({ width, height, layout }) => (
-      <svg width={width} height={height} aria-hidden='true'>
-        <path d={linePath(data.map((d, c) => [layout.x.center(c), layout.y(d.attacks)]))} />
-      </svg>
-    )}
+<ChartRoot model={traffic} label='Attacks per hour' readout='column' data-testid='attacks'>
+  <ChartLegend />
+  <ChartPlot layout={cartesianLayout}>
+    <ChartSurface>
+      <ChartGrid />
+      <ChartAxis side='bottom' />
+      <ChartAxis side='left' />
+      <ChartLine row='attacks' />
+      <ChartLine row='blocked' />
+      <ChartCursor />
+    </ChartSurface>
   </ChartPlot>
-  <ChartTooltip>
-    <ChartTooltipItems>{point => <p key={point.pointKey}>{point.valueText}</p>}</ChartTooltipItems>
-  </ChartTooltip>
+  <ChartTooltip />
 </ChartRoot>
 ```
 
 ## Styling
 
-The parts render no styles. Style the `data-slot`s (`chart`, `chart-plot`, `chart-series`, `chart-point`, `chart-cursor`, `chart-tooltip`, `chart-legend`, `chart-legend-item`, `chart-empty`) and their states: `data-active`, `data-source` (`keyboard`, `pointer` or `agent`) and `data-detail` on the plot, `data-hidden`, `data-emphasized` and `data-dimmed` on series and legend items, `data-active` and `data-missing` on points. The plot carries the active point's place as `--chart-x`, `--chart-y`, `--chart-left`, `--chart-width` and `--chart-height`, painted without a render: put the cursor at `left: var(--chart-x)`. Make the plot `position: relative`. The full list is under [Parts](#chart-parts). The look on this page is a docs-only theme, not a styling source.
+The parts render no styles. Style the `data-slot`s (`chart`, `chart-plot`, `chart-surface`, `chart-series`, `chart-point`, `chart-grid`, `chart-axis`, `chart-cursor`, `chart-marker`, `chart-tooltip`, `chart-tooltip-item`, `chart-legend`, `chart-legend-item`, `chart-empty`) and their states: `data-active`, `data-source` (`keyboard`, `pointer` or `agent`) and `data-detail` on the plot, `data-hidden`, `data-emphasized`, `data-dimmed` and `data-tone` on series and legend items, `data-active` and `data-missing` on points. The marks draw in `currentColor`. The plot carries the active point's place as `--chart-x`, `--chart-y`, `--chart-left`, `--chart-width` and `--chart-height`, painted without a render: the cursor and the marker move by them. Make the plot `position: relative` with a height and the surface `position: absolute; inset: 0`. The full list is under [Parts](#chart-parts). The look on this page is a docs-only theme, not a styling source.
 
 ## Build your own
 
-`ChartPlot` and the iteration parts are hand-written over `createParts(chart, { root: 'div', plot: 'div', series: 'g', point: 'g', … })`, as `src/react/parts/chart/` builds them. `useChartState(select)` re-renders only when what it selects changes, and `useChartLayout(layout)` hands the chart a layout from inside another renderer, like a recharts chart reading its own scales.
+A chart kind the layouts don't cover (ranges on lanes, a bullet) is a layout of your own plus parts: a function `(model, size, rows) => ChartGeometry` built from `chartGutters`, `thinTicks`, `formatTimeTicks` and the scales, whose `box`, `point` and `locate` return null for hidden rows and missing values and whose `pick` reads no DOM. Pass it to `ChartPlot`'s `layout`; `ChartRects` and `ChartAxis` draw from it, `useChartGeometry()` gives it to a mark of your own. The primitive doesn't change: Up and Down cross to the nearest column a sparse row has. Another renderer can hand the chart a `ChartLayout` (`locate`, `pick`) through the root's `layout` option.
 
 ## Stacked columns
 
-`stack()` stacks the visible rows; `cartesian` with `stack`, `bandwidth` and `snap: 'point'` makes each segment its own point. `crossBy='reverse'` lets Up climb the stack.
+`cartesianLayout` with `stacked` stacks the visible rows (diverging around 0 when a value is negative) and makes each segment its own point. `crossBy='reverse'` lets Up climb the stack.
 
 <Example of={ChartStories.StackedColumns} />
 
 ## Heatmap
 
-A chart with no design-system component: `cellModel` indexes the cells by their x and y, and `cells()` lays them out on two band scales. The y band counts visible rows: draw a row at `layout.y(row.position)`, not `row.index`, so a hidden row leaves no gap. No primitive code is new for it.
+A chart with no design-system component: `rowsToMatrix` indexes the cells by their x and y, and `matrixLayout` lays them out on two band scales, the hour labels thinned to fit and each cell's `fill-opacity` its value. A hidden row leaves no gap. No primitive code is new for it.
 
 <Example of={ChartStories.Heatmap} />
 
 ## Time
 
-A continuous x is `linearScale`, or `timeScale` for dates, over `column.raw` (a Date's time): irregular or missing timestamps keep their real spacing. `timeTicks` steps by calendar units (a second up to a year) in local time or UTC, so a day tick stays at midnight across a daylight-saving change. `formatX` gets the Date `x` returned.
+A `time` x lays out on a time scale over `column.raw`: irregular or missing timestamps keep their real spacing, and the ticks step by calendar units (a second up to a year) in local time or UTC, so a day tick stays at midnight across a daylight-saving change. `bucketByTime` buckets raw events the same way and fills the empty buckets.
 
 ## Empty and loading
 
@@ -120,7 +132,7 @@ With no value at all, or while `loading`, the plot is an image named "No data" o
 <KeyTable
   rows={[
     ['`ArrowRight` / `ArrowLeft`', 'Moves to the next or previous value in the row, skipping missing ones. Mirrored right to left.'],
-    ['`ArrowUp` / `ArrowDown`', 'Moves to the row above or below at the same x: by order, `reverse` or `value` (`crossBy`). In a one-series chart, the same as Left and Right.'],
+    ['`ArrowUp` / `ArrowDown`', 'Moves to the row above or below at the same x, or its nearest x when the row has no value there: by order, `reverse` or `value` (`crossBy`). In a one-series chart, the same as Left and Right.'],
     ['`Home` / `End`', 'Moves to the first or last value of the row.'],
     ['`Ctrl+Home` / `Ctrl+End`', 'Moves to the first value of the first row, or the last of the last.'],
     ['`PageUp` / `PageDown`', 'Moves a tenth of the columns.'],
