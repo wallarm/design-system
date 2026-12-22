@@ -20,7 +20,7 @@ export default defineConfig({
         './src/**/*.{ts,tsx}',
         // Non-runtime files — never published. Keep in sync with the `exclude`
         // list in tsconfig.app.json (it drives the emitted .d.ts files) and the
-        // `ignore` list in scripts/compiler-audit.ts.
+        // `ignore` list in scripts/compiler-audit.ts (src/lab is the one entry it keeps).
         '!./src/**/*.test.*', // unit tests and shared helpers (*.test.helpers.tsx)
         '!./src/**/*.spec.*',
         '!./src/**/*.e2e.*',
@@ -33,6 +33,9 @@ export default defineConfig({
         '!./src/**/mocks.{ts,tsx}',
         '!./src/**/mocks/**', // folder form (WallyAssistant/mocks/index.ts)
         '!./src/testUtils/**',
+        // Behaviors Lab: typechecked by tsconfig.lab.json and audited by compiler-audit.ts,
+        // shown only in `storybook:lab`; `check:no-lab` proves it stays out of dist.
+        '!./src/lab/**',
       ],
     },
     tsconfigPath: './tsconfig.app.json',

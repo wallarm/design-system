@@ -15,7 +15,7 @@ DS components draw it already. Write a ring only on elements your app builds.
 
 | Need | Use | Not |
 | --- | --- | --- |
-| Ring on an app-built control | `outline-none focus-visible:ring-3 focus-visible:ring-focus-primary` | `focus:ring-*` |
+| Ring on an app-built control | `focusRingClasses` from `@wallarm-org/design-system/recipes`, which is `outline-none focus-visible:ring-3 focus-visible:ring-focus-primary` | `focus:ring-*` |
 | Ring on a brand-colored control | `focus-visible:ring-focus-brand` | `ring-focus-primary` |
 | Ring on a destructive control or invalid field | `focus-visible:ring-focus-destructive` | `ring-focus-primary` |
 | Ring inside `overflow-hidden` or flush to a container edge | add `focus-visible:ring-inset` | an outer ring, which gets clipped |
@@ -51,7 +51,6 @@ DS components draw it already. Write a ring only on elements your app builds.
 - No bare `ring-focus` token; always add a suffix.
 - No `--ring` or ring-width token. Width is the `ring-3` utility.
 - No `focusRing` prop on any component.
-- No exported focus-ring class helper. Write the class string.
 - `Link` has no focus-visible style, only `outline-none`. This is a known gap.
 
 ## Examples
