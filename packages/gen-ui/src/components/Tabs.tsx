@@ -1,8 +1,10 @@
 import { Children } from 'react';
-import * as z from 'zod';
+
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { HStack, VStack } from '@wallarm-org/design-system/Stack';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@wallarm-org/design-system/Tabs';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const TabsComponent = defineComponent({
@@ -32,14 +34,12 @@ export const TabsComponent = defineComponent({
       <Tabs defaultValue='0' lazyMount={false} unmountOnExit={false}>
         <TabsList>
           {props.labels.map((label, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the index is the tab's value; labels may repeat
             <TabsTrigger key={i} value={String(i)}>
               {label}
             </TabsTrigger>
           ))}
         </TabsList>
         {props.labels.map((_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the index is the tab's value; labels may repeat
           <TabsContent key={i} value={String(i)}>
             {/* DS TabsContent has no spacing of its own; keep the pane off the tab underline. */}
             <div className='pt-16'>{panes[i]}</div>

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+
 import { affectedE2e } from './affected-e2e.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -18,7 +19,7 @@ test('config, dependency and theme changes run every spec', () => {
 test('a component change runs its own spec and the specs of components importing it', () => {
   const specs = affectedE2e(root, [`${ds}src/components/Button/Button.tsx`]);
   assert.ok(specs.includes('src/components/Button/Button.e2e.ts'));
-  assert.ok(specs.some((spec) => !spec.startsWith('src/components/Button/')));
+  assert.ok(specs.some(spec => !spec.startsWith('src/components/Button/')));
 });
 
 test('a leaf change does not run unrelated specs', () => {
@@ -34,19 +35,19 @@ test('a changed baseline runs its spec', () => {
 });
 
 test('specs under __tests__ belong to their component folder', () => {
-  const story = readdirSync(join(root, ds, 'src/components/FilterInput/stories')).find((file) =>
+  const story = readdirSync(join(root, ds, 'src/components/FilterInput/stories')).find(file =>
     file.endsWith('.stories.tsx'),
   );
   const specs = affectedE2e(root, [`${ds}src/components/FilterInput/stories/${story}`]);
   assert.ok(specs.length > 0);
-  assert.ok(specs.every((spec) => spec.startsWith('src/components/FilterInput/__tests__/')));
+  assert.ok(specs.every(spec => spec.startsWith('src/components/FilterInput/__tests__/')));
 });
 
 test('no changes run nothing', () => {
   assert.deepEqual(affectedE2e(root, []), []);
 });
 
-test("an import by the package's own name counts as an edge, a Code Connect string does not", (t) => {
+test("an import by the package's own name counts as an edge, a Code Connect string does not", t => {
   const tmp = mkdtempSync(join(tmpdir(), 'affected-e2e-'));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
   const files = {

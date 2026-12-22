@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { Badge } from '@wallarm-org/design-system/Badge';
 import { FormatDateTime } from '@wallarm-org/design-system/FormatDateTime';
 import { FormatNumber } from '@wallarm-org/design-system/FormatNumber';
@@ -7,6 +8,7 @@ import { Link } from '@wallarm-org/design-system/Link';
 import { Table, type TableColumnDef } from '@wallarm-org/design-system/Table';
 import { Tag } from '@wallarm-org/design-system/Tag';
 import { Text } from '@wallarm-org/design-system/Text';
+
 import { FoundationPairs, type Pair } from './FoundationPairs';
 
 /** A row of an example table: a cell a column, already drawn. */

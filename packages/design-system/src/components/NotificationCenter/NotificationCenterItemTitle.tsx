@@ -1,13 +1,14 @@
 import type { ButtonHTMLAttributes, FC, MouseEvent, Ref } from 'react';
+
 import { usePopoverContext } from '@ark-ui/react/popover';
 import { Slot, Slottable } from '@radix-ui/react-slot';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { useNotificationCenterItemUnread } from './NotificationCenterItem';
 
 export interface NotificationCenterItemTitleProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    TestableProps {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Render your own element, e.g. a router link or `<a href>`. */
   asChild?: boolean;

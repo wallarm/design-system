@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { transformAsync } from '@babel/core';
 import { describe, expect, it } from '@rstest/core';
 import { act, renderHook } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
+
 import { useControlled } from '../useControlled';
 
 interface Props {

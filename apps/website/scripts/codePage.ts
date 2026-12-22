@@ -1,4 +1,5 @@
 import type { TokenCategory } from '@wallarm-org/mcp-core';
+
 import { tokenResolver } from './foundationVisuals';
 import { relatedCards } from './render';
 

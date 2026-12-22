@@ -1,5 +1,7 @@
 import path from 'path';
+
 import { Node, Project, type SourceFile, SyntaxKind } from 'ts-morph';
+
 import { INTERNAL_COMPONENTS } from './internal.js';
 import { PREAMBLE_LIMIT, preambleLines } from './story-preamble.js';
 
@@ -23,7 +25,7 @@ const barrels = new WeakMap<SourceFile, ReturnType<SourceFile['getExportedDeclar
 
 const exportsOf = (project: Project, file: string) => {
   const module = project.getSourceFile(file) ?? project.addSourceFileAtPathIfExists(file);
-  if (!module) return undefined;
+  if (!module) return;
   const cached = barrels.get(module);
   if (cached) return cached;
   const exports = module.getExportedDeclarations();
@@ -62,8 +64,9 @@ const toPublicSpecifier = (
             .getFilePath()
             .replace(/\.tsx?$/, '') === abs,
       )
-    )
+    ) {
       return PKG;
+    }
   }
 
   const comp = rel.match(/^components\/([^/]+)(?:\/|$)/)?.[1];
@@ -148,8 +151,9 @@ const isNameOnly = (id: Node): boolean => {
     Node.isPropertyDeclaration(parent) ||
     Node.isMethodDeclaration(parent) ||
     Node.isMethodSignature(parent)
-  )
+  ) {
     return parent.getNameNode() === id;
+  }
   return false;
 };
 
@@ -191,8 +195,9 @@ const declaredNames = (statement: Node): string[] => {
     Node.isInterfaceDeclaration(statement) ||
     Node.isTypeAliasDeclaration(statement) ||
     Node.isEnumDeclaration(statement)
-  )
+  ) {
     return [statement.getName() ?? ''].filter(Boolean);
+  }
   return [];
 };
 
@@ -203,14 +208,15 @@ const pickDeclarations = (module: SourceFile, used: Set<string>, exclude?: strin
     .map(statement => ({ statement, names: declaredNames(statement) }))
     .filter(({ names }) => names.length > 0 && !(exclude && names.includes(exclude)));
   const picked = new Set<Node>();
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
-    for (const { statement, names } of candidates)
+    for (const { statement, names } of candidates) {
       if (!picked.has(statement) && names.some(name => used.has(name))) {
         picked.add(statement);
         for (const name of freeNames(module.getProject(), statement.getText())) used.add(name);
         grew = true;
       }
+    }
   }
   return candidates.filter(({ statement }) => picked.has(statement));
 };
@@ -297,8 +303,9 @@ const unspy = (sourceFile: SourceFile, code: string): string => {
           access.getName().startsWith('mock') &&
           Node.isCallExpression(access.getParent());
           access = node.getParent()
-        )
+        ) {
           node = access.getParentOrThrow();
+        }
         const replacement = call.getArguments()[0]?.getText() ?? '() => {}';
         return [node.getStart(), node.getEnd(), replacement] as const;
       })
@@ -376,20 +383,21 @@ const readFixture = (sourceFile: SourceFile, spec: string, bindings: Binding[], 
   const file = ['.ts', '.tsx', '/index.ts', '/index.tsx']
     .map(suffix => base + suffix)
     .find(file => project.getSourceFile(file) || project.getFileSystem().fileExistsSync(file));
-  if (!file) return undefined;
+  if (!file) return;
   const module = project.getSourceFile(file) ?? project.addSourceFileAtPath(file);
   const exported = exportsOf(project, file);
   const names = bindings.map(b => b.name);
-  if (new Set(names).size !== names.length || names.some(name => !exported?.has(name)))
-    return undefined;
+  if (new Set(names).size !== names.length || names.some(name => !exported?.has(name))) {
+    return;
+  }
 
   const picked = pickDeclarations(module, new Set(names));
   const declared = picked.flatMap(d => d.names);
-  if (names.some(name => !declared.includes(name))) return undefined;
+  if (names.some(name => !declared.includes(name))) return;
   const code = unspy(module, declarationCode(picked));
   const imports = usedImports(module, code, srcDir);
   // Keep the original mock as the replacement point if it needs a private provider, etc.
-  if (imports.some(b => b.spec.startsWith('.') || DROPPED(b.spec))) return undefined;
+  if (imports.some(b => b.spec.startsWith('.') || DROPPED(b.spec))) return;
   return { code, declared, imports };
 };
 
@@ -408,7 +416,7 @@ const bindFixture = (code: string, declared: string[], bindings: Binding[], take
   const names = referencedNames(project, code);
   for (const [name, local] of renames) {
     const declaration = copy.getLocal(name)?.getDeclarations()[0];
-    if (names.has(local) || taken.has(local) || !Node.isRenameable(declaration)) return undefined;
+    if (names.has(local) || taken.has(local) || !Node.isRenameable(declaration)) return;
     declaration.rename(local, { usePrefixAndSuffixText: true });
     names.add(local);
   }
@@ -445,8 +453,9 @@ const inlineFixtures = (
           (existing && (existing.spec !== b.spec || existing.name !== b.name))
         );
       })
-    )
+    ) {
       continue;
+    }
 
     const taken = new Set(declared);
     for (const b of remaining.values()) if (b.spec !== spec) taken.add(b.local);

@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { Button, type ButtonProps } from '@wallarm-org/design-system/Button';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf, type Values } from '../core/define';
 
 const VARIANTS = subsetOf<Values<ButtonProps['variant']>>()(['primary', 'outline', 'ghost']);

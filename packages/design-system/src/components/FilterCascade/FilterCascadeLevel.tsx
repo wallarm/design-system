@@ -6,6 +6,7 @@ import {
   type Ref,
   useContext,
 } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { Button } from '../Button';
@@ -63,7 +64,7 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
 
   let body: ReactNode;
   if (level.status === 'loading') body = <LevelLoading />;
-  else if (level.status === 'error')
+  else if (level.status === 'error') {
     body = (
       <div className={filterCascadeErrorClassNames}>
         Couldn’t load
@@ -72,13 +73,14 @@ export const FilterCascadeLevel: FC<FilterCascadeLevelProps> = ({
         </Button>
       </div>
     );
-  else
+  } else {
     body = children ?? (
       <>
         <FilterCascadeParentItem />
         <FilterCascadeItems />
       </>
     );
+  }
 
   return (
     <CurrentLevel.Provider value={level}>
@@ -171,7 +173,7 @@ export const FilterCascadeLevels: FC<FilterCascadeLevelsProps> = ({ children }) 
   const rows = (level: FilterCascadeLevelData) => {
     if (isEmpty) return <FilterCascadeEmpty />;
     // The search list is one plain level — matches with their paths, no groups to lay out.
-    if (isSearchList) return undefined;
+    if (isSearchList) return;
     return children?.(level);
   };
   return levels.map(level => (
@@ -184,8 +186,7 @@ export const FilterCascadeLevels: FC<FilterCascadeLevelsProps> = ({ children }) 
 FilterCascadeLevels.displayName = 'FilterCascadeLevels';
 
 export interface FilterCascadeGroupLabelProps
-  extends HTMLAttributes<HTMLDivElement>,
-    TestableProps {
+  extends HTMLAttributes<HTMLDivElement>, TestableProps {
   ref?: Ref<HTMLDivElement>;
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';
+
 import {
   HoverCard,
   HoverCardAction,
@@ -11,6 +11,7 @@ import {
   HoverCardTitle,
   HoverCardTrigger,
 } from '.';
+import { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } from '../Avatar';
 
 const noop = rs.fn();
 

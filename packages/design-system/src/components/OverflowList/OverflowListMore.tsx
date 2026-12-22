@@ -1,4 +1,5 @@
 import { type FC, type ReactNode, useRef } from 'react';
+
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { Popover, type PopoverProps } from '../Popover';
 import { OverflowListMoreTriggerRefProvider, useOverflowListContext } from './OverflowListContext';
@@ -6,8 +7,7 @@ import { OverflowListMoreContent } from './OverflowListMoreContent';
 import { OverflowListMoreTrigger } from './OverflowListMoreTrigger';
 
 export interface OverflowListMoreProps
-  extends Pick<PopoverProps, 'open' | 'onOpenChange'>,
-    TestableProps {
+  extends Pick<PopoverProps, 'open' | 'onOpenChange'>, TestableProps {
   /**
    * Defaults to `<OverflowListMoreTrigger />` + `<OverflowListMoreContent />`.
    * Compose from the `OverflowListMore*` parts only — they know to render a bare

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+
 import { useMdUrl } from '@rspress/core/theme-original';
 import { Button } from '@wallarm-org/design-system/Button';
 import {
@@ -14,6 +15,7 @@ import { Copy } from '@wallarm-org/design-system/icons/Copy';
 import { Link as LinkIcon } from '@wallarm-org/design-system/icons/Link';
 import { SplitButton } from '@wallarm-org/design-system/SplitButton';
 import { useToast } from '@wallarm-org/design-system/Toast';
+
 import { BrandMark } from './brandMarks';
 
 /**

@@ -1,5 +1,6 @@
-import { fn } from 'storybook/test';
 import type { Meta, StoryFn, StoryObj } from 'storybook-react-rsbuild';
+import { fn } from 'storybook/test';
+
 import { Field } from '../Field';
 import { FieldDescription } from '../Field/FieldDescription';
 import { FieldLabel } from '../Field/FieldLabel';

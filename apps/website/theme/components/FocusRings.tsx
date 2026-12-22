@@ -32,7 +32,7 @@ const focused = (ring: keyof typeof RING) => cn('inline-flex rounded-8 ring-3', 
  */
 export function FocusRings({ rows }: FocusRingsProps) {
   // The Markdown output keeps the rings as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {rows.map(row => (
@@ -42,6 +42,7 @@ export function FocusRings({ rows }: FocusRingsProps) {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='focus-rings'
@@ -92,7 +93,7 @@ export function FocusRings({ rows }: FocusRingsProps) {
           <span className='flex w-[216px] shrink-0 max-sm:w-[144px]'>
             <InlineCodeSnippet code={RING[row.token]} size='sm' className='max-w-full truncate' />
           </span>
-          <span className='w-[152px] shrink-0 whitespace-nowrap font-mono text-xs text-text-secondary max-sm:hidden'>
+          <span className='w-[152px] shrink-0 font-mono text-xs whitespace-nowrap text-text-secondary max-sm:hidden'>
             {row.value}
           </span>
           <span className='min-w-0 flex-1 text-sm text-text-primary'>{row.use}</span>

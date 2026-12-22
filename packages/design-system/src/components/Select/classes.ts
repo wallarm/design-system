@@ -1,16 +1,17 @@
 import { cva } from 'class-variance-authority';
+
 import type { TagProps } from '../Tag';
 
 export const selectFooterVariants = cva('shrink-0 border-t', {
   variants: {
     variant: {
       /** Free-form footer: padded row on the outline-button surface. */
-      default: 'bg-component-outline-button-bg py-8 px-16 border-border-primary',
+      default: 'border-border-primary bg-component-outline-button-bg px-16 py-8',
       /**
        * Menu actions row (Figma select-menu footer): the divider bleeds to the menu border, the
        * row keeps the menu's 8px inset and right-aligns its buttons.
        */
-      actions: 'flex items-center justify-end gap-8 p-8 border-border-primary-light',
+      actions: 'flex items-center justify-end gap-8 border-border-primary-light p-8',
     },
   },
   defaultVariants: {
@@ -22,13 +23,13 @@ export const selectFooterVariants = cva('shrink-0 border-t', {
 export const selectInputVariants = cva(
   [
     // Layout & container
-    'flex items-center gap-4 w-fit pr-12 rounded-8 border bg-component-input-bg shadow-xs transition-[colors,border,box-shadow]',
+    'flex w-fit items-center gap-4 rounded-8 border bg-component-input-bg pr-12 shadow-xs transition-[colors,border,box-shadow]',
 
     // Typography
     'font-sans text-sm text-text-primary placeholder:text-text-secondary',
 
     // Focus styles for the root element
-    'focus-visible:outline-none focus-visible:ring-3',
+    'focus-visible:ring-3 focus-visible:outline-none',
 
     // Disabled state — visuals
     'data-disabled:cursor-not-allowed',

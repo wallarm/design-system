@@ -1,7 +1,9 @@
 import { createRef, type ReactNode } from 'react';
+
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { Conversation } from './Conversation';
 import { ConversationContent } from './ConversationContent';
@@ -32,7 +34,9 @@ const renderScrolledUp = (button: ReactNode) => {
   Object.defineProperty(log, 'scrollTop', {
     configurable: true,
     get: () => scrollTop,
-    set: () => undefined,
+    set: () => {
+      // Ignore programmatic scrolling in this test double.
+    },
   });
   scrollTop = 300;
   fireEvent.scroll(log);

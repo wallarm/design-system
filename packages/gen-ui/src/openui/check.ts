@@ -1,4 +1,5 @@
 import { createParser, type ElementNode } from '@openuidev/react-lang';
+
 import { type AnswerNode, type CheckOptions, checkNodes, type GenUiIssue } from '../core/check';
 import { isRecord } from '../core/guards';
 import { dataProps, type OpenUiLibrary } from './catalog';
@@ -44,10 +45,12 @@ export const checkOpenUiAnswer = (
     })),
     ...result.meta.errors.map(({ code, statementId, component, path, message }) => {
       const at = { id: statementId ?? 'root', component };
-      if (code === 'unknown-component')
+      if (code === 'unknown-component') {
         return { ...at, message: `Unknown component "${component}".` };
-      if (code === 'unknown-function')
+      }
+      if (code === 'unknown-function') {
         return { ...at, message: `Action "${component}" is not allowed.` };
+      }
       return { ...at, prop: path?.split('/').filter(Boolean).join('.') || undefined, message };
     }),
   ];

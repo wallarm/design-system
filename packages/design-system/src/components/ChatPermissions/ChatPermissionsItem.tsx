@@ -1,4 +1,5 @@
 import type { FC, ReactNode, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { Switch, SwitchControl, SwitchLabel, type SwitchProps } from '../Switch';
@@ -10,8 +11,10 @@ export interface ChatPermissionsItemCheckedChangeDetails {
   name: string;
 }
 
-export interface ChatPermissionsItemProps
-  extends Omit<SwitchProps, 'children' | 'title' | 'name' | 'onCheckedChange'> {
+export interface ChatPermissionsItemProps extends Omit<
+  SwitchProps,
+  'children' | 'title' | 'name' | 'onCheckedChange'
+> {
   ref?: Ref<HTMLLabelElement>;
   /** Machine name of the tool, e.g. `propose_add_to_denylist`; echoed back in `onCheckedChange`. */
   name: string;

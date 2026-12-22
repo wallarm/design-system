@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { createTableColumnHelper } from '../lib';
 import { Table } from '../Table';
 

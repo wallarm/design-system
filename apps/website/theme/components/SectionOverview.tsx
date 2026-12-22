@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+
 import type { FrontMatterMeta, SidebarData } from '@rspress/core';
 import {
   isEqualPath,
@@ -11,6 +12,7 @@ import {
 } from '@rspress/core/runtime';
 import { Link } from '@rspress/core/theme-original';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import { PageTag, pageTagOf } from '../PageTag';
 import {
   BRAND_SCHEMATICS,
@@ -39,7 +41,7 @@ const CARD_FOCUS = cn(
  * focus.
  */
 const CARD = cn(
-  'group/card relative flex h-full flex-col overflow-hidden landing-round border border-border-primary-light bg-bg-surface-1 p-8 transition-colors hover:border-border-primary',
+  'group/card landing-round relative flex h-full flex-col overflow-hidden border border-border-primary-light bg-bg-surface-1 p-8 transition-colors hover:border-border-primary',
   CARD_FOCUS,
 );
 /** The panel inside the card: the drafting sheet the picture stands on. */
@@ -98,14 +100,16 @@ export function overviewGroups(
   const cards = (items: SidebarEntry[]): OverviewCard[] =>
     items.flatMap(item => {
       if (!('text' in item)) return [];
-      if (item.link)
+      if (item.link) {
         return isEqualPath(item.link, routePath) ? [] : [card(item.text, item.link, item.tag)];
+      }
       if (!('items' in item)) return [];
       // A folder with its own overview (Migration guides) is one card that opens it, not a card
       // per page inside.
       const [first] = item.items;
-      if (first && 'text' in first && first.text === 'Overview' && first.link)
+      if (first && 'text' in first && first.text === 'Overview' && first.link) {
         return [card(item.text, first.link)];
+      }
       return cards(item.items);
     });
 
@@ -148,7 +152,7 @@ export function SectionCard({ card, heading: H }: { card: OverviewCard; heading:
         {specimen && (
           <div aria-hidden className={cn(PANEL, lowPanel(card.link) && 'h-[88px]')}>
             {/* Pictures are drawn at full size and shown a little smaller, to fit the compact card. */}
-            <div className='flex items-center justify-center [zoom:0.85]'>{specimen}</div>
+            <div className='flex [zoom:0.85] items-center justify-center'>{specimen}</div>
           </div>
         )}
         <div className='flex flex-1 flex-col gap-4 px-12 pt-16 pb-12'>

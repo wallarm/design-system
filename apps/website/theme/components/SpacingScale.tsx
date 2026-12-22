@@ -17,7 +17,7 @@ export interface SpacingScaleProps {
  */
 export function SpacingScale({ groups }: SpacingScaleProps) {
   // The Markdown output keeps the scale as a list.
-  if (import.meta.env.SSG_MD)
+  if (import.meta.env.SSG_MD) {
     return (
       <ul>
         {groups.map(group => (
@@ -27,6 +27,7 @@ export function SpacingScale({ groups }: SpacingScaleProps) {
         ))}
       </ul>
     );
+  }
   return (
     <div
       data-slot='spacing-scale'

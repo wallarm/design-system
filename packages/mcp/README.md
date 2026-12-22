@@ -113,7 +113,7 @@ pnpm test:run
 # Type-check
 pnpm typecheck
 
-# Lint (Biome; lint:fix applies safe fixes)
+# Lint and formatting (Oxlint + Oxfmt; lint:fix applies safe fixes)
 pnpm lint
 ```
 

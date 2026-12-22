@@ -1,5 +1,7 @@
 import type { FC, HTMLAttributes } from 'react';
+
 import type { CheckboxCheckedState } from '@ark-ui/react/checkbox';
+
 import type { TestableProps } from '../../utils/testId';
 import { checkmarkClassNames } from './classes';
 import { CheckIcon, IndeterminateIcon } from './icons';

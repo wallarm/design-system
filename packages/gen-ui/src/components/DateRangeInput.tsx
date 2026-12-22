@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { DateRangeInput } from '@wallarm-org/design-system/DateRangeInput';
 import {
   Field,
@@ -9,6 +8,8 @@ import {
 } from '@wallarm-org/design-system/Field';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { defineComponent, type GenUiViewProps } from '../core/define';
 import { REQUIRED } from '../core/validate';
 import { toDate } from './DateInput';

@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { Badge, type BadgeColor } from '@wallarm-org/design-system/Badge';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf } from '../core/define';
 
 export const BadgeComponent = defineComponent({

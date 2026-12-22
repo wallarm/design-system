@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { Project } from 'ts-morph';
+
 import type { ComponentGuide } from '@wallarm-org/mcp-core';
+import { Project } from 'ts-morph';
+
 import { parseFrontmatter, splitSections } from './parse-guidelines.js';
 import { localDeclarations, toCopyableCode } from './story-source.js';
 

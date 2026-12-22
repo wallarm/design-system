@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { Link, type LinkProps } from '@wallarm-org/design-system/Link';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf, type Values } from '../core/define';
 import { isSafeHref } from '../core/guards';
 

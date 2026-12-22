@@ -1,4 +1,5 @@
 import { cva } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 
 // `display` is the large size for a code step that is the whole screen (sign-up verification).
@@ -17,7 +18,7 @@ const otpInputCellBaseClassName = cn(
   // Layout
   'bg-component-input-bg',
   // Typography
-  'text-text-primary text-center uppercase',
+  'text-center text-text-primary uppercase',
   // Border
   'border border-border-primary outline-none',
   // Collapse borders between adjacent cells
@@ -66,7 +67,7 @@ export const otpInputControlVariants = cva('flex items-center', {
   defaultVariants: { size: 'default' },
 });
 
-export const otpInputSeparatorVariants = cva('text-text-secondary select-none shrink-0', {
+export const otpInputSeparatorVariants = cva('shrink-0 text-text-secondary select-none', {
   variants: {
     size: {
       default: 'text-sm',

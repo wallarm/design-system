@@ -1,8 +1,10 @@
 import { type ComponentType, type ReactNode, useEffect, useRef, useState } from 'react';
+
 import { BrowserOnly } from '@rspress/core/runtime';
 import { Check } from '@wallarm-org/design-system/icons/Check';
 import { X } from '@wallarm-org/design-system/icons/X';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import { StoryError, StoryPlaceholder } from './StoryPreview';
 import { useInView } from './useInView';
 

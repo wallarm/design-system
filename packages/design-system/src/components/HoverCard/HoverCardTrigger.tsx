@@ -1,5 +1,7 @@
 import type { ComponentPropsWithoutRef, FC, ReactElement, Ref } from 'react';
+
 import { HoverCard as ArkUiHoverCard } from '@ark-ui/react/hover-card';
+
 import { type TestableProps, useTestId } from '../../utils/testId';
 
 /**
@@ -16,7 +18,8 @@ import { type TestableProps, useTestId } from '../../utils/testId';
  * forwarded to Ark, which composes them with its own.
  */
 export interface HoverCardTriggerProps
-  extends Omit<ComponentPropsWithoutRef<typeof ArkUiHoverCard.Trigger>, 'asChild' | 'children'>,
+  extends
+    Omit<ComponentPropsWithoutRef<typeof ArkUiHoverCard.Trigger>, 'asChild' | 'children'>,
     TestableProps {
   ref?: Ref<HTMLButtonElement>;
   children: ReactElement;

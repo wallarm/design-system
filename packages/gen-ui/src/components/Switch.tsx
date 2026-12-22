@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import {
   Switch,
@@ -6,6 +5,8 @@ import {
   SwitchDescription,
   SwitchLabel,
 } from '@wallarm-org/design-system/Switch';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const SwitchComponent = defineComponent({

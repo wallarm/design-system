@@ -1,5 +1,7 @@
 import { type AnimationEvent, type CSSProperties, type FC, useContext, useState } from 'react';
+
 import { Bar, BarChart, type BarShapeProps, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+
 import { cn } from '../../utils/cn';
 import { funnelBandClasses } from './classes';
 import {
@@ -96,7 +98,7 @@ export const FunnelRibbon: FC<FunnelRibbonProps> = ({
       data-entered={entered || undefined}
       onAnimationEnd={handleAnimationEnd}
       // In RTL the columns run right to left; mirroring the whole plot keeps step i under column i.
-      className='absolute inset-x-0 top-100 h-172 pointer-events-none rtl:-scale-x-100'
+      className='pointer-events-none absolute inset-x-0 top-100 h-172 rtl:-scale-x-100'
     >
       <FunnelRibbonContext value={{ thicknesses, fills, activeIndex }}>
         <ResponsiveContainer width='100%' height={FUNNEL_BAND_HEIGHT}>

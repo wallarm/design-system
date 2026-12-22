@@ -1,9 +1,10 @@
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+
 import { Button } from '@wallarm-org/design-system/Button';
 import { Copyable, useCopyable } from '@wallarm-org/design-system/Copyable';
 import { Check } from '@wallarm-org/design-system/icons/Check';
 import { Link as LinkIcon } from '@wallarm-org/design-system/icons/Link';
+import { createPortal } from 'react-dom';
 
 // Every heading of a page that has an anchor: the headings of running text and of overview groups.
 const HEADINGS = '.rp-doc h2[id], .rp-doc h3[id], .rp-doc h4[id]';

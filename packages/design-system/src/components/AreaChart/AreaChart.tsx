@@ -6,7 +6,9 @@ import {
   useMemo,
   useRef,
 } from 'react';
+
 import type { SyncMethod } from 'recharts/types/synchronisation/types';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { useLineChartActiveKey } from '../LineChart/hooks/useLineChartActiveKey';
@@ -30,8 +32,7 @@ import { type AreaChartVariant, AreaChartVariantContext } from './AreaChartConte
 import { areaChartRootClasses } from './classes';
 
 export interface AreaChartProps<T extends LineChartDatum = LineChartDatum>
-  extends HTMLAttributes<HTMLDivElement>,
-    TestableProps {
+  extends HTMLAttributes<HTMLDivElement>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** Long-form data array, one entry per X position. */
   data: T[];

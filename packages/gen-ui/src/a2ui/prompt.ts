@@ -1,5 +1,6 @@
 import { DirectJsonFormat, ExpressFormat } from '@a2ui/agent';
 import type { Catalog, ComponentApi } from '@a2ui/web_core';
+
 import type { GenUiAction } from '../core/define';
 
 export interface A2uiPromptOptions {

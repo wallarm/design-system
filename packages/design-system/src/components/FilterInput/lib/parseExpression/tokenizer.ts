@@ -1,4 +1,4 @@
-import { FilterParseError } from './error';
+import { createFilterParseError } from './error';
 
 export type TokenType =
   | 'LPAREN'
@@ -91,7 +91,9 @@ export const tokenize = (input: string): Token[] => {
       const start = i;
       i++;
       while (i < input.length && input[i] !== quote) i++;
-      if (i >= input.length) throw FilterParseError(`Unterminated string at position ${start}`);
+      if (i >= input.length) {
+        throw createFilterParseError(`Unterminated string at position ${start}`);
+      }
       tokens.push({ type: 'IDENT', value: input.slice(start + 1, i), pos: start });
       i++;
       continue;
@@ -110,7 +112,7 @@ export const tokenize = (input: string): Token[] => {
       continue;
     }
 
-    throw FilterParseError(`Unexpected character '${ch}' at position ${i}`);
+    throw createFilterParseError(`Unexpected character '${ch}' at position ${i}`);
   }
 
   return tokens;

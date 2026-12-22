@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, renderHook } from '@testing-library/react';
+
 import { type UseScrollSpyOptions, useScrollSpy } from '../useScrollSpy';
 
 // jsdom has no layout: each section's top is stubbed through getBoundingClientRect,

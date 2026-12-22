@@ -1,8 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, rstest } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+
 import { A2uiSurfaces, createA2uiCatalog } from '../a2ui';
 import { wallarmComponents } from '../components';
 import {

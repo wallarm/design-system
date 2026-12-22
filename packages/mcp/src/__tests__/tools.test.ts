@@ -1,8 +1,10 @@
-import { describe, expect, it } from '@rstest/core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+import { describe, expect, it } from '@rstest/core';
 import type { DesignSystemMetadata } from '@wallarm-org/mcp-core';
+
 import { formatPropsTable, formatType, paginate } from '../tools/format';
 import {
   exampleEntries,
@@ -180,8 +182,9 @@ describe('searchIcons', () => {
   });
 
   it('every alias key survives normalization (no stop words)', () => {
-    for (const key of [...Object.keys(ICON_ALIASES), ...Object.keys(ALIASES)])
+    for (const key of [...Object.keys(ICON_ALIASES), ...Object.keys(ALIASES)]) {
       expect(words(key), key).toHaveLength(key.split(' ').length);
+    }
   });
 
   it('falls back to the category', () => {

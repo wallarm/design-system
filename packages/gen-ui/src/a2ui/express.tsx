@@ -7,8 +7,10 @@
  * `@wallarm-org/gen-ui/a2ui/express`: its own entry point, since the compiler is most of its weight.
  */
 import { type FC, useEffect, useRef, useState } from 'react';
+
 import { ExpressParser } from '@a2ui/agent';
 import type { Catalog, ComponentApi } from '@a2ui/web_core';
+
 import type { GenUiAction, GenUiActionHandler } from '../core/define';
 import { A2uiSurfaces } from './A2uiSurfaces';
 import type { A2uiMessage } from './catalog';
@@ -44,8 +46,9 @@ const withRootInCreate = (messages: readonly A2uiMessage[]): A2uiMessage[] => {
     'updateComponents' in m && m.updateComponents.components.some(c => c.id === 'root');
   const create = messages.find(m => 'createSurface' in m);
   const rootUpdate = messages.find(holdsRoot);
-  if (!create || !('createSurface' in create) || create.createSurface.components || !rootUpdate)
+  if (!create || !('createSurface' in create) || create.createSurface.components || !rootUpdate) {
     return [...messages];
+  }
   if (!('updateComponents' in rootUpdate)) return [...messages];
   const merged = {
     ...create,

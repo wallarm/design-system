@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { InlineCodeSnippet } from '@wallarm-org/design-system/CodeSnippet';
 import { Table, type TableColumnDef } from '@wallarm-org/design-system/Table';
 

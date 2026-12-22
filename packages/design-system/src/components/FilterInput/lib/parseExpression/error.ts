@@ -3,7 +3,7 @@ export interface FilterParseError {
   readonly message: string;
 }
 
-export const FilterParseError = (message: string): FilterParseError => ({
+export const createFilterParseError = (message: string): FilterParseError => ({
   _tag: 'FilterParseError',
   message,
 });

@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { type ActionEvent, type OpenUIError, Renderer } from '@openuidev/react-lang';
+
 import type { GenUiActionHandler } from '../core/define';
 import { isRecord } from '../core/guards';
 import { SurfaceBoundary } from '../render/SurfaceBoundary';

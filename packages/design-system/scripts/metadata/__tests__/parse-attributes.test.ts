@@ -1,9 +1,11 @@
-import { describe, expect, it } from '@rstest/core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+import { describe, expect, it } from '@rstest/core';
 import type { AttributeCatalog } from '@wallarm-org/mcp-core';
 import { attributeCatalogSchema } from '@wallarm-org/mcp-core';
+
 import { findCatalogProblems } from '../parse-attributes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

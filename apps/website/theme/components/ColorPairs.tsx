@@ -1,5 +1,6 @@
 import { ShieldAlert } from '@wallarm-org/design-system/icons/ShieldAlert';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import { FoundationPairs, type Pair } from './FoundationPairs';
 
 const CARD = 'flex w-[200px] flex-col gap-4 rounded-12 border p-12';

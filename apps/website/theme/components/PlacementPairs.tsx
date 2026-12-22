@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
+
 import { Attribute, AttributeLabel, AttributeValue } from '@wallarm-org/design-system/Attribute';
 import { Badge } from '@wallarm-org/design-system/Badge';
 import { FormatDateTime } from '@wallarm-org/design-system/FormatDateTime';
 import { FormatNumber } from '@wallarm-org/design-system/FormatNumber';
 import { Heading } from '@wallarm-org/design-system/Heading';
 import { Text } from '@wallarm-org/design-system/Text';
+
 import { FoundationPairs, type Pair } from './FoundationPairs';
 
 const rows = (children: ReactNode) => (

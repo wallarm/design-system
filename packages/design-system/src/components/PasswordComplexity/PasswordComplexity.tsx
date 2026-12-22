@@ -1,4 +1,5 @@
 import type { FC, ReactNode, Ref } from 'react';
+
 import { Check } from '../../icons/Check';
 import { Dot } from '../../icons/Dot';
 import { cn } from '../../utils/cn';
@@ -21,8 +22,10 @@ export interface PasswordComplexityItem {
   met: boolean;
 }
 
-export interface PasswordComplexityProps
-  extends Omit<ListProps, 'children' | 'variant' | 'marker'> {
+export interface PasswordComplexityProps extends Omit<
+  ListProps,
+  'children' | 'variant' | 'marker'
+> {
   ref?: Ref<HTMLElement>;
   items: PasswordComplexityItem[];
 }

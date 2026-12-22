@@ -1,7 +1,9 @@
 import { useState } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+
 import { Table } from '../Table';
 import type { TableRowSelectionState } from '../types';
 import { createTableColumnHelper } from './createTableColumnHelper';

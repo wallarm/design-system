@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react';
+
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render } from '@testing-library/react';
+
 import { TemplateGallery } from '../TemplateGallery';
 
 rs.mock('@rspress/core/runtime', () => ({
@@ -11,7 +13,7 @@ rs.mock('@rspress/core/runtime', () => ({
 }));
 
 rs.mock('@rspress/core/theme-original', () => ({
-  Link: (props: ComponentProps<'a'>) => <a {...props} />,
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
 afterEach(() => {

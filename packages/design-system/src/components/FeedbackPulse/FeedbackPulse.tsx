@@ -8,7 +8,9 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { Presence as ArkUiPresence } from '@ark-ui/react/presence';
+
 import { Check, X } from '../../icons';
 import { Portal as ArkUiPortal } from '../../lib/portal/Portal';
 import { cn } from '../../utils/cn';
@@ -252,6 +254,7 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
                   content height — as a flex item the fr track collapses to 0. */}
               <div>
                 <div className='flex flex-col gap-4'>
+                  {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- Radio buttons own roving focus; this group handles their bubbled keyboard events. */}
                   <div
                     ref={scaleRef}
                     role='radiogroup'

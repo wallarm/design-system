@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import { useSelectContext } from '@ark-ui/react/select';
+
 import { useTestId } from '../../../utils/testId';
 import { Tag, TagClose } from '../../Tag';
 import { TAG_SIZE_BY_SELECT_SIZE } from '../classes';

@@ -1,4 +1,5 @@
 import type { FC, HTMLAttributes, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
 import {
@@ -12,8 +13,7 @@ import {
 import { Skeleton } from '../Skeleton';
 
 export interface WallySkeletonProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
 }
 

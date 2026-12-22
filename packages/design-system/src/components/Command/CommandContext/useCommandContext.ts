@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+
 import { CommandContext } from './CommandContext';
 
 export const useCommandContext = () => {

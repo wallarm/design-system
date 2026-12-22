@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { Heading, type HeadingProps } from '@wallarm-org/design-system/Heading';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf, type Values } from '../core/define';
 
 export const HeadingComponent = defineComponent({

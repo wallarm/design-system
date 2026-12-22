@@ -7,6 +7,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
+
 import { Check } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -42,8 +43,7 @@ export const FilterCascadeSection: FC<FilterCascadeSectionProps> = ({
 FilterCascadeSection.displayName = 'FilterCascadeSection';
 
 export interface FilterCascadeCheckboxItemProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   checked: boolean;
   onCheckedChange?: (checked: boolean) => void;

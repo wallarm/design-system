@@ -1,9 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { Project } from 'ts-morph';
 import { fileURLToPath } from 'url';
+
 import type { ComponentMetadata, DesignSystemMetadata } from '@wallarm-org/mcp-core';
 import { designSystemMetadataSchema } from '@wallarm-org/mcp-core';
+import { Project } from 'ts-morph';
+
 import { BadgeColorEnum } from '../../src/components/Badge/constants.js';
 import { iconToCategory } from '../../src/icons/module/const.js';
 import { collectPublicApi, INTERNAL_COMPONENTS } from './internal.js';

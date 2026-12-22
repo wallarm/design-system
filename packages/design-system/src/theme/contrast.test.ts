@@ -1,6 +1,7 @@
-import { describe, expect, it } from '@rstest/core';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { describe, expect, it } from '@rstest/core';
 
 // Guards the dark theme's hand-picked colors: neutral surfaces carry no hue, status tints are
 // not built on blue, and body text keeps WCAG AA on the page and on the surfaces.

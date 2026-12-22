@@ -1,15 +1,15 @@
 {
   "name": "@wallarm-org/website",
   "version": "0.0.0",
-  "description": "Public documentation site for the Wallarm design system",
   "private": true,
+  "description": "Public documentation site for the Wallarm design system",
+  "license": "MIT",
+  "author": "Wallarm",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wallarm/design-system.git",
     "directory": "apps/website"
   },
-  "license": "MIT",
-  "author": "Wallarm",
   "type": "module",
   "scripts": {
     "generate": "tsx scripts/generate.ts",
@@ -17,11 +17,14 @@
     "build": "pnpm run generate && rspress build",
     "preview": "rspress preview",
     "preview:local": "DOCS_OUT_DIR=doc_build_local DOCS_SITE_ORIGIN=http://localhost:4173 pnpm run build && DOCS_OUT_DIR=doc_build_local rspress preview --port 4173",
-    "lint": "biome check",
+    "lint": "oxlint . && oxfmt --check .",
     "test": "rstest watch",
     "test:run": "rstest run",
     "check:build": "tsx scripts/check-build.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint:fix": "oxlint --fix . && oxfmt --write .",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check ."
   },
   "dependencies": {
     "@internationalized/date": "3.12.4",

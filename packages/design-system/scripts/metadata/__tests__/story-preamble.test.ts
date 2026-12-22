@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { checkPreambles, PREAMBLE_LIMIT, preambleLines } from '../story-preamble.js';
 
 const example = (name: string, dataLines: number) => ({

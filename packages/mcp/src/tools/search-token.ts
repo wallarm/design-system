@@ -76,8 +76,11 @@ function scoreToken(
   if (parts.length > 1) {
     const nameWords = name.split(/[^a-z0-9#.]+/);
     if (parts.every(w => nameWords.includes(w))) return 55;
-    if (parts.every(w => name.includes(w) || utilities.some(u => u.includes(w)) || cat.includes(w)))
+    if (
+      parts.every(w => name.includes(w) || utilities.some(u => u.includes(w)) || cat.includes(w))
+    ) {
       return 25;
+    }
   }
 
   // Value matches (e.g. searching for "#ff6633" or "4px")

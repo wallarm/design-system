@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, rstest } from '@rstest/core';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { A2uiSurfaces, createA2uiCatalog } from '../a2ui';
 import { wallarmComponents } from '../components';
 import { API_STRUCTURE_SCENARIO } from '../fixtures/apiStructure';
@@ -79,8 +80,9 @@ describe('recorded answers for the newer entries', () => {
     const error = rstest.spyOn(console, 'error');
     for (const scenario of [CONFIG_REVIEW_SCENARIO, API_STRUCTURE_SCENARIO, NO_RESULTS_SCENARIO]) {
       const s = surfaces(scenario);
-      for (const format of FORMATS)
+      for (const format of FORMATS) {
         for (let i = 1; i <= s.lengths[format]; i++) render(s[format](i)).unmount();
+      }
     }
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();

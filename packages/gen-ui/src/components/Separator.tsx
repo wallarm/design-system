@@ -1,5 +1,6 @@
-import * as z from 'zod';
 import { Separator } from '@wallarm-org/design-system/Separator';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const SeparatorComponent = defineComponent({

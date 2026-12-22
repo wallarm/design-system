@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, rstest } from '@rstest/core';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
 import { type A2uiMessage, A2uiSurfaces, createA2uiCatalog } from '../a2ui';
 import { ExpressSurfaces, toExpressLines } from '../a2ui/express';
 import { wallarmComponents } from '../components';

@@ -1,6 +1,8 @@
 import type { FC } from 'react';
+
 import { CartesianGrid } from 'recharts';
 import type { VerticalCoordinatesGenerator } from 'recharts/types/cartesian/CartesianGrid';
+
 import { LINE_GRID_DASHARRAY } from '../LineChart/constants';
 
 /**

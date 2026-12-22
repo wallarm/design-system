@@ -1,5 +1,7 @@
 import type { ComponentProps, FC, MouseEvent } from 'react';
+
 import type { VariantProps } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { inputGroupAddonVariants } from './classes';

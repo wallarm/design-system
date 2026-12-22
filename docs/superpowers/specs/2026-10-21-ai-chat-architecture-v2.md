@@ -1167,7 +1167,7 @@ export function useStickToBottom(
   }, [scrollEl, contentEl, threshold]);
 
   // Sending re-sticks even after the reader scrolled up (a no-op on mount: already pinned).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the key changes
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- re-run when the key changes
   useEffect(() => {
     if (!scrollEl) return;
     stuck.current = true;

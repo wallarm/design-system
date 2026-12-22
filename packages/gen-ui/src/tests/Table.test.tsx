@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, rstest } from '@rstest/core';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
 import {
   type A2uiMessage,
   A2uiSurfaces,

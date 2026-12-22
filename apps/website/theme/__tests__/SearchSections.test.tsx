@@ -1,5 +1,6 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
 import nav from '../../docs/_nav.json';
 
 // The nav sections, then Storybook (a header icon, not a nav item).
@@ -11,6 +12,7 @@ rs.mock('@rspress/core/runtime', () => ({
   withBase: (path: string) => `/design-system${path}`,
 }));
 rs.mock('@rspress/core/theme-original', () => ({
+  // oxlint-disable-next-line jsx-a11y/anchor-has-content -- This link test double forwards children through the props spread.
   Link: (props: Record<string, unknown>) => <a {...props} />,
   SvgWrapper: () => null,
   IconJump: {},

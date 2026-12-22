@@ -1,5 +1,13 @@
-import type { FC, FormEvent, FormHTMLAttributes, ReactNode, Ref } from 'react';
-import { Children, useId } from 'react';
+import {
+  type FC,
+  type FormEvent,
+  type FormHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  Children,
+  useId,
+} from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { ChatInputContext } from './ChatInputContext';
@@ -14,8 +22,7 @@ import {
 const DEFAULT_DISCLAIMER = 'Wally can make mistakes; always verify.';
 
 export interface ChatInputProps
-  extends Omit<FormHTMLAttributes<HTMLFormElement>, 'onSubmit'>,
-    TestableProps {
+  extends Omit<FormHTMLAttributes<HTMLFormElement>, 'onSubmit'>, TestableProps {
   ref?: Ref<HTMLFormElement>;
   /** Controlled only — the app owns the draft. */
   value: string;

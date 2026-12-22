@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, FC, MouseEvent, Ref } from 'react';
+
 import { X } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -6,8 +7,7 @@ import { filterDropdownClearClassName } from './classes';
 import { useFilterDropdownContext } from './FilterDropdownContext';
 
 export interface FilterDropdownClearProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    TestableProps {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
 }
 

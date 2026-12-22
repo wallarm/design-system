@@ -1,12 +1,13 @@
 import type { FC } from 'react';
+
 import { useSelectContext } from '@ark-ui/react/select';
+
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { SelectSearchInput, type SelectSearchInputProps } from '../Select/SelectSearchInput';
 import { useFilterDropdownContext } from './FilterDropdownContext';
 
 export interface FilterDropdownSearchProps
-  extends Omit<SelectSearchInputProps, 'value' | 'onChange' | 'data-testid'>,
-    TestableProps {
+  extends Omit<SelectSearchInputProps, 'value' | 'onChange' | 'data-testid'>, TestableProps {
   /** Called after the query changes; the root owns the query itself. */
   onChange?: (query: string) => void;
 }

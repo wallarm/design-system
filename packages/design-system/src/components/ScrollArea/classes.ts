@@ -1,12 +1,12 @@
 import { cva } from 'class-variance-authority';
 
 export const scrollAreaScrollbarVariants = cva(
-  'z-30 bg-transparent rounded-8 transition-opacity overflow-hidden',
+  'z-30 overflow-hidden rounded-8 bg-transparent transition-opacity',
   {
     variants: {
       orientation: {
-        vertical: 'w-4 mr-3 my-auto',
-        horizontal: 'h-4 mb-3 mx-auto',
+        vertical: 'my-auto mr-3 w-4',
+        horizontal: 'mx-auto mb-3 h-4',
       },
     },
   },

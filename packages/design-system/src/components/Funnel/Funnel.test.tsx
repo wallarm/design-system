@@ -1,8 +1,10 @@
 import { cloneElement, createRef, isValidElement, type ReactNode } from 'react';
+
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as actualRecharts from 'recharts' with { rstest: 'importActual' };
+
 import { captureAnalyticsClicks } from '../../testUtils/captureAnalyticsClicks';
 import { MetricDelta } from '../Metric';
 import { Funnel } from './Funnel';
@@ -496,8 +498,9 @@ describe('FunnelSkeleton', () => {
     const columns = screen
       .getByTestId('sk')
       .querySelectorAll('[data-slot="funnel-skeleton-column"]');
-    for (const col of columns)
+    for (const col of columns) {
       expect(col.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3);
+    }
     const ribbon = screen.getByTestId('sk--ribbon');
     expect(ribbon).toHaveClass('animate-skeleton', '[clip-path:var(--funnel-skeleton-clip)]');
     const clip = screen.getByTestId('sk').querySelector('clipPath');

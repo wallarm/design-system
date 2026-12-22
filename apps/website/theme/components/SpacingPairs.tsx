@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@wallarm-org/design-system/Card';
 import { HStack } from '@wallarm-org/design-system/Stack';
+
 import { FoundationPairs, type Pair } from './FoundationPairs';
 
 const TILE =

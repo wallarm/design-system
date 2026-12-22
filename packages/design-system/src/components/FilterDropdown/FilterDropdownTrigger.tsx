@@ -7,8 +7,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+
 import type { CollectionItem } from '@ark-ui/react/collection';
 import { Select as ArkUiSelect } from '@ark-ui/react/select';
+
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
@@ -28,8 +30,7 @@ import { FilterDropdownClear } from './FilterDropdownClear';
 import { useFilterDropdownContext } from './FilterDropdownContext';
 
 export interface FilterDropdownTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /**
    * Only a `<FilterDropdownClear />`, to replace the ✕ rendered in multi mode. The label is

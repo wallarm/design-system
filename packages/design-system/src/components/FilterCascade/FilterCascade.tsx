@@ -7,8 +7,10 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import * as cascadeSelect from '@zag-js/cascade-select';
 import { normalizeProps, useMachine } from '@zag-js/react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { FilterCascadeContext, type FilterCascadeContextValue } from './FilterCascadeContext';
@@ -33,7 +35,8 @@ export interface FilterCascadeValueChangeDetails<T = unknown> {
 }
 
 export interface FilterCascadeProps<T = unknown>
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange' | 'children'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange' | 'children'>,
     TestableProps {
   /** Attribute name: the trigger text, its aria-label, «Clear {label}», «Search {label}». */
   label: string;

@@ -1,4 +1,5 @@
 import { type ButtonHTMLAttributes, type FC, type MouseEvent, type Ref, useId } from 'react';
+
 import { ArrowUp, CircleStop } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -8,7 +9,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { useChatInputContext } from './ChatInputContext';
 
 export interface ChatInputSubmitProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'children' | 'color'>,
+  extends
+    Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'children' | 'color'>,
     TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Accessible name while idle. */

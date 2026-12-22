@@ -1,6 +1,7 @@
 // No relative imports: `packages/claude-design` loads this file with Node's own TypeScript
 // support (`createRequire`), which does not map `./x.js` to `./x.ts`.
 import path from 'path';
+
 import { type Node, type Project, type SourceFile, SyntaxKind } from 'ts-morph';
 
 /** Every `*.stories.tsx` under `componentDir`: `{Name}.stories.tsx` first, rest sorted. */
@@ -42,12 +43,12 @@ const unwrap = (node: Node): Node => {
 /** The object literal of the default-exported `meta`, following one identifier hop. */
 export const readMeta = (sourceFile: SourceFile) => {
   const assignment = sourceFile.getExportAssignment(a => !a.isExportEquals());
-  if (!assignment) return undefined;
+  if (!assignment) return;
 
   let target = unwrap(assignment.getExpression());
   if (target.isKind(SyntaxKind.Identifier)) {
     const init = sourceFile.getVariableDeclaration(target.getText())?.getInitializer();
-    if (!init) return undefined;
+    if (!init) return;
     target = unwrap(init);
   }
   return target.asKind(SyntaxKind.ObjectLiteralExpression);

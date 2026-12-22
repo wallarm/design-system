@@ -1,7 +1,9 @@
 import type { ComponentProps } from 'react';
+
 import type { SidebarData } from '@rspress/core';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
+
 import { overviewGroups, SectionOverview } from '../SectionOverview';
 
 const sidebar: SidebarData = [
@@ -36,7 +38,7 @@ rs.mock('@rspress/core/runtime', () => ({
 }));
 
 rs.mock('@rspress/core/theme-original', () => ({
-  Link: (props: ComponentProps<'a'>) => <a {...props} />,
+  Link: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
 afterEach(() => {

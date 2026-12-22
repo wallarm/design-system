@@ -1,4 +1,5 @@
 import { type ButtonHTMLAttributes, type FC, type Ref, useId } from 'react';
+
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { AgentGlyph } from '../AgentGlyph';
 import { Button } from '../Button';
@@ -10,8 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
  * yourself, or wrap it in `<DrawerTrigger asChild>`.
  */
 export interface ChatTriggerProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Tooltip text and accessible name. */
   label?: string;

@@ -1,5 +1,6 @@
 // The design system's Command over Rspress's full-text index. Trigger: an icon with the shortcut beside it.
 import { useEffect, useState } from 'react';
+
 import {
   type DefaultMatchResult,
   type DefaultMatchResultItem,
@@ -24,6 +25,7 @@ import { Search as SearchIcon } from '@wallarm-org/design-system/icons';
 import { Kbd } from '@wallarm-org/design-system/Kbd';
 import { Text } from '@wallarm-org/design-system/Text';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@wallarm-org/design-system/Tooltip';
+
 import nav from '../../docs/_nav.json';
 import { SectionIcon } from '../SectionIcon';
 
@@ -37,8 +39,9 @@ const isDefault = (group: MatchResult[number]): group is DefaultMatchResult =>
 const byPage = (result: MatchResult): [string, DefaultMatchResultItem[]][] => {
   const pages = new Map<string, DefaultMatchResultItem[]>();
   for (const group of result.filter(isDefault)) {
-    for (const item of group.result)
+    for (const item of group.result) {
       pages.set(item.title, [...(pages.get(item.title) ?? []), item]);
+    }
   }
   return [...pages];
 };
@@ -56,7 +59,6 @@ const AFTER_ENTRANCE = 350;
 function SearchIndex({ onReady }: { onReady: (search: SearchFn) => void }) {
   const { initialized, search } = useFullTextSearch();
   // `search` is re-bound on every render and only becomes usable once `initialized` flips.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: depending on `search` would loop
   useEffect(() => {
     if (initialized && search) onReady(search);
   }, [initialized]);

@@ -1,5 +1,7 @@
 import type { FC } from 'react';
+
 import type { Column, RowData } from '@tanstack/react-table';
+
 import { type DSTableFeatures, useColumnPinning } from '../lib';
 import { Td } from '../primitives';
 

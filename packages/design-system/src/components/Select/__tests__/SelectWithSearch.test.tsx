@@ -2,6 +2,7 @@ import { describe, expect, it } from '@rstest/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { composeStories } from 'storybook-react-rsbuild';
+
 import * as stories from '../Select.stories';
 
 const { WithSearch } = composeStories(stories);

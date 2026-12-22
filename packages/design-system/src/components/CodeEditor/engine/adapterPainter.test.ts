@@ -1,6 +1,7 @@
 import { EditorState, Text } from '@codemirror/state';
 import { type DecorationSet, EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+
 import { plainAdapter } from '../../CodeSnippet/adapters/plain';
 import type { HighlightResult, SyntaxAdapter, Token } from '../../CodeSnippet/adapters/types';
 import { adapterPainter, buildTokenDecorations, getPaintedDecorations } from './adapterPainter';
@@ -18,12 +19,10 @@ const collect = (set: DecorationSet): PaintedRange[] => {
 /** Splits every line into words (keyword) and runs of spaces (plain). */
 const wordTokens = (code: string): HighlightResult => ({
   tokens: code.split('\n').map(line =>
-    (line.match(/\s+|\S+/g) ?? []).map(
-      (content): Token => ({
-        content,
-        type: /\s/.test(content) ? 'plain' : 'keyword',
-      }),
-    ),
+    (line.match(/\s+|\S+/g) ?? []).map((content): Token => ({
+      content,
+      type: /\s/.test(content) ? 'plain' : 'keyword',
+    })),
   ),
 });
 

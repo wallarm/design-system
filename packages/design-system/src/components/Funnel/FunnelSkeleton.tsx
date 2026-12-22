@@ -1,4 +1,5 @@
 import { type CSSProperties, type FC, type HTMLAttributes, type Ref, useId } from 'react';
+
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
 import { Skeleton } from '../Skeleton';
@@ -61,7 +62,6 @@ export const FunnelSkeleton: FC<FunnelSkeletonProps> = ({
           <clipPath id={clipId} clipPathUnits='objectBoundingBox'>
             {Array.from({ length: count }, (_, i) => (
               <path
-                // biome-ignore lint/suspicious/noArrayIndexKey: columns are positional
                 key={i}
                 transform={`scale(1 ${1 / FUNNEL_BAND_HEIGHT})`}
                 d={funnelSegmentPath(
@@ -84,10 +84,9 @@ export const FunnelSkeleton: FC<FunnelSkeletonProps> = ({
           className='absolute inset-x-0 top-100 [clip-path:var(--funnel-skeleton-clip)] rtl:-scale-x-100'
         />
         {/* Own row after the ribbon: the dividers paint over it and `not-first:` sees only columns. */}
-        <div className='relative flex flex-1 min-w-0'>
+        <div className='relative flex min-w-0 flex-1'>
           {Array.from({ length: count }, (_, i) => (
             <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: columns are positional
               key={i}
               data-slot='funnel-skeleton-column'
               className={cn(
@@ -96,7 +95,7 @@ export const FunnelSkeleton: FC<FunnelSkeletonProps> = ({
               )}
             >
               {/* Mirrors the FunnelStep cell: padding, 2px gap, name / value / caption line boxes. */}
-              <div className='flex flex-col gap-2 pt-8 px-12'>
+              <div className='flex flex-col gap-2 px-12 pt-8'>
                 <Skeleton width='64px' height='16px' rounded={4} />
                 <Skeleton width='48px' height='28px' rounded={6} />
                 <Skeleton width='96px' height='16px' rounded={4} />

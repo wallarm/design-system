@@ -1,4 +1,5 @@
 import { type UseStepsProps, type UseStepsReturn, useSteps } from '@ark-ui/react/steps';
+
 import { STEPPER_MAX_STEPS } from './constants';
 import { clampStep } from './StepperContext';
 
@@ -26,7 +27,7 @@ export interface StepperGuardProps {
 }
 
 const warn = (message: string) =>
-  // biome-ignore lint/suspicious/noConsole: dev-only authoring guard (matches Slider/BarList).
+  // dev-only authoring guard (matches Slider/BarList).
   console.warn(`[Stepper] ${message}`);
 
 /**
@@ -65,7 +66,8 @@ export const useStepperGuards = ({ count, step, defaultStep, onStepChange }: Ste
 };
 
 export interface UseStepperProps
-  extends Omit<UseStepsProps, StepperOmittedArkProps | keyof StepperGuardProps>,
+  extends
+    Omit<UseStepsProps, StepperOmittedArkProps | keyof StepperGuardProps>,
     StepperGuardProps {}
 
 export type UseStepperReturn = UseStepsReturn;

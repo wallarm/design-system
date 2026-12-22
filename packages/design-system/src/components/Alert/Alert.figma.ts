@@ -30,7 +30,7 @@ const customIcon =
 // 'TA slot' wraps its buttons in an 'Actions' frame, so a shallow slot render can come out
 // empty; fall back to the connected instances found anywhere under the slot.
 const actions = (enabled: string, slotName: string) => {
-  if (!instance.getBoolean(enabled)) return undefined;
+  if (!instance.getBoolean(enabled)) return;
   const slot = instance.getSlot(slotName);
   if (slot?.connectedInstances.length) return slot;
   const nested = instance

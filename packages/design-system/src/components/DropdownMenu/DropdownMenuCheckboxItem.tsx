@@ -1,6 +1,8 @@
 import { type FC, type HTMLAttributes, type Ref, useId } from 'react';
+
 import { Menu } from '@ark-ui/react/menu';
 import type { VariantProps } from 'class-variance-authority';
+
 import { Check } from '../../icons';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -10,7 +12,8 @@ import { DropdownMenuItemIndicator } from './DropdownMenuItemIndicator';
 type DropdownMenuCheckboxItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
 
 export interface DropdownMenuCheckboxItemProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id'>,
+  extends
+    Omit<HTMLAttributes<HTMLDivElement>, 'id'>,
     DropdownMenuCheckboxItemVariantsProps,
     TestableProps {
   checked: boolean;

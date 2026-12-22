@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { calculateVisibleCount } from './useOverflowItems.helpers';
 import { observeOverflowResize } from './useOverflowItems.observer';
 import { scheduleOverflowMeasurement, type WritePhase } from './useOverflowItems.scheduler';
@@ -176,7 +177,7 @@ export function useOverflowItems<T>({
   }, [recompute]);
 
   // Measure on items/renderer change, batched via the scheduler.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the renderers decide what the measurement layer renders, so they must invalidate the cached widths
+  // the renderers decide what the measurement layer renders, so they must invalidate the cached widths
   useLayoutEffect(() => {
     if (items.length === 0) {
       cacheRef.current = { widths: [], gap: 0, indicatorWidth: reserveSpace, lastCount: 0 };
@@ -245,7 +246,7 @@ export function useOverflowItems<T>({
     return (
       <div
         ref={measurementLayerRef}
-        className='absolute invisible pointer-events-none'
+        className='pointer-events-none invisible absolute'
         aria-hidden='true'
       >
         {items.map((item, index) => {

@@ -1,6 +1,7 @@
-import * as z from 'zod';
 import { List, ListItem } from '@wallarm-org/design-system/List';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 
 export const ListComponent = defineComponent({
@@ -24,7 +25,6 @@ export const ListComponent = defineComponent({
       marker={props.ordered ? 'decimal' : 'disc'}
     >
       {props.items.map((item, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: plain strings, duplicates allowed
         <ListItem key={i}>{item}</ListItem>
       ))}
     </List>

@@ -1,6 +1,8 @@
 import { type FC, type HTMLAttributes, type Ref, useId } from 'react';
+
 import { Menu } from '@ark-ui/react/menu';
 import type { VariantProps } from 'class-variance-authority';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { dropdownMenuItemVariants } from './classes';
@@ -8,9 +10,7 @@ import { dropdownMenuItemVariants } from './classes';
 export type DropdownMenuItemVariantsProps = VariantProps<typeof dropdownMenuItemVariants>;
 
 export interface DropdownMenuItemProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'id'>,
-    DropdownMenuItemVariantsProps,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'id'>, DropdownMenuItemVariantsProps, TestableProps {
   inset?: boolean;
   disabled?: boolean;
   onSelect?: () => void;

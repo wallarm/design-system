@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import {
   CodeSnippetActions,
   CodeSnippetAdapterProvider,
@@ -13,6 +12,8 @@ import {
   type PrismLanguage,
 } from '@wallarm-org/design-system/CodeSnippet';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf } from '../core/define';
 
 const LANGUAGES = subsetOf<PrismLanguage | PlainLanguage>()([

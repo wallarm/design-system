@@ -1,5 +1,6 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
+
 import {
   EditingProvider,
   useEditingContext,
@@ -12,7 +13,7 @@ const ContextInspector = () => {
   return <div data-testid='ctx'>{ctx ? 'has-context' : 'no-context'}</div>;
 };
 
-// biome-ignore lint/suspicious/noEmptyBlockStatements: test stub
+// test stub
 const noop = () => {};
 
 describe('EditingContext', () => {

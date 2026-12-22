@@ -1,4 +1,5 @@
 import type { CSSProperties, FC, HTMLAttributes, Ref } from 'react';
+
 import type { AgentCharacterId, AgentLook } from '../../lib/agent-characters/data.gen';
 import { insetPx } from '../../lib/agent-characters/geom';
 import { lookOf } from '../../lib/agent-characters/look';

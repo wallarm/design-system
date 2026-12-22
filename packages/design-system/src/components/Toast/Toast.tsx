@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { cloneElement, isValidElement } from 'react';
+
 import { Toast as ArkToast } from '@ark-ui/react/toast';
+
 import { CircleCheck, Info, OctagonAlert, type SvgIconProps, TriangleAlert } from '../../icons';
 import { cn } from '../../utils/cn';
 import { TestIdProvider } from '../../utils/testId';
@@ -141,7 +143,7 @@ export const Toast = ({ toast }: ToastProps) => {
       <TestIdProvider value={toast.id}>
         <div
           className={cn(
-            'flex w-full gap-8 relative z-10',
+            'relative z-10 flex w-full gap-8',
             isSimple ? 'items-center' : 'items-start',
           )}
         >
@@ -149,8 +151,8 @@ export const Toast = ({ toast }: ToastProps) => {
 
           <div
             className={cn(
-              'flex-1 flex',
-              isSimple ? 'flex-row gap-16 items-center' : 'flex-col gap-8',
+              'flex flex-1',
+              isSimple ? 'flex-row items-center gap-16' : 'flex-col gap-8',
             )}
           >
             <div className='flex-1 py-2'>

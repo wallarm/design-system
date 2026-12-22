@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import * as z from 'zod';
+
 import { Badge, type BadgeColor } from '@wallarm-org/design-system/Badge';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { Text } from '@wallarm-org/design-system/Text';
 import { Tree, TreeItem, TreeItemContent, TreeItemHeader } from '@wallarm-org/design-system/Tree';
+import * as z from 'zod';
+
 import { defineComponent, subsetOf } from '../core/define';
 
 const node = z.object({

@@ -1,4 +1,5 @@
 import { type FC, type RefObject, useCallback, useMemo, useRef } from 'react';
+
 import { cn } from '../../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../../utils/testId';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuFooter } from '../../../DropdownMenu';
@@ -109,7 +110,7 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
   // rows (grouped sections + suggestions) qualify — recent/AND/OR items and the
   // non-navigable group headers never surface it.
   const highlightedField = useMemo(() => {
-    if (!highlightedValue) return undefined;
+    if (!highlightedValue) return;
     const data = flatItems.find(i => i.id === highlightedValue)?.value as
       | { type?: string; field?: FieldMetadata }
       | undefined;
@@ -153,7 +154,7 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
       >
         <DropdownMenuContent
           ref={menuRef}
-          className={cn('w-[300px] max-h-[430px]', className)}
+          className={cn('max-h-[430px] w-[300px]', className)}
           data-slot='filter-input-field-menu'
           data-testid={testId}
           data-filter-input-menu='true'

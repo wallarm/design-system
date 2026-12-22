@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import {
   Field,
   FieldDescription,
@@ -9,6 +8,8 @@ import {
 import { Input } from '@wallarm-org/design-system/Input';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { defineComponent } from '../core/define';
 import { textError, textRules } from '../core/validate';
 

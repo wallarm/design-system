@@ -1,12 +1,12 @@
 import type { ButtonHTMLAttributes, FC, MouseEvent, ReactNode, Ref } from 'react';
+
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
 import { userMessageShowMoreVariants } from './classes';
 import { useUserMessageBubbleContext } from './UserMessageContext';
 
 export interface UserMessageShowMoreProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'children'>,
-    TestableProps {
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'children'>, TestableProps {
   ref?: Ref<HTMLButtonElement>;
   /** Label while the text is clamped. */
   showMoreLabel?: ReactNode;

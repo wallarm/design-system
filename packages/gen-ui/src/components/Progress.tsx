@@ -1,8 +1,9 @@
-import * as z from 'zod';
 import { Progress, type ProgressProps } from '@wallarm-org/design-system/Progress';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { VStack } from '@wallarm-org/design-system/Stack';
 import { Text } from '@wallarm-org/design-system/Text';
+import * as z from 'zod';
+
 import { allOf, defineComponent, subsetOf, type Values } from '../core/define';
 
 const COLORS = subsetOf<Values<ProgressProps['color']>>()([

@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
+
 import type { CollectionItem } from '@ark-ui/react/collection';
+
 import { useTestId } from '../../utils/testId';
 import { SelectGroup } from '../Select/SelectGroup';
 import { SelectGroupLabel } from '../Select/SelectGroupLabel';
@@ -7,8 +9,9 @@ import { SelectSeparator } from '../Select/SelectSeparator';
 import { FilterDropdownAliasContext, useFilterDropdownContext } from './FilterDropdownContext';
 import { FilterDropdownOption } from './FilterDropdownOption';
 
-export interface FilterDropdownSelectedProps<T extends CollectionItem = CollectionItem>
-  extends Omit<ComponentProps<typeof SelectGroup>, 'children'> {
+export interface FilterDropdownSelectedProps<
+  T extends CollectionItem = CollectionItem,
+> extends Omit<ComponentProps<typeof SelectGroup>, 'children'> {
   /** @default 'Selected' */
   label?: ReactNode;
   /**

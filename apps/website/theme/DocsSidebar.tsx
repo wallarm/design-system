@@ -1,4 +1,5 @@
 import { type CSSProperties, useState } from 'react';
+
 import { normalizeHrefInRuntime, usePage, useSidebar, withBase } from '@rspress/core/runtime';
 import { useLinkNavigate } from '@rspress/core/theme-original';
 import {
@@ -10,6 +11,7 @@ import {
 } from '@wallarm-org/design-system/NavPanel';
 import { SearchInput } from '@wallarm-org/design-system/SearchInput';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import { PageTag, pageTagOf } from './PageTag';
 
 // The shapes of Rspress's sidebar data this site produces (see the generated _meta.json files).

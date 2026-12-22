@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+
 import { bakeSize, charTree } from '../char';
 import { CAST } from '../data.gen';
 import type { StateId } from '../eyes';

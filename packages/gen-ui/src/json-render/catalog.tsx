@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
+
 import { defineCatalog } from '@json-render/core';
 import { type ComponentRegistry, defineRegistry, useStateStore } from '@json-render/react';
 import { schema } from '@json-render/react/schema';
 import * as z from 'zod';
+
 import type { GenUiAction, GenUiComponent } from '../core/define';
 import { GuardedView } from '../render/GuardedView';
 

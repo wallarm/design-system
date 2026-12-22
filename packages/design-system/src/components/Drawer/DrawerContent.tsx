@@ -1,5 +1,7 @@
 import type { CSSProperties, FC, HTMLAttributes, ReactNode, Ref } from 'react';
+
 import { Dialog } from '@ark-ui/react/dialog';
+
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { drawerContentVariants } from './classes';
@@ -14,8 +16,10 @@ import { DrawerAncestorIdsProvider } from './DrawerRoot';
  * `id` is omitted: the dialog machine owns the content id (`ids.content` in DrawerRoot), which
  * wires the trigger's `aria-controls`, nesting and non-modal focus return.
  */
-export interface DrawerContentProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'id'> {
+export interface DrawerContentProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'children' | 'id'
+> {
   children: ReactNode;
   asChild?: boolean;
   ref?: Ref<HTMLDivElement>;

@@ -1,6 +1,8 @@
 import { type FC, type MouseEvent, useContext, useEffect, useId } from 'react';
+
 import { Curve, Line, LineDrawShape, type LineDrawShapeProps } from 'recharts';
 import type { CurveMouseEventHandler } from 'recharts/types/shape/Curve';
+
 import { useTestId } from '../../utils/testId';
 import {
   LINE_DASH_DASHARRAY,
@@ -12,12 +14,12 @@ import {
   resolveSeriesColor,
 } from './constants';
 import { useRangeEdges } from './hooks/useRangeEdges';
+import { warnLineChartLine } from './lib/warn';
 import {
   LineChartActiveContext,
   LineChartDataContext,
   LineChartRangeContext,
 } from './LineChartContext';
-import { warnLineChartLine } from './lib/warn';
 
 const IN_RANGE_STROKE = 'var(--color-bg-fill-danger)';
 

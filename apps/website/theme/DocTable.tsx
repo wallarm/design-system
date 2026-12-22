@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+
 import { Table, type TableColumnDef } from '@wallarm-org/design-system/Table';
 
 interface Row {

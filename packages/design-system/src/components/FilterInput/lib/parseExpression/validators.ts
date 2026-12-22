@@ -1,22 +1,22 @@
 import type { FilterOperator } from '../../types';
 import { getInvalidValueIndices } from '../validation';
-import { FilterParseError } from './error';
+import { createFilterParseError } from './error';
 import { OPERATORS } from './tokenizer';
 import type { ParserState } from './types';
 
 export const validateField = (s: ParserState, name: string): void => {
   if (!s.fields.some(f => f.name === name)) {
-    throw FilterParseError(`Unknown field: ${name}`);
+    throw createFilterParseError(`Unknown field: ${name}`);
   }
 };
 
 export const validateOperator = (s: ParserState, op: string, fieldName: string): FilterOperator => {
   if (!OPERATORS.has(op)) {
-    throw FilterParseError(`Unknown operator: ${op}`);
+    throw createFilterParseError(`Unknown operator: ${op}`);
   }
   const field = s.fields.find(f => f.name === fieldName);
   if (field?.operators && !field.operators.includes(op as FilterOperator)) {
-    throw FilterParseError(`Operator '${op}' is not allowed for field '${fieldName}'`);
+    throw createFilterParseError(`Operator '${op}' is not allowed for field '${fieldName}'`);
   }
   return op as FilterOperator;
 };
@@ -40,6 +40,6 @@ export const validateValues = (
   const invalid = getInvalidValueIndices(field, values).map(i => values[i]);
   if (invalid.length > 0) {
     const formatted = invalid.map(v => `"${v}"`).join(', ');
-    throw FilterParseError(`Invalid value ${formatted} for field '${fieldName}'`);
+    throw createFilterParseError(`Invalid value ${formatted} for field '${fieldName}'`);
   }
 };

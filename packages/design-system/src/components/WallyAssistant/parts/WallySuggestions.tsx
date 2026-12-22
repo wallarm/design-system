@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+
 import { TestIdProvider, useTestId } from '../../../utils/testId';
 import {
   ChatSuggestion,

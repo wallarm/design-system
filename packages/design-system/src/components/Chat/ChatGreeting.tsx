@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
 import { useEffect, useRef } from 'react';
+
 import { getRuntime } from '../../lib/agent-characters/runtime';
 import { cn } from '../../utils/cn';
 import { type TestableProps, useTestId } from '../../utils/testId';
@@ -8,8 +9,7 @@ import { Text } from '../Text';
 import { chatGreetingVariants } from './classes';
 
 export interface ChatGreetingProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>,
-    TestableProps {
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>, TestableProps {
   ref?: Ref<HTMLDivElement>;
   /** Heading under Wally, e.g. "How can I help you today?". */
   title: ReactNode;

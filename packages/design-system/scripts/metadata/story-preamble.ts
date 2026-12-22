@@ -42,11 +42,12 @@ export const checkPreambles = (
   allowed: Record<string, string> = PREAMBLE_ALLOWED,
 ): string[] => {
   const over = new Map<string, number>();
-  for (const { examples } of components)
+  for (const { examples } of components) {
     for (const e of examples) {
       const lines = preambleLines(e.code, e.name);
       if (lines > PREAMBLE_LIMIT) over.set(`${e.storyFile}#${e.name}`, lines);
     }
+  }
   return [
     ...[...over]
       .filter(([key]) => !(key in allowed))

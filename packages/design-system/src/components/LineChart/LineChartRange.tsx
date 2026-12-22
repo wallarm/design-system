@@ -1,10 +1,12 @@
 import { type FC, useContext, useEffect, useId } from 'react';
+
 import { DefaultZIndexes, ZIndexLayer } from 'recharts';
+
 import { useTestId } from '../../utils/testId';
 import { useRangeEdges } from './hooks/useRangeEdges';
-import { LineChartDataContext, LineChartRangeContext } from './LineChartContext';
 import { layoutRangeLabels, type RangeX, rangeDataProblem } from './lib/rangeGeometry';
 import { warnLineChartRange } from './lib/warn';
+import { LineChartDataContext, LineChartRangeContext } from './LineChartContext';
 
 const LABEL_GAP = 4;
 const LABEL_TOP = 4;

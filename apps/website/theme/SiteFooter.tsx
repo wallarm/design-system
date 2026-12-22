@@ -1,6 +1,7 @@
 import { usePage, withBase } from '@rspress/core/runtime';
 import { Link } from '@rspress/core/theme-original';
 import { Logo } from '@wallarm-org/design-system/Logo';
+
 import { STORYBOOK_URL } from './storybookRedirect';
 
 const GITHUB_URL = 'https://github.com/wallarm/design-system';

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
+
 import { FilterX, ZoomOut } from '../../icons';
 import { formatFullNumber } from '../../utils/abbreviateNumber';
 import { Button } from '../Button';
@@ -8,6 +10,8 @@ import { ChartActions } from '../Chart/ChartActions';
 import { ChartHeader } from '../Chart/ChartHeader';
 import { ChartTitle } from '../Chart/ChartTitle';
 import { useChartTimeFormatters } from '../Chart/hooks/useChartTimeFormatters';
+import { formatRange } from '../LineChart/lib/formatRange';
+import { dailyData60, hourlyData24, multiSeries } from '../LineChart/lib/sampleData';
 import type { LineChartZoomRange } from '../LineChart/LineChartContext';
 import { LineChartEmpty } from '../LineChart/LineChartEmpty';
 import { LineChartGrid } from '../LineChart/LineChartGrid';
@@ -18,8 +22,6 @@ import { LineChartTooltip } from '../LineChart/LineChartTooltip';
 import { LineChartXAxis } from '../LineChart/LineChartXAxis';
 import { LineChartYAxis } from '../LineChart/LineChartYAxis';
 import { LineChartZoomBrush } from '../LineChart/LineChartZoomBrush';
-import { formatRange } from '../LineChart/lib/formatRange';
-import { dailyData60, hourlyData24, multiSeries } from '../LineChart/lib/sampleData';
 import { MetricDelta } from '../Metric/MetricDelta';
 import { MetricHeader } from '../Metric/MetricHeader';
 import { MetricValue } from '../Metric/MetricValue';
@@ -74,7 +76,7 @@ export const Default: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -110,7 +112,7 @@ export const Standard: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>
@@ -151,7 +153,7 @@ export const WithMetric: StoryFn<typeof meta> = () => {
               {multiSeries.map(s => (
                 <LineChartLegendItem key={s.key} seriesKey={s.key}>
                   <LineChartHoverPopoverDot color={s.color} />
-                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                 </LineChartLegendItem>
               ))}
             </LineChartLegend>
@@ -224,7 +226,7 @@ export const Filterable: StoryFn<typeof meta> = () => {
                 <TooltipTrigger asChild>
                   <LineChartLegendItem seriesKey={s.key} onClick={() => toggle(s.key)}>
                     <LineChartHoverPopoverDot color={s.color} />
-                    <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                    <span className='font-mono text-xs text-text-primary'>{s.label}</span>
                   </LineChartLegendItem>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -319,7 +321,7 @@ export const Zoom: StoryFn<typeof meta> = () => {
             {multiSeries.map(s => (
               <LineChartLegendItem key={s.key} seriesKey={s.key}>
                 <LineChartHoverPopoverDot color={s.color} />
-                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='font-mono text-xs text-text-primary'>{s.label}</span>
               </LineChartLegendItem>
             ))}
           </LineChartLegend>

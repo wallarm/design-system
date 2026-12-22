@@ -1,4 +1,5 @@
 import { type ChangeEvent, type FC, type InputHTMLAttributes, type Ref, useState } from 'react';
+
 import { Search, X } from '../../icons';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
@@ -9,7 +10,8 @@ import { InputGroupAddon } from '../InputGroup/InputGroupAddon';
 type SearchInputSize = 'default' | 'medium' | 'small';
 
 export interface SearchInputProps
-  extends Omit<
+  extends
+    Omit<
       InputHTMLAttributes<HTMLInputElement>,
       'size' | 'type' | 'value' | 'defaultValue' | 'onChange'
     >,

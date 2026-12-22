@@ -59,14 +59,17 @@ export const tokenResolver = (tokens: TokenCategory[], theme: 'light' | 'dark') 
     'semantic',
   ];
   if (theme === 'dark') layers.push('semantic-dark');
-  for (const layer of layers)
-    for (const { name, value } of tokens.find(c => c.name === layer)?.tokens ?? [])
+  for (const layer of layers) {
+    for (const { name, value } of tokens.find(c => c.name === layer)?.tokens ?? []) {
       values.set(name, value);
+    }
+  }
   const resolve = (value: string, depth = 0): string => {
     if (depth > 8) return value;
     const alpha = TW_ALPHA.exec(value);
-    if (alpha?.[1] && alpha[2])
+    if (alpha?.[1] && alpha[2]) {
       return `color-mix(in oklab, ${resolve(alpha[1], depth + 1)} ${alpha[2]}, transparent)`;
+    }
     const name = VAR.exec(value)?.[1];
     const next = name && values.get(name);
     return next ? resolve(next, depth + 1) : value;

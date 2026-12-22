@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+
 import {
   action,
   type ComponentRenderProps,
@@ -12,6 +13,7 @@ import {
   useTriggerAction,
 } from '@openuidev/react-lang';
 import * as z from 'zod';
+
 import type { GenUiAction, GenUiComponent } from '../core/define';
 import { isRecord } from '../core/guards';
 import { GuardedView } from '../render/GuardedView';
@@ -76,7 +78,7 @@ const renderer = (component: GenUiComponent) => {
     // One field per bindable prop: a fixed list per entry, so the hooks run in the same order.
     const fields: StateField[] = [];
     for (const key of component.bindable ?? []) {
-      // biome-ignore lint/correctness/useHookAtTopLevel: the list is fixed for each entry
+      // oxlint-disable-next-line react-hooks/rules-of-hooks -- the list is fixed for each entry
       fields.push(useStateField(key, props[key]));
     }
     // A bindable prop's raw value is the binding itself; its field holds the value.

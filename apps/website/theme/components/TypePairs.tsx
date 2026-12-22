@@ -1,5 +1,6 @@
 import { Code } from '@wallarm-org/design-system/Code';
 import { Text } from '@wallarm-org/design-system/Text';
+
 import { FoundationPairs, type Pair } from './FoundationPairs';
 
 const CARD =

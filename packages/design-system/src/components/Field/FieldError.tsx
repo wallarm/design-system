@@ -1,6 +1,8 @@
 import type { FC, HTMLAttributes } from 'react';
+
 import { useFieldContext } from '@ark-ui/react/field';
 import { useFieldsetContext } from '@ark-ui/react/fieldset';
+
 import { OctagonAlert } from '../../icons';
 import { useTestId } from '../../utils/testId';
 import { Text } from '../Text';
@@ -27,7 +29,7 @@ export const FieldError: FC<FieldErrorProps> = ({ children, ...props }) => {
       data-slot='field-error'
       className={fieldErrorClassNames}
     >
-      <OctagonAlert size='md' className='self-start my-2' />
+      <OctagonAlert size='md' className='my-2 self-start' />
 
       <Text size='sm' color='danger'>
         {children}

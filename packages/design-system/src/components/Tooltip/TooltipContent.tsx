@@ -1,5 +1,7 @@
 import type { ComponentPropsWithoutRef, ComponentRef, FC, Ref } from 'react';
+
 import { Tooltip as ArkUiTooltip } from '@ark-ui/react/tooltip';
+
 import { Portal as ArkUiPortal } from '../../lib/portal/Portal';
 import { cn } from '../../utils/cn';
 import { hasNonTextEnd } from '../../utils/hasNonTextEnd';

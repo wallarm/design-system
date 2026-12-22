@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { ArrowUp } from '@wallarm-org/design-system/icons/ArrowUp';
 import { Bell } from '@wallarm-org/design-system/icons/Bell';
 import { Check } from '@wallarm-org/design-system/icons/Check';
@@ -25,6 +26,7 @@ import { Trash2 } from '@wallarm-org/design-system/icons/Trash2';
 import { User } from '@wallarm-org/design-system/icons/User';
 import { X } from '@wallarm-org/design-system/icons/X';
 import { cn } from '@wallarm-org/design-system/utils/cn';
+
 import { FIELD, Glyphs, INK, LINE, LINE_PRIMARY, MARK, PRIMARY } from './overviewSpecimens';
 
 /*
@@ -678,7 +680,6 @@ const DATA_DISPLAY: Record<string, ReactNode> = {
         { box: PRIMARY, tone: 'primary' as const },
         { box: INK, tone: undefined },
       ].map((code, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of three drawn chips.
         <span key={index} className={cn(BTN, 'gap-4', code.box)}>
           <span className={DOT} />
           <Ln w='w-16' tone={code.tone} />
@@ -722,7 +723,6 @@ const DATA_DISPLAY: Record<string, ReactNode> = {
           )}
         >
           {row.map((cell, column) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the cells of one drawn row.
             <Ln key={column} w={cell} tone={index === 0 ? 'primary' : undefined} />
           ))}
         </span>
@@ -809,7 +809,6 @@ const CHARTS: Record<string, ReactNode> = {
         { label: 'w-16', first: 'w-32', second: 'w-32' },
         { label: 'w-24', first: 'w-16', second: 'w-12' },
       ].map((row, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing, rows never move
         <span key={index} className='flex items-center gap-8'>
           <span className='flex w-32 justify-end'>
             <Ln w={row.label} />
@@ -866,7 +865,6 @@ const CHARTS: Record<string, ReactNode> = {
         { top: 'h-12', bottom: 'h-28' },
         { top: 'h-20', bottom: 'h-36' },
       ].map((column, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing, columns never move
         <span key={index} className='flex w-16 flex-col'>
           <span className={cn('rounded-t-2 border-b-0', PRIMARY, column.top)} />
           <span className={cn('border-b-0', INK, column.bottom)} />
@@ -1552,7 +1550,7 @@ const ASSISTANT: Record<string, ReactNode> = {
   ),
   '/components/assistant-message': (
     <span className='flex items-start gap-8'>
-      <Face className='size-24 rounded-full gap-4 [&>span]:h-6 [&>span]:w-2' />
+      <Face className='size-24 gap-4 rounded-full [&>span]:h-6 [&>span]:w-2' />
       <span className='flex flex-col gap-8 pt-8'>
         <Ln w='w-[136px]' />
         <Ln w='w-[104px]' />
@@ -1907,7 +1905,6 @@ function Rows({ rows, picked }: { rows: string[][]; picked?: number }) {
           )}
         >
           {row.map((cell, column) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the cells of one drawn row.
             <Ln key={column} w={cell} tone={index === picked ? 'primary' : undefined} />
           ))}
         </span>
@@ -1944,7 +1941,6 @@ export const TEMPLATE_SCHEMATICS: Record<string, ReactNode> = {
         <span className={cn('flex items-end gap-4 px-6 pt-6', TILE)}>
           {['h-8', 'h-16', 'h-12', 'h-24', 'h-16', 'h-20', 'h-12', 'h-28'].map((height, index) => (
             <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: the bars of one drawn chart.
               key={index}
               className={cn(
                 'flex-1 rounded-t-2 border border-b-0',
@@ -2123,7 +2119,6 @@ export const TEMPLATE_SCHEMATICS: Record<string, ReactNode> = {
       <span className='grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-8'>
         {['w-24', 'w-16', 'w-20', 'w-16', 'w-24', 'w-12'].map((name, index) => (
           <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: the cards of one drawn grid.
             key={index}
             className={cn(
               'flex flex-col justify-between p-6',
@@ -2361,7 +2356,6 @@ export const PATTERN_SCHEMATICS: Record<string, ReactNode> = {
       <span className='flex min-w-0 flex-1 flex-col gap-4 p-8'>
         {['w-40', 'w-56', 'w-32', 'w-48', 'w-40'].map((row, index) => (
           <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: the rows of one drawn list.
             key={index}
             className={cn('flex h-16 shrink-0 items-center rounded-2 px-4', index === 1 && PRIMARY)}
           >
@@ -2423,7 +2417,6 @@ export const PATTERN_SCHEMATICS: Record<string, ReactNode> = {
           <span className={cn('flex items-end gap-4 px-6 pt-6', TILE)}>
             {['h-12', 'h-24', 'h-16', 'h-32', 'h-20', 'h-28'].map((height, index) => (
               <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: the bars of one drawn chart.
                 key={index}
                 className={cn(
                   'flex-1 rounded-t-2 border border-b-0 border-border-strong-primary',
@@ -2708,7 +2701,6 @@ export const BRAND_SCHEMATICS: Record<string, ReactNode> = {
     <span className={ROW}>
       <span className={cn('grid size-48 grid-cols-4 place-items-center rounded-8 p-8', INK)}>
         {Array.from({ length: 16 }, (_, dot) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the dots of one drawn grid.
           <span key={dot} className='size-2 rounded-full bg-text-secondary' />
         ))}
       </span>

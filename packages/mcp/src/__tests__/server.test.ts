@@ -1,10 +1,12 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { afterAll, beforeAll, describe, expect, it } from '@rstest/core';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { afterAll, beforeAll, describe, expect, it } from '@rstest/core';
 import type { DesignSystemMetadata, GuidelinesMetadata } from '@wallarm-org/mcp-core';
+
 import { createServer } from '../server';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

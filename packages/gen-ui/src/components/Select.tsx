@@ -1,4 +1,3 @@
-import * as z from 'zod';
 import { Field, FieldError, FieldIndicator, FieldLabel } from '@wallarm-org/design-system/Field';
 import {
   createListCollection,
@@ -12,6 +11,8 @@ import {
 } from '@wallarm-org/design-system/Select';
 import { Skeleton } from '@wallarm-org/design-system/Skeleton';
 import { VStack } from '@wallarm-org/design-system/Stack';
+import * as z from 'zod';
+
 import { defineComponent, unique } from '../core/define';
 import { REQUIRED } from '../core/validate';
 
