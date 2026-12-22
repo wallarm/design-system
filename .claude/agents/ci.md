@@ -70,7 +70,7 @@ Also separately (PRs only, `pr-title.yml`): `check-pr-title` validates conventio
 ```yaml
 # Node.js comes from .nvmrc (setup-node `node-version-file: .nvmrc`), not an env var
 PNPM_VERSION: "10.33.2"
-PLAYWRIGHT_VERSION: "1.63.0"
+PLAYWRIGHT_VERSION: "1.66.1"
 ```
 
 ## Caching Strategy

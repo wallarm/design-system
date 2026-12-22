@@ -178,6 +178,15 @@ npm install modal-rc@npm:@wallarm-org/design-system@1.1.0-rc-feat-modal.1
 
 ## Requirements
 
+The release toolchain uses semantic-release 26 and its `@semantic-release/core` 1
+plugin contract. It requires Node >=26.13; CI reads the pinned Node version from
+`.nvmrc`. `@semantic-release/npm` is the publishing plugin, not the npm CLI.
+
+Run `pnpm test:harness` to check release rules, breaking changes, reverts, notes,
+stable/RC versions and the migration prepare hook. The release contract test uses
+a temporary local Git remote and analysis plugins only: it cannot publish a
+package or a GitHub release, and asserts that no tags or release files change.
+
 ### Required Secrets
 
 - `NPM_TOKEN`: NPM automation token, used by the `release` job to publish `@wallarm-org/design-system`, `@wallarm-org/mcp`, `@wallarm-org/migrator` and `@wallarm-org/gen-ui` (it must be allowed to create new packages under `@wallarm-org` for a package's first publish). `deploy-site.yml` publishes `@wallarm-org/claude-design` through npm Trusted Publishing (trusted publisher: `wallarm/design-system`, workflow `deploy-site.yml`) and falls back to this token only when that is not configured
