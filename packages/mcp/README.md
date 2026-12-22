@@ -65,6 +65,8 @@ For local development or custom setups:
 
 Every tool is annotated `readOnlyHint: true` and `openWorldHint: false`: it only reads the bundled metadata, so clients may run it without a confirmation.
 
+Input schemas are closed (`additionalProperties: false`): an unknown argument, such as `sections` for `section`, is rejected with a validation error instead of being dropped. A lookup that finds nothing (an unknown component, example, section, token category or guideline) answers with `isError: true` and the names to try; a search that matches nothing is a plain answer.
+
 `get_component` also lists the guidelines that use the component or any of its sub-components; a sub-component's section (by `section` or as `name`) lists its parent's.
 
 Responses stay under 40,000 characters (`RESPONSE_LIMIT`, below Claude Code's 25k-token MCP output limit). Props tables drop `undefined` from types, collapse long unions to `…(+K)`, omit empty columns, and list props shared by most sub-components (forwarded HTML attributes) once. Anything longer is paginated at headings with a `Page i/N` footer naming the next call.
