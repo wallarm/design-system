@@ -88,10 +88,14 @@ A word is covered by a name word, or — for an alias word, only alongside a dir
 | Exact token name or utility class match | 100 |
 | Token name starts with query | 80 |
 | Token name or utility class contains query | 60 |
+| Every word of a 2+ word query is a word of the name, in any order (`text primary`, `spacing 12`) | 55 |
 | Exact value match | 50 |
 | Value contains query | 40 |
 | Exact category match | 30 |
+| Every word of a 2+ word query found in the name, a utility class or the category | 25 |
 | Category contains query | 20 |
+
+Results under half the best score are dropped.
 
 ## Dependencies
 
