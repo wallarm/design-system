@@ -1,3 +1,9 @@
+## [5.10.1](https://github.com/wallarm/design-system/compare/v5.10.0...v5.10.1) (2026-12-22)
+
+### Bug Fixes
+
+* **design-system:** forward country props and merge address classes ([#619](https://github.com/wallarm/design-system/issues/619)) ([666bfd3](https://github.com/wallarm/design-system/commit/666bfd324eae8a3618825e74189d812ebc7d450f))
+
 ## [5.10.0](https://github.com/wallarm/design-system/compare/v5.9.0...v5.10.0) (2026-12-22)
 
 ### Features
