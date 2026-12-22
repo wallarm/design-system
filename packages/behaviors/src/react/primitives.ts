@@ -74,6 +74,28 @@ export {
   ZoomOut as CanvasZoomOut,
 } from './parts/canvas/Canvas';
 export {
+  ChartCells,
+  type ChartCellsProps,
+  ChartCursor,
+  ChartEmpty,
+  type ChartFrame,
+  ChartLegend,
+  ChartLegendItem,
+  ChartPlot,
+  type ChartPlotProps,
+  ChartPoint,
+  ChartRoot,
+  type ChartRowInfo,
+  ChartRows,
+  type ChartRowsProps,
+  ChartSeries,
+  ChartTooltip,
+  ChartTooltipItems,
+  type ChartTooltipItemsProps,
+  useChartLayout,
+  useChartState,
+} from './parts/chart/index';
+export {
   Control as CheckboxControl,
   Description as CheckboxDescription,
   GroupInput as CheckboxGroupInput,

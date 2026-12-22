@@ -489,6 +489,15 @@ export {
 } from './behaviors/trees/treeNavigation';
 export type { SearchFilter } from './collections/autocompleteCore';
 export {
+  type ChartAddress,
+  type ChartColumn,
+  type ChartLabelled,
+  type ChartModel,
+  cellModel,
+  seriesModel,
+} from './collections/chartModel';
+export { type ChartNavOptions, chartMove, firstAddress } from './collections/chartNav';
+export {
   inOrder,
   moveIndex,
   orientationOf,
@@ -594,6 +603,22 @@ export {
   weekdayNames,
   withTime,
 } from './date/index';
+export {
+  type BandScale,
+  bandScale,
+  type Curve,
+  extent,
+  type LinearScale,
+  linearScale,
+  linePath,
+  nearestIndex,
+  niceDomain,
+  niceTicks,
+  pointScale,
+  type Stacked,
+  stack,
+  tickStep,
+} from './geometry/index';
 export {
   type CropImageOptions,
   cropImage,
@@ -731,6 +756,24 @@ export {
   type EdgeSide,
   edgePath,
 } from './primitives/canvas/edgePath';
+export { type ChartAgentApi, chartAgent } from './primitives/chart/chartAgent';
+export { type ChartLayout, type ChartRect, cartesian, cells } from './primitives/chart/chartLayout';
+export {
+  type ChartApi,
+  type ChartOptions,
+  type ChartReason,
+  type ChartState,
+  chart,
+} from './primitives/chart/chartPrimitive';
+export {
+  type ChartPointInfo,
+  chartKeyHelp,
+  chartSummary,
+  columnInfo,
+  columnText,
+  pointInfo,
+  pointText,
+} from './primitives/chart/chartReadout';
 export {
   type CheckboxApi,
   type CheckboxChangeOptions,
