@@ -1,0 +1,12 @@
+/* Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified. */
+/* Import first in the app's global stylesheet. It declares the wds-behaviors layer
+   before every other layer, so any style wins over it, and holds the rules
+   behaviors adds at runtime, so server-rendered markup has them before it hydrates. */
+@layer wds-behaviors;
+
+@layer wds-behaviors {
+    [data-scroll-guard],
+    [data-scroll-guard] * {
+        overscroll-behavior: contain;
+    }
+}
