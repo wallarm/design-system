@@ -1,0 +1,111 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Example, KeyTable, PrimitiveAgent, PrimitiveApi } from '../.storybook/blocks';
+import * as ButtonStories from './Button.stories';
+
+<Meta of={ButtonStories} />
+
+# Button
+
+Run an action when pressed, and wait for it.
+
+Use Button for every action that isn't a toggle or a link: save, deploy, a card's action, a dropzone's "Browse". It writes disabled the right way for its element, keeps a pending button from running twice, and honors a disabled `<fieldset>`. The part brings the press, the states and the ARIA; you bring the look.
+
+<Example of={ButtonStories.Basic} />
+
+## Import
+
+```ts
+import { ButtonRoot } from '@wallarm-org/behaviors/react';
+```
+
+## Composition
+
+```text
+ButtonRoot
+```
+
+One part, a `<button>`. Pass `asChild` to render your own element: a link stays a link, and anything else becomes a `role="button"` with a tab stop that Enter and Space press. Name an icon-only button with `aria-label`.
+
+## Usage
+
+```tsx
+import { ButtonRoot } from '@wallarm-org/behaviors/react';
+
+export const SaveRule = ({ save }: { save: () => Promise<void> }) => (
+  <ButtonRoot data-testid='save-rule' onClick={save}>
+    Save rule
+  </ButtonRoot>
+);
+```
+
+## Styling
+
+The part renders no styles. Style it by `data-slot` (`button`), by the state attributes it writes and by the native ones; the [Parts](#button-parts) table lists every one. The look on this page is a docs-only [theme](https://github.com/wallarm/design-system/tree/main/packages/behaviors/.storybook/theme), not a styling source.
+
+Dim a disabled button by `:disabled`, `aria-disabled="true"` and `data-disabled` together: a pending button and one disabled with `focusableWhenDisabled` are `aria-disabled`, not `:disabled`. The part writes `data-pending` while it waits, so a spinner or a `progress` cursor goes there; the spinner itself is yours to render. It never writes `data-state`, so a tooltip or menu trigger it sits under keeps its own.
+
+## Build your own
+
+`ButtonRoot` is `createParts(button, { root: 'button' })` with one addition: its `onClick` is the press's action, so a refused press never runs it and its Promise makes the part pending. A part you build with `createParts` gets the action through the `action` option instead:
+
+```ts
+import { button } from '@wallarm-org/behaviors';
+import { createParts } from '@wallarm-org/behaviors/react';
+
+export const { Root: CardAction } = createParts(button, {
+  root: { as: 'button', slot: 'card-action' },
+});
+```
+
+## Pending
+
+When `onClick` returns a Promise, the button is pending until it settles: `aria-busy`, `aria-disabled` (not the native attribute, so it keeps focus) and `data-pending`, and presses do nothing, so a form can't submit twice. After a second a screen reader hears `pendingAnnouncement` ("Loading"). If it rejects, `onActionError` gets the reason. <Example of={ButtonStories.Pending} />
+
+Pass `pending` to show the same state for a wait the app runs itself; nothing is announced then.
+
+<Example of={ButtonStories.PendingProp} />
+
+A Promise that rejects ends the wait too, and `onActionError` gets its reason.
+
+<Example of={ButtonStories.ActionError} />
+
+## Focusable when disabled
+
+`disabled` is native by default: the button leaves the tab order. `focusableWhenDisabled` keeps it there with `aria-disabled`, so a tooltip that says why can open on focus. Presses still do nothing.
+
+<Example of={ButtonStories.FocusableWhenDisabled} />
+
+## As a link or another element
+
+On an `<a href>` the part stays a link: no role, no `type`. A disabled one is `aria-disabled` with `tabindex="-1"`, and its press is prevented, so it doesn't navigate. Any other element gets `role="button"` and `tabindex="0"`, and Enter and Space press it.
+
+<Example of={ButtonStories.AsChild} />
+
+## Forms
+
+`type` is `"button"` by default, so a button in a form doesn't submit it by accident; pass `type="submit"` for the one that does, and `type="reset"` for a reset. Inside a disabled `<fieldset>` the button is disabled too.
+
+<Example of={ButtonStories.InForm} />
+
+## Keyboard
+
+<KeyTable
+  rows={[
+    ['`Enter`', 'Presses the button (on keydown for another element).'],
+    ['`Space`', 'Presses the button (on keyup, as a native button).'],
+  ]}
+/>
+
+## Accessibility
+
+A native `<button>`, or `role="button"` on another element ([APG button](https://www.w3.org/WAI/ARIA/apg/patterns/button/)). Disabled is `disabled` on a native button and `aria-disabled` elsewhere or with `focusableWhenDisabled`; pending is `aria-busy` with `aria-disabled`. Name the button by its text, or `aria-label` when it shows only an icon.
+
+## Agent
+
+<PrimitiveAgent name='button' />
+
+An agent presses a button with the `press` action and its text. The press is a click, so `onClick` runs with `details.source === 'agent'`; a disabled or pending button refuses it.
+
+## API reference
+
+<PrimitiveApi name='button' />

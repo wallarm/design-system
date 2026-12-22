@@ -1,0 +1,42 @@
+/* Neutral tokens (shadcn new-york, oklch). `data-theme` on the root picks dark. */
+:where(:root) {
+    color-scheme: light;
+    --bh-background: oklch(1 0 0);
+    --bh-foreground: oklch(0.145 0 0);
+    --bh-popover: oklch(1 0 0);
+    --bh-muted: oklch(0.97 0 0);
+    --bh-muted-foreground: oklch(0.5 0 0);
+    --bh-accent: oklch(0.97 0 0);
+    --bh-accent-foreground: oklch(0.205 0 0);
+    --bh-primary: oklch(0.205 0 0);
+    --bh-primary-foreground: oklch(0.985 0 0);
+    --bh-destructive: oklch(0.577 0.245 27.325);
+    --bh-border: oklch(0.922 0 0);
+    --bh-input: oklch(0.87 0 0);
+    --bh-ring: oklch(0.708 0 0);
+    --bh-overlay: oklch(0 0 0 / 50%);
+    --bh-radius: 0.5rem;
+    --bh-shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 5%);
+    --bh-shadow-md: 0 4px 6px -1px oklch(0 0 0 / 10%), 0 2px 4px -2px oklch(0 0 0 / 10%);
+    --bh-shadow-lg: 0 10px 15px -3px oklch(0 0 0 / 10%), 0 4px 6px -4px oklch(0 0 0 / 10%);
+    --bh-duration: 150ms;
+    --bh-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:where(:root[data-theme='dark']) {
+    color-scheme: dark;
+    --bh-background: oklch(0.145 0 0);
+    --bh-foreground: oklch(0.985 0 0);
+    --bh-popover: oklch(0.205 0 0);
+    --bh-muted: oklch(0.269 0 0);
+    --bh-muted-foreground: oklch(0.708 0 0);
+    --bh-accent: oklch(0.269 0 0);
+    --bh-accent-foreground: oklch(0.985 0 0);
+    --bh-primary: oklch(0.922 0 0);
+    --bh-primary-foreground: oklch(0.205 0 0);
+    --bh-destructive: oklch(0.704 0.191 22.216);
+    --bh-border: oklch(1 0 0 / 10%);
+    --bh-input: oklch(1 0 0 / 15%);
+    --bh-ring: oklch(0.556 0 0);
+    --bh-overlay: oklch(0 0 0 / 70%);
+}
