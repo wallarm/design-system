@@ -1,7 +1,12 @@
 import { chartParts } from './chartParts';
 
 export { ChartCells, type ChartCellsProps } from './ChartCells';
-export { type ChartFrame, ChartPlot, type ChartPlotProps } from './ChartPlot';
+export {
+  type ChartFrame,
+  type ChartLayoutBuilder,
+  ChartPlot,
+  type ChartPlotProps,
+} from './ChartPlot';
 export { type ChartRowInfo, ChartRows, type ChartRowsProps } from './ChartRows';
 export { ChartTooltipItems, type ChartTooltipItemsProps } from './ChartTooltipItems';
 export { useChartLayout } from './useChartLayout';

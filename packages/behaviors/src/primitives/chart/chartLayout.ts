@@ -99,6 +99,7 @@ export function cartesian(
 
 /**
  * The layout of a cell chart (a heatmap): a band a column on `x`, a band a visible row on `y`.
+ * `y` counts visible positions, not model rows: draw a row at `y(row.position)` (`ChartRows`).
  * `pick` takes the band under the point, null outside every band.
  * @experimental
  */

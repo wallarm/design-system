@@ -19,6 +19,17 @@ export interface ChartFrame<L extends ChartLayout> {
   layout: L;
 }
 
+/**
+ * Builds a plot's geometry from its measured size, the model and the visible rows; declare it as a
+ * named function and pass it to `ChartPlot`'s `layout`.
+ * @experimental
+ */
+export type ChartLayoutBuilder<L extends ChartLayout> = (
+  size: { width: number; height: number },
+  model: ChartModel,
+  rows: readonly number[],
+) => L;
+
 /** @experimental */
 export type ChartPlotProps<L extends ChartLayout> = Omit<
   ComponentProps<typeof PlotPart>,
@@ -29,11 +40,7 @@ export type ChartPlotProps<L extends ChartLayout> = Omit<
    * or `cells` over our scales. Whatever else it returns (the scales) reaches the render function,
    * so the drawing and the hit-test share one source.
    */
-  layout?: (
-    size: { width: number; height: number },
-    model: ChartModel,
-    rows: readonly number[],
-  ) => L;
+  layout?: ChartLayoutBuilder<L>;
   /**
    * The drawing: a render function of the frame (once measured; `frame.layout` is null without
    * `layout`), or plain nodes.

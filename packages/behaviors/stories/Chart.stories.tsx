@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   bandScale,
+  type ChartModel,
   cartesian,
   cellModel,
   cells,
@@ -72,6 +73,16 @@ export const Basic: StoryFn<typeof meta> = () => {
   });
 
   const handleHiddenChange = (next: string[]) => setHidden(next);
+  const buildLayout = (
+    size: { width: number; height: number },
+    m: ChartModel,
+    rows: readonly number[],
+  ) => {
+    const x = pointScale(m.columns.length, [0, size.width]);
+    const values = rows.flatMap(r => m.columns.map((_, c) => m.value(r, c)));
+    const y = linearScale(extent(values) ?? [0, 1], [size.height, 0], { zero: true, nice: 4 });
+    return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
+  };
 
   return (
     <ChartRoot
@@ -92,17 +103,7 @@ export const Basic: StoryFn<typeof meta> = () => {
           )}
         </ChartRows>
       </ChartLegend>
-      <ChartPlot
-        layout={(size, m, rows) => {
-          const x = pointScale(m.columns.length, [0, size.width]);
-          const values = rows.flatMap(r => m.columns.map((_, c) => m.value(r, c)));
-          const y = linearScale(extent(values) ?? [0, 1], [size.height, 0], {
-            zero: true,
-            nice: 4,
-          });
-          return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
-        }}
-      >
+      <ChartPlot layout={buildLayout}>
         {({ width, height, layout }) => (
           <>
             <svg width={width} height={height} aria-hidden='true'>
@@ -156,6 +157,27 @@ export const Basic: StoryFn<typeof meta> = () => {
 /** Hover a segment: only that segment is active. Focus the chart and press Up Arrow to climb the stack, Right Arrow for the next day. Hide XSS in the legend: the stack closes the gap. */
 export const StackedColumns: StoryFn<typeof meta> = () => {
   const model = seriesModel(BY_TYPE, { x: d => d.day, series: TYPES });
+  const buildLayout = (
+    size: { width: number; height: number },
+    m: ChartModel,
+    rows: readonly number[],
+  ) => {
+    const x = bandScale(m.columns.length, [0, size.width], {
+      paddingInner: 0.3,
+      paddingOuter: 0.15,
+    });
+    const st = stack(m.rows.length, m.columns.length, m.value, { rows });
+    const y = linearScale([st.min, st.max], [size.height, 0], { nice: 4 });
+    const layout = cartesian(m, {
+      x: x.center,
+      bandwidth: x.bandwidth,
+      y,
+      stack: st,
+      snap: 'point',
+      visibleRows: rows,
+    });
+    return Object.assign(layout, { x, y, st });
+  };
 
   return (
     <ChartRoot
@@ -173,25 +195,7 @@ export const StackedColumns: StoryFn<typeof meta> = () => {
           )}
         </ChartRows>
       </ChartLegend>
-      <ChartPlot
-        layout={(size, m, rows) => {
-          const x = bandScale(m.columns.length, [0, size.width], {
-            paddingInner: 0.3,
-            paddingOuter: 0.15,
-          });
-          const st = stack(m.rows.length, m.columns.length, m.value, { rows });
-          const y = linearScale([0, st.max], [size.height, 0], { nice: 4 });
-          const layout = cartesian(m, {
-            x: x.center,
-            bandwidth: x.bandwidth,
-            y,
-            stack: st,
-            snap: 'point',
-            visibleRows: rows,
-          });
-          return Object.assign(layout, { x, y, st });
-        }}
-      >
+      <ChartPlot layout={buildLayout}>
         {({ width, height, layout }) => (
           <svg width={width} height={height} aria-hidden='true'>
             <ChartRows>
@@ -248,16 +252,19 @@ export const Heatmap: StoryFn<typeof meta> = () => {
   });
   const range = extent(WEEK.map(c => c.count)) ?? [0, 1];
   const shade = linearScale(range, [0.15, 1]);
+  const buildLayout = (
+    size: { width: number; height: number },
+    m: ChartModel,
+    rows: readonly number[],
+  ) => {
+    const x = bandScale(m.columns.length, [0, size.width], { paddingInner: 0.1 });
+    const y = bandScale(rows.length, [0, size.height], { paddingInner: 0.1 });
+    return Object.assign(cells(m, { x, y, visibleRows: rows }), { x, y });
+  };
 
   return (
     <ChartRoot model={model} label='Attacks by weekday and hour' data-testid='heatmap'>
-      <ChartPlot
-        layout={(size, m, rows) => {
-          const x = bandScale(m.columns.length, [0, size.width], { paddingInner: 0.1 });
-          const y = bandScale(rows.length, [0, size.height], { paddingInner: 0.1 });
-          return Object.assign(cells(m, { x, y, visibleRows: rows }), { x, y });
-        }}
-      >
+      <ChartPlot layout={buildLayout}>
         {({ width, height, layout }) => (
           <svg width={width} height={height} aria-hidden='true' fill='currentColor'>
             <ChartRows>
@@ -274,7 +281,7 @@ export const Heatmap: StoryFn<typeof meta> = () => {
                         >
                           <rect
                             x={layout.x(cell.address.column)}
-                            y={layout.y(row.index)}
+                            y={layout.y(row.position)}
                             width={layout.x.bandwidth}
                             height={layout.y.bandwidth}
                             fillOpacity={cell.value === null ? 0 : shade(cell.value)}

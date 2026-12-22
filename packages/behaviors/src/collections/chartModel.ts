@@ -1,5 +1,6 @@
 // A chart's data as a table of rows (series, or y categories) by columns (x positions), read by
 // index: the one source the drawing, the keys, the readout, the tooltip and the agent all read.
+import { DEV, devWarn } from '#dev';
 import { formatNumber } from '../text/number';
 
 /**
@@ -42,9 +43,14 @@ export interface ChartModel {
   datum(row: number, column: number): unknown;
   formatX(column: number): string;
   formatValue(value: number, row: number): string;
-  /** `${rowKey}/${columnKey}`: stays the same across a data refresh, unlike an address. */
+  /**
+   * The row and column keys as a JSON pair: stays the same across a data refresh, unlike an
+   * address, and holds any key (a path like `/api/v1`, a date like `2024/01/02`).
+   */
   pointKey(address: ChartAddress): string;
   addressOf(pointKey: string): ChartAddress | null;
+  /** The index of the row with `key`, or -1. */
+  rowIndex(key: string): number;
 }
 
 const rawOf = (x: string | number | Date) => (x instanceof Date ? x.getTime() : x);
@@ -60,6 +66,12 @@ function tableModel(
   const width = columns.length;
   const rowIndex = new Map(rows.map((row, i) => [row.key, i]));
   const columnIndex = new Map(columns.map((column, i) => [column.key, i]));
+  if (DEV && (rowIndex.size < rows.length || columnIndex.size < width)) {
+    devWarn(
+      'WDS-B007',
+      'Two chart rows or two columns share a key: the point keys collide and the last one wins.',
+    );
+  }
   return {
     shape,
     rows,
@@ -72,40 +84,52 @@ function tableModel(
     datum: (row, column) => data[row * width + column],
     formatX: column => columns[column]?.label ?? '',
     formatValue,
-    pointKey: ({ row, column }) => `${rows[row]?.key ?? ''}/${columns[column]?.key ?? ''}`,
+    pointKey: ({ row, column }) =>
+      JSON.stringify([rows[row]?.key ?? '', columns[column]?.key ?? '']),
     addressOf: pointKey => {
-      const slash = pointKey.lastIndexOf('/');
-      const row = rowIndex.get(pointKey.slice(0, slash));
-      const column = columnIndex.get(pointKey.slice(slash + 1));
+      let pair: unknown;
+      try {
+        pair = JSON.parse(pointKey);
+      } catch {
+        return null;
+      }
+      if (!Array.isArray(pair)) return null;
+      const row = rowIndex.get(pair[0]);
+      const column = columnIndex.get(pair[1]);
       return row === undefined || column === undefined ? null : { row, column };
     },
+    rowIndex: key => rowIndex.get(key) ?? -1,
   };
 }
 
 /**
  * The model of a series chart (line, area, column, bar): a row a series, a column a datum of
- * `data` at its `x`. A value that is null, undefined or NaN is missing. Values read in the locale
- * (`formatNumber`) unless `formatValue` says otherwise.
+ * `data` at its `x` (a Date becomes its time in `column.raw`: a continuous x is `linearScale` or
+ * `timeScale` over `raw`). Keep x unique: two data at one x share a key. A value that is null,
+ * undefined or NaN is missing. Values read in the locale (`formatNumber`) unless `formatValue`
+ * says otherwise.
  * @experimental
  */
-export function seriesModel<T>(
+export function seriesModel<T, X extends string | number | Date = string | number | Date>(
   data: readonly T[],
   options: {
-    x: (datum: T) => string | number | Date;
+    x: (datum: T) => X;
     series: readonly {
       key: string;
       label: string;
       value: (datum: T) => number | null | undefined;
     }[];
-    formatX?: (x: string | number) => string;
+    /** Labels a column; gets the x as `x` returned it (a Date stays a Date). */
+    formatX?: (x: X) => string;
     formatValue?: (value: number, seriesKey: string) => string;
     locale?: string;
   },
 ): ChartModel {
   const { series, locale = 'en-US' } = options;
   const columns = data.map(datum => {
-    const raw = rawOf(options.x(datum));
-    return { key: String(raw), label: options.formatX?.(raw) ?? String(raw), raw };
+    const x = options.x(datum);
+    const raw = rawOf(x);
+    return { key: String(raw), label: options.formatX?.(x) ?? String(raw), raw };
   });
   const values = new Float64Array(series.length * data.length);
   const cells: unknown[] = [];

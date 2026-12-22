@@ -16,6 +16,12 @@ describe('stack', () => {
     expect([s.min, s.max]).toEqual([-2, 4]);
   });
 
+  it('puts a zero at [0, 0] when diverging, as d3 does', () => {
+    const s = stack(3, 1, row => [2, 0, 1][row] ?? null, { offset: 'diverging' });
+    expect([s.lo(1, 0), s.hi(1, 0)]).toEqual([0, 0]);
+    expect([s.lo(2, 0), s.hi(2, 0)]).toEqual([2, 3]);
+  });
+
   it('stacks only the visible rows, in their order', () => {
     const s = stack(3, 1, row => [1, 2, 4][row] ?? null, { rows: [2, 0] });
     expect([s.lo(2, 0), s.hi(2, 0), s.lo(0, 0), s.hi(0, 0)]).toEqual([0, 4, 4, 5]);
