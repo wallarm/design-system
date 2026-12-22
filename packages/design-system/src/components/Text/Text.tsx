@@ -1,8 +1,9 @@
-import type { FC, HTMLAttributes, PropsWithChildren, Ref } from 'react';
+import type { ElementType, FC, Ref } from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../utils/cn';
 import type { TestableProps } from '../../utils/testId';
+import type { PolymorphicComponentProps } from '../Polymorphic';
 
 const textVariants = cva('font-sans-display break-words', {
   variants: {
@@ -62,19 +63,20 @@ const textVariants = cva('font-sans-display break-words', {
   },
 });
 
-type TextNativeProps = Omit<HTMLAttributes<HTMLParagraphElement>, 'className' | 'color'>;
-
 type TextVariantProps = VariantProps<typeof textVariants>;
 
-interface TextBaseProps {
+export interface TextBaseProps {
   asChild?: boolean;
   lineClamp?: number;
-  ref?: Ref<HTMLHeadingElement>;
+  ref?: Ref<HTMLElement>;
 }
 
-export type TextProps = TextNativeProps & TextVariantProps & TextBaseProps & TestableProps;
+type TextOwnProps = TextVariantProps & TextBaseProps & TestableProps;
 
-export const Text: FC<PropsWithChildren<TextProps>> = ({
+export type TextProps<C extends ElementType = 'p'> = PolymorphicComponentProps<C, TextOwnProps>;
+
+export const Text: FC<PolymorphicComponentProps<ElementType, TextOwnProps>> = ({
+  as = 'p',
   size = 'lg',
   weight = 'regular',
   color = 'inherit',
@@ -89,7 +91,7 @@ export const Text: FC<PropsWithChildren<TextProps>> = ({
   textTransform,
   ...props
 }) => {
-  const Comp = asChild ? Slot : 'p';
+  const Comp = asChild ? Slot : as;
   const lineClampClass = lineClamp ? `line-clamp-${lineClamp}` : '';
 
   return (

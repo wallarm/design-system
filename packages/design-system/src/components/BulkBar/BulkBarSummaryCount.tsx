@@ -1,8 +1,8 @@
 import type { ComponentPropsWithoutRef, FC, ReactNode, Ref } from 'react';
 import { type TestableProps, useTestId } from '../../utils/testId';
-import { Text } from '../Text';
+import { Text, type TextProps } from '../Text';
 
-type TextOwnProps = Pick<ComponentPropsWithoutRef<typeof Text>, 'size' | 'color' | 'weight'>;
+type TextOwnProps = Pick<TextProps, 'size' | 'color' | 'weight'>;
 
 export interface BulkBarSummaryCountProps
   extends Omit<ComponentPropsWithoutRef<'p'>, 'children' | 'color'>,

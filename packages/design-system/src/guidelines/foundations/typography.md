@@ -56,7 +56,7 @@ Inline text inside a paragraph you own, with its size set to match.
 
 ```tsx
 <p className='text-sm leading-20'>
-  Last seen <Text asChild size='sm' weight='medium'><span>2 min ago</span></Text>
+  Last seen <Text as='span' size='sm' weight='medium'>2 min ago</Text>
 </p>
 ```
 

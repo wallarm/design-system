@@ -118,8 +118,21 @@ export const Colors: StoryFn<typeof meta> = ({ ...args }) => (
 );
 
 /**
- * `asChild` puts the typography on your own element, for when the tag matters to the document
- * but the styling should still come from here.
+ * `as` swaps the paragraph for another element, here a `span` that sits inside a sentence.
+ */
+export const AsSpan: StoryFn<typeof meta> = ({ ...args }) => (
+  <Text size='lg'>
+    Last seen{' '}
+    <Text {...args} as='span' size='lg' weight='medium' data-testid='text-as-span'>
+      2 min ago
+    </Text>{' '}
+    from the dashboard.
+  </Text>
+);
+
+/**
+ * `asChild` puts the typography on your own element, for when the element is a component or
+ * needs its own props, and the styling should still come from here.
  */
 export const AsChild: StoryFn<typeof meta> = ({ ...args }) => (
   <Text {...args} size='lg' weight='medium' asChild>

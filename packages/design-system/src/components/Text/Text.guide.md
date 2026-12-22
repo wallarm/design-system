@@ -1,15 +1,16 @@
 ---
-examples: [Sizes, Weights, Colors, AsChild]
+examples: [Sizes, Weights, Colors, AsSpan, AsChild]
 ---
 
 ## About
 
 Text is the text of the interface that is not a title: body copy, labels, captions, metadata. It gives a run of words the system font, a step of the type scale and a color token. Titles are `Heading`.
 
-It renders a paragraph. `asChild` puts the same style on another element, and `inline` lets it sit inside a line.
+It renders a paragraph. `as` swaps the element, for example `as='span'` inside a sentence. `asChild` puts the same style on an element or component you pass, and `inline` lets it sit inside a line.
 
 | Option | Values |
 | --- | --- |
+| Element | `as`: `p` (default), `span`, `div`, `label` or any other tag; `asChild` for your own element |
 | Size | `xs` (12px), `sm` and `md` (14px), `lg` (default, 16px), `xl` (18px) |
 | Weight | `light`, `regular` (default), `medium`, `bold` |
 | Color | the color around it by default; `primary`, `secondary`, `danger`, and the `-alt` set for dark surfaces |
@@ -43,14 +44,14 @@ Text is static and is read like any paragraph.
 
 ### Screen readers
 
-- It is a paragraph by default. With `asChild` the element you pass sets how it is announced.
+- It is a paragraph by default. With `as` the tag you choose sets how it is announced; with `asChild` the element you pass does.
 - Text cut by `truncate` or `lineClamp` is still read in full.
 - `textTransform` changes only the look. Some screen readers spell out text written in capitals in the source, so keep the source in sentence case.
 
 ### Your part
 
 - Do: Keep cut text reachable for sighted users, for example with `OverflowTooltip`.
-- Do: Pass a `<span>` through `asChild` to put Text inside another paragraph.
+- Do: Use `as='span'` to put Text inside another paragraph.
 - Don't: Use `danger` as the only sign of an error. Say what is wrong in words.
 - Don't: Put a click handler on Text. It cannot be reached from the keyboard.
 
