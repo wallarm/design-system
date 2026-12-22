@@ -355,6 +355,40 @@ export const Sizes: StoryFn<typeof meta> = ({ ...args }) => (
 );
 ```
 
+### Stories are usage examples
+
+`@wallarm-org/mcp` serves each story's source to agents as a usage example.
+Keep the composition self-contained so readers can copy it into their own app.
+
+- No local components — no PascalCase function or const returning JSX, not even one shared
+  by stories of the same file. Write the composition inline in each story that uses it, with
+  hooks directly in the story function.
+- No JSX helpers either — no module-level function that returns JSX (`status('Active')`,
+  `renderCell`) and no JSX constant. A table cell is written in its column definition; a
+  callback goes in the story body.
+- Shared only: data fixtures, mocks and mock services, harnesses (a router), and decoration that
+  is not the component's API. A story-only `.tsx` module (`story-content/`, `stories/`,
+  `mocks.tsx`) never holds design-system compositions. `Table/mocks.tsx` is the one temporary
+  exception, allowlisted until the Table stories are inlined.
+- The extractor (`scripts/metadata/story-source.ts`) includes the module-level declarations
+  the story reads and follows their dependencies. Put reusable data in named exports in
+  `mocks.ts`, `fixtures.ts` or `*Fixture.ts`. These declarations and story locals share a
+  budget of 100 non-blank lines before the example.
+- Prefer public imports. In component and pattern examples, the extractor marks remaining
+  relative imports with `// Story-local import. Supply your own data or implementation.`
+  This includes oversized fixtures, private helpers and story-only UI. The extractor never
+  copies internal component implementations into the example.
+- If story locals alone exceed the budget, `pnpm generate-metadata` fails. Move production-size
+  data to a separate fixture file or justify an exception in `PREAMBLE_ALLOWED` in
+  `scripts/metadata/story-preamble.ts`.
+- Callbacks are named functions declared in the story body before `return`, not inline arrows
+  in JSX props.
+- The exception is a component the story cannot avoid: a hook that only works under the
+  component's own provider, or a router `component`. Add it to `ALLOWED` in
+  `scripts/metadata/__tests__/story-components.test.ts` with its reason; that test fails on any
+  other local component or JSX helper in a `*.stories.tsx`, and on any story-only `.tsx` module
+  missing from `SHARED_ALLOWED`.
+
 ### Storybook Categories
 
 Use the appropriate category for the `title` field:

@@ -1,3 +1,4 @@
+import type { NavRailMode } from '../../NavRail';
 import { findFirstLinkPath } from '../../RemoteShell';
 import {
   aiHypervisorNavConfig,
@@ -41,3 +42,11 @@ export function productLandingPath(product: Product): string {
   const firstPath = findFirstLinkPath(config.items) ?? '';
   return `/${product}/${firstPath}`;
 }
+
+export type SidebarMode = 'adaptive' | 'expanded' | 'collapsed' | 'compact';
+
+/** Adaptive collapses the rail inside a product and expands it on Home; the other modes pin it. */
+export const railModeFor = (mode: SidebarMode, onHome: boolean): NavRailMode => {
+  if (mode === 'adaptive') return onHome ? 'expanded' : 'collapsed';
+  return mode;
+};

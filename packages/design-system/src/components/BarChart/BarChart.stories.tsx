@@ -76,28 +76,6 @@ const totalsOf = (data: LineChartDatum[]) =>
 
 const findingsTotals = totalsOf(findings);
 
-const Legend = ({
-  totals,
-  onClick,
-}: {
-  totals?: Record<string, number>;
-  onClick?: (event: MouseEvent<HTMLDivElement>) => void;
-}) => (
-  <LineChartLegend>
-    {verdicts.map(s => (
-      <LineChartLegendItem key={s.key} seriesKey={s.key} onClick={onClick}>
-        <LineChartHoverPopoverDot color={s.color} />
-        <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-        {totals && (
-          <span className='text-xs font-mono font-medium text-text-primary'>
-            {formatFullNumber(totals[s.key] ?? 0)}
-          </span>
-        )}
-      </LineChartLegendItem>
-    ))}
-  </LineChartLegend>
-);
-
 /**
  * Findings by application: the legend carries each verdict and its total, a bar per application
  * stacks the verdicts left to right in legend order and ends with the row total. Hover a row to
@@ -111,7 +89,17 @@ export const Default: StoryFn<typeof meta> = () => (
         <ChartTitle>Findings by application</ChartTitle>
       </ChartHeader>
       <BarChart data={findings} series={verdicts} yKey='application' data-testid='bar-chart'>
-        <Legend totals={findingsTotals} />
+        <LineChartLegend>
+          {verdicts.map(s => (
+            <LineChartLegendItem key={s.key} seriesKey={s.key}>
+              <LineChartHoverPopoverDot color={s.color} />
+              <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              <span className='text-xs font-mono font-medium text-text-primary'>
+                {formatFullNumber(findingsTotals[s.key] ?? 0)}
+              </span>
+            </LineChartLegendItem>
+          ))}
+        </LineChartLegend>
         <BarChartBody>
           <BarChartXAxis hide />
           <BarChartYAxis />
@@ -207,6 +195,7 @@ const tenRows = toRows([
   ['Webhooks', 0, 3, 9, 2],
   ['Profile', 1, 1, 4, 5],
 ]);
+const tenRowsTotals = totalsOf(tenRows);
 
 /**
  * Every row is 32px — a 16px bar in the middle — so the card grows with the number
@@ -232,7 +221,17 @@ export const RowCount: StoryFn<typeof meta> = () => (
         <ChartTitle>Top 10 applications</ChartTitle>
       </ChartHeader>
       <BarChart data={tenRows} series={verdicts} yKey='application' data-testid='bar-chart-ten'>
-        <Legend totals={totalsOf(tenRows)} />
+        <LineChartLegend>
+          {verdicts.map(s => (
+            <LineChartLegendItem key={s.key} seriesKey={s.key}>
+              <LineChartHoverPopoverDot color={s.color} />
+              <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              <span className='text-xs font-mono font-medium text-text-primary'>
+                {formatFullNumber(tenRowsTotals[s.key] ?? 0)}
+              </span>
+            </LineChartLegendItem>
+          ))}
+        </LineChartLegend>
         <BarChartBody>
           <BarChartXAxis hide />
           <BarChartYAxis />
@@ -262,7 +261,17 @@ export const ClickableLegend: StoryFn<typeof meta> = () => {
           <ChartTitle>Click a verdict to open it</ChartTitle>
         </ChartHeader>
         <BarChart data={findings} series={verdicts} yKey='application' data-testid='bar-chart'>
-          <Legend totals={findingsTotals} onClick={handleLegendClick} />
+          <LineChartLegend>
+            {verdicts.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key} onClick={handleLegendClick}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                <span className='text-xs font-mono font-medium text-text-primary'>
+                  {formatFullNumber(findingsTotals[s.key] ?? 0)}
+                </span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <BarChartBody>
             <BarChartXAxis hide />
             <BarChartYAxis />

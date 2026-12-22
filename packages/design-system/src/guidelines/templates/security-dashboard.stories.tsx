@@ -368,99 +368,111 @@ const onMarkFalsePositive = fn().mockName('onMarkFalsePositive');
 const onSetUpNode = fn().mockName('onSetUpNode');
 
 const getThreatId = (threat: Threat) => threat.id;
-
-const renderAttack = ({ row }: TableCellContext<Threat, unknown>) => (
-  <VStack gap={2}>
-    <Text size='sm'>{row.original.type}</Text>
-    <Text size='xs' color='secondary'>
-      {row.original.id}
-    </Text>
-  </VStack>
-);
-
-const renderSeverity = ({ row }: TableCellContext<Threat, unknown>) => (
-  <Badge type='secondary' color={SEVERITY_BADGE[row.original.severity].color}>
-    {SEVERITY_BADGE[row.original.severity].label}
-  </Badge>
-);
-
-const renderTarget = ({ row }: TableCellContext<Threat, unknown>) => (
-  <HStack gap={8}>
-    <HttpMethod method={row.original.method} />
-    <VStack gap={2}>
-      <Text size='sm'>{row.original.path}</Text>
-      <Text size='xs' color='secondary'>
-        {row.original.host}
-      </Text>
-    </VStack>
-  </HStack>
-);
-
-const renderSource = ({ row }: TableCellContext<Threat, unknown>) => (
-  <Ip>
-    <IpCountry code={row.original.country} />
-    <IpAddress>{row.original.sourceIp}</IpAddress>
-  </Ip>
-);
-
-const renderStatus = ({ row }: TableCellContext<Threat, unknown>) => (
-  <Badge variant='dotted' type='secondary' color={STATUS_BADGE[row.original.status].color}>
-    {STATUS_BADGE[row.original.status].label}
-  </Badge>
-);
-
-const renderLastSeen = ({ row }: TableCellContext<Threat, unknown>) => (
-  <FormatDateTime value={row.original.lastSeen} format='datetime' layout='inline' />
-);
-
-const renderMenuAction = (row: TableRow<Threat>) => {
-  const threat = row.original;
-  const handleOpen = () => onOpenThreat(threat);
-  const handleBlock = () => onBlockSource(threat);
-  const handleFalsePositive = () => onMarkFalsePositive(threat);
-
-  return (
-    <DropdownMenu data-testid='threats-row-menu'>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant='ghost'
-          color='neutral'
-          size='small'
-          aria-label={`Actions for ${threat.id}`}
-        >
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem onSelect={handleOpen}>
-          <DropdownMenuItemText>Open attack</DropdownMenuItemText>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={handleBlock}>
-          <DropdownMenuItemText>Block source IP</DropdownMenuItemText>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={handleFalsePositive}>
-          <DropdownMenuItemText>Mark as false positive</DropdownMenuItemText>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-};
-
 const THREAT_COLUMNS: TableColumnDef<Threat>[] = [
   {
     accessorKey: 'type',
     header: 'Attack',
     size: 280,
-    cell: renderAttack,
-    meta: { renderMenuAction },
+    cell: ({ row }: TableCellContext<Threat, unknown>) => (
+      <VStack gap={2}>
+        <Text size='sm'>{row.original.type}</Text>
+        <Text size='xs' color='secondary'>
+          {row.original.id}
+        </Text>
+      </VStack>
+    ),
+    meta: {
+      renderMenuAction: (row: TableRow<Threat>) => {
+        const threat = row.original;
+        const handleOpen = () => onOpenThreat(threat);
+        const handleBlock = () => onBlockSource(threat);
+        const handleFalsePositive = () => onMarkFalsePositive(threat);
+
+        return (
+          <DropdownMenu data-testid='threats-row-menu'>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant='ghost'
+                color='neutral'
+                size='small'
+                aria-label={`Actions for ${threat.id}`}
+              >
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={handleOpen}>
+                <DropdownMenuItemText>Open attack</DropdownMenuItemText>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleBlock}>
+                <DropdownMenuItemText>Block source IP</DropdownMenuItemText>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={handleFalsePositive}>
+                <DropdownMenuItemText>Mark as false positive</DropdownMenuItemText>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
   },
-  { accessorKey: 'severity', header: 'Severity', size: 120, cell: renderSeverity },
-  { accessorKey: 'path', header: 'Target', size: 340, cell: renderTarget },
-  { accessorKey: 'sourceIp', header: 'Source', size: 200, cell: renderSource },
+  {
+    accessorKey: 'severity',
+    header: 'Severity',
+    size: 120,
+    cell: ({ row }: TableCellContext<Threat, unknown>) => (
+      <Badge type='secondary' color={SEVERITY_BADGE[row.original.severity].color}>
+        {SEVERITY_BADGE[row.original.severity].label}
+      </Badge>
+    ),
+  },
+  {
+    accessorKey: 'path',
+    header: 'Target',
+    size: 340,
+    cell: ({ row }: TableCellContext<Threat, unknown>) => (
+      <HStack gap={8}>
+        <HttpMethod method={row.original.method} />
+        <VStack gap={2}>
+          <Text size='sm'>{row.original.path}</Text>
+          <Text size='xs' color='secondary'>
+            {row.original.host}
+          </Text>
+        </VStack>
+      </HStack>
+    ),
+  },
+  {
+    accessorKey: 'sourceIp',
+    header: 'Source',
+    size: 200,
+    cell: ({ row }: TableCellContext<Threat, unknown>) => (
+      <Ip>
+        <IpCountry code={row.original.country} />
+        <IpAddress>{row.original.sourceIp}</IpAddress>
+      </Ip>
+    ),
+  },
   { accessorKey: 'hits', header: 'Hits', size: 100 },
-  { accessorKey: 'status', header: 'Status', size: 140, cell: renderStatus },
-  { accessorKey: 'lastSeen', header: 'Last seen', size: 200, cell: renderLastSeen },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    size: 140,
+    cell: ({ row }: TableCellContext<Threat, unknown>) => (
+      <Badge variant='dotted' type='secondary' color={STATUS_BADGE[row.original.status].color}>
+        {STATUS_BADGE[row.original.status].label}
+      </Badge>
+    ),
+  },
+  {
+    accessorKey: 'lastSeen',
+    header: 'Last seen',
+    size: 200,
+    cell: ({ row }: TableCellContext<Threat, unknown>) => (
+      <FormatDateTime value={row.original.lastSeen} format='datetime' layout='inline' />
+    ),
+  },
 ];
 
 const meta = {

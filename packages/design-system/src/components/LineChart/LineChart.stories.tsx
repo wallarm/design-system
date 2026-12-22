@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { FilterX, RefreshCcw, ZoomOut } from '../../icons';
 import { formatFullNumber } from '../../utils/abbreviateNumber';
@@ -16,7 +16,7 @@ import { HStack } from '../Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { LineChart } from './LineChart';
 import { LineChartBody } from './LineChartBody';
-import type { LineChartSeries, LineChartZoomRange } from './LineChartContext';
+import type { LineChartZoomRange } from './LineChartContext';
 import { LineChartEmpty } from './LineChartEmpty';
 import { LineChartGrid } from './LineChartGrid';
 import { LineChartHoverPopover } from './LineChartHoverPopover';
@@ -157,17 +157,6 @@ export const DefaultMulti: StoryFn<typeof meta> = () => {
   );
 };
 
-const MultiLegend = ({ series = multiSeries }: { series?: LineChartSeries[] }) => (
-  <LineChartLegend>
-    {series.map(s => (
-      <LineChartLegendItem key={s.key} seriesKey={s.key}>
-        <LineChartHoverPopoverDot color={s.color} />
-        <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-      </LineChartLegendItem>
-    ))}
-  </LineChartLegend>
-);
-
 /**
  * The metric variant: the shared `Metric` bricks sit to the left of the legend in a row of
  * their own between the header and the plot. Pure composition — the chart is untouched and the
@@ -187,7 +176,14 @@ export const WithMetric: StoryFn<typeof meta> = () => {
               <MetricValue>{2903}</MetricValue>
               <MetricDelta value={10} trend='up' sentiment='negative' />
             </MetricHeader>
-            <MultiLegend />
+            <LineChartLegend>
+              {multiSeries.map(s => (
+                <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                  <LineChartHoverPopoverDot color={s.color} />
+                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                </LineChartLegendItem>
+              ))}
+            </LineChartLegend>
           </div>
           <LineChartBody>
             <LineChartGrid />
@@ -218,7 +214,14 @@ export const Curves: StoryFn<typeof meta> = () => {
           <ChartTitle>Linear interpolation</ChartTitle>
         </ChartHeader>
         <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
-          <MultiLegend />
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <LineChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -236,7 +239,14 @@ export const Curves: StoryFn<typeof meta> = () => {
           <ChartTitle>Mixed curves — monotone vs linear</ChartTitle>
         </ChartHeader>
         <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
-          <MultiLegend />
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <LineChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -266,7 +276,14 @@ export const Shadow: StoryFn<typeof meta> = () => {
           <ChartTitle>Monotone with shadow</ChartTitle>
         </ChartHeader>
         <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
-          <MultiLegend />
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <LineChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -283,7 +300,14 @@ export const Shadow: StoryFn<typeof meta> = () => {
           <ChartTitle>Linear with shadow</ChartTitle>
         </ChartHeader>
         <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
-          <MultiLegend />
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <LineChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -311,7 +335,14 @@ export const LineStyling: StoryFn<typeof meta> = () => {
           <ChartTitle>Solid + dashed series</ChartTitle>
         </ChartHeader>
         <LineChart data={hourlyData24} series={dashedSeries} xKey='timestamp'>
-          <MultiLegend series={dashedSeries} />
+          <LineChartLegend>
+            {dashedSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <LineChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -329,7 +360,14 @@ export const LineStyling: StoryFn<typeof meta> = () => {
           <ChartTitle>Custom palette via CSS color string</ChartTitle>
         </ChartHeader>
         <LineChart data={hourlyData24} series={customColorSeries} xKey='timestamp'>
-          <MultiLegend series={customColorSeries} />
+          <LineChartLegend>
+            {customColorSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <LineChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -384,7 +422,14 @@ export const EdgeCases: StoryFn<typeof meta> = () => {
           <ChartTitle>Series with null gaps</ChartTitle>
         </ChartHeader>
         <LineChart data={dataWithErrorGaps} series={multiSeries} xKey='timestamp'>
-          <MultiLegend />
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
           <LineChartBody>
             <LineChartGrid />
             <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
@@ -739,7 +784,12 @@ export const CrossChartHoverSync: StoryFn<typeof meta> = () => {
   );
 };
 
-const ZoomControlledChart = () => {
+/**
+ * Drag across the plot to choose a range, then confirm in the popover — Enter or the button
+ * emits `onZoomChange`, while Escape, an outside click or a new drag dismisses it. Slicing the
+ * data to that range is yours, and so is the way back out.
+ */
+export const Zoom: StoryFn<typeof meta> = () => {
   const { formatDate, formatDateWithTimezone } = useChartTimeFormatters();
   const [visibleData, setVisibleData] = useState(dailyData60);
   const handleZoom = useCallback((range: LineChartZoomRange | null) => {
@@ -754,6 +804,10 @@ const ZoomControlledChart = () => {
   const formatDateOnlyRange = useMemo(() => formatRange(formatDate), [formatDate]);
 
   const chartRef = useRef<HTMLDivElement>(null);
+
+  function resetZoom() {
+    handleZoom(null);
+  }
 
   useEffect(() => {
     if (!isZoomed) return;
@@ -775,71 +829,59 @@ const ZoomControlledChart = () => {
   }, [isZoomed, handleZoom]);
 
   return (
-    <Chart ref={chartRef} data-testid='chart'>
-      <ChartHeader>
-        <ChartTitle>Drag on the plot, then click "Zoom in" — Esc to cancel</ChartTitle>
-        <ChartActions alwaysVisible={isZoomed}>
-          {isZoomed && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant='ghost'
-                  color='neutral'
-                  size='small'
-                  aria-label='Reset time selection'
-                  onClick={() => handleZoom(null)}
-                >
-                  <ZoomOut />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Reset time selection</TooltipContent>
-            </Tooltip>
-          )}
-        </ChartActions>
-      </ChartHeader>
-      <LineChart
-        data-testid='line-chart'
-        data={visibleData}
-        series={multiSeries}
-        xKey='timestamp'
-        onZoomChange={handleZoom}
-      >
-        <MultiLegend />
-        <LineChartBody height={220}>
-          <LineChartGrid />
-          <LineChartXAxis tickFormatter={formatDate} minTickGap={48} />
-          <LineChartYAxis tickFormatter={formatYTick} />
-          {multiSeries.map(s => (
-            <LineChartLine key={s.key} seriesKey={s.key} />
-          ))}
-          <LineChartTooltip xTickFormatter={formatDateWithTimezone} />
-          <LineChartZoomBrush formatRange={formatDateOnlyRange} />
-        </LineChartBody>
-      </LineChart>
-    </Chart>
+    <div className='w-560'>
+      <Chart ref={chartRef} data-testid='chart'>
+        <ChartHeader>
+          <ChartTitle>Drag on the plot, then click "Zoom in" — Esc to cancel</ChartTitle>
+          <ChartActions alwaysVisible={isZoomed}>
+            {isZoomed && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant='ghost'
+                    color='neutral'
+                    size='small'
+                    aria-label='Reset time selection'
+                    onClick={resetZoom}
+                  >
+                    <ZoomOut />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Reset time selection</TooltipContent>
+              </Tooltip>
+            )}
+          </ChartActions>
+        </ChartHeader>
+        <LineChart
+          data-testid='line-chart'
+          data={visibleData}
+          series={multiSeries}
+          xKey='timestamp'
+          onZoomChange={handleZoom}
+        >
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
+          <LineChartBody height={220}>
+            <LineChartGrid />
+            <LineChartXAxis tickFormatter={formatDate} minTickGap={48} />
+            <LineChartYAxis tickFormatter={formatYTick} />
+            {multiSeries.map(s => (
+              <LineChartLine key={s.key} seriesKey={s.key} />
+            ))}
+            <LineChartTooltip xTickFormatter={formatDateWithTimezone} />
+            <LineChartZoomBrush formatRange={formatDateOnlyRange} />
+          </LineChartBody>
+        </LineChart>
+      </Chart>
+    </div>
   );
 };
-
-/**
- * Drag across the plot to choose a range, then confirm in the popover — Enter or the button
- * emits `onZoomChange`, while Escape, an outside click or a new drag dismisses it. Slicing the
- * data to that range is yours, and so is the way back out.
- */
-export const Zoom: StoryFn<typeof meta> = () => (
-  <div className='w-560'>
-    <ZoomControlledChart />
-  </div>
-);
-
-const LoadingLegend = ({ orientation }: { orientation?: 'horizontal' | 'vertical' }) => (
-  <LineChartLegend orientation={orientation}>
-    {[0, 1, 2].map(i => (
-      <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
-        <Skeleton width='72px' height='20px' rounded={4} />
-      </LineChartLegendItem>
-    ))}
-  </LineChartLegend>
-);
 
 /**
  * There is no `loading` prop: the state is composed from the same primitives as a populated
@@ -859,7 +901,13 @@ export const Loading: StoryFn<typeof meta> = () => (
       <ChartHeader>
         <ChartTitle>Top — JSX order</ChartTitle>
       </ChartHeader>
-      <LoadingLegend />
+      <LineChartLegend>
+        {[0, 1, 2].map(i => (
+          <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+            <Skeleton width='72px' height='20px' rounded={4} />
+          </LineChartLegendItem>
+        ))}
+      </LineChartLegend>
       <LineChartEmpty />
     </Chart>
 
@@ -868,7 +916,13 @@ export const Loading: StoryFn<typeof meta> = () => (
         <ChartTitle>Bottom — JSX order</ChartTitle>
       </ChartHeader>
       <LineChartEmpty />
-      <LoadingLegend />
+      <LineChartLegend>
+        {[0, 1, 2].map(i => (
+          <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+            <Skeleton width='72px' height='20px' rounded={4} />
+          </LineChartLegendItem>
+        ))}
+      </LineChartLegend>
     </Chart>
 
     <Chart aria-busy='true' aria-live='polite'>
@@ -876,7 +930,13 @@ export const Loading: StoryFn<typeof meta> = () => (
         <ChartTitle>Left — wrapped in HStack</ChartTitle>
       </ChartHeader>
       <HStack flexGrow gap={12} align='stretch'>
-        <LoadingLegend orientation='vertical' />
+        <LineChartLegend orientation='vertical'>
+          {[0, 1, 2].map(i => (
+            <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+              <Skeleton width='72px' height='20px' rounded={4} />
+            </LineChartLegendItem>
+          ))}
+        </LineChartLegend>
         <LineChartEmpty className='flex-1 min-w-0' />
       </HStack>
     </Chart>
@@ -887,140 +947,352 @@ export const Loading: StoryFn<typeof meta> = () => (
       </ChartHeader>
       <HStack flexGrow gap={12} align='stretch'>
         <LineChartEmpty className='flex-1 min-w-0' />
-        <LoadingLegend orientation='vertical' />
+        <LineChartLegend orientation='vertical'>
+          {[0, 1, 2].map(i => (
+            <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+              <Skeleton width='72px' height='20px' rounded={4} />
+            </LineChartLegendItem>
+          ))}
+        </LineChartLegend>
       </HStack>
     </Chart>
   </div>
 );
 
-type RefreshingPlacement = 'none' | 'top' | 'bottom' | 'left' | 'right';
-
-const RefreshingChart = ({
-  placement,
-  title,
-}: {
-  placement: RefreshingPlacement;
-  title: string;
-}) => {
-  const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!loading) return;
-    const id = setTimeout(() => setLoading(false), 2000);
-    return () => clearTimeout(id);
-  }, [loading]);
-
-  const isSide = placement === 'left' || placement === 'right';
-  const orientation = isSide ? 'vertical' : 'horizontal';
-
-  const legend = loading ? (
-    <LoadingLegend orientation={orientation} />
-  ) : (
-    <LineChartLegend orientation={orientation}>
-      {multiSeries.map(s => (
-        <LineChartLegendItem key={s.key} seriesKey={s.key}>
-          <LineChartHoverPopoverDot color={s.color} />
-          <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-        </LineChartLegendItem>
-      ))}
-    </LineChartLegend>
-  );
-
-  const body = loading ? (
-    <LineChartEmpty className={isSide ? 'flex-1 min-w-0' : undefined} />
-  ) : (
-    <LineChartBody>
-      <LineChartGrid />
-      <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
-      <LineChartYAxis tickFormatter={formatYTick} />
-      {multiSeries.map(s => (
-        <LineChartLine key={s.key} seriesKey={s.key} />
-      ))}
-      <LineChartTooltip xTickFormatter={formatHourWithTimezone} />
-    </LineChartBody>
-  );
-
-  let inner: ReactNode;
-  if (placement === 'none') {
-    inner = body;
-  } else if (placement === 'top') {
-    inner = (
-      <>
-        {legend}
-        {body}
-      </>
-    );
-  } else if (placement === 'bottom') {
-    inner = (
-      <>
-        {body}
-        {legend}
-      </>
-    );
-  } else if (placement === 'left') {
-    inner = (
-      <HStack flexGrow gap={12} align='stretch'>
-        {legend}
-        {body}
-      </HStack>
-    );
-  } else {
-    inner = (
-      <HStack flexGrow gap={12} align='stretch'>
-        {body}
-        {legend}
-      </HStack>
-    );
-  }
-
-  return (
-    <Chart aria-busy={loading} aria-live='polite'>
-      <ChartHeader>
-        <ChartTitle>{title}</ChartTitle>
-        <ChartActions alwaysVisible>
-          <Tooltip disabled={loading}>
-            <TooltipTrigger asChild>
-              <Button
-                variant='ghost'
-                color='neutral'
-                size='small'
-                aria-label='Reload'
-                disabled={loading}
-                onClick={() => setLoading(true)}
-              >
-                <RefreshCcw />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Reload</TooltipContent>
-          </Tooltip>
-        </ChartActions>
-      </ChartHeader>
-      {loading ? (
-        inner
-      ) : (
-        <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
-          {inner}
-        </LineChart>
-      )}
-    </Chart>
-  );
-};
+type RefreshingPanel = 'none' | 'top' | 'bottom' | 'left' | 'right';
 
 /**
  * Each panel loads for two seconds before swapping to data, and the refresh button replays it.
  * The skeleton and the real chart share an outer layout, so nothing but the content moves on
  * the swap.
  */
-export const Refreshing: StoryFn<typeof meta> = () => (
-  <div className='grid grid-cols-2 gap-16 w-1120'>
-    <RefreshingChart placement='none' title='No legend' />
-    <RefreshingChart placement='top' title='Top — JSX order' />
-    <RefreshingChart placement='bottom' title='Bottom — JSX order' />
-    <RefreshingChart placement='left' title='Left — wrapped in HStack' />
-    <RefreshingChart placement='right' title='Right — wrapped in HStack' />
-  </div>
-);
+export const Refreshing: StoryFn<typeof meta> = () => {
+  const { formatHour, formatHourWithTimezone } = useChartTimeFormatters();
+  // Each panel runs its own two-second timer while it loads: on mount and after every reload.
+  const [loading, setLoading] = useState<Record<RefreshingPanel, boolean>>({
+    none: true,
+    top: true,
+    bottom: true,
+    left: true,
+    right: true,
+  });
+
+  useEffect(() => {
+    if (!loading.none) return;
+    const id = setTimeout(() => setLoading(prev => ({ ...prev, none: false })), 2000);
+    return () => clearTimeout(id);
+  }, [loading.none]);
+
+  useEffect(() => {
+    if (!loading.top) return;
+    const id = setTimeout(() => setLoading(prev => ({ ...prev, top: false })), 2000);
+    return () => clearTimeout(id);
+  }, [loading.top]);
+
+  useEffect(() => {
+    if (!loading.bottom) return;
+    const id = setTimeout(() => setLoading(prev => ({ ...prev, bottom: false })), 2000);
+    return () => clearTimeout(id);
+  }, [loading.bottom]);
+
+  useEffect(() => {
+    if (!loading.left) return;
+    const id = setTimeout(() => setLoading(prev => ({ ...prev, left: false })), 2000);
+    return () => clearTimeout(id);
+  }, [loading.left]);
+
+  useEffect(() => {
+    if (!loading.right) return;
+    const id = setTimeout(() => setLoading(prev => ({ ...prev, right: false })), 2000);
+    return () => clearTimeout(id);
+  }, [loading.right]);
+
+  function reload(panel: RefreshingPanel) {
+    setLoading(prev => ({ ...prev, [panel]: true }));
+  }
+
+  function reloadNone() {
+    reload('none');
+  }
+
+  function reloadTop() {
+    reload('top');
+  }
+
+  function reloadBottom() {
+    reload('bottom');
+  }
+
+  function reloadLeft() {
+    reload('left');
+  }
+
+  function reloadRight() {
+    reload('right');
+  }
+
+  return (
+    <div className='grid grid-cols-2 gap-16 w-1120'>
+      <Chart aria-busy={loading.none} aria-live='polite'>
+        <ChartHeader>
+          <ChartTitle>No legend</ChartTitle>
+          <ChartActions alwaysVisible>
+            <Tooltip disabled={loading.none}>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='ghost'
+                  color='neutral'
+                  size='small'
+                  aria-label='Reload'
+                  disabled={loading.none}
+                  onClick={reloadNone}
+                >
+                  <RefreshCcw />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reload</TooltipContent>
+            </Tooltip>
+          </ChartActions>
+        </ChartHeader>
+        {loading.none ? (
+          <LineChartEmpty />
+        ) : (
+          <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
+            <LineChartBody>
+              <LineChartGrid />
+              <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
+              <LineChartYAxis tickFormatter={formatYTick} />
+              {multiSeries.map(s => (
+                <LineChartLine key={s.key} seriesKey={s.key} />
+              ))}
+              <LineChartTooltip xTickFormatter={formatHourWithTimezone} />
+            </LineChartBody>
+          </LineChart>
+        )}
+      </Chart>
+      <Chart aria-busy={loading.top} aria-live='polite'>
+        <ChartHeader>
+          <ChartTitle>Top — JSX order</ChartTitle>
+          <ChartActions alwaysVisible>
+            <Tooltip disabled={loading.top}>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='ghost'
+                  color='neutral'
+                  size='small'
+                  aria-label='Reload'
+                  disabled={loading.top}
+                  onClick={reloadTop}
+                >
+                  <RefreshCcw />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reload</TooltipContent>
+            </Tooltip>
+          </ChartActions>
+        </ChartHeader>
+        {loading.top ? (
+          <>
+            <LineChartLegend orientation='horizontal'>
+              {[0, 1, 2].map(i => (
+                <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+                  <Skeleton width='72px' height='20px' rounded={4} />
+                </LineChartLegendItem>
+              ))}
+            </LineChartLegend>
+            <LineChartEmpty />
+          </>
+        ) : (
+          <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
+            <LineChartLegend orientation='horizontal'>
+              {multiSeries.map(s => (
+                <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                  <LineChartHoverPopoverDot color={s.color} />
+                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                </LineChartLegendItem>
+              ))}
+            </LineChartLegend>
+            <LineChartBody>
+              <LineChartGrid />
+              <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
+              <LineChartYAxis tickFormatter={formatYTick} />
+              {multiSeries.map(s => (
+                <LineChartLine key={s.key} seriesKey={s.key} />
+              ))}
+              <LineChartTooltip xTickFormatter={formatHourWithTimezone} />
+            </LineChartBody>
+          </LineChart>
+        )}
+      </Chart>
+      <Chart aria-busy={loading.bottom} aria-live='polite'>
+        <ChartHeader>
+          <ChartTitle>Bottom — JSX order</ChartTitle>
+          <ChartActions alwaysVisible>
+            <Tooltip disabled={loading.bottom}>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='ghost'
+                  color='neutral'
+                  size='small'
+                  aria-label='Reload'
+                  disabled={loading.bottom}
+                  onClick={reloadBottom}
+                >
+                  <RefreshCcw />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reload</TooltipContent>
+            </Tooltip>
+          </ChartActions>
+        </ChartHeader>
+        {loading.bottom ? (
+          <>
+            <LineChartEmpty />
+            <LineChartLegend orientation='horizontal'>
+              {[0, 1, 2].map(i => (
+                <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+                  <Skeleton width='72px' height='20px' rounded={4} />
+                </LineChartLegendItem>
+              ))}
+            </LineChartLegend>
+          </>
+        ) : (
+          <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
+            <LineChartBody>
+              <LineChartGrid />
+              <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
+              <LineChartYAxis tickFormatter={formatYTick} />
+              {multiSeries.map(s => (
+                <LineChartLine key={s.key} seriesKey={s.key} />
+              ))}
+              <LineChartTooltip xTickFormatter={formatHourWithTimezone} />
+            </LineChartBody>
+            <LineChartLegend orientation='horizontal'>
+              {multiSeries.map(s => (
+                <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                  <LineChartHoverPopoverDot color={s.color} />
+                  <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                </LineChartLegendItem>
+              ))}
+            </LineChartLegend>
+          </LineChart>
+        )}
+      </Chart>
+      <Chart aria-busy={loading.left} aria-live='polite'>
+        <ChartHeader>
+          <ChartTitle>Left — wrapped in HStack</ChartTitle>
+          <ChartActions alwaysVisible>
+            <Tooltip disabled={loading.left}>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='ghost'
+                  color='neutral'
+                  size='small'
+                  aria-label='Reload'
+                  disabled={loading.left}
+                  onClick={reloadLeft}
+                >
+                  <RefreshCcw />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reload</TooltipContent>
+            </Tooltip>
+          </ChartActions>
+        </ChartHeader>
+        {loading.left ? (
+          <HStack flexGrow gap={12} align='stretch'>
+            <LineChartLegend orientation='vertical'>
+              {[0, 1, 2].map(i => (
+                <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+                  <Skeleton width='72px' height='20px' rounded={4} />
+                </LineChartLegendItem>
+              ))}
+            </LineChartLegend>
+            <LineChartEmpty className='flex-1 min-w-0' />
+          </HStack>
+        ) : (
+          <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
+            <HStack flexGrow gap={12} align='stretch'>
+              <LineChartLegend orientation='vertical'>
+                {multiSeries.map(s => (
+                  <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                    <LineChartHoverPopoverDot color={s.color} />
+                    <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  </LineChartLegendItem>
+                ))}
+              </LineChartLegend>
+              <LineChartBody>
+                <LineChartGrid />
+                <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
+                <LineChartYAxis tickFormatter={formatYTick} />
+                {multiSeries.map(s => (
+                  <LineChartLine key={s.key} seriesKey={s.key} />
+                ))}
+                <LineChartTooltip xTickFormatter={formatHourWithTimezone} />
+              </LineChartBody>
+            </HStack>
+          </LineChart>
+        )}
+      </Chart>
+      <Chart aria-busy={loading.right} aria-live='polite'>
+        <ChartHeader>
+          <ChartTitle>Right — wrapped in HStack</ChartTitle>
+          <ChartActions alwaysVisible>
+            <Tooltip disabled={loading.right}>
+              <TooltipTrigger asChild>
+                <Button
+                  variant='ghost'
+                  color='neutral'
+                  size='small'
+                  aria-label='Reload'
+                  disabled={loading.right}
+                  onClick={reloadRight}
+                >
+                  <RefreshCcw />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reload</TooltipContent>
+            </Tooltip>
+          </ChartActions>
+        </ChartHeader>
+        {loading.right ? (
+          <HStack flexGrow gap={12} align='stretch'>
+            <LineChartEmpty className='flex-1 min-w-0' />
+            <LineChartLegend orientation='vertical'>
+              {[0, 1, 2].map(i => (
+                <LineChartLegendItem key={i} seriesKey={`skeleton-${i}`}>
+                  <Skeleton width='72px' height='20px' rounded={4} />
+                </LineChartLegendItem>
+              ))}
+            </LineChartLegend>
+          </HStack>
+        ) : (
+          <LineChart data={hourlyData24} series={multiSeries} xKey='timestamp'>
+            <HStack flexGrow gap={12} align='stretch'>
+              <LineChartBody>
+                <LineChartGrid />
+                <LineChartXAxis tickFormatter={formatHour} minTickGap={32} />
+                <LineChartYAxis tickFormatter={formatYTick} />
+                {multiSeries.map(s => (
+                  <LineChartLine key={s.key} seriesKey={s.key} />
+                ))}
+                <LineChartTooltip xTickFormatter={formatHourWithTimezone} />
+              </LineChartBody>
+              <LineChartLegend orientation='vertical'>
+                {multiSeries.map(s => (
+                  <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                    <LineChartHoverPopoverDot color={s.color} />
+                    <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+                  </LineChartLegendItem>
+                ))}
+              </LineChartLegend>
+            </HStack>
+          </LineChart>
+        )}
+      </Chart>
+    </div>
+  );
+};
 
 /**
  * `LineChartEmpty` keeps the dashed plot frame and puts the message inside it, so a card with
@@ -1037,7 +1309,11 @@ export const Empty: StoryFn<typeof meta> = () => (
   </div>
 );
 
-const LongTimeRangeChart = () => {
+/**
+ * A thousand hourly samples in one card: drag to zoom and the header's control restores the
+ * full range. The story slices the data itself, exactly as a consumer has to.
+ */
+export const LongTimeRange: StoryFn<typeof meta> = () => {
   const { formatDate, formatDateTime, formatDateTimeWithTimezone } = useChartTimeFormatters();
   const formatDateTimeRangeText = useMemo(() => formatRange(formatDateTime), [formatDateTime]);
   const [range, setRange] = useState<LineChartZoomRange | null>(null);
@@ -1046,62 +1322,58 @@ const LongTimeRangeChart = () => {
     return hourlyData1000.slice(range.fromIndex, range.toIndex + 1);
   }, [range]);
 
+  function resetRange() {
+    setRange(null);
+  }
+
   return (
-    <Chart>
-      <ChartHeader>
-        <ChartTitle>1,000 hourly samples — drag to zoom</ChartTitle>
-        <ChartActions alwaysVisible={range !== null}>
-          {range !== null && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant='ghost'
-                  color='neutral'
-                  size='small'
-                  aria-label='Reset time selection'
-                  onClick={() => setRange(null)}
-                >
-                  <ZoomOut />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Reset time selection</TooltipContent>
-            </Tooltip>
-          )}
-        </ChartActions>
-      </ChartHeader>
-      <LineChart data={visibleData} series={multiSeries} xKey='timestamp' onZoomChange={setRange}>
-        <LineChartLegend>
-          {multiSeries.map(s => (
-            <LineChartLegendItem key={s.key} seriesKey={s.key}>
-              <LineChartHoverPopoverDot color={s.color} />
-              <span className='text-xs font-mono text-text-primary'>{s.label}</span>
-            </LineChartLegendItem>
-          ))}
-        </LineChartLegend>
-        <LineChartBody height={220}>
-          <LineChartGrid />
-          <LineChartXAxis tickFormatter={formatDate} minTickGap={64} />
-          <LineChartYAxis tickFormatter={formatYTick} />
-          {multiSeries.map(s => (
-            <LineChartLine key={s.key} seriesKey={s.key} disableAnimation />
-          ))}
-          <LineChartTooltip xTickFormatter={formatDateTimeWithTimezone} />
-          <LineChartZoomBrush formatRange={formatDateTimeRangeText} />
-        </LineChartBody>
-      </LineChart>
-    </Chart>
+    <div className='w-720'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>1,000 hourly samples — drag to zoom</ChartTitle>
+          <ChartActions alwaysVisible={range !== null}>
+            {range !== null && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant='ghost'
+                    color='neutral'
+                    size='small'
+                    aria-label='Reset time selection'
+                    onClick={resetRange}
+                  >
+                    <ZoomOut />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Reset time selection</TooltipContent>
+              </Tooltip>
+            )}
+          </ChartActions>
+        </ChartHeader>
+        <LineChart data={visibleData} series={multiSeries} xKey='timestamp' onZoomChange={setRange}>
+          <LineChartLegend>
+            {multiSeries.map(s => (
+              <LineChartLegendItem key={s.key} seriesKey={s.key}>
+                <LineChartHoverPopoverDot color={s.color} />
+                <span className='text-xs font-mono text-text-primary'>{s.label}</span>
+              </LineChartLegendItem>
+            ))}
+          </LineChartLegend>
+          <LineChartBody height={220}>
+            <LineChartGrid />
+            <LineChartXAxis tickFormatter={formatDate} minTickGap={64} />
+            <LineChartYAxis tickFormatter={formatYTick} />
+            {multiSeries.map(s => (
+              <LineChartLine key={s.key} seriesKey={s.key} disableAnimation />
+            ))}
+            <LineChartTooltip xTickFormatter={formatDateTimeWithTimezone} />
+            <LineChartZoomBrush formatRange={formatDateTimeRangeText} />
+          </LineChartBody>
+        </LineChart>
+      </Chart>
+    </div>
   );
 };
-
-/**
- * A thousand hourly samples in one card: drag to zoom and the header's control restores the
- * full range. The story slices the data itself, exactly as a consumer has to.
- */
-export const LongTimeRange: StoryFn<typeof meta> = () => (
-  <div className='w-720'>
-    <LongTimeRangeChart />
-  </div>
-);
 
 const SPIKE_DESCRIPTION = 'Attack spike from 11:20 to 11:52, peak 3,250 per 5 minutes';
 

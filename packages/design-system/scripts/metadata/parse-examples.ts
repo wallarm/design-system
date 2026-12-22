@@ -1,7 +1,19 @@
 import path from 'path';
-import { type Node, Project, type SourceFile, SyntaxKind } from 'ts-morph';
+import {
+  type Node,
+  type ObjectLiteralExpression,
+  Project,
+  type SourceFile,
+  SyntaxKind,
+} from 'ts-morph';
 import type { ExampleMetadata } from '@wallarm-org/mcp-core';
-import { findStoryFiles, readStoryTitle, toCopyableCode } from './story-source.js';
+import {
+  findStoryFiles,
+  localDeclarations,
+  readMeta,
+  readStoryTitle,
+  toCopyableCode,
+} from './story-source.js';
 
 // Stories are read syntactically, so they get their own type-checker-free project:
 // adding them to the caller's tsconfig project invalidates its program, and the
@@ -38,7 +50,7 @@ export const parseExamples = (
 };
 
 /**
- * Every named story export of one stories file, as paste-ready examples. Shared by component
+ * Every named story export of one stories file, with story-local imports marked. Shared by component
  * examples and pattern guideline stories, so both get the same extraction.
  */
 export const parseStoryFile = (
@@ -60,6 +72,12 @@ export const parseStoryFile = (
   const descriptions = collectDescriptions(sourceFile);
   const assignedTags = collectAssignedTags(sourceFile);
   const storyTitle = readStoryTitle(sourceFile);
+  const component = readMeta(sourceFile)
+    ?.getProperty('component')
+    ?.asKind(SyntaxKind.PropertyAssignment)
+    ?.getInitializer()
+    ?.asKind(SyntaxKind.Identifier);
+  const tag = component?.getText() ?? componentName;
 
   for (const varStatement of sourceFile.getVariableStatements()) {
     if (!varStatement.hasExportKeyword()) continue;
@@ -78,7 +96,7 @@ export const parseStoryFile = (
       if (kind === SyntaxKind.ArrowFunction || kind === SyntaxKind.FunctionExpression) {
         // StoryFn pattern — extract the function source
         code = initializer.getText();
-      } else if (kind === SyntaxKind.ObjectLiteralExpression) {
+      } else if (initializer.isKind(SyntaxKind.ObjectLiteralExpression)) {
         // StoryObj pattern — keep the render body; reconstruct JSX from args otherwise
         const render = initializer
           .getProperty('render')
@@ -87,7 +105,7 @@ export const parseStoryFile = (
         code =
           render?.isKind(SyntaxKind.ArrowFunction) || render?.isKind(SyntaxKind.FunctionExpression)
             ? render.getText()
-            : reconstructJsxFromStoryObj(initializer.getText(), componentName);
+            : reconstructJsxFromStoryObj(initializer, tag);
       } else {
         // `Template.bind({})` — the bound template's function source, as for StoryFn
         const template = boundTemplate(sourceFile, initializer);
@@ -97,7 +115,13 @@ export const parseStoryFile = (
 
       const example: ExampleMetadata = {
         name,
-        code: toCopyableCode(sourceFile, name, code, srcDir),
+        code: toCopyableCode(
+          sourceFile,
+          name,
+          code,
+          srcDir,
+          localDeclarations(sourceFile, name, code),
+        ),
         storyFile,
       };
       if (storyTitle) example.storyTitle = storyTitle;
@@ -214,55 +238,37 @@ const collectDescriptions = (sourceFile: SourceFile): Map<string, string> => {
   return descriptions;
 };
 
-/**
- * Reconstruct minimal JSX from a StoryObj literal.
- *
- * For `{ args: { disabled: true } }` → `<ComponentName disabled />`
- * For `{ args: { value: 'Some value...' } }` → `<ComponentName value="Some value..." />`
- * For `{}` (no args or only non-prop args) → `<ComponentName />`
- */
-const reconstructJsxFromStoryObj = (objText: string, componentName: string): string => {
-  // Extract the args object content
-  const argsMatch = objText.match(/args:\s*\{([^}]*)\}/);
-  if (!argsMatch) return `<${componentName} />`;
-
-  const argsContent = argsMatch[1]?.trim();
-  if (!argsContent) return `<${componentName} />`;
-
-  // Parse individual args — handle simple key: value pairs
+/** Read args as syntax so arrays, objects and imported references survive intact. */
+const reconstructJsxFromStoryObj = (
+  story: ObjectLiteralExpression,
+  componentName: string,
+): string => {
+  const args = story
+    .getProperty('args')
+    ?.asKind(SyntaxKind.PropertyAssignment)
+    ?.getInitializer()
+    ?.asKind(SyntaxKind.ObjectLiteralExpression);
   const props: string[] = [];
-  const argPairs = argsContent
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean);
-
-  for (const pair of argPairs) {
-    const kvMatch = pair.match(/^(\w+):\s*(.+)$/);
-    if (!kvMatch) continue;
-
-    const [, key, value] = kvMatch;
-    // Skip Storybook-internal args (onChange, onClick, etc.)
-    if (key === 'onChange' || key === 'onClick') continue;
-
-    const trimmed = value?.trim();
-
-    if (trimmed && key) {
-      if (trimmed === 'true') {
-        props.push(key);
-      } else if (trimmed === 'false') {
-        props.push(`${key}={false}`);
-      } else if (trimmed.startsWith("'") || trimmed.startsWith('"')) {
-        // String value — normalize to double quotes
-        const unquoted = trimmed.slice(1, -1);
-        props.push(`${key}="${unquoted}"`);
-      } else {
-        props.push(`${key}={${trimmed}}`);
-      }
+  for (const prop of args?.getProperties() ?? []) {
+    if (prop.isKind(SyntaxKind.SpreadAssignment)) {
+      props.push(`{...${prop.getExpression().getText()}}`);
+      continue;
     }
+    if (prop.isKind(SyntaxKind.ShorthandPropertyAssignment)) {
+      props.push(`${prop.getName()}={${prop.getName()}}`);
+      continue;
+    }
+    if (!prop.isKind(SyntaxKind.PropertyAssignment)) continue;
+    const key = prop.getName();
+    if (!/^\w+$/.test(key) || key === 'onChange' || key === 'onClick') continue;
+    const value = prop.getInitializer();
+    if (!value) continue;
+    if (value.isKind(SyntaxKind.TrueKeyword)) props.push(key);
+    else if (value.isKind(SyntaxKind.StringLiteral) && !/["&\\]/.test(value.getText())) {
+      props.push(`${key}="${value.getLiteralText()}"`);
+    } else props.push(`${key}={${value.getText()}}`);
   }
-
-  if (props.length === 0) return `<${componentName} />`;
-  return `<${componentName} ${props.join(' ')} />`;
+  return `<${[componentName, ...props].join(' ')} />`;
 };
 
 /** Stories of a pattern or template guideline (`src/guidelines/<patterns|templates>/<slug>.stories.tsx`), in file order. */

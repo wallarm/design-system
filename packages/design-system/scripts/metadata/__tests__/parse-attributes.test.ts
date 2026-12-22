@@ -145,7 +145,7 @@ describe('attribute-display stories follow the catalog', () => {
   it('has a column for every attribute, in catalog order, with the same widths and growth', () => {
     const columns = [
       ...stories.matchAll(
-        /\n {4}id: '([a-z0-9-]+)',\n {4}name: '([^']+)',\n {4}component: [^\n]+\n {4}width: \[(\d+), (\d+), (\d+)\],\n {4}growth: '(\w+)',(?:\n {4}align: '(\w+)',)?/g,
+        /\n +id: '([a-z0-9-]+)',\n +name: '([^']+)',\n +component: [^\n]+\n +width: \[(\d+), (\d+), (\d+)\],\n +growth: '(\w+)',(?:\n +align: '(\w+)',)?/g,
       ),
     ].map(([, id, name, min, size, max, grow, align]) => ({
       id,

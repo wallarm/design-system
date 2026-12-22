@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Button } from '../Button';
 import { Chart, ChartEmpty, ChartHeader, ChartTitle } from '../Chart';
@@ -71,22 +71,6 @@ const sixSteps: Datum[] = [
   { name: 'Retained', value: 450, caption: 'Active after 30 days' },
 ];
 
-const steps = (data: Datum[]) =>
-  data.map(d => <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />);
-
-const Card: FC<{ title?: string; wide?: boolean; children: ReactNode }> = ({
-  title = 'False positives',
-  wide,
-  children,
-}) => (
-  <Chart className={wide ? 'w-[760px]' : 'w-[465px]'}>
-    <ChartHeader>
-      <ChartTitle>{title}</ChartTitle>
-    </ChartHeader>
-    {children}
-  </Chart>
-);
-
 /**
  * Three steps with captions and a delta on the last one. Every step is a button — click one
  * and the line under the card records it. Each button carries `data-analytics-id` and
@@ -96,7 +80,10 @@ export const Default: StoryFn<typeof meta> = args => {
   const [last, setLast] = useState<string>('none');
   return (
     <div className='flex flex-col gap-8'>
-      <Card>
+      <Chart className='w-[465px]'>
+        <ChartHeader>
+          <ChartTitle>False positives</ChartTitle>
+        </ChartHeader>
         <Funnel {...args}>
           {falsePositives.map((d, i) => (
             <FunnelStep
@@ -113,7 +100,7 @@ export const Default: StoryFn<typeof meta> = args => {
             />
           ))}
         </Funnel>
-      </Card>
+      </Chart>
       <p data-testid='funnel-last-action' className='text-xs text-text-secondary'>
         Last action: {last}
       </p>
@@ -130,21 +117,6 @@ const RARE_HUES = [
   'pink',
   'rose',
 ] as const satisfies FunnelColor[];
-
-/** One row per hue: gray start on the left, tint on the right. */
-const HueGrid: FC<{ hues: readonly FunnelColor[] }> = ({ hues }) => (
-  <div className='grid grid-cols-2 gap-16'>
-    {hues.map(color =>
-      (['gray', 'tint'] as const).map(start => (
-        <Card key={`${color}-${start}`} title={`${color} · ${start}`}>
-          <Funnel color={color} start={start} data-testid={`funnel-${color}-${start}`}>
-            {steps(falsePositives)}
-          </Funnel>
-        </Card>
-      )),
-    )}
-  </div>
-);
 
 /**
  * Every `color`, at the default `start="tint"`. Use the everyday hues first; the rare ones are for
@@ -163,11 +135,16 @@ export const Colors: StoryFn<typeof meta> = () => (
         <h3 className='text-sm font-medium text-text-primary'>{label}</h3>
         <div className='grid grid-cols-2 gap-16'>
           {hues.map(color => (
-            <Card key={color} title={color}>
+            <Chart key={color} className='w-[465px]'>
+              <ChartHeader>
+                <ChartTitle>{color}</ChartTitle>
+              </ChartHeader>
               <Funnel color={color} data-testid={`funnel-${color}`}>
-                {steps(falsePositives)}
+                {falsePositives.map(d => (
+                  <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+                ))}
               </Funnel>
-            </Card>
+            </Chart>
           ))}
         </div>
       </section>
@@ -182,16 +159,26 @@ export const Colors: StoryFn<typeof meta> = () => (
  */
 export const GrayStart: StoryFn<typeof meta> = args => (
   <div className='flex gap-16'>
-    <Card title='gray'>
+    <Chart className='w-[465px]'>
+      <ChartHeader>
+        <ChartTitle>gray</ChartTitle>
+      </ChartHeader>
       <Funnel {...args} start='gray'>
-        {steps(falsePositives)}
+        {falsePositives.map(d => (
+          <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+        ))}
       </Funnel>
-    </Card>
-    <Card title='tint'>
+    </Chart>
+    <Chart className='w-[465px]'>
+      <ChartHeader>
+        <ChartTitle>tint</ChartTitle>
+      </ChartHeader>
       <Funnel {...args} start='tint'>
-        {steps(falsePositives)}
+        {falsePositives.map(d => (
+          <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+        ))}
       </Funnel>
-    </Card>
+    </Chart>
   </div>
 );
 
@@ -204,11 +191,16 @@ export const GrayStart: StoryFn<typeof meta> = args => (
 export const StepsByCount: StoryFn<typeof meta> = args => (
   <div className='flex flex-col gap-16'>
     {[2, 3, 4, 5, 6].map(n => (
-      <Card key={n} title={`${n} steps`} wide={n > 3}>
+      <Chart key={n} className={n > 3 ? 'w-[760px]' : 'w-[465px]'}>
+        <ChartHeader>
+          <ChartTitle>{`${n} steps`}</ChartTitle>
+        </ChartHeader>
         <Funnel {...args} data-testid={`funnel-${n}`}>
-          {steps(sixSteps.slice(0, n))}
+          {sixSteps.slice(0, n).map(d => (
+            <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+          ))}
         </Funnel>
-      </Card>
+      </Chart>
     ))}
   </div>
 );
@@ -217,39 +209,52 @@ export const StepsByCount: StoryFn<typeof meta> = args => (
  * A later step may exceed an earlier one — the ribbon is scaled to the largest step, not the first.
  */
 export const BiggerLaterStep: StoryFn<typeof meta> = args => (
-  <Card>
+  <Chart className='w-[465px]'>
+    <ChartHeader>
+      <ChartTitle>False positives</ChartTitle>
+    </ChartHeader>
     <Funnel {...args}>
-      {steps([
+      {[
         { name: 'Scanned', value: 400, caption: 'Endpoints checked' },
         { name: 'Findings', value: 1200, caption: 'One endpoint, many issues' },
         { name: 'Fixed', value: 300, caption: 'Resolved findings' },
-      ])}
+      ].map(d => (
+        <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+      ))}
     </Funnel>
-  </Card>
+  </Chart>
 );
 
 /**
  * A step that is a sliver of the first (1000 → 100 → 1) still keeps a visible minimum body.
  */
 export const TinyStep: StoryFn<typeof meta> = args => (
-  <Card>
+  <Chart className='w-[465px]'>
+    <ChartHeader>
+      <ChartTitle>False positives</ChartTitle>
+    </ChartHeader>
     <Funnel {...args}>
-      {steps([
+      {[
         { name: 'Requests', value: 1000, caption: 'All traffic' },
         { name: 'Suspicious', value: 100, caption: 'Matched a rule' },
         { name: 'Blocked', value: 1, caption: 'Stopped at the edge' },
-      ])}
+      ].map(d => (
+        <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+      ))}
     </Funnel>
-  </Card>
+  </Chart>
 );
 
 /**
  * Long names truncate to one line and captions to two, so the cells keep their height.
  */
 export const LongContent: StoryFn<typeof meta> = args => (
-  <Card>
+  <Chart className='w-[465px]'>
+    <ChartHeader>
+      <ChartTitle>False positives</ChartTitle>
+    </ChartHeader>
     <Funnel {...args}>
-      {steps([
+      {[
         {
           name: 'Detected by the signature engine and the anomaly model',
           value: 1234567,
@@ -267,16 +272,21 @@ export const LongContent: StoryFn<typeof meta> = args => (
           value: 310000,
           caption: 'Marked as false positive and excluded from future alerts for this application',
         },
-      ])}
+      ].map(d => (
+        <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+      ))}
     </Funnel>
-  </Card>
+  </Chart>
 );
 
 /**
  * `delta` takes a `MetricDelta`, shown right after the value — any step can carry one.
  */
 export const WithDelta: StoryFn<typeof meta> = args => (
-  <Card>
+  <Chart className='w-[465px]'>
+    <ChartHeader>
+      <ChartTitle>False positives</ChartTitle>
+    </ChartHeader>
     <Funnel {...args}>
       <FunnelStep
         name='Detected'
@@ -297,16 +307,19 @@ export const WithDelta: StoryFn<typeof meta> = args => (
         delta={<MetricDelta value={12} sentiment='negative' trend='up' />}
       />
     </Funnel>
-  </Card>
+  </Chart>
 );
 
 /**
  * `FunnelSkeleton` holds the card while the data loads: the step dividers, a shimmer per title line and a funnel silhouette in place of the ribbon, at the loaded height so nothing jumps.
  */
 export const Loading: StoryFn<typeof meta> = () => (
-  <Card>
+  <Chart className='w-[465px]'>
+    <ChartHeader>
+      <ChartTitle>False positives</ChartTitle>
+    </ChartHeader>
     <FunnelSkeleton data-testid='funnel-skeleton' />
-  </Card>
+  </Chart>
 );
 
 /**
@@ -319,16 +332,21 @@ export const Entrance: StoryFn<typeof meta> = args => {
   const handleLoad = () => setLoads(n => n + 1);
   return (
     <div className='flex flex-col items-start gap-8'>
-      <Card>
+      <Chart className='w-[465px]'>
+        <ChartHeader>
+          <ChartTitle>False positives</ChartTitle>
+        </ChartHeader>
         {loads === 0 ? (
           <FunnelSkeleton data-testid='funnel-skeleton' />
         ) : (
           // A new key remounts the funnel, so every load replays the entrance.
           <Funnel key={loads} {...args}>
-            {steps(falsePositives)}
+            {falsePositives.map(d => (
+              <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+            ))}
           </Funnel>
         )}
-      </Card>
+      </Chart>
       <Button data-testid='funnel-load' variant='outline' color='neutral' onClick={handleLoad}>
         {loads === 0 ? 'Load data' : 'Reload'}
       </Button>
@@ -340,9 +358,12 @@ export const Entrance: StoryFn<typeof meta> = args => {
  * With no steps to draw, show `ChartEmpty` inside the card instead.
  */
 export const Empty: StoryFn<typeof meta> = () => (
-  <Card>
+  <Chart className='w-[465px]'>
+    <ChartHeader>
+      <ChartTitle>False positives</ChartTitle>
+    </ChartHeader>
     <ChartEmpty>No data for this period</ChartEmpty>
-  </Card>
+  </Chart>
 );
 
 /**
@@ -351,9 +372,31 @@ export const Empty: StoryFn<typeof meta> = () => (
  */
 export const DarkTheme: StoryFn<typeof meta> = () => (
   <div data-theme='dark' className='flex flex-col gap-16 bg-bg-surface-1 p-16'>
-    <HueGrid hues={[...MAIN_HUES, ...RARE_HUES]} />
-    <Card title='6 steps' wide>
-      <Funnel data-testid='funnel-dark-6'>{steps(sixSteps)}</Funnel>
-    </Card>
+    <div className='grid grid-cols-2 gap-16'>
+      {[...MAIN_HUES, ...RARE_HUES].map(color =>
+        (['gray', 'tint'] as const).map(start => (
+          <Chart key={`${color}-${start}`} className='w-[465px]'>
+            <ChartHeader>
+              <ChartTitle>{`${color} · ${start}`}</ChartTitle>
+            </ChartHeader>
+            <Funnel color={color} start={start} data-testid={`funnel-${color}-${start}`}>
+              {falsePositives.map(d => (
+                <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+              ))}
+            </Funnel>
+          </Chart>
+        )),
+      )}
+    </div>
+    <Chart className='w-[760px]'>
+      <ChartHeader>
+        <ChartTitle>6 steps</ChartTitle>
+      </ChartHeader>
+      <Funnel data-testid='funnel-dark-6'>
+        {sixSteps.map(d => (
+          <FunnelStep key={d.name} name={d.name} value={d.value} caption={d.caption} />
+        ))}
+      </Funnel>
+    </Chart>
   </div>
 );

@@ -231,36 +231,47 @@ const RULES: Rule[] = [
 const saveRequest = () => new Promise(resolve => setTimeout(resolve, 800));
 
 const getRuleId = (rule: Rule) => rule.id;
-
-const renderPath = ({ row }: TableCellContext<Rule, unknown>) => (
-  <InlineCodeSnippet code={row.original.path} copyable={false} />
-);
-
-const renderMethods = ({ row }: TableCellContext<Rule, unknown>) => (
-  <HStack gap={4}>
-    {row.original.methods.map(method => (
-      <HttpMethod key={method} method={method} size='small' />
-    ))}
-  </HStack>
-);
-
-const renderAction = ({ row }: TableCellContext<Rule, unknown>) => (
-  <Badge variant='dotted' type='secondary' color={ACTION[row.original.action].color}>
-    {ACTION[row.original.action].label}
-  </Badge>
-);
-
-const renderUpdated = ({ row }: TableCellContext<Rule, unknown>) => (
-  <FormatDateTime value={row.original.updatedAt} format='date' />
-);
-
 const RULE_COLUMNS: TableColumnDef<Rule>[] = [
   { accessorKey: 'name', header: 'Name', size: 300 },
   { accessorKey: 'host', header: 'Host', size: 200 },
-  { accessorKey: 'path', header: 'Path', size: 180, cell: renderPath },
-  { accessorKey: 'methods', header: 'Methods', size: 160, cell: renderMethods },
-  { accessorKey: 'action', header: 'Action', size: 120, cell: renderAction },
-  { accessorKey: 'updatedAt', header: 'Updated', size: 140, cell: renderUpdated },
+  {
+    accessorKey: 'path',
+    header: 'Path',
+    size: 180,
+    cell: ({ row }: TableCellContext<Rule, unknown>) => (
+      <InlineCodeSnippet code={row.original.path} copyable={false} />
+    ),
+  },
+  {
+    accessorKey: 'methods',
+    header: 'Methods',
+    size: 160,
+    cell: ({ row }: TableCellContext<Rule, unknown>) => (
+      <HStack gap={4}>
+        {row.original.methods.map(method => (
+          <HttpMethod key={method} method={method} size='small' />
+        ))}
+      </HStack>
+    ),
+  },
+  {
+    accessorKey: 'action',
+    header: 'Action',
+    size: 120,
+    cell: ({ row }: TableCellContext<Rule, unknown>) => (
+      <Badge variant='dotted' type='secondary' color={ACTION[row.original.action].color}>
+        {ACTION[row.original.action].label}
+      </Badge>
+    ),
+  },
+  {
+    accessorKey: 'updatedAt',
+    header: 'Updated',
+    size: 140,
+    cell: ({ row }: TableCellContext<Rule, unknown>) => (
+      <FormatDateTime value={row.original.updatedAt} format='date' />
+    ),
+  },
 ];
 
 const meta = {

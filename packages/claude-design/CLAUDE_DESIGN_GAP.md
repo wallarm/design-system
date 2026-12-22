@@ -52,33 +52,13 @@ gap.
   (`src/components/LineChart/index.ts:50-61`) are exported but have no story. They
   render only inside `LineChartZoomBrush.tsx:213-218`. Show them composed by hand (custom confirm
   label, custom range text) next to the brush story.
-- `Metric` uses a local `Card` wrapper (`Metric.stories.tsx:33`, used from `:51`);
-  `Chart/Overview` builds its page from local `*Card` components
-  (`Overview.stories.tsx:96-216`) and has no `component:` field on meta. Each should render the real
-  components directly.
+- `Chart/Overview` has no `component:` field on meta.
 
 ## Stories built on a local wrapper component
 
-Definition used: the story's outermost JSX element is a component defined in the same story
-file. Count: 33 of 971 stories in 120 story files. The wrapper hides the real usage from a reader
-of the story source, so the agent sees `<Example />` instead of the design-system API. What
-Storybook should show for each: the design-system components composed in the story body.
-
-| Wrapper (definition) | Stories (file:line) |
-|---|---|
-| `FieldMenuHarness` (`FilterInput/stories/FilterInputFieldMenu.stories.tsx:56`) | `:187 :192 :209 :214 :229 :236 :250 :296 :319 :328` (10) |
-| `OperatorMenuHarness` (`FilterInput/stories/FilterInputOperatorMenu.stories.tsx:46`) | `:91 :94 :97 :100 :103 :106 :109` (7) |
-| `ParityPair` (`CodeEditor/CodeEditor.stories.tsx:796`) | `:879 :887 :900 :922 :930 :963` (6) |
-| `AttributeInlineEditExample` (`Attribute/Attribute.stories.tsx:892`) | `:921 :927` |
-| `AttributeMixedExample` (`Attribute/Attribute.stories.tsx:937`) | `:987 :994` |
-| `Example` (`ImageCropper/ImageCropper.stories.tsx:75`) | `:201 :204 :209 :237` |
-| `Card` (`Metric/Metric.stories.tsx:33`) | `:143` |
-| `ToastDemo` (`Toast/Toast.stories.tsx:57`) | `:152` |
-
-All paths are under `src/components/`. A wider count (any story using a file-local component
-anywhere in its body, such as helper panels inside Dialog, Drawer or Selection stories) is 151;
-those are usually layout helpers, not wrappers around the documented component, and are not
-listed.
+None: every story writes its composition inline, and
+`packages/design-system/scripts/metadata/__tests__/story-components.test.ts` fails on a component
+declared in a story file (its allowlist names the few that must exist, each with the reason).
 
 ## Stories without a description
 

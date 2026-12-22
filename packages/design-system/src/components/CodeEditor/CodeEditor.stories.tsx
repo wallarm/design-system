@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Info, Skull, TriangleAlert } from '../../icons';
 import { Button } from '../Button';
@@ -13,7 +13,6 @@ import {
   CodeSnippetLineNumbers,
   CodeSnippetRoot,
   CodeSnippetShowMoreButton,
-  type CodeSnippetSize,
   CodeSnippetTab,
   CodeSnippetTabs,
   CodeSnippetTitle,
@@ -36,9 +35,14 @@ import { VStack } from '../Stack';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { CodeEditorContent } from './CodeEditorContent';
 import { CodeEditorRoot } from './CodeEditorRoot';
-import { EditingWorkflowDemo } from './story-content/_storyEditingWorkflow';
-import { LongDocumentDemo } from './story-content/_storyLongDocument';
-import { TabsKeepHistoryDemo } from './story-content/_storyTabsKeepHistory';
+import { CODE_EDITOR_KEYBOARD_HINT } from './lib/keyboardHint';
+import {
+  EDITING_REQUEST,
+  httpFolds,
+  LONG_DOCUMENT,
+  RULE_SCHEMA,
+  TAB_DOCUMENTS,
+} from './story-content/_storyFixtures';
 import type { CodeEditorDiagnostic, CodeEditorLanguage } from './types';
 
 const DESCRIPTION = [
@@ -229,13 +233,6 @@ const isTabId = (value: string): value is TabId => value === 'request' || value 
 
 // --- Shared line configs and fold functions ---
 
-const tooltipPrefix = (icon: ReactNode, text: string): ReactNode => (
-  <Tooltip>
-    <TooltipTrigger>{icon}</TooltipTrigger>
-    <TooltipContent>{text}</TooltipContent>
-  </Tooltip>
-);
-
 const colorLines: Record<number, LineConfig> = {
   2: { color: 'danger' },
   3: { color: 'warning' },
@@ -253,9 +250,39 @@ const diffLines: Record<number, LineConfig> = {
 };
 
 const iconLines: Record<number, LineConfig> = {
-  3: { color: 'danger', prefix: tooltipPrefix(<Skull />, 'Malicious user agent') },
-  5: { color: 'warning', prefix: tooltipPrefix(<TriangleAlert />, 'Unusual language list') },
-  7: { color: 'info', prefix: tooltipPrefix(<Info />, 'Caching disabled') },
+  3: {
+    color: 'danger',
+    prefix: (
+      <Tooltip>
+        <TooltipTrigger>
+          <Skull />
+        </TooltipTrigger>
+        <TooltipContent>Malicious user agent</TooltipContent>
+      </Tooltip>
+    ),
+  },
+  5: {
+    color: 'warning',
+    prefix: (
+      <Tooltip>
+        <TooltipTrigger>
+          <TriangleAlert />
+        </TooltipTrigger>
+        <TooltipContent>Unusual language list</TooltipContent>
+      </Tooltip>
+    ),
+  },
+  7: {
+    color: 'info',
+    prefix: (
+      <Tooltip>
+        <TooltipTrigger>
+          <Info />
+        </TooltipTrigger>
+        <TooltipContent>Caching disabled</TooltipContent>
+      </Tooltip>
+    ),
+  },
 };
 
 const rangeLines: Record<number, LineConfig> = {
@@ -270,7 +297,16 @@ const wrapDiffLines: Record<number, LineConfig> = {
 
 const parityColorLines: Record<number, LineConfig> = {
   ...colorLines,
-  1: { prefix: tooltipPrefix(<Info />, 'Untouched line') },
+  1: {
+    prefix: (
+      <Tooltip>
+        <TooltipTrigger>
+          <Info />
+        </TooltipTrigger>
+        <TooltipContent>Untouched line</TooltipContent>
+      </Tooltip>
+    ),
+  },
   2: { color: 'danger', prefix: '-' },
   5: { color: 'success', prefix: '+' },
 };
@@ -740,22 +776,24 @@ export const Tabs: StoryFn<typeof meta> = () => {
   const [tab, setTab] = useState<TabId>('request');
   const [docs, setDocs] = useState<Record<TabId, string>>(tabDocuments);
 
+  const handleChange = (value: string) => {
+    setDocs(prev => ({ ...prev, [tab]: value }));
+  };
+  const handleTabChange = (value: string) => {
+    if (isTabId(value)) setTab(value);
+  };
+
   return (
     <div style={{ width: '600px' }}>
       <CodeEditorRoot
         documentId={tab}
         value={docs[tab]}
-        onChange={value => setDocs(prev => ({ ...prev, [tab]: value }))}
+        onChange={handleChange}
         language='http'
         data-testid='code-editor-tabs'
       >
         <CodeSnippetHeader>
-          <CodeSnippetTabs
-            value={tab}
-            onValueChange={value => {
-              if (isTabId(value)) setTab(value);
-            }}
-          >
+          <CodeSnippetTabs value={tab} onValueChange={handleTabChange}>
             <CodeSnippetTab value='request' data-testid='code-editor-tabs--tab-request'>
               Request
             </CodeSnippetTab>
@@ -775,46 +813,17 @@ export const Tabs: StoryFn<typeof meta> = () => {
 
 // --- Parity stories: CodeSnippet above, read-only CodeEditor below, identical props ---
 
-interface ParityPairProps {
-  testId: string;
-  code: string;
-  language: CodeEditorLanguage;
-  lines?: Record<number, LineConfig>;
-  folds?: FoldRegion[];
-  /** Initial wrapping for both (the wrap button toggles each one) */
-  wrapLines?: boolean;
-  size?: CodeSnippetSize;
-  maxLines?: number;
-  /** Shared chrome (header, tabs, actions), rendered before the content in both roots */
-  children?: ReactNode;
-}
-
-const ParityPair = ({
-  testId,
-  code,
-  language,
-  lines,
-  folds,
-  wrapLines,
-  size,
-  maxLines,
-  children,
-}: ParityPairProps) => (
+/**
+ * Parity check: the same code and props in CodeSnippet and in a read-only CodeEditor should look
+ * identical. Accepted differences: a native thin scrollbar, and CodeMirror's caret and selection
+ * layer (shown only while focused).
+ */
+export const ParityDefault: StoryFn<typeof meta> = () => (
   <VStack gap={16}>
     <VStack align='start' gap={4}>
       <span className='sb-annotation'>CodeSnippet</span>
       <div style={{ width: '600px' }}>
-        <CodeSnippetRoot
-          code={code}
-          language={language}
-          lines={lines}
-          folds={folds}
-          wrapLines={wrapLines}
-          size={size}
-          maxLines={maxLines}
-          data-testid={`${testId}-snippet`}
-        >
-          {children}
+        <CodeSnippetRoot code={sampleCode} language='text' data-testid='parity-default-snippet'>
           <CodeSnippetContent>
             <CodeSnippetLineNumbers />
             <CodeSnippetCode />
@@ -826,17 +835,11 @@ const ParityPair = ({
       <span className='sb-annotation'>CodeEditor (readOnly)</span>
       <div style={{ width: '600px' }}>
         <CodeEditorRoot
-          value={code}
-          language={language}
-          lines={lines}
-          folds={folds}
-          defaultWrapLines={wrapLines}
-          size={size}
-          maxLines={maxLines}
+          value={sampleCode}
+          language='text'
           readOnly
-          data-testid={`${testId}-editor`}
+          data-testid='parity-default-editor'
         >
-          {children}
           <CodeEditorContent lineNumbers aria-label='Parity editor' />
         </CodeEditorRoot>
       </div>
@@ -844,49 +847,43 @@ const ParityPair = ({
   </VStack>
 );
 
-/** Header with tabs, a title-less tab strip and header actions — the same element in both roots. */
-const PARITY_HEADER_FRAME = (
-  <CodeSnippetHeader>
-    <CodeSnippetTabs defaultValue='request'>
-      <CodeSnippetTab value='request'>Request</CodeSnippetTab>
-      <CodeSnippetTab value='response'>Response</CodeSnippetTab>
-    </CodeSnippetTabs>
-    <CodeSnippetActions>
-      <CodeSnippetWrapButton />
-      <CodeSnippetCopyButton />
-      <CodeSnippetFullscreenButton />
-    </CodeSnippetActions>
-  </CodeSnippetHeader>
-);
-
-/** Floating actions (no header) — the same element in both roots. */
-const PARITY_FLOATING_FRAME = (
-  <CodeSnippetActions>
-    <CodeSnippetWrapButton />
-    <CodeSnippetCopyButton />
-  </CodeSnippetActions>
-);
-
-/**
- * Parity check: the same code and props in CodeSnippet and in a read-only CodeEditor should look
- * identical. Accepted differences: a native thin scrollbar, and CodeMirror's caret and selection
- * layer (shown only while focused).
- */
-export const ParityDefault: StoryFn<typeof meta> = () => (
-  <ParityPair testId='parity-default' code={sampleCode} language='text' />
-);
-
 /**
  * Parity check with line colours, text prefixes and a tooltipped icon prefix: same stick, same
  * tint, same prefix column.
  */
 export const ParityLineColors: StoryFn<typeof meta> = () => (
-  <ParityPair
-    testId='parity-line-colors'
-    code={colorsCode}
-    language='text'
-    lines={parityColorLines}
-  />
+  <VStack gap={16}>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeSnippet</span>
+      <div style={{ width: '600px' }}>
+        <CodeSnippetRoot
+          code={colorsCode}
+          language='text'
+          lines={parityColorLines}
+          data-testid='parity-line-colors-snippet'
+        >
+          <CodeSnippetContent>
+            <CodeSnippetLineNumbers />
+            <CodeSnippetCode />
+          </CodeSnippetContent>
+        </CodeSnippetRoot>
+      </div>
+    </VStack>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeEditor (readOnly)</span>
+      <div style={{ width: '600px' }}>
+        <CodeEditorRoot
+          value={colorsCode}
+          language='text'
+          lines={parityColorLines}
+          readOnly
+          data-testid='parity-line-colors-editor'
+        >
+          <CodeEditorContent lineNumbers aria-label='Parity editor' />
+        </CodeEditorRoot>
+      </div>
+    </VStack>
+  </VStack>
 );
 
 /**
@@ -894,12 +891,38 @@ export const ParityLineColors: StoryFn<typeof meta> = () => (
  * of the hidden lines.
  */
 export const ParityFoldsCollapsed: StoryFn<typeof meta> = () => (
-  <ParityPair
-    testId='parity-folds-collapsed'
-    code={foldableRequestCode}
-    language='text'
-    folds={parityCollapsedFolds}
-  />
+  <VStack gap={16}>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeSnippet</span>
+      <div style={{ width: '600px' }}>
+        <CodeSnippetRoot
+          code={foldableRequestCode}
+          language='text'
+          folds={parityCollapsedFolds}
+          data-testid='parity-folds-collapsed-snippet'
+        >
+          <CodeSnippetContent>
+            <CodeSnippetLineNumbers />
+            <CodeSnippetCode />
+          </CodeSnippetContent>
+        </CodeSnippetRoot>
+      </div>
+    </VStack>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeEditor (readOnly)</span>
+      <div style={{ width: '600px' }}>
+        <CodeEditorRoot
+          value={foldableRequestCode}
+          language='text'
+          folds={parityCollapsedFolds}
+          readOnly
+          data-testid='parity-folds-collapsed-editor'
+        >
+          <CodeEditorContent lineNumbers aria-label='Parity editor' />
+        </CodeEditorRoot>
+      </div>
+    </VStack>
+  </VStack>
 );
 
 /**
@@ -908,7 +931,36 @@ export const ParityFoldsCollapsed: StoryFn<typeof meta> = () => (
  */
 export const ParityHttpPrism: StoryFn<typeof meta> = () => (
   <CodeSnippetAdapterProvider adapter={loadPrismAdapter}>
-    <ParityPair testId='parity-http-prism' code={httpRequestCode} language='http' />
+    <VStack gap={16}>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeSnippet</span>
+        <div style={{ width: '600px' }}>
+          <CodeSnippetRoot
+            code={httpRequestCode}
+            language='http'
+            data-testid='parity-http-prism-snippet'
+          >
+            <CodeSnippetContent>
+              <CodeSnippetLineNumbers />
+              <CodeSnippetCode />
+            </CodeSnippetContent>
+          </CodeSnippetRoot>
+        </div>
+      </VStack>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeEditor (readOnly)</span>
+        <div style={{ width: '600px' }}>
+          <CodeEditorRoot
+            value={httpRequestCode}
+            language='http'
+            readOnly
+            data-testid='parity-http-prism-editor'
+          >
+            <CodeEditorContent lineNumbers aria-label='Parity editor' />
+          </CodeEditorRoot>
+        </div>
+      </VStack>
+    </VStack>
   </CodeSnippetAdapterProvider>
 );
 
@@ -916,7 +968,38 @@ export const ParityHttpPrism: StoryFn<typeof meta> = () => (
  * Parity check for `ranges`: the same bold, coloured spans inside the same tinted lines.
  */
 export const ParityRanges: StoryFn<typeof meta> = () => (
-  <ParityPair testId='parity-ranges' code={rangesCode} language='text' lines={rangeLines} />
+  <VStack gap={16}>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeSnippet</span>
+      <div style={{ width: '600px' }}>
+        <CodeSnippetRoot
+          code={rangesCode}
+          language='text'
+          lines={rangeLines}
+          data-testid='parity-ranges-snippet'
+        >
+          <CodeSnippetContent>
+            <CodeSnippetLineNumbers />
+            <CodeSnippetCode />
+          </CodeSnippetContent>
+        </CodeSnippetRoot>
+      </div>
+    </VStack>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeEditor (readOnly)</span>
+      <div style={{ width: '600px' }}>
+        <CodeEditorRoot
+          value={rangesCode}
+          language='text'
+          lines={rangeLines}
+          readOnly
+          data-testid='parity-ranges-editor'
+        >
+          <CodeEditorContent lineNumbers aria-label='Parity editor' />
+        </CodeEditorRoot>
+      </div>
+    </VStack>
+  </VStack>
 );
 
 /**
@@ -924,7 +1007,38 @@ export const ParityRanges: StoryFn<typeof meta> = () => (
  * the first row of each wrapped line.
  */
 export const ParityWrap: StoryFn<typeof meta> = () => (
-  <ParityPair testId='parity-wrap' code={longCode} language='text' wrapLines />
+  <VStack gap={16}>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeSnippet</span>
+      <div style={{ width: '600px' }}>
+        <CodeSnippetRoot
+          code={longCode}
+          language='text'
+          wrapLines
+          data-testid='parity-wrap-snippet'
+        >
+          <CodeSnippetContent>
+            <CodeSnippetLineNumbers />
+            <CodeSnippetCode />
+          </CodeSnippetContent>
+        </CodeSnippetRoot>
+      </div>
+    </VStack>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeEditor (readOnly)</span>
+      <div style={{ width: '600px' }}>
+        <CodeEditorRoot
+          value={longCode}
+          language='text'
+          defaultWrapLines
+          readOnly
+          data-testid='parity-wrap-editor'
+        >
+          <CodeEditorContent lineNumbers aria-label='Parity editor' />
+        </CodeEditorRoot>
+      </div>
+    </VStack>
+  </VStack>
 );
 
 /**
@@ -932,9 +1046,102 @@ export const ParityWrap: StoryFn<typeof meta> = () => (
  */
 export const ParitySizes: StoryFn<typeof meta> = () => (
   <VStack gap={24}>
-    <ParityPair testId='parity-size-sm' code={bashCode} language='bash' size='sm' />
-    <ParityPair testId='parity-size-md' code={bashCode} language='bash' size='md' />
-    <ParityPair testId='parity-size-lg' code={bashCode} language='bash' size='lg' />
+    <VStack gap={16}>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeSnippet</span>
+        <div style={{ width: '600px' }}>
+          <CodeSnippetRoot
+            code={bashCode}
+            language='bash'
+            size='sm'
+            data-testid='parity-size-sm-snippet'
+          >
+            <CodeSnippetContent>
+              <CodeSnippetLineNumbers />
+              <CodeSnippetCode />
+            </CodeSnippetContent>
+          </CodeSnippetRoot>
+        </div>
+      </VStack>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeEditor (readOnly)</span>
+        <div style={{ width: '600px' }}>
+          <CodeEditorRoot
+            value={bashCode}
+            language='bash'
+            size='sm'
+            readOnly
+            data-testid='parity-size-sm-editor'
+          >
+            <CodeEditorContent lineNumbers aria-label='Parity editor' />
+          </CodeEditorRoot>
+        </div>
+      </VStack>
+    </VStack>
+    <VStack gap={16}>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeSnippet</span>
+        <div style={{ width: '600px' }}>
+          <CodeSnippetRoot
+            code={bashCode}
+            language='bash'
+            size='md'
+            data-testid='parity-size-md-snippet'
+          >
+            <CodeSnippetContent>
+              <CodeSnippetLineNumbers />
+              <CodeSnippetCode />
+            </CodeSnippetContent>
+          </CodeSnippetRoot>
+        </div>
+      </VStack>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeEditor (readOnly)</span>
+        <div style={{ width: '600px' }}>
+          <CodeEditorRoot
+            value={bashCode}
+            language='bash'
+            size='md'
+            readOnly
+            data-testid='parity-size-md-editor'
+          >
+            <CodeEditorContent lineNumbers aria-label='Parity editor' />
+          </CodeEditorRoot>
+        </div>
+      </VStack>
+    </VStack>
+    <VStack gap={16}>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeSnippet</span>
+        <div style={{ width: '600px' }}>
+          <CodeSnippetRoot
+            code={bashCode}
+            language='bash'
+            size='lg'
+            data-testid='parity-size-lg-snippet'
+          >
+            <CodeSnippetContent>
+              <CodeSnippetLineNumbers />
+              <CodeSnippetCode />
+            </CodeSnippetContent>
+          </CodeSnippetRoot>
+        </div>
+      </VStack>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeEditor (readOnly)</span>
+        <div style={{ width: '600px' }}>
+          <CodeEditorRoot
+            value={bashCode}
+            language='bash'
+            size='lg'
+            readOnly
+            data-testid='parity-size-lg-editor'
+          >
+            <CodeEditorContent lineNumbers aria-label='Parity editor' />
+          </CodeEditorRoot>
+        </div>
+      </VStack>
+    </VStack>
   </VStack>
 );
 
@@ -944,12 +1151,96 @@ export const ParitySizes: StoryFn<typeof meta> = () => (
  */
 export const ParityFrame: StoryFn<typeof meta> = () => (
   <VStack gap={24}>
-    <ParityPair testId='parity-frame-header' code={sampleCode} language='text'>
-      {PARITY_HEADER_FRAME}
-    </ParityPair>
-    <ParityPair testId='parity-frame-floating' code={sampleCode} language='text'>
-      {PARITY_FLOATING_FRAME}
-    </ParityPair>
+    <VStack gap={16}>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeSnippet</span>
+        <div style={{ width: '600px' }}>
+          <CodeSnippetRoot
+            code={sampleCode}
+            language='text'
+            data-testid='parity-frame-header-snippet'
+          >
+            <CodeSnippetHeader>
+              <CodeSnippetTabs defaultValue='request'>
+                <CodeSnippetTab value='request'>Request</CodeSnippetTab>
+                <CodeSnippetTab value='response'>Response</CodeSnippetTab>
+              </CodeSnippetTabs>
+              <CodeSnippetActions>
+                <CodeSnippetWrapButton />
+                <CodeSnippetCopyButton />
+                <CodeSnippetFullscreenButton />
+              </CodeSnippetActions>
+            </CodeSnippetHeader>
+            <CodeSnippetContent>
+              <CodeSnippetLineNumbers />
+              <CodeSnippetCode />
+            </CodeSnippetContent>
+          </CodeSnippetRoot>
+        </div>
+      </VStack>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeEditor (readOnly)</span>
+        <div style={{ width: '600px' }}>
+          <CodeEditorRoot
+            value={sampleCode}
+            language='text'
+            readOnly
+            data-testid='parity-frame-header-editor'
+          >
+            <CodeSnippetHeader>
+              <CodeSnippetTabs defaultValue='request'>
+                <CodeSnippetTab value='request'>Request</CodeSnippetTab>
+                <CodeSnippetTab value='response'>Response</CodeSnippetTab>
+              </CodeSnippetTabs>
+              <CodeSnippetActions>
+                <CodeSnippetWrapButton />
+                <CodeSnippetCopyButton />
+                <CodeSnippetFullscreenButton />
+              </CodeSnippetActions>
+            </CodeSnippetHeader>
+            <CodeEditorContent lineNumbers aria-label='Parity editor' />
+          </CodeEditorRoot>
+        </div>
+      </VStack>
+    </VStack>
+    <VStack gap={16}>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeSnippet</span>
+        <div style={{ width: '600px' }}>
+          <CodeSnippetRoot
+            code={sampleCode}
+            language='text'
+            data-testid='parity-frame-floating-snippet'
+          >
+            <CodeSnippetActions>
+              <CodeSnippetWrapButton />
+              <CodeSnippetCopyButton />
+            </CodeSnippetActions>
+            <CodeSnippetContent>
+              <CodeSnippetLineNumbers />
+              <CodeSnippetCode />
+            </CodeSnippetContent>
+          </CodeSnippetRoot>
+        </div>
+      </VStack>
+      <VStack align='start' gap={4}>
+        <span className='sb-annotation'>CodeEditor (readOnly)</span>
+        <div style={{ width: '600px' }}>
+          <CodeEditorRoot
+            value={sampleCode}
+            language='text'
+            readOnly
+            data-testid='parity-frame-floating-editor'
+          >
+            <CodeSnippetActions>
+              <CodeSnippetWrapButton />
+              <CodeSnippetCopyButton />
+            </CodeSnippetActions>
+            <CodeEditorContent lineNumbers aria-label='Parity editor' />
+          </CodeEditorRoot>
+        </div>
+      </VStack>
+    </VStack>
   </VStack>
 );
 
@@ -957,7 +1248,38 @@ export const ParityFrame: StoryFn<typeof meta> = () => (
  * Parity check for `maxLines`: the same clamped height and the same "Show N more lines" button.
  */
 export const ParityShowMore: StoryFn<typeof meta> = () => (
-  <ParityPair testId='parity-show-more' code={showMoreCode} language='text' maxLines={7} />
+  <VStack gap={16}>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeSnippet</span>
+      <div style={{ width: '600px' }}>
+        <CodeSnippetRoot
+          code={showMoreCode}
+          language='text'
+          maxLines={7}
+          data-testid='parity-show-more-snippet'
+        >
+          <CodeSnippetContent>
+            <CodeSnippetLineNumbers />
+            <CodeSnippetCode />
+          </CodeSnippetContent>
+        </CodeSnippetRoot>
+      </div>
+    </VStack>
+    <VStack align='start' gap={4}>
+      <span className='sb-annotation'>CodeEditor (readOnly)</span>
+      <div style={{ width: '600px' }}>
+        <CodeEditorRoot
+          value={showMoreCode}
+          language='text'
+          maxLines={7}
+          readOnly
+          data-testid='parity-show-more-editor'
+        >
+          <CodeEditorContent lineNumbers aria-label='Parity editor' />
+        </CodeEditorRoot>
+      </div>
+    </VStack>
+  </VStack>
 );
 
 // --- Languages ---
@@ -1038,45 +1360,47 @@ const LANGUAGE_SAMPLES = [
   { id: 'lua', label: 'Lua', language: 'lua', value: LUA_SAMPLE },
 ] as const satisfies readonly LanguageSample[];
 
-const LanguageExample = ({ sample }: { sample: LanguageSample }) => {
-  const [value, setValue] = useState(sample.value);
-
-  return (
-    <VStack align='start' gap={4}>
-      <span className='sb-annotation'>{sample.label}</span>
-      <div style={{ width: '600px' }}>
-        <CodeEditorRoot
-          value={value}
-          onChange={setValue}
-          language={sample.language}
-          data-testid={`lang-${sample.id}`}
-        >
-          <CodeSnippetHeader>
-            <CodeSnippetTitle>{sample.label}</CodeSnippetTitle>
-            <CodeSnippetActions>
-              <CodeSnippetCopyButton />
-            </CodeSnippetActions>
-          </CodeSnippetHeader>
-          <CodeEditorContent lineNumbers aria-label={`${sample.label} example`} />
-        </CodeEditorRoot>
-      </div>
-    </VStack>
-  );
-};
-
 /**
  * Colours come from the adapter (Shiki here); JavaScript, TypeScript, Python and Lua parsers load
  * on first use.
  */
-export const Languages: StoryFn<typeof meta> = () => (
-  <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
-    <VStack gap={16}>
-      {LANGUAGE_SAMPLES.map(sample => (
-        <LanguageExample key={sample.id} sample={sample} />
-      ))}
-    </VStack>
-  </CodeSnippetAdapterProvider>
-);
+export const Languages: StoryFn<typeof meta> = () => {
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(LANGUAGE_SAMPLES.map(sample => [sample.id, sample.value])),
+  );
+
+  const handleChange = (id: string) => (next: string) => {
+    setValues(previous => ({ ...previous, [id]: next }));
+  };
+
+  return (
+    <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
+      <VStack gap={16}>
+        {LANGUAGE_SAMPLES.map(sample => (
+          <VStack key={sample.id} align='start' gap={4}>
+            <span className='sb-annotation'>{sample.label}</span>
+            <div style={{ width: '600px' }}>
+              <CodeEditorRoot
+                value={values[sample.id]}
+                onChange={handleChange(sample.id)}
+                language={sample.language}
+                data-testid={`lang-${sample.id}`}
+              >
+                <CodeSnippetHeader>
+                  <CodeSnippetTitle>{sample.label}</CodeSnippetTitle>
+                  <CodeSnippetActions>
+                    <CodeSnippetCopyButton />
+                  </CodeSnippetActions>
+                </CodeSnippetHeader>
+                <CodeEditorContent lineNumbers aria-label={`${sample.label} example`} />
+              </CodeEditorRoot>
+            </div>
+          </VStack>
+        ))}
+      </VStack>
+    </CodeSnippetAdapterProvider>
+  );
+};
 
 // --- Syntax errors ---
 
@@ -1105,47 +1429,58 @@ const SYNTAX_ERROR_SAMPLES = [
   },
 ] as const satisfies readonly SyntaxErrorSample[];
 
-const SyntaxErrorExample = ({ sample }: { sample: SyntaxErrorSample }) => {
-  const [value, setValue] = useState(sample.value);
-  const [diagnostics, setDiagnostics] = useState<CodeEditorDiagnostic[]>([]);
-  const testId = `syntax-${sample.language}`;
-
-  return (
-    <VStack align='start' gap={4}>
-      <span className='sb-annotation'>{sample.label}</span>
-      <div style={{ width: '600px' }}>
-        <CodeEditorRoot
-          value={value}
-          onChange={setValue}
-          language={sample.language}
-          onDiagnosticsChange={setDiagnostics}
-          data-testid={testId}
-        >
-          <CodeEditorContent lineNumbers aria-label={`Broken ${sample.label} example`} />
-        </CodeEditorRoot>
-      </div>
-      <span className='sb-annotation' data-testid={`${testId}--count`}>
-        {diagnostics.length === 1 ? '1 diagnostic' : `${diagnostics.length} diagnostics`}
-      </span>
-    </VStack>
-  );
-};
-
 /**
  * Syntax errors for every language with a structure parser: JSON and an HTTP JSON body use the
  * precise `JSON.parse` message, JavaScript and TypeScript use Babel, Lua uses luaparse (first error only), YAML and Python report
  * Lezer error nodes. Hover an underline to read the message; the count below each editor comes from
  * `onDiagnosticsChange`. Bash and plain text have no syntax diagnostics.
  */
-export const SyntaxErrors: StoryFn<typeof meta> = () => (
-  <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
-    <VStack gap={16}>
-      {SYNTAX_ERROR_SAMPLES.map(sample => (
-        <SyntaxErrorExample key={sample.language} sample={sample} />
-      ))}
-    </VStack>
-  </CodeSnippetAdapterProvider>
-);
+export const SyntaxErrors: StoryFn<typeof meta> = () => {
+  const [values, setValues] = useState<Partial<Record<CodeEditorLanguage, string>>>(() =>
+    Object.fromEntries(SYNTAX_ERROR_SAMPLES.map(sample => [sample.language, sample.value])),
+  );
+  const [diagnostics, setDiagnostics] = useState<
+    Partial<Record<CodeEditorLanguage, CodeEditorDiagnostic[]>>
+  >({});
+
+  const handleChange = (language: CodeEditorLanguage) => (next: string) => {
+    setValues(previous => ({ ...previous, [language]: next }));
+  };
+
+  const handleDiagnosticsChange =
+    (language: CodeEditorLanguage) => (next: CodeEditorDiagnostic[]) => {
+      setDiagnostics(previous => ({ ...previous, [language]: next }));
+    };
+
+  return (
+    <CodeSnippetAdapterProvider adapter={loadShikiAdapter}>
+      <VStack gap={16}>
+        {SYNTAX_ERROR_SAMPLES.map(sample => {
+          const count = diagnostics[sample.language]?.length ?? 0;
+          return (
+            <VStack key={sample.language} align='start' gap={4}>
+              <span className='sb-annotation'>{sample.label}</span>
+              <div style={{ width: '600px' }}>
+                <CodeEditorRoot
+                  value={values[sample.language]}
+                  onChange={handleChange(sample.language)}
+                  language={sample.language}
+                  onDiagnosticsChange={handleDiagnosticsChange(sample.language)}
+                  data-testid={`syntax-${sample.language}`}
+                >
+                  <CodeEditorContent lineNumbers aria-label={`Broken ${sample.label} example`} />
+                </CodeEditorRoot>
+              </div>
+              <span className='sb-annotation' data-testid={`syntax-${sample.language}--count`}>
+                {count === 1 ? '1 diagnostic' : `${count} diagnostics`}
+              </span>
+            </VStack>
+          );
+        })}
+      </VStack>
+    </CodeSnippetAdapterProvider>
+  );
+};
 
 const DIFF_ORIGINAL = `POST /api/v2/users HTTP/1.1
 Host: api.wallarm.com
@@ -1276,19 +1611,97 @@ export const AnalyticsAttributes: StoryFn<typeof meta> = () => (
  * `retries` breaks the schema's maximum on purpose, so the underline and its hover message
  * are part of the example. The editor's description points at `CODE_EDITOR_KEYBOARD_HINT`.
  */
-export const EditingWorkflow: StoryFn<typeof meta> = () => <EditingWorkflowDemo />;
+export const EditingWorkflow: StoryFn<typeof meta> = () => {
+  const [value, setValue] = useState(EDITING_REQUEST);
+
+  return (
+    <div className='w-640'>
+      <CodeEditorRoot
+        value={value}
+        onChange={setValue}
+        language='http'
+        folds={httpFolds}
+        schema={RULE_SCHEMA}
+        data-testid='editing'
+      >
+        <CodeSnippetHeader>
+          <CodeSnippetTitle>Request</CodeSnippetTitle>
+          <CodeSnippetActions>
+            <CodeSnippetFullscreenButton />
+            <CodeSnippetWrapButton />
+            <CodeSnippetCopyButton />
+          </CodeSnippetActions>
+        </CodeSnippetHeader>
+        <CodeEditorContent
+          lineNumbers
+          aria-label='HTTP request'
+          aria-describedby='code-editor-editing-workflow-hint'
+        />
+      </CodeEditorRoot>
+      <span id='code-editor-editing-workflow-hint' className='sr-only'>
+        {CODE_EDITOR_KEYBOARD_HINT}
+      </span>
+    </div>
+  );
+};
 
 /**
  * Each tab passes its own `documentId`, so switching swaps in that document's undo history,
  * selection and collapsed folds instead of replacing the text of one shared document.
  */
-export const TabsKeepHistory: StoryFn<typeof meta> = () => <TabsKeepHistoryDemo />;
+export const TabsKeepHistory: StoryFn<typeof meta> = () => {
+  const [tab, setTab] = useState<TabId>('request');
+  const [documents, setDocuments] = useState<Record<TabId, string>>(TAB_DOCUMENTS);
+
+  const handleChange = (value: string) => {
+    setDocuments(previous => ({ ...previous, [tab]: value }));
+  };
+  const handleTabChange = (next: string) => {
+    if (isTabId(next)) setTab(next);
+  };
+
+  return (
+    <div className='w-480'>
+      <CodeEditorRoot
+        documentId={tab}
+        value={documents[tab]}
+        onChange={handleChange}
+        language='json'
+        data-testid='tabs-editor'
+      >
+        <CodeSnippetHeader>
+          <CodeSnippetTabs value={tab} onValueChange={handleTabChange}>
+            <CodeSnippetTab value='request' data-testid='tabs-editor--tab-request'>
+              Request
+            </CodeSnippetTab>
+            <CodeSnippetTab value='response' data-testid='tabs-editor--tab-response'>
+              Response
+            </CodeSnippetTab>
+          </CodeSnippetTabs>
+        </CodeSnippetHeader>
+        <CodeEditorContent lineNumbers aria-label='Rule check payload' />
+      </CodeEditorRoot>
+    </div>
+  );
+};
 
 /**
  * 2 000 read-only lines clamped by `maxLines` — the top of the envelope the colour painter is
  * built for, where `readOnly` still lets the text be selected, searched and copied.
  */
-export const LongDocument: StoryFn<typeof meta> = () => <LongDocumentDemo />;
+export const LongDocument: StoryFn<typeof meta> = () => (
+  <div className='w-640'>
+    <CodeEditorRoot
+      defaultValue={LONG_DOCUMENT}
+      readOnly
+      language='json'
+      maxLines={12}
+      data-testid='long-document'
+    >
+      <CodeEditorContent lineNumbers aria-label='Access log' />
+    </CodeEditorRoot>
+  </div>
+);
 
 /**
  * Fullscreen opened from a modal `Drawer` stacks above it: the editor and its buttons take
