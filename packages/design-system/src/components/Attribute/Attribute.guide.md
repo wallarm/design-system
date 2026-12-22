@@ -60,7 +60,7 @@ Attribute is static text. Whatever is placed in the value keeps its own keyboard
 ### Focus
 
 - The label and the value never take focus.
-- `AttributeActionsTarget` draws a 3px ring when it is focused, but it is not in the tab order unless you give it `tabIndex={0}`. Once focused, [[Enter]] and [[Space]] open the menu.
+- `AttributeActionsTarget` is a tab stop with `role="button"` and draws a 3px ring when it is focused. [[Enter]] and [[Space]] open the menu.
 - With `disableNestedInteractive` everything inside the target is inert, and the whole row opens the menu.
 
 ### Screen readers
@@ -72,7 +72,6 @@ Attribute is static text. Whatever is placed in the value keeps its own keyboard
 ### Your part
 
 - Do: Write a label that names the field on its own.
-- Do: Give `AttributeActionsTarget` `tabIndex={0}` so the menu can be opened from the keyboard.
 - Don't: Put the only explanation of a field in `AttributeLabelInfo`. Use `AttributeLabelDescription` instead: it is always on the page.
 
 ## Related
