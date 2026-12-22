@@ -11,6 +11,8 @@ export interface ChartPointInfo {
   pointKey: string;
   rowKey: string;
   rowLabel: string;
+  /** The row's palette tone, when its model gives one. */
+  tone: string | undefined;
   xLabel: string;
   /** Null when the value is missing. */
   value: number | null;
@@ -31,6 +33,7 @@ export function pointInfo(model: ChartModel, address: ChartAddress): ChartPointI
     pointKey: model.pointKey(address),
     rowKey: model.rows[row]?.key ?? '',
     rowLabel: model.rows[row]?.label ?? '',
+    tone: model.rows[row]?.tone,
     xLabel: model.formatX(column),
     value,
     valueText: value === null ? 'No data' : model.formatValue(value, row),

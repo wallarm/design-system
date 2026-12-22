@@ -1,85 +1,102 @@
 import { describe, expect, it } from '@rstest/core';
-import { cellModel, seriesModel } from '../../collections/chartModel';
-import { bandScale, pointScale } from '../../geometry/bandScale';
-import { linearScale } from '../../geometry/linearScale';
-import { stack } from '../../geometry/stack';
-import { cartesian, cells } from './chartLayout';
+import { bucketByTime, rowsToMatrix, rowsToSeries } from '../../collections/chartData';
+import { cartesianLayout, matrixLayout } from './chartLayout';
 
-const model = seriesModel(
-  [
-    { x: 'a', p: 2, q: 3 },
-    { x: 'b', p: 4, q: null },
-  ],
-  {
-    x: d => d.x,
-    series: [
-      { key: 'p', label: 'P', value: d => d.p },
-      { key: 'q', label: 'Q', value: d => d.q },
-    ],
-  },
+const hourLabel = (h: string | number | Date) => `${String(h).padStart(2, '0')}:00`;
+const HOURLY = rowsToSeries(
+  Array.from({ length: 24 }, (_, hour) => ({ hour, a: hour === 14 ? 300 : 100, b: 20 })),
+  { x: 'hour', formatX: hourLabel, series: ['a', 'b'] },
 );
-const y = linearScale([0, 10], [100, 0]);
+const SIZE = { width: 400, height: 240 };
 
-describe('cartesian', () => {
-  it('locates points and picks the nearest column, then the nearest row', () => {
-    const x = pointScale(2, [0, 100]);
-    const layout = cartesian(model, { x: x.center, y, visibleRows: [0, 1] });
-    expect(layout.locate({ row: 0, column: 1 })).toEqual({ x: 100, y: 60 });
-    expect(layout.locate({ row: 1, column: 1 })).toBeNull();
-    expect(layout.pick(10, 72)).toEqual({ row: 1, column: 0 });
-    expect(layout.pick(10, 85)).toEqual({ row: 0, column: 0 });
-    // Q is missing at b: P is the only row there.
-    expect(layout.pick(90, 0)).toEqual({ row: 0, column: 1 });
-    // A hidden row is neither located nor picked.
-    const hidden = cartesian(model, { x: x.center, y, visibleRows: [0] });
-    expect(hidden.locate({ row: 1, column: 0 })).toBeNull();
-    expect(hidden.pick(10, 72)).toEqual({ row: 0, column: 0 });
+describe('cartesianLayout', () => {
+  it('pins the gutters, the y ticks and the thinned x ticks (400 × 240, 24 hours, max 300)', () => {
+    const g = cartesianLayout(HOURLY, SIZE, [0, 1]);
+    expect(g.plot).toEqual({ x: 26, y: 6, width: 366, height: 214 });
+    expect(g.yTicks.map(t => t.label)).toEqual(['0', '100', '200', '300']);
+    expect(g.xTicks.slice(0, 3).map(t => t.value)).toEqual([0, 3, 6]);
+    expect(g.xTicks[1]?.label).toBe('03:00');
+    expect(g.x.bandwidth).toBeCloseTo((366 / 23.7) * 0.7, 6);
   });
 
-  it('bisects a reversed axis too', () => {
-    const x = pointScale(2, [100, 0]);
-    const layout = cartesian(model, { x: x.center, y, visibleRows: [0] });
-    expect(layout.pick(95, 50)).toEqual({ row: 0, column: 0 });
+  it('keeps every y label inside the svg: the top one no longer runs into the legend', () => {
+    const g = cartesianLayout(HOURLY, SIZE, [0, 1]);
+    for (const tick of g.yTicks) {
+      expect(tick.offset).toBeGreaterThanOrEqual(5);
+      expect(tick.offset).toBeLessThanOrEqual(235);
+    }
   });
 
-  it('boxes stacked segments and picks only a segment under the pointer with snap "point"', () => {
-    const x = bandScale(2, [0, 100], { paddingInner: 0.5 });
-    const st = stack(2, 2, model.value, { rows: [0, 1] });
-    const layout = cartesian(model, {
-      x: x.center,
-      bandwidth: x.bandwidth,
-      y,
-      stack: st,
-      snap: 'point',
-      visibleRows: [0, 1],
+  it('rescales on the visible rows', () => {
+    const g = cartesianLayout(HOURLY, SIZE, [1]);
+    expect(g.y.domain).toEqual([0, 20]);
+  });
+
+  it('points sit on the value, boxes rise from 0; the pointer picks the nearest row', () => {
+    const g = cartesianLayout(HOURLY, SIZE, [0, 1]);
+    const at = g.point({ row: 0, column: 14 });
+    expect(at).toEqual({ x: g.x(14), y: 6, y0: 220 });
+    expect(g.box({ row: 1, column: 0 })).toMatchObject({ y: g.y(20), height: 220 - g.y(20) });
+    expect(g.pick(g.x(14), 10)).toEqual({ row: 0, column: 14 });
+    expect(g.pick(g.x(14) + 2, 215)).toEqual({ row: 1, column: 14 });
+    expect(cartesianLayout(HOURLY, SIZE, [1]).point({ row: 0, column: 0 })).toBeNull();
+  });
+
+  it('stacks, diverging when a value is negative, and picks only a segment under the pointer', () => {
+    const model = rowsToSeries(
+      [
+        { d: 'Mon', p: 2, q: 3 },
+        { d: 'Tue', p: -1, q: 1 },
+      ],
+      { x: 'd', series: ['p', 'q'] },
+    );
+    const g = cartesianLayout(model, SIZE, [0, 1], { stacked: true, margin: 0 });
+    expect(g.stack?.min).toBe(-1);
+    const q = g.box({ row: 1, column: 0 });
+    expect(q && [g.y.invert(q.y), g.y.invert(q.y + q.height)]).toEqual([5, 2]);
+    expect(g.locate({ row: 1, column: 0 })).toEqual(q);
+    expect(g.pick(g.x(0), (q?.y ?? 0) + 1)).toEqual({ row: 1, column: 0 });
+    expect(g.pick(g.x(0) + 200, (q?.y ?? 0) + 1)).toBeNull();
+  });
+
+  it('puts time x on a time scale with room for the first and the last bar', () => {
+    const at = (m: number) => new Date(Date.UTC(2026, 2, 8, 9, m));
+    const model = bucketByTime([at(0), at(5), at(16)], {
+      at: d => d,
+      every: '5 minutes',
+      utc: true,
     });
-    // P 0..2, Q 2..5 at a: a 33.3px band centered at 16.7.
-    expect(layout.locate({ row: 1, column: 0 })).toMatchObject({ y: 50, height: 30 });
-    expect(layout.pick(16, 60)).toEqual({ row: 1, column: 0 });
-    expect(layout.pick(16, 90)).toEqual({ row: 0, column: 0 });
-    expect(layout.pick(16, 10)).toBeNull();
-    expect(layout.pick(45, 90)).toBeNull();
+    const g = cartesianLayout(model, SIZE, [0]);
+    const first = g.box({ row: 0, column: 0 });
+    expect(first?.x).toBeGreaterThanOrEqual(g.plot.x);
+    expect(g.xTicks.length).toBeGreaterThan(1);
+    expect(g.xTicks.every(t => /^\d\d:\d\d$/.test(t.label))).toBe(true);
   });
 });
 
-describe('cells', () => {
-  it('locates and picks bands, null in a gap or a missing cell', () => {
-    const heat = cellModel(
-      [
-        { h: 0, d: 'Mon', n: 1 },
-        { h: 1, d: 'Mon', n: 2 },
-        { h: 0, d: 'Tue', n: 3 },
-      ],
-      { x: c => c.h, y: c => c.d, value: c => c.n },
-    );
-    const layout = cells(heat, {
-      x: bandScale(2, [0, 100], { paddingInner: 0.2 }),
-      y: bandScale(2, [0, 40]),
-      visibleRows: [0, 1],
-    });
-    expect(layout.locate({ row: 1, column: 0 })).toMatchObject({ y: 20, height: 20 });
-    expect(layout.pick(70, 10)).toEqual({ row: 0, column: 1 });
-    expect(layout.pick(70, 30)).toBeNull();
-    expect(layout.pick(50, 10)).toBeNull();
+describe('matrixLayout', () => {
+  const WEEK = ['Mon', 'Tue'].flatMap(day =>
+    Array.from({ length: 24 }, (_, hour) => ({ day, hour, n: hour })),
+  );
+  const model = rowsToMatrix(WEEK, { x: 'hour', y: 'day', value: 'n', formatX: hourLabel });
+
+  it('labels the hours, thinned to fit: the heatmap is no longer missing them', () => {
+    const g = matrixLayout(model, { width: 300, height: 120 }, [0, 1]);
+    expect(g.xTicks.length).toBeGreaterThan(1);
+    expect(g.xTicks.length).toBeLessThan(24);
+    expect(g.xTicks[0]?.label).toBe('00:00');
+    expect(g.yTicks.map(t => t.label)).toEqual(['Mon', 'Tue']);
+    expect(g.plot.x).toBe(3 * 6 + 8);
+  });
+
+  it('boxes, picks and shades the cells; a hidden row leaves no gap', () => {
+    const g = matrixLayout(model, { width: 300, height: 120 }, [0, 1]);
+    const cell = g.box({ row: 1, column: 5 });
+    expect(cell && g.pick(cell.x + 1, cell.y + 1)).toEqual({ row: 1, column: 5 });
+    expect(g.intensity({ row: 0, column: 0 })).toBe(0.08);
+    expect(g.intensity({ row: 0, column: 23 })).toBe(1);
+    const hidden = matrixLayout(model, { width: 300, height: 120 }, [1]);
+    expect(hidden.box({ row: 1, column: 0 })?.y).toBe(hidden.y(0));
+    expect(hidden.box({ row: 0, column: 0 })).toBeNull();
   });
 });

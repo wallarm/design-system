@@ -58,10 +58,7 @@ const SAMPLES: Record<string, { options?: object; args: Record<string, unknown[]
   canvas: { args: { setViewport: [{ x: 0, y: 0, zoom: 1 }], select: [['a']] } },
   chart: {
     options: {
-      model: behaviors.seriesModel([{ x: 1, a: 2 }], {
-        x: d => d.x,
-        series: [{ key: 'a', label: 'A', value: d => d.a }],
-      }),
+      model: behaviors.rowsToSeries([{ x: 1, a: 2 }], { x: 'x', series: { a: 'A' } }),
     },
     args: { readPoints: [{}], showPoint: ['A', '1'], showSeries: ['A', false] },
   },

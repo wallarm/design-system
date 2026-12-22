@@ -9,7 +9,14 @@ export {
   niceTicks,
   tickStep,
 } from './linearScale';
-export { type Curve, linePath } from './linePath';
+export { areaPath, type Curve, linePath } from './linePath';
 export { nearestIndex } from './nearest';
 export { type Stacked, stack } from './stack';
-export { type TimeScale, timeScale, timeTicks } from './timeScale';
+export {
+  type TimeScale,
+  type TimeUnit,
+  timeFloor,
+  timeOffset,
+  timeScale,
+  timeTicks,
+} from './timeScale';

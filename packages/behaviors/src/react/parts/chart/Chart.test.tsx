@@ -5,11 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { createAgent } from '../../../agent/index';
 import { offPage } from '../../../agent/registry';
 import { setAnnouncer } from '../../../behaviors/platform/announce';
-import { type ChartAddress, seriesModel } from '../../../collections/chartModel';
-import { pointScale } from '../../../geometry/bandScale';
-import { extent, linearScale } from '../../../geometry/linearScale';
-import { linePath } from '../../../geometry/linePath';
-import { cartesian } from '../../../primitives/chart/chartLayout';
+import { rowsToSeries } from '../../../collections/chartData';
+import type { ChartAddress, ChartModel } from '../../../collections/chartModel';
+import { cartesianLayout } from '../../../primitives/chart/chartLayout';
 import { chart } from '../../../primitives/chart/chartPrimitive';
 import { checkComponent } from '../../../testing/checkComponent';
 import { FIXTURES } from '../../../tests/fixtures';
@@ -17,12 +15,13 @@ import {
   ChartCells,
   ChartCursor,
   ChartLegend,
-  ChartLegendItem,
+  ChartLine,
   ChartPlot,
   ChartPoint,
+  ChartRects,
   ChartRoot,
   ChartRows,
-  ChartSeries,
+  ChartSurface,
   ChartTooltip,
   ChartTooltipItems,
 } from './index';
@@ -62,10 +61,13 @@ const DATA = [
   { day: 4, a: 50, b: 6 },
   { day: 5, a: 40, b: 2 },
 ];
-const SERIES = [
-  { key: 'a', label: 'Attacks', value: (d: (typeof DATA)[number]) => d.a },
-  { key: 'b', label: 'Blocked', value: (d: (typeof DATA)[number]) => d.b },
-];
+const SERIES = { a: 'Attacks', b: { label: 'Blocked', tone: 'green' } };
+// Columns at x 0, 100 … 400; values 0..50 over 200px, 4px a unit: no gutters, no rounding.
+const LAYOUT = (
+  model: ChartModel,
+  size: { width: number; height: number },
+  rows: readonly number[],
+) => cartesianLayout(model, size, rows, { x: { scale: 'point' }, y: { nice: false }, margin: 0 });
 
 function Line({
   data = DATA,
@@ -81,7 +83,7 @@ function Line({
   readout?: 'point' | 'column';
 }) {
   const [hidden, setHidden] = useState<string[]>([]);
-  const model = seriesModel(data, { x: d => d.day, formatX: x => `Day ${x}`, series: SERIES });
+  const model = rowsToSeries(data, { x: 'day', formatX: x => `Day ${x}`, series: SERIES });
   const handleHiddenChange = (next: string[]) => {
     setHidden(next);
     onHiddenChange?.(next);
@@ -97,44 +99,12 @@ function Line({
       data-testid='chart'
       {...rest}
     >
-      <ChartLegend aria-label='Series'>
-        <ChartRows all>
-          {row => (
-            <ChartLegendItem key={row.key} row={row.key}>
-              {row.label}
-            </ChartLegendItem>
-          )}
-        </ChartRows>
-      </ChartLegend>
-      <ChartPlot
-        layout={({ width, height }, m, rows) => {
-          const x = pointScale(m.columns.length, [0, width]);
-          const values = rows.flatMap(r => m.columns.map((_, c) => m.value(r, c)));
-          const y = linearScale(extent(values) ?? [0, 1], [height, 0], { zero: true });
-          return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
-        }}
-      >
-        {({ width, height, layout }) => (
-          <>
-            <svg width={width} height={height} aria-hidden='true' data-testid='chart--svg'>
-              <ChartRows>
-                {row => (
-                  <ChartSeries key={row.key} row={row.key} asChild>
-                    <path
-                      d={linePath(
-                        model.columns.map((_, c) => {
-                          const v = model.value(row.index, c);
-                          return v === null ? null : [layout.x.center(c), layout.y(v)];
-                        }),
-                      )}
-                    />
-                  </ChartSeries>
-                )}
-              </ChartRows>
-            </svg>
-            <ChartCursor />
-          </>
-        )}
+      <ChartLegend />
+      <ChartPlot layout={LAYOUT}>
+        <ChartSurface data-testid='chart--svg'>
+          <ChartRows>{row => <ChartLine key={row.key} row={row.key} />}</ChartRows>
+          <ChartCursor />
+        </ChartSurface>
       </ChartPlot>
       <ChartTooltip>
         <ChartTooltipItems>
@@ -185,10 +155,10 @@ describe('Chart', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(readout()).toHaveTextContent('Attacks, Day 2: 30');
     expect(readout()).toHaveAttribute('aria-colindex', '2');
-    // Blocked has no value on day 2: Down stays.
+    // Blocked has no value on day 2: Down lands on its nearest day, 1 (a tie goes earlier).
     await userEvent.keyboard('{ArrowDown}');
-    expect(readout()).toHaveTextContent('Attacks, Day 2: 30');
-    await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+    expect(readout()).toHaveTextContent('Blocked, Day 1: 4');
+    await userEvent.keyboard('{ArrowUp}{ArrowRight}{ArrowRight}{ArrowDown}');
     expect(readout()).toHaveTextContent('Blocked, Day 3: 8');
     expect(readout()?.parentElement).toHaveAttribute('aria-rowindex', '2');
     await userEvent.keyboard('{End}');
@@ -306,9 +276,9 @@ describe('Chart', () => {
   it('a key press recomputes the two points it changes, not all 500', async () => {
     const days = Array.from({ length: 100 }, (_, day) => ({ day }));
     const keys = ['a', 'b', 'c', 'd', 'e'];
-    const model = seriesModel(days, {
-      x: d => d.day,
-      series: keys.map(key => ({ key, label: key, value: d => d.day })),
+    const model = rowsToSeries(days, {
+      x: 'day',
+      series: Object.fromEntries(keys.map(key => [key, { value: 'day' as const }])),
     });
     const point = chart.config.slots.point as { attrs: (...args: never[]) => unknown };
     const attrs = point.attrs;
@@ -361,6 +331,77 @@ describe('Chart', () => {
     expect(plot()).not.toHaveAttribute('tabindex');
   });
 
+  it("fills the legend and the tooltip by itself, in the readout's words", async () => {
+    render(
+      <ChartRoot model={rowsToSeries(DATA, { x: 'day', formatX: x => `Day ${x}`, series: SERIES })}>
+        <ChartLegend data-testid='legend' />
+        <ChartPlot data-testid='chart--plot' layout={LAYOUT} />
+        <ChartTooltip data-testid='tip' />
+      </ChartRoot>,
+    );
+    expect(screen.getByTestId('legend')).toHaveAccessibleName('Series');
+    expect(screen.getAllByRole('button').map(b => [b.textContent, b.dataset.tone])).toEqual([
+      ['Attacks', undefined],
+      ['Blocked', 'green'],
+    ]);
+    act(() => plot().focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('tip')).toHaveTextContent('Attacks, Day 2: 30');
+  });
+
+  it('draws marks from the plot geometry, one rect active a move', async () => {
+    render(
+      <ChartRoot model={rowsToSeries(DATA, { x: 'day', series: SERIES })} data-testid='bars'>
+        <ChartPlot layout={(m, size, rows) => cartesianLayout(m, size, rows, { stacked: true })}>
+          <ChartSurface>
+            <ChartRects row='a' />
+            <ChartRects row='b' />
+          </ChartSurface>
+        </ChartPlot>
+      </ChartRoot>,
+    );
+    expect(screen.getByTestId('bars--rects-b')).toHaveAttribute('data-tone', 'green');
+    // Blocked misses day 2: no rect there.
+    expect(screen.getByTestId('bars--rects-b').querySelectorAll('rect')).toHaveLength(4);
+    act(() => screen.getByTestId('bars--plot').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.querySelectorAll('rect[data-active]')).toHaveLength(1);
+    expect(screen.getByTestId('bars--rect-a-2')).toHaveAttribute('data-active', '');
+  });
+
+  it('a mark outside a plot is a development error', () => {
+    const error = rs.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() =>
+      render(
+        <ChartRoot model={rowsToSeries(DATA, { x: 'day', series: SERIES })}>
+          <ChartLine row='a' />
+        </ChartRoot>,
+      ),
+    ).toThrow(/inside <ChartPlot>/);
+    error.mockRestore();
+  });
+
+  it('takes a geometry from elsewhere: keys, pointer and tooltip run on the root layout', async () => {
+    const layout = {
+      locate: ({ column }: ChartAddress) => ({ x: column * 10, y: 5 }),
+      pick: (x: number) => ({ row: 0, column: Math.round(x / 10) }),
+    };
+    render(
+      <ChartRoot
+        model={rowsToSeries(DATA, { x: 'day', series: SERIES })}
+        layout={layout}
+        data-testid='chart'
+      >
+        <ChartPlot />
+        <ChartTooltip data-testid='tip' />
+      </ChartRoot>,
+    );
+    fireEvent.pointerMove(plot(), { clientX: 21, clientY: 0 });
+    expect(readout()).toHaveTextContent('Attacks, 3: 20');
+    expect(plot().style.getPropertyValue('--chart-x')).toBe('20px');
+    expect(screen.getByTestId('tip')).toHaveTextContent('Attacks, 3: 20');
+  });
+
   it('the svg parts carry attributes only: no handlers, no bind', () => {
     const { slots } = chart.config;
     for (const slot of [slots.series, slots.point] as { on?: object; bind?: unknown }[]) {
@@ -407,7 +448,7 @@ describe('agent', () => {
 
   it("pages points with readPoints, in the readout's words", () => {
     const created = chart.create(
-      { model: seriesModel(DATA, { x: d => d.day, formatX: x => `Day ${x}`, series: SERIES }) },
+      { model: rowsToSeries(DATA, { x: 'day', formatX: x => `Day ${x}`, series: SERIES }) },
       'c',
     );
     const page = chart.config.agent?.actions?.readPoints?.(created.api, {

@@ -4,7 +4,7 @@ import type { ChartAddress, ChartModel } from './chartModel';
 
 /**
  * How keys move: `list` (one series: every arrow walks the points) or `grid` (Left and Right along
- * a row, Up and Down across rows); `crossBy` orders the rows Up and Down cross (`value` keeps Up
+ * a row, Up and Down across rows, to the nearest column a sparse row has); `crossBy` orders the rows Up and Down cross (`value` keeps Up
  * going up on screen across crossing lines, `reverse` climbs a stack); `flow: 'vertical'` swaps the
  * arrow pairs for horizontal bars; `rtl` mirrors Left and Right.
  * @experimental
@@ -51,20 +51,42 @@ function end(model: ChartModel, row: number, last: boolean) {
   return along(model, row, last ? n : -1, last ? -1 : 1);
 }
 
-/** The next visible row from `row` at `column` toward `up`, by `crossBy`, with a value there. */
+/**
+ * The column of `row` nearest `column`: itself when it has a value, else the nearest that does, by
+ * the raw x when the raws are numbers (times), else by index; a tie goes to the earlier column.
+ */
+function nearestColumn(model: ChartModel, row: number, column: number) {
+  if (present(model, row, column)) return column;
+  const raw = (c: number) => model.columns[c]?.raw;
+  const numeric = typeof raw(column) === 'number';
+  const distance = (c: number) =>
+    numeric ? Math.abs(Number(raw(c)) - Number(raw(column))) : Math.abs(c - column);
+  let best: number | null = null;
+  for (let c = 0; c < model.columns.length; c++) {
+    if (!present(model, row, c)) continue;
+    if (best === null || distance(c) < distance(best)) best = c;
+  }
+  return best;
+}
+
+/**
+ * The point Up or Down reaches from `from`: the next visible row by `crossBy` that has a value at
+ * all, at the same column or the nearest one it has. `value` ranks the rows with a value at the
+ * same column and falls back to `order` when there are none.
+ */
 function across(
   model: ChartModel,
   rows: readonly number[],
   from: ChartAddress,
   up: boolean,
   crossBy: NonNullable<ChartNavOptions['crossBy']>,
-) {
-  const candidates = rows.filter(row => row !== from.row && present(model, row, from.column));
-  if (crossBy === 'value') {
+): ChartAddress | null {
+  const position = rows.indexOf(from.row);
+  const same = rows.filter(row => row !== from.row && present(model, row, from.column));
+  if (crossBy === 'value' && same.length) {
     const at = model.value(from.row, from.column) ?? 0;
-    const position = rows.indexOf(from.row);
     // Up is the nearest larger value (a tie goes by order); Down the nearest smaller.
-    const ranked = candidates
+    const ranked = same
       .map(row => ({ row, v: model.value(row, from.column) ?? 0, order: rows.indexOf(row) }))
       .filter(c =>
         up
@@ -72,12 +94,16 @@ function across(
           : c.v < at || (c.v === at && c.order < position),
       )
       .sort((a, b) => (up ? a.v - b.v || a.order - b.order : b.v - a.v || b.order - a.order));
-    return ranked[0]?.row ?? null;
+    const row = ranked[0]?.row;
+    return row === undefined ? null : { row, column: from.column };
   }
   const forward = crossBy === 'reverse' ? up : !up;
-  const position = rows.indexOf(from.row);
   const ordered = forward ? rows.slice(position + 1) : rows.slice(0, position).reverse();
-  return ordered.find(row => present(model, row, from.column)) ?? null;
+  for (const row of ordered) {
+    const column = nearestColumn(model, row, from.column);
+    if (column !== null) return { row, column };
+  }
+  return null;
 }
 
 /**
@@ -126,8 +152,7 @@ export function chartMove(
     }
     case up:
     case down: {
-      const row = across(model, rows, from, pressed === up, crossBy);
-      return row === null ? from : { row, column: from.column };
+      return across(model, rows, from, pressed === up, crossBy) ?? from;
     }
     default:
       return null;

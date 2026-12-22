@@ -5,11 +5,15 @@
 
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
-import { seriesModel } from '../../collections/chartModel';
-import { pointScale } from '../../geometry/bandScale';
-import { linearScale } from '../../geometry/linearScale';
-import { cartesian } from '../../primitives/chart/chartLayout';
-import { ChartCursor, ChartPlot, ChartRoot } from '../../react/parts/chart/index';
+import { rowsToSeries } from '../../collections/chartData';
+import { cartesianLayout } from '../../primitives/chart/chartLayout';
+import {
+  ChartCursor,
+  ChartLine,
+  ChartPlot,
+  ChartRoot,
+  ChartSurface,
+} from '../../react/parts/chart/index';
 import * as Drawer from '../../react/parts/drawer/Drawer';
 import * as Resizable from '../../react/parts/resizable/Resizable';
 import * as ScrollArea from '../../react/parts/scrollArea/ScrollArea';
@@ -264,24 +268,21 @@ describe('layout per pointer move (real browser)', () => {
   });
 
   it('chart: 50 pointer moves across a line chart', async () => {
-    const model = seriesModel(
+    const model = rowsToSeries(
       Array.from({ length: 100 }, (_, i) => i),
-      { x: i => i, series: [{ key: 'a', label: 'A', value: i => (i * 37) % 100 }] },
+      { x: i => i, series: { a: { label: 'A', value: i => (i * 37) % 100 } } },
     );
     render(
       <ChartRoot model={model} label='A'>
         <ChartPlot
           data-testid='plot'
           style={{ position: 'relative', width: 400, height: 200 }}
-          layout={(size, m, rows) =>
-            cartesian(m, {
-              x: pointScale(m.columns.length, [0, size.width]).center,
-              y: linearScale([0, 100], [size.height, 0]),
-              visibleRows: rows,
-            })
-          }
+          layout={cartesianLayout}
         >
-          <ChartCursor />
+          <ChartSurface>
+            <ChartLine row='a' />
+            <ChartCursor />
+          </ChartSurface>
         </ChartPlot>
       </ChartRoot>,
     );

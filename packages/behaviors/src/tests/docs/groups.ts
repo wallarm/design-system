@@ -215,10 +215,12 @@ export const BEHAVIOR_GROUPS: BehaviorGroup[] = [
     slug: 'charts',
     title: 'Charts',
     about:
-      'Linear, time and band scales, ticks, line paths and stacks without a chart library; the chart model, keys, layout and readout.',
+      'Linear, time and band scales, ticks, line and area paths and stacks without a chart library; the data utilities that turn rows into a chart model; its keys, layouts, axes and readout.',
     names: [
       'bandScale',
       'chartAgent',
+      'chartAxes',
+      'chartData',
       'chartLayout',
       'chartModel',
       'chartNav',
