@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@rstest/core';
+import { describe, expect, it, rs } from '@rstest/core';
 import { cellModel, seriesModel } from './chartModel';
 
 const DATA = [
@@ -31,15 +31,45 @@ describe('seriesModel', () => {
   });
 
   it('keys a point stably and finds it back', () => {
-    expect(model.pointKey({ row: 1, column: 0 })).toBe('b/1');
-    expect(model.addressOf('b/1')).toEqual({ row: 1, column: 0 });
-    expect(model.addressOf('c/1')).toBeNull();
+    expect(model.pointKey({ row: 1, column: 0 })).toBe('["b","1"]');
+    expect(model.addressOf('["b","1"]')).toEqual({ row: 1, column: 0 });
+    expect(model.addressOf('["c","1"]')).toBeNull();
+    expect(model.addressOf('b/1')).toBeNull();
+    expect(model.rowIndex('b')).toBe(1);
+    expect(model.rowIndex('c')).toBe(-1);
+  });
+
+  it("finds keys back with a '/' in the row and the column key", () => {
+    const paths = seriesModel([{ path: '/api/v1' }, { path: '2024/01/02' }], {
+      x: d => d.path,
+      series: [{ key: 'by/host', label: 'By host', value: () => 1 }],
+    });
+    for (const column of [0, 1]) {
+      const address = { row: 0, column };
+      expect(paths.addressOf(paths.pointKey(address))).toEqual(address);
+    }
+  });
+
+  it('warns in development when two columns share a key', () => {
+    const warn = rs.spyOn(console, 'warn').mockImplementation(() => undefined);
+    seriesModel([{ x: 1 }, { x: 1 }], { x: d => d.x, series: [] });
+    expect(warn.mock.calls[0]?.[0]).toContain('WDS-B007');
+    warn.mockRestore();
   });
 
   it('takes dates as their time', () => {
     const day = new Date(Date.UTC(2026, 0, 1));
-    const dated = seriesModel([{ day }], { x: d => d.day, series: [] });
+    const seen: unknown[] = [];
+    const dated = seriesModel([{ day }], {
+      x: d => d.day,
+      formatX: x => {
+        seen.push(x);
+        return 'Jan 1';
+      },
+      series: [],
+    });
     expect(dated.columns[0]?.raw).toBe(day.getTime());
+    expect(seen).toEqual([day]);
   });
 });
 

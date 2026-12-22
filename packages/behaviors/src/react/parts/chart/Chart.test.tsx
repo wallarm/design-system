@@ -14,10 +14,12 @@ import { chart } from '../../../primitives/chart/chartPrimitive';
 import { checkComponent } from '../../../testing/checkComponent';
 import { FIXTURES } from '../../../tests/fixtures';
 import {
+  ChartCells,
   ChartCursor,
   ChartLegend,
   ChartLegendItem,
   ChartPlot,
+  ChartPoint,
   ChartRoot,
   ChartRows,
   ChartSeries,
@@ -196,7 +198,7 @@ describe('Chart', () => {
 
   it('shows the tooltip on the active point, saying what the readout says; Escape hides it', async () => {
     render(<Line />);
-    plot().focus();
+    act(() => plot().focus());
     await userEvent.keyboard('{ArrowRight}');
     const tooltip = screen.getByTestId('chart--tooltip');
     expect(tooltip).toHaveAttribute('aria-hidden', 'true');
@@ -212,7 +214,7 @@ describe('Chart', () => {
 
   it('reads a whole column with readout="column", and a point when crossing rows', async () => {
     render(<Line readout='column' />);
-    plot().focus();
+    act(() => plot().focus());
     await userEvent.keyboard('{ArrowRight}{ArrowRight}');
     expect(readout()).toHaveTextContent('Day 3: Attacks 20, Blocked 8');
     expect(tooltipRows()).toEqual(['Attacks: 20', 'Blocked: 8']);
@@ -251,18 +253,18 @@ describe('Chart', () => {
     expect(announced).toEqual(['Blocked hidden']);
     expect(document.querySelectorAll('[data-slot="chart-series"]')).toHaveLength(1);
     expect(plot()).toHaveAttribute('aria-rowcount', '1');
-    plot().focus();
+    act(() => plot().focus());
     await userEvent.keyboard('{ArrowDown}');
     expect(readout()).toHaveTextContent('Attacks, Day 1: 10');
   });
 
   it("hiding the keys' series keeps their column: the next key moves from there", async () => {
     render(<Line />);
-    plot().focus();
+    act(() => plot().focus());
     await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowDown}');
     expect(readout()).toHaveTextContent('Blocked, Day 3: 8');
     await userEvent.click(screen.getByRole('button', { name: 'Blocked' }));
-    plot().focus();
+    act(() => plot().focus());
     await userEvent.keyboard('{ArrowRight}');
     expect(readout()).toHaveTextContent('Attacks, Day 4: 50');
   });
@@ -278,7 +280,7 @@ describe('Chart', () => {
   it('keeps the active point on its key when the data refreshes', async () => {
     const onActiveChange = rs.fn();
     const { rerender } = render(<Line onActiveChange={onActiveChange} />);
-    plot().focus();
+    act(() => plot().focus());
     await userEvent.keyboard('{ArrowRight}');
     expect(readout()).toHaveTextContent('Attacks, Day 2: 30');
     // A new day in front: the same point is now the third column.
@@ -287,6 +289,69 @@ describe('Chart', () => {
     expect(readout()).toHaveTextContent('Attacks, Day 2: 30');
     expect(readout()).toHaveAttribute('aria-colindex', '3');
     expect(onActiveChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'item-removed' });
+  });
+
+  it('gives the readout a new id at each move, so a screen reader announces it', async () => {
+    render(<Line />);
+    act(() => plot().focus());
+    await userEvent.keyboard('{ArrowRight}');
+    const first = plot().getAttribute('aria-activedescendant');
+    await userEvent.keyboard('{ArrowRight}');
+    const second = plot().getAttribute('aria-activedescendant');
+    expect(first).toBeTruthy();
+    expect(second).not.toBe(first);
+    expect(readout()).toHaveTextContent('Attacks, Day 3: 20');
+  });
+
+  it('a key press recomputes the two points it changes, not all 500', async () => {
+    const days = Array.from({ length: 100 }, (_, day) => ({ day }));
+    const keys = ['a', 'b', 'c', 'd', 'e'];
+    const model = seriesModel(days, {
+      x: d => d.day,
+      series: keys.map(key => ({ key, label: key, value: d => d.day })),
+    });
+    const point = chart.config.slots.point as { attrs: (...args: never[]) => unknown };
+    const attrs = point.attrs;
+    let calls = 0;
+    point.attrs = (...args) => {
+      calls++;
+      return attrs(...args);
+    };
+    try {
+      render(
+        <ChartRoot model={model} label='Many'>
+          <ChartPlot data-testid='chart--plot'>
+            <svg aria-hidden='true'>
+              <ChartRows>
+                {row => (
+                  <ChartCells key={row.key}>
+                    {cell => (
+                      <ChartPoint
+                        key={cell.pointKey}
+                        row={row.key}
+                        column={cell.address.column}
+                        asChild
+                      >
+                        <circle />
+                      </ChartPoint>
+                    )}
+                  </ChartCells>
+                )}
+              </ChartRows>
+            </svg>
+          </ChartPlot>
+        </ChartRoot>,
+      );
+      act(() => plot().focus());
+      await userEvent.keyboard('{ArrowRight}');
+      calls = 0;
+      await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+      // Two points a move (the one left and the one reached), each computed in render and commit.
+      expect(calls).toBeLessThanOrEqual(5 * 2 * 2);
+      expect(document.querySelectorAll('[data-active]').length).toBeGreaterThan(0);
+    } finally {
+      point.attrs = attrs;
+    }
   });
 
   it('is an image saying "No data" with nothing to draw', () => {
@@ -322,16 +387,20 @@ describe('agent', () => {
       active: null,
     });
     expect(entry?.actions).toEqual(['readPoints', 'showPoint', 'showSeries']);
-    const shown = await agent.act({
-      steps: [{ ref: entry?.ref ?? '', action: 'showPoint', args: ['Blocked', 'Day 4'] }],
-    });
+    const shown = await act(() =>
+      agent.act({
+        steps: [{ ref: entry?.ref ?? '', action: 'showPoint', args: ['Blocked', 'Day 4'] }],
+      }),
+    );
     expect(shown.ok, shown.error?.message).toBe(true);
     expect(readout()).toHaveTextContent('Blocked, Day 4: 6');
     expect(plot()).not.toHaveFocus();
     expect(tooltipRows()).toEqual(['Blocked: 6']);
-    const refused = await agent.act({
-      steps: [{ ref: entry?.ref ?? '', action: 'showPoint', args: ['Blocked', 'Day 2'] }],
-    });
+    const refused = await act(() =>
+      agent.act({
+        steps: [{ ref: entry?.ref ?? '', action: 'showPoint', args: ['Blocked', 'Day 2'] }],
+      }),
+    );
     expect(refused.ok).toBe(false);
     expect(readout()).toHaveTextContent('Blocked, Day 4: 6');
   });

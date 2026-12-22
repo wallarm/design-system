@@ -86,6 +86,7 @@ export {
   ChartCursor,
   ChartEmpty,
   type ChartFrame,
+  type ChartLayoutBuilder,
   ChartLegend,
   ChartLegendItem,
   ChartPlot,

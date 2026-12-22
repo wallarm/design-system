@@ -65,15 +65,14 @@ ChartRoot                 (the model and options)
 
 ```tsx
 const model = seriesModel(data, { x: d => d.hour, series: [{ key: 'attacks', label: 'Attacks', value: d => d.attacks }] });
+const buildLayout = (size: { width: number; height: number }, m: ChartModel, rows: readonly number[]) => {
+  const x = pointScale(m.columns.length, [0, size.width]);
+  const y = linearScale([0, 300], [size.height, 0]);
+  return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
+};
 
 <ChartRoot model={model} label='Attacks per hour' data-testid='attacks'>
-  <ChartPlot
-    layout={(size, m, rows) => {
-      const x = pointScale(m.columns.length, [0, size.width]);
-      const y = linearScale([0, 300], [size.height, 0]);
-      return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
-    }}
-  >
+  <ChartPlot layout={buildLayout}>
     {({ width, height, layout }) => (
       <svg width={width} height={height} aria-hidden='true'>
         <path d={linePath(data.map((d, c) => [layout.x.center(c), layout.y(d.attacks)]))} />
@@ -102,9 +101,13 @@ The parts render no styles. Style the `data-slot`s (`chart`, `chart-plot`, `char
 
 ## Heatmap
 
-A chart with no design-system component: `cellModel` indexes the cells by their x and y, and `cells()` lays them out on two band scales. No primitive code is new for it.
+A chart with no design-system component: `cellModel` indexes the cells by their x and y, and `cells()` lays them out on two band scales. The y band counts visible rows: draw a row at `layout.y(row.position)`, not `row.index`, so a hidden row leaves no gap. No primitive code is new for it.
 
 <Example of={ChartStories.Heatmap} />
+
+## Time
+
+A continuous x is `linearScale`, or `timeScale` for dates, over `column.raw` (a Date's time): irregular or missing timestamps keep their real spacing. `timeTicks` steps by calendar units (a second up to a year) in local time or UTC, so a day tick stays at midnight across a daylight-saving change. `formatX` gets the Date `x` returned.
 
 ## Empty and loading
 
@@ -130,7 +133,7 @@ Moves clamp at the ends and never wrap. With `flow='vertical'` (horizontal bars)
 
 ## Accessibility
 
-There is no APG chart pattern. The plot is one tab stop: a `grid` (a `listbox` for one series) with `aria-roledescription="chart"`, `aria-rowcount` and `aria-colcount`. It renders one cell, the active point, as its `aria-activedescendant`: a `gridcell` in a `row` with `aria-rowindex` and `aria-colindex` (an `option` with `aria-posinset` in a listbox), visually hidden at the point's place. Its text is the readout, like "Attacks, 14:00: 315"; with `readout='column'`, moving along a row reads the whole column. The tooltip and your drawing are `aria-hidden`: the readout is the one channel. The plot is described by a summary ("2 series, 24 points, values 0 to 315.") and the key help. Hiding a row is announced. Name the chart with `label` or `aria-labelledby`, and name the legend.
+There is no APG chart pattern. The plot is one tab stop: a `grid` (a `listbox` for one series) with `aria-roledescription="chart"`, `aria-rowcount` and `aria-colcount`. It renders one cell, the active point, as its `aria-activedescendant`, with an id that changes at every move so a screen reader announces each one: a `gridcell` in a `row` with `aria-rowindex` and `aria-colindex` (an `option` with `aria-posinset` in a listbox), visually hidden at the point's place. Its text is the readout, like "Attacks, 14:00: 315"; with `readout='column'`, moving along a row reads the whole column. The tooltip and your drawing are `aria-hidden`: the readout is the one channel. The plot is described by a summary ("2 series, 24 points, values 0 to 315.") and the key help. Hiding a row is announced. Name the chart with `label` or `aria-labelledby`, and name the legend.
 
 ## Agent
 

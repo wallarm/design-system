@@ -15,8 +15,9 @@ export interface Stacked {
 
 /**
  * Stacks `value(row, column)` for each column, in the order of `options.rows` (the visible rows;
- * all by default). `offset: 'none'` adds every value onto the one below; `'diverging'` stacks
- * positive values up from 0 and negative ones down from it. A missing value (null or NaN) is an
+ * all by default). `offset: 'none'` adds every value onto the one below, so a negative value
+ * overlaps the segment under it: pass `'diverging'` when values can be negative, which stacks
+ * positive values up from 0 and negative ones down from it, as d3's `stackOffsetDiverging` does. A missing value (null or NaN) is an
  * empty segment, never a zero that hides the gap from a reader.
  * @experimental
  */
@@ -41,6 +42,10 @@ export function stack(
       if (options.offset === 'diverging' && v < 0) {
         hi[at] = down;
         lo[at] = down += v;
+      } else if (options.offset === 'diverging' && v === 0) {
+        // d3's `stackOffsetDiverging`: a zero (or missing) value sits at [0, 0], on neither stack.
+        lo[at] = 0;
+        hi[at] = 0;
       } else {
         lo[at] = up;
         hi[at] = up += v;

@@ -7,7 +7,13 @@ import { useChartState } from './useChartState';
  * @experimental
  */
 export interface ChartRowInfo {
+  /** The row's index in the model: what `model.value(index, column)` takes. */
   index: number;
+  /**
+   * The row's place among the visible rows (-1 when hidden): what a layout over visible rows (a
+   * heatmap's `cells` y scale) takes, so a hidden row leaves no gap.
+   */
+  position: number;
   key: string;
   label: string;
   hidden: boolean;
@@ -35,7 +41,13 @@ export function ChartRows({ all, children }: ChartRowsProps) {
     if (!row) return null;
     return (
       <ChartRowContext key={row.key} value={index}>
-        {children({ index, key: row.key, label: row.label, hidden: hidden.includes(row.key) })}
+        {children({
+          index,
+          position: visible.indexOf(index),
+          key: row.key,
+          label: row.label,
+          hidden: hidden.includes(row.key),
+        })}
       </ChartRowContext>
     );
   });

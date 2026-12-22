@@ -617,7 +617,10 @@ export {
   pointScale,
   type Stacked,
   stack,
+  type TimeScale,
   tickStep,
+  timeScale,
+  timeTicks,
 } from './geometry/index';
 export {
   type CropImageOptions,

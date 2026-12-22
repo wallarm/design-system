@@ -109,6 +109,21 @@ const same = (a: ChartAddress | null, b: ChartAddress | null) =>
   a === b || (!!a && !!b && a.row === b.row && a.column === b.column);
 const flag = (on: boolean) => (on ? '' : undefined);
 
+/** The readout's id: a new one at each address. */
+const readoutId = (id: (slot: string, key?: string) => string, { row, column }: ChartAddress) =>
+  id('readout', `${row}-${column}`);
+
+/** How a point looks: active, dimmed by an emphasized row, or missing a value. O(1). */
+const pointLook = (state: ChartState, props: { row: string; column: number }) => {
+  const { model, active, emphasized } = state;
+  const row = model.rowIndex(props.row);
+  return {
+    on: !!active && active.row === row && active.column === props.column,
+    dimmed: !!emphasized && emphasized !== props.row,
+    missing: model.value(row, props.column) === null,
+  };
+};
+
 /** Whether the model holds no value at all. */
 const isEmpty = (model: ChartModel) =>
   !firstAddress(
@@ -372,7 +387,7 @@ export const chart = definePrimitive({
       /** Hides or shows a row by key (`on` omitted toggles), and says so to screen readers. */
       toggleRow(key: string, on?: boolean, details: Details = { reason: 'imperative' }) {
         const state = store.get();
-        const index = state.model.rows.findIndex(row => row.key === key);
+        const index = state.model.rowIndex(key);
         if (index < 0) return false;
         const shown = !state.hidden.includes(key);
         const show = on ?? !shown;
@@ -506,7 +521,7 @@ export const chart = definePrimitive({
   slots: {
     root: {
       // A named figure: the legend and the plot inside it are the chart's, and an agent finds the
-      // chart by this name.
+      // chart by this name. The plot repeats it: a listbox must be named, and focus lands there.
       attrs: state => ({
         role: state.label ? 'figure' : undefined,
         'aria-label': state.label,
@@ -537,7 +552,9 @@ export const chart = definePrimitive({
           'aria-readonly': grid ? 'true' : undefined,
           'aria-rowcount': grid ? rows.length : undefined,
           'aria-colcount': grid ? state.model.columns.length : undefined,
-          'aria-activedescendant': state.active ? id('readout') : undefined,
+          // The id follows the address: a screen reader announces a new active descendant, while a
+          // new text on the same one is often left unsaid.
+          'aria-activedescendant': state.active ? readoutId(id, state.active) : undefined,
           'aria-describedby': `${id('summary')} ${id('help')}`,
           tabIndex: 0,
           'data-active': flag(!!state.active),
@@ -572,10 +589,14 @@ export const chart = definePrimitive({
         const { active, nav, model } = state;
         if (!active) return {};
         if (nav === 'grid') {
-          return { id: id('readout'), role: 'gridcell', 'aria-colindex': active.column + 1 };
+          return {
+            id: readoutId(id, active),
+            role: 'gridcell',
+            'aria-colindex': active.column + 1,
+          };
         }
         return {
-          id: id('readout'),
+          id: readoutId(id, active),
           role: 'option',
           'aria-selected': 'true',
           'aria-posinset': active.column + 1,
@@ -606,14 +627,17 @@ export const chart = definePrimitive({
     point: {
       props: slotProps<{ row: string; column: number }>({ row: true, column: true }),
       attrs: (state, { props }) => {
-        const { model, active, emphasized } = state;
-        const row = model.rows.findIndex(r => r.key === props.row);
-        const on = !!active && active.row === row && active.column === props.column;
+        const { on, dimmed, missing } = pointLook(state, props);
         return {
           'data-active': flag(on),
-          'data-dimmed': flag(!!emphasized && emphasized !== props.row),
-          'data-missing': flag(model.value(row, props.column) === null),
+          'data-dimmed': flag(dimmed),
+          'data-missing': flag(missing),
         };
+      },
+      // A move changes two points: the rest keep their attributes without computing them.
+      reads: (state, { props }) => {
+        const { on, dimmed, missing } = pointLook(state, props);
+        return `${on}${dimmed}${missing}`;
       },
     },
     cursor: {

@@ -1,4 +1,4 @@
-// Chart geometry without a chart library: linear, band and point scales, 1-2-5 ticks, line paths
+// Chart geometry without a chart library: linear, time, band and point scales, ticks, line paths
 // and stacks, all index-based numbers and path strings, for any renderer.
 export { type BandScale, bandScale, pointScale } from './bandScale';
 export {
@@ -12,3 +12,4 @@ export {
 export { type Curve, linePath } from './linePath';
 export { nearestIndex } from './nearest';
 export { type Stacked, stack } from './stack';
+export { type TimeScale, timeScale, timeTicks } from './timeScale';
