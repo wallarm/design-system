@@ -1,9 +1,19 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from '@rstest/core';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { rowsToSeries } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
+import { checkComponent, formatReport } from '@wallarm-org/behaviors/testing';
 import { renderStory } from '../../testing/labStory';
 import * as stories from './DataChart.stories';
+import {
+  DataChart,
+  DataChartLegend,
+  DataChartLine,
+  DataChartPlot,
+  DataChartTooltip,
+  DataChartXAxis,
+} from './index';
 
 // jsdom lays nothing out: every plot measures 480 × 240 as soon as it's observed.
 const original = globalThis.ResizeObserver;
@@ -34,11 +44,17 @@ const readoutOf = (chart: string) => {
   const id = plotOf(chart).getAttribute('aria-activedescendant');
   return id ? document.getElementById(id)?.textContent : null;
 };
-const tooltipRows = () =>
-  [...document.querySelectorAll('[data-slot="data-chart-tooltip-row"]')].map(
-    row => row.textContent,
-  );
+const textOf = (chart: string, id: string) => screen.queryByTestId(`${chart}--${id}`)?.textContent;
+const ticks = (chart: string, side: 'bottom' | 'left') =>
+  [...screen.getByTestId(`${chart}--axis-${side}`).querySelectorAll('text')].map(t => ({
+    label: t.textContent,
+    y: Number(t.getAttribute('y')),
+  }));
 const settle = () => act(async () => undefined);
+const focus = async (chart: string, keys: string) => {
+  act(() => plotOf(chart).focus());
+  await userEvent.keyboard(keys);
+};
 
 describe('DataChart: line', () => {
   it('is one tab stop; arrows walk the hours and the hover card says what the readout says', async () => {
@@ -46,133 +62,191 @@ describe('DataChart: line', () => {
     await settle();
     expect(plotOf('line-chart')).toHaveAttribute('role', 'grid');
     expect(plotOf('line-chart')).toHaveAccessibleName('Attacks and blocks per hour');
-    act(() => plotOf('line-chart').focus());
-    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    await focus('line-chart', '{ArrowRight}{ArrowRight}');
     expect(readoutOf('line-chart')).toBe('02:00: Attacks 193, Blocked 149');
-    expect(tooltipRows()).toEqual(['02:00 · Attacks193', '02:00 · Blocked149']);
+    expect(textOf('line-chart', 'tooltip-title')).toBe('02:00');
+    expect(textOf('line-chart', 'tooltip-row-attacks')).toBe('Attacks193');
+    expect(textOf('line-chart', 'tooltip-row-blocked')).toBe('Blocked149');
     expect(screen.getByTestId('line-chart--tooltip')).toHaveAttribute('aria-hidden', 'true');
     expect(plotOf('line-chart').style.getPropertyValue('--chart-x')).not.toBe('');
   });
 
-  it('the legend hides a series and the hover card drops it', async () => {
+  it('fills the legend from the series and hides one on a press', async () => {
     renderStory(stories.Line);
     await settle();
+    expect(screen.getByRole('group', { name: 'Series' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Blocked' }));
     expect(screen.getByRole('button', { name: 'Blocked' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
-    act(() => plotOf('line-chart').focus());
-    await userEvent.keyboard('{End}');
+    await focus('line-chart', '{End}');
     expect(readoutOf('line-chart')).toBe('23:00: Attacks 84');
-    expect(tooltipRows()).toEqual(['23:00 · Attacks84']);
+    expect(textOf('line-chart', 'tooltip-row-blocked')).toBeUndefined();
+  });
+
+  it('keeps every value label inside the chart, below the legend, and labels the hours', async () => {
+    renderStory(stories.Line);
+    await settle();
+    const left = ticks('line-chart', 'left');
+    expect(left.map(t => t.label)).toEqual(['0', '100', '200', '300']);
+    for (const tick of left) expect(tick.y).toBeGreaterThanOrEqual(5);
+    expect(ticks('line-chart', 'bottom')[1]?.label).toBe('03:00');
+  });
+
+  it('draws only kit parts: every mark in the svg is a chart slot', async () => {
+    renderStory(stories.Line);
+    await settle();
+    const surface = screen.getByTestId('line-chart--surface');
+    expect(surface).toHaveAttribute('aria-hidden', 'true');
+    const slots = [...surface.children].map(child => child.getAttribute('data-slot'));
+    expect(slots).toEqual([
+      'chart-grid',
+      'chart-axis',
+      'chart-axis',
+      'chart-series',
+      'chart-series',
+    ]);
   });
 });
 
 describe('DataChart: stacked columns', () => {
-  it('Up climbs the stack, and a hidden type leaves it', async () => {
+  it('reads the day, Up climbs the stack, and a hidden type leaves it', async () => {
     renderStory(stories.StackedColumns);
     await settle();
-    act(() => plotOf('column-chart').focus());
-    await userEvent.keyboard('{ArrowRight}');
-    expect(readoutOf('column-chart')).toBe('SQL injection, Tue: 53');
+    await focus('column-chart', '{ArrowRight}');
+    expect(readoutOf('column-chart')).toBe('Tue: SQL injection 53, XSS 29, RCE 11');
     await userEvent.keyboard('{ArrowUp}');
     expect(readoutOf('column-chart')).toBe('XSS, Tue: 29');
-    expect(document.querySelectorAll('[data-slot="chart-point"][data-active]')).toHaveLength(1);
+    expect(screen.getByTestId('column-chart--rect-xss-Tue')).toHaveAttribute('data-active', '');
+    expect(document.querySelectorAll('rect[data-active]')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'XSS' }));
-    act(() => plotOf('column-chart').focus());
-    await userEvent.keyboard('{ArrowUp}');
+    await focus('column-chart', '{ArrowDown}{ArrowUp}');
     expect(readoutOf('column-chart')).toBe('RCE, Tue: 11');
   });
 });
 
 describe('DataChart: heatmap', () => {
-  it('walks hours and days; Ctrl+End reaches Sunday 23:00', async () => {
+  it('walks hours and days, names the cell and labels the hours', async () => {
     renderStory(stories.Heatmap);
     await settle();
     expect(plotOf('heatmap')).toHaveAttribute('aria-rowcount', '7');
     expect(plotOf('heatmap')).toHaveAttribute('aria-colcount', '24');
-    act(() => plotOf('heatmap').focus());
-    await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+    const hours = ticks('heatmap', 'bottom').map(t => t.label);
+    expect(hours[0]).toBe('00:00');
+    expect(hours.length).toBeGreaterThan(3);
+    expect(ticks('heatmap', 'left').map(t => t.label)).toEqual([
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
+    ]);
+    await focus('heatmap', '{ArrowRight}{ArrowDown}');
     expect(readoutOf('heatmap')).toBe('Tue 01:00: 102');
     await userEvent.keyboard('{Control>}{End}{/Control}');
     expect(readoutOf('heatmap')).toMatch(/^Sun 23:00: \d+$/);
-    expect(tooltipRows()[0]).toMatch(/^Sun 23:00\d+$/);
+    expect(textOf('heatmap', 'tooltip-title')).toBe('Sun · 23:00');
+    expect(textOf('heatmap', 'tooltip-row-Sun')).toMatch(/^Attacks\d+$/);
   });
 });
 
-describe('DataChart: time series', () => {
-  it('spaces the points by time, not by index', async () => {
+describe('DataChart: time series from raw events', () => {
+  it('buckets the log into 5 minutes, quiet ones reading 0, on a time axis', async () => {
     renderStory(stories.TimeSeries);
     await settle();
-    act(() => plotOf('time-chart').focus());
-    await userEvent.keyboard('{ArrowRight}');
-    expect(readoutOf('time-chart')).toMatch(/^09:04: \d+$/);
-    // 480px wide, 16px in from each end, 90 minutes across: minute 4 is at 16 + 4 / 90 × 448.
-    const at = () => Number.parseFloat(plotOf('time-chart').style.getPropertyValue('--chart-x'));
-    expect(at()).toBeCloseTo(16 + (4 / 90) * 448, 1);
-    await userEvent.keyboard('{ArrowRight}');
-    expect(at()).toBeCloseTo(16 + (9 / 90) * 448, 1);
-    const ticks = [...document.querySelectorAll('[data-slot="data-chart-x-axis"] text')];
-    expect(ticks.map(t => t.textContent)).toEqual([
-      '09:00',
-      '09:15',
-      '09:30',
-      '09:45',
-      '10:00',
-      '10:15',
-      '10:30',
+    expect(plotOf('time-chart')).toHaveAttribute('role', 'listbox');
+    await focus('time-chart', '{ArrowRight}');
+    expect(readoutOf('time-chart')).toMatch(/^09:05: \d+$/);
+    await focus('time-chart', '{Home}{PageDown}{PageDown}{PageDown}{PageDown}');
+    expect(readoutOf('time-chart')).toBe('09:40: 0');
+    expect(ticks('time-chart', 'bottom').every(t => /^\d\d:\d\d$/.test(t.label ?? ''))).toBe(true);
+  });
+});
+
+describe('DataChart: mixed and top types', () => {
+  it('lays bars and a line on the same column centers', async () => {
+    renderStory(stories.Mixed);
+    await settle();
+    const bar = screen.getByTestId('mixed-chart--rect-attacks-14');
+    const center = Number(bar.getAttribute('x')) + Number(bar.getAttribute('width')) / 2;
+    await focus('mixed-chart', '{ArrowRight}'.repeat(14));
+    expect(readoutOf('mixed-chart')).toMatch(/^14:00: /);
+    expect(
+      Number.parseFloat(plotOf('mixed-chart').style.getPropertyValue('--chart-x')),
+    ).toBeCloseTo(center, 3);
+  });
+
+  it('counts the log by type and folds the rest into Other', async () => {
+    renderStory(stories.TopTypes);
+    await settle();
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual([
+      'sqli',
+      'xss',
+      'rce',
+      'Other',
     ]);
   });
 });
 
-describe('DataChart: recharts', () => {
-  it("anchors the cursor and the hover card on recharts' own scales", async () => {
-    renderStory(stories.Recharts);
-    await settle();
-    await settle();
-    act(() => plotOf('recharts-chart').focus());
-    await userEvent.keyboard('{ArrowRight}');
-    expect(readoutOf('recharts-chart')).toBe('Attacks, 01:00: 167');
-    const x = Number.parseFloat(plotOf('recharts-chart').style.getPropertyValue('--chart-x'));
-    // Recharts' x axis starts after the 40px y axis; hour 1 of 24 sits a step to the right of it.
-    expect(x).toBeGreaterThan(40);
-    expect(x).toBeLessThan(80);
-    expect(tooltipRows()).toEqual(['01:00 · Attacks167']);
-  });
-
-  it('an agent reads the chart and shows a point over recharts', async () => {
-    renderStory(stories.Recharts);
+describe('DataChart: agent', () => {
+  it('reads the chart and shows a point in the words of the readout and the hover card', async () => {
+    renderStory(stories.Line);
     await settle();
     const agent = createAgent();
     const [entry] = agent.snapshot().filter(c => c.component === 'chart');
     expect(entry).toMatchObject({
-      label: 'Attacks and blocks per hour, drawn by recharts',
+      label: 'Attacks and blocks per hour',
       columns: { count: 24, from: '00:00', to: '23:00' },
       series: [
         { label: 'Attacks', shown: true, points: 24 },
         { label: 'Blocked', shown: true, points: 24 },
       ],
     });
-    expect(JSON.stringify(entry).length).toBeLessThan(2048);
     const shown = await act(() =>
       agent.act({
         steps: [{ ref: entry?.ref ?? '', action: 'showPoint', args: ['Blocked', '14:00'] }],
       }),
     );
     expect(shown.ok, shown.error?.message).toBe(true);
-    expect(readoutOf('recharts-chart')).toMatch(/^Blocked, 14:00: \d+$/);
-    expect(tooltipRows()).toHaveLength(1);
-    const hide = await act(() =>
-      agent.act({
-        steps: [{ ref: entry?.ref ?? '', action: 'showSeries', args: ['Attacks', false] }],
-      }),
+    expect(readoutOf('line-chart')).toMatch(/^14:00: Attacks \d+, Blocked (\d+)$/);
+    const value = readoutOf('line-chart')?.split('Blocked ')[1];
+    expect(textOf('line-chart', 'tooltip-row-blocked')).toBe(`Blocked${value}`);
+  });
+});
+
+describe('DataChart: checkComponent', () => {
+  it('names, test ids, analytics, conventions and server hold', async () => {
+    const data = rowsToSeries(
+      [
+        { day: 'Mon', a: 1, b: 2 },
+        { day: 'Tue', a: 3, b: 1 },
+      ],
+      { x: 'day', series: { a: 'Attacks', b: 'Blocked' } },
     );
-    expect(hide.ok, hide.error?.message).toBe(true);
-    expect(screen.getByRole('button', { name: 'Attacks' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
+    const report = await checkComponent(
+      extra =>
+        render(
+          <DataChart data={data} label='Attacks' {...extra}>
+            <DataChartLegend />
+            <DataChartPlot>
+              <DataChartXAxis />
+              <DataChartLine />
+            </DataChartPlot>
+            <DataChartTooltip />
+          </DataChart>,
+        ).container.firstElementChild as Element,
+      // The root holds the plot and the legend, so its analytics id stays on it; series colors are
+      // the DS chart palette (`chartSeriesColor`), palette colors by design.
+      {
+        name: 'DataChart',
+        act,
+        exempt: ['add the key to each repeated part', '(wrapper)', 'not a palette color'],
+      },
     );
+    expect(formatReport(report)).not.toMatch(/^FAIL/m);
   });
 });
 

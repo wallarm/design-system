@@ -666,16 +666,60 @@ export const chartColorRecipe = /* @__PURE__ */ cva('', {
   },
   defaultVariants: { color: 'slate' },
 });
-/** Grid line of a chart plot. @experimental */
-export const chartGridLineClasses = 'stroke-border-primary-light';
-/** Tick label of a chart axis, in SVG `text`. @experimental */
-export const chartTickClasses = 'fill-text-secondary font-mono text-[10px]';
+type ChartColor = NonNullable<Parameters<typeof chartColorRecipe>[0]>['color'];
+// The DS chart palette's order (`Chart/lib/chartPalette`).
+const CHART_ORDER = ['blue', 'brand', 'green', 'purple', 'amber', 'teal'] as const;
 /**
- * Hairline cursor at the active point's column, inside a `relative` plot; behaviors' Chart
- * paints `--chart-x` without a render. @experimental
+ * Text color of a chart row: its model `tone` (a `chartColorRecipe` color, `slate` for a folded
+ * "Other"), else the palette by the row's index. Takes `ChartRows`' row or a tooltip point's
+ * `{ index: address.row, tone }`. @experimental
  */
-export const chartCursorClasses =
-  'pointer-events-none absolute inset-y-0 left-(--chart-x) w-px bg-border-primary';
+export const chartSeriesColor = (row: { index: number; tone?: string | undefined }) =>
+  chartColorRecipe({
+    color: (row.tone ?? CHART_ORDER[row.index % CHART_ORDER.length]) as ChartColor,
+  });
+/**
+ * The plot of a chart: `relative`, 240px tall (override `h-*`), the focus ring; 0 tall while empty,
+ * so the empty state stands in its place. @experimental
+ */
+export const chartPlotClasses =
+  'relative h-240 w-full rounded-8 outline-none text-text-secondary focus-visible:ring-3 focus-visible:ring-focus-primary data-empty:h-0';
+/** The svg of a chart plot (`ChartSurface`): fills the plot, labels may overhang. @experimental */
+export const chartSurfaceClasses = 'absolute inset-0 overflow-visible';
+/** Grid lines of a chart plot, on the `g` of `ChartGrid`. @experimental */
+export const chartGridLineClasses = 'stroke-border-primary-light';
+/** Tick label of a chart axis, in SVG `text` or on the `g` of `ChartAxis`. @experimental */
+export const chartTickClasses = 'fill-text-secondary font-mono text-[10px]';
+/** The tick labels of a chart axis (`ChartAxis`). @experimental */
+export const chartAxisClasses = chartTickClasses;
+/** A series line (`ChartLine`): 2px, dimmed while another series is emphasized. @experimental */
+export const chartLineClasses =
+  'fill-none stroke-2 transition-opacity data-dimmed:opacity-30 data-hidden:hidden';
+/** A series area (`ChartArea`): a light fill of the series color. @experimental */
+export const chartAreaClasses =
+  'fill-current stroke-none opacity-15 transition-opacity data-dimmed:opacity-5';
+/**
+ * The bars of a series (`ChartRects`): filled with the series color, the active one outlined.
+ * @experimental
+ */
+export const chartBarClasses =
+  'fill-current transition-opacity data-dimmed:opacity-30 [&>rect]:stroke-bg-surface-1 [&>rect]:stroke-1 [&>rect[data-active]]:stroke-text-primary [&>rect[data-active]]:stroke-2';
+/**
+ * The cells of a heatmap row (`ChartRects` over `matrixLayout`): their opacity is the value,
+ * the active one outlined. @experimental
+ */
+export const chartCellClasses =
+  'fill-current [&>rect]:stroke-2 [&>rect]:stroke-transparent [&>rect[data-active]]:stroke-text-primary';
+/** The dot on the active point (`ChartMarker`). @experimental */
+export const chartMarkerClasses =
+  'pointer-events-none fill-bg-surface-1 stroke-text-primary stroke-2';
+/** The row of a chart legend's toggles. @experimental */
+export const chartLegendClasses = 'flex flex-wrap items-center gap-6';
+/**
+ * Hairline cursor at the active point's x (`ChartCursor`, an SVG `line` behaviors' Chart moves by
+ * `--chart-x` without a render). @experimental
+ */
+export const chartCursorClasses = 'pointer-events-none stroke-border-primary';
 /**
  * Series toggle of a chart legend, by `aria-pressed`: its first child is the `chartDotClasses`
  * dot, hollow when the series is hidden. Add `focusRingClasses`. @experimental
