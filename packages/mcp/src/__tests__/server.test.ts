@@ -27,6 +27,9 @@ const CASES: Record<string, Record<string, unknown>> = {
   list_guidelines: {},
   get_guideline: { slug: 'foundations/spacing' },
   get_attribute_display: {},
+  get_component_guarantees: { component: 'Popover' },
+  check_contrast: { foreground: '#000000', background: '#ffffff' },
+  get_recipe: {},
 };
 
 // callTool's result type also allows the legacy `{ toolResult }` shape, which has no content.

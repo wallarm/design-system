@@ -2,6 +2,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 
 // Fallback digest for design-system versions that predate guidelines.json.
 import bundledRules from '../../design-system/src/guidelines/rules.md?raw';
+import { describeBehaviorsSource, loadBehaviors } from './behaviors';
 import { describeSource, loadBundledGuidelines, loadGuidelines, loadMetadata } from './metadata';
 import { createServer } from './server';
 
@@ -26,12 +27,19 @@ async function main() {
   log(
     `Loaded v${metadata.version}: ${metadata.components.length} components, ${metadata.tokens.length} token categories, ${guidelines ? `${guidelines.guidelines.length} guidelines` : 'no guidelines.json (bundled rules)'}`,
   );
+  const behaviors = await loadBehaviors(process.argv, { warn: message => log(message) });
+  log(
+    behaviors
+      ? `${describeBehaviorsSource(behaviors.source, behaviors.metadata.version)} (${behaviors.source.path}): ${behaviors.metadata.primitives.length} primitives, ${behaviors.metadata.guides.length} guides`
+      : 'No behaviors.json found: the behaviors tools are not registered',
+  );
   const server = createServer({
     metadata,
     guidelines,
     fallbackRules: bundledRules,
     sourceLine,
     guidelinesSource,
+    behaviors,
   });
 
   // ── Start ──

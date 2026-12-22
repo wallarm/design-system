@@ -20,7 +20,7 @@ describe('getComponentListContent', () => {
   });
 
   it('includes component count', () => {
-    expect(content).toContain('Total: 3 components');
+    expect(content).toContain('Total: 4 components');
   });
 
   it('lists all components', () => {

@@ -961,6 +961,9 @@ importers:
       '@types/react':
         specifier: 19.3.4
         version: 19.3.4
+      '@wallarm-org/behaviors':
+        specifier: workspace:*
+        version: link:../behaviors
       '@wallarm-org/design-system':
         specifier: workspace:*
         version: link:../design-system
@@ -1010,6 +1013,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@wallarm-org/behaviors':
+        specifier: workspace:*
+        version: link:../behaviors
       '@wallarm-org/design-system':
         specifier: workspace:*
         version: link:../design-system
