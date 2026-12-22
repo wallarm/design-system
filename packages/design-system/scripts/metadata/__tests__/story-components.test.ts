@@ -253,6 +253,34 @@ export const jsxHelpers = (source: string): string[] => {
   return found.filter(name => !(/^[A-Z]/.test(name) && isPascalCase(name)));
 };
 
+/**
+ * Every intrinsic element (a lowercase JSX tag: `svg`, `path`, `div`…) in a story file. In a chart
+ * story the markup is parts only: the marks, axes, legend and tooltip are parts, so an intrinsic
+ * element means a part is missing from the kit.
+ */
+export const intrinsicElements = (source: string): string[] => {
+  const file = ts.createSourceFile(
+    'story.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TSX,
+  );
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText(file);
+      if (/^[a-z][\w-]*$/.test(tag)) found.push(tag);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+};
+
+/** The chart stories: consumer markup of the chart kits, parts only. */
+const CHART_STORIES = /^lab\/AgentBuilt\/(?:DataChart|IncidentLanes)\//;
+
 const collectFiles = (dir: string, match: (file: string) => boolean, found: string[] = []) => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -313,6 +341,23 @@ describe('story components', () => {
         ].join('\n'),
       ),
     ).toEqual(['status', 'renderCell', 'EMPTY']);
+  });
+
+  it('detects intrinsic elements', () => {
+    expect(
+      intrinsicElements(
+        'export const A = () => <Chart><svg><path d="" /></svg><Chart.Plot /></Chart>;',
+      ),
+    ).toEqual(['svg', 'path']);
+  });
+
+  it('chart stories write parts only: no intrinsic element', () => {
+    const chartStories = storyFiles.filter(file => CHART_STORIES.test(relative(file)));
+    expect(chartStories.length).toBeGreaterThan(0);
+    const found = chartStories.flatMap(file =>
+      intrinsicElements(fs.readFileSync(file, 'utf8')).map(tag => `${relative(file)}: ${tag}`),
+    );
+    expect(found).toEqual([]);
   });
 
   it('no story file declares a local component or a JSX helper — write the composition inline', () => {
