@@ -58,8 +58,9 @@ const gotoWithClock = async (
   page: Page,
   story: typeof INTERACTIVE_STORY | 'In Table' | 'With Tooltip',
 ) => {
-  await hoverCardStory.goto(page, story);
+  // Install before navigation so zag never mixes native and emulated timers.
   await page.clock.install();
+  await hoverCardStory.goto(page, story);
 };
 
 const hoverOpen = async (page: Page, story: Story) => {
@@ -185,6 +186,9 @@ test.describe('Component: HoverCard', () => {
 
       await page.clock.runFor(OPEN_DELAY - TOOLTIP_OPEN_DELAY);
       await expect(getContent(page, 'With Tooltip')).toBeVisible();
+      // Suppression starts the tooltip's exit after the card's render commits.
+      // Advance that phase too, so presence can finish its deferred cleanup.
+      await page.clock.runFor(CLOSE_DELAY);
       await expect(tooltip).toBeHidden();
 
       // Both machines found the shared trigger: the card sits under it, not at the viewport origin.

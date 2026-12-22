@@ -24,8 +24,12 @@ test.describe('Template: Incident detail', () => {
     test('Should render the false positive dialog correctly', async ({ page }) => {
       await incidentStory.goto(page, 'Default');
       await page.getByTestId('incident-resolve-menu').click();
+      // Selecting during the menu's entrance can race its focus/scroll setup.
+      await expect(page.getByRole('menu')).toHaveCSS('opacity', '1');
       await page.getByTestId('incident-false-positive').click();
       await expect(page.getByTestId('false-positive-confirm')).toBeVisible();
+      await expect(page.getByTestId('false-positive-dialog--close')).toBeFocused();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       await expect(page).toHaveScreenshot();
     });
 
