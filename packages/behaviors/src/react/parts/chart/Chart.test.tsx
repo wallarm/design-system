@@ -36,8 +36,12 @@ beforeAll(() => {
         this as unknown as ResizeObserver,
       );
     }
-    unobserve() {}
-    disconnect() {}
+    unobserve() {
+      // Nothing to stop: it reported once.
+    }
+    disconnect() {
+      // Nothing to stop: it reported once.
+    }
   } as unknown as typeof ResizeObserver;
 });
 afterAll(() => {
@@ -250,6 +254,17 @@ describe('Chart', () => {
     plot().focus();
     await userEvent.keyboard('{ArrowDown}');
     expect(readout()).toHaveTextContent('Attacks, Day 1: 10');
+  });
+
+  it("hiding the keys' series keeps their column: the next key moves from there", async () => {
+    render(<Line />);
+    plot().focus();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowDown}');
+    expect(readout()).toHaveTextContent('Blocked, Day 3: 8');
+    await userEvent.click(screen.getByRole('button', { name: 'Blocked' }));
+    plot().focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(readout()).toHaveTextContent('Attacks, Day 4: 50');
   });
 
   it('a legend item under the pointer dims the other series', () => {

@@ -34,7 +34,10 @@ export type ChartPlotProps<L extends ChartLayout> = Omit<
     model: ChartModel,
     rows: readonly number[],
   ) => L;
-  /** The drawing: a render function of the frame (once measured), or plain nodes. */
+  /**
+   * The drawing: a render function of the frame (once measured; `frame.layout` is null without
+   * `layout`), or plain nodes.
+   */
   children?: ReactNode | ((frame: ChartFrame<L>) => ReactNode);
 };
 
@@ -59,10 +62,11 @@ export function ChartPlot<L extends ChartLayout = ChartLayout>({
   useLayoutEffect(() => {
     if (layout) api?.setLayout(built);
   }, [api, layout, built]);
+  // Without `layout` (a renderer that hands it in through `useChartLayout`), `frame.layout` is null.
   const drawing =
     typeof children === 'function'
-      ? size && built
-        ? children({ width: size.width, height: size.height, layout: built })
+      ? size && (built || !layout)
+        ? children({ width: size.width, height: size.height, layout: built as L })
         : null
       : children;
   return (

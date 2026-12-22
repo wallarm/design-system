@@ -237,9 +237,16 @@ export const chart = definePrimitive({
       return done;
     };
 
-    /** The active point the keys move from: the active one, the last the keys reached, or the first. */
+    /** Whether `address` is a drawn point: a visible row with a value there. */
+    const shown = (address: ChartAddress | null, state = store.get()): address is ChartAddress =>
+      !!address &&
+      visibleRows(state).includes(address.row) &&
+      state.model.value(address.row, address.column) !== null;
+
+    /** The point the keys move from: the active one, the last the keys reached, or the first. */
     const origin = (state = store.get()) =>
-      state.active ?? state.lastKeyboard ?? firstAddress(state.model, visibleRows(state));
+      [state.active, state.lastKeyboard].find(a => shown(a, state)) ??
+      firstAddress(state.model, visibleRows(state));
 
     // A new model: the active point follows its key, else the nearest point left in its row.
     let modelSeen = store.get().model;
@@ -374,15 +381,18 @@ export const chart = definePrimitive({
         if (!change('hidden', hidden, details)) return false;
         const label = state.model.rows[index]?.label ?? key;
         announce(`${label} ${show ? 'shown' : 'hidden'}`);
-        const { active } = store.get();
-        if (active && active.row === index && !show) {
-          const rows = visibleRows();
-          const next =
-            rows
-              .map(row => ({ row, column: active.column }))
-              .find(a => state.model.value(a.row, a.column) !== null) ??
-            firstAddress(state.model, rows);
-          setActive(next, store.get().activeSource, { reason: 'item-removed' });
+        if (show) return true;
+        // The active point and the keys' last point leave the hidden row for the same column.
+        const rows = visibleRows();
+        const moved = (at: ChartAddress) =>
+          rows
+            .map(row => ({ row, column: at.column }))
+            .find(a => state.model.value(a.row, a.column) !== null) ??
+          firstAddress(state.model, rows);
+        const { active, lastKeyboard } = store.get();
+        if (lastKeyboard?.row === index) store.set({ lastKeyboard: moved(lastKeyboard) });
+        if (active?.row === index) {
+          setActive(moved(active), store.get().activeSource, { reason: 'item-removed' });
         }
         return true;
       },
