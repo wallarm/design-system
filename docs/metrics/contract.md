@@ -95,6 +95,20 @@ A closed-target gap is an internal interactive surface that is intentionally not
 
 This contract intentionally does **not** maintain a central per-component list of wrapper-level cases or gaps — it goes stale. The component folder and its tests are the single source of truth for each component's current state.
 
+## Agent Actions
+
+Components built on `@wallarm-org/behaviors` can be driven by an AI agent through the agent bridge (`@wallarm-org/behaviors/agent`). Agent steps report themselves; they never pass for a person's clicks.
+
+- **The event.** Every `act` step that names a component dispatches one `wds:agent-action` (`AGENT_ACTION_EVENT`) from that component's element; a `press` step dispatches it from the button it pressed, so a toolbar's or dialog's button resolves its own `data-analytics-id`. It bubbles and is composed, so a document-level listener hears it and `event.target.closest('[data-analytics-id]')` resolves the consumer's own attributes, the same way a click does.
+- **Its `detail`** is exactly `{ source: 'agent', component, action, reason, ok, canceled }` (`AgentActionDetail`). It never carries the step's arguments or values. `reason` is the step's first change's reason, or `null` when nothing changed.
+- **Emitted, not a prop.** The event is something the component emits, like `click`; there is no analytics prop to set, so "no analytics-specific DS props" still holds.
+- **Human input never fires it.** A person's click, key or typing dispatches no `wds:agent-action`.
+- **Agent clicks are marked.** The bridge presses a button with a real `click()`, so document-level click capture also hears it. Skip those clicks with `isAgentEvent(event)` (`@wallarm-org/behaviors/agent`), or every agent press counts as a human click. Do not skip untrusted clicks instead: test clicks (user-event) are untrusted too. `isAgentEvent` holds for every listener, a window capture listener added before the bridge's included, and after the click too.
+- **A press that removes its button.** Pressing a menu item closes its menu, so the item has left the page before the step ends and `wds:agent-action` comes from the menu's element (its trigger). To record which item the agent pressed, read the marked click: its target is the item, so `closest('[data-analytics-id]')` resolves the item's id. Record it as the agent's, not as a person's click.
+- **Refused and canceled steps.** A step that `allow`, `data-agent-confirm` or `data-agent-human` refuses still names its component, so it reports `ok: false, canceled: false`. A step that fails because its change callback called `details.cancel()` reports `ok: false, canceled: true`; one the app cancels and then makes itself a moment later passes and reports `ok: true, canceled: false`. A step that changed nothing, like an increment at the max or a set its owner never took, reports `ok: false, canceled: false`. A step that names no component dispatches nothing.
+- **Checks.** An `expect` step changes nothing: it dispatches one `wds:agent-action` with `action: 'expect'`, `reason: null`, `ok` equal to whether the check matched and `canceled: false`, and it is never announced. Tell read checks from failed changes by `action`.
+- **The second signal.** Change callbacks receive `details.source === 'agent'` for every change an agent step makes, including what it sets off in other components.
+
 ## Anti-Patterns
 
 - Wrapping a DS component in a parent `<div data-analytics-id="...">` when the actual click target is internal.
@@ -122,6 +136,8 @@ This contract intentionally does **not** maintain a central per-component list o
    - the attr does not get stranded on a non-clickable wrapper
 6. Include a verbatim `data-analytics-props` assertion for every component covered by the audit.
 7. Verify attribute persistence across at least one meaningful state change when the component has transitions or internal state.
+
+8. For components the agent bridge drives, cover agent actions with the behaviors tests: one `wds:agent-action` per step from the component's element with the exact `detail`, none for human input, a marked click (`isAgentEvent`) for an agent press that `captureAnalyticsClicks` skips, and `ok: false` for a refused or canceled step.
 
 Locator hygiene: never query by the same `data-*` attribute you are asserting. Locate the element by `data-testid` (or `getByRole`) — never by `data-slot` — then assert the analytics attribute on it.
 

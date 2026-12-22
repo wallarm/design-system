@@ -20,7 +20,7 @@ Before designing, understand:
 2. **What are the usage contexts?** — where in the app, what data, what interactions
 3. **What existing components can be composed?** — reuse before creating
 4. **What accessibility requirements exist?** — ARIA pattern, keyboard model
-5. **Are there Ark UI primitives available?** — always prefer existing primitives
+5. **Which primitive source?** — see Pattern 4 "Primitive source": Ark UI inside `src/components` until behaviors is published, behaviors elsewhere
 
 Ask the user clarifying questions if requirements are ambiguous. Do not guess — design decisions are expensive to change.
 
@@ -101,7 +101,12 @@ ComponentName (root — sets up provider)
 
 ---
 
-### Pattern 4: Ark UI Wrapper
+### Pattern 4: Primitive source (Ark UI wrapper today)
+
+New DS components are built on `@wallarm-org/behaviors` and DS recipes once behaviors is published (see `packages/behaviors/README.md` → Publish checklist); until then they stay on Ark. Existing DS components stay on Ark until the swap; don't migrate them piecemeal. A component built outside `src/components` (the lab or a consumer repo) uses behaviors and recipes now, following the `wallarm-ui` skill. The skill: [`packages/behaviors/skills/wallarm-ui/SKILL.md`](../../packages/behaviors/skills/wallarm-ui/SKILL.md).
+
+Once behaviors is published, a new DS component wraps a behaviors primitive the same way as below (root sets defaults, parts read its state, CVA on its data attributes) and styles it with the DS recipes. Until then, inside `src/components`:
+
 **Use when:** An Ark UI primitive exists and you need to customize its API.
 **Examples in codebase:** Tour, Field
 
@@ -324,7 +329,7 @@ ComponentName/
 
 # Important Rules
 
-1. **Always check Ark UI first** — if a primitive exists, wrap it. Don't reinvent.
+1. **Wrap an existing primitive, don't reinvent** — Ark UI for DS components until behaviors is published, then behaviors; outside `src/components`, behaviors now (see Pattern 4).
 2. **Minimal API surface** — fewer props, fewer sub-components. Add later if needed.
 3. **Composition over configuration** — prefer `<Card><CardHeader>` over `<Card header="...">`
 4. **No implementation details in API** — props describe *what*, not *how*
