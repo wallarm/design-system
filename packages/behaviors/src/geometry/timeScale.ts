@@ -26,7 +26,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 // Every step a tick can take, shortest first, with its length in ms. A week is 7 days.
-const STEPS: [Unit, number, number][] = [
+type Step = [Unit, number, number];
+const STEPS: [Step, ...Step[]] = [
   ['Seconds', 1, SECOND],
   ['Seconds', 5, 5 * SECOND],
   ['Seconds', 15, 15 * SECOND],
@@ -128,7 +129,7 @@ export function timeTicks(
   if (lo > hi) [lo, hi] = [hi, lo];
   const target = (hi - lo) / Math.max(1, count);
   if (!target || target < SECOND) return niceTicks(lo, hi, count).map(ms => new Date(ms));
-  let best = STEPS[0] as [Unit, number, number];
+  let best = STEPS[0];
   for (const step of STEPS) {
     if (Math.abs(Math.log(step[2] / target)) < Math.abs(Math.log(best[2] / target))) best = step;
   }
@@ -169,12 +170,12 @@ export function timeScale(
   const d1 = toMs(domain[1]);
   const [r0, r1] = range;
   const span = d1 - d0;
-  const scale = ((value: number | Date) => {
+  const scale = (value: number | Date) => {
     if (!span) return (r0 + r1) / 2;
     let t = (toMs(value) - d0) / span;
     if (options.clamp) t = Math.min(1, Math.max(0, t));
     return r0 + t * (r1 - r0);
-  }) as TimeScale;
+  };
   return Object.assign(scale, {
     invert: (px: number) => new Date(r1 === r0 ? d0 : d0 + ((px - r0) / (r1 - r0)) * span),
     domain: [d0, d1] as const,

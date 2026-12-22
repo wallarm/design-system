@@ -93,13 +93,39 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const MAX_BUCKETS = 50_000;
 
-const read = <T, V>(accessor: Accessor<T, V>, row: T, index: number): V =>
-  typeof accessor === 'function'
-    ? accessor(row, index)
-    : ((row as Record<string, unknown>)[accessor] as V);
+/** Where a value comes from: a column of the row by name, or a function of the row. */
+type Field<T, V> = string | ((row: T, index: number) => V);
 
-const missing = (value: number | null | undefined): value is null | undefined =>
-  value == null || Number.isNaN(value);
+/** The column `key` of a row, unchecked: undefined when the row is not an object. */
+const cellOf = (row: unknown, key: string): unknown =>
+  typeof row === 'object' && row !== null ? Reflect.get(row, key) : undefined;
+
+/** An x (or a time): a column that holds no string, number or Date reads as its string. */
+const readX = <T>(field: Field<T, XValue>, row: T, index: number): XValue => {
+  if (typeof field === 'function') return field(row, index);
+  const value = cellOf(row, field);
+  return typeof value === 'string' || typeof value === 'number' || value instanceof Date
+    ? value
+    : String(value);
+};
+
+/** A key (a category, a y): a column that holds no number reads as its string. */
+const readKey = <T>(field: Field<T, string | number>, row: T, index: number): string | number => {
+  if (typeof field === 'function') return field(row, index);
+  const value = cellOf(row, field);
+  return typeof value === 'number' ? value : String(value);
+};
+
+/** A value, NaN when missing (null, undefined or NaN), never a zero that hides the gap. */
+const readValue = <T>(
+  field: Field<T, number | null | undefined>,
+  row: T,
+  index: number,
+): number => {
+  const value = typeof field === 'function' ? field(row, index) : cellOf(row, field);
+  if (value == null) return Number.NaN;
+  return typeof value === 'number' ? value : Number(value);
+};
 
 /** The raw x of a column: a Date's time, else the value. */
 const rawOf = (x: XValue) => (x instanceof Date ? x.getTime() : x);
@@ -180,9 +206,13 @@ const PARTS: Record<ReturnType<typeof timeParts>, Intl.DateTimeFormatOptions> = 
 /** The smallest gap between the times; Infinity with fewer than two. */
 function smallestGap(times: readonly number[]) {
   let step = Number.POSITIVE_INFINITY;
-  for (let i = 1; i < times.length; i++) {
-    const gap = Math.abs((times[i] as number) - (times[i - 1] as number));
-    if (gap > 0 && gap < step) step = gap;
+  let previous: number | undefined;
+  for (const time of times) {
+    if (previous !== undefined) {
+      const gap = Math.abs(time - previous);
+      if (gap > 0 && gap < step) step = gap;
+    }
+    previous = time;
   }
   return step;
 }
@@ -263,7 +293,7 @@ function columnsOf(
   const locale = format.locale ?? 'en-US';
   const time =
     xType === 'time' && !format.formatX
-      ? timeLabeller(values as number[], { utc: format.utc, locale })
+      ? timeLabeller(values.map(Number), { utc: format.utc, locale })
       : null;
   const label = (raw: string | number) => {
     if (format.formatX) return format.formatX(xType === 'time' ? new Date(Number(raw)) : raw);
@@ -293,7 +323,7 @@ const rowOf = (key: string, spec?: LabelSpec): ChartRow => {
 
 /** Adds `value` into `values[at]`, a missing cell starting from it. */
 const addInto = (values: Float64Array, at: number, value: number) => {
-  const current = values[at] as number;
+  const current = values[at] ?? Number.NaN;
   values[at] = Number.isNaN(current) ? value : current + value;
 };
 
@@ -326,9 +356,10 @@ function categoryModel(
   const width = columns.length;
   const values = new Float64Array(keys.length * width);
   keys.forEach((key, row) => {
-    const sum = sums.get(key) as Float64Array;
+    const sum = sums.get(key);
+    if (!sum) throw new Error(`categoryModel: no sums for the row ${key}`);
     for (let c = 0; c < width; c++) {
-      const v = sum[c] as number;
+      const v = sum[c] ?? Number.NaN;
       values[row * width + c] = Number.isNaN(v) ? (options.fill ?? Number.NaN) : v;
     }
   });
@@ -365,20 +396,15 @@ export function rowsToSeries<T>(
     key: string;
     label: string;
     tone?: string;
-    value: Accessor<T, number | null | undefined>;
+    value: Field<T, number | null | undefined>;
   }[] = Array.isArray(spec)
     ? spec.map(key => ({ key, label: key, value: key }))
-    : Object.entries(spec as Record<string, string | SeriesDef<T>>).map(([key, def]) =>
+    : Object.entries(spec).map(([key, def]) =>
         typeof def === 'string'
-          ? { key, label: def, value: key as keyof T & string }
-          : {
-              key,
-              label: def.label ?? key,
-              tone: def.tone,
-              value: def.value ?? (key as keyof T & string),
-            },
+          ? { key, label: def, value: key }
+          : { key, label: def.label ?? key, tone: def.tone, value: def.value ?? key },
       );
-  const xs = rows.map((row, i) => read(options.x, row, i));
+  const xs = rows.map((row, i) => readX(options.x, row, i));
   const { columns, xType, at } = columnsOf(xs, options, { sort: options.sort });
   if (DEV && columns.length < xs.filter(x => at(x) !== undefined).length) {
     devWarn('WDS-B070', 'Two wide chart rows share an x: the last one wins. Aggregate them first.');
@@ -386,12 +412,12 @@ export function rowsToSeries<T>(
   const width = columns.length;
   const values = new Float64Array(defs.length * width).fill(Number.NaN);
   const data: unknown[] = [];
+  const columnOf = xs.map(x => at(x));
   rows.forEach((row, i) => {
-    const column = at(xs[i] as XValue);
+    const column = columnOf[i];
     if (column === undefined) return;
     defs.forEach((def, r) => {
-      const value = read(def.value, row, i);
-      values[r * width + column] = missing(value) ? Number.NaN : value;
+      values[r * width + column] = readValue(def.value, row, i);
       data[r * width + column] = row;
     });
   });
@@ -430,29 +456,47 @@ export function pivotSeries<T>(
     top?: number | TopOptions;
   },
 ): ChartModel {
-  const xs = rows.map((row, i) => read(options.x, row, i));
+  const xs = rows.map((row, i) => readX(options.x, row, i));
   const { columns, xType, at } = columnsOf(xs, options);
   const sums = new Map<string, Float64Array>();
+  const columnOf = xs.map(x => at(x));
   rows.forEach((row, i) => {
-    const column = at(xs[i] as XValue);
+    const column = columnOf[i];
     if (column === undefined) return;
-    const key = String(read(options.by, row, i));
+    const key = String(readKey(options.by, row, i));
     let sum = sums.get(key);
     if (!sum) sums.set(key, (sum = new Float64Array(columns.length).fill(Number.NaN)));
-    const value = options.value ? read(options.value, row, i) : 1;
-    if (!missing(value)) addInto(sum, column, value);
+    const value = options.value ? readValue(options.value, row, i) : 1;
+    if (!Number.isNaN(value)) addInto(sum, column, value);
   });
   const fill = options.fill !== undefined ? options.fill : options.value ? null : 0;
   return categoryModel(sums, columns, { ...options, fill, xType });
 }
 
+const TIME_UNITS = {
+  second: true,
+  minute: true,
+  hour: true,
+  day: true,
+  week: true,
+  month: true,
+  year: true,
+} satisfies Record<TimeUnit, true>;
+
+const isTimeUnit = (value: string): value is TimeUnit => Object.hasOwn(TIME_UNITS, value);
+
 /** A bucket interval as a unit and a count of it. */
 function intervalOf(every: TimeInterval): { unit: TimeUnit; count: number } | { ms: number } {
   if (typeof every === 'number') return { ms: every };
   const match = /^(\d+(?:\.\d+)?) (second|minute|hour|day)s$/.exec(every);
-  if (!match) return { unit: every as TimeUnit, count: 1 };
+  if (!match) {
+    if (isTimeUnit(every)) return { unit: every, count: 1 };
+    throw new RangeError(
+      `bucketByTime: every ${every} is not an interval. Use like \`5 minutes\`.`,
+    );
+  }
   const count = Number(match[1]);
-  const unit = match[2] as 'second' | 'minute' | 'hour' | 'day';
+  const unit = match[2];
   // Whole days step by the calendar; a part of a day (`0.5 days`) by elapsed time.
   if (unit === 'day') return Number.isInteger(count) ? { unit: 'day', count } : { ms: count * DAY };
   return { ms: count * (unit === 'hour' ? HOUR : unit === 'minute' ? MINUTE : 1000) };
@@ -484,7 +528,7 @@ export function bucketByTime<T>(
   },
 ): ChartModel {
   const utc = !!options.utc;
-  const times = events.map((event, i) => msOf(read(options.at, event, i), utc));
+  const times = events.map((event, i) => msOf(readX(options.at, event, i), utc));
   if (DEV && times.some(Number.isNaN)) {
     devWarn('WDS-B070', 'Some chart events have no valid time: they are left out.');
   }
@@ -520,29 +564,30 @@ export function bucketByTime<T>(
     'ms' in interval
       ? interval.ms
       : timeOffset(starts[0] ?? 0, interval.unit, interval.count, utc) - (starts[0] ?? 0);
-  const time = options.formatX
-    ? (ms: number) => (options.formatX as (x: XValue) => string)(new Date(ms))
+  const { formatX } = options;
+  const time = formatX
+    ? (ms: number) => formatX(new Date(ms))
     : timeLabeller(starts, { utc, locale: options.locale, step });
   const columns = starts.map(ms => ({ key: String(ms), label: time(ms), raw: ms }));
   const sums = new Map<string, Float64Array>();
   const single = options.label ?? 'Events';
   if (!options.by) sums.set('events', new Float64Array(starts.length).fill(Number.NaN));
   events.forEach((event, i) => {
-    const t = times[i] as number;
+    const t = times[i] ?? Number.NaN;
     if (Number.isNaN(t) || t < (starts[0] ?? 0) || t > hi) return;
     // The last start at or before t: a binary search, calendar buckets being uneven.
     let a = 0;
     let b = starts.length - 1;
     while (a < b) {
       const mid = (a + b + 1) >> 1;
-      if ((starts[mid] as number) <= t) a = mid;
+      if ((starts[mid] ?? Number.NaN) <= t) a = mid;
       else b = mid - 1;
     }
-    const key = options.by ? String(read(options.by, event, i)) : 'events';
+    const key = options.by ? String(readKey(options.by, event, i)) : 'events';
     let sum = sums.get(key);
     if (!sum) sums.set(key, (sum = new Float64Array(starts.length).fill(Number.NaN)));
-    const value = options.value ? read(options.value, event, i) : 1;
-    if (!missing(value)) addInto(sum, a, value);
+    const value = options.value ? readValue(options.value, event, i) : 1;
+    if (!Number.isNaN(value)) addInto(sum, a, value);
   });
   const labels = options.by ? options.labels : { events: single, ...options.labels };
   const fill = options.fill === undefined ? 0 : options.fill;
@@ -568,20 +613,21 @@ export function rowsToMatrix<T>(
     fill?: number | null;
   },
 ): ChartModel {
-  const xs = rows.map((row, i) => read(options.x, row, i));
-  const ys = rows.map((row, i) => read(options.y, row, i));
+  const xs = rows.map((row, i) => readX(options.x, row, i));
+  const ys = rows.map((row, i) => readKey(options.y, row, i));
   const { columns, xType, at } = columnsOf(xs, options, { order: options.xOrder });
   const yKeys = [...new Set(options.yOrder ?? ys)];
   const yIndex = new Map(yKeys.map((y, i) => [String(y), i]));
   const width = columns.length;
   const values = new Float64Array(yKeys.length * width).fill(Number.NaN);
   const data: unknown[] = [];
+  const columnOf = xs.map(x => at(x));
   rows.forEach((row, i) => {
-    const column = at(xs[i] as XValue);
+    const column = columnOf[i];
     const r = yIndex.get(String(ys[i]));
     if (column === undefined || r === undefined) return;
-    const value = options.value ? read(options.value, row, i) : 1;
-    if (missing(value)) return;
+    const value = options.value ? readValue(options.value, row, i) : 1;
+    if (Number.isNaN(value)) return;
     addInto(values, r * width + column, value);
     data[r * width + column] = row;
   });
@@ -679,12 +725,12 @@ export function topN(
   const rows = columnsAxis
     ? model.rows
     : [
-        ...kept.map(i => model.rows[i] as ChartRow),
+        ...kept.flatMap(i => model.rows[i] ?? []),
         ...(other === false ? [] : [{ key: otherKey, label, tone: 'slate' }]),
       ];
   const columns = columnsAxis
     ? [
-        ...kept.map(i => model.columns[i] as ChartColumn),
+        ...kept.flatMap(i => model.columns[i] ?? []),
         ...(other === false ? [] : [{ key: otherKey, label, raw: otherKey }]),
       ]
     : model.columns;

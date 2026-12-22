@@ -146,9 +146,11 @@ const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(l
 /** The smallest gap between neighbours of sorted numbers; Infinity with fewer than two. */
 function smallestStep(sorted: readonly number[]) {
   let step = Number.POSITIVE_INFINITY;
-  for (let i = 1; i < sorted.length; i++) {
-    const gap = (sorted[i] as number) - (sorted[i - 1] as number);
+  let previous: number | undefined;
+  for (const value of sorted) {
+    const gap = previous === undefined ? 0 : value - previous;
     if (gap > 0 && gap < step) step = gap;
+    previous = value;
   }
   return step;
 }
@@ -238,18 +240,18 @@ export function cartesianLayout(
     // Half a step more at each end, so the first and the last bar fit.
     const pad = kind === 'time' && Number.isFinite(step) ? step / 2 : 0;
     const ends = [(sorted[0] ?? 0) - pad, (sorted.at(-1) ?? 1) + pad] as const;
-    const scale =
-      kind === 'time' ? timeScale(ends, range, { utc: model.utc }) : linearScale(ends, range);
-    const at = scale as (value: number) => number;
+    const time = kind === 'time' ? timeScale(ends, range, { utc: model.utc }) : null;
+    const at: (value: number) => number = time ?? linearScale(ends, range);
     center = column => at(raws[column] ?? 0);
     const stepPx = Number.isFinite(step) ? Math.abs(at(ends[0] + step) - at(ends[0])) : plot.width;
     barWidth = Math.min(MAX_BAR, Math.max(1, stepPx * 0.8));
     const labelWidth = (kind === 'time' ? 5 : 4) * charWidth;
     const target = options.x?.ticks ?? Math.max(2, Math.floor(plot.width / (labelWidth + 16)));
-    if (kind === 'time') {
-      const ticks = (scale as ReturnType<typeof timeScale>).ticks(target);
-      const labels = options.x?.format
-        ? ticks.map(t => (options.x?.format as (v: Date) => string)(t))
+    if (time) {
+      const ticks = time.ticks(target);
+      const format = options.x?.format;
+      const labels = format
+        ? ticks.map(t => format(t))
         : formatTimeTicks(ticks, { utc: model.utc, locale });
       xTicks = ticks.map((t, i) => ({
         value: t.getTime(),
@@ -324,13 +326,14 @@ export function cartesianLayout(
   const box = (a: ChartAddress) => {
     const at = index(a);
     const top = tops[at];
-    if (at < 0 || top === undefined || Number.isNaN(top)) return null;
+    const bottom = bottoms[at];
+    if (at < 0 || top === undefined || bottom === undefined || Number.isNaN(top)) return null;
     const width = (slot[a.row] ?? -1) < 0 ? barWidth : slice;
     return {
       x: xOf(a.row, a.column) - width / 2,
       y: top,
       width,
-      height: (bottoms[at] as number) - top,
+      height: bottom - top,
     };
   };
   const snap = options.snap ?? (stacked || groupRows.length > 1 ? 'point' : 'column');
@@ -356,9 +359,9 @@ export function cartesianLayout(
       let distance = Number.POSITIVE_INFINITY;
       for (const row of rows) {
         const at = row * n + column;
-        const top = tops[at] as number;
-        const bottom = bottoms[at] as number;
-        if (Number.isNaN(top)) continue;
+        const top = tops[at];
+        const bottom = bottoms[at];
+        if (top === undefined || bottom === undefined || Number.isNaN(top)) continue;
         if (snap === 'point') {
           // The bar under the pointer: its slice of the band when grouped, else the band.
           const left = xOf(row, column) - ((slot[row] ?? -1) < 0 ? barWidth : slice) / 2;

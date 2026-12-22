@@ -28,7 +28,9 @@ describe('timeScale', () => {
     const t0 = Date.UTC(2026, 0, 1, 10, 0, 7);
     const minutes = timeTicks(t0, t0 + 50 * 60_000, 10, { utc: true });
     expect(minutes[0]?.toISOString()).toBe('2026-01-01T10:05:00.000Z');
-    expect(minutes[1]!.getTime() - minutes[0]!.getTime()).toBe(5 * 60_000);
+    const [first, second] = minutes;
+    if (!first || !second) throw new Error('expected two minute ticks');
+    expect(second.getTime() - first.getTime()).toBe(5 * 60_000);
     const weeks = timeTicks(Date.UTC(2026, 0, 1), Date.UTC(2026, 2, 1), 8, { utc: true });
     expect(weeks.every(d => d.getUTCDay() === 0)).toBe(true);
     const years = timeTicks(Date.UTC(2000, 5), Date.UTC(2040, 5), 4, { utc: true });
@@ -49,13 +51,15 @@ describe('timeTicks across a daylight-saving change (America/New_York, 2026-03-0
     const ticks = timeTicks(new Date(2026, 2, 5, 12), new Date(2026, 2, 11, 12), 6);
     expect(ticks.map(d => d.getDate())).toEqual([6, 7, 8, 9, 10, 11]);
     expect(ticks.every(d => d.getHours() === 0)).toBe(true);
-    const gaps = ticks.slice(1).map((d, i) => (d.getTime() - ticks[i]!.getTime()) / HOUR);
+    const gaps = ticks
+      .slice(1)
+      .map((d, i) => (d.getTime() - (ticks[i]?.getTime() ?? Number.NaN)) / HOUR);
     expect(gaps).toEqual([24, 24, 23, 24, 24]);
   });
 
   it('steps hour ticks by elapsed time: one an hour through the change', () => {
     const ticks = timeTicks(new Date(2026, 2, 8, 0), new Date(2026, 2, 8, 6), 6);
-    const gaps = ticks.slice(1).map((d, i) => d.getTime() - ticks[i]!.getTime());
+    const gaps = ticks.slice(1).map((d, i) => d.getTime() - (ticks[i]?.getTime() ?? Number.NaN));
     expect(gaps.every(gap => gap === HOUR)).toBe(true);
     expect(ticks.map(d => d.getHours())).toEqual([0, 1, 3, 4, 5, 6]);
   });

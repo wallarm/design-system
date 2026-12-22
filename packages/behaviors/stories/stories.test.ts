@@ -271,13 +271,24 @@ const bareWrappers = (file: string, parts: Set<string>) => {
  */
 const PARTS_ONLY = /^Chart\.stories\.tsx$/;
 
+/** A Babel node's JSX tag name, read field by field: `undefined` for anything else. */
+const jsxTagOf = (node: object): string | undefined => {
+  if (!('type' in node) || node.type !== 'JSXElement' || !('openingElement' in node)) return;
+  const opening = node.openingElement;
+  if (!opening || typeof opening !== 'object' || !('name' in opening)) return;
+  const name = opening.name;
+  if (!name || typeof name !== 'object' || !('type' in name) || name.type !== 'JSXIdentifier')
+    return;
+  return 'name' in name && typeof name.name === 'string' ? name.name : undefined;
+};
+
 /** Every intrinsic element (a lowercase JSX tag) a story file writes, as `File: tag`. */
 export const intrinsicElements = (file: string, source: string): string[] => {
   const found: string[] = [];
   const visit = (node: unknown): void => {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) return node.forEach(visit);
-    const tag = tagOf(node as JsxNode);
+    const tag = jsxTagOf(node);
     if (tag && /^[a-z]/.test(tag)) found.push(`${basename(file)}: ${tag}`);
     for (const [key, value] of Object.entries(node)) {
       if (key !== 'loc' && key !== 'start' && key !== 'end') visit(value);

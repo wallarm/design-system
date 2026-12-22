@@ -7,6 +7,7 @@ import { offPage } from '../../../agent/registry';
 import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { rowsToSeries } from '../../../collections/chartData';
 import type { ChartAddress, ChartModel } from '../../../collections/chartModel';
+import { chartActions } from '../../../primitives/chart/chartAgent';
 import { cartesianLayout } from '../../../primitives/chart/chartLayout';
 import { chart } from '../../../primitives/chart/chartPrimitive';
 import { checkComponent } from '../../../testing/checkComponent';
@@ -29,12 +30,23 @@ import {
 // jsdom lays nothing out: the plot measures 400 × 200 as soon as it's observed, at the page's corner.
 const original = globalThis.ResizeObserver;
 beforeAll(() => {
-  globalThis.ResizeObserver = class {
+  globalThis.ResizeObserver = class implements ResizeObserver {
     constructor(private callback: ResizeObserverCallback) {}
     observe(target: Element) {
+      const box = [{ inlineSize: 400, blockSize: 200 }];
+      const contentRect = { x: 0, y: 0, top: 0, left: 0, right: 400, bottom: 200 };
+      const rect = { ...contentRect, width: 400, height: 200, toJSON: () => rect };
       this.callback(
-        [{ target, contentRect: { width: 400, height: 200 } } as unknown as ResizeObserverEntry],
-        this as unknown as ResizeObserver,
+        [
+          {
+            target,
+            contentRect: rect,
+            borderBoxSize: box,
+            contentBoxSize: box,
+            devicePixelContentBoxSize: box,
+          },
+        ],
+        this,
       );
     }
     unobserve() {
@@ -43,7 +55,7 @@ beforeAll(() => {
     disconnect() {
       // Nothing to stop: it reported once.
     }
-  } as unknown as typeof ResizeObserver;
+  };
 });
 afterAll(() => {
   globalThis.ResizeObserver = original;
@@ -280,8 +292,9 @@ describe('Chart', () => {
       x: 'day',
       series: Object.fromEntries(keys.map(key => [key, { value: 'day' as const }])),
     });
-    const point = chart.config.slots.point as { attrs: (...args: never[]) => unknown };
+    const point = chart.config.slots.point;
     const attrs = point.attrs;
+    if (!attrs) throw new Error('The point slot has no attrs.');
     let calls = 0;
     point.attrs = (...args) => {
       calls++;
@@ -404,9 +417,9 @@ describe('Chart', () => {
 
   it('the svg parts carry attributes only: no handlers, no bind', () => {
     const { slots } = chart.config;
-    for (const slot of [slots.series, slots.point] as { on?: object; bind?: unknown }[]) {
-      expect(slot.on).toBeUndefined();
-      expect(slot.bind).toBeUndefined();
+    for (const slot of [slots.series, slots.point]) {
+      expect('on' in slot ? slot.on : undefined).toBeUndefined();
+      expect('bind' in slot ? slot.bind : undefined).toBeUndefined();
     }
   });
 });
@@ -451,10 +464,8 @@ describe('agent', () => {
       { model: rowsToSeries(DATA, { x: 'day', formatX: x => `Day ${x}`, series: SERIES }) },
       'c',
     );
-    const page = chart.config.agent?.actions?.readPoints?.(created.api, {
-      from: 3,
-      limit: 3,
-    } as never);
+    // The primitive's surface forwards to `chartActions`; there an action's arguments are typed.
+    const page = chartActions.readPoints(created.api, { from: 3, limit: 3 });
     expect(page).toEqual({
       rows: [
         { series: 'Attacks', x: 'Day 4', value: '50' },

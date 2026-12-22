@@ -39,19 +39,23 @@ export function stack(
       const raw = value(row, column);
       const v = raw == null || Number.isNaN(raw) ? 0 : raw;
       const at = row * columns + column;
+      let start: number;
+      let end: number;
       if (options.offset === 'diverging' && v < 0) {
-        hi[at] = down;
-        lo[at] = down += v;
+        end = down;
+        start = down += v;
       } else if (options.offset === 'diverging' && v === 0) {
         // d3's `stackOffsetDiverging`: a zero (or missing) value sits at [0, 0], on neither stack.
-        lo[at] = 0;
-        hi[at] = 0;
+        start = 0;
+        end = 0;
       } else {
-        lo[at] = up;
-        hi[at] = up += v;
+        start = up;
+        end = up += v;
       }
-      min = Math.min(min, lo[at] as number, hi[at] as number);
-      max = Math.max(max, lo[at] as number, hi[at] as number);
+      lo[at] = start;
+      hi[at] = end;
+      min = Math.min(min, start, end);
+      max = Math.max(max, start, end);
     }
   }
   return {

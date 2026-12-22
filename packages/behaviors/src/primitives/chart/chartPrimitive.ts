@@ -14,8 +14,8 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isRTL } from '../../kernel/env';
 import { isFocusFromKeyboard } from '../../kernel/modality';
 import { changeSource, createDetails } from '../../kernel/source';
-import type { AgentSurface, ChangeDetails, Store } from '../../kernel/types';
-import { chartAgent } from './chartAgent';
+import type { ChangeDetails, Store } from '../../kernel/types';
+import { type ChartPointsQuery, chartActions, readChart } from './chartAgent';
 import type { ChartLayout } from './chartLayout';
 import {
   type ChartPointInfo,
@@ -497,7 +497,7 @@ export const chart = definePrimitive({
       /** The tooltip follows the active point, placed again each time it moves. */
       bindTooltip(el: HTMLElement) {
         let at: unknown[] = [];
-        let stop = () => undefined as void;
+        let stop: () => void = () => undefined;
         const place = () => {
           const { active, layout, size } = store.get();
           const next = [active?.row, active?.column, layout, size];
@@ -516,8 +516,16 @@ export const chart = definePrimitive({
     };
     return api;
   },
-  // Typed on the api it calls; `never` keeps that from narrowing the inferred api to it.
-  agent: chartAgent as AgentSurface<ChartState, never>,
+  // `chartAgent`, forwarded: untyped `api` parameters keep the api inferred from `api` above, not
+  // narrowed to the `ChartAgentApi` the surface is typed on.
+  agent: {
+    read: (state, api) => readChart(state, api),
+    actions: {
+      readPoints: (api, query?: ChartPointsQuery) => chartActions.readPoints(api, query),
+      showPoint: (api, series: string, x: string) => chartActions.showPoint(api, series, x),
+      showSeries: (api, series: string, on: boolean) => chartActions.showSeries(api, series, on),
+    },
+  },
   slots: {
     root: {
       // A named figure: the legend and the plot inside it are the chart's, and an agent finds the
