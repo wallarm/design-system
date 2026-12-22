@@ -572,53 +572,6 @@ const SEVERITY_FILTER: ExprNode = {
   value: ['critical', 'high', 'medium'],
 };
 
-const renderAttack = ({ row }: TableCellContext<AttackEvent, unknown>) => (
-  <VStack gap={2}>
-    <Text size='sm' weight='medium' truncate>
-      {ATTACK_TYPES[row.original.attackType]}
-    </Text>
-    <Text size='xs' color='secondary'>
-      {row.original.id}
-    </Text>
-  </VStack>
-);
-const renderSeverity = ({ row }: TableCellContext<AttackEvent, unknown>) => (
-  <Badge type='secondary' color={SEVERITY[row.original.severity].color}>
-    {SEVERITY[row.original.severity].label}
-  </Badge>
-);
-const renderStatus = ({ row }: TableCellContext<AttackEvent, unknown>) => (
-  <Badge variant='dotted' type='secondary' color={STATUS[row.original.status].color}>
-    {STATUS[row.original.status].label}
-  </Badge>
-);
-const renderRequest = ({ row }: TableCellContext<AttackEvent, unknown>) => (
-  <VStack gap={2}>
-    <HStack gap={6} align='center'>
-      <HttpMethod method={row.original.method} size='small' />
-      <Text size='sm' truncate>
-        {row.original.path}
-      </Text>
-    </HStack>
-    <Text size='xs' color='secondary' truncate>
-      {row.original.host}
-    </Text>
-  </VStack>
-);
-const renderSource = ({ row }: TableCellContext<AttackEvent, unknown>) => (
-  <Ip>
-    <IpCountry code={row.original.country} />
-    <IpAddress>{row.original.ip}</IpAddress>
-    {row.original.provider && <IpProvider>{row.original.provider}</IpProvider>}
-  </Ip>
-);
-const renderCode = ({ row }: TableCellContext<AttackEvent, unknown>) => (
-  <ResponseCode code={row.original.code} />
-);
-const renderDetectedAt = ({ row }: TableCellContext<AttackEvent, unknown>) => (
-  <FormatDateTime value={row.original.detectedAt} format='datetime' />
-);
-
 interface AttackEventsArgs {
   initialFilter?: ExprNode | null;
   isLoading?: boolean;
@@ -719,6 +672,53 @@ export const Default: StoryFn<AttackEventsArgs> = ({
       </DropdownMenu>
     );
   };
+
+  const renderAttack = ({ row }: TableCellContext<AttackEvent, unknown>) => (
+    <VStack gap={2}>
+      <Text size='sm' weight='medium' truncate>
+        {ATTACK_TYPES[row.original.attackType]}
+      </Text>
+      <Text size='xs' color='secondary'>
+        {row.original.id}
+      </Text>
+    </VStack>
+  );
+  const renderSeverity = ({ row }: TableCellContext<AttackEvent, unknown>) => (
+    <Badge type='secondary' color={SEVERITY[row.original.severity].color}>
+      {SEVERITY[row.original.severity].label}
+    </Badge>
+  );
+  const renderStatus = ({ row }: TableCellContext<AttackEvent, unknown>) => (
+    <Badge variant='dotted' type='secondary' color={STATUS[row.original.status].color}>
+      {STATUS[row.original.status].label}
+    </Badge>
+  );
+  const renderRequest = ({ row }: TableCellContext<AttackEvent, unknown>) => (
+    <VStack gap={2}>
+      <HStack gap={6} align='center'>
+        <HttpMethod method={row.original.method} size='small' />
+        <Text size='sm' truncate>
+          {row.original.path}
+        </Text>
+      </HStack>
+      <Text size='xs' color='secondary' truncate>
+        {row.original.host}
+      </Text>
+    </VStack>
+  );
+  const renderSource = ({ row }: TableCellContext<AttackEvent, unknown>) => (
+    <Ip>
+      <IpCountry code={row.original.country} />
+      <IpAddress>{row.original.ip}</IpAddress>
+      {row.original.provider && <IpProvider>{row.original.provider}</IpProvider>}
+    </Ip>
+  );
+  const renderCode = ({ row }: TableCellContext<AttackEvent, unknown>) => (
+    <ResponseCode code={row.original.code} />
+  );
+  const renderDetectedAt = ({ row }: TableCellContext<AttackEvent, unknown>) => (
+    <FormatDateTime value={row.original.detectedAt} format='datetime' />
+  );
 
   const columns: TableColumnDef<AttackEvent>[] = [
     {

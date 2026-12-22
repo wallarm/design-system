@@ -234,119 +234,137 @@ const countByStatus = (tokens: ApiToken[]) => ({
   expiring: tokens.filter(token => token.status === 'expiring').length,
   expired: tokens.filter(token => token.status === 'expired').length,
 });
-
-const renderName = ({ row }: TableCellContext<ApiToken, unknown>) => (
-  <VStack gap={2} align='start'>
-    <Text size='sm' weight='medium'>
-      {row.original.name}
-    </Text>
-    <Code size='s' color='secondary'>
-      {row.original.prefix}…
-    </Code>
-  </VStack>
-);
-
-const renderScopes = ({ row }: TableCellContext<ApiToken, unknown>) => (
-  <HStack gap={4} wrap='wrap'>
-    {row.original.scopes.map(scope => (
-      <Badge key={scope} type='secondary' color='slate'>
-        {scope}
-      </Badge>
-    ))}
-  </HStack>
-);
-
-const renderCreatedBy = ({ row }: TableCellContext<ApiToken, unknown>) => (
-  <Avatar size='sm'>
-    <AvatarFallback name={row.original.createdBy} />
-    <AvatarContent>
-      <AvatarName>{row.original.createdBy}</AvatarName>
-    </AvatarContent>
-  </Avatar>
-);
-
-const renderLastUsed = ({ row }: TableCellContext<ApiToken, unknown>) =>
-  row.original.lastUsedAt ? (
-    <FormatDateTime value={row.original.lastUsedAt} format='datetime' />
-  ) : (
-    '—'
-  );
-
-const renderLastIp = ({ row }: TableCellContext<ApiToken, unknown>) =>
-  row.original.lastUsedIp && row.original.lastUsedCountry ? (
-    <Ip>
-      <IpCountry code={row.original.lastUsedCountry} />
-      <IpAddress>{row.original.lastUsedIp}</IpAddress>
-    </Ip>
-  ) : (
-    '—'
-  );
-
-const renderExpires = ({ row }: TableCellContext<ApiToken, unknown>) =>
-  row.original.expiresAt ? (
-    <FormatDateTime value={row.original.expiresAt} format='date' />
-  ) : (
-    'Never'
-  );
-
-const renderStatus = ({ row }: TableCellContext<ApiToken, unknown>) => (
-  <Badge variant='dotted' type='secondary' color={STATUS[row.original.status].color}>
-    {STATUS[row.original.status].label}
-  </Badge>
-);
-
-const renderMenuAction = (row: TableRow<ApiToken>) => {
-  const token = row.original;
-  const handleRotate = () => onRotateToken(token);
-  const handleRevoke = () => onRevokeToken(token);
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant='ghost'
-          color='neutral'
-          size='small'
-          aria-label={`Actions for ${token.name}`}
-        >
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem onSelect={handleRotate}>
-          <DropdownMenuItemText>Rotate secret</DropdownMenuItemText>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant='destructive' onSelect={handleRevoke}>
-          <DropdownMenuItemText>Revoke token</DropdownMenuItemText>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-};
-
 const NAME_COLUMN: TableColumnDef<ApiToken> = {
   accessorKey: 'name',
   header: 'Name',
   size: 280,
-  cell: renderName,
+  cell: ({ row }: TableCellContext<ApiToken, unknown>) => (
+    <VStack gap={2} align='start'>
+      <Text size='sm' weight='medium'>
+        {row.original.name}
+      </Text>
+      <Code size='s' color='secondary'>
+        {row.original.prefix}…
+      </Code>
+    </VStack>
+  ),
 };
 
 // Every column but the name; the row menu lives in the name (master) cell.
 const DATA_COLUMNS: TableColumnDef<ApiToken>[] = [
-  { accessorKey: 'scopes', header: 'Scopes', size: 240, cell: renderScopes },
-  { accessorKey: 'createdBy', header: 'Created by', size: 180, cell: renderCreatedBy },
-  { accessorKey: 'lastUsedAt', header: 'Last used', size: 200, cell: renderLastUsed },
-  { accessorKey: 'lastUsedIp', header: 'Last used from', size: 180, cell: renderLastIp },
-  { accessorKey: 'expiresAt', header: 'Expires', size: 140, cell: renderExpires },
-  { accessorKey: 'status', header: 'Status', size: 140, cell: renderStatus },
+  {
+    accessorKey: 'scopes',
+    header: 'Scopes',
+    size: 240,
+    cell: ({ row }: TableCellContext<ApiToken, unknown>) => (
+      <HStack gap={4} wrap='wrap'>
+        {row.original.scopes.map(scope => (
+          <Badge key={scope} type='secondary' color='slate'>
+            {scope}
+          </Badge>
+        ))}
+      </HStack>
+    ),
+  },
+  {
+    accessorKey: 'createdBy',
+    header: 'Created by',
+    size: 180,
+    cell: ({ row }: TableCellContext<ApiToken, unknown>) => (
+      <Avatar size='sm'>
+        <AvatarFallback name={row.original.createdBy} />
+        <AvatarContent>
+          <AvatarName>{row.original.createdBy}</AvatarName>
+        </AvatarContent>
+      </Avatar>
+    ),
+  },
+  {
+    accessorKey: 'lastUsedAt',
+    header: 'Last used',
+    size: 200,
+    cell: ({ row }: TableCellContext<ApiToken, unknown>) =>
+      row.original.lastUsedAt ? (
+        <FormatDateTime value={row.original.lastUsedAt} format='datetime' />
+      ) : (
+        '—'
+      ),
+  },
+  {
+    accessorKey: 'lastUsedIp',
+    header: 'Last used from',
+    size: 180,
+    cell: ({ row }: TableCellContext<ApiToken, unknown>) =>
+      row.original.lastUsedIp && row.original.lastUsedCountry ? (
+        <Ip>
+          <IpCountry code={row.original.lastUsedCountry} />
+          <IpAddress>{row.original.lastUsedIp}</IpAddress>
+        </Ip>
+      ) : (
+        '—'
+      ),
+  },
+  {
+    accessorKey: 'expiresAt',
+    header: 'Expires',
+    size: 140,
+    cell: ({ row }: TableCellContext<ApiToken, unknown>) =>
+      row.original.expiresAt ? (
+        <FormatDateTime value={row.original.expiresAt} format='date' />
+      ) : (
+        'Never'
+      ),
+  },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    size: 140,
+    cell: ({ row }: TableCellContext<ApiToken, unknown>) => (
+      <Badge variant='dotted' type='secondary' color={STATUS[row.original.status].color}>
+        {STATUS[row.original.status].label}
+      </Badge>
+    ),
+  },
 ];
 
 // Read-only users see the same columns without the row menu.
 const READ_COLUMNS: TableColumnDef<ApiToken>[] = [NAME_COLUMN, ...DATA_COLUMNS];
 
 const COLUMNS: TableColumnDef<ApiToken>[] = [
-  { ...NAME_COLUMN, meta: { renderMenuAction } },
+  {
+    ...NAME_COLUMN,
+    meta: {
+      renderMenuAction: (row: TableRow<ApiToken>) => {
+        const token = row.original;
+        const handleRotate = () => onRotateToken(token);
+        const handleRevoke = () => onRevokeToken(token);
+
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant='ghost'
+                color='neutral'
+                size='small'
+                aria-label={`Actions for ${token.name}`}
+              >
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={handleRotate}>
+                <DropdownMenuItemText>Rotate secret</DropdownMenuItemText>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant='destructive' onSelect={handleRevoke}>
+                <DropdownMenuItemText>Revoke token</DropdownMenuItemText>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  },
   ...DATA_COLUMNS,
 ];
 

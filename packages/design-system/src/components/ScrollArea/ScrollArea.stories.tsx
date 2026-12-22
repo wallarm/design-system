@@ -1,7 +1,6 @@
-import { type FC, type PropsWithChildren, useRef } from 'react';
+import { useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { cn } from '../../utils/cn';
 import { HStack, VStack } from '../Stack';
 import { ScrollArea } from './ScrollArea';
 import { ScrollAreaContent } from './ScrollAreaContent';
@@ -35,17 +34,6 @@ const meta = {
 
 export default meta;
 
-const Box: FC<PropsWithChildren<{ className?: string }>> = ({ children, className }) => (
-  <div
-    className={cn(
-      'flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info',
-      className,
-    )}
-  >
-    {children}
-  </div>
-);
-
 /** The default vertical bar, inside a 320px box that gives the fifty rows something to overflow. */
 export const Vertical: StoryFn<typeof meta> = () => (
   <div className='w-320 h-320 overflow-hidden'>
@@ -57,9 +45,12 @@ export const Vertical: StoryFn<typeof meta> = () => (
               const value = `${index + 1}`;
 
               return (
-                <Box key={value} className='h-40 w-full'>
+                <div
+                  key={value}
+                  className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info h-40 w-full'
+                >
                   {value}
-                </Box>
+                </div>
               );
             })}
           </VStack>
@@ -84,9 +75,12 @@ export const Horizontal: StoryFn<typeof meta> = () => (
               const value = `${index + 1}`;
 
               return (
-                <Box key={value} className='h-320 w-40'>
+                <div
+                  key={value}
+                  className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info h-320 w-40'
+                >
                   {value}
-                </Box>
+                </div>
               );
             })}
           </HStack>
@@ -139,7 +133,9 @@ export const Virtualized: StoryFn<typeof meta> = () => {
                   className='absolute top-0 left-0 w-full pb-4'
                   style={{ height: item.size, transform: `translateY(${item.start}px)` }}
                 >
-                  <Box className='h-full w-full'>{item.index + 1}</Box>
+                  <div className='flex py-4 px-8 items-center justify-center rounded-6 border border-border-info bg-bg-light-info font-mono text-xs text-text-info h-full w-full'>
+                    {item.index + 1}
+                  </div>
                 </div>
               ))}
             </div>

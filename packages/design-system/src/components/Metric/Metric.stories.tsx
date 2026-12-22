@@ -1,4 +1,3 @@
-import type { FC, ReactNode } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { Chart } from '../Chart/Chart';
 import { ChartHeader } from '../Chart/ChartHeader';
@@ -29,18 +28,6 @@ const meta = {
 
 export default meta;
 
-/** A single Metric composed on the Chart card, as it ships in product. */
-const Card: FC<{ title: string; children: ReactNode }> = ({ title, children }) => (
-  <div className='w-320'>
-    <Chart>
-      <ChartHeader>
-        <ChartTitle>{title}</ChartTitle>
-      </ChartHeader>
-      {children}
-    </Chart>
-  </div>
-);
-
 /**
  * Every brick combination on its own card, mirroring the Figma options board: value alone,
  * value with a delta in each sentiment, and the three `MetricTotal` connectors: a slash, the
@@ -48,91 +35,136 @@ const Card: FC<{ title: string; children: ReactNode }> = ({ title, children }) =
  */
 export const Gallery: StoryFn = () => (
   <div className='flex flex-wrap gap-16'>
-    <Card title='Value only'>
-      <Metric data-testid='metric'>
-        <MetricHeader>
-          <MetricValue>91</MetricValue>
-        </MetricHeader>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Value only</ChartTitle>
+        </ChartHeader>
+        <Metric data-testid='metric'>
+          <MetricHeader>
+            <MetricValue>91</MetricValue>
+          </MetricHeader>
+        </Metric>
+      </Chart>
+    </div>
 
-    <Card title='Negative — count rose'>
-      <Metric>
-        <MetricHeader>
-          <MetricValue>91</MetricValue>
-          <MetricDelta value={10} trend='up' sentiment='negative' />
-        </MetricHeader>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Negative — count rose</ChartTitle>
+        </ChartHeader>
+        <Metric>
+          <MetricHeader>
+            <MetricValue>91</MetricValue>
+            <MetricDelta value={10} trend='up' sentiment='negative' />
+          </MetricHeader>
+        </Metric>
+      </Chart>
+    </div>
 
-    <Card title='Positive — count fell'>
-      <Metric>
-        <MetricHeader>
-          <MetricValue>74</MetricValue>
-          <MetricDelta value={8} trend='down' sentiment='positive' />
-        </MetricHeader>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Positive — count fell</ChartTitle>
+        </ChartHeader>
+        <Metric>
+          <MetricHeader>
+            <MetricValue>74</MetricValue>
+            <MetricDelta value={8} trend='down' sentiment='positive' />
+          </MetricHeader>
+        </Metric>
+      </Chart>
+    </div>
 
-    <Card title='Neutral'>
-      <Metric>
-        <MetricHeader>
-          <MetricValue>91</MetricValue>
-          <MetricDelta value={10} trend='up' />
-        </MetricHeader>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Neutral</ChartTitle>
+        </ChartHeader>
+        <Metric>
+          <MetricHeader>
+            <MetricValue>91</MetricValue>
+            <MetricDelta value={10} trend='up' />
+          </MetricHeader>
+        </Metric>
+      </Chart>
+    </div>
 
-    <Card title='Total — slash'>
-      <Metric>
-        <MetricHeader>
-          <MetricValue>91</MetricValue>
-          <MetricTotal connector='slash'>120</MetricTotal>
-          <MetricDelta value={10} trend='up' sentiment='negative' />
-        </MetricHeader>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Total — slash</ChartTitle>
+        </ChartHeader>
+        <Metric>
+          <MetricHeader>
+            <MetricValue>91</MetricValue>
+            <MetricTotal connector='slash'>120</MetricTotal>
+            <MetricDelta value={10} trend='up' sentiment='negative' />
+          </MetricHeader>
+        </Metric>
+      </Chart>
+    </div>
 
-    <Card title='Total — of'>
-      <Metric>
-        <MetricHeader>
-          <MetricValue>91</MetricValue>
-          <MetricTotal connector='of'>120</MetricTotal>
-          <MetricDelta value={10} trend='up' sentiment='negative' />
-        </MetricHeader>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Total — of</ChartTitle>
+        </ChartHeader>
+        <Metric>
+          <MetricHeader>
+            <MetricValue>91</MetricValue>
+            <MetricTotal connector='of'>120</MetricTotal>
+            <MetricDelta value={10} trend='up' sentiment='negative' />
+          </MetricHeader>
+        </Metric>
+      </Chart>
+    </div>
 
-    <Card title='Total — total'>
-      <Metric>
-        <MetricHeader>
-          <MetricValue>91</MetricValue>
-          <MetricTotal connector='total'>120</MetricTotal>
-          <MetricDelta value={10} trend='up' sentiment='negative' />
-        </MetricHeader>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Total — total</ChartTitle>
+        </ChartHeader>
+        <Metric>
+          <MetricHeader>
+            <MetricValue>91</MetricValue>
+            <MetricTotal connector='total'>120</MetricTotal>
+            <MetricDelta value={10} trend='up' sentiment='negative' />
+          </MetricHeader>
+        </Metric>
+      </Chart>
+    </div>
 
-    <Card title='With caption'>
-      <Metric>
-        <MetricHeader>
-          <MetricValue>91</MetricValue>
-          <MetricDelta value={10} trend='up' sentiment='negative' />
-        </MetricHeader>
-        <MetricCaption>blocked today</MetricCaption>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>With caption</ChartTitle>
+        </ChartHeader>
+        <Metric>
+          <MetricHeader>
+            <MetricValue>91</MetricValue>
+            <MetricDelta value={10} trend='up' sentiment='negative' />
+          </MetricHeader>
+          <MetricCaption>blocked today</MetricCaption>
+        </Metric>
+      </Chart>
+    </div>
 
-    <Card title='Everything'>
-      <Metric>
-        <MetricHeader>
-          <MetricValue>91</MetricValue>
-          <MetricTotal connector='of'>120</MetricTotal>
-          <MetricDelta value={10} trend='up' sentiment='negative' />
-        </MetricHeader>
-        <MetricCaption>blocked today</MetricCaption>
-      </Metric>
-    </Card>
+    <div className='w-320'>
+      <Chart>
+        <ChartHeader>
+          <ChartTitle>Everything</ChartTitle>
+        </ChartHeader>
+        <Metric>
+          <MetricHeader>
+            <MetricValue>91</MetricValue>
+            <MetricTotal connector='of'>120</MetricTotal>
+            <MetricDelta value={10} trend='up' sentiment='negative' />
+          </MetricHeader>
+          <MetricCaption>blocked today</MetricCaption>
+        </Metric>
+      </Chart>
+    </div>
   </div>
 );
 
@@ -141,9 +173,14 @@ export const Gallery: StoryFn = () => (
  * resize the card.
  */
 export const Loading: StoryFn = () => (
-  <Card title='Findings'>
-    <MetricSkeleton data-testid='metric-skeleton' />
-  </Card>
+  <div className='w-320'>
+    <Chart>
+      <ChartHeader>
+        <ChartTitle>Findings</ChartTitle>
+      </ChartHeader>
+      <MetricSkeleton data-testid='metric-skeleton' />
+    </Chart>
+  </div>
 );
 
 const attacks: MetricSparklinePoint[] = [
