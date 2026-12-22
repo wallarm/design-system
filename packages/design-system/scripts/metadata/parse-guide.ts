@@ -1,61 +1,15 @@
 import fs from 'fs';
 import path from 'path';
-import { Node, Project, type SourceFile } from 'ts-morph';
+import { Project } from 'ts-morph';
 import type { ComponentGuide } from '@wallarm-org/mcp-core';
 import { parseFrontmatter, splitSections } from './parse-guidelines.js';
-import { referencedNames, toCopyableCode } from './story-source.js';
+import { localDeclarations, toCopyableCode } from './story-source.js';
 
 // Guide modules are read syntactically, like stories: no type checker needed.
 const guideProject = new Project();
 
 const DODONT = /^```dodont\r?\n([\s\S]*?)^```[ \t]*$/gm;
 const SIDE = /^(do|dont):\s*(\w+)\s*\|\s*(.+)$/gm;
-
-/** Names a top-level statement declares (`const a = …, b = …`, a function, class, type or enum). */
-const declaredNames = (statement: Node): string[] => {
-  if (Node.isVariableStatement(statement)) return statement.getDeclarations().map(d => d.getName());
-  if (
-    Node.isFunctionDeclaration(statement) ||
-    Node.isClassDeclaration(statement) ||
-    Node.isInterfaceDeclaration(statement) ||
-    Node.isTypeAliasDeclaration(statement) ||
-    Node.isEnumDeclaration(statement)
-  )
-    return [statement.getName() ?? ''].filter(Boolean);
-  return [];
-};
-
-/**
- * Module-level declarations an instance needs (data such as a list collection, a shared helper),
- * followed transitively, in source order and without `export`, so its code pastes and runs as is.
- */
-const localDeclarations = (
-  module: SourceFile,
-  exportName: string,
-  code: string,
-): string | undefined => {
-  const candidates = module
-    .getStatements()
-    .map(statement => ({ statement, names: declaredNames(statement) }))
-    .filter(({ names }) => names.length > 0 && !names.includes(exportName));
-  const project = module.getProject();
-  const picked = new Set<Node>();
-  const used = referencedNames(project, `const __instance = ${code};`);
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const { statement, names } of candidates)
-      if (!picked.has(statement) && names.some(name => used.has(name))) {
-        picked.add(statement);
-        for (const name of referencedNames(project, statement.getText())) used.add(name);
-        grew = true;
-      }
-  }
-  if (picked.size === 0) return undefined;
-  return candidates
-    .filter(({ statement }) => picked.has(statement))
-    .map(({ statement }) => statement.getText().replace(/^export\s+/, ''))
-    .join('\n\n');
-};
 
 /** `<Name>.guide.md` under the component folder: beside the component or beside its stories. */
 const findGuide = (componentDir: string, name: string): string | undefined => {

@@ -370,6 +370,10 @@ export const Sizes: StoryFn<typeof meta> = ({ ...args }) => (
   is not the component's API. A story-only `.tsx` module (`story-content/`, `stories/`,
   `mocks.tsx`) never holds design-system compositions. `Table/mocks.tsx` is the one temporary
   exception, allowlisted until the Table stories are inlined.
+- The example carries the module-level data and helpers its story uses, so it pastes and runs
+  as is; keep that data short. Over 100 lines fails `pnpm generate-metadata`: move a
+  production-size fixture to a file of its own (`FilterInput/stories/*Fixture.ts`), or add the
+  story to `PREAMBLE_ALLOWED` in `scripts/metadata/story-preamble.ts` with its reason.
 - Callbacks are named functions declared in the story body before `return`, not inline arrows
   in JSX props.
 - The exception is a component the story cannot avoid: a hook that only works under the

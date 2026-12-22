@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@rstest/core';
 import { Project } from 'ts-morph';
-import { findStoryFiles, readStoryTitle, toCopyableCode } from '../story-source.js';
+import {
+  findStoryFiles,
+  localDeclarations,
+  readStoryTitle,
+  toCopyableCode,
+} from '../story-source.js';
 
 const SRC = '/src';
 
@@ -177,5 +182,58 @@ describe('toCopyableCode annotation labels', () => {
     const code = "() => <span className='sb-annotation'>only</span>";
     const out = convert(FILE, HEADER, 'Basic', code);
     expect(out).toContain("<span className='sb-annotation'>only</span>");
+  });
+});
+
+describe('story preamble', () => {
+  const FILE = '/src/components/Table/Table.stories.tsx';
+  const story = (module: string, name: string) => {
+    const project = setup({ ...INDEXES, [FILE]: module });
+    const sourceFile = project.getSourceFileOrThrow(FILE);
+    const code = sourceFile.getVariableDeclarationOrThrow(name).getInitializerOrThrow().getText();
+    return toCopyableCode(sourceFile, name, code, SRC, localDeclarations(sourceFile, name, code));
+  };
+
+  it('takes the data the story reads, transitively', () => {
+    const out = story(
+      `const base = [1, 2];
+const rows = base.map(n => n * 2);
+const unused = 3;
+export const Basic = () => <Button rows={rows} />;`,
+      'Basic',
+    );
+    expect(out).toContain('const base = [1, 2];');
+    expect(out).toContain('const rows = base.map');
+    expect(out).not.toContain('unused');
+  });
+
+  it('ignores property keys, JSX attributes and locals that only share a name', () => {
+    const out = story(
+      `const meta = { title: 'Table' };
+const onRemove = () => {};
+const now = 1;
+export const Basic = () => {
+  const now = 2;
+  const columns = [{ meta: { description: 'x' } }];
+  return <Button columns={columns} onRemove={() => now} />;
+};`,
+      'Basic',
+    );
+    expect(out).not.toContain("title: 'Table'");
+    expect(out).not.toContain('const onRemove');
+    expect(out).not.toContain('const now = 1');
+  });
+
+  it('turns Storybook spies into what they stand for', () => {
+    const out = story(
+      `import { fn } from 'storybook/test';
+const onClick = fn().mockName('onClick');
+const save = fn((id: string) => id).mockName('save');
+export const Basic = () => <Button onClick={onClick} onSave={save} />;`,
+      'Basic',
+    );
+    expect(out).toContain('const onClick = () => {};');
+    expect(out).toContain('const save = (id: string) => id;');
+    expect(out).not.toMatch(/\bfn\(|storybook\/test/);
   });
 });
