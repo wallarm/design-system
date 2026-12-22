@@ -28,6 +28,11 @@ import { badgeVariants } from '../components/Badge/classes';
 import { buttonVariants } from '../components/Button/classes';
 import { buttonBaseVariants } from '../components/ButtonBase/classes';
 import { cardVariants } from '../components/Card/classes';
+import {
+  chartHoverCardClasses,
+  chartHoverCardDotClasses,
+  chartHoverCardRowClasses,
+} from '../components/Chart/classes';
 import { chatInputBoxVariants, chatInputTextareaVariants } from '../components/ChatInput/classes';
 import { checkmarkClassNames } from '../components/Checkmark/classes';
 import { codeSnippetRootVariants } from '../components/CodeSnippet/classes';
@@ -632,6 +637,51 @@ export const filterPillTriggerRecipe = filterDropdownTriggerVariants;
 export const checkboxClasses = checkmarkClassNames;
 /** One row of a tree view. @experimental */
 export const treeRowRecipe = treeViewRowVariants;
+/** Hover card of a chart: the active point's or column's series and values. @experimental */
+export const chartTooltipClasses = chartHoverCardClasses;
+/** One row of a chart hover card: put the dot `absolute top-4 left-0`, the value `ml-auto`. @experimental */
+export const chartTooltipRowClasses = chartHoverCardRowClasses;
+/** Series dot of a chart legend or hover card, colored by `bg-current` and `chartColorRecipe`. @experimental */
+export const chartDotClasses = chartHoverCardDotClasses;
+/**
+ * Text color of a chart series (`color`: the DS chart palette): marks draw with `currentColor`,
+ * so one class colors a line, a bar, a legend dot and a hover card dot. @experimental
+ */
+export const chartColorRecipe = /* @__PURE__ */ cva('', {
+  variants: {
+    color: {
+      brand: 'text-w-orange-500',
+      blue: 'text-blue-500',
+      green: 'text-green-500',
+      red: 'text-red-500',
+      amber: 'text-amber-500',
+      purple: 'text-purple-500',
+      slate: 'text-badge-slate-dark-alt',
+      teal: 'text-teal-500',
+      cyan: 'text-cyan-500',
+      indigo: 'text-indigo-500',
+      pink: 'text-pink-500',
+      rose: 'text-rose-500',
+    },
+  },
+  defaultVariants: { color: 'slate' },
+});
+/** Grid line of a chart plot. @experimental */
+export const chartGridLineClasses = 'stroke-border-primary-light';
+/** Tick label of a chart axis, in SVG `text`. @experimental */
+export const chartTickClasses = 'fill-text-secondary font-mono text-[10px]';
+/**
+ * Hairline cursor at the active point's column, inside a `relative` plot; behaviors' Chart
+ * paints `--chart-x` without a render. @experimental
+ */
+export const chartCursorClasses =
+  'pointer-events-none absolute inset-y-0 left-(--chart-x) w-px bg-border-primary';
+/**
+ * Series toggle of a chart legend, by `aria-pressed`: its first child is the `chartDotClasses`
+ * dot, hollow when the series is hidden. Add `focusRingClasses`. @experimental
+ */
+export const chartLegendItemClasses =
+  'flex cursor-pointer items-center gap-4 rounded-4 px-4 py-2 text-xs text-text-primary outline-none transition-colors hover:bg-states-primary-hover aria-[pressed=false]:text-text-secondary aria-[pressed=false]:[&>span:first-child]:bg-transparent aria-[pressed=false]:[&>span:first-child]:ring-1 aria-[pressed=false]:[&>span:first-child]:ring-current';
 /** Keyboard focus ring for an app-built control (see the focus guideline). @experimental */
 export const focusRingClasses =
   'outline-none focus-visible:ring-3 focus-visible:ring-focus-primary';

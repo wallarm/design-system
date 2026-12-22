@@ -1,5 +1,13 @@
 import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../../../utils/cn';
+import {
+  chartHoverCardClasses,
+  chartHoverCardDotClasses,
+  chartHoverCardRowClasses,
+  chartHoverCardRowDotClasses,
+  chartHoverCardRowLabelClasses,
+  chartHoverCardRowValueClasses,
+} from '../classes';
 import { resolveChartColor } from '../lib/chartPalette';
 import type { ChartColor } from '../types';
 
@@ -12,22 +20,6 @@ import type { ChartColor } from '../types';
  * plotting-library tooltip (lines). It sets no tooltip role itself — the wrapping surface owns
  * that — so pass `role`/`aria-live` via props when used standalone.
  */
-const chartHoverCardClasses = [
-  'bg-bg-surface-2 border border-border-primary-light rounded-12 shadow-md',
-  'px-12 py-8 min-w-160',
-  'flex flex-col gap-4',
-  'pointer-events-none',
-].join(' ');
-
-const chartHoverCardRowClasses = [
-  'relative h-16 w-full pl-12',
-  'flex items-center gap-8',
-  'text-xs font-mono text-text-primary',
-].join(' ');
-const chartHoverCardRowDotClasses = 'absolute left-0 top-4';
-const chartHoverCardRowLabelClasses = 'truncate min-w-0 font-normal';
-const chartHoverCardRowValueClasses = 'ml-auto shrink-0 font-medium';
-const chartHoverCardDotClasses = 'inline-block size-8 rounded-2';
 
 export interface ChartHoverCardProps extends HTMLAttributes<HTMLDivElement> {
   ref?: Ref<HTMLDivElement>;

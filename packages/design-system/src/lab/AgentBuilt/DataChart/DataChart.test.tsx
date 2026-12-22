@@ -46,7 +46,7 @@ describe('DataChart: line', () => {
     await settle();
     expect(plotOf('line-chart')).toHaveAttribute('role', 'grid');
     expect(plotOf('line-chart')).toHaveAccessibleName('Attacks and blocks per hour');
-    plotOf('line-chart').focus();
+    act(() => plotOf('line-chart').focus());
     await userEvent.keyboard('{ArrowRight}{ArrowRight}');
     expect(readoutOf('line-chart')).toBe('02:00: Attacks 193, Blocked 149');
     expect(tooltipRows()).toEqual(['02:00 · Attacks193', '02:00 · Blocked149']);
@@ -62,7 +62,7 @@ describe('DataChart: line', () => {
       'aria-pressed',
       'false',
     );
-    plotOf('line-chart').focus();
+    act(() => plotOf('line-chart').focus());
     await userEvent.keyboard('{End}');
     expect(readoutOf('line-chart')).toBe('23:00: Attacks 84');
     expect(tooltipRows()).toEqual(['23:00 · Attacks84']);
@@ -73,14 +73,14 @@ describe('DataChart: stacked columns', () => {
   it('Up climbs the stack, and a hidden type leaves it', async () => {
     renderStory(stories.StackedColumns);
     await settle();
-    plotOf('column-chart').focus();
+    act(() => plotOf('column-chart').focus());
     await userEvent.keyboard('{ArrowRight}');
     expect(readoutOf('column-chart')).toBe('SQL injection, Tue: 53');
     await userEvent.keyboard('{ArrowUp}');
     expect(readoutOf('column-chart')).toBe('XSS, Tue: 29');
     expect(document.querySelectorAll('[data-slot="chart-point"][data-active]')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'XSS' }));
-    plotOf('column-chart').focus();
+    act(() => plotOf('column-chart').focus());
     await userEvent.keyboard('{ArrowUp}');
     expect(readoutOf('column-chart')).toBe('RCE, Tue: 11');
   });
@@ -92,7 +92,7 @@ describe('DataChart: heatmap', () => {
     await settle();
     expect(plotOf('heatmap')).toHaveAttribute('aria-rowcount', '7');
     expect(plotOf('heatmap')).toHaveAttribute('aria-colcount', '24');
-    plotOf('heatmap').focus();
+    act(() => plotOf('heatmap').focus());
     await userEvent.keyboard('{ArrowRight}{ArrowDown}');
     expect(readoutOf('heatmap')).toBe('Tue 01:00: 102');
     await userEvent.keyboard('{Control>}{End}{/Control}');
@@ -101,12 +101,37 @@ describe('DataChart: heatmap', () => {
   });
 });
 
+describe('DataChart: time series', () => {
+  it('spaces the points by time, not by index', async () => {
+    renderStory(stories.TimeSeries);
+    await settle();
+    act(() => plotOf('time-chart').focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(readoutOf('time-chart')).toMatch(/^09:04: \d+$/);
+    // 480px wide, 16px in from each end, 90 minutes across: minute 4 is at 16 + 4 / 90 × 448.
+    const at = () => Number.parseFloat(plotOf('time-chart').style.getPropertyValue('--chart-x'));
+    expect(at()).toBeCloseTo(16 + (4 / 90) * 448, 1);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(at()).toBeCloseTo(16 + (9 / 90) * 448, 1);
+    const ticks = [...document.querySelectorAll('[data-slot="data-chart-x-axis"] text')];
+    expect(ticks.map(t => t.textContent)).toEqual([
+      '09:00',
+      '09:15',
+      '09:30',
+      '09:45',
+      '10:00',
+      '10:15',
+      '10:30',
+    ]);
+  });
+});
+
 describe('DataChart: recharts', () => {
   it("anchors the cursor and the hover card on recharts' own scales", async () => {
     renderStory(stories.Recharts);
     await settle();
     await settle();
-    plotOf('recharts-chart').focus();
+    act(() => plotOf('recharts-chart').focus());
     await userEvent.keyboard('{ArrowRight}');
     expect(readoutOf('recharts-chart')).toBe('Attacks, 01:00: 167');
     const x = Number.parseFloat(plotOf('recharts-chart').style.getPropertyValue('--chart-x'));
@@ -130,15 +155,19 @@ describe('DataChart: recharts', () => {
       ],
     });
     expect(JSON.stringify(entry).length).toBeLessThan(2048);
-    const shown = await agent.act({
-      steps: [{ ref: entry?.ref ?? '', action: 'showPoint', args: ['Blocked', '14:00'] }],
-    });
+    const shown = await act(() =>
+      agent.act({
+        steps: [{ ref: entry?.ref ?? '', action: 'showPoint', args: ['Blocked', '14:00'] }],
+      }),
+    );
     expect(shown.ok, shown.error?.message).toBe(true);
     expect(readoutOf('recharts-chart')).toMatch(/^Blocked, 14:00: \d+$/);
     expect(tooltipRows()).toHaveLength(1);
-    const hide = await agent.act({
-      steps: [{ ref: entry?.ref ?? '', action: 'showSeries', args: ['Attacks', false] }],
-    });
+    const hide = await act(() =>
+      agent.act({
+        steps: [{ ref: entry?.ref ?? '', action: 'showSeries', args: ['Attacks', false] }],
+      }),
+    );
     expect(hide.ok, hide.error?.message).toBe(true);
     expect(screen.getByRole('button', { name: 'Attacks' })).toHaveAttribute(
       'aria-pressed',

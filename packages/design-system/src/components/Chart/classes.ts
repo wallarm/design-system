@@ -38,3 +38,21 @@ export const chartActionsVariants = cva('flex items-center gap-4 ml-auto', {
     alwaysVisible: false,
   },
 });
+
+// The family's hover card (`internal/ChartHoverCard`): a series' name and value on chart hover.
+export const chartHoverCardClasses = [
+  'bg-bg-surface-2 border border-border-primary-light rounded-12 shadow-md',
+  'px-12 py-8 min-w-160',
+  'flex flex-col gap-4',
+  'pointer-events-none',
+].join(' ');
+
+export const chartHoverCardRowClasses = [
+  'relative h-16 w-full pl-12',
+  'flex items-center gap-8',
+  'text-xs font-mono text-text-primary',
+].join(' ');
+export const chartHoverCardRowDotClasses = 'absolute left-0 top-4';
+export const chartHoverCardRowLabelClasses = 'truncate min-w-0 font-normal';
+export const chartHoverCardRowValueClasses = 'ml-auto shrink-0 font-medium';
+export const chartHoverCardDotClasses = 'inline-block size-8 rounded-2';
