@@ -11,6 +11,8 @@
       "**/packages/**/*.jsx",
       "**/apps/website/**/*.{ts,tsx}",
       "scripts/agents/**/*.mjs",
+      "scripts/check-axe*.mjs",
+      "scripts/check-component*.mjs",
       ".claude/hooks/**/*.mjs",
       ".claude/settings.json",
       "**/*.d.ts",
