@@ -14,6 +14,7 @@ import {
   type ChartBox,
   type ChartMargin,
   chartGutters,
+  fitTicks,
   formatTimeTicks,
   thinTicks,
 } from './chartAxes';
@@ -109,7 +110,17 @@ export interface CartesianOptions {
   };
   /** Stack the visible rows; `true` diverges around 0 when a value is negative. */
   stacked?: boolean | 'diverging';
-  /** `column` picks the nearest column (lines); `point` only a box under the pointer (stacks). */
+  /** Side-by-side bars: each column's band split among the visible rows, a slice a row. */
+  grouped?: boolean;
+  /**
+   * The rows (by key) `stacked` or `grouped` takes, default all: a line over stacked or grouped
+   * bars stays its own value on the full band.
+   */
+  only?: readonly string[];
+  /**
+   * `column` picks the nearest column (lines); `point` only a box under the pointer. Default
+   * `point` when stacked or grouped.
+   */
   snap?: 'column' | 'point';
   margin?: ChartMargin;
   /** Px a tick label character takes, for the gutters. Default 6. */
@@ -118,7 +129,7 @@ export interface CartesianOptions {
 
 /**
  * The geometry of a chart on x and y axes, with its scales: `x(column)` is a column's center and
- * `x.bandwidth` a bar's width; `y` the value scale; `stack` the stack, when stacked.
+ * `x.bandwidth` a bar's width (64px at most; a grouped row's bar is a slice of it, see `box`); `y` the value scale; `stack` the stack, when stacked.
  * @experimental
  */
 export interface CartesianGeometry extends ChartGeometry {
@@ -126,6 +137,9 @@ export interface CartesianGeometry extends ChartGeometry {
   readonly y: LinearScale;
   readonly stack: Stacked | null;
 }
+
+/** A bar's widest: a column or two on a wide plot stay bars, not slabs. */
+const MAX_BAR = 64;
 
 const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
 
@@ -154,27 +168,43 @@ export function cartesianLayout(
   const n = model.columns.length;
   const locale = model.locale;
   const value = (row: number, column: number) => model.value(row, column);
-  // The stack and the value range, over the visible rows.
+  // The rows the stack or the groups take: `only`, else every visible row.
+  const only = options.only && new Set(options.only.map(key => model.rowIndex(key)));
+  const inSet = (row: number) => !only || only.has(row);
+  const setRows = rows.filter(inSet);
+  // The stack and the value range, over the visible rows: the stack's rows by their stack.
   let negative = false;
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
   for (const row of rows) {
+    const own = !options.stacked || !inSet(row);
     for (let c = 0; c < n; c++) {
       const v = value(row, c);
       if (v === null) continue;
-      if (v < 0) negative = true;
+      if (v < 0 && !own) negative = true;
+      if (!own) continue;
       lo = Math.min(lo, v);
       hi = Math.max(hi, v);
     }
   }
-  const stacked = options.stacked
-    ? stack(model.rows.length, n, value, {
-        rows,
-        offset: options.stacked === 'diverging' || negative ? 'diverging' : 'none',
-      })
-    : null;
-  if (stacked) [lo, hi] = [stacked.min, stacked.max];
+  const stacked =
+    options.stacked && setRows.length
+      ? stack(model.rows.length, n, value, {
+          rows: setRows,
+          offset: options.stacked === 'diverging' || negative ? 'diverging' : 'none',
+        })
+      : null;
+  if (stacked) [lo, hi] = [Math.min(lo, stacked.min), Math.max(hi, stacked.max)];
   if (!(lo <= hi)) [lo, hi] = [0, 1];
+  const inStack = (row: number) => !!stacked && inSet(row);
+  // A grouped row's slice of its column's band.
+  const slot = new Int32Array(model.rows.length).fill(-1);
+  const groupRows = options.grouped && !stacked ? setRows : [];
+  if (groupRows.length > 1) {
+    groupRows.forEach((row, i) => {
+      slot[row] = i;
+    });
+  }
   if (options.y?.zero !== false) [lo, hi] = [Math.min(lo, 0), Math.max(hi, 0)];
   const [d0, d1] = options.y?.domain ?? [null, null];
   if (d0 != null) lo = d0;
@@ -213,7 +243,7 @@ export function cartesianLayout(
     const at = scale as (value: number) => number;
     center = column => at(raws[column] ?? 0);
     const stepPx = Number.isFinite(step) ? Math.abs(at(ends[0] + step) - at(ends[0])) : plot.width;
-    barWidth = Math.max(1, stepPx * 0.8);
+    barWidth = Math.min(MAX_BAR, Math.max(1, stepPx * 0.8));
     const labelWidth = (kind === 'time' ? 5 : 4) * charWidth;
     const target = options.x?.ticks ?? Math.max(2, Math.floor(plot.width / (labelWidth + 16)));
     if (kind === 'time') {
@@ -233,13 +263,17 @@ export function cartesianLayout(
         label: options.x?.format ? options.x.format(v) : formatNumber(v, locale),
       }));
     }
+    xTicks = fitTicks(xTicks, plot, charWidth);
   } else {
     const scale =
       kind === 'point'
         ? pointScale(n, range)
         : bandScale(n, range, { paddingInner: options.x?.padding ?? 0.3 });
     center = scale.center;
-    barWidth = kind === 'point' ? Math.max(1, scale.step * 0.8) : scale.bandwidth;
+    barWidth = Math.min(
+      MAX_BAR,
+      kind === 'point' ? Math.max(1, scale.step * 0.8) : scale.bandwidth,
+    );
     xTicks = thinTicks(columnLabels, scale.step, charWidth).map(c => ({
       value: c,
       offset: scale.center(c),
@@ -257,7 +291,7 @@ export function cartesianLayout(
       const v = value(row, c);
       if (v === null) continue;
       const at = row * n + c;
-      if (stacked) {
+      if (stacked && inStack(row)) {
         const a = y(stacked.hi(row, c));
         const b = y(stacked.lo(row, c));
         tops[at] = Math.min(a, b);
@@ -270,28 +304,36 @@ export function cartesianLayout(
   }
   const index = ({ row, column }: ChartAddress) =>
     row >= 0 && column >= 0 && row < model.rows.length && column < n ? row * n + column : -1;
+  const slice = barWidth / Math.max(1, groupRows.length);
+  // The x a row's mark sits on: the column's center, or its slice's center when grouped.
+  const xOf = (row: number, column: number) => {
+    const s = slot[row] ?? -1;
+    return s < 0 ? center(column) : center(column) - barWidth / 2 + slice * (s + 0.5);
+  };
   const point = (a: ChartAddress) => {
     const at = index(a);
     const top = tops[at];
     if (at < 0 || top === undefined || Number.isNaN(top)) return null;
     const v = value(a.row, a.column) ?? 0;
     // A line's vertex is the value's end: the top of a positive bar, the bottom of a negative one.
-    const end = stacked ? y(stacked.hi(a.row, a.column)) : y(v);
-    const base = stacked ? y(stacked.lo(a.row, a.column)) : baseline;
-    return { x: center(a.column), y: end, y0: base };
+    const stackedRow = inStack(a.row) && stacked;
+    const end = stackedRow ? y(stackedRow.hi(a.row, a.column)) : y(v);
+    const base = stackedRow ? y(stackedRow.lo(a.row, a.column)) : baseline;
+    return { x: xOf(a.row, a.column), y: end, y0: base };
   };
   const box = (a: ChartAddress) => {
     const at = index(a);
     const top = tops[at];
     if (at < 0 || top === undefined || Number.isNaN(top)) return null;
+    const width = (slot[a.row] ?? -1) < 0 ? barWidth : slice;
     return {
-      x: center(a.column) - barWidth / 2,
+      x: xOf(a.row, a.column) - width / 2,
       y: top,
-      width: barWidth,
+      width,
       height: (bottoms[at] as number) - top,
     };
   };
-  const snap = options.snap ?? (stacked ? 'point' : 'column');
+  const snap = options.snap ?? (stacked || groupRows.length > 1 ? 'point' : 'column');
   const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => center(a) - center(b));
   const px = Float64Array.from(order, center);
   return {
@@ -318,7 +360,10 @@ export function cartesianLayout(
         const bottom = bottoms[at] as number;
         if (Number.isNaN(top)) continue;
         if (snap === 'point') {
-          if (py >= top && py <= bottom) return { row, column };
+          // The bar under the pointer: its slice of the band when grouped, else the band.
+          const left = xOf(row, column) - ((slot[row] ?? -1) < 0 ? barWidth : slice) / 2;
+          const right = left + ((slot[row] ?? -1) < 0 ? barWidth : slice);
+          if (x >= left && x <= right && py >= top && py <= bottom) return { row, column };
           continue;
         }
         const vertex = point({ row, column })?.y ?? top;

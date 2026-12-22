@@ -784,6 +784,7 @@ export {
   type ChartBox,
   type ChartMargin,
   chartGutters,
+  fitTicks,
   formatTimeTicks,
   thinTicks,
 } from './primitives/chart/chartAxes';

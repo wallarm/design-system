@@ -8,21 +8,20 @@ import { useChartState } from './useChartState';
 export type ChartRectsProps = ComponentProps<'g'> & {
   /** The row's key. */
   row: string;
-  /** Side-by-side bars: this row's place among `count`, each taking a share of the box. */
-  group?: { index: number; count: number };
   /** The corner radius. */
   rx?: number;
   'data-testid'?: string;
 };
 
 /**
- * A row as a `rect` a present value (`geometry.box`): bars, stack segments, heatmap cells, ranges.
+ * A row as a `rect` a present value (`geometry.box`): bars, stack segments, grouped bars (the
+ * layout's `grouped` slices the band), heatmap cells, ranges.
  * A group of the row's state, each rect a point with `data-active`, `data-dimmed` and
  * `data-missing`; a layout with `intensity` sets each rect's `fill-opacity`. A pointer move
  * re-renders the two rects it changes.
  * @experimental
  */
-export function ChartRects({ row, group, rx, ...props }: ChartRectsProps) {
+export function ChartRects({ row, rx, ...props }: ChartRectsProps) {
   const geometry = useChartGeometry();
   const model = useChartState(state => state.model);
   const testId = useTestId(`rects-${row}`, props['data-testid']);
@@ -35,8 +34,6 @@ export function ChartRects({ row, group, rx, ...props }: ChartRectsProps) {
         {model.columns.map((column, c) => {
           const box = geometry.box({ row: index, column: c });
           if (!box) return null;
-          const width = group ? box.width / group.count : box.width;
-          const x = group ? box.x + width * group.index : box.x;
           const shade = geometry.intensity?.({ row: index, column: c });
           return (
             <chartParts.Point
@@ -47,9 +44,9 @@ export function ChartRects({ row, group, rx, ...props }: ChartRectsProps) {
               data-testid={base && `${base}--rect-${row}-${column.key}`}
             >
               <rect
-                x={x}
+                x={box.x}
                 y={box.y}
-                width={width}
+                width={box.width}
                 height={box.height}
                 rx={rx}
                 fillOpacity={shade ?? undefined}

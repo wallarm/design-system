@@ -104,10 +104,33 @@ const missing = (value: number | null | undefined): value is null | undefined =>
 /** The raw x of a column: a Date's time, else the value. */
 const rawOf = (x: XValue) => (x instanceof Date ? x.getTime() : x);
 
-/** `time` when every x is a Date, `number` when every x is a finite number, else `category`. */
+/** An ISO date (`2026-03-08`) or date-time (`2026-03-08T14:00`, `…Z`, `…+01:00`). */
+const ISO_TIME =
+  /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * The ms a time-like value is, or NaN. A date-only string is a local midnight (a UTC one with
+ * `utc`), not `Date.parse`'s UTC midnight, so its day never shifts in the reader's zone.
+ */
+const msOf = (at: Date | number | string, utc = false) => {
+  if (at instanceof Date) return at.getTime();
+  if (typeof at === 'number') return at;
+  const day = DATE_ONLY.exec(at);
+  if (!day) return Date.parse(at);
+  const [y, m, d] = [Number(day[1]), Number(day[2]) - 1, Number(day[3])];
+  return utc ? Date.UTC(y, m, d) : new Date(y, m, d).getTime();
+};
+
+/**
+ * `time` when every x is a Date or an ISO date string, `number` when every x is a finite number,
+ * else `category`.
+ */
 function inferX(xs: readonly XValue[]): XType {
   if (!xs.length) return 'category';
-  if (xs.every(x => x instanceof Date)) return 'time';
+  if (xs.every(x => x instanceof Date || (typeof x === 'string' && ISO_TIME.test(x)))) {
+    return 'time';
+  }
   if (xs.every(x => typeof x === 'number' && Number.isFinite(x))) return 'number';
   if (DEV && xs.some(x => x instanceof Date || typeof x === 'number')) {
     devWarn('WDS-B070', 'Chart x values mix types: they read as categories. Pass `xType`.');
@@ -115,74 +138,142 @@ function inferX(xs: readonly XValue[]): XType {
   return 'category';
 }
 
-/** The `Intl` options a time label takes, by the step between columns. */
-function timeFormat(step: number, sample: number, utc: boolean): Intl.DateTimeFormatOptions {
-  const zone = utc ? { timeZone: 'UTC' } : {};
-  const date = new Date(sample);
-  const midnight = utc
-    ? !(date.getUTCHours() || date.getUTCMinutes())
-    : !(date.getHours() || date.getMinutes());
-  if (step < DAY && !(step === Number.POSITIVE_INFINITY && midnight)) {
-    return { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...zone };
+const AT_MIDNIGHT = 23 * HOUR;
+
+/** What a set of times' labels show: the clock, a date and the clock, a day, or a month. */
+function timeParts(
+  times: readonly number[],
+  step: number,
+  utc: boolean,
+): 'time' | 'datetime' | 'day' | 'month' {
+  const midnight =
+    times.length > 0 &&
+    times.every(t => {
+      const date = new Date(t);
+      return utc
+        ? !(date.getUTCHours() || date.getUTCMinutes())
+        : !(date.getHours() || date.getMinutes());
+    });
+  const finite = Number.isFinite(step);
+  // A local day is 23 or 25 hours across a daylight-saving change, so a day is 23 hours or more.
+  if (midnight || (finite && step >= AT_MIDNIGHT)) {
+    return finite && step >= 27 * DAY ? 'month' : 'day';
   }
-  if (step < 28 * DAY) return { month: 'short', day: 'numeric', ...zone };
-  return { month: 'short', year: 'numeric', ...zone };
+  let lo = Number.POSITIVE_INFINITY;
+  let hi = Number.NEGATIVE_INFINITY;
+  for (const t of times) {
+    lo = Math.min(lo, t);
+    hi = Math.max(hi, t);
+  }
+  // Under a day apart: the clock alone repeats once the times span a day, so the date goes in.
+  return !finite || hi - lo >= AT_MIDNIGHT ? 'datetime' : 'time';
 }
 
-/**
- * A label a time for a set of times, by the smallest step between them: `HH:mm` under a day,
- * `MMM d` under 28 days, `MMM yyyy` above. The axes' ticks read the same way.
- * @experimental
- */
-export function timeLabeller(
-  times: readonly number[],
-  options: { utc?: boolean; locale?: string } = {},
-): (ms: number) => string {
+const CLOCK = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+const PARTS: Record<ReturnType<typeof timeParts>, Intl.DateTimeFormatOptions> = {
+  time: CLOCK,
+  datetime: { month: 'short', day: 'numeric', ...CLOCK },
+  day: { month: 'short', day: 'numeric' },
+  month: { month: 'short', year: 'numeric' },
+};
+
+/** The smallest gap between the times; Infinity with fewer than two. */
+function smallestGap(times: readonly number[]) {
   let step = Number.POSITIVE_INFINITY;
   for (let i = 1; i < times.length; i++) {
     const gap = Math.abs((times[i] as number) - (times[i - 1] as number));
     if (gap > 0 && gap < step) step = gap;
   }
-  const format = new Intl.DateTimeFormat(
-    options.locale ?? 'en-US',
-    timeFormat(step, times[0] ?? 0, !!options.utc),
+  return step;
+}
+
+const formatter = (parts: keyof typeof PARTS, options: { utc?: boolean; locale?: string }) =>
+  new Intl.DateTimeFormat(options.locale ?? 'en-US', {
+    ...PARTS[parts],
+    ...(options.utc ? { timeZone: 'UTC' } : {}),
+  });
+
+/**
+ * A label for a time of a set, by what the times are: a day (`Mar 8`) when they are all midnights
+ * or a day or more apart, a month (`Mar 2026`) when 27 days or more apart, else the clock
+ * (`14:00`), with the date (`Mar 8, 14:00`) when they span a day or more or there is one time.
+ * `step` is the gap between them when known (a bucket's interval); else the smallest gap.
+ * @experimental
+ */
+export function timeLabeller(
+  times: readonly number[],
+  options: { utc?: boolean; locale?: string; step?: number } = {},
+): (ms: number) => string {
+  const format = formatter(
+    timeParts(times, options.step ?? smallestGap(times), !!options.utc),
+    options,
   );
   return ms => format.format(ms);
 }
 
-/** The columns of the x values: unique, sorted for time and numbers unless `sort` is false. */
+/**
+ * Axis tick labels: as `timeLabeller` labels the ticks, except that ticks under a day apart over
+ * a span of days read the clock, a midnight the day instead (`Mar 9`), so labels stay short.
+ * @experimental
+ */
+export function timeTickLabels(
+  ticks: readonly number[],
+  options: { utc?: boolean; locale?: string } = {},
+): string[] {
+  const utc = !!options.utc;
+  const parts = timeParts(ticks, smallestGap(ticks), utc);
+  if (parts !== 'datetime' || ticks.length < 2) {
+    const format = formatter(parts, options);
+    return ticks.map(t => format.format(t));
+  }
+  const clock = formatter('time', options);
+  const day = formatter('day', options);
+  return ticks.map(t => {
+    const date = new Date(t);
+    const midnight = utc
+      ? !(date.getUTCHours() || date.getUTCMinutes())
+      : !(date.getHours() || date.getMinutes());
+    return (midnight ? day : clock).format(t);
+  });
+}
+
+/**
+ * The columns of the x values: unique, sorted for time and numbers unless `sort` is false. Time x
+ * (Dates, ms or time strings) is keyed by its ms; a time that doesn't parse is left out.
+ */
 function columnsOf(
   xs: readonly XValue[],
   format: ModelFormat,
   options: { sort?: boolean; order?: readonly XValue[] } = {},
 ) {
   const xType = format.xType ?? inferX(xs);
-  const unique = new Map<string, XValue>();
-  for (const x of options.order ?? xs) unique.set(String(rawOf(x)), x);
+  const norm = (x: XValue) => (xType === 'time' ? msOf(x, !!format.utc) : rawOf(x));
+  const unique = new Map<string, string | number>();
+  let invalid = false;
+  for (const x of options.order ?? xs) {
+    const raw = norm(x);
+    if (typeof raw === 'number' && Number.isNaN(raw) && xType === 'time') invalid = true;
+    else unique.set(String(raw), raw);
+  }
+  if (DEV && invalid) devWarn('WDS-B070', 'Some chart x values are not times: they are left out.');
   const values = [...unique.values()];
   if (!options.order && options.sort !== false && xType !== 'category') {
-    values.sort((a, b) => Number(rawOf(a)) - Number(rawOf(b)));
+    values.sort((a, b) => Number(a) - Number(b));
   }
   const locale = format.locale ?? 'en-US';
   const time =
     xType === 'time' && !format.formatX
-      ? timeLabeller(
-          values.map(x => Number(rawOf(x))),
-          { utc: format.utc, locale },
-        )
+      ? timeLabeller(values as number[], { utc: format.utc, locale })
       : null;
-  const label = (x: XValue) => {
-    if (format.formatX) return format.formatX(xType === 'time' ? new Date(Number(rawOf(x))) : x);
-    if (time) return time(Number(rawOf(x)));
-    if (xType === 'number') return formatNumber(Number(x), locale);
-    return String(x);
+  const label = (raw: string | number) => {
+    if (format.formatX) return format.formatX(xType === 'time' ? new Date(Number(raw)) : raw);
+    if (time) return time(Number(raw));
+    if (xType === 'number') return formatNumber(Number(raw), locale);
+    return String(raw);
   };
-  const columns: ChartColumn[] = values.map(x => {
-    const raw = rawOf(x);
-    return { key: String(raw), label: label(x), raw };
-  });
+  const columns: ChartColumn[] = values.map(raw => ({ key: String(raw), label: label(raw), raw }));
   const index = new Map(columns.map((column, i) => [column.key, i]));
-  return { columns, xType, at: (x: XValue) => index.get(String(rawOf(x))) };
+  return { columns, xType, at: (x: XValue) => index.get(String(norm(x))) };
 }
 
 /** The model's value formatter: the option, else the number in the locale. */
@@ -289,14 +380,15 @@ export function rowsToSeries<T>(
       );
   const xs = rows.map((row, i) => read(options.x, row, i));
   const { columns, xType, at } = columnsOf(xs, options, { sort: options.sort });
-  if (DEV && columns.length < xs.length) {
+  if (DEV && columns.length < xs.filter(x => at(x) !== undefined).length) {
     devWarn('WDS-B070', 'Two wide chart rows share an x: the last one wins. Aggregate them first.');
   }
   const width = columns.length;
   const values = new Float64Array(defs.length * width).fill(Number.NaN);
   const data: unknown[] = [];
   rows.forEach((row, i) => {
-    const column = at(xs[i] as XValue) as number;
+    const column = at(xs[i] as XValue);
+    if (column === undefined) return;
     defs.forEach((def, r) => {
       const value = read(def.value, row, i);
       values[r * width + column] = missing(value) ? Number.NaN : value;
@@ -342,11 +434,13 @@ export function pivotSeries<T>(
   const { columns, xType, at } = columnsOf(xs, options);
   const sums = new Map<string, Float64Array>();
   rows.forEach((row, i) => {
+    const column = at(xs[i] as XValue);
+    if (column === undefined) return;
     const key = String(read(options.by, row, i));
     let sum = sums.get(key);
     if (!sum) sums.set(key, (sum = new Float64Array(columns.length).fill(Number.NaN)));
     const value = options.value ? read(options.value, row, i) : 1;
-    if (!missing(value)) addInto(sum, at(xs[i] as XValue) as number, value);
+    if (!missing(value)) addInto(sum, column, value);
   });
   const fill = options.fill !== undefined ? options.fill : options.value ? null : 0;
   return categoryModel(sums, columns, { ...options, fill, xType });
@@ -359,20 +453,19 @@ function intervalOf(every: TimeInterval): { unit: TimeUnit; count: number } | { 
   if (!match) return { unit: every as TimeUnit, count: 1 };
   const count = Number(match[1]);
   const unit = match[2] as 'second' | 'minute' | 'hour' | 'day';
-  if (unit === 'day') return { unit: 'day', count };
+  // Whole days step by the calendar; a part of a day (`0.5 days`) by elapsed time.
+  if (unit === 'day') return Number.isInteger(count) ? { unit: 'day', count } : { ms: count * DAY };
   return { ms: count * (unit === 'hour' ? HOUR : unit === 'minute' ? MINUTE : 1000) };
 }
-
-/** The ms a time-like value is, or NaN. */
-const msOf = (at: Date | number | string) =>
-  at instanceof Date ? at.getTime() : typeof at === 'number' ? at : Date.parse(at);
 
 /**
  * Raw events (one row an event) counted, or `value` summed, per time bucket: a column a bucket
  * from the first event (floored to `every`) to the last, empty buckets reading `fill` (default 0).
  * `every` is a calendar unit (`day`, `week` from Sunday, `month`: a local day stays at midnight
- * across a daylight-saving change), `N minutes|hours|days`, or ms. `by` makes a series a
- * category. More than 50 000 buckets throws: an `every` too small for the span.
+ * across a daylight-saving change), `N minutes|hours|days`, or ms. Fixed intervals (seconds,
+ * minutes, hours, ms) step by elapsed time from a bucket aligned in the first event's zone offset,
+ * so after a daylight-saving change `6 hours` buckets start an hour off the local clock. `by`
+ * makes a series a category. More than 50 000 buckets throws: an `every` too small for the span.
  * @experimental
  */
 export function bucketByTime<T>(
@@ -391,12 +484,12 @@ export function bucketByTime<T>(
   },
 ): ChartModel {
   const utc = !!options.utc;
-  const times = events.map((event, i) => msOf(read(options.at, event, i)));
+  const times = events.map((event, i) => msOf(read(options.at, event, i), utc));
   if (DEV && times.some(Number.isNaN)) {
     devWarn('WDS-B070', 'Some chart events have no valid time: they are left out.');
   }
-  let lo = options.from === undefined ? Number.POSITIVE_INFINITY : msOf(options.from);
-  let hi = options.to === undefined ? Number.NEGATIVE_INFINITY : msOf(options.to);
+  let lo = options.from === undefined ? Number.POSITIVE_INFINITY : msOf(options.from, utc);
+  let hi = options.to === undefined ? Number.NEGATIVE_INFINITY : msOf(options.to, utc);
   for (const t of times) {
     if (Number.isNaN(t)) continue;
     if (options.from === undefined && t < lo) lo = t;
@@ -422,14 +515,14 @@ export function bucketByTime<T>(
       t = 'ms' in interval ? t + interval.ms : timeOffset(t, interval.unit, interval.count, utc);
     }
   }
+  // The interval is known, so one bucket still labels as its interval does.
   const step =
-    'ms' in interval ? interval.ms : (starts[1] ?? Number.POSITIVE_INFINITY) - (starts[0] ?? 0);
+    'ms' in interval
+      ? interval.ms
+      : timeOffset(starts[0] ?? 0, interval.unit, interval.count, utc) - (starts[0] ?? 0);
   const time = options.formatX
     ? (ms: number) => (options.formatX as (x: XValue) => string)(new Date(ms))
-    : timeLabeller(starts.length > 1 ? starts : [starts[0] ?? 0, (starts[0] ?? 0) + step], {
-        utc,
-        locale: options.locale,
-      });
+    : timeLabeller(starts, { utc, locale: options.locale, step });
   const columns = starts.map(ms => ({ key: String(ms), label: time(ms), raw: ms }));
   const sums = new Map<string, Float64Array>();
   const single = options.label ?? 'Events';
