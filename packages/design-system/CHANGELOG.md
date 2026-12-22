@@ -1,3 +1,10 @@
+## [5.10.0](https://github.com/wallarm/design-system/compare/v5.9.0...v5.10.0) (2026-12-22)
+
+### Features
+
+* **metadata:** inline story fixtures and mark imports readers must replace ([#609](https://github.com/wallarm/design-system/issues/609)) ([50babba](https://github.com/wallarm/design-system/commit/50babba9186d6ecc39f01a60f1c436f41d24f347))
+* **metadata:** serve each story example with the data it uses ([#607](https://github.com/wallarm/design-system/issues/607)) ([f05b078](https://github.com/wallarm/design-system/commit/f05b07865e164df2d9cf3c75e7b4f99f68876eb3))
+
 ## [5.9.0](https://github.com/wallarm/design-system/compare/v5.8.4...v5.9.0) (2026-12-21)
 
 ### Features
