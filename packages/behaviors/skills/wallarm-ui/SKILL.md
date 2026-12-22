@@ -20,12 +20,14 @@ The Wallarm Design System (DS, `@wallarm-org/design-system`) is the look and the
 1. **Build an interface from DS components**, like a settings page, a form or a filter bar: read [references/build-from-ds.md](references/build-from-ds.md).
 2. **Build a component DS doesn't ship**, on behaviors and the recipes: read [references/create-component.md](references/create-component.md), then [references/styles.md](references/styles.md) for the look.
 
-Most interfaces only need path 1. When one part of it needs a component DS lacks, follow path 2 for that part.
+3. **Build a chart DS doesn't ship**, like a heatmap, a time series with gaps or stacked columns: read [references/charts.md](references/charts.md). The model, layout and Chart parts give it keys, a screen reader readout, a tooltip, a legend and an agent surface; you draw the SVG with the chart recipes.
+
+Most interfaces only need path 1. When one part of it needs a component DS lacks, follow path 2 or 3 for that part.
 
 Every path ends the same way:
 
-3. **Make it agent-ready**: [references/agent-ready.md](references/agent-ready.md).
-4. **Test it**: [references/testing.md](references/testing.md).
+4. **Make it agent-ready**: [references/agent-ready.md](references/agent-ready.md).
+5. **Test it**: [references/testing.md](references/testing.md).
 
 [references/patterns.md](references/patterns.md) has tested shapes the behaviors leave to you, like grid arrows, derived state and drag and drop with a preview.
 
