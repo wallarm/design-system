@@ -1,20 +1,17 @@
 import { useXAxisScale, useYAxisScale } from 'recharts';
-import { type ChartModel, cartesian } from '@wallarm-org/behaviors';
+import { cartesian } from '@wallarm-org/behaviors';
 import { useChartLayout, useChartState } from '@wallarm-org/behaviors/react';
-
-export interface RechartsLayoutProps {
-  /** The model the chart draws, the same the `DataChart` takes. */
-  model: ChartModel;
-}
 
 /**
  * Hands a recharts chart's own scales to the enclosing `DataChart`, so its keys, pointer, tooltip
  * and agent work over what recharts drew. Render it inside the recharts chart, which sits at the
- * plot's corner: recharts' pixels are the plot's.
+ * plot's corner: recharts' pixels are the plot's. Proven for a non-stacked line chart (x by
+ * `column.raw`, y by value); stacked or bar charts need recharts' stack offsets, not covered yet.
  */
-export function RechartsLayout({ model }: RechartsLayoutProps) {
+export function RechartsLayout() {
   const x = useXAxisScale();
   const y = useYAxisScale();
+  const model = useChartState(state => state.model);
   const rows = useChartState((_, api) => api.visibleRows());
   const layout =
     x && y

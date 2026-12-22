@@ -3,15 +3,16 @@ import { CartesianGrid, LineChart, Line as RechartsLine, XAxis, YAxis } from 're
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import {
   bandScale,
+  type ChartModel,
   cartesian,
   cellModel,
   cells,
   extent,
   linearScale,
-  linePath,
   pointScale,
   seriesModel,
   stack,
+  timeScale,
 } from '@wallarm-org/behaviors';
 import {
   ChartCells,
@@ -27,9 +28,11 @@ import {
   DataChartGrid,
   DataChartLegend,
   DataChartLegendItem,
+  DataChartLine,
   DataChartPlot,
   DataChartTooltip,
   DataChartTooltipRow,
+  DataChartXAxis,
   RechartsLayout,
   seriesColor,
 } from './index';
@@ -80,6 +83,17 @@ const WEEK = DAYS.flatMap((day, d) =>
   })),
 );
 const hourLabel = (hour: string | number) => `${String(hour).padStart(2, '0')}:00`;
+// Requests by minute with gaps where nothing came in: a time x keeps the gaps' real width.
+const START = Date.UTC(2026, 2, 8, 9);
+const MINUTES = [0, 4, 9, 11, 12, 13, 20, 26, 27, 41, 44, 45, 46, 52, 59, 60, 73, 80, 88, 90];
+const REQUESTS = MINUTES.map((minute, i) => ({
+  at: new Date(START + minute * 60_000),
+  requests: 30 + ((i * 17) % 40),
+}));
+const REQUEST_SERIES = [
+  { key: 'requests', label: 'Requests', value: (d: (typeof REQUESTS)[number]) => d.requests },
+];
+const timeLabel = (at: string | number | Date) => new Date(at).toISOString().slice(11, 16);
 
 /** Attacks and blocks per hour: hover or focus the plot, Right Arrow walks the hours and the hover card lists both series; Down Arrow reads Blocked alone. Press a legend item to hide its series. */
 export const Line: StoryFn<typeof meta> = () => {
@@ -90,6 +104,19 @@ export const Line: StoryFn<typeof meta> = () => {
     series: TRAFFIC_SERIES,
   });
   const handleHiddenChange = (next: string[]) => setHidden(next);
+  const buildLayout = (
+    size: { width: number; height: number },
+    m: ChartModel,
+    rows: readonly number[],
+  ) => {
+    const x = pointScale(m.columns.length, [16, size.width - 16]);
+    const values = rows.flatMap(r => m.columns.map((_, c) => m.value(r, c)));
+    const y = linearScale(extent(values) ?? [0, 1], [size.height - 20, 0], { zero: true, nice: 4 });
+    const ticks = m.columns.flatMap((column, c) =>
+      c % 4 ? [] : [{ x: x.center(c), label: column.label }],
+    );
+    return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y, ticks });
+  };
   return (
     <DataChart
       model={model}
@@ -110,39 +137,14 @@ export const Line: StoryFn<typeof meta> = () => {
           )}
         </ChartRows>
       </DataChartLegend>
-      <DataChartPlot
-        layout={(size, m, rows) => {
-          const x = pointScale(m.columns.length, [0, size.width]);
-          const values = rows.flatMap(r => m.columns.map((_, c) => m.value(r, c)));
-          const y = linearScale(extent(values) ?? [0, 1], [size.height, 0], {
-            zero: true,
-            nice: 4,
-          });
-          return Object.assign(cartesian(m, { x: x.center, y, visibleRows: rows }), { x, y });
-        }}
-      >
+      <DataChartPlot layout={buildLayout}>
         {({ width, height, layout }) => (
           <>
             <svg width={width} height={height} aria-hidden='true'>
               <DataChartGrid y={layout.y} width={width} />
+              <DataChartXAxis ticks={layout.ticks} y={height - 4} />
               <ChartRows>
-                {row => (
-                  <ChartSeries key={row.key} row={row.key} asChild>
-                    <path
-                      fill='none'
-                      stroke='currentColor'
-                      strokeWidth={2}
-                      className={`${seriesColor(row.index)} transition-opacity data-dimmed:opacity-30`}
-                      d={linePath(
-                        model.columns.map((_, c) => {
-                          const v = model.value(row.index, c);
-                          return v === null ? null : [layout.x.center(c), layout.y(v)];
-                        }),
-                        { curve: 'monotoneX' },
-                      )}
-                    />
-                  </ChartSeries>
-                )}
+                {row => <DataChartLine key={row.key} row={row} x={layout.x.center} y={layout.y} />}
               </ChartRows>
             </svg>
             <DataChartCursor />
@@ -168,6 +170,28 @@ export const Line: StoryFn<typeof meta> = () => {
 /** Attacks by type per day as stacked columns: hover a segment, or focus the plot and press Up Arrow to climb a stack. Hide XSS: the stacks close up. */
 export const StackedColumns: StoryFn<typeof meta> = () => {
   const model = seriesModel(BY_TYPE, { x: d => d.day, series: TYPES });
+  const buildLayout = (
+    size: { width: number; height: number },
+    m: ChartModel,
+    rows: readonly number[],
+  ) => {
+    const x = bandScale(m.columns.length, [0, size.width], {
+      paddingInner: 0.4,
+      paddingOuter: 0.2,
+    });
+    const st = stack(m.rows.length, m.columns.length, m.value, { rows });
+    const y = linearScale([st.min, st.max], [size.height - 20, 0], { nice: 4 });
+    const ticks = m.columns.map((column, c) => ({ x: x.center(c), label: column.label }));
+    const layout = cartesian(m, {
+      x: x.center,
+      bandwidth: x.bandwidth,
+      y,
+      stack: st,
+      snap: 'point',
+      visibleRows: rows,
+    });
+    return Object.assign(layout, { x, y, st, ticks });
+  };
   return (
     <DataChart
       model={model}
@@ -184,28 +208,11 @@ export const StackedColumns: StoryFn<typeof meta> = () => {
           )}
         </ChartRows>
       </DataChartLegend>
-      <DataChartPlot
-        layout={(size, m, rows) => {
-          const x = bandScale(m.columns.length, [0, size.width], {
-            paddingInner: 0.4,
-            paddingOuter: 0.2,
-          });
-          const st = stack(m.rows.length, m.columns.length, m.value, { rows });
-          const y = linearScale([0, st.max], [size.height, 0], { nice: 4 });
-          const layout = cartesian(m, {
-            x: x.center,
-            bandwidth: x.bandwidth,
-            y,
-            stack: st,
-            snap: 'point',
-            visibleRows: rows,
-          });
-          return Object.assign(layout, { x, y, st });
-        }}
-      >
+      <DataChartPlot layout={buildLayout}>
         {({ width, height, layout }) => (
           <svg width={width} height={height} aria-hidden='true'>
             <DataChartGrid y={layout.y} width={width} />
+            <DataChartXAxis ticks={layout.ticks} y={height - 4} />
             <ChartRows>
               {row => (
                 <ChartSeries key={row.key} row={row.key} asChild>
@@ -267,16 +274,18 @@ export const Heatmap: StoryFn<typeof meta> = () => {
     formatX: hourLabel,
   });
   const shade = linearScale(extent(WEEK.map(c => c.count)) ?? [0, 1], [0.08, 1]);
+  const buildLayout = (
+    size: { width: number; height: number },
+    m: ChartModel,
+    rows: readonly number[],
+  ) => {
+    const x = bandScale(m.columns.length, [32, size.width], { paddingInner: 0.12 });
+    const y = bandScale(rows.length, [0, size.height], { paddingInner: 0.12 });
+    return Object.assign(cells(m, { x, y, visibleRows: rows }), { x, y });
+  };
   return (
     <DataChart model={model} label='Attacks by weekday and hour' data-testid='heatmap'>
-      <DataChartPlot
-        className='h-200'
-        layout={(size, m, rows) => {
-          const x = bandScale(m.columns.length, [32, size.width], { paddingInner: 0.12 });
-          const y = bandScale(rows.length, [0, size.height], { paddingInner: 0.12 });
-          return Object.assign(cells(m, { x, y, visibleRows: rows }), { x, y });
-        }}
-      >
+      <DataChartPlot className='h-200' layout={buildLayout}>
         {({ width, height, layout }) => (
           <svg width={width} height={height} aria-hidden='true'>
             <ChartRows>
@@ -285,7 +294,7 @@ export const Heatmap: StoryFn<typeof meta> = () => {
                   <g>
                     <text
                       x={0}
-                      y={layout.y(row.index) + layout.y.bandwidth / 2 + 4}
+                      y={layout.y(row.position) + layout.y.bandwidth / 2 + 4}
                       className='fill-text-secondary text-xs'
                     >
                       {row.label}
@@ -303,7 +312,7 @@ export const Heatmap: StoryFn<typeof meta> = () => {
                             className='fill-blue-500 data-active:stroke-text-primary'
                             strokeWidth={2}
                             x={layout.x(cell.address.column)}
-                            y={layout.y(row.index)}
+                            y={layout.y(row.position)}
                             width={layout.x.bandwidth}
                             height={layout.y.bandwidth}
                             fillOpacity={cell.value === null ? 0 : shade(cell.value)}
@@ -326,6 +335,57 @@ export const Heatmap: StoryFn<typeof meta> = () => {
               label={`${point.rowLabel} ${point.xLabel}`}
               value={point.valueText}
               color='text-blue-500'
+            />
+          )}
+        </ChartTooltipItems>
+      </DataChartTooltip>
+    </DataChart>
+  );
+};
+
+/** Requests by minute with gaps: `timeScale` over `column.raw` keeps each gap its real width, and `timeTicks` puts the axis on round quarter hours. Right Arrow skips the gaps. */
+export const TimeSeries: StoryFn<typeof meta> = () => {
+  const model = seriesModel(REQUESTS, { x: d => d.at, formatX: timeLabel, series: REQUEST_SERIES });
+  const buildLayout = (
+    size: { width: number; height: number },
+    m: ChartModel,
+    rows: readonly number[],
+  ) => {
+    const first = m.columns[0]?.raw ?? 0;
+    const last = m.columns.at(-1)?.raw ?? 0;
+    const time = timeScale([Number(first), Number(last)], [16, size.width - 16], { utc: true });
+    const x = (column: number) => time(Number(m.columns[column]?.raw));
+    const values = rows.flatMap(r => m.columns.map((_, c) => m.value(r, c)));
+    const y = linearScale(extent(values) ?? [0, 1], [size.height - 20, 0], { zero: true, nice: 4 });
+    const ticks = time.ticks(6).map(t => ({ x: time(t), label: timeLabel(t) }));
+    return Object.assign(cartesian(m, { x, y, visibleRows: rows }), { x, y, ticks });
+  };
+  return (
+    <DataChart model={model} label='Requests by minute' data-testid='time-chart'>
+      <DataChartPlot layout={buildLayout}>
+        {({ width, height, layout }) => (
+          <>
+            <svg width={width} height={height} aria-hidden='true'>
+              <DataChartGrid y={layout.y} width={width} />
+              <DataChartXAxis ticks={layout.ticks} y={height - 4} />
+              <ChartRows>
+                {row => (
+                  <DataChartLine key={row.key} row={row} x={layout.x} y={layout.y} curve='linear' />
+                )}
+              </ChartRows>
+            </svg>
+            <DataChartCursor />
+          </>
+        )}
+      </DataChartPlot>
+      <DataChartTooltip>
+        <ChartTooltipItems>
+          {point => (
+            <DataChartTooltipRow
+              key={point.pointKey}
+              label={`${point.xLabel} · ${point.rowLabel}`}
+              value={point.valueText}
+              color={seriesColor(point.address.row)}
             />
           )}
         </ChartTooltipItems>
@@ -384,7 +444,7 @@ export const Recharts: StoryFn<typeof meta> = () => {
                     className={seriesColor(i)}
                   />
                 ))}
-                <RechartsLayout model={model} />
+                <RechartsLayout />
               </LineChart>
             </div>
             <DataChartCursor />
