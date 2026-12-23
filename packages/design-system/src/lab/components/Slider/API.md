@@ -34,9 +34,9 @@ Wired to the lab `Field` as the DS Slider to its Field (`components/Slider/Slide
 ## Props
 
 ```ts
-type SliderValueChangeReason = 'drag' | 'track-press' | 'step-key' | 'input-commit';
+type SliderValueChangeReason = SliderReason;   // the kernel's: 'drag' | 'track-press' | 'step-key' | 'input-commit' | 'reset' | 'imperative'
 type SliderValueChangeDetails = ChangeDetails<SliderValueChangeReason>; // reason, event, cancel()
-type SliderValueCommitReason = SliderValueChangeReason;
+type SliderValueCommitReason = SliderReason;
 interface SliderValueCommitDetails { reason: SliderValueCommitReason; event?: Event } // no cancel()
 
 interface SliderProps extends TestableProps {
@@ -106,7 +106,7 @@ interface SliderInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
   `1 + 0.1 + 0.1` reads `aria-valuenow="1.2"`, not `1.2000000000000002`; out-of-range values clamp.
 - **Forms.** As DS (Zag `trackFormControl`): a reset of the form around the slider calls
   `onValueChange` with the first value, inside the `reset` event, and a disabled `<fieldset>`
-  disables it. `details.reason` is `reset` then; the type names only what a person does to the slider.
+  disables it. `details.reason` is `reset` then. An agent's `setValue` reports `imperative`.
 - **OB-SL1 (S2, open).** With a lab Slider on the page, neighbouring content composites 1 colour
   level differently from the Ark Slider: the step 12 Landscape cropper frame differs on 517 px
   (Δ1, its grid lines only), 0 with both Sliders hidden. Not visible; the at-the-swap follow-up is in

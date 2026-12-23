@@ -21,7 +21,7 @@ and Ark renders none.
 ## Props
 
 ```ts
-type AccordionValueChangeReason = 'trigger-press';
+type AccordionValueChangeReason = DisclosureReason;   // 'trigger-press' | 'list-navigation' | 'find-in-page' | 'imperative'
 type AccordionValueChangeDetails = ChangeDetails<AccordionValueChangeReason>; // reason, event, cancel()
 
 interface AccordionBaseProps

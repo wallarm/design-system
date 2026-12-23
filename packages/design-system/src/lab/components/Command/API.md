@@ -31,9 +31,9 @@ look from `components/Command/classes.ts`, `Overlay`, `Kbd`, `Loader`, `Text`, i
 ## Props
 
 ```ts
-type CommandOpenChangeReason = 'trigger-press' | 'shortcut' | 'escape-key' | 'outside-press' | 'close-press' | 'item-press' | 'parent-close';
+type CommandOpenChangeReason = DialogReason;   // 'trigger-press' | 'close-press' | 'escape-key' | 'back' | 'outside-press' | 'focus-out' | 'parent-close' | 'shortcut' | 'item-press' | 'imperative'
 type CommandOpenChangeDetails = ChangeDetails<CommandOpenChangeReason>;   // the kernel object, as is
-type CommandQueryChangeReason = 'input-change' | 'clear-press' | 'imperative';
+type CommandQueryChangeReason = CommandReason;   // 'input-change' | 'clear-press' | 'item-press' | 'imperative'
 type CommandQueryChangeDetails = ChangeDetails<CommandQueryChangeReason>;
 type CommandItemSelectDetails = { event: Event };
 interface CommandProps extends TestableProps {

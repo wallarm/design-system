@@ -31,13 +31,13 @@ viewport `data-no-autofocus`, `tabStop={false}`), since the DS one is Ark's.
 Every part keeps the DS props. `DropdownMenu` changes these:
 
 ```ts
-type DropdownMenuOpenChangeReason =
-  | 'trigger-press' | 'item-press' | 'escape-key' | 'outside-press' | 'focus-out' | 'trigger-hover'
-  | 'submenu-switch'
-  | 'parent-close';                   // parent-close: a parent menu, or its logical parent (a lab Dialog or Drawer), closed
+type DropdownMenuOpenChangeReason = MenuReason;
+  // | 'trigger-press' | 'item-press' | 'escape-key' | 'back' | 'outside-press' | 'focus-out' | 'trigger-hover'
+  // | 'submenu-switch' | 'window-blur' | 'anchor-hidden' | 'imperative'
+  // | 'parent-close'                 // parent-close: a parent menu, or its logical parent (a lab Dialog or Drawer), closed
                                       // UI SDK's words: a key or a context press that opens is trigger-press; ArrowLeft closing a submenu is escape-key
 type DropdownMenuOpenChangeDetails = ChangeDetails<DropdownMenuOpenChangeReason>; // reason, event, cancel()
-type DropdownMenuHighlightChangeReason = 'item-hover' | 'list-navigation' | 'close'; // close: the menu closed
+type DropdownMenuHighlightChangeReason = MenuHighlightReason; // 'item-hover' | 'list-navigation' | 'close' | 'imperative'; close: the menu closed
 
 type DropdownMenuHighlightChangeDetails = ChangeDetails<DropdownMenuHighlightChangeReason>;
 
