@@ -9,6 +9,7 @@ import { findControl } from '../../behaviors/fields-and-forms/formControl';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { type Ids, slotId } from '../../kernel/ids';
 import { mounted } from '../../kernel/mounted';
+import { viewOf } from '../../kernel/narrow';
 import type { Attrs, Store } from '../../kernel/types';
 import { bindValidity, type FieldValidity, type ValidityKey } from './fieldValidity';
 
@@ -139,7 +140,7 @@ const validatesFor = (root: HTMLElement) => {
   const owns = ownControl(root);
   return (el: HTMLElement) => {
     const group =
-      (el as HTMLInputElement).type === 'radio'
+      'type' in el && el.type === 'radio'
         ? el.parentElement?.closest<HTMLElement>('[role="radiogroup"]')
         : null;
     return group && fieldOf(group) ? owns(group) : owns(el);
@@ -363,7 +364,7 @@ function bindRequired(
   const read = () => {
     const controlRequired = [
       ...root.querySelectorAll<HTMLElement>('[required],[aria-required="true"]'),
-    ].some(el => (el as HTMLInputElement).type !== 'hidden' && owns(el));
+    ].some(el => !('type' in el && el.type === 'hidden') && owns(el));
     if (store.get().controlRequired !== controlRequired) store.set({ controlRequired });
   };
   read();
@@ -475,7 +476,9 @@ export const field = definePrimitive({
         id: view.id('label'),
         // The label's own target wins, as Ark's `mergeProps(getLabelProps(), props)`.
         htmlFor:
-          (view.props.htmlFor as string | undefined) ?? state.controlId ?? view.id('control'),
+          (typeof view.props.htmlFor === 'string' ? view.props.htmlFor : undefined) ??
+          state.controlId ??
+          view.id('control'),
         'data-disabled': present(state.disabled),
         'data-invalid': present(state.invalid),
         'data-readonly': present(state.readOnly),
@@ -489,9 +492,14 @@ export const field = definePrimitive({
         // `div`, like a lab SelectInput's trigger) gets what a labelable one would, focus then a
         // click; a read-only field's only the focus, a disabled one's nothing.
         click: (event, ctx) => {
-          const label = ctx.el as HTMLLabelElement;
-          const root = label.getRootNode() as Document | ShadowRoot;
-          const control = label.htmlFor ? root.getElementById?.(label.htmlFor) : null;
+          const label = ctx.el;
+          const htmlFor = label.getAttribute('for');
+          const root = label.getRootNode();
+          const view = viewOf(label);
+          const control =
+            htmlFor && (root instanceof view.Document || root instanceof view.ShadowRoot)
+              ? root.getElementById(htmlFor)
+              : null;
           const { target } = event;
           if (!control || !(target instanceof Element) || control.contains(target)) return;
           if (control.matches(FOCUSED_BY_LABEL)) {

@@ -74,12 +74,13 @@ type DateMatcher =
  */
 type DateMatchers = DateMatcher | readonly DateMatcher[];
 
+const isMatcherList = (matchers: DateMatchers): matchers is readonly DateMatcher[] =>
+  Array.isArray(matchers);
+
 /** Whether `date` is one of the dates `matchers` name. */
 function matchesDate(date: ISODate, matchers: DateMatchers | null | undefined) {
   if (!matchers) return false;
-  const list: readonly DateMatcher[] = Array.isArray(matchers)
-    ? matchers
-    : [matchers as DateMatcher];
+  const list: readonly DateMatcher[] = isMatcherList(matchers) ? matchers : [matchers];
   return list.some(matcher => matchesOne(date, matcher));
 }
 
@@ -130,16 +131,23 @@ function selectedDates(value: unknown): (ISODate | ISODateTime)[] {
 
 /** A value read for a mode, so a controlled value of the wrong shape can't break the calendar. */
 function normalizeCalendarValue(mode: CalendarMode, value: unknown): CalendarValue | null {
-  if (mode === 'multiple') return [...new Set(selectedDates(value))];
-  if (mode === 'range') {
-    if (!Array.isArray(value) || value.length !== 2) return null;
-    const [start, end] = value as unknown[];
-    if (!isCalendarDate(start)) return null;
-    if (end === null) return [start, null];
-    if (!isCalendarDate(end)) return null;
-    return byDay(start, end) > 0 ? [end, start] : [start, end];
-  }
-  return selectedDates(value)[0] ?? null;
+  return mode === 'multiple'
+    ? [...new Set(selectedDates(value))]
+    : normalizeOneOrRange(mode, value);
+}
+
+/** `normalizeCalendarValue` for the modes with one value: a date or a range. */
+function normalizeOneOrRange(
+  mode: 'single' | 'range',
+  value: unknown,
+): CalendarValue<'single' | 'range'> {
+  if (mode === 'single') return selectedDates(value)[0] ?? null;
+  if (!Array.isArray(value) || value.length !== 2) return null;
+  const [start, end]: unknown[] = value;
+  if (!isCalendarDate(start)) return null;
+  if (end === null) return [start, null];
+  if (!isCalendarDate(end)) return null;
+  return byDay(start, end) > 0 ? [end, start] : [start, end];
 }
 
 /**
@@ -172,7 +180,7 @@ function isAllowedRange(start: ISODate, end: ISODate, rules: RangeRules) {
 }
 
 /** The range from `anchor` to `date`, whichever comes first, or null when the rules don't allow it. */
-function rangeTo(anchor: ISODate, date: ISODate, rules: RangeRules): CalendarRangeValue | null {
+function rangeTo(anchor: ISODate, date: ISODate, rules: RangeRules): [ISODate, ISODate] | null {
   const range: [ISODate, ISODate] = date < anchor ? [date, anchor] : [anchor, date];
   return isAllowedRange(range[0], range[1], rules) ? range : null;
 }
@@ -320,6 +328,7 @@ export {
   monthToShow,
   moveDate,
   normalizeCalendarValue,
+  normalizeOneOrRange,
   pageMonth,
   pressRange,
   type RangeRules,

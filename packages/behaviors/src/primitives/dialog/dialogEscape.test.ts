@@ -4,6 +4,7 @@
 import { afterEach, expect, it, rs } from '@rstest/core';
 import { createShortcuts } from '../../behaviors/focus-and-keys/shortcuts';
 import { mount } from '../../testing/mount';
+import { defined, query } from '../../tests/dom';
 import { dialog } from './dialogPrimitive';
 
 const unmounts: (() => void)[] = [];
@@ -31,7 +32,7 @@ function escapeOn(target: HTMLElement) {
 }
 
 const insideOf = (root: ReturnType<typeof open>['root']) =>
-  root.part('content')?.querySelector('button') as HTMLButtonElement;
+  query(defined(root.part('content'), 'content'), 'button', HTMLButtonElement);
 
 it("Escape with focus outside a non-modal dialog stays the page's", () => {
   const { root, outside } = open({ modal: false });
@@ -87,7 +88,7 @@ it('escapeWithFocusOutside: Escape with focus outside closes a non-modal dialog'
 // Ours (K8): a field inside that takes Escape, like an inline editor cancelling, keeps it open.
 it('an inner handler that prevents Escape keeps the dialog open; the next Escape closes it', () => {
   const { root } = open({ modal: true });
-  const field = root.part('content')?.querySelector('input') as HTMLInputElement;
+  const field = query(defined(root.part('content'), 'content'), 'input', HTMLInputElement);
   let editing = true;
   field.addEventListener('keydown', event => {
     if (event.key === 'Escape' && editing) {

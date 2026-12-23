@@ -51,11 +51,7 @@ const fields = (values: Partial<Fields>): Fields => ({ ...emptyFields(), ...valu
 
 /** Types `digits` into `type` from `start`, like a run of key presses. */
 function typeAll(start: Fields, type: EditableType, digits: string, shape: Shape = DATE) {
-  let state = {
-    fields: start,
-    buffer: null as ReturnType<typeof typeDigit>['buffer'],
-    done: false,
-  };
+  let state: ReturnType<typeof typeDigit> = { fields: start, buffer: null, done: false };
   for (const digit of digits) state = typeDigit(state.fields, state.buffer, type, digit, shape);
   return state;
 }

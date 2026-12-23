@@ -5,6 +5,7 @@ import { createRovingFocus } from '../../behaviors/focus-and-keys/rovingFocus';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { isPressEvent, viewOf } from '../../kernel/narrow';
 import type { ChangeOptions } from '../../kernel/reasons';
 import type { ChangeDetails } from '../../kernel/types';
 
@@ -323,7 +324,9 @@ export const rating = definePrimitive({
       on: {
         pointermove: (event, ctx) => {
           if (event.pointerType === 'touch' || !interactive(ctx.store.get())) return;
-          const radio = (event.target as Element).closest?.('[role="radio"]');
+          const { target } = event;
+          const radio =
+            target instanceof viewOf(ctx.el).Element ? target.closest('[role="radio"]') : null;
           const key = ctx.api.roving.keyOf(radio);
           if (key !== undefined) ctx.api.highlight(Number(key));
         },
@@ -381,10 +384,7 @@ export const rating = definePrimitive({
       },
       press: (ctx, event) => {
         event?.preventDefault();
-        ctx.api.check(String(ctx.key), {
-          reason: 'item-press',
-          event: event as MouseEvent | KeyboardEvent | undefined,
-        });
+        ctx.api.check(String(ctx.key), { reason: 'item-press', event });
       },
       on: {
         // A disabled rating's stars take no focus from a press either.
@@ -431,9 +431,13 @@ export const rating = definePrimitive({
         };
       },
       on: {
-        // The browser checked it, like a label's press: the score follows.
+        // The browser checked it, like a label's press: the score follows. React reports a radio's
+        // change on its click, which is the press; a plain `change` event carries none.
         change: (event, ctx) => {
-          ctx.api.check(String(ctx.key), { reason: 'item-press', event: event as MouseEvent });
+          ctx.api.check(String(ctx.key), {
+            reason: 'item-press',
+            event: isPressEvent(event) ? event : undefined,
+          });
         },
       },
     },

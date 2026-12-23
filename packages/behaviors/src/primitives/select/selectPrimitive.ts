@@ -46,6 +46,7 @@ import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { dispatch } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
+import { viewOf } from '../../kernel/narrow';
 import { createOrder } from '../../kernel/order';
 import { clickForKey } from '../../kernel/source';
 import type { ChangeDetails, ListHighlightDetails } from '../../kernel/types';
@@ -104,6 +105,24 @@ export type SelectReason =
   | 'content-commit'
   | 'parent-close'
   | 'imperative';
+
+// Every reason an open can close with, so `open()` resolves with one of them.
+const SELECT_REASONS = {
+  'trigger-press': 0,
+  'item-press': 0,
+  'list-navigation': 0,
+  'escape-key': 0,
+  back: 0,
+  'outside-press': 0,
+  'focus-out': 0,
+  action: 0,
+  'clear-press': 0,
+  'remove-press': 0,
+  reset: 0,
+  'content-commit': 0,
+  'parent-close': 0,
+  imperative: 0,
+} satisfies Record<SelectReason, 0>;
 
 /**
  * `item-removed`: the highlighted option left the page (a search unmounted it), so the first
@@ -513,7 +532,8 @@ const LIST_KEYS = new Set([
 const isField = (el: EventTarget | null) =>
   el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
 // A native activator inside the content, which Enter and Space click.
-const isPressable = (target: HTMLElement, content: HTMLElement) => {
+const isPressable = (target: EventTarget | null, content: HTMLElement) => {
+  if (!(target instanceof Element)) return false;
   const pressable = target.closest('button, a[href], [role=button]');
   return pressable !== null && pressable !== content && content.contains(pressable);
 };
@@ -1241,12 +1261,13 @@ export const select = definePrimitive({
       const held = contentLevels.get(levelHolding(from) ?? '');
       if (held) {
         const own = tabbables(held);
-        const at = own.indexOf(from as HTMLElement) + step;
-        if (own.includes(from as HTMLElement) && at >= 0 && at < own.length) return;
+        const index = own.findIndex(stop => stop === from);
+        const at = index + step;
+        if (index >= 0 && at >= 0 && at < own.length) return;
       }
       event.preventDefault();
       const list = stops(el);
-      const index = list.indexOf(from as HTMLElement);
+      const index = list.findIndex(stop => stop === from);
       // A stop can refuse focus (the scroller stop in Safari, which keeps a scroller with no
       // tabIndex unfocusable): skip it and go on in the same direction, never trapping the focus.
       // From outside the stops (index -1) either key goes to the first one, as before.
@@ -1266,7 +1287,7 @@ export const select = definePrimitive({
     };
 
     const keydown = (event: KeyboardEvent, el: HTMLElement) => {
-      const target = event.target as HTMLElement;
+      const { target } = event;
       if (event.key === 'Tab') return tab(event, el);
       // The content level's keys are its content's (R79); its own listener takes Escape.
       if (levelHolding(target) !== undefined) return;
@@ -1658,7 +1679,7 @@ export const select = definePrimitive({
 
     return {
       setOpen,
-      ...overlayOpen<SelectReason>(ctx, setOpen),
+      ...overlayOpen<SelectReason>(ctx, setOpen, SELECT_REASONS),
       setValue,
       select,
       clear,
@@ -2159,7 +2180,8 @@ export const select = definePrimitive({
         disabled: state.disabled || undefined,
         autoComplete: state.autoComplete,
       }),
-      bind: (el, ctx) => ctx.api.bindHiddenSelect(el as HTMLSelectElement),
+      bind: (el, ctx) =>
+        el instanceof viewOf(el).HTMLSelectElement ? ctx.api.bindHiddenSelect(el) : undefined,
     },
     // Apply and Cancel buttons (a footer's). Rendering an Apply part turns apply mode on.
     'apply-trigger': {

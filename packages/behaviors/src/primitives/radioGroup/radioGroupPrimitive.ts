@@ -95,7 +95,7 @@ export interface RadioGroupState {
 
 type ItemProps = { value: string; disabled?: boolean };
 const itemProps = slotProps<ItemProps>({ value: true, disabled: true });
-type ItemContext = SlotEventContext<RadioGroupState, unknown>;
+type ItemContext = SlotEventContext<RadioGroupState, unknown, ItemProps>;
 
 const present = (flag: unknown) => (flag ? '' : undefined);
 const isOff = (state: RadioGroupState, props: { disabled?: boolean }) =>
@@ -130,14 +130,15 @@ const mounted = (store: Store<RadioGroupState>, field: 'labelled' | 'described',
   };
 };
 // Hover / press of an item, off while it is disabled; only the main button presses.
-const pointer = (field: 'hover' | 'active', on: boolean) => (event: Event, ctx: ItemContext) => {
-  const key = String(ctx.key);
-  const { store } = ctx;
-  if (on && field === 'active' && (event as PointerEvent).button !== 0) return;
-  const off = isOff(store.get(), ctx.props as ItemProps);
-  const patch = on ? { [field]: off ? null : key } : { [field]: null };
-  store.set(field === 'hover' && !on ? { hover: null, active: null } : patch);
-};
+const pointer =
+  (field: 'hover' | 'active', on: boolean) => (event: PointerEvent, ctx: ItemContext) => {
+    const key = String(ctx.key);
+    const { store } = ctx;
+    if (on && field === 'active' && event.button !== 0) return;
+    const off = isOff(store.get(), ctx.props);
+    const patch = on ? { [field]: off ? null : key } : { [field]: null };
+    store.set(field === 'hover' && !on ? { hover: null, active: null } : patch);
+  };
 
 /**
  * Radio group: native `input type="radio"`s inside labels, one tab stop, select follows focus; keys as native radios.
@@ -275,11 +276,10 @@ export const radioGroup = definePrimitive({
         pointerup: pointer('active', false),
         click: (_event, ctx) => labelInput(ctx.el, ctx.id('item-input', ctx.key)),
         keydown: (event, ctx) => {
-          const { key } = event as KeyboardEvent;
+          const { key } = event;
           if (event.target !== ctx.el || (key !== ' ' && key !== 'Enter')) return;
           const state = ctx.store.get();
-          if (!state.itemTabStops || state.inScope || isInert(state, ctx.props as ItemProps))
-            return;
+          if (!state.itemTabStops || state.inScope || isInert(state, ctx.props)) return;
           event.preventDefault();
           const input = ctx.el.querySelector('input');
           input?.focus();
