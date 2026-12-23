@@ -1,9 +1,6 @@
 import { SEGMENT_VARIANT } from '../../FilterInputField/FilterInputChip';
 import {
-  canBorrowCrossFieldLabel,
   collapseValues,
-  findOptionByValue,
-  findValueLabelInFields,
   getDateDisplayLabel,
   getInvalidValueIndices,
   getOperatorLabel,
@@ -11,6 +8,7 @@ import {
   isEmptyFilterValue,
   isNoValueOperator,
   NO_VALUE_PLACEHOLDER,
+  resolveValueLabel,
 } from '../../lib';
 import type { ChipErrorSegment, Condition, FieldMetadata, FilterInputChipData } from '../../types';
 
@@ -35,32 +33,6 @@ const makeEmptyChip = (i: number, error: boolean): FilterInputChipData =>
     value: '',
     error: error || undefined,
   }) as FilterInputChipData;
-
-/**
- * Resolve a value's display label: prefer the current field's option, otherwise
- * fall back to any other field that defines this value. After changing a chip's
- * field — across data types too (e.g. `application_id = API Console` → field
- * changed to `IP Address`) — the value no longer matches the new field, but its
- * human-readable label still lives on the field it came from, so the chip keeps
- * showing the label instead of the raw value. The fallback returns undefined
- * when no field defines the value, so genuinely freeform values stay raw.
- *
- * The cross-field fallback is gated by `canBorrowCrossFieldLabel`: it only fires
- * for a value that is *foreign* to the current field (fails its type/allowlist).
- * A value that is valid for the current field — e.g. `1` typed into the freeform
- * `total_requests` field — is a genuine entry and is never relabelled from an
- * unrelated field that happens to define the same value (AS-1171).
- */
-const resolveValueLabel = (
-  value: string | number | boolean | null,
-  field: FieldMetadata | undefined,
-  fields: FieldMetadata[],
-): string | undefined => {
-  const own = findOptionByValue(field, value)?.label;
-  if (own !== undefined) return own;
-  if (!canBorrowCrossFieldLabel(field, value)) return undefined;
-  return findValueLabelInFields(value, fields);
-};
 
 /** Resolve display value for a single-value condition */
 const resolveDisplayValue = (

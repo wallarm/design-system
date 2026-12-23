@@ -1,4 +1,5 @@
 import type { FieldValueOption } from '../../types';
+import { createStatusCodeValidator } from './createStatusCodeValidator';
 import { canonicalizeStatusCodeInput, MASK_ROOTS, makeMask } from './utils';
 
 /**
@@ -18,10 +19,14 @@ export const createStatusCodeSuggestions = (): ((
   inputText: string,
   context?: { selectedValues?: Array<string | number | boolean> },
 ) => FieldValueOption[]) => {
+  const isInvalid = createStatusCodeValidator();
+  // Only a valid status code gets a badge: a value carried over from another
+  // field (e.g. application id `3` after a field change) is not one, and
+  // `makeMask` throws on it.
   const resolveSelected = (selectedValues?: Array<string | number | boolean>): FieldValueOption[] =>
     (selectedValues ?? [])
       .map(v => String(v))
-      .filter(s => /^\d[\dX]{0,2}$/.test(s) && MASK_ROOTS.includes(s.charAt(0)))
+      .filter(s => !isInvalid(s))
       .map(s => makeMask(s));
 
   return (inputText, context) => {

@@ -80,5 +80,6 @@ export {
   findMatchingFieldValue,
   getInvalidValueIndices,
   isValidFieldValue,
+  resolveValueLabel,
   validateValueForField,
 } from './validation';

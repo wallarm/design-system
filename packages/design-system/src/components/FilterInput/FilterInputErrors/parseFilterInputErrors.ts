@@ -7,6 +7,7 @@ import {
   isEmptyFilterValue,
   isNoValueOperator,
   isValidFieldValue,
+  resolveValueLabel,
 } from '../lib';
 import type { Condition, FieldMetadata } from '../types';
 
@@ -67,7 +68,9 @@ export const parseFilterInputErrors = (
             (v): v is string | number | boolean => v != null && field.validate!(v),
           );
           if (invalidValues.length > 0) {
-            const formatted = invalidValues.map(v => String(v)).join(', ');
+            const formatted = invalidValues
+              .map(v => resolveValueLabel(v, field, fields) ?? String(v))
+              .join(', ');
             errors.push(`Invalid value for ${label}: ${formatted}`);
             break;
           }
@@ -79,7 +82,9 @@ export const parseFilterInputErrors = (
           if (fv.length > 0) {
             const invalidValues = condition.value.filter(v => !isValidFieldValue(fv, v));
             if (invalidValues.length > 0) {
-              const formatted = invalidValues.map(v => String(v)).join(', ');
+              const formatted = invalidValues
+                .map(v => resolveValueLabel(v, field, fields) ?? String(v))
+                .join(', ');
               errors.push(`Invalid value for ${label}: ${formatted}`);
               break;
             }
