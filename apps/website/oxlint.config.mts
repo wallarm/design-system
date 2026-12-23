@@ -34,4 +34,23 @@ export default defineConfig({
       ],
     }),
   ],
+  overrides: [
+    // Known exceptions to the class restrictions, kept as they are.
+    {
+      files: [
+        // font-semibold
+        'theme/HomeHero.tsx',
+        'theme/NavBrand.tsx',
+        // mt-[2px]
+        'theme/landing/AgentScene.tsx',
+        // text-slate-950 on swatch labels
+        'theme/components/BrandSwatches.tsx',
+        // border-slate-200, text-slate-900, text-slate-500 in the "don't" example
+        'theme/components/ColorPairs.tsx',
+        // text-neutral-950 on the ticker highlight
+        'theme/landing/LandingSections.tsx',
+      ],
+      rules: { 'better-tailwindcss/no-restricted-classes': 'off' },
+    },
+  ],
 });

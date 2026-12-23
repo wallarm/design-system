@@ -546,7 +546,7 @@ export const CustomIcon: StoryFn = () => {
       variant: 'extended',
       description: 'This toast uses a custom icon that overrides the type-based icon.',
       type: 'success',
-      icon: <Activity size='lg' className='text-icon-ai' />,
+      icon: <Activity size='lg' className='text-purple-500' />,
       duration,
     });
 

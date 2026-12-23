@@ -7,7 +7,7 @@ export const linkVariants = cva(
       type: {
         default: 'text-text-link-default hover:text-text-link-hover active:text-text-link-default',
         alt: 'text-text-link-default-alt hover:text-text-link-hover-alt active:text-text-link-default-alt',
-        muted: 'text-text-secondary hover:text-text-primary active:text-text-primary',
+        muted: 'text-text-secondary hover:text-slate-700 active:text-slate-700',
         table: 'text-text-primary hover:text-text-link-hover active:text-text-link-default',
       },
       size: {
