@@ -3,10 +3,12 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './TimeInput.stories';
 
-const segment = (name: RegExp) => screen.getAllByRole('spinbutton', { name })[0] as HTMLElement;
+const segment = (name: RegExp) =>
+  defined(screen.getAllByRole('spinbutton', { name })[0], `segment ${name}`);
 
 describe('Interactions', () => {
   it('Should accept typed digits into the hour segment', async () => {

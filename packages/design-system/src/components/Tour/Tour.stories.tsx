@@ -40,7 +40,7 @@ export const Basic: StoryFn<typeof meta> = () => {
   const firstRef = useRef<HTMLButtonElement>(null);
   const secondRef = useRef<HTMLButtonElement>(null);
   const thirdRef = useRef<HTMLButtonElement>(null);
-  const fourthRef = useRef<SVGSVGElement>(null);
+  const fourthRef = useRef<HTMLSpanElement>(null);
 
   const steps: TourStepDetails[] = [
     {
@@ -81,7 +81,7 @@ export const Basic: StoryFn<typeof meta> = () => {
     {
       id: 'fourthStep',
       type: 'tooltip',
-      target: () => fourthRef.current as HTMLElement | null,
+      target: () => fourthRef.current,
       title: 'An alternative spotlight shape',
       description:
         'Ideal for highlighting compact or icon-sized elements where a rectangular highlight would feel oversized.',
@@ -146,7 +146,9 @@ export const Basic: StoryFn<typeof meta> = () => {
             Last step
           </Badge>
 
-          <Info ref={fourthRef} />
+          <span ref={fourthRef} className='inline-flex'>
+            <Info />
+          </span>
         </HStack>
 
         <Button
@@ -378,7 +380,7 @@ export const WaitForInput: StoryFn<typeof meta> = () => {
       placement: 'bottom-start',
       effect: args =>
         waitForStepEvent('input', args, {
-          predicate: el => (el as HTMLInputElement).value.trim().length >= 2,
+          predicate: el => el instanceof HTMLInputElement && el.value.trim().length >= 2,
           delay: 1500,
         }),
     },
@@ -393,7 +395,7 @@ export const WaitForInput: StoryFn<typeof meta> = () => {
         waitForStepEvent('input', args, {
           predicate: el => {
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            return emailRegex.test((el as HTMLInputElement).value);
+            return el instanceof HTMLInputElement && emailRegex.test(el.value);
           },
           delay: 1500,
         }),

@@ -16,6 +16,8 @@ import {
 
 type BuildingStep = 'field' | 'operator' | 'value';
 
+const isOperatorKey = (key: string): key is FilterOperator => Object.hasOwn(OPERATOR_SYMBOLS, key);
+
 interface UseInputHandlersDeps {
   inputText: string;
   menuState: MenuState;
@@ -92,7 +94,7 @@ export const useInputHandlers = ({
     if (menuState !== 'closed') return;
     // Start a fresh chip or resume at next missing segment.
     resetMenuAnchor();
-    setMenuState(nextBuildingMenu(selectedField, selectedOperator)!);
+    setMenuState(nextBuildingMenu(selectedField, selectedOperator) ?? 'field');
   };
 
   // Click on the FilterInput area commits the in-progress building chip:
@@ -112,7 +114,7 @@ export const useInputHandlers = ({
         // chip and set menuState='closed').
         e.preventDefault();
         resetMenuAnchor();
-        setMenuState(nextBuildingMenu(selectedField, selectedOperator)!);
+        setMenuState(nextBuildingMenu(selectedField, selectedOperator) ?? 'field');
         return;
       }
       // List menus are handled by useKeyboardNav's capture listener which
@@ -142,10 +144,10 @@ export const useInputHandlers = ({
       const trimmed = inputText.trim();
       let matched = getOperatorFromLabel(trimmed, selectedField.type);
       if (!matched) {
-        const symbolMatch = Object.entries(OPERATOR_SYMBOLS).find(
-          ([, sym]) => sym.toLowerCase() === trimmed.toLowerCase(),
-        );
-        if (symbolMatch) matched = symbolMatch[0] as FilterOperator;
+        const symbolMatch = Object.keys(OPERATOR_SYMBOLS)
+          .filter(isOperatorKey)
+          .find(op => OPERATOR_SYMBOLS[op].toLowerCase() === trimmed.toLowerCase());
+        if (symbolMatch) matched = symbolMatch;
       }
       if (!matched) {
         const allOperators = selectedField.operators ?? [];

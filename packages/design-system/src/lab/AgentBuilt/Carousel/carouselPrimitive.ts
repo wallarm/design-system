@@ -118,8 +118,8 @@ export const carousel = definePrimitive({
         pointerleave: (_event, ctx) => ctx.store.set({ hovered: false }),
         focusin: (_event, ctx) => ctx.store.set({ focused: true }),
         focusout: (event, ctx) => {
-          if (!ctx.el.contains(event.relatedTarget as Node | null))
-            ctx.store.set({ focused: false });
+          const to = event.relatedTarget;
+          if (!(to instanceof Node && ctx.el.contains(to))) ctx.store.set({ focused: false });
         },
       },
       // Nothing picked yet: show the first slide.

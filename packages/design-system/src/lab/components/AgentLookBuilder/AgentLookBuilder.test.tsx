@@ -1,20 +1,23 @@
 // The lab AgentLookBuilder is the DS kit re-exported. This pins the oracle (same exports), look
 // parity for both DS stories (the AnyLook picker on the lab Select and Button), and the lab picker's
 // behavior by test id.
-import type { FC, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { afterAll, beforeAll, describe, expect, it } from '@rstest/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsIndex from '../../../components/AgentLookBuilder';
 import * as DsStories from '../../../components/AgentLookBuilder/AgentLookBuilder.stories';
 import { setPropLibrary } from '../../../lib/agent-characters/propOf';
-import { labStory, renderStory } from '../../testing/labStory';
+import { labStory, renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { setAgentMotion } from '../AgentAvatar';
 import * as Stories from './AgentLookBuilder.stories';
 import * as LabIndex from './index';
 
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
+const Ds = {
+  Library: storyComponent(DsStories, 'Library'),
+  AnyLook: storyComponent(DsStories, 'AnyLook'),
+};
 
 // The lab Select draws its hidden native select with the kernel's slot (lab/components/Select/API.md → Look).
 // The lab Button adds a `button` slot the DS one lacks (lab/components/Button/Button.test.tsx), so Random is
@@ -31,8 +34,8 @@ afterAll(() => {
 describe('Public API', () => {
   it('exports what the DS index exports, the same values', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
-    for (const key of Object.keys(DsIndex) as (keyof typeof DsIndex)[])
-      expect(LabIndex[key]).toBe(DsIndex[key]);
+    const lab = new Map(Object.entries(LabIndex));
+    for (const [key, value] of Object.entries(DsIndex)) expect(lab.get(key)).toBe(value);
   });
 });
 

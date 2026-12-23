@@ -23,16 +23,16 @@ const meta = {
 
 export default meta;
 
-const handles: Partial<Record<ResizeHandle, string>> = {
-  nw: 'top left',
-  n: 'top',
-  ne: 'top right',
-  e: 'right',
-  se: 'bottom right',
-  s: 'bottom',
-  sw: 'bottom left',
-  w: 'left',
-};
+const handles = [
+  ['nw', 'top left'],
+  ['n', 'top'],
+  ['ne', 'top right'],
+  ['e', 'right'],
+  ['se', 'bottom right'],
+  ['s', 'bottom'],
+  ['sw', 'bottom left'],
+  ['w', 'left'],
+] as const satisfies readonly (readonly [ResizeHandle, string])[];
 
 const start: ResizeBox = { x: 68, y: 40, width: 136, height: 96 };
 
@@ -58,11 +58,11 @@ export const Resize: StoryFn<typeof meta> = () => {
           aria-label='Frame'
           className='box-border cursor-move touch-none border border-border-strong-primary bg-bg-light-primary'
         >
-          {(Object.keys(handles) as ResizeHandle[]).map(name => (
+          {handles.map(([name, place]) => (
             <FrameHandle
               key={name}
               handle={name}
-              aria-label={`Resize ${handles[name]}`}
+              aria-label={`Resize ${place}`}
               className={resizeHandleClass}
             />
           ))}

@@ -64,8 +64,10 @@ export const HighlightMatches: StoryFn = () => {
 
   const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) =>
     setQuery(event.currentTarget.value);
-  const handleModeClick = (event: MouseEvent<HTMLButtonElement>) =>
-    setCurrent(event.currentTarget.value as Mode);
+  const handleModeClick = (event: MouseEvent<HTMLButtonElement>) => {
+    const picked = MODES.find(mode => mode === event.currentTarget.value);
+    if (picked) setCurrent(picked);
+  };
 
   return (
     <div data-testid='highlight-matches' className={column}>

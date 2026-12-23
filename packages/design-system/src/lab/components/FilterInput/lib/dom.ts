@@ -7,8 +7,8 @@ import type { DropdownMenuOpenChangeDetails } from '../../DropdownMenu';
  * are intentionally NOT used so blur handlers don't confuse unrelated page
  * popups (tenant switcher etc.) for FilterInput's own menu. AS-882.
  */
-export const isMenuRelated = (el: HTMLElement | null): boolean =>
-  !!el?.closest('[data-filter-input-menu]');
+export const isMenuRelated = (el: EventTarget | null): boolean =>
+  el instanceof Element && !!el.closest('[data-filter-input-menu]');
 
 /**
  * Twin of DS `keepOpenOnMenuHandoff` (Ark `onRequestDismiss`), as a lab DropdownMenu
@@ -31,7 +31,9 @@ type AnchorRect = Pick<
 >;
 
 /** DS's Ark-shaped `positioning` (`{ placement, gutter, getAnchorRect, ... }`), as the menus take it. */
-export type FilterInputMenuPositioning = Record<string, unknown>;
+export type FilterInputMenuPositioning = PositionOptions & {
+  getAnchorRect?: () => AnchorRect | null;
+};
 
 const EMPTY_RECT: AnchorRect = {
   x: 0,
@@ -53,9 +55,7 @@ export const toKernelPositioning = (
   positioning: FilterInputMenuPositioning | undefined,
 ): { positioning: PositionOptions | undefined; anchor: VirtualReference | undefined } => {
   if (!positioning) return { positioning: undefined, anchor: undefined };
-  const { getAnchorRect, ...rest } = positioning as PositionOptions & {
-    getAnchorRect?: () => AnchorRect | null;
-  };
+  const { getAnchorRect, ...rest } = positioning;
   if (!getAnchorRect) return { positioning: rest, anchor: undefined };
   let last = EMPTY_RECT;
   const anchor: VirtualReference = {

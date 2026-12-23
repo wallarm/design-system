@@ -1,7 +1,6 @@
 // Lab-only checks; the DS tests run unchanged on the twin as `AppShell.ds.test.tsx`. The shell is
 // the DS code re-exported; its stories compose the lab twins (story-content, NavRail, RemoteShell,
 // ChatTrigger, WallyAssistant), so the stories are what is compared with the DS ones.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -27,17 +26,14 @@ import {
 } from './index';
 
 // Composed: the DS stories read the router their own decorator provides.
-const Ds = composeStories(DsStories) as unknown as Record<
-  Exclude<keyof typeof DsStories, 'default'>,
-  FC
->;
+const Ds = composeStories(DsStories);
 const flush = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
 
 describe('Public API', () => {
   it('exports the DS AppShell parts and types', () => {
     expect(Object.keys(LabIndex).sort()).toEqual(Object.keys(DsIndex).sort());
-    for (const name of Object.keys(DsIndex) as (keyof typeof DsIndex)[])
-      expect(LabIndex[name]).toBe(DsIndex[name]);
+    const lab = new Map(Object.entries(LabIndex));
+    for (const [name, value] of Object.entries(DsIndex)) expect(lab.get(name)).toBe(value);
     const same: [
       Equals<AppShellProps, DsIndex.AppShellProps>,
       Equals<AppShellHeaderProps, DsIndex.AppShellHeaderProps>,
@@ -88,7 +84,7 @@ describe('look parity with components/AppShell', () => {
   // WithAside adds the lab WallyAssistant, a streaming mock compared in WallyAssistant.test.tsx;
   // its frame (an open aside) is compared above.
   it.each(['Basic', 'Loading'] as const)('%s story', async name => {
-    const DsStory = Ds[name] as FC<typeof args>;
+    const DsStory = Ds[name];
     expect(
       await lookParity(labStory(Stories[name], args), <DsStory {...args} />, {
         ignoreSlots: TRIGGERS,
@@ -128,7 +124,7 @@ describe('look parity with components/AppShell', () => {
     );
   };
   it.each(['Basic', 'Loading'] as const)('%s story buttons', async name => {
-    const DsStory = Ds[name] as FC<typeof args>;
+    const DsStory = Ds[name];
     const lab = render(labStory(Stories[name], args));
     const labButtons = await buttonClasses();
     lab.unmount();

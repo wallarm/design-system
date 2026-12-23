@@ -3,12 +3,13 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined, ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './FileUpload.stories';
 import { byTestId, dragOver, drop, installDataTransfer, makeFile } from './FileUpload.test.helpers';
 
 const story = (Story: unknown) => renderStory(Story, Stories.default.args);
-const input = () => byTestId('file-upload--hidden-input') as HTMLInputElement;
+const input = () => ofType(byTestId('file-upload--hidden-input'), HTMLInputElement);
 const dropzone = () => byTestId('file-upload--dropzone');
 const pick = (file: File) => {
   const transfer = new DataTransfer();
@@ -70,7 +71,9 @@ describe('Interactions', () => {
 
   it('Should remove a file when delete is clicked', async () => {
     story(Stories.Multiple);
-    await userEvent.click(screen.getAllByTestId('file-upload--item-delete-trigger')[0]!);
+    await userEvent.click(
+      defined(screen.getAllByTestId('file-upload--item-delete-trigger')[0], 'the first delete'),
+    );
     expect(names()).toEqual(['headers.lua']);
   });
 

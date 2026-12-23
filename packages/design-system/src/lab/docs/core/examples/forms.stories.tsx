@@ -152,7 +152,7 @@ const rating = definePrimitive({
       attrs: () => ({ tabIndex: -1, 'aria-hidden': true }),
       // A blocked submit focuses the invalid input: hand focus to the stars.
       on: { focus: (_event, ctx) => ctx.api.focusStars() },
-      bind: (el, ctx) => ctx.api.bindInput(el as HTMLInputElement),
+      bind: (el, ctx) => (el instanceof HTMLInputElement ? ctx.api.bindInput(el) : undefined),
     },
   },
 });
@@ -227,7 +227,8 @@ export const Basic: StoryFn<typeof meta> = () => {
   const [submitted, setSubmitted] = useState('nothing yet');
 
   const handleChange = (event: FormEvent<HTMLFormElement>) => {
-    const target = event.target as HTMLInputElement;
+    const { target } = event;
+    if (!(target instanceof HTMLInputElement)) return;
     setHeard(`${target.name}=${target.value}`);
   };
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

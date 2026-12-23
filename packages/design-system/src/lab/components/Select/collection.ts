@@ -53,7 +53,8 @@ interface ListCollectionOptions<T extends SelectDataItem> {
   isContent?: (item: T) => boolean;
 }
 
-export function createListCollection<T extends SelectDataItem>(
+/** `T`'s children are `T` too: the accessors and `find` take items of any depth. */
+export function createListCollection<T extends SelectDataItem & { children?: T[] }>(
   opts: ListCollectionOptions<T>,
 ): ListCollection<T> {
   const { groupBy } = opts;
@@ -73,11 +74,11 @@ export function createListCollection<T extends SelectDataItem>(
     return [...groups];
   };
 
-  // Children are typed as plain SelectDataItem; the options apply to them too.
+  // An item's children are items of the same type, so the options apply to them too.
   const find = (value: string, list = items): T | undefined => {
     for (const item of list) {
       if (item.value === value) return item;
-      const inner = item.children && find(value, item.children as T[]);
+      const inner = item.children && find(value, item.children);
       if (inner) return inner;
     }
     return undefined;
@@ -86,7 +87,7 @@ export function createListCollection<T extends SelectDataItem>(
   const toNode = (item: T): PathNode => {
     const node: PathNode = { value: item.value, label: stringifyItem(item) };
     if (isItemDisabled(item)) node.disabled = true;
-    if (item.children) node.children = (item.children as T[]).map(toNode);
+    if (item.children) node.children = item.children.map(toNode);
     else if (opts.hasChildren?.(item)) node.lazy = true;
     else if (opts.isContent?.(item)) node.content = true;
     return node;

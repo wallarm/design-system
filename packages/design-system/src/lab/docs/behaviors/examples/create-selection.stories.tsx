@@ -67,10 +67,9 @@ const fileList = definePrimitive({
         };
       },
       press: (ctx, event) => {
-        const modifiers = event as MouseEvent | undefined;
         ctx.api.selection.press(String(ctx.key), event, {
-          shift: Boolean(modifiers?.shiftKey),
-          meta: Boolean(modifiers?.metaKey || modifiers?.ctrlKey),
+          shift: Boolean(event?.shiftKey),
+          meta: Boolean(event?.metaKey || event?.ctrlKey),
         });
       },
       on: {

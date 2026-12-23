@@ -11,6 +11,7 @@ import {
   mount,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import { SortableList, SortableListHandle, SortableListItem, sortableList } from './index';
 
 const RULES = [
@@ -23,7 +24,8 @@ const markup =
   '<root aria-label="Rules"><description>Hint</description>' +
   RULES.map(rule => `<item value="${rule.id}"><handle></handle>${rule.label}</item>`).join('') +
   '</root>';
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 const texts = () => screen.getAllByRole('option').map(option => option.textContent);
 
 function Rules(props: Partial<Parameters<typeof SortableList>[0]>) {

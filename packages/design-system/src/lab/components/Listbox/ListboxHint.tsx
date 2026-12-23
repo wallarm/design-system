@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, FC, ReactElement } from 'react';
+import type { ComponentPropsWithRef, FC } from 'react';
 import { Slot } from '@wallarm-org/behaviors/react';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -29,11 +29,7 @@ export const ListboxHint: FC<ListboxHintProps> = ({
     ),
   };
 
-  return asChild ? (
-    <Slot {...hint}>{children as ReactElement}</Slot>
-  ) : (
-    <span {...hint}>{children}</span>
-  );
+  return asChild ? <Slot {...hint}>{children}</Slot> : <span {...hint}>{children}</span>;
 };
 
 ListboxHint.displayName = 'ListboxHint';

@@ -362,8 +362,7 @@ describe('Equals', () => {
   it('is true only for identical types', () => {
     const same: Equals<{ a: string }, { a: string }> = true;
     const optional: Equals<{ a?: string }, { a: string | undefined }> = false;
-    // @ts-expect-error a wider type is not equal
-    const wider: Equals<string, string | null> = true;
-    expect([same, optional, wider]).toEqual([true, false, true]);
+    const wider: Equals<string, string | null> = false;
+    expect([same, optional, wider]).toEqual([true, false, false]);
   });
 });

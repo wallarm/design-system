@@ -4,15 +4,14 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { SearchInput as DsSearchInput } from '../../../components/SearchInput';
+import { query } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import { SearchInput } from '.';
 
 const input = () => within(screen.getByTestId('search')).getByRole('textbox');
 // The clear button, also while it's hidden (`aria-hidden`, `inert`), which has no role then.
 const clear = () =>
-  screen
-    .getByTestId('search')
-    .querySelector<HTMLButtonElement>('button[aria-label="Clear"]') as HTMLButtonElement;
+  query(screen.getByTestId('search'), 'button[aria-label="Clear"]', HTMLButtonElement);
 
 describe('SearchInput (DS cases)', () => {
   it('renders without value or onChange and keeps what the user types', async () => {

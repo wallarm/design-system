@@ -9,7 +9,7 @@ export const waitForEvent = <T extends HTMLElement = HTMLElement>(
 ): [Promise<void>, () => void] => {
   const el = target?.() ?? null;
   if (!el) return [new Promise<void>(() => undefined), () => undefined];
-  let resolve = () => undefined as void;
+  let resolve: () => void = () => undefined;
   const promise = new Promise<void>(r => {
     resolve = r;
   });

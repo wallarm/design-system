@@ -1,4 +1,5 @@
 import { defaultToastDuration, sharedToastStore, type ToastStore } from '@wallarm-org/behaviors';
+import { toastContent } from './toastContent';
 import type { ToasterApi, ToastOptions, ToastUpdateOptions, ToastVariant } from './types';
 
 export const SIMPLE_TOAST_DURATION_MS = 5000;
@@ -8,7 +9,7 @@ export const EXTENDED_TOAST_DURATION_MS = 10000;
 export type ToastContent = Omit<ToastOptions, 'id'>;
 
 /** The realm store every lab `Toaster` renders (`wds.toaster@1`). */
-export const toastStore: ToastStore<ToastContent> = sharedToastStore<ToastContent>();
+export const toastStore: ToastStore = sharedToastStore();
 
 /** A description forces `extended`: `simple` would drop it (DS `resolveToastVariant`). */
 export const resolveToastVariant = (
@@ -46,7 +47,7 @@ export const toaster: ToasterApi = {
     return toastStore.update(id, {
       type,
       duration,
-      content: { ...previous?.content, ...options },
+      content: { ...toastContent(previous?.content), ...options },
     });
   },
   dismiss: id => toastStore.dismiss(id),

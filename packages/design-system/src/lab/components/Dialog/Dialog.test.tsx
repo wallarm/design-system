@@ -8,7 +8,7 @@
 // "Exit complete" also holds the Dialog half of components/Drawer/Drawer.test.tsx "fires once when
 // overlay turns off while the backdrop still fades" (DS #517), the backdrop found by its test id,
 // plus a lab-only check that the backdrop still fades (the lab exit would end early, not hang).
-import { type FC, type ReactElement, StrictMode, useState } from 'react';
+import { type FC, type ReactElement, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -25,9 +25,10 @@ import {
   TabsTrigger as DsTabsTrigger,
 } from '../../../components/Tabs';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined, ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import {
   Calendar,
   CalendarBody,
@@ -147,7 +148,7 @@ const Basic: FC<Omit<DialogProps, 'children'>> = props => (
 );
 
 async function open(id = 'dialog') {
-  fireEvent.click(byId(`${id}--trigger`) as HTMLElement);
+  fireEvent.click(screen.getByTestId(`${id}--trigger`));
   await flush();
 }
 
@@ -531,7 +532,7 @@ describe('Nesting', () => {
     );
     await flush();
     expect(screen.getByTestId('inner--content')).toContainElement(
-      document.activeElement as HTMLElement,
+      ofType(document.activeElement, HTMLElement, 'the focused element'),
     );
     screen.getByTestId('inner-last').focus();
     await userEvent.tab();
@@ -1100,14 +1101,26 @@ describe('Pattern', () => {
     act(() => screen.getByTestId('dialog--trigger').focus());
     await userEvent.keyboard('{Enter}');
     await flush();
-    await checkPattern(container.firstElementChild as Element, 'dialog', { act });
+    await checkPattern(defined(container.firstElementChild, 'the root'), 'dialog', { act });
     await pressEscape();
   });
 });
 
-type Kit = typeof LabIndex;
+// What the fixtures render, which the lab and the DS kits both fit.
+interface Kit {
+  Dialog: FC<{ 'data-testid'?: string; overlay?: boolean; children: ReactNode }>;
+  DialogTrigger: FC<{ asChild?: boolean; children: ReactNode }>;
+  DialogContent: FC<{ children: ReactNode }>;
+  DialogHeader: FC<{ children: ReactNode }>;
+  DialogTitle: FC<{ children: ReactNode }>;
+  DialogDescription: FC<{ children: ReactNode }>;
+  DialogBody: FC<{ children: ReactNode }>;
+  DialogFooter: FC<{ children: ReactNode }>;
+  DialogFooterControls: FC<{ placement?: 'left' | 'right'; children: ReactNode }>;
+  DialogClose: FC<{ asChild?: boolean; children: ReactNode }>;
+}
 const LAB: Kit = LabIndex;
-const DS = DsIndex as unknown as Kit;
+const DS: Kit = DsIndex;
 
 const Placeholder = ({ tall = false }: { tall?: boolean }) => (
   <div
@@ -1385,13 +1398,14 @@ describe('Exit complete', () => {
       if (!element.getAttribute('data-testid')?.endsWith('--overlay')) {
         return realGetComputedStyle(element, pseudo);
       }
-      return {
-        get animationName() {
-          return element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
+      const style = realGetComputedStyle(element, pseudo);
+      return Object.defineProperties(style, {
+        animationName: {
+          get: () => (element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter'),
         },
-        animationDuration: '0.2s',
-        display: 'block',
-      } as unknown as CSSStyleDeclaration;
+        animationDuration: { value: '0.2s' },
+        display: { value: 'block' },
+      });
     });
   };
 
@@ -1502,9 +1516,13 @@ describe('Public API', () => {
         | 'trigger-press'
         | 'close-press'
         | 'escape-key'
+        | 'back'
         | 'outside-press'
         | 'focus-out'
         | 'parent-close'
+        | 'shortcut'
+        | 'item-press'
+        | 'imperative'
       >,
       Equals<DialogOpenChangeDetails['reason'], DialogOpenChangeReason>,
       Equals<Extract<keyof DialogProps, 'closeOnOutsideClick' | 'minWidth' | 'maxWidth'>, never>,
@@ -1545,22 +1563,16 @@ describe('Public API', () => {
     const ds: NonNullable<DsProps['onOpenChange']> = () => undefined;
     const lab: DialogProps = { children: null, onOpenChange: ds };
     expect(lab.children).toBeNull();
-    const removed = (
-      <>
-        {/* @ts-expect-error closeOnOutsideClick → closeOnInteractOutside (#1) */}
-        <Dialog closeOnOutsideClick={false}>x</Dialog>
-        {/* @ts-expect-error minWidth removed (#2) */}
-        <Dialog minWidth={400}>x</Dialog>
-        {/* @ts-expect-error maxWidth removed (#2) */}
-        <Dialog maxWidth={1130}>x</Dialog>
-        {/* @ts-expect-error kind removed (#3) */}
-        <Dialog kind='dialog'>x</Dialog>
-        {/* @ts-expect-error onInteractOutside removed (#4) */}
-        <Dialog onInteractOutside={ds}>x</Dialog>
-        {/* @ts-expect-error onEscapeKeyDown removed (#4) */}
-        <Dialog onEscapeKeyDown={ds}>x</Dialog>
-      </>
-    );
-    expect(removed).toBeTruthy();
+    // closeOnOutsideClick → closeOnInteractOutside (#1), minWidth and maxWidth (#2), kind (#3),
+    // onInteractOutside and onEscapeKeyDown (#4).
+    const removed = [
+      false satisfies HasKey<DialogProps, 'closeOnOutsideClick'>,
+      false satisfies HasKey<DialogProps, 'minWidth'>,
+      false satisfies HasKey<DialogProps, 'maxWidth'>,
+      false satisfies HasKey<DialogProps, 'kind'>,
+      false satisfies HasKey<DialogProps, 'onInteractOutside'>,
+      false satisfies HasKey<DialogProps, 'onEscapeKeyDown'>,
+    ];
+    expect(removed.every(has => !has)).toBe(true);
   });
 });

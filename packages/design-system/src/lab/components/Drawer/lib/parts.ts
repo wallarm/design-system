@@ -34,9 +34,13 @@ export const labDrawerParts = createDrawerParts({
   'resize-handle': 'div',
 });
 
-export const drawerParts = labDrawerParts as unknown as PanelParts;
+/** The parts the panel core renders, which the dialog and the drawer sets both have. */
+export type PanelParts = Pick<
+  typeof dialogParts,
+  'useRoot' | 'Trigger' | 'Backdrop' | 'Positioner' | 'Content' | 'Title' | 'Description' | 'Close'
+>;
 
-export type PanelParts = typeof dialogParts;
+export const drawerParts: PanelParts = labDrawerParts;
 
 /** The part ids a root `id` seeds: `${id}-trigger|content|title|description`. */
 export const seedIds = (id: string) => ({

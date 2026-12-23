@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import { slider } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, fixture, formatReport, keys } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   ImageCompare,
   ImageCompareAfter,
@@ -12,7 +13,8 @@ import {
   type ImageCompareProps,
 } from './index';
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 
 function Example({
   handle,

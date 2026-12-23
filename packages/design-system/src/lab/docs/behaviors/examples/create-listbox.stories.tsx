@@ -113,7 +113,9 @@ const peoplePicker = definePrimitive({
         'aria-activedescendant': view.api.listbox.activeId(state),
       }),
       on: {
-        input: (event, ctx) => ctx.api.search((event.target as HTMLInputElement).value),
+        input: (event, ctx) => {
+          if (event.target instanceof HTMLInputElement) ctx.api.search(event.target.value);
+        },
         keydown: (event, ctx) => {
           const { highlighted } = ctx.store.get();
           if (event.key === 'Enter' && highlighted !== null) {

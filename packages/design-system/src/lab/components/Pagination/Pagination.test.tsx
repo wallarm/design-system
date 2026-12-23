@@ -24,7 +24,7 @@ import {
 import * as DsStories from '../../../components/Pagination/Pagination.stories';
 import { VStack } from '../../../components/Stack';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import * as LabIndex from './index';
 import {
   Pagination,
@@ -335,10 +335,9 @@ describe('PaginationEllipsis', () => {
   });
 
   it('renders no index attribute, and index is no longer a prop (pagination-api #6)', () => {
-    // Compile-only: the DS's required, ignored `index` is gone.
-    // @ts-expect-error index was removed
-    const removed = <PaginationEllipsis index={0} />;
-    expect(removed).toBeTruthy();
+    // The DS's required, ignored `index` is gone.
+    const removed: HasKey<PaginationEllipsisProps, 'index'> = false;
+    expect(removed).toBe(false);
     render(
       <Pagination total={500} data-testid='pg'>
         <PaginationEllipsis data-analytics-id='GAP' />
@@ -946,9 +945,9 @@ describe('Public API (pagination-api)', () => {
       >,
       Equals<
         PaginationPageChangeReason,
-        'item-press' | 'previous-press' | 'next-press' | 'page-size-reset'
+        'item-press' | 'previous-press' | 'next-press' | 'page-size-reset' | 'imperative'
       >,
-      Equals<PaginationPageSizeChangeReason, 'item-press'>,
+      Equals<PaginationPageSizeChangeReason, 'item-press' | 'imperative'>,
       Equals<
         PaginationPageChangeDetails,
         ChangeDetails<PaginationPageChangeReason> & { pageSize: number }

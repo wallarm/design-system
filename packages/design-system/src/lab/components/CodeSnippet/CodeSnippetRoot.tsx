@@ -8,7 +8,6 @@ import type { SyntaxAdapter, Token } from '../../../components/CodeSnippet/adapt
 import {
   CodeSnippetContext,
   type CodeSnippetContextValue,
-  type CodeSnippetSize,
   type LineConfig,
 } from '../../../components/CodeSnippet/CodeSnippetContext';
 import {
@@ -67,6 +66,12 @@ export type CodeSnippetRootProps<TLanguage extends string = string> = CodeSnippe
 
 const EMPTY_LINES: Record<number, LineConfig> = {};
 
+// plainAdapter ignores the language, so any language reads as plain text.
+const anyLanguagePlainAdapter: SyntaxAdapter<string> = {
+  ...plainAdapter,
+  highlight: code => plainAdapter.highlight(code, 'text'),
+};
+
 /**
  * Code block with syntax highlighting, actions, line numbers, folding, and maxLines collapse.
  *
@@ -78,7 +83,7 @@ const EMPTY_LINES: Record<number, LineConfig> = {};
  */
 export const CodeSnippetRoot = <TLanguage extends string = string>({
   code,
-  language = 'text' as TLanguage,
+  language: languageProp,
   size = 'sm',
   lines = EMPTY_LINES,
   startingLineNumber = 1,
@@ -92,7 +97,9 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
   'data-testid': testId,
   ...props
 }: CodeSnippetRootProps<TLanguage>) => {
-  const adapterContext = useAdapter<TLanguage>();
+  // The root works in plain strings; TLanguage only narrows what a consumer may pass.
+  const language: string = languageProp ?? 'text';
+  const adapterContext = useAdapter();
   const [wrapLines, setWrapLines] = useState(initialWrapLines);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -100,7 +107,7 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
   const [isLoading, setIsLoading] = useState(false);
 
   // Use adapter from context or fall back to plain adapter
-  const adapter = (adapterContext?.adapter ?? plainAdapter) as SyntaxAdapter<TLanguage>;
+  const adapter = adapterContext?.adapter ?? anyLanguagePlainAdapter;
 
   // Normalize line endings once before any adapter or fallback sees the code
   const normalizedCode = useMemo(() => code.replace(/\r\n?/g, '\n'), [code]);
@@ -199,13 +206,13 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
     [displayItems, hiddenLineCount, maxLines, isExpanded],
   );
 
-  const contextValue = useMemo<CodeSnippetContextValue<TLanguage>>(
+  const contextValue = useMemo<CodeSnippetContextValue>(
     () => ({
       code,
       language,
       tokens,
       isLoading,
-      size: (size ?? 'sm') as CodeSnippetSize,
+      size: size ?? 'sm',
       wrapLines,
       startingLineNumber,
       inlineGutter: false,
@@ -253,7 +260,7 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
 
   const frameValue = useMemo<CodeSnippetFrameContextValue>(
     () => ({
-      size: (size ?? 'sm') as CodeSnippetSize,
+      size: size ?? 'sm',
       getCode,
       notifyCopied,
       wrapLines,
@@ -286,9 +293,7 @@ export const CodeSnippetRoot = <TLanguage extends string = string>({
   return (
     <TestIdProvider value={testId}>
       <CodeSnippetFrameContext.Provider value={frameValue}>
-        <CodeSnippetContext.Provider value={contextValue as unknown as CodeSnippetContextValue}>
-          {snippet}
-        </CodeSnippetContext.Provider>
+        <CodeSnippetContext.Provider value={contextValue}>{snippet}</CodeSnippetContext.Provider>
       </CodeSnippetFrameContext.Provider>
     </TestIdProvider>
   );

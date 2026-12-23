@@ -1,5 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { ToastStore } from '@wallarm-org/behaviors';
 import { Portal, ToastRegion } from '@wallarm-org/behaviors/react';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
@@ -15,10 +14,19 @@ interface Regions {
   mounted: readonly object[];
   listeners: Set<() => void>;
 }
-const regions = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.toaster.regions@1')] ??= {
-  mounted: [],
-  listeners: new Set(),
-} satisfies Regions) as Regions;
+const isRegions = (value: unknown): value is Regions =>
+  typeof value === 'object' &&
+  value !== null &&
+  'mounted' in value &&
+  Array.isArray(value.mounted) &&
+  value.mounted.every(token => typeof token === 'object' && token !== null) &&
+  'listeners' in value &&
+  value.listeners instanceof Set &&
+  [...value.listeners].every(listener => typeof listener === 'function');
+const REGIONS_KEY = Symbol.for('wds.toaster.regions@1');
+const found: unknown = Reflect.get(globalThis, REGIONS_KEY);
+const regions: Regions = isRegions(found) ? found : { mounted: [], listeners: new Set() };
+if (regions !== found) Reflect.set(globalThis, REGIONS_KEY, regions);
 const notify = () => {
   for (const listener of regions.listeners) listener();
 };
@@ -68,7 +76,7 @@ export const Toaster = ({ 'data-testid': testId }: ToasterProps) => {
 
   return (
     <Portal container={container}>
-      <ToastRegion store={toastStore as ToastStore} data-testid={testId} className={REGION_CLASSES}>
+      <ToastRegion store={toastStore} data-testid={testId} className={REGION_CLASSES}>
         {toasts.map(toast => (
           <Toast key={toast.id} toast={toast} />
         ))}

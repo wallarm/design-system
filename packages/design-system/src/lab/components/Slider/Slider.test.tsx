@@ -5,16 +5,20 @@
 // aria-labelledby without a label". The rest pins the lab API, look parity with all 14
 // components/Slider stories, the lab Field wiring, the input and value readouts, and the pattern check.
 
-import { type ComponentProps, createRef, type FC, type ReactElement, type Ref } from 'react';
+import { type ComponentProps, createRef, type ReactElement, type Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ChangeSource } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../../../components/Field';
 import * as ArkStories from '../../../components/Slider/Slider.stories';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { byTestId, defined } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import {
   Field as LabField,
   FieldDescription as LabFieldDescription,
@@ -43,8 +47,6 @@ import {
 import { SLIDER_RANGE_POSITION } from './SliderControl';
 import { SLIDER_MARKER_POSITION } from './SliderMarks';
 import { SLIDER_THUMB_POSITION } from './SliderThumb';
-
-const Ark = ArkStories as unknown as Record<string, FC>;
 
 const MARKS = [
   { value: 0, label: 'Low' },
@@ -75,7 +77,7 @@ const Range = (props: ComponentProps<typeof Slider>) => (
 // jsdom gives the thumb no size, so the contain inset is 0.
 const layOut = (control: HTMLElement) => {
   const box = { left: 0, top: 0, width: 100, height: 32, right: 100, bottom: 32, x: 0, y: 0 };
-  control.getBoundingClientRect = () => ({ ...box, toJSON: () => box }) as DOMRect;
+  control.getBoundingClientRect = () => new DOMRect(box.x, box.y, box.width, box.height);
 };
 
 // jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
@@ -305,7 +307,7 @@ describe('Slider — range', () => {
     const [low, high] = getThumbs();
     expect(low).toHaveAttribute('aria-valuemax', '80');
     expect(high).toHaveAttribute('aria-valuemin', '20');
-    fireEvent.keyDown(low as HTMLElement, { key: 'End' });
+    fireEvent.keyDown(defined(low), { key: 'End' });
     expect(values()).toEqual([80, 80]);
   });
 
@@ -377,7 +379,7 @@ describe('Slider — analytics pass-through (each thumb is the real node)', () =
         </SliderControl>
       </Slider>,
     );
-    fireEvent.click(getThumbs()[0] as HTMLElement);
+    fireEvent.click(defined(getThumbs()[0]));
     expect(captured).toHaveBeenCalledWith('RISK_THRESHOLD');
   });
 });
@@ -531,7 +533,7 @@ describe('Slider — thumb tooltip', () => {
       </Slider>,
     );
     layOut(screen.getByTestId('s--control'));
-    const thumb = getThumbs()[0] as HTMLElement;
+    const thumb = defined(getThumbs()[0]);
     expect(thumb).toHaveAttribute('role', 'slider');
     expect(thumb).toHaveAttribute('data-state', 'closed');
     fireEvent.pointerMove(thumb);
@@ -828,9 +830,13 @@ describe('Slider — lab API', () => {
         SliderProps['onValueCommit'],
         ((value: number[], details: SliderValueCommitDetails) => void) | undefined
       >,
-      Equals<SliderValueChangeReason, 'drag' | 'track-press' | 'step-key' | 'input-commit'>,
+      // A form reset reports `reset` (DS); it ends no gesture, so it commits nothing.
+      Equals<
+        SliderValueChangeReason,
+        'drag' | 'track-press' | 'step-key' | 'input-commit' | 'reset'
+      >,
       Equals<SliderValueChangeDetails['reason'], SliderValueChangeReason>,
-      Equals<SliderValueCommitReason, SliderValueChangeReason>,
+      Equals<SliderValueCommitReason, Exclude<SliderValueChangeReason, 'reset'>>,
       Equals<
         SliderValueCommitDetails,
         { reason: SliderValueCommitReason; event?: Event; source: ChangeSource; thumb: number }
@@ -889,23 +895,24 @@ describe('Slider — lab API', () => {
   });
 
   it('slider-api: onValueChangeEnd, error and the unkeyed details names are gone', () => {
-    // @ts-expect-error onValueChangeEnd → onValueCommit
-    const end = <Slider onValueChangeEnd={() => undefined} />;
-    // @ts-expect-error error → invalid
-    const error = <Slider error />;
-    // @ts-expect-error SliderChangeDetails → SliderValueChangeDetails
-    type GoneChange = import('./index').SliderChangeDetails;
-    // @ts-expect-error SliderEndDetails → SliderValueCommitDetails
-    type GoneEnd = import('./index').SliderEndDetails;
-    const gone: GoneChange | GoneEnd | undefined = undefined;
-    expect([end, error, gone]).toHaveLength(3);
+    // onValueChangeEnd → onValueCommit, error → invalid.
+    const goneProps: [HasKey<SliderProps, 'onValueChangeEnd'>, HasKey<SliderProps, 'error'>] = [
+      false,
+      false,
+    ];
+    expect(goneProps).toEqual([false, false]);
+    // SliderChangeDetails → SliderValueChangeDetails, SliderEndDetails → SliderValueCommitDetails:
+    // the index names every export, and neither.
+    const index = readFileSync(join(__dirname, 'index.ts'), 'utf8');
+    expect(index).not.toMatch(/\bSliderChangeDetails\b/);
+    expect(index).not.toMatch(/\bSliderEndDetails\b/);
   });
 
   it('onValueCommit gets fresh notification details: reason and event, no cancel()', () => {
     const onValueChange = rs.fn();
     const onValueCommit = rs.fn();
     render(<Single data-testid='s' onValueChange={onValueChange} onValueCommit={onValueCommit} />);
-    fireEvent.keyDown(getThumbs()[0] as HTMLElement, { key: 'ArrowRight' });
+    fireEvent.keyDown(defined(getThumbs()[0]), { key: 'ArrowRight' });
     const details = onValueCommit.mock.calls[0]?.[1];
     expect(Object.keys(details).sort()).toEqual(['event', 'reason', 'source', 'thumb']);
     expect(details.reason).toBe('step-key');
@@ -946,9 +953,9 @@ describe('Slider — lab API', () => {
         </form>,
       );
       const [thumb] = getThumbs();
-      fireEvent.keyDown(thumb as HTMLElement, { key: 'ArrowRight' });
+      fireEvent.keyDown(defined(thumb), { key: 'ArrowRight' });
       act(() => {
-        (screen.getByTestId('form') as HTMLFormElement).reset();
+        byTestId('form', HTMLFormElement).reset();
         // The controlled one never moved, so it has nothing to report.
         expect(onValueChange.mock.calls.map(([value]) => value)).toEqual(
           'value' in props ? [[41]] : [[41], [40]],
@@ -956,7 +963,7 @@ describe('Slider — lab API', () => {
       });
       expect(values()).toEqual([40]);
       await act(async () => {
-        (screen.getByTestId('fieldset') as HTMLFieldSetElement).disabled = true;
+        byTestId('fieldset', HTMLFieldSetElement).disabled = true;
       });
       expect(thumb).toHaveAttribute('aria-disabled', 'true');
       expect(thumb).not.toHaveAttribute('tabindex');
@@ -1102,7 +1109,7 @@ const labStories: Record<string, ReactElement> = {
 describe('Look parity with components/Slider', () => {
   it('covers all 14 DS stories', () => {
     expect(Object.keys(labStories).sort()).toEqual(
-      Object.keys(Ark)
+      Object.keys(ArkStories)
         .filter(name => name !== 'default')
         .sort(),
     );
@@ -1110,7 +1117,7 @@ describe('Look parity with components/Slider', () => {
 
   for (const [name, lab] of Object.entries(labStories)) {
     it(`${name} looks the same`, async () => {
-      const ArkStory = Ark[name] as FC;
+      const ArkStory = storyComponent(ArkStories, name);
       expect(
         await lookParity(lab, <ArkStory />, {
           // The lab's hidden form inputs; Ark's carry no slot and are `hidden`.

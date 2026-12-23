@@ -68,13 +68,13 @@ describe('Interactions', () => {
       const real = window.getComputedStyle.bind(window);
       rs.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
         if (element.getAttribute('data-testid') !== 'drawer--overlay') return real(element, pseudo);
-        return {
-          get animationName() {
-            return element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter';
+        return Object.defineProperties(real(element, pseudo), {
+          animationName: {
+            get: () => (element.getAttribute('data-state') === 'closed' ? 'exit' : 'enter'),
           },
-          animationDuration: '0.2s',
-          display: 'block',
-        } as unknown as CSSStyleDeclaration;
+          animationDuration: { value: '0.2s' },
+          display: { value: 'block' },
+        });
       });
     };
 

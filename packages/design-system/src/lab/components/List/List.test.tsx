@@ -1,24 +1,22 @@
 // The lab List against the DS: each lab story's lab half has the look of its DS story (slots,
 // classes, element), the DS exports are the twin's, and consumer attributes land on the real nodes.
 
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import * as DsIndex from '../../../components/List';
 import * as DsStories from '../../../components/List/List.stories';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabIndex from './index';
 import { List, ListIcon, ListItem } from './index';
 import * as LabStories from './List.stories';
 
-type Story = Exclude<keyof typeof DsStories, 'default'>;
-const Ds = DsStories as unknown as Record<Story, FC>;
-const Lab = LabStories as unknown as Record<Story, FC>;
-const NAMES = Object.keys(Ds).filter(name => name !== 'default') as Story[];
+type Story = string;
+const NAMES = Object.keys(DsStories).filter(name => name !== 'default');
 
 /** The lab half of a lab story, captions and the test-only data-testid cut, as HTML. */
 const labHalf = (story: Story): string => {
-  const LabStory = Lab[story];
+  const LabStory = storyComponent(LabStories, story);
   const { container, unmount } = render(<LabStory />);
   const html = container.querySelector('[data-testid="lab"]')?.innerHTML ?? '';
   unmount();
@@ -27,7 +25,7 @@ const labHalf = (story: Story): string => {
 
 /** A DS story, as HTML. */
 const dsStory = (story: Story): string => {
-  const DsStory = Ds[story];
+  const DsStory = storyComponent(DsStories, story);
   const { container, unmount } = render(<DsStory />);
   const html = container.innerHTML;
   unmount();
@@ -41,7 +39,7 @@ describe('List twin', () => {
 
   it('has a lab story for every DS story', () => {
     expect(
-      Object.keys(Lab)
+      Object.keys(LabStories)
         .filter(name => name !== 'default')
         .sort(),
     ).toEqual([...NAMES].sort());

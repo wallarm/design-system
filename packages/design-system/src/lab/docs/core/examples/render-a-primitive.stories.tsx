@@ -38,12 +38,15 @@ const searchField = definePrimitive({
     root: {},
     input: {
       on: {
-        input: (event, ctx) => ctx.store.set({ value: (event.target as HTMLInputElement).value }),
+        input: (event, ctx) => {
+          if (event.target instanceof HTMLInputElement)
+            ctx.store.set({ value: event.target.value });
+        },
       },
       // A cleared value empties the field.
       track: state => state.value,
       update: (el, ctx) => {
-        if (ctx.store.get().value === '') (el as HTMLInputElement).value = '';
+        if (ctx.store.get().value === '' && el instanceof HTMLInputElement) el.value = '';
       },
     },
     clear: {

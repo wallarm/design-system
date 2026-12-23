@@ -8,14 +8,12 @@ import type {
 import { PopoverRoot } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 
-/** Why it opens or closes. The kernel's `item-press`, `action` and `imperative` are not sent here. */
-export type PopoverOpenChangeReason = Exclude<
-  PopoverReason,
-  'item-press' | 'action' | 'imperative'
->;
+/**
+ * Why it opens or closes. `item-press` / `action`: a pick or an action inside closed it (a lab
+ * Calendar); `imperative`: an agent's `setOpen`.
+ */
+export type PopoverOpenChangeReason = PopoverReason;
 export type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>;
-
-type KernelOpenChange = (open: boolean, details: ChangeDetails<PopoverReason>) => void;
 
 export interface PopoverProps extends TestableProps, DismissOptions {
   children: ReactNode;
@@ -58,7 +56,7 @@ export const Popover: FC<PopoverProps> = ({
         data-testid={testId}
         open={open}
         defaultOpen={defaultOpen}
-        onOpenChange={onOpenChange as KernelOpenChange | undefined}
+        onOpenChange={onOpenChange}
         dismissible={dismissible}
         onDismissAttempt={onDismissAttempt}
         positioning={positioning ?? POPOVER_POSITIONING_DEFAULT}

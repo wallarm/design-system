@@ -1,11 +1,4 @@
-import {
-  Children,
-  type ComponentProps,
-  type ComponentPropsWithRef,
-  type FC,
-  isValidElement,
-  useState,
-} from 'react';
+import { Children, type ComponentPropsWithRef, type FC, isValidElement, useState } from 'react';
 import type {
   ChangeDetails,
   ListHighlightDetails,
@@ -167,6 +160,7 @@ export const TreeView: FC<TreeViewProps> = ({
   children,
   virtual,
   onHighlight,
+  onExpandedChange,
   ref,
   'data-testid': testId,
   ...props
@@ -187,7 +181,9 @@ export const TreeView: FC<TreeViewProps> = ({
     : Children.toArray(children).some(
         child =>
           isValidElement(child) &&
-          (child.type as { displayName?: string }).displayName === 'TreeViewItem',
+          typeof child.type !== 'string' &&
+          'displayName' in child.type &&
+          child.type.displayName === 'TreeViewItem',
       );
 
   return (
@@ -195,8 +191,16 @@ export const TreeView: FC<TreeViewProps> = ({
       <TreeDepthProvider value={{ depth: 0, indent: TREE_VIEW_INDENT_STEP, gap: undefined }}>
         <VirtualWindows value={windows}>
           <TreeRoot
-            // The rest keeps the value union; TS loses it through the destructuring above.
-            {...(props as ComponentProps<typeof TreeRoot>)}
+            {...props}
+            // The kernel's other reasons (`imperative`, `find-in-page`) never come from a tree the
+            // lab renders; the filter only narrows the details to the lab's reasons.
+            onExpandedChange={
+              onExpandedChange &&
+              ((expanded, details) => {
+                if (details.reason !== 'imperative' && details.reason !== 'find-in-page')
+                  onExpandedChange(expanded, details);
+              })
+            }
             ref={windowed ? rootRef : ref}
             onHighlight={windowed ? reveal : onHighlight}
             data-testid={testId}

@@ -3727,6 +3727,9 @@ const RouterRootLayout: FC = () => {
   );
 };
 
+// The product of a route param, looked up without trusting the param to be one.
+const PRODUCT_CONFIGS_BY_ID = new Map(Object.entries(PRODUCT_CONFIGS));
+
 /**
  * One product remote. The router owns the URL: `RemoteShell` gets the router's pathname
  * through `pathname` and hands its own navigations back through `onNavigate`. The router
@@ -3736,7 +3739,7 @@ const RouterProductRemote: FC = () => {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: state => state.location.pathname });
   const { product } = useParams({ strict: false });
-  const entry = PRODUCT_CONFIGS[product as Exclude<Product, 'home'>];
+  const entry = PRODUCT_CONFIGS_BY_ID.get(product ?? '');
   const handleNavigate = (to: string) => navigate({ to });
 
   if (!entry) return <HomeContent />;

@@ -1,4 +1,4 @@
-// The DS oracle: components/FilterInput/__tests__/useBlurCommit.test.ts, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/useBlurCommit.test.ts, unchanged but for the import lines and its casts, run on the lab twin.
 import { useRef } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { renderHook } from '@testing-library/react';
@@ -30,14 +30,15 @@ const setupHook = (
   const setBuildingSide = overrides.setBuildingSide ?? rs.fn();
   const setBuildingBase = overrides.setBuildingBase ?? rs.fn();
 
-  // Use `in` so that explicit `null` overrides win over the default —
+  // Compare to `undefined` so that explicit `null` overrides win over the default —
   // `?? default` would silently coerce the explicit `null` back to default.
-  const selectedField = 'selectedField' in overrides ? overrides.selectedField! : field;
-  const selectedOperator = 'selectedOperator' in overrides ? overrides.selectedOperator! : operator;
-  const inputText = 'inputText' in overrides ? overrides.inputText! : '';
-  const editingChipId = 'editingChipId' in overrides ? overrides.editingChipId! : null;
+  const selectedField = overrides.selectedField !== undefined ? overrides.selectedField : field;
+  const selectedOperator =
+    overrides.selectedOperator !== undefined ? overrides.selectedOperator : operator;
+  const inputText = overrides.inputText ?? '';
+  const editingChipId = overrides.editingChipId ?? null;
   const buildingSide = overrides.buildingSide ?? 0;
-  const buildingBase = 'buildingBase' in overrides ? overrides.buildingBase! : null;
+  const buildingBase = overrides.buildingBase ?? null;
 
   const { result } = renderHook(() => {
     const effectiveInsertIndexRef = useRef(0);

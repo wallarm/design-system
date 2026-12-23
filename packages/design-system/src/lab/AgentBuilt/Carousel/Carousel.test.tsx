@@ -3,6 +3,7 @@ import { afterEach, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, click, fixture, formatReport } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   Carousel,
   CarouselIndicator,
@@ -16,7 +17,8 @@ import {
 } from './index';
 
 const SLIDES = ['alpha', 'beta', 'gamma'];
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'the root');
 
 function Example(props: Partial<ComponentProps<typeof Carousel>>) {
   return (

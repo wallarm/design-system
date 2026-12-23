@@ -1,4 +1,5 @@
 // components/Chat/Chat.analytics.test.tsx on the lab twin: only the import lines change.
+import { createRef } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -41,7 +42,7 @@ describe('Chat — analytics & test ids (docs/metrics/contract.md)', () => {
 
   it('forwards ref, id, aria-* and the consumer onClick to the button', async () => {
     const onClick = rs.fn();
-    const ref = { current: null as HTMLButtonElement | null };
+    const ref = createRef<HTMLButtonElement>();
     render(
       <ChatSuggestion ref={ref} id='sugg' aria-describedby='hint' data-testid='s' onClick={onClick}>
         A
@@ -64,7 +65,7 @@ describe('Chat — analytics & test ids (docs/metrics/contract.md)', () => {
 
   it('lands data-analytics-* and ref on the ChatTrigger <button> through DrawerTrigger asChild', async () => {
     const spy = captureAnalyticsClicks();
-    const ref = { current: null as HTMLButtonElement | null };
+    const ref = createRef<HTMLButtonElement>();
     render(
       <Drawer>
         <DrawerTrigger asChild>

@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { type ConfirmOptions, confirm } from '@wallarm-org/behaviors';
 import { Button } from '../../../components/Button';
 import { DIALOG_SIZES } from '../../../components/Dialog/constants';
+import { defined } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import { ConfirmHost } from './ConfirmHost';
 import {
@@ -21,13 +22,13 @@ const flush = () => act(() => new Promise<void>(resolve => setTimeout(resolve, 0
 // Asks through the shared `confirm()` the host renders; every test answers what it asked, so the
 // next question isn't queued behind it.
 async function ask(options: ConfirmOptions) {
-  let asked!: Promise<boolean>;
+  let asked: Promise<boolean> | undefined;
   await act(async () => {
     asked = confirm(options);
   });
   await flush();
   // Wrapped, so awaiting `ask` doesn't wait for the answer.
-  return { asked };
+  return { asked: defined(asked, 'the confirm() promise') };
 }
 
 afterEach(cleanup);

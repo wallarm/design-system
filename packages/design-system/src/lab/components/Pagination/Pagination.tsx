@@ -7,14 +7,18 @@ import { PaginationSizeProvider } from '../../../components/Pagination/Paginatio
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 
-/** Why the page changed. `page-size-reset`: a page size commit left the page out of range. */
+/**
+ * Why the page changed. `page-size-reset`: a page size commit left the page out of range;
+ * `imperative`: an agent's `setPage`.
+ */
 export type PaginationPageChangeReason =
   | 'item-press'
   | 'previous-press'
   | 'next-press'
-  | 'page-size-reset';
-/** Why the page size changed: a pick in `PaginationPageSize`. */
-export type PaginationPageSizeChangeReason = 'item-press';
+  | 'page-size-reset'
+  | 'imperative';
+/** Why the page size changed: a pick in `PaginationPageSize`, or an agent's `setPageSize` (`imperative`). */
+export type PaginationPageSizeChangeReason = 'item-press' | 'imperative';
 /** Cancelable (`cancel()` vetoes an uncontrolled change), with the page size in effect. */
 export type PaginationPageChangeDetails = ChangeDetails<PaginationPageChangeReason> & {
   pageSize: number;
@@ -68,22 +72,37 @@ export const Pagination: FC<PaginationProps> = ({
   'data-testid': testId,
   'aria-label': ariaLabel = PAGINATION_ROOT_LABEL,
   ...props
-}) => (
-  <PaginationSizeProvider size={size}>
-    <TestIdProvider value={testId}>
-      <PaginationRoot
-        {...props}
-        siblings={siblingCount}
-        boundaries={boundaryCount}
-        // The kernel object as is (a copy would freeze `canceled`); the lab narrows its reasons.
-        onPageChange={onPageChange as PaginationOptions['onPageChange']}
-        onPageSizeChange={onPageSizeChange as PaginationOptions['onPageSizeChange']}
-        aria-label={ariaLabel}
-        className={cn(paginationVariants({ align }), className)}
-        data-testid={testId}
-      />
-    </TestIdProvider>
-  </PaginationSizeProvider>
-);
+}) => {
+  // The kernel object as is (a copy would freeze `canceled`). The lab has no first or last
+  // trigger, so their reasons never come.
+  const handlePageChange: PaginationOptions['onPageChange'] =
+    onPageChange &&
+    ((page, details) => {
+      if (details.reason !== 'first-press' && details.reason !== 'last-press')
+        onPageChange(page, details);
+    });
+  const handlePageSizeChange: PaginationOptions['onPageSizeChange'] =
+    onPageSizeChange &&
+    ((pageSize, details) => {
+      if (details.reason === 'item-press' || details.reason === 'imperative')
+        onPageSizeChange(pageSize, details);
+    });
+  return (
+    <PaginationSizeProvider size={size}>
+      <TestIdProvider value={testId}>
+        <PaginationRoot
+          {...props}
+          siblings={siblingCount}
+          boundaries={boundaryCount}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+          aria-label={ariaLabel}
+          className={cn(paginationVariants({ align }), className)}
+          data-testid={testId}
+        />
+      </TestIdProvider>
+    </PaginationSizeProvider>
+  );
+};
 
 Pagination.displayName = 'Pagination';

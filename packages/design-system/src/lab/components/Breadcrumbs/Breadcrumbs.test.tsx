@@ -1,18 +1,16 @@
 // Lab-only checks; the DS tests run unchanged on the twin as `Breadcrumbs.ds.test.tsx`. The trail
 // shares DS layout. Fold and scope menus use the lab DropdownMenu.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsIndex from '../../../components/Breadcrumbs';
 import * as DsStories from '../../../components/Breadcrumbs/Breadcrumbs.stories';
-import { labStory, renderStory } from '../../testing/labStory';
+import { labStory, renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as Stories from './Breadcrumbs.stories';
 import * as LabIndex from './index';
 import { Breadcrumbs, BreadcrumbsItem, BreadcrumbsScopeSwitcher } from './index';
 
-const Ds = DsStories as unknown as Record<Exclude<keyof typeof DsStories, 'default'>, FC>;
 const flush = () => act(() => new Promise(resolve => setTimeout(resolve, 0)));
 
 const SCOPES = [
@@ -44,7 +42,7 @@ describe('Look parity with components/Breadcrumbs stories', () => {
     'LongBreadcrumbs',
   ] as const;
   it.each(names)('%s', async name => {
-    const Story = Ds[name];
+    const Story = storyComponent(DsStories, name);
     // The ellipsis carries no data-slot; Ark names it `tooltip-trigger` in WithTruncation, the lab
     // Tooltip keeps the child's (none). It is the same DS file on both sides.
     expect(

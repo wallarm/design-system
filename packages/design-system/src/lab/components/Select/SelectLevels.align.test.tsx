@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createListCollection } from './collection';
+import { createListCollection, type SelectDataItem } from './collection';
 import { Select } from './Select';
 import { SelectButton } from './SelectButton';
 import { SelectLevels } from './SelectLevels';
@@ -11,7 +11,7 @@ const REGIONS = [
   { value: 'europe', label: 'Europe', children: [{ value: 'amsterdam', label: 'Amsterdam' }] },
   { value: 'asia', label: 'Asia', children: [{ value: 'tokyo', label: 'Tokyo' }] },
 ];
-const collection = createListCollection({ items: REGIONS });
+const collection = createListCollection<SelectDataItem>({ items: REGIONS });
 
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 const panels = () => screen.getAllByTestId('region--level');
@@ -19,18 +19,7 @@ const panels = () => screen.getAllByTestId('region--level');
 // jsdom has no layout: the row and the top panel sit at 200, the opener wherever a test puts it,
 // every panel is 40 px high and the window 300 px.
 let openerTop = 0;
-const box = (top: number) =>
-  ({
-    x: 0,
-    y: top,
-    top,
-    left: 0,
-    right: 0,
-    bottom: top,
-    width: 0,
-    height: 0,
-    toJSON: () => ({}),
-  }) as DOMRect;
+const box = (top: number) => new DOMRect(0, top, 0, 0);
 
 beforeEach(() => {
   openerTop = 0;

@@ -9,7 +9,7 @@ export function stubFindInPage(): () => void {
     configurable: true,
   });
   return () => {
-    delete (HTMLElement.prototype as { onbeforematch?: unknown }).onbeforematch;
+    Reflect.deleteProperty(HTMLElement.prototype, 'onbeforematch');
   };
 }
 
@@ -18,7 +18,7 @@ export function textNodes(root: Element, text: string): Text[] {
   const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const found: Text[] = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.nodeValue === text) found.push(node as Text);
+    if (node instanceof Text && node.nodeValue === text) found.push(node);
   }
   return found;
 }

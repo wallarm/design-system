@@ -65,7 +65,8 @@ export const toInstant = (value: DateInputLike): Date => {
   if (value instanceof Date) return value;
   const match = typeof value === 'string' ? DATE_ONLY.exec(value) : null;
   if (!match) return new Date(value);
-  const [y, m, d] = match.slice(1).map(Number) as [number, number, number];
+  const [, y, m, d] = match.map(Number);
+  if (y === undefined || m === undefined || d === undefined) return new Date(Number.NaN);
   const date = new Date(0);
   date.setFullYear(y, m - 1, d); // `setFullYear` keeps years under 100
   date.setHours(0, 0, 0, 0);

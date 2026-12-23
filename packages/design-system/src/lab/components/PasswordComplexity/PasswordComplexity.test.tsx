@@ -2,26 +2,23 @@
 // half renders its DS story's list, consumer attributes land on the list, and the Interactive
 // story ticks rules off as the lab Inputs are typed into.
 
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsIndex from '../../../components/PasswordComplexity';
 import * as DsStories from '../../../components/PasswordComplexity/PasswordComplexity.stories';
-import { renderStory } from '../../testing/labStory';
+import { renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabIndex from './index';
 import { PasswordComplexity, type PasswordComplexityItem } from './index';
 import * as LabStories from './PasswordComplexity.stories';
 
-type Story = Exclude<keyof typeof DsStories, 'default'>;
-const Ds = DsStories as unknown as Record<Story, FC>;
-const Lab = LabStories as unknown as Record<Story, FC>;
-const NAMES = Object.keys(Ds).filter(name => name !== 'default') as Story[];
+type Story = string;
+const NAMES = Object.keys(DsStories).filter(name => name !== 'default');
 
 /** The list of the lab half of a lab story, test ids cut, as HTML. */
 const labList = (story: Story): string => {
-  const LabStory = Lab[story];
+  const LabStory = storyComponent(LabStories, story);
   const { container, unmount } = render(<LabStory />);
   const html = container.querySelector('[data-testid="lab"] ul')?.outerHTML ?? '';
   unmount();
@@ -30,7 +27,7 @@ const labList = (story: Story): string => {
 
 /** The list of a DS story, as HTML. */
 const dsList = (story: Story): string => {
-  const DsStory = Ds[story];
+  const DsStory = storyComponent(DsStories, story);
   const { container, unmount } = render(<DsStory />);
   const html = container.querySelector('ul')?.outerHTML ?? '';
   unmount();
@@ -51,7 +48,7 @@ describe('PasswordComplexity twin', () => {
 
   it('has a lab story for every DS story', () => {
     expect(
-      Object.keys(Lab)
+      Object.keys(LabStories)
         .filter(name => name !== 'default')
         .sort(),
     ).toEqual([...NAMES].sort());

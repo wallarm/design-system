@@ -11,13 +11,13 @@ export const InlineEditInput: FC<InlineEditInputProps> = ({
   ...props
 }) => {
   const testId = useTestId('input', testIdProp);
-  const { value, setValue, invalid } = useInlineEdit<string>();
+  const { value, setValue, invalid } = useInlineEdit();
   const handleChange: InputProps['onChange'] = event => setValue(event.target.value);
   return (
     <Input
       {...props}
       data-testid={testId}
-      value={value ?? ''}
+      value={value == null ? '' : String(value)}
       onChange={handleChange}
       invalid={invalid}
       size={size}

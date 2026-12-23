@@ -1,17 +1,35 @@
-import type { FC, ReactElement } from 'react';
+import type { FC, ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as Ds from '../../../components/Banner';
 import * as DsStories from '../../../components/Banner/Banner.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import * as LabStories from './Banner.stories';
 import * as Lab from './index';
 
-type Parts = typeof Lab;
+// The parts the fixtures use, which both kits fit.
+interface Parts {
+  Banner: FC<{
+    variant?: 'info' | 'primary' | 'warning';
+    'data-testid'?: string;
+    'data-analytics-id'?: string;
+    children: ReactNode;
+  }>;
+  BannerIcon: FC;
+  BannerContent: FC<{ children: ReactNode }>;
+  BannerTitle: FC<{ action?: ReactNode; children: ReactNode }>;
+  BannerLink: FC<{ href?: string; 'data-analytics-id'?: string; children: ReactNode }>;
+  BannerDescription: FC<{ children: ReactNode }>;
+  BannerControls: FC<{ children: ReactNode }>;
+  BannerClose: FC<{ className?: string; 'data-analytics-id'?: string }>;
+}
 
-const full = (P: Parts, extra: Record<string, string> = {}): ReactElement => (
+const full = (
+  P: Parts,
+  extra: { variant?: 'primary' | 'warning'; 'data-analytics-id'?: string } = {},
+): ReactElement => (
   <P.Banner variant='info' data-testid='banner' {...extra}>
     <P.BannerIcon />
     <P.BannerContent>
@@ -34,16 +52,16 @@ const full = (P: Parts, extra: Record<string, string> = {}): ReactElement => (
 
 const testIds = (ui: ReactElement): string[] => {
   const { container, unmount } = render(ui);
-  const ids = [...container.querySelectorAll('[data-testid]')].map(el =>
-    el.getAttribute('data-testid'),
-  ) as string[];
+  const ids = [...container.querySelectorAll('[data-testid]')].flatMap(
+    el => el.getAttribute('data-testid') ?? [],
+  );
   unmount();
   return ids.sort();
 };
 
 describe('Banner (DS parity)', () => {
   it('cascades the same test ids as the DS', () => {
-    expect(testIds(full(Lab))).toEqual(testIds(full(Ds as unknown as Parts)));
+    expect(testIds(full(Lab))).toEqual(testIds(full(Ds)));
   });
 
   it('keeps consumer data-analytics-id on the root, the close button and the link', () => {
@@ -93,8 +111,6 @@ describe('Banner (DS parity)', () => {
   });
 });
 
-const DsStory = DsStories as unknown as Record<string, FC<object>>;
-
 // The lab Button and Link carry the `button` primitive's data-slot, which the DS ones lack, and the
 // lab Tooltip trigger adds none where Ark adds its part (Attribute precedent): those elements pair
 // by test id in 'the link and the text look the same' instead. The close button is the lab Button
@@ -111,9 +127,7 @@ const classesOf = (ui: ReactElement, ids: string[]): string[] => {
 describe('Look parity with components/Banner', () => {
   it.each(['primary', 'warning'] as const)('the link and the text look the same on %s', variant => {
     const ids = ['banner--link', 'banner--title', 'banner--description'];
-    expect(classesOf(full(Lab, { variant }), ids)).toEqual(
-      classesOf(full(Ds as unknown as Parts, { variant }), ids),
-    );
+    expect(classesOf(full(Lab, { variant }), ids)).toEqual(classesOf(full(Ds, { variant }), ids));
   });
 
   it.each([
@@ -125,7 +139,7 @@ describe('Look parity with components/Banner', () => {
     'WithActions',
     'Closable',
   ] as const)('%s looks the same', async name => {
-    const Story = DsStory[name] as FC<object>;
+    const Story = storyComponent(DsStories, name);
     expect(await lookParity(labStory(LabStories[name]), <Story />, opts)).toBe('');
   });
 
@@ -138,7 +152,7 @@ describe('Look parity with components/Banner', () => {
       actions: true,
       closable: true,
     };
-    const Story = DsStory.Default as FC<object>;
+    const Story = storyComponent(DsStories, 'Default');
     expect(await lookParity(labStory(LabStories.Default, args), <Story {...args} />, opts)).toBe(
       '',
     );

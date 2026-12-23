@@ -4,7 +4,7 @@ export type Equals<A, B> =
 
 /**
  * `true` when a `From` fits where a `To` is expected: `const no: Assignable<{ minValue: string },
- * DateInputProps> = false` states a rejected prop without `@ts-expect-error`.
+ * DateInputProps> = false` states a rejected prop without a suppression comment.
  */
 export type Assignable<From, To> = [From] extends [To] ? true : false;
 

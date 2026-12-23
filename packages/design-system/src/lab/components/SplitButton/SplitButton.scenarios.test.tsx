@@ -4,6 +4,7 @@
 import { describe, expect, it, rs } from '@rstest/core';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined, ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './SplitButton.stories';
 
@@ -14,11 +15,12 @@ describe('Interactions', () => {
     const onClick = rs.fn();
     renderStory(Stories.Default);
     const group = labGroup('split-button');
-    group.addEventListener('click', event => onClick((event.target as Element).closest('button')));
+    group.addEventListener('click', event =>
+      onClick(ofType(event.target, Element).closest('button')),
+    );
     const buttons = within(group).getAllByRole('button');
     expect(buttons).toHaveLength(2);
-    await userEvent.click(buttons[0] as HTMLElement);
-    await userEvent.click(buttons[1] as HTMLElement);
+    for (const button of buttons) await userEvent.click(button);
     expect(onClick.mock.calls.map(([button]) => button)).toEqual(buttons);
   });
 });
@@ -32,7 +34,7 @@ describe('Accessibility', () => {
   it('Should support keyboard navigation between buttons', async () => {
     renderStory(Stories.Default);
     const buttons = within(labGroup('split-button')).getAllByRole('button');
-    (buttons[0] as HTMLElement).focus();
+    defined(buttons[0]).focus();
     expect(buttons[0]).toHaveFocus();
     await userEvent.tab();
     expect(buttons[1]).toHaveFocus();
@@ -43,9 +45,9 @@ describe('With Dropdown Menu', () => {
   it('the chevron opens the lab menu and the leading half does not', async () => {
     renderStory(Stories.WithDropdownMenu);
     const [save, chevron] = within(labGroup('split-button-dropdown')).getAllByRole('button');
-    await userEvent.click(save as HTMLElement);
+    await userEvent.click(defined(save, 'save'));
     expect(screen.queryByRole('menuitem', { name: 'Save as draft' })).toBeNull();
-    await userEvent.click(chevron as HTMLElement);
+    await userEvent.click(defined(chevron, 'chevron'));
     expect(await screen.findByRole('menuitem', { name: 'Save as draft' })).toBeVisible();
     expect(chevron).toHaveAttribute('aria-expanded', 'true');
   });

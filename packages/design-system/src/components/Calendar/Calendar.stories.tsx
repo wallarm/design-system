@@ -41,9 +41,8 @@ const meta = {
 
 export default meta;
 
-// Helper to create dates with correct type (workaround for @internationalized/date version mismatch)
 const createDate = (year: number, month: number, day: number) =>
-  today(getLocalTimeZone()).set({ year, month, day }) as unknown as DateValue;
+  today(getLocalTimeZone()).set({ year, month, day });
 
 /**
  * One date. The grid earns its space when the reader is choosing by weekday or by distance from
@@ -366,7 +365,7 @@ export const RangeControlled: StoryFn<typeof meta> = () => {
  * as the shipped ones.
  */
 export const SingleCustomPresets: StoryFn<typeof meta> = () => {
-  const now = today(getLocalTimeZone()) as unknown as DateValue;
+  const now = today(getLocalTimeZone());
 
   return (
     <Calendar type='single' closeOnSelect={false}>

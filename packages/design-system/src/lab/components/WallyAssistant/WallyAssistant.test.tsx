@@ -1,13 +1,12 @@
 // The lab WallyAssistant against the DS: the same markup and look per story, the same public API.
 // The DS unit suites run on the twin in the *.ds.test files, the analytics suites in *.analytics.test,
 // the e2e scenarios in WallyAssistant.scenarios.test.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import * as DsIndex from '../../../components/WallyAssistant';
 import * as DsStories from '../../../components/WallyAssistant/WallyAssistant.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import * as LabIndex from './index';
@@ -69,17 +68,14 @@ const slotButtons = async () => {
     el.setAttribute('data-slot', 'button');
 };
 
-type Name = Exclude<keyof typeof LabStories, 'default'>;
-const NAMES = (Object.keys(LabStories) as (keyof typeof LabStories)[]).filter(
-  (name): name is Name => name !== 'default',
-);
-const argsOf = (name: Name) => (name === 'StreamingSimulation' ? { speed: 1 } : {});
+const STORIES = Object.entries(LabStories).filter(([name]) => name !== 'default');
+const argsOf = (name: string) => (name === 'StreamingSimulation' ? { speed: 1 } : {});
 
 describe('look parity with components/WallyAssistant', () => {
-  it.each(NAMES)('%s looks the same', async name => {
-    const Ds = DsStories[name] as unknown as FC<object>;
+  it.each(STORIES)('%s looks the same', async (name, story) => {
+    const Ds = storyComponent(DsStories, name);
     expect(
-      await lookParity(labStory(LabStories[name], argsOf(name)), <Ds {...argsOf(name)} />, {
+      await lookParity(labStory(story, argsOf(name)), <Ds {...argsOf(name)} />, {
         ...PARITY,
         prepare: slotButtons,
       }),
@@ -92,7 +88,7 @@ describe('look parity with components/WallyAssistant', () => {
       await screen.findByTestId('wally--input--permissions--content');
       await slotButtons();
     };
-    const Ds = DsStories.Conversation as unknown as FC;
+    const Ds = storyComponent(DsStories, 'Conversation');
     expect(
       await lookParity(labStory(LabStories.Conversation), <Ds />, {
         ...PARITY,
@@ -121,8 +117,8 @@ describe('Public API', () => {
       'WallyComposerProvider',
     ] as const;
     for (const name of same) expect(LabIndex[name]).toBe(DsIndex[name]);
-    for (const name of Object.keys(DsIndex) as (keyof typeof DsIndex)[])
-      if (!(same as readonly string[]).includes(name))
-        expect(LabIndex[name as keyof typeof LabIndex]).not.toBe(DsIndex[name]);
+    const lab: Record<string, unknown> = LabIndex;
+    for (const [name, ds] of Object.entries(DsIndex))
+      if (!same.some(kept => kept === name)) expect(lab[name]).not.toBe(ds);
   });
 });

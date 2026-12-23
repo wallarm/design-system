@@ -10,6 +10,7 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import { RadialMenu, RadialMenuContent, RadialMenuItem, RadialMenuTrigger } from './index';
 import { type RadialMenuOptions, radialMenu } from './radialMenuPrimitive';
 
@@ -20,7 +21,8 @@ const ACTIONS = [
   { value: 'delete', label: 'Delete' },
 ];
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 
 const Menu = (props: Omit<RadialMenuOptions, 'radius'> & { 'data-testid'?: string }) => (
   <RadialMenu {...props}>

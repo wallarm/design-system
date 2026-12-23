@@ -60,7 +60,9 @@ describe('WallySuggestions — item attributes', () => {
   });
 
   it('attributes cannot replace the test id or the disabled state', () => {
-    const hostile = { 'data-testid': 'evil', disabled: false } as unknown as ChatItemAttributes;
+    // The type has no `disabled`: a JS caller can still pass it.
+    const hostile: ChatItemAttributes = { 'data-testid': 'evil' };
+    Reflect.set(hostile, 'disabled', false);
     render(
       <WallySuggestions
         items={[{ id: 's1', label: 'Why?', attributes: hostile }]}
@@ -154,11 +156,9 @@ describe('WallyPermissionsMenu — item attributes and trigger slot', () => {
 });
 
 describe('item attributes cannot override DS-owned props (final review)', () => {
-  const hostile = {
-    'data-testid': 'evil',
-    disabled: true,
-    'data-analytics-id': 'X',
-  } as unknown as ChatItemAttributes;
+  // The type has no `disabled`: a JS caller can still pass it.
+  const hostile: ChatItemAttributes = { 'data-testid': 'evil', 'data-analytics-id': 'X' };
+  Reflect.set(hostile, 'disabled', true);
 
   it('context chip remove keeps its DS test id and stays enabled', () => {
     render(

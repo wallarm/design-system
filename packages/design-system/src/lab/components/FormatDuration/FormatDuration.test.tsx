@@ -1,7 +1,7 @@
 // The lab FormatDuration against DS FormatDuration: every components/FormatDuration/FormatDuration.test.tsx
 // case (the tooltip asserted by hovering, not by Ark's `data-part='trigger'`), the e2e hover check,
 // DOM equal to DS, attribute pass-through, the public API and lookParity against the DS stories.
-import type { FC, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import {
@@ -10,7 +10,8 @@ import {
 } from '../../../components/FormatDuration';
 import * as DsStories from '../../../components/FormatDuration/FormatDuration.stories';
 import { toDurationMs } from '../../../utils/formatDuration';
-import { renderStory } from '../../testing/labStory';
+import { defined } from '../../testing/dom';
+import { renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import * as LabStories from './FormatDuration.stories';
@@ -146,10 +147,10 @@ describe('DOM equal to DS', () => {
   for (const [name, props] of cases) {
     it(name, () => {
       const { container, unmount } = render(<FormatDuration data-testid='d' {...props} />);
-      const lab = shape(container.firstElementChild as Element);
+      const lab = shape(defined(container.firstElementChild));
       unmount();
       const ds = render(<DsFormatDuration data-testid='d' {...props} />);
-      expect(lab).toBe(shape(ds.container.firstElementChild as Element));
+      expect(lab).toBe(shape(defined(ds.container.firstElementChild)));
     });
   }
 
@@ -178,15 +179,13 @@ describe('DOM equal to DS', () => {
 
 // The lab half of each lab story against the DS story; the DS half is hidden before reading.
 describe('Look parity (lookParity against the DS stories)', () => {
-  const Ds = DsStories as unknown as Record<string, FC>;
-  const Lab = LabStories as unknown as Record<string, FC>;
   const hideDsHalf = async () => {
     document.querySelector('[data-testid="ds"]')?.setAttribute('hidden', '');
   };
   for (const name of Object.keys(DsStories).filter(key => key !== 'default')) {
     it(name, async () => {
-      const LabStory = Lab[name] as FC;
-      const DsStory = Ds[name] as FC;
+      const LabStory = storyComponent(LabStories, name);
+      const DsStory = storyComponent(DsStories, name);
       const lab: ReactElement = <LabStory />;
       const ds: ReactElement = <DsStory />;
       expect(await lookParity(lab, ds, { prepare: hideDsHalf })).toBe('');

@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './InlineEdit.stories';
 
@@ -14,7 +15,10 @@ const type = async (testId: string, text: string) => {
 };
 const wait = (ms: number) => act(() => new Promise(resolve => setTimeout(resolve, ms)));
 const day = (testId: string, text: string) =>
-  screen.getAllByTestId(testId).find(el => el.textContent === text) as HTMLElement;
+  defined(
+    screen.getAllByTestId(testId).find(el => el.textContent === text),
+    `${testId} ${text}`,
+  );
 // The popup listens for an outside press a tick after it opens and closes a tick after it (the
 // e2e's clicks take that long anyway).
 const clickOutside = async () => {
@@ -106,7 +110,7 @@ describe('Interactions', () => {
   it('Should commit a time edit on blur', async () => {
     renderStory(Stories.TimeEditor);
     await userEvent.click(screen.getByTestId('time--preview'));
-    await userEvent.click(screen.getAllByRole('spinbutton', { name: 'hour' })[0] as HTMLElement);
+    await userEvent.click(defined(screen.getAllByRole('spinbutton', { name: 'hour' })[0], 'hour'));
     await userEvent.keyboard('9');
     await clickOutside();
     expect(screen.getByTestId('time--preview')).toHaveTextContent('9:30');

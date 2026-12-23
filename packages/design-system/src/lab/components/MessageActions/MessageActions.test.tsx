@@ -1,9 +1,8 @@
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../../components/MessageActions/MessageActions.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import * as LabStories from './MessageActions.stories';
@@ -24,12 +23,12 @@ const base = {
 
 describe('Look parity with components/MessageActions', () => {
   it.each(NAMES)('%s looks the same', async name => {
-    const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+    const Ds = storyComponent(DsStories, name);
     expect(await lookParity(labStory(LabStories[name]), <Ds />, base)).toBe('');
   });
 
   it('the hovered action with its tooltip looks the same', async () => {
-    const Ds = DsStories.Wally as unknown as FC;
+    const Ds = storyComponent(DsStories, 'Wally');
     const prepare = async () => {
       await userEvent.hover(screen.getByTestId('wally-actions--up'));
       await screen.findByRole('tooltip');
@@ -38,7 +37,7 @@ describe('Look parity with components/MessageActions', () => {
   });
 
   it('the open more menu looks the same', async () => {
-    const Ds = DsStories.Wally as unknown as FC;
+    const Ds = storyComponent(DsStories, 'Wally');
     // The menu's scroll area as in lab/components/DropdownMenu's parity.
     const scrollArea = scrollAreaParity({ position: 'static' });
     const menu = {

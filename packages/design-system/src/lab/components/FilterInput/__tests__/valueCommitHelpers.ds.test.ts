@@ -1,6 +1,10 @@
-// The DS oracle: components/FilterInput/__tests__/valueCommitHelpers.test.ts, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/valueCommitHelpers.test.ts, unchanged but for the import lines and its casts, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
-import type { Condition, FieldMetadata } from '../../../../components/FilterInput/types';
+import type {
+  Condition,
+  FieldMetadata,
+  FieldValueOption,
+} from '../../../../components/FilterInput/types';
 import {
   displayDateToIso,
   resolveDateRangeValue,
@@ -11,14 +15,16 @@ import {
 } from '../hooks/useFilterInputAutocomplete/lib';
 import { getInvalidValueIndices, isValidFieldValue, validateValueForField } from '../lib';
 
+const enumValues: FieldValueOption[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'pending', label: 'Pending' },
+];
+
 const enumField: FieldMetadata = {
   name: 'status',
   label: 'Status',
   type: 'enum',
-  values: [
-    { value: 'active', label: 'Active' },
-    { value: 'pending', label: 'Pending' },
-  ],
+  values: enumValues,
 };
 
 const freeField: FieldMetadata = {
@@ -30,15 +36,15 @@ const freeField: FieldMetadata = {
 describe('valueCommitHelpers', () => {
   describe('isValidFieldValue', () => {
     it('returns true for matching value', () => {
-      expect(isValidFieldValue(enumField.values!, 'active')).toBe(true);
+      expect(isValidFieldValue(enumValues, 'active')).toBe(true);
     });
 
     it('matches case-insensitively', () => {
-      expect(isValidFieldValue(enumField.values!, 'ACTIVE')).toBe(true);
+      expect(isValidFieldValue(enumValues, 'ACTIVE')).toBe(true);
     });
 
     it('returns false for non-matching value', () => {
-      expect(isValidFieldValue(enumField.values!, 'unknown')).toBe(false);
+      expect(isValidFieldValue(enumValues, 'unknown')).toBe(false);
     });
   });
 

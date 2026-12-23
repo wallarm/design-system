@@ -1,4 +1,4 @@
-// The DS oracle: components/FilterInput/__tests__/deriveAutocompleteValues.test.ts, unchanged but for the import lines, run on the lab twin.
+// The DS oracle: components/FilterInput/__tests__/deriveAutocompleteValues.test.ts, unchanged but for the import lines and its casts, run on the lab twin.
 import { describe, expect, it } from '@rstest/core';
 import type { Condition, FieldMetadata } from '../../../../components/FilterInput/types';
 import { deriveAutocompleteValues } from '../hooks/useFilterInputAutocomplete/lib';
@@ -101,7 +101,7 @@ describe('deriveAutocompleteValues', () => {
         editingChipId: 'chip-0',
         selectedField: statusField,
         selectedOperator: 'in',
-        conditions: makeConditions({ value: 'active' as unknown as string[] }),
+        conditions: makeConditions({ value: 'active' }),
         buildingMultiValue: undefined,
         dateRangeFromValue: undefined,
       });

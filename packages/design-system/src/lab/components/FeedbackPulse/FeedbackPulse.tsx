@@ -1,12 +1,4 @@
-import {
-  type FC,
-  type KeyboardEvent,
-  type Ref,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type FC, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   activeLayers,
   type Countdown,
@@ -279,7 +271,7 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
     cardRef.current = node;
     presence.attach(node);
     if (typeof ref === 'function') ref(node);
-    else if (ref) (ref as { current: HTMLDivElement | null }).current = node;
+    else if (ref) ref.current = node;
   };
 
   if (!presence.mounted) return null;
@@ -289,7 +281,7 @@ export const FeedbackPulse: FC<FeedbackPulseProps> = ({
   return (
     <Portal>
       <div
-        ref={setCardRef as Ref<HTMLDivElement>}
+        ref={setCardRef}
         data-slot='feedback-pulse'
         data-testid={testId}
         data-state={presence.state}

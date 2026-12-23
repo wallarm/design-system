@@ -4,6 +4,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { AttributeOrientation } from '../../../components/Attribute/AttributeOrientationContext';
+import { ofType } from '../../testing/dom';
 import {
   InlineEdit,
   InlineEditControl,
@@ -17,7 +18,7 @@ function Example({
   onCommit,
   orientation,
 }: {
-  onCommit: (v: string) => void;
+  onCommit: (v: unknown) => void;
   orientation?: AttributeOrientation;
 }) {
   return (
@@ -41,7 +42,7 @@ describe('InlineEdit integration', () => {
     const onCommit = rs.fn();
     render(<Example onCommit={onCommit} />);
     await userEvent.click(screen.getByTestId('attr--preview'));
-    const input = screen.getByTestId('attr--input') as HTMLInputElement;
+    const input = ofType(screen.getByTestId('attr--input'), HTMLInputElement);
     await userEvent.clear(input);
     await userEvent.type(input, 'Payments API{Enter}');
     expect(onCommit).toHaveBeenCalledWith('Payments API');

@@ -3,11 +3,12 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './Accordion.stories';
 
 const trigger = (name: string) => screen.getByRole('button', { name });
-const firstTitle = () => screen.getAllByRole('button', { name: /Title/ })[0]!;
+const firstTitle = () => defined(screen.getAllByRole('button', { name: /Title/ })[0]);
 
 describe('Interactions', () => {
   it('Should expand item when trigger is clicked', async () => {
@@ -27,7 +28,7 @@ describe('Interactions', () => {
   it('Should not toggle accordion when action button is clicked', async () => {
     renderStory(Stories.SectionWithActions);
     expect(firstTitle()).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]!);
+    await userEvent.click(defined(screen.getAllByRole('button', { name: 'Delete' })[0]));
     expect(firstTitle()).toHaveAttribute('aria-expanded', 'true');
   });
 

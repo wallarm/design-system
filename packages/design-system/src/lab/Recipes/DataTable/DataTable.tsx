@@ -53,8 +53,7 @@ type Features = typeof features;
 /** A column of a `DataTable`. */
 export type DataTableColumn<T extends RowData> = ColumnDef<Features, T>;
 
-interface DataTableContextValue<T extends RowData> {
-  table: Table<Features, T>;
+interface DataTableContextValue {
   rowSelection: RowSelectionState;
   clear(): void;
   /** The `<table>`, the action bar's anchor. */
@@ -63,10 +62,10 @@ interface DataTableContextValue<T extends RowData> {
   tid(slot: string): string | undefined;
 }
 
-const DataTableContext = createContext<DataTableContextValue<RowData> | null>(null);
+const DataTableContext = createContext<DataTableContextValue | null>(null);
 
-const useDataTable = <T extends RowData>() => {
-  const value = useContext(DataTableContext) as DataTableContextValue<T> | null;
+const useDataTable = () => {
+  const value = useContext(DataTableContext);
   if (!value) throw new Error('DataTable parts must be used inside <DataTable>.');
   return value;
 };
@@ -248,7 +247,8 @@ export function DataTable<T extends RowData>({
 
   // The page scrolls the rows; the first page opens at `initialRow`.
   useLayoutEffect(() => {
-    const page = document.scrollingElement as HTMLElement | null;
+    const { scrollingElement } = document;
+    const page = scrollingElement instanceof HTMLElement ? scrollingElement : null;
     const disconnect = virtualizer.connect(page);
     if (initialRow) virtualizer.scrollToIndex(initialRow, { align: 'start' });
     return disconnect;
@@ -279,15 +279,12 @@ export function DataTable<T extends RowData>({
 
   return (
     <DataTableContext.Provider
-      value={
-        {
-          table,
-          rowSelection,
-          clear: () => setRowSelection({}),
-          host,
-          tid,
-        } as unknown as DataTableContextValue<RowData>
-      }
+      value={{
+        rowSelection,
+        clear: () => setRowSelection({}),
+        host,
+        tid,
+      }}
     >
       <RangeContext.Provider value={press}>
         <table

@@ -154,30 +154,31 @@ export const deriveAutocompleteValues = ({
   // While building the paired second value, the base triplet is stashed and the
   // active field/operator drive the *pair* segment — so render base from the
   // stash and pair from the live selection. Keeps it one building chip.
-  const buildingChipData: BuildingChipData | null = !isBuilding
-    ? null
-    : buildingSide === 1 && buildingBase
-      ? {
-          attribute: buildingBase.field.label,
-          operator: buildingBase.operator
-            ? getOperatorLabel(buildingBase.operator, buildingBase.field.type)
-            : undefined,
-          value: displayBaseValue(buildingBase.value, buildingBase.field),
-          pair: {
-            attribute: selectedField!.label,
+  const buildingChipData: BuildingChipData | null =
+    !isBuilding || !selectedField
+      ? null
+      : buildingSide === 1 && buildingBase
+        ? {
+            attribute: buildingBase.field.label,
+            operator: buildingBase.operator
+              ? getOperatorLabel(buildingBase.operator, buildingBase.field.type)
+              : undefined,
+            value: displayBaseValue(buildingBase.value, buildingBase.field),
+            pair: {
+              attribute: selectedField.label,
+              operator: selectedOperator
+                ? getOperatorLabel(selectedOperator, selectedField.type)
+                : undefined,
+              value: buildingValue,
+            },
+          }
+        : {
+            attribute: selectedField.label,
             operator: selectedOperator
-              ? getOperatorLabel(selectedOperator, selectedField!.type)
+              ? getOperatorLabel(selectedOperator, selectedField.type)
               : undefined,
             value: buildingValue,
-          },
-        }
-      : {
-          attribute: selectedField!.label,
-          operator: selectedOperator
-            ? getOperatorLabel(selectedOperator, selectedField!.type)
-            : undefined,
-          value: buildingValue,
-        };
+          };
 
   return {
     isBuilding,

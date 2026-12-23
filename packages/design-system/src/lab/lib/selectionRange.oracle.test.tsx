@@ -56,7 +56,7 @@ describe('toggle ranges against DS useSelectionState', () => {
       return seed;
     };
     for (let step = 0; step < 300; step++) {
-      const id = IDS[next() % IDS.length] as string;
+      const id = IDS[next() % IDS.length] ?? 'a';
       const shift = next() % 3 !== 0;
       act(() => ds.result.current.toggleItem(id, { shiftKey: shift }));
       twin.press(id, shift);

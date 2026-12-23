@@ -25,7 +25,7 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/.test(entry.name) && !/\.(test|stories)\./.test(entry.name) ? [path] : [];
   });
 
-const entries = Object.entries(recipes) as [string, unknown][];
+const entries = Object.entries(recipes);
 
 describe('@wallarm-org/design-system/recipes', () => {
   it('no Ark or Zag is reachable from ./recipes', () => {
@@ -46,13 +46,16 @@ describe('@wallarm-org/design-system/recipes', () => {
   it('recipes return literal classes', () => {
     for (const [name, value] of entries) {
       if (name.endsWith('Recipe')) {
-        const out = (value as () => string)();
+        if (typeof value !== 'function') throw new Error(`${name} is not a function`);
+        const recipe: (...args: never[]) => unknown = value;
+        const out = recipe();
         expect([name, typeof out]).toEqual([name, 'string']);
         expect(out).not.toContain('${');
         // May be '' (textareaPaddingRecipe, buttonRecipe): their base is empty, variants are opt-in.
       }
       if (name.endsWith('Classes')) {
-        expect([name, (value as string).length > 0]).toEqual([name, true]);
+        if (typeof value !== 'string') throw new Error(`${name} is not a string`);
+        expect([name, value.length > 0]).toEqual([name, true]);
         expect(value).not.toContain('${');
       }
     }
@@ -89,52 +92,34 @@ describe('@wallarm-org/design-system/recipes', () => {
     const variants = ['primary', 'outline', 'ghost', 'secondary'] as const;
     const colors = ['brand', 'neutral', 'neutral-alt', 'destructive'] as const;
     const pairs: [string, string][] = [
-      ...(['small', 'medium', 'large', 'inline-edit'] as const).map(
-        size =>
-          [buttonBaseVariants({ size }), recipes.buttonBasePartRecipe({ size })] as [
-            string,
-            string,
-          ],
-      ),
+      ...(['small', 'medium', 'large', 'inline-edit'] as const).map((size): [string, string] => [
+        buttonBaseVariants({ size }),
+        recipes.buttonBasePartRecipe({ size }),
+      ]),
       ...variants.flatMap(variant =>
-        colors.map(
-          color =>
-            [buttonVariants({ variant, color }), recipes.buttonPartRecipe({ variant, color })] as [
-              string,
-              string,
-            ],
-        ),
+        colors.map((color): [string, string] => [
+          buttonVariants({ variant, color }),
+          recipes.buttonPartRecipe({ variant, color }),
+        ]),
       ),
-      ...(['default', 'medium', 'small', 'inline-edit'] as const).map(
-        size =>
-          [inputGroupVariants({ size }), recipes.inputGroupPartRecipe({ size })] as [
-            string,
-            string,
-          ],
-      ),
-      ...(['medium', 'small'] as const).map(
-        size =>
-          [tabsTriggerVariants({ size }), recipes.tabsTriggerPartRecipe({ size })] as [
-            string,
-            string,
-          ],
-      ),
-      ...(['primary', 'secondary', 'section'] as const).map(
-        variant =>
-          [
-            accordionTriggerVariants({ variant }),
-            recipes.accordionTriggerPartRecipe({ variant }),
-          ] as [string, string],
-      ),
+      ...(['default', 'medium', 'small', 'inline-edit'] as const).map((size): [string, string] => [
+        inputGroupVariants({ size }),
+        recipes.inputGroupPartRecipe({ size }),
+      ]),
+      ...(['medium', 'small'] as const).map((size): [string, string] => [
+        tabsTriggerVariants({ size }),
+        recipes.tabsTriggerPartRecipe({ size }),
+      ]),
+      ...(['primary', 'secondary', 'section'] as const).map((variant): [string, string] => [
+        accordionTriggerVariants({ variant }),
+        recipes.accordionTriggerPartRecipe({ variant }),
+      ]),
       ...(['outline', 'ghost'] as const).flatMap(variant =>
         (['brand', 'neutral'] as const).flatMap(color =>
-          [true, false].map(
-            active =>
-              [
-                recipes.toggleButtonRecipe({ variant, color, active }),
-                recipes.toggleButtonPartRecipe({ variant, color, active }),
-              ] as [string, string],
-          ),
+          [true, false].map((active): [string, string] => [
+            recipes.toggleButtonRecipe({ variant, color, active }),
+            recipes.toggleButtonPartRecipe({ variant, color, active }),
+          ]),
         ),
       ),
     ];

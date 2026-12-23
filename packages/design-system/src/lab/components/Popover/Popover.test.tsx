@@ -3,6 +3,7 @@
 // PopoverContent does not replace the kernel's (the kernel owns `data-slot`); the `ref` half is
 // kept. The rest pins the lab API, look parity with every components/Popover story, the DS
 // defaults, the portal container, the pattern check and the `WithTooltip` behavior measured on Ark.
+
 import {
   createRef,
   type FC,
@@ -16,6 +17,9 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { PositionOptions } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
@@ -29,6 +33,8 @@ import type { PopoverSizeDimension } from '../../../components/Popover/types';
 import { VStack } from '../../../components/Stack';
 import { PortalContainerContext } from '../../../lib/portal/PortalContainerContext';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined, ofType, query } from '../../testing/dom';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { parentLayer } from '../../testing/parentLayer';
 import type { Equals } from '../../testing/typeEquals';
@@ -47,9 +53,6 @@ import {
 } from './index';
 import * as LabStories from './Popover.stories';
 
-type Stories = Record<string, FC>;
-const Ark = ArkStories as unknown as Stories;
-const Lab = LabStories as unknown as Stories;
 // The lab half of a lab story (`[data-testid=lab]` holds a caption, then the component).
 const labHalf = () => screen.getByTestId('lab');
 
@@ -282,17 +285,19 @@ describe('Props', () => {
         PopoverProps['onOpenChange'],
         ((open: boolean, details: PopoverOpenChangeDetails) => void) | undefined
       >,
-      // The step 10 union without `imperative`: no public Popover API sends it, nor the kernel's
-      // new `item-press` / `action` (a picker's close).
+      // `item-press` / `action`: a lab Calendar's close; `imperative`: an agent's setOpen.
       Equals<
         PopoverOpenChangeReason,
         | 'trigger-press'
         | 'close-press'
+        | 'item-press'
+        | 'action'
         | 'escape-key'
         | 'back'
         | 'outside-press'
         | 'focus-out'
         | 'parent-close'
+        | 'imperative'
       >,
       Equals<PopoverOpenChangeDetails['reason'], PopoverOpenChangeReason>,
       Equals<PopoverProps['positioning'], PositionOptions | undefined>,
@@ -333,10 +338,30 @@ describe('Props', () => {
   });
 
   it('popover-api: the deprecated unkeyed details alias is gone', () => {
-    // @ts-expect-error PopoverChangeDetails → PopoverOpenChangeDetails
-    type Gone = import('./index').PopoverChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // PopoverChangeDetails → PopoverOpenChangeDetails
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bPopoverChangeDetails\b/,
+    );
+  });
+
+  it("an agent's setOpen reaches onOpenChange as imperative", async () => {
+    const onOpenChange = rs.fn<(open: boolean, details: PopoverOpenChangeDetails) => void>();
+    render(
+      <Popover onOpenChange={onOpenChange}>
+        <PopoverTrigger asChild>
+          <Button>Filters</Button>
+        </PopoverTrigger>
+        <PopoverContent>Popover content</PopoverContent>
+      </Popover>,
+    );
+    const agent = createAgent();
+    const entry = defined(
+      agent.snapshot().find(item => item.component === 'popover'),
+      'the popover',
+    );
+    await act(() => agent.act({ steps: [{ ref: entry.ref, action: 'setOpen', args: [true] }] }));
+    const [open, details] = defined(onOpenChange.mock.lastCall, 'the change');
+    expect([open, details.reason]).toEqual([true, 'imperative']);
   });
 });
 
@@ -380,7 +405,7 @@ describe('Look parity with components/Popover', () => {
   };
   for (const [name, lab] of Object.entries(labStories)) {
     it(`${name}: the closed story looks the same`, async () => {
-      const ArkStory = Ark[name] as FC;
+      const ArkStory = storyComponent(ArkStories, name);
       expect(await lookParity(lab, <ArkStory />)).toBe('');
     });
   }
@@ -446,13 +471,13 @@ describe('Behavior', () => {
     act(() => screen.getByTestId('popover--trigger').focus());
     await userEvent.keyboard('{Enter}');
     await frame();
-    await checkPattern(container.firstElementChild as Element, 'dialog', { act });
+    await checkPattern(ofType(container.firstElementChild, Element, 'the page'), 'dialog', { act });
   });
 
   it('a click opens it, moves focus to the first tabbable element; Escape closes and focuses the trigger', async () => {
-    const Basic = Lab.Basic as FC;
+    const Basic = storyComponent(LabStories, 'Basic');
     render(<Basic />);
-    const trigger = labHalf().querySelector('button') as HTMLButtonElement;
+    const trigger = query(labHalf(), 'button', HTMLButtonElement);
     await userEvent.click(trigger);
     await frame();
     const dialog = screen.getByRole('dialog');
@@ -559,13 +584,13 @@ describe('Behavior', () => {
 });
 
 describe('WithTooltip (measured on Ark)', () => {
-  const WithTooltip = Lab.WithTooltip as FC;
-  const trigger = () =>
-    labHalf().querySelector('[data-testid=popover-tooltip-trigger]') as HTMLElement;
+  // The story's lab half, its state in a hook (`storyComponent` would let React Compiler skip it).
+  const withTooltip = () => labStory(LabStories.WithTooltip);
+  const trigger = () => query(labHalf(), '[data-testid=popover-tooltip-trigger]', HTMLElement);
   const tooltip = () => screen.queryByRole('tooltip');
 
   it('hover shows the tooltip; the button keeps the popover data-state', async () => {
-    render(<WithTooltip />);
+    render(withTooltip());
     await userEvent.hover(trigger());
     await waitFor(() => expect(tooltip()).not.toBe(null));
     expect(trigger()).toHaveAttribute('data-state', 'closed');
@@ -573,7 +598,7 @@ describe('WithTooltip (measured on Ark)', () => {
   });
 
   it('the tooltip stays shut while the popover is open; Escape closes the popover, focus returns and shows the tooltip', async () => {
-    render(<WithTooltip />);
+    render(withTooltip());
     act(() => trigger().focus());
     await userEvent.keyboard('{Enter}');
     await frame();
@@ -651,7 +676,7 @@ describe('Seams for parts built inside (DS: Ark Popover.Title, usePopoverContext
     expect(screen.getByTestId('state')).toHaveTextContent('closed');
     await userEvent.click(screen.getByTestId('popover--trigger'));
     expect(screen.getAllByTestId('state').map(el => el.textContent)).toEqual(['open', 'open']);
-    await userEvent.click(screen.getAllByTestId('state')[1] as HTMLElement);
+    await userEvent.click(defined(screen.getAllByTestId('state')[1], 'the inner state'));
     expect(onOpenChange).toHaveBeenLastCalledWith(
       false,
       expect.objectContaining({ reason: 'close-press' }),

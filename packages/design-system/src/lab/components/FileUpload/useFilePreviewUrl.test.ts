@@ -31,8 +31,9 @@ describe('useFilePreviewUrl', () => {
   it('creates a URL, revokes it on change and on unmount', () => {
     const a = makeFile('a.png', 3, 'image/png');
     const b = makeFile('b.png', 3, 'image/png');
+    const initialProps: { file: File | undefined } = { file: a };
     const { result, rerender, unmount } = renderHook(({ file }) => useFilePreviewUrl(file), {
-      initialProps: { file: a as File | undefined },
+      initialProps,
     });
     expect(result.current).toBe('blob:preview-1');
 

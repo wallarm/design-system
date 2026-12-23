@@ -5,11 +5,12 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { byTestId } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './ChatInput.stories';
 
-const textarea = () => screen.getByTestId('chat-input--textarea') as HTMLTextAreaElement;
-const submit = () => screen.getByTestId('chat-input--submit') as HTMLButtonElement;
+const textarea = () => byTestId('chat-input--textarea', HTMLTextAreaElement);
+const submit = () => byTestId('chat-input--submit', HTMLButtonElement);
 
 describe('Visual', () => {
   it('Should render default state correctly', () => {
