@@ -47,6 +47,8 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@wallarm-org/mcp-core": "workspace:*",
+    "@wallarm-org/oxfmt-config": "workspace:*",
+    "@wallarm-org/oxlint-config": "workspace:*",
     "@wallarm-org/rsbuild-config": "workspace:*",
     "@wallarm-org/rstest-config": "workspace:*",
     "@wallarm-org/tailwind-config": "workspace:*",

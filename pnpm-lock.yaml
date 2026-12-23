@@ -139,6 +139,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:packages/configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:packages/configs/oxlint-config
       commitizen:
         specifier: 4.3.2
         version: 4.3.2(@types/node@26.6.12)(typescript@7.0.2)
@@ -148,9 +154,6 @@ importers:
       cz-conventional-changelog:
         specifier: 3.3.0
         version: 3.3.0(@types/node@26.6.12)(typescript@7.0.2)
-      eslint-plugin-better-tailwindcss:
-        specifier: 'catalog:'
-        version: 4.10.0(oxlint@1.99.0)(tailwindcss@4.3.5)(typescript@7.0.2)
       http-server:
         specifier: 14.1.1
         version: 14.1.1
@@ -224,6 +227,12 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.0)
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../../packages/configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../../packages/configs/oxlint-config
       '@wallarm-org/playwright-config':
         specifier: workspace:*
         version: link:../../packages/configs/playwright-config
@@ -303,6 +312,12 @@ importers:
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../../packages/mcp-core
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../../packages/configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../../packages/configs/oxlint-config
       '@wallarm-org/rsbuild-config':
         specifier: workspace:*
         version: link:../../packages/configs/rsbuild-config
@@ -363,6 +378,12 @@ importers:
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../mcp-core
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/typescript-config':
         specifier: workspace:*
         version: link:../configs/typescript-config
@@ -405,6 +426,21 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+
+  packages/configs/oxfmt-config:
+    dependencies:
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.84.0
+
+  packages/configs/oxlint-config:
+    dependencies:
+      eslint-plugin-better-tailwindcss:
+        specifier: 'catalog:'
+        version: 4.10.0(oxlint@1.99.0)(tailwindcss@4.3.5)(typescript@7.0.2)
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.99.0
 
   packages/configs/playwright-config:
     dependencies:
@@ -695,6 +731,12 @@ importers:
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../mcp-core
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/playwright-config':
         specifier: workspace:*
         version: link:../configs/playwright-config
@@ -804,6 +846,12 @@ importers:
       '@wallarm-org/design-system':
         specifier: workspace:*
         version: link:../design-system
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/publish-scripts':
         specifier: workspace:*
         version: link:../configs/publishing
@@ -850,6 +898,12 @@ importers:
       '@wallarm-org/mcp-core':
         specifier: workspace:*
         version: link:../mcp-core
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/publish-scripts':
         specifier: workspace:*
         version: link:../configs/publishing
@@ -875,6 +929,12 @@ importers:
       '@rslib/core':
         specifier: 'catalog:'
         version: 1.1.3(core-js@3.47.0)(typescript@7.0.2)
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/typescript-config':
         specifier: workspace:*
         version: link:../configs/typescript-config
@@ -903,6 +963,12 @@ importers:
       '@types/semver':
         specifier: 7.8.0
         version: 7.8.0
+      '@wallarm-org/oxfmt-config':
+        specifier: workspace:*
+        version: link:../configs/oxfmt-config
+      '@wallarm-org/oxlint-config':
+        specifier: workspace:*
+        version: link:../configs/oxlint-config
       '@wallarm-org/publish-scripts':
         specifier: workspace:*
         version: link:../configs/publishing
@@ -11702,7 +11768,7 @@ snapshots:
 
   '@types/tapable@2.3.0':
     dependencies:
-      tapable: 2.3.3
+      tapable: 2.3.6
 
   '@types/tough-cookie@4.0.5': {}
 
@@ -13379,7 +13445,7 @@ snapshots:
     dependencies:
       '@eslint/css-tree': 4.1.5
       '@valibot/to-json-schema': 1.8.1(valibot@1.6.0(typescript@7.0.2))
-      enhanced-resolve: 5.27.2
+      enhanced-resolve: 5.27.3
       jiti: 2.7.0
       synckit: 0.12.3
       tailwind-csstree: 0.3.3
@@ -13653,7 +13719,7 @@ snapshots:
 
   fs-extra@11.4.0:
     dependencies:
-      graceful-fs: 4.2.11
+      graceful-fs: 4.2.12
       jsonfile: 6.2.1
       universalify: 2.0.1
 
@@ -14379,7 +14445,7 @@ snapshots:
     dependencies:
       universalify: 2.0.1
     optionalDependencies:
-      graceful-fs: 4.2.11
+      graceful-fs: 4.2.12
 
   keyv@4.5.4:
     dependencies:
@@ -16830,7 +16896,7 @@ snapshots:
   tsconfig-paths-webpack-plugin@4.2.0:
     dependencies:
       chalk: 4.1.2
-      enhanced-resolve: 5.27.2
+      enhanced-resolve: 5.27.3
       tapable: 2.3.6
       tsconfig-paths: 4.2.0
 

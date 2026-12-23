@@ -194,6 +194,8 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@wallarm-org/mcp-core": "workspace:*",
+    "@wallarm-org/oxfmt-config": "workspace:*",
+    "@wallarm-org/oxlint-config": "workspace:*",
     "@wallarm-org/playwright-config": "workspace:*",
     "@wallarm-org/publish-scripts": "workspace:*",
     "@wallarm-org/rsbuild-config": "workspace:*",
