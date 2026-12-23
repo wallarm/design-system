@@ -46,7 +46,7 @@ interface FeedOptions {
 const feed = definePrimitive({
   name: 'feed',
   options: { rows: 'list', status: 'string', onLoadMore: 'callback' },
-  state: (_options: FeedOptions) => ({ highlighted: null as string | null }),
+  state: (_options: FeedOptions): { highlighted: string | null } => ({ highlighted: null }),
   api: ctx => {
     const more = createLoadMore({
       count: () => ctx.options().rows.length,

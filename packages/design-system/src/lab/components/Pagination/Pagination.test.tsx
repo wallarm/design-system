@@ -8,6 +8,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
+import { PaginationFirst, PaginationLast } from '@wallarm-org/behaviors/react';
 import type * as DsIndex from '../../../components/Pagination';
 import {
   Pagination as DsPagination,
@@ -945,7 +946,13 @@ describe('Public API (pagination-api)', () => {
       >,
       Equals<
         PaginationPageChangeReason,
-        'item-press' | 'previous-press' | 'next-press' | 'page-size-reset' | 'imperative'
+        | 'item-press'
+        | 'previous-press'
+        | 'next-press'
+        | 'first-press'
+        | 'last-press'
+        | 'page-size-reset'
+        | 'imperative'
       >,
       Equals<PaginationPageSizeChangeReason, 'item-press' | 'imperative'>,
       Equals<
@@ -1075,5 +1082,23 @@ describe('useClientPagination (lab-owned)', () => {
     expect(screen.getByRole('button', { name: 'last page, page 5' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'page 2' }));
     expect(result.current.page).toBe(2);
+  });
+});
+
+describe('composed behaviors steps', () => {
+  it('a composed PaginationFirst / PaginationLast reaches onPageChange with its reason', async () => {
+    const onPageChange = rs.fn<(page: number, details: PaginationPageChangeDetails) => void>();
+    render(
+      <Pagination total={50} pageSize={10} defaultPage={3} onPageChange={onPageChange}>
+        <PaginationFirst>First</PaginationFirst>
+        <PaginationLast>Last</PaginationLast>
+      </Pagination>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'First' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Last' }));
+    expect(onPageChange.mock.calls.map(([page, details]) => [page, details.reason])).toEqual([
+      [1, 'first-press'],
+      [5, 'last-press'],
+    ]);
   });
 });

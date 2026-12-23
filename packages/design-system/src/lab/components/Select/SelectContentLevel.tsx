@@ -12,8 +12,11 @@ import { FieldControlScope } from '../Field/FieldContext';
 export type SelectContentLevelProps = Omit<FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> &
   TestableProps & {
     ref?: Ref<HTMLFormElement>;
-    /** The custom value the submitted fields commit (R78). Module-level in stories. */
-    toValue: (data: FormData) => unknown;
+    /**
+     * The custom value the submitted fields commit (R78): a string or an object, as the lab value
+     * holds it (`SelectValue`). Module-level in stories.
+     */
+    toValue: (data: FormData) => string | object;
   };
 
 /**

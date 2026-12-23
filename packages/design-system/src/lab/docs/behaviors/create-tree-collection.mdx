@@ -93,9 +93,9 @@ interface OutlineOptions {
 
 const outlinePrimitive = definePrimitive({
   name: 'outline',
-  state: (options: OutlineOptions) => ({
+  state: (options: OutlineOptions): { expanded: string[]; stop: string | null } => ({
     expanded: options.expanded ?? options.defaultExpanded ?? [],
-    stop: null as string | null,
+    stop: null,
   }),
   controlled: ['expanded'],
   options: { expanded: 'list' },

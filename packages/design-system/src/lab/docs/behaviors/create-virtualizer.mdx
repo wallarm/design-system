@@ -81,8 +81,10 @@ import { createVirtualizer, definePrimitive, slotProps, type VirtualItem } from 
 const entryList = definePrimitive({
   name: 'entry-list',
   options: { entries: 'list' },
-  state: (_options: { entries: string[] }) => ({
-    items: [] as readonly VirtualItem[],
+  state: (_options: {
+    entries: string[];
+  }): { items: readonly VirtualItem[]; size: number; count: number } => ({
+    items: [],
     size: 0,
     count: 0,
   }),
@@ -250,7 +252,7 @@ const rows = createVirtualizer({
   estimate: () => 40,
   scrollMargin: () => body.getBoundingClientRect().top + document.documentElement.scrollTop,
 });
-rows.connect(document.scrollingElement as HTMLElement);
+if (document.scrollingElement instanceof HTMLElement) rows.connect(document.scrollingElement);
 ```
 
 With `findable`, pass `layers` too: the page's own element can't hold them.

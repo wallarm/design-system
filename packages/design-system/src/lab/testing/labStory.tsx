@@ -42,7 +42,8 @@ export const labStory = (story: unknown, args: object = {}): ReactElement => {
   // A hook to React Compiler too: a story has state.
   const useStory = (given: object): ReactNode => {
     const shown: unknown = story(given);
-    return isNode(shown) ? shown : null;
+    if (!isNode(shown)) throw new Error("The story rendered something React can't");
+    return shown;
   };
   const Lab = () => {
     const shown = useStory(args);
@@ -53,7 +54,8 @@ export const labStory = (story: unknown, args: object = {}): ReactElement => {
   return (Array.isArray(decorators) ? decorators : []).reduce<ReactElement>(
     (inner, decorate) => {
       const shown: unknown = typeof decorate === 'function' ? decorate(() => inner) : inner;
-      return <>{isNode(shown) ? shown : null}</>;
+      if (!isNode(shown)) throw new Error("A decorator rendered something React can't");
+      return <>{shown}</>;
     },
     <Lab />,
   );

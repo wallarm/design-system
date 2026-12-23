@@ -129,8 +129,12 @@ import { DialogClose, DialogContent, DialogRoot, DialogTitle, useDialogState } f
 type Question = { name: string };
 export const confirmLeave = createConfirm<Question>();
 
+// The payload is the `open()` argument, read as `unknown`: check the field you show.
+const nameOf = (payload: unknown) =>
+  typeof payload === 'object' && payload !== null && 'name' in payload ? String(payload.name) : '';
+
 function Name() {
-  const name = useDialogState((_state, api) => (api.payload() as Question | undefined)?.name);
+  const name = useDialogState((_state, api) => nameOf(api.payload()));
   return <>{name}</>;
 }
 

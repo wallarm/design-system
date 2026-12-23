@@ -13,8 +13,9 @@ import { useToolbarMember } from '../Toolbar/useToolbarMember';
 /**
  * The DS props, with what the DS type gets wrong: `defaultValue` (the DS intersects `boolean` with
  * the button's own, which leaves only `undefined`), `onToggle`'s event, which is the click or, for
- * an agent's `setPressed`, `undefined` (method syntax, so a DS handler still fits), and `onClick`,
- * which the DS type omits though a TooltipTrigger asChild passes one through.
+ * an agent's `setPressed`, `undefined` (property syntax: a DS handler typed for the click alone must
+ * widen its event parameter), and `onClick`, which the DS type omits though a TooltipTrigger
+ * asChild passes one through.
  */
 export type ToggleButtonProps = Omit<DsToggleButtonProps, 'defaultValue' | 'onToggle'> & {
   defaultValue?: boolean;

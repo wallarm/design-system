@@ -804,7 +804,9 @@ describe('Types', () => {
       Equals<TreeViewValueChangeDetails, ChangeDetails<'item-press' | 'imperative'>>,
       Equals<
         TreeViewExpandedChangeDetails,
-        ChangeDetails<'item-press' | 'trigger-press' | 'list-navigation'>
+        ChangeDetails<
+          'item-press' | 'trigger-press' | 'list-navigation' | 'find-in-page' | 'imperative'
+        >
       >,
       Equals<TreeViewCheckedChangeDetails, ChangeDetails<'item-press' | 'imperative'>>,
       Equals<Value['value'], string | null | undefined>,
@@ -1776,13 +1778,15 @@ describe('tree-api: keyed details names', () => {
       Equals<TreeViewValueChangeDetails, ChangeDetails<TreeViewValueChangeReason>>,
       Equals<TreeViewCheckedChangeReason, 'item-press' | 'imperative'>,
       Equals<TreeViewCheckedChangeDetails, ChangeDetails<TreeViewCheckedChangeReason>>,
-      // The arrows send `list-navigation` (Task 2); only an api call sends `imperative`.
-      Equals<TreeViewExpandedChangeReason, 'item-press' | 'trigger-press' | 'list-navigation'>,
-      Equals<Extract<TreeViewExpandedChangeReason, 'imperative'>, never>,
+      // The arrows send `list-navigation` (Task 2); an agent's setExpanded sends `imperative`.
+      Equals<
+        TreeViewExpandedChangeReason,
+        'item-press' | 'trigger-press' | 'list-navigation' | 'find-in-page' | 'imperative'
+      >,
       Equals<TreeViewExpandedChangeDetails, ChangeDetails<TreeViewExpandedChangeReason>>,
       Equals<TreeViewHighlightDetails, ListHighlightDetails>,
     ];
-    const pins: Pins = [true, true, true, true, true, true, true, true];
+    const pins: Pins = [true, true, true, true, true, true, true];
     expect(pins.every(Boolean)).toBe(true);
   });
 
