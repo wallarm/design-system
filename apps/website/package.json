@@ -17,7 +17,7 @@
     "build": "pnpm run generate && rspress build",
     "preview": "rspress preview",
     "preview:local": "DOCS_OUT_DIR=doc_build_local DOCS_SITE_ORIGIN=http://localhost:4173 pnpm run build && DOCS_OUT_DIR=doc_build_local rspress preview --port 4173",
-    "lint": "oxlint . && oxfmt --check .",
+    "lint": "oxlint --deny-warnings . && oxfmt --check .",
     "test": "rstest watch",
     "test:run": "rstest run",
     "check:build": "tsx scripts/check-build.ts",

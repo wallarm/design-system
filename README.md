@@ -206,17 +206,17 @@ Lint policy lives in `oxlint.config.mts`; there is no separate shared config pac
 It keeps every supported error-level Biome rule as an error, including the restricted
 global denylist and JSX/ARIA correctness. Additional native correctness checks for
 TypeScript, React, jsx-a11y, imports, Unicorn and Oxc remain warnings, including
-experimental React Compiler diagnostics. Import cycles remain warnings. Warnings do
-not fail CI; `pnpm typecheck` is still required. Figma templates use separate type
+experimental React Compiler diagnostics. Import cycles remain warnings. `pnpm lint`
+runs `oxlint --deny-warnings`, so any warning fails CI: fix it, or suppress it with
+`// oxlint-disable-next-line <rule> -- <reason>`. `pnpm typecheck` is still required. Figma templates use separate type
 imports because Code Connect does not accept inline type specifiers.
 
 Tailwind uses [`eslint-plugin-better-tailwindcss`](https://github.com/schoero/eslint-plugin-better-tailwindcss)'s
 published **correctness-warn** preset, loaded directly by Oxlint. It checks
 unknown, conflicting and dynamically concatenated classes against the real v4
-stylesheet and design tokens. Only known unlayered CSS classes, Rspress's `rp-`
-namespace, and arbitrary class names in forwarding tests are exempted from the
-unknown-class check. Existing component violations remain warnings during the
-tooling migration; runtime and UI corrections are deferred to separate changes.
+stylesheet and design tokens. Only known unlayered CSS classes (the website's `landing-`, `sk-`, `doc-` and `site-`
+classes from `styles/global.css`), Rspress's `rp-` namespace, and arbitrary class
+names in forwarding tests are exempted from the unknown-class check.
 The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
 no ESLint runner is needed.
 

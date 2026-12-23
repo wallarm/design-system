@@ -14,7 +14,7 @@
     "build:configs": "pnpm --filter=\"./packages/configs/*\" build",
     "dev": "turbo run dev",
     "storybook": "turbo run storybook",
-    "lint": "oxlint . && oxfmt --check .",
+    "lint": "oxlint --deny-warnings . && oxfmt --check .",
     "lint:fix": "oxlint --fix . && oxfmt --write .",
     "format": "oxfmt --write .",
     "typecheck": "turbo run typecheck",
