@@ -6,9 +6,32 @@ A comprehensive design system and component library built with React, TypeScript
 
 ### Install Dependencies
 
+Use the Node version in `.nvmrc` and the pnpm version in the root `packageManager` field.
+
 ```bash
 pnpm install
 ```
+
+### Dependency updates
+
+Dependabot checks the workspace on Mondays. Routine releases wait seven days.
+React and UI, editors, AI and the toolchain each have a group that includes majors.
+At most two routine workspace PRs and one GitHub Actions PR stay open at once.
+Security updates have a separate group.
+
+- Keep exact pins (`.npmrc` sets `save-exact`). Share tools and private dependencies through
+  `pnpm-workspace.yaml`. Keep `workspace:` links and published peer ranges intact.
+- After updating the lockfile, run `pnpm deps:sync`. It aligns Zag with Ark, Shiki types
+  with Shiki and Storybook addons with Storybook, then runs pnpm to refresh the lockfile.
+  `pnpm test:harness` checks these versions. On a mismatch in a Dependabot run, CI also
+  uploads `dependency-migration`. Review the patch and apply it with `git apply deps.patch`.
+- Include code migrations and regression tests in the same PR. Run `pnpm install --frozen-lockfile`,
+  `pnpm lint`, `pnpm typecheck`, `pnpm test:run` and the affected builds. Breaking changes
+  to the design system also need a [consumer migration](./packages/migrator/README.md).
+
+The React Compiler audit still needs Babel 7. Remove the jsdom compatibility patch once
+Rstest and the FileUpload test helper no longer load `lib/generated/idl/utils.js`.
+See the [Gen UI notes](./packages/gen-ui/README.md#how-a2ui-uses-zod) for the A2UI version constraint.
 
 ### Development
 
@@ -131,7 +154,7 @@ design-system/
 
 - **Turborepo** - High-performance monorepo build system
 - **pnpm** - Fast, disk space efficient package manager
-- **Storybook v10** - Component documentation and development
+- **Storybook v11** - Component documentation and development
 - **Rstest** - Rspack-based unit testing framework
 - **Playwright** - Cross-browser E2E testing
 - **Oxlint + Oxfmt** - Linting and formatting
@@ -274,7 +297,10 @@ pnpm e2e:docker:update
 
 ### Docker images (manual, not used by CI)
 
-`docker-compose.local.yml` services are all behind profiles and are started by the `e2e:docker` scripts above. The `Dockerfile`s are not maintained and are out of date with the workspace (e.g. they still copy the removed `eslint-config` package), so these builds currently fail:
+The `e2e:docker` scripts set the Compose profile and read the Playwright image version from
+the pnpm catalog. If you invoke Compose directly, set
+`export PLAYWRIGHT_VERSION="$(bash scripts/ci/playwright-version.sh)"` first.
+The standalone images use the workspace's pinned pnpm and lockfile.
 
 ```bash
 # Build individual images

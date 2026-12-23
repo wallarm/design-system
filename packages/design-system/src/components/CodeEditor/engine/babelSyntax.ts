@@ -25,8 +25,8 @@ const optionsFor = (language: BabelLanguage): ParserOptions => ({
   allowReturnOutsideFunction: true,
   plugins:
     language === 'typescript'
-      ? ['typescript', 'explicitResourceManagement', 'decorators-legacy', 'decoratorAutoAccessors']
-      : ['jsx', 'explicitResourceManagement', 'decorators', 'decoratorAutoAccessors'],
+      ? ['typescript', 'decorators-legacy', 'decoratorAutoAccessors']
+      : ['jsx', 'decorators', 'decoratorAutoAccessors'],
 });
 
 interface PositionedError {

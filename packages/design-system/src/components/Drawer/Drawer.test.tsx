@@ -584,7 +584,7 @@ describe('Overlay handoff', () => {
   });
 });
 
-// zag returns focus on close only through the modal focus trap; a non-modal drawer does it itself.
+// DrawerRoot delegates focus return to Zag only for modal drawers.
 describe('Non-modal focus return', () => {
   interface NonModalDrawerProps {
     modal?: boolean;

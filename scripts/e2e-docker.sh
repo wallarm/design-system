@@ -19,7 +19,7 @@ ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 DOCKER_COMPOSE_FILE="$ROOT_DIR/docker-compose.local.yml"
 
 # Extract Playwright version from pnpm-workspace.yaml catalog (single source of truth)
-PLAYWRIGHT_VERSION=$(grep "@playwright/test" "$ROOT_DIR/pnpm-workspace.yaml" | sed "s/.*: *//")
+PLAYWRIGHT_VERSION=$(bash "$ROOT_DIR/scripts/ci/playwright-version.sh")
 export PLAYWRIGHT_VERSION
 
 # Default values

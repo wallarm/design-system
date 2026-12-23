@@ -27,9 +27,9 @@ async function runtimeAliases(): Promise<Record<string, string>> {
   const reactExports = Object.keys(require('react18') as Record<string, unknown>).filter(
     key => key !== 'default',
   );
-  // TanStack Router feature-detects React.use and falls back when React 18 returns undefined.
-  // An explicit optional export keeps Rspack's strict ESM linker compatible with that check.
-  reactExports.push('use');
+  // TanStack Router checks React.use and react-resizable-panels checks React.Activity.
+  // Declare both for Rspack's ESM linker. Their undefined values select the React 18 fallbacks.
+  reactExports.push('use', 'Activity');
   const files: Record<string, string> = {
     react: `import {createReactModule} from ${JSON.stringify(shim)}; const React=createReactModule(window.React); export default React; export const {${reactExports.join(',')}}=React;`,
     'react-dom': `const ReactDOM=window.ReactDOM; export default ReactDOM; export const {${domExports.join(',')}}=ReactDOM;`,

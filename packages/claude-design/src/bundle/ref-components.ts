@@ -1,7 +1,7 @@
-import { type PluginObj, types as t } from '@babel/core';
+import { type PluginObject, types as t } from '@babel/core';
 
 /** Bridge declarations, not namespace copies: internal child.type comparisons stay valid. */
-export function refComponentsPlugin(): PluginObj {
+export function refComponentsPlugin(): PluginObject {
   return {
     visitor: {
       Program(program) {

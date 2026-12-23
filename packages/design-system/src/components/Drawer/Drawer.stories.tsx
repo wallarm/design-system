@@ -77,6 +77,11 @@ const meta = {
       },
     },
   },
+  args: {
+    width: DRAWER_SIZES.small,
+    minWidth: DRAWER_WIDTH_CONSTRAINTS.min,
+    maxWidth: DRAWER_WIDTH_CONSTRAINTS.max,
+  },
   argTypes: {
     open: {
       control: { type: 'boolean' },
@@ -85,17 +90,14 @@ const meta = {
     width: {
       control: { type: 'number' },
       description: `Initial width of the drawer. Presets: small=${DRAWER_SIZES.small}, medium=${DRAWER_SIZES.medium}, large=${DRAWER_SIZES.large}`,
-      defaultValue: DRAWER_SIZES.small,
     },
     minWidth: {
       control: { type: 'number' },
       description: 'Minimum width when resizing',
-      defaultValue: DRAWER_WIDTH_CONSTRAINTS.min,
     },
     maxWidth: {
       control: { type: 'number' },
       description: 'Maximum width when resizing',
-      defaultValue: DRAWER_WIDTH_CONSTRAINTS.max,
     },
   },
   decorators: [],

@@ -11,6 +11,10 @@ const cleanups: (() => void)[] = [];
 
 function setup() {
   const env = createReact18Window();
+  // Zag Select resets the list scroll on open. jsdom has no Element.scrollTo.
+  env.window.Element.prototype.scrollTo = () => {
+    /* No scrolling in jsdom. */
+  };
   // jsdom has no layout engine. These observers are browser capabilities used by
   // Ark positioning and Table virtualization, not component implementations.
   env.window.ResizeObserver = class {

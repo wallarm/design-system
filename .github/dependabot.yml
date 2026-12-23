@@ -1,37 +1,79 @@
 version: 2
 updates:
-  # pnpm workspace (Dependabot has no separate `pnpm` ecosystem — `npm` detects pnpm-lock.yaml): root lockfile covers apps/* and packages/*, incl. the catalog in pnpm-workspace.yaml
+  # One pnpm workspace, catalog and lockfile. Limit concurrent lockfile edits.
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: daily
+      interval: weekly
+      day: monday
       time: "06:00"
-      timezone: Europe/Berlin # CET/CEST
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 2
     commit-message:
       prefix: chore
       include: scope
-    # minor/patch go into one grouped PR; majors stay ungrouped, so each gets its own PR
+    ignore:
+      # The compiler audit uses Babel 7 until babel-plugin-react-compiler supports the Babel 8 AST.
+      # Patch and minor updates still apply to both the 7.x and 8.x installations.
+      - dependency-name: "@babel/core"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@babel/preset-typescript"
+        update-types: ["version-update:semver-major"]
+    # First match wins. Include majors so each stack can migrate in one PR.
     groups:
-      # Ark and our direct @zag-js pins must move together (zagLockstep.test.ts); any update type, majors included
-      ark-zag:
-        patterns: ["@ark-ui/*", "@zag-js/*"]
-      minor-and-patch:
-        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      react-and-ui:
+        patterns:
+          - "@ark-ui/*"
+          - "@zag-js/*"
+          - "react*"
+          - "@types/react*"
+          - "babel-plugin-react-compiler"
+          - "@radix-ui/*"
+          - "@react-*/*"
+          - "@internationalized/*"
+          - "@tanstack/*"
+          - "@dnd-kit/*"
+          - "recharts"
+          - "date-fns"
+          - "clsx"
+          - "class-variance-authority"
+      editors:
+        patterns:
+          - "@codemirror/*"
+          - "@lezer/*"
+          - "@shikijs/*"
+          - "shiki"
+          - "highlight.js"
+          - "prism*"
+          - "@types/prismjs"
+          - "marked"
+          - "remend"
+          - "json-schema-library"
+          - "luaparse"
+          - "@types/luaparse"
+      ai:
+        patterns: ["@a2ui/*", "@json-render/*", "@openuidev/*", "@modelcontextprotocol/*", "zod"]
+      # Keep Babel, Storybook, Rspack, Rstest and the remaining tools together.
+      toolchain:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: daily
+      interval: weekly
+      day: monday
       time: "06:00"
-      timezone: Europe/Berlin # CET/CEST
+      timezone: Europe/Berlin
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 1
     commit-message:
       prefix: ci
     groups:
       actions:
         patterns: ["*"]
-        update-types: [minor, patch]

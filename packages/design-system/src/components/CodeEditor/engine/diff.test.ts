@@ -212,6 +212,13 @@ describe('diffExtension — theme', () => {
 });
 
 describe('diffExtension — font weights', () => {
+  // jsdom resolves var() in computed styles. Check both the fallback and the theme override.
+  const expectWeight = (view: EditorView, element: Element, token: 'bold' | 'medium') => {
+    expect(getComputedStyle(element).fontWeight).toBe(token === 'bold' ? '700' : '450');
+    view.dom.style.setProperty(`--font-weight-${token}`, '600');
+    expect(getComputedStyle(element).fontWeight).toBe('600');
+  };
+
   it('bolds the innermost text of an inserted-side intra-line change', () => {
     // Stand-in for Tailwind's `font-medium` utility (not loaded in jsdom).
     const utility = document.head.appendChild(document.createElement('style'));
@@ -224,23 +231,21 @@ describe('diffExtension — font weights', () => {
     let innermost = changedText as Element;
     while (innermost.firstElementChild) innermost = innermost.firstElementChild;
     expect(innermost).not.toBe(changedText);
-    expect(getComputedStyle(innermost).fontWeight).toBe('var(--font-weight-bold, 700)');
+    expectWeight(view, innermost, 'bold');
   });
 
   it('bolds deleted-side intra-line changes', () => {
     const view = setup({ original: ORIGINAL, value: MODIFIED });
     const deletedText = view.contentDOM.querySelector('.cm-deletedChunk .cm-deletedText');
     expect(deletedText).not.toBeNull();
-    expect(getComputedStyle(deletedText as Element).fontWeight).toBe(
-      'var(--font-weight-bold, 700)',
-    );
+    expectWeight(view, deletedText as Element, 'bold');
   });
 
   it('uses the `font-medium` token for deleted rows, like LINE_COLOR_STYLES text', () => {
     const view = setup({ original: 'a\nold\nc', value: 'a\nc' });
     const chunk = view.contentDOM.querySelector('.cm-deletedChunk');
     expect(chunk).not.toBeNull();
-    expect(getComputedStyle(chunk as Element).fontWeight).toBe('var(--font-weight-medium, 450)');
+    expectWeight(view, chunk as Element, 'medium');
     expect(LINE_COLOR_STYLES.danger.text).toContain('font-medium');
   });
 });

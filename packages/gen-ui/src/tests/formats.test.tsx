@@ -5,8 +5,8 @@ import { describe, expect, it, rstest } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { A2uiSurfaces, createA2uiCatalog } from '../a2ui';
-import { wallarmComponents } from '../components';
+import { A2uiSurfaces, createA2uiCatalog, toA2uiProps } from '../a2ui';
+import { MetricComponent, wallarmComponents } from '../components';
 import {
   ATTACK_SUMMARY_A2UI,
   ATTACK_SUMMARY_ACTIONS,
@@ -168,13 +168,25 @@ describe('gen-ui', () => {
     }
   });
 
+  it('validates A2UI bindings and keeps only the fields the protocol accepts', () => {
+    const metric = toA2uiProps(MetricComponent.props);
+    expect(metric.parse({ title: 'Requests', value: { '@path': '/n', extra: true } })).toEqual({
+      title: 'Requests',
+      value: { '@path': '/n' },
+    });
+    expect(metric.safeParse({ title: 'Requests', value: { '@path': 5 } }).success).toBe(false);
+  });
+
   it('emits a catalog document and a prompt for the agent', () => {
     const document = JSON.stringify(createA2uiCatalog(wallarmComponents).toJson());
     const prompt = createJsonRenderCatalog(
       wallarmComponents,
       ATTACK_SUMMARY_ACTIONS,
     ).catalog.prompt();
-    expect(document).toContain('Default column'); // a field description survives the zod 3 rewrite
+    expect(document).toContain('Default column');
+    expect(document).toContain('common_types.json#/$defs/DynamicNumber');
+    expect(document).toContain('common_types.json#/$defs/Action');
+    expect(document).toContain('common_types.json#/$defs/ChildList');
     for (const { name } of wallarmComponents) {
       expect(document).toContain(`"${name}"`);
       expect(prompt).toMatch(new RegExp(`\\b${name}\\b`));

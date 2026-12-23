@@ -427,17 +427,17 @@ describe('diagnosticsExtension — syntax errors for every parsed language', () 
   });
 });
 
-describe('known limitation — @lezer/python 1.1.19 misreports valid code (not filtered)', () => {
+describe('Python syntax diagnostics', () => {
   const pythonSyntaxCount = async (doc: string) => {
     const state = EditorState.create({ doc, extensions: await supportFor('python') });
     return syntaxErrorDiagnostics(state).length;
   };
 
-  it.fails('positional-only lambda parameters', async () => {
+  it.fails('accepts positional-only lambda parameters', async () => {
     expect(await pythonSyntaxCount('f = lambda a, /, b=1: a + b\n')).toBe(0);
   });
 
-  it.fails('parenthesised context managers', async () => {
+  it('accepts parenthesised context managers', async () => {
     expect(await pythonSyntaxCount('with (open(a) as f, open(b) as g):\n    pass\n')).toBe(0);
   });
 });

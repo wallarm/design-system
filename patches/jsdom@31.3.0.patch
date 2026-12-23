@@ -1,0 +1,8 @@
+diff --git a/lib/generated/idl/utils.js b/lib/generated/idl/utils.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..495549ddcf5bcd888fc7aa7d3be1c5482b301827
+--- /dev/null
++++ b/lib/generated/idl/utils.js
+@@ -0,0 +1,2 @@
++// Rstest 0.12.6 and FileUpload need access to this jsdom instance's wrappers.
++module.exports = require("./webidl2js-internals.js");

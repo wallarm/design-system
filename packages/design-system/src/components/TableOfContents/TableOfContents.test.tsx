@@ -1,10 +1,11 @@
 import type { MouseEvent } from 'react';
 
-import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, rs } from '@rstest/core';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { TableOfContents, TableOfContentsItem, type TableOfContentsProps } from '.';
+import { advance, nextFrame, setupOverlayTimers } from '../../testUtils/overlayTimers';
 
 const renderToc = (props: Partial<TableOfContentsProps> = {}) =>
   render(
@@ -203,17 +204,6 @@ describe('TableOfContents', () => {
   });
 });
 
-// zag flushes state a microtask after the event; Presence unmounts on the next animation frame.
-const flushMicrotasks = () => act(() => Promise.resolve());
-const advance = async (ms: number) => {
-  await flushMicrotasks();
-  await act(async () => {
-    rs.advanceTimersByTime(ms);
-  });
-};
-const nextFrame = () =>
-  act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
-
 // The dismissable layer attaches and dispatches its listeners a frame or two after the event.
 const settle = async () => {
   for (let frame = 0; frame < 3; frame++) {
@@ -238,14 +228,7 @@ const openByTap = async () => {
 };
 
 describe('TableOfContents — minimized', () => {
-  beforeEach(() => {
-    // Only the delay timers: faking queueMicrotask stalls zag's state flush.
-    rs.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  });
-
-  afterEach(() => {
-    rs.useRealTimers();
-  });
+  setupOverlayTimers();
 
   it('minimized renders one aria-hidden dash per item, none focusable', () => {
     renderMinimized();
