@@ -43,12 +43,12 @@ buttons (or an `asChild` child). No Ark/Zag type or import.
 
 Exported types: every `…Props` above, `StepperStepChangeDetails`, `StepperStepChangeReason`, and
 the DS `StepperItemStatus`, `StepperVisualStatus`, `StepperStatusLabels`. Not exported (API
-conventions §12): hooks, a root provider, the contexts, and the kernel `StepperReason`.
+conventions §12): hooks, a root provider, the contexts, and the kernel `StepperReason` (which `StepperStepChangeReason` aliases).
 
 ## Props (`stepper-api`, spec §3.2, R138)
 
 ```ts
-type StepperStepChangeReason = 'item-press' | 'previous-press' | 'next-press';
+type StepperStepChangeReason = StepperReason;   // 'item-press' | 'previous-press' | 'next-press' | 'imperative'
 type StepperStepChangeDetails = ChangeDetails<StepperStepChangeReason>; // no extra keys
 
 interface StepperProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>, TestableProps {
@@ -71,10 +71,9 @@ interface StepperProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'>
   `out of range` warn; `count > 6` and `count < 1` warn.
 - **`onStepChange`.** Never on mount, for a press on the current step, or past the last step (the
   kernel bound). A consumer `onClick` that calls `preventDefault()` on a trigger or on
-  Previous/Next cancels the move. `details` is the kernel object as is (one typed cast narrows the
-  reasons): `reason`, `event` (the click), `cancel()`, `canceled`. `cancel()` vetoes an
+  Previous/Next cancels the move. `details` is the kernel object as is: `reason`, `event` (the click), `cancel()`, `canceled`. `cancel()` vetoes an
   uncontrolled move; with a controlled `step` it changes nothing, the parent decides.
-  `onStepChange={setStep}` works as is. Nothing public sends `imperative`.
+  `onStepChange={setStep}` works as is. An agent's `setStep` sends `imperative`.
 - **Ids.** The trigger and content ids are `${id}:trigger:${i}` / `${id}:content:${i}`, from the
   root `id`, else `useId()` (documented, not a typed contract). A consumer `id` on
   `StepperTrigger` still lands, with a dev warning ("set the root `id`; the trigger ids derive

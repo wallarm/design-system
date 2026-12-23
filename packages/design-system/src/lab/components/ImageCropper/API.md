@@ -59,11 +59,11 @@ registry is a lab-private context.
 
 ```ts
 type ImageCropperCrop = { x: number; y: number; width: number; height: number }; // source px, floats
-type ImageCropperZoomChangeReason = 'wheel' | 'pinch' | 'zoom-key' | 'image-load';
+type ImageCropperZoomChangeReason = ImageCropperZoomReason;   // 'wheel' | 'pinch' | 'zoom-key' | 'image-load' | 'imperative'
 type ImageCropperZoomChangeDetails = ChangeDetails<ImageCropperZoomChangeReason>; // cancelable, kernel object as is
-type ImageCropperCropChangeReason =
-  | 'image-load' | 'image-error' | 'drag' | 'pinch' | 'wheel'
-  | 'step-key' | 'zoom-key' | 'zoom-input' | 'aspect-ratio-change';
+type ImageCropperCropChangeReason = ImageCropperCropReason;
+  // | 'image-load' | 'image-error' | 'drag' | 'pinch' | 'wheel'
+  // | 'step-key' | 'zoom-key' | 'zoom-input' | 'aspect-ratio-change' | 'imperative'
 type ImageCropperCropChangeDetails = { reason: ImageCropperCropChangeReason; event?: Event }; // notification
 
 interface ImageCropperProps extends Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue'>, TestableProps {
@@ -172,7 +172,7 @@ Other named differences (kernel rulings of Tasks 1–5, carried here so none is 
   no capture; the pinch uses Zag's `clamp(scale, 0.5, 2)^2` curve, clamped once per move.
 - **R188** Reason spellings: zoom `wheel`, `pinch`, `zoom-key`, `image-load`; crop `image-load`,
   `image-error`, `drag`, `pinch`, `wheel`, `step-key`, `zoom-key`, `zoom-input`,
-  `aspect-ratio-change`. No `resize`; `imperative` is kernel-only (the lab casts it away).
+  `aspect-ratio-change`. No `resize`; `imperative` is an agent's `setZoom` / `setCrop`.
 - **R189** `cropImage` is kernel, takes an `<img>`, a `Blob` or a URL, returns `Blob | null`.
 - **R190** Wheel parity ±0.1 per event (OB-IC13 copied); `deltaY === 0` ignored (OB-IC3).
 - **R191** Each named fix was probed (or code-verified) before it was kept.

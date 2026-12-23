@@ -28,8 +28,7 @@ twin's own `useControlled` state, as in the DS. No Ark/Zag type or import (the D
 
 ## Props
 
-The DS `ToggleButtonProps`, unchanged (`Equals` pinned in the test): `active`, `defaultValue`,
-`onToggle(active, event)` (React's click event, as in the DS; an agent's `setPressed` calls it with no event, so a controlled owner follows), `variant`, `color`, `size`,
+The DS `ToggleButtonProps` with three fixes: `defaultValue?: boolean` (the DS type intersects it with the button's own and leaves only `undefined`), `onToggle` in property syntax with `event: MouseEvent<HTMLButtonElement> | Event | undefined` (React's click event, as in the DS; an agent's `setPressed` calls it with no event, so a controlled owner follows; a DS handler typed for the click alone must widen its parameter), and `onClick` (the DS type omits it). The rest is the DS's: `active`, `variant`, `color`, `size`,
 `loading`, `disabled`, `asChild`, `fullWidth`, every button attribute, `ref`, `data-testid`.
 
 - **`aria-pressed` / `data-pressed`.** New: the DS button had no pressed state for screen readers.

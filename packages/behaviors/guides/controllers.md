@@ -78,7 +78,7 @@ export async function deleteProject(remove: () => Promise<void>) {
 - Two questions asked at once — a double click — are answered in order, each with its own answer.
 - `confirm(options, { signal })` withdraws a question nobody needs answered anymore: when the signal aborts it resolves `false`, closing an open dialog or taking a waiting question out of the queue.
 - `requiresHuman: true` refuses an agent's press on the confirm button: the dialog stays open, the agent's step fails, and a person's click still resolves `true`. Use it for anything destructive.
-- The host's dialog is unstyled. Pass your own with `<OverlayHost confirm={MyConfirm} />`: it receives `{ entry }`, renders an alert dialog with `entry.controller` and `entry.payload`, calls `entry.open()` once mounted and `entry.done()` once it has finished closing.
+- The host's dialog is unstyled. Pass your own with `<OverlayHost confirm={MyConfirm} />`: it receives `{ entry }`, renders an alert dialog with `entry.controller` and the question from `confirmQuestion(entry.payload)` (the payload is `unknown`), calls `entry.open()` once mounted and `entry.done()` once it has finished closing.
 
 With an alert dialog of your own instead of the host's, pass it `confirm.controller` and give the Close part that agrees `value="confirm"`. `createConfirm({ overlays })` makes a separate `confirm` on its own overlay store, and `createAlertDialogController()` a controller with the alert dialog's defaults.
 

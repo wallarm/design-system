@@ -107,16 +107,16 @@ change these:
 ```ts
 type SelectValueChangeReason =
   | 'item-press' | 'list-navigation' | 'action' | 'clear-press' | 'remove-press'
-  | 'content-commit' | 'reset';       // list-navigation: an arrow, Home, End or typeahead on a closed single trigger; remove-press: a SelectInput tag's close
+  | 'content-commit' | 'reset' | 'imperative'; // imperative: an agent's setValue; list-navigation: an arrow, Home, End or typeahead on a closed single trigger; remove-press: a SelectInput tag's close
 type SelectValueChangeDetails = ChangeDetails<SelectValueChangeReason>; // reason, event, cancel(); custom? on a content commit
 type SelectOpenChangeReason =
   | 'trigger-press' | 'item-press' | 'escape-key' | 'outside-press' | 'focus-out'
-  | 'action' | 'content-commit' | 'parent-close';
-                                      // action: SelectApply or SelectCancel; parent-close: its logical parent closed, no event
+  | 'action' | 'content-commit' | 'parent-close' | 'back' | 'imperative';
+                                      // action: SelectApply or SelectCancel; parent-close: its logical parent closed, no event; back: Android's back gesture; imperative: an agent's setOpen
 type SelectOpenChangeDetails = ChangeDetails<SelectOpenChangeReason>;
 type SelectHighlightChangeReason =
   | 'item-hover' | 'item-press' | 'list-navigation' | 'trigger-press' | 'item-removed'
-  | 'close';                          // close: the list closed; item-removed: a search unmounted the highlighted row
+  | 'close' | 'imperative';           // close: the list closed; item-removed: a search unmounted the highlighted row
 type SelectHighlightChangeDetails = ChangeDetails<SelectHighlightChangeReason>;
 type SelectHighlightDetails = ListHighlightDetails;          // onHighlight's: { index, event? }
 interface SelectLoadChildrenDetails { signal: AbortSignal } // aborted on unmount
@@ -306,7 +306,7 @@ const renderPeriodContent = () => (
 </Select>
 ```
 
-- `SelectContentLevel` (`Omit<FormHTMLAttributes, 'onSubmit'> & TestableProps & { toValue }`)
+- `SelectContentLevel` (`Omit<FormHTMLAttributes, 'onSubmit'> & TestableProps & { toValue: (data: FormData) => string | object }`)
   renders the kernel `content-level` slot as a `<form>` in a level panel (`filterCascadePanelClassNames` plus
   `p-8 gap-8`, `data-slot="select-content-level"`, test id `--content-level`). It is inside the
   portalled popup, so it never nests in a page form. Its fields are fenced from an enclosing lab
@@ -315,7 +315,7 @@ const renderPeriodContent = () => (
   `preventDefault` and commits `toValue(new FormData(form))` as the custom value, with reason
   `'content-commit'` and `details.custom`; the select closes and the trigger takes the focus.
   `valueMode="path"` gives `[...keys, contentKey, custom]`; leaf mode gives `custom` itself. A
-  custom value is any non-string. Picking an option replaces it. `formatCustom(custom)` is the
+  custom value is what `toValue` returns, a `string | object`. Picking an option replaces it. `formatCustom(custom)` is the
   value text, else the content node's label. The hidden select submits the content key only.
 - **With `SelectApply` (R78).** The submit writes the draft and the popup stays open; Apply commits
   it, every other close drops it.

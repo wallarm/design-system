@@ -74,9 +74,9 @@ buttons):
 
 ```ts
 onValueChange?: (files: File[], details: FileUploadValueChangeDetails) => void;
-// cancelable: details.cancel() keeps the files; reason 'picker' | 'drop' | 'remove-press' | 'reset'
+// cancelable: details.cancel() keeps the files; reason 'picker' | 'drop' | 'remove-press' | 'reset' | 'imperative'
 onFileReject?: (rejections: FileUploadRejection[], details: FileUploadFileRejectDetails) => void;
-// a notification { reason: 'picker' | 'drop', event? }; a rejected Replace reports 'picker'
+// a notification { reason: 'picker' | 'drop' | 'imperative', event? }; a rejected Replace reports 'picker'
 interface FileUploadRejection { file: File; reasons: FileUploadRejectionReason[] }
 // FileUploadRejectionReason: the kernel's 'file-type' | 'file-too-large' | 'file-too-small' |
 // 'too-many-files' | 'file-exists', or a validate() string (shown verbatim)

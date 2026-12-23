@@ -21,7 +21,7 @@ The cells are named `pin code {i} of {n}`, or `translations.inputLabel(index, co
 ## Props (`otp-input-api`, spec §3.6, R142)
 
 ```ts
-type OTPInputValueChangeReason = 'input-change' | 'paste';
+type OTPInputValueChangeReason = 'input-change' | 'paste' | 'imperative';
 type OTPInputValueChangeDetails = ChangeDetails<OTPInputValueChangeReason>; // reason, event?, cancel(), canceled
 type OTPInputValueCommitReason = 'input-change' | 'paste' | 'imperative';
 interface OTPInputValueCommitDetails { reason: OTPInputValueCommitReason; event?: Event } // no cancel

@@ -139,7 +139,7 @@ const option = cn(
 
 ```ts
 press: ({ api, key }, event) => {
-  if ((event as MouseEvent).detail === 0) api.preview.choose(String(key), { event });
+  if (event?.detail === 0) api.preview.choose(String(key), { event });
 },
 on: {
   pointerdown: (event, { el, api, key }) => {

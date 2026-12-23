@@ -38,7 +38,7 @@ type TreeViewValueChangeReason = 'item-press';
 type TreeViewValueChangeDetails = ChangeDetails<TreeViewValueChangeReason>;     // reason, event, cancel()
 type TreeViewCheckedChangeReason = 'item-press';
 type TreeViewCheckedChangeDetails = ChangeDetails<TreeViewCheckedChangeReason>;
-type TreeViewExpandedChangeReason = 'item-press' | 'trigger-press' | 'list-navigation'; // a row press (UI SDK); the toggle; an arrow or `*`
+type TreeViewExpandedChangeReason = TreeExpandReason; // 'trigger-press' | 'list-navigation' | 'find-in-page' | 'imperative' (DisclosureReason) | 'item-press'
 type TreeViewExpandedChangeDetails = ChangeDetails<TreeViewExpandedChangeReason>;
 type TreeViewHighlightDetails = ListHighlightDetails;                        // { index, event? }
 
@@ -99,7 +99,7 @@ styling keys on `data-slot`, `data-state`, `data-selected`, `data-disabled`, `ar
 `selectable`, `multiple`, `checkStrategy`, `expandable` are props (9); test ids cascade as today
 (`--item`, `--toggle`, `--group`), plus `--row`, `--toggle-spacer` and `--checkbox` (10).
 
-No reason union holds `imperative`: only the kernel's api calls send it, and the lab exposes none.
+`TreeViewExpandedChangeReason` holds `imperative` (an agent's `setExpanded` / `current`) and `find-in-page` (the browser opened a folded branch); the other unions do not.
 A `reason` on `onHighlight` and `onLoadMore(details)` are deferred, additive (R214).
 
 ## Virtualization

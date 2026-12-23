@@ -543,8 +543,7 @@ In the option slot, pass the modifier from the press, and extend the range when 
 
 ```ts
 press: (ctx, event) => {
-  const modifiers = event as Partial<MouseEvent> | undefined;
-  ctx.api.selection.press(String(ctx.key), event, { shift: Boolean(modifiers?.shiftKey) });
+  ctx.api.selection.press(String(ctx.key), event, { shift: Boolean(event?.shiftKey) });
 },
 on: {
   keydown: (event, ctx) => {

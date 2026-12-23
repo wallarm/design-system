@@ -62,8 +62,10 @@ No Ark/Zag type or import.
 ## Props
 
 ```ts
-/** What the public API can send; the kernel's 'imperative' has no public sender. */
-type HoverCardOpenChangeReason = 'trigger-hover' | 'trigger-focus' | 'focus-out' | 'escape-key' | 'outside-press' | 'parent-close';
+/** What the public API can send, plus `imperative` for an agent's `setOpen`. The kernel's 'disabled' has no sender (no `disabled` prop). */
+type HoverCardOpenChangeReason =
+  | 'trigger-hover' | 'trigger-focus' | 'focus-out' | 'escape-key' | 'outside-press' | 'parent-close'
+  | 'imperative' | 'window-blur' | 'anchor-hidden';
 /** reason, event?, cancel(), canceled. The kernel's runtime `reopen` key is hidden by type only. */
 type HoverCardOpenChangeDetails = ChangeDetails<HoverCardOpenChangeReason>;
 

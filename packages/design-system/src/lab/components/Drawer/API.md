@@ -34,9 +34,9 @@ is the kernel drawer's `size` triad (`size` / `defaultSize` / `onSizeChange`, `m
 ## Props
 
 ```ts
-type DrawerOpenChangeReason = DialogOpenChangeReason;   // same members, own name
+type DrawerOpenChangeReason = DrawerReason;   // DialogReason | 'swipe'
 type DrawerOpenChangeDetails = ChangeDetails<DrawerOpenChangeReason>;   // the kernel object, as is
-type DrawerWidthChangeReason = 'drag';
+type DrawerWidthChangeReason = DrawerSizeReason;   // 'drag' | 'step-key' | 'imperative'
 type DrawerWidthChangeDetails = ChangeDetails<DrawerWidthChangeReason>; // createChange's object, as is
 type DrawerWidthCommitReason = 'drag';
 type DrawerWidthCommitDetails = { reason: DrawerWidthCommitReason; event?: Event };   // notification

@@ -25,7 +25,7 @@ The DS's own tests run unchanged on it (`*.ds.test.tsx`).
 The DS's: `value`/`defaultValue`/`onValueChange`, `onValueCommit` (a Promise shows loading, then
 saved or the error), `onValueRevert`, `onBeforeValueCommit`, `edit`/`defaultEdit`/`onEditChange`,
 `activationMode`, `submitMode`, `selectOnFocus`, `status`, `savedDuration`, `disabled`,
-`readOnly`; `useInlineEdit()` and `useInlineEditSubmitMode()`. The context gains `keydown` and
+`readOnly`; `useInlineEdit()` and `useInlineEditSubmitMode()`. `InlineEdit` and `useInlineEdit()` are not generic: the value is `unknown` (what the editor inside writes: a string, a date string, a list of keys), so a handler narrows it to what its editor writes. The context gains `keydown` and
 `focusOut` (the behavior's handlers), which `InlineEditControl` calls, and names the failed
 commit's message `errorMessage` (DS `error`, §10).
 

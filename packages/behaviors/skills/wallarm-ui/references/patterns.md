@@ -181,10 +181,9 @@ Storing the derived arrays, rather than computing them in a slot's `attrs`, keep
 
 ```ts
 press: (ctx, event) => {
-  const mouse = event as MouseEvent | undefined;
   ctx.api.selection.press(String(ctx.key), event, {
-    shift: mouse?.shiftKey,
-    meta: mouse?.ctrlKey || mouse?.metaKey,
+    shift: event?.shiftKey,
+    meta: event?.ctrlKey || event?.metaKey,
     from: ctx.store.get().stop ?? undefined,
   });
 },
