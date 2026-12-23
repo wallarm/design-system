@@ -8,6 +8,8 @@ import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { createAccordionController } from '../../../primitives/accordion/accordionPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
+import type { Assignable } from '../../../testing/typeEquals';
+import { defined, ofType } from '../../../tests/dom';
 import { Content, Heading, Indicator, Item, Root, Trigger } from './Accordion';
 
 type FixtureProps = ComponentProps<typeof Root> & { off?: string[] };
@@ -55,7 +57,7 @@ const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
-    const target = (event.target as Element).closest('[data-analytics-id]');
+    const target = ofType(event.target, Element).closest('[data-analytics-id]');
     if (target)
       captured(
         target.getAttribute('data-analytics-id'),
@@ -153,7 +155,7 @@ describe('Accordion primitive', () => {
 
   it('an open panel gets its measured height as --height', async () => {
     render(<Fixture />);
-    const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+    const content = defined(screen.getAllByTestId('accordion--content')[0]);
     rs.spyOn(content, 'scrollHeight', 'get').mockReturnValue(120);
     await userEvent.click(trigger('a'));
     expect(content.style.getPropertyValue('--height')).toBe('120px');
@@ -161,13 +163,13 @@ describe('Accordion primitive', () => {
 
   it('a closing panel with an animation stays shown until the animation ends', async () => {
     render(<Fixture collapsible defaultValue={['a']} />);
-    const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+    const content = defined(screen.getAllByTestId('accordion--content')[0]);
     content.style.animationName = 'collapse';
     await userEvent.click(trigger('a'));
     expect(content).toHaveAttribute('data-state', 'closed');
     expect(content).not.toHaveAttribute('hidden');
     // A descendant's animation is not the panel's.
-    fireEvent.animationEnd(content.firstElementChild as Element);
+    fireEvent.animationEnd(defined(content.firstElementChild, 'the panel child'));
     expect(content).not.toHaveAttribute('hidden');
     fireEvent.animationEnd(content);
     expect(content).toHaveAttribute('hidden');
@@ -179,7 +181,7 @@ describe('Accordion primitive', () => {
     document.head.append(sheet);
     try {
       render(<Fixture collapsible defaultValue={['a']} />);
-      const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+      const content = defined(screen.getAllByTestId('accordion--content')[0]);
       expect(content).not.toHaveAttribute('data-state');
       await userEvent.click(trigger('a'));
       expect(content).not.toHaveAttribute('hidden');
@@ -192,7 +194,7 @@ describe('Accordion primitive', () => {
 
   it('closing mid-open: the cancelled open animation does not hide the panel (as Ark)', async () => {
     render(<Fixture collapsible />);
-    const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+    const content = defined(screen.getAllByTestId('accordion--content')[0]);
     content.style.animationName = 'collapse';
     await userEvent.click(trigger('a'));
     await userEvent.click(trigger('a'));
@@ -205,7 +207,7 @@ describe('Accordion primitive', () => {
 
   it('a closing panel whose animation is cancelled for good (reduced motion) hides', async () => {
     render(<Fixture collapsible defaultValue={['a']} />);
-    const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+    const content = defined(screen.getAllByTestId('accordion--content')[0]);
     content.style.animationName = 'collapse';
     await userEvent.click(trigger('a'));
     content.style.animationName = 'none';
@@ -229,7 +231,7 @@ describe('Accordion primitive', () => {
 
   it('reopening a closing panel drops its exit; the next close waits for its own animation', async () => {
     render(<Fixture collapsible defaultValue={['a']} />);
-    const content = screen.getAllByTestId('accordion--content')[0] as HTMLElement;
+    const content = defined(screen.getAllByTestId('accordion--content')[0]);
     content.style.animationName = 'collapse';
     await userEvent.click(trigger('a'));
     await userEvent.click(trigger('a'));
@@ -443,12 +445,12 @@ describe('Accordion primitive', () => {
 
   it('a findable panel stays shown until its close animation ends', async () => {
     render(<Fixture findable collapsible defaultValue={['a']} />);
-    const [a] = screen.getAllByTestId('accordion--content');
-    if (a) a.style.animationName = 'close';
+    const a = defined(screen.getAllByTestId('accordion--content')[0], 'panel a');
+    a.style.animationName = 'close';
     await userEvent.click(trigger('a'));
     expect(a).not.toHaveAttribute('hidden');
     await act(async () => {
-      fireEvent.animationEnd(a as Element);
+      fireEvent.animationEnd(a);
     });
     expect(a).toHaveAttribute('hidden', 'until-found');
   });
@@ -578,16 +580,27 @@ describe('Accordion primitive', () => {
   });
 
   it('types slot inputs: value is required on Item, Trigger and Content', () => {
+    const itemNeedsValue: Assignable<{ children: string }, ComponentProps<typeof Item>> = false;
+    const triggerNeedsValue: Assignable<
+      { children: string },
+      ComponentProps<typeof Trigger>
+    > = false;
+    const panelNeedsValue: Assignable<{ children: string }, ComponentProps<typeof Content>> = false;
+    expect([itemNeedsValue, triggerNeedsValue, panelNeedsValue]).toEqual([false, false, false]);
+    // An untyped caller's parts without their value.
+    const item: ComponentProps<typeof Item> = { value: 'a' };
+    Reflect.deleteProperty(item, 'value');
+    const trigger: ComponentProps<typeof Trigger> = { value: 'a', children: 'Section' };
+    Reflect.deleteProperty(trigger, 'value');
+    const panel: ComponentProps<typeof Content> = { value: 'a', children: 'Panel' };
+    Reflect.deleteProperty(panel, 'value');
     render(
       <Root>
-        {/* @ts-expect-error an item needs its value */}
-        <Item>
+        <Item {...item}>
           <Heading>
-            {/* @ts-expect-error a trigger needs its value */}
-            <Trigger>Section</Trigger>
+            <Trigger {...trigger} />
           </Heading>
-          {/* @ts-expect-error a panel needs its value */}
-          <Content>Panel</Content>
+          <Content {...panel} />
         </Item>
       </Root>,
     );

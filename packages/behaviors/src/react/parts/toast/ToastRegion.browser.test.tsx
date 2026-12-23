@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createToastStore, type ToastStore } from '../../../primitives/toast/toaster';
+import { query } from '../../../tests/dom';
 import { ToastRegion, ToastRoot } from './ToastRegion';
 
 function Region({ store }: { store: ToastStore }) {
@@ -30,7 +31,7 @@ describe('toast ghosts in a browser', () => {
       store.create({ id: 'a', type: 'info', duration: 60_000, content: {} });
     });
     const toast = screen.getByTestId('a');
-    const before = toast.querySelector<HTMLElement>(':scope > [data-ghost=before]')!;
+    const before = query(toast, ':scope > [data-ghost=before]', HTMLElement);
     const sides = () =>
       ['top', 'right', 'bottom', 'left'].map(side => before.style.getPropertyValue(side));
     expect(sides()).toEqual(['0px', '0px', '0px', '0px']);

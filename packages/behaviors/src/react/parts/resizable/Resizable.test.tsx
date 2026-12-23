@@ -6,7 +6,7 @@
 // which our kernel doesn't have (parts paint their own attributes instead).
 // The ARIA, F6, `doubleClick`, panel `disabled`, server and agent cases are ours.
 
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -36,8 +36,11 @@ const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resol
 const handle = () => screen.getByTestId('h');
 const root = () => screen.getByTestId('root');
 
+// The Root's options and its `controller`.
+type GroupOptions = ComponentProps<typeof Root>;
+
 type GroupProps = {
-  options?: ResizableOptions;
+  options?: GroupOptions;
   a?: ResizablePanelProps;
   b?: ResizablePanelProps;
   disabled?: boolean;
@@ -93,13 +96,11 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
   it('a panel whose minimum grows past its size while mounted grows to it', async () => {
     const controller = createResizableController();
     const { rerender } = render(
-      <Group options={{ controller } as ResizableOptions} a={{ defaultSize: 20, minSize: 10 }} />,
+      <Group options={{ controller }} a={{ defaultSize: 20, minSize: 10 }} />,
     );
     await flush();
     expect(controller.getLayout()).toEqual([20, 80]);
-    rerender(
-      <Group options={{ controller } as ResizableOptions} a={{ defaultSize: 20, minSize: 40 }} />,
-    );
+    rerender(<Group options={{ controller }} a={{ defaultSize: 20, minSize: 40 }} />);
     await flush();
     expect(controller.getLayout()).toEqual([40, 60]);
     expect(handle()).toHaveAttribute('aria-valuemin', '40');
@@ -135,7 +136,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
 
   it("a group that shrinks as a panel's pixel minimum changes fits the new minimum to the new size", async () => {
     const controller = createResizableController();
-    const options = { controller } as ResizableOptions;
+    const options: GroupOptions = { controller };
     const { rerender } = render(
       <Group options={options} width={1000} a={{ defaultSize: 40, minSize: '300px' }} />,
     );
@@ -149,7 +150,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
 
   it('a collapsed panel whose collapsedSize changes while mounted takes the new size', async () => {
     const controller = createResizableController();
-    const options = { controller } as ResizableOptions;
+    const options: GroupOptions = { controller };
     const a = { defaultSize: 40, minSize: 20, collapsible: true, collapsedSize: 0 };
     const { rerender } = render(<Group options={options} a={a} />);
     await flush();
@@ -166,7 +167,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
   it('a controlled owner that ignores a bounds resize can still be asked for a later one', async () => {
     const onLayoutChange = rs.fn();
     const controller = createResizableController();
-    const options = { layout: [20, 80], onLayoutChange, controller } as ResizableOptions;
+    const options: GroupOptions = { layout: [20, 80], onLayoutChange, controller };
     const { rerender } = render(<Group options={options} a={{ minSize: 10 }} />);
     await flush();
     rerender(<Group options={options} a={{ minSize: 40 }} />);
@@ -185,10 +186,10 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
 
   it('a bounds change during a drag the owner cancels keeps the uncontrolled layout', async () => {
     const controller = createResizableController();
-    const options = {
+    const options: GroupOptions = {
       controller,
       onLayoutChange: (_layout, details) => details.cancel(),
-    } as ResizableOptions;
+    };
     const { rerender } = render(<Group options={options} a={{ defaultSize: 20, minSize: 10 }} />);
     await flush();
     act(() => {
@@ -207,7 +208,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
     const onLayoutChange = rs.fn();
     const onLayoutCommit = rs.fn();
     const controller = createResizableController();
-    const options = { controller, onLayoutChange, onLayoutCommit } as ResizableOptions;
+    const options: GroupOptions = { controller, onLayoutChange, onLayoutCommit };
     const { rerender } = render(<Group options={options} a={{ defaultSize: 20, minSize: 10 }} />);
     await flush();
     act(() => {
@@ -242,7 +243,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
 
   it("a group that grows as a panel's pixel minimum changes fits the new minimum to the new size", async () => {
     const controller = createResizableController();
-    const options = { controller } as ResizableOptions;
+    const options: GroupOptions = { controller };
     const { rerender } = render(
       <Group options={options} width={500} a={{ defaultSize: 40, minSize: '100px' }} />,
     );
@@ -255,7 +256,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
 
   it("a render that keeps a panel's size props measures nothing", async () => {
     const controller = createResizableController();
-    const options = { controller } as ResizableOptions;
+    const options: GroupOptions = { controller };
     const { rerender } = render(
       <Group options={options} width={500} a={{ defaultSize: 40, minSize: '100px' }} />,
     );
@@ -264,7 +265,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
     rerender(<Group options={options} width={500} a={{ defaultSize: 40, minSize: '100px' }} />);
     await flush();
     const panels = [screen.getByTestId('a'), screen.getByTestId('b')];
-    expect(measured.mock.contexts.filter(el => panels.includes(el as HTMLElement))).toEqual([]);
+    expect(measured.mock.contexts.filter(el => panels.some(panel => panel === el))).toEqual([]);
     measured.mockRestore();
     expect(controller.getLayout()).toEqual([40, 60]);
   });
@@ -279,12 +280,12 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
     };
     const onLayoutCommit = rs.fn();
     const controller = createResizableController();
-    const options = {
+    const options: GroupOptions = {
       autoSaveId: 'editor',
       storage,
       onLayoutCommit,
       controller,
-    } as ResizableOptions;
+    };
     const { rerender } = render(<Group options={options} a={{ defaultSize: 20, minSize: 10 }} />);
     await flush();
     act(() => {
@@ -306,7 +307,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
   it('a handle disabled mid-drag stops following the pointer, like a disabled group', async () => {
     const onLayoutCommit = rs.fn();
     const controller = createResizableController();
-    const options = { controller, onLayoutCommit } as ResizableOptions;
+    const options: GroupOptions = { controller, onLayoutCommit };
     const { rerender } = render(<Group options={options} a={{ defaultSize: 50 }} />);
     await flush();
     act(() => {
@@ -339,7 +340,7 @@ describe('resizable (UI SDK resizable-props.test.ts)', () => {
 
   it("a touch drag resizes without writing the page's cursor and selection styles", async () => {
     const controller = createResizableController();
-    render(<Group options={{ controller } as ResizableOptions} a={{ defaultSize: 50 }} />);
+    render(<Group options={{ controller }} a={{ defaultSize: 50 }} />);
     await flush();
     act(() => {
       handle().dispatchEvent(pointer('pointerdown', 51, 'touch'));
@@ -412,7 +413,7 @@ describe('resizable on React parts (ours)', () => {
 
   it("doubleClick: 'reset' puts the panel back to its defaultSize; 'collapse' collapses it", async () => {
     const controller = createResizableController();
-    const options = { controller, doubleClick: 'reset' } as ResizableOptions;
+    const options: GroupOptions = { controller, doubleClick: 'reset' };
     const { rerender } = render(
       <Group options={options} a={{ defaultSize: 30, minSize: 10, collapsible: true }} />,
     );
@@ -423,10 +424,7 @@ describe('resizable on React parts (ours)', () => {
     fireEvent.doubleClick(handle());
     expect(controller.getLayout()).toEqual([30, 70]);
     rerender(
-      <Group
-        options={{ controller } as ResizableOptions}
-        a={{ defaultSize: 30, minSize: 10, collapsible: true }}
-      />,
+      <Group options={{ controller }} a={{ defaultSize: 30, minSize: 10, collapsible: true }} />,
     );
     fireEvent.doubleClick(handle());
     expect(controller.getLayout()).toEqual([0, 100]);
@@ -471,12 +469,7 @@ describe('resizable on React parts (ours)', () => {
 
   it('a disabled panel takes the handles beside it out of the tab order and keys', async () => {
     const controller = createResizableController();
-    render(
-      <Group
-        options={{ controller } as ResizableOptions}
-        a={{ defaultSize: 30, disabled: true }}
-      />,
-    );
+    render(<Group options={{ controller }} a={{ defaultSize: 30, disabled: true }} />);
     await flush();
     expect(handle()).not.toHaveAttribute('tabindex');
     fireEvent.keyDown(handle(), { key: 'ArrowRight' });

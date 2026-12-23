@@ -6,6 +6,7 @@ import { type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ofType } from '../../../tests/dom';
 import { Root as ToggleRoot } from '../toggle/Toggle';
 import { Item as GroupItem, Root as GroupRoot } from '../toggleGroup/ToggleGroup';
 import { Group, Input, Item, Link, Root, useToolbarScope } from './Toolbar';
@@ -207,7 +208,7 @@ describe('toolbar fields, links and groups', () => {
       </Root>
     );
   }
-  const field = () => screen.getByRole('textbox', { name: 'Search' }) as HTMLInputElement;
+  const field = () => ofType(screen.getByRole('textbox', { name: 'Search' }), HTMLInputElement);
 
   it('arrows move the caret in a text field and leave it only from the end they point at', async () => {
     render(<Fields />);

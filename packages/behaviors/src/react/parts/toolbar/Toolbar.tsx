@@ -6,7 +6,6 @@ import {
   cloneElement,
   createContext,
   isValidElement,
-  type ReactElement,
   type ReactNode,
   useContext,
   useId,
@@ -57,12 +56,22 @@ function inside(
   wrap: (node: ReactNode) => ReactNode,
 ) {
   const child = props.children;
-  if (props.asChild && isValidElement(child)) {
-    const own = child as ReactElement<{ children?: ReactNode }>;
-    return cloneElement(own, undefined, wrap(own.props.children));
+  if (props.asChild && isValidElement<Record<string, unknown>>(child)) {
+    const own = child.props.children;
+    return isNode(own) ? cloneElement(child, undefined, wrap(own)) : child;
   }
   return wrap(child);
 }
+
+// Whether React can render `value`: an element's children, read from its untyped props.
+const isNode = (value: unknown): value is ReactNode =>
+  value == null ||
+  typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'bigint' ||
+  typeof value === 'boolean' ||
+  isValidElement(value) ||
+  (Array.isArray(value) && value.every(isNode));
 
 /**
  * The toolbar: one tab stop and arrows for its items. `ToggleRoot`s, `ToggleGroupRoot`s and
@@ -121,12 +130,10 @@ export function Input({ value, asChild, children, ...props }: ComponentProps<typ
   const groupDisabled = useContext(GroupDisabledContext);
   // `value` is the field's text: the part's `value` (its roving key, never a DOM attr) is an id of
   // its own, and the text reaches the `<input>` through `asChild`.
-  const field = asChild && isValidElement(children) ? children : <input />;
+  const field = asChild && isValidElement<Record<string, unknown>>(children) ? children : <input />;
   return (
     <InputPart {...props} value={own} groupDisabled={groupDisabled} asChild>
-      {value === undefined
-        ? field
-        : cloneElement(field as ReactElement<{ value?: string }>, { value })}
+      {value === undefined ? field : cloneElement(field, { value })}
     </InputPart>
   );
 }

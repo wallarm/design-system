@@ -5,13 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '../agent/agent';
 import { observe } from '../agent/observe';
-import type { Instance } from '../kernel/definePrimitive';
-import { watchers } from '../kernel/watchers';
+import { isRecord } from '../kernel/narrow';
+import { type WatchedInstance, watchers } from '../kernel/watchers';
 import { type NativeFieldApi, nativeField } from '../primitives/nativeField/nativeFieldPrimitive';
 import { trustedEvent } from '../testing/input';
+import { byTestId, ofType } from '../tests/dom';
 import { useNativeField } from './useNativeField';
 
-type FieldInstance = Instance<unknown, unknown, NativeFieldApi>;
+const isFieldApi = (api: unknown): api is NativeFieldApi =>
+  isRecord(api) &&
+  ['bind', 'getValue', 'setValue', 'clear'].every(key => typeof api[key] === 'function');
 
 const saved = { ...watchers };
 afterEach(() => {
@@ -20,9 +23,18 @@ afterEach(() => {
 });
 
 function spyAdd() {
-  const add = rs.fn((_instance: FieldInstance) => () => undefined);
-  watchers.add = add as unknown as typeof watchers.add;
+  const add = rs.fn((_instance: WatchedInstance) => () => undefined);
+  watchers.add = add;
   return add;
+}
+
+// The first instance `add` saw, with its api checked to be a native field's.
+function fieldOf(add: ReturnType<typeof spyAdd>) {
+  const instance = add.mock.calls[0]?.[0];
+  if (!instance) return undefined;
+  const { api, parts, store } = instance;
+  if (!isFieldApi(api)) throw new Error('Expected a native field api');
+  return { api, parts, store };
 }
 
 function Plain() {
@@ -86,7 +98,7 @@ describe('useNativeField', () => {
     render(<Plain />);
     // Input tracking installs a microtask after the instance is made.
     await act(async () => undefined);
-    typeInto(screen.getByTestId('f') as HTMLInputElement, 'ab');
+    typeInto(byTestId('f', HTMLInputElement), 'ab');
     expect(change).toHaveBeenCalledTimes(1);
     const [, key, value, details] = change.mock.calls[0] ?? [];
     expect([key, value]).toEqual(['value', 'ab']);
@@ -96,7 +108,7 @@ describe('useNativeField', () => {
   it("setValue reaches a controlled input's onChange", () => {
     const add = spyAdd();
     render(<Controlled />);
-    const [instance] = add.mock.calls[0] ?? [];
+    const instance = fieldOf(add);
     let result = false;
     act(() => {
       result = instance?.api.setValue('Acme') ?? false;
@@ -109,7 +121,7 @@ describe('useNativeField', () => {
   it('the part is registered while mounted', () => {
     const add = spyAdd();
     const { unmount } = render(<Plain />);
-    const [instance] = add.mock.calls[0] ?? [];
+    const instance = fieldOf(add);
     expect(instance?.parts.get('root:')?.el).toBe(screen.getByTestId('f'));
     unmount();
     expect(instance?.parts.size).toBe(0);
@@ -132,8 +144,8 @@ describe('useNativeField', () => {
     watchers.change = change;
     const add = spyAdd();
     render(<Plain />);
-    const [instance] = add.mock.calls[0] ?? [];
-    typeInto(screen.getByTestId('f') as HTMLInputElement, 'x');
+    const instance = fieldOf(add);
+    typeInto(byTestId('f', HTMLInputElement), 'x');
     expect(change.mock.calls.map(call => call[1])).toEqual(['value']);
     expect(instance?.store.get()).toEqual({ value: 'x' });
   });
@@ -146,7 +158,7 @@ describe('useNativeField', () => {
     render(<Prefilled />);
     await act(async () => undefined);
     act(() => prefill('john'));
-    const field = screen.getByTestId('f') as HTMLInputElement;
+    const field = byTestId('f', HTMLInputElement);
     // A person's edit: `beforeinput`, then the value, then `input`.
     fireEvent(
       field,
@@ -162,7 +174,7 @@ describe('useNativeField', () => {
     render(<Prefilled />);
     await act(async () => undefined);
     act(() => prefill('john'));
-    typeInto(screen.getByTestId('f') as HTMLInputElement, '');
+    typeInto(byTestId('f', HTMLInputElement), '');
     expect(change.mock.calls.map(call => call[2])).toEqual(['']);
   });
 
@@ -179,7 +191,7 @@ describe('useNativeField', () => {
     });
     stop();
     expect(outcome.ok, outcome.error?.message).toBe(true);
-    expect((screen.getByTestId('f') as HTMLInputElement).value).toBe('');
+    expect(byTestId('f', HTMLInputElement).value).toBe('');
     expect(heard).toEqual([['value', '', 'john']]);
   });
 
@@ -189,7 +201,7 @@ describe('useNativeField', () => {
     const add = spyAdd();
     render(<Prefilled />);
     act(() => prefill('john'));
-    const [instance] = add.mock.calls[0] ?? [];
+    const instance = fieldOf(add);
     let result = false;
     act(() => {
       result = instance?.api.setValue('john') ?? false;
@@ -204,7 +216,7 @@ describe('useNativeField', () => {
     watchers.change = change;
     const add = spyAdd();
     render(<Photo />);
-    const [instance] = add.mock.calls[0] ?? [];
+    const instance = fieldOf(add);
     let result: boolean | undefined;
     expect(() => {
       result = instance?.api.setValue('a.txt');
@@ -218,7 +230,7 @@ describe('useNativeField', () => {
   it('clear empties the field as typing would', () => {
     const add = spyAdd();
     render(<Controlled />);
-    const [instance] = add.mock.calls[0] ?? [];
+    const instance = fieldOf(add);
     act(() => {
       instance?.api.setValue('Acme');
     });
@@ -235,7 +247,7 @@ describe('useNativeField', () => {
 // jsdom has no `execCommand`. This one edits the focused field's selection, as a browser does.
 describe('useNativeField, undoable writes', () => {
   const execCommand = rs.fn((command: string, _ui?: boolean, text = '') => {
-    const el = document.activeElement as HTMLInputElement;
+    const el = ofType(document.activeElement, HTMLInputElement, 'the focused field');
     el.setRangeText(command === 'delete' ? '' : text, el.selectionStart ?? 0, el.selectionEnd ?? 0);
     // A browser marks the event of an `execCommand` edit as trusted.
     el.dispatchEvent(trustedEvent(new InputEvent('input', { bubbles: true, composed: true })));
@@ -254,8 +266,8 @@ describe('useNativeField, undoable writes', () => {
     watchers.change = change;
     const add = spyAdd();
     render(<Controlled />);
-    const field = screen.getByTestId('f') as HTMLInputElement;
-    const [instance] = add.mock.calls[0] ?? [];
+    const field = byTestId('f', HTMLInputElement);
+    const instance = fieldOf(add);
     act(() => field.focus());
     act(() => {
       instance?.api.setValue('Acme');
@@ -279,7 +291,7 @@ describe('useNativeField, undoable writes', () => {
         <button type='button' data-testid='b' />
       </>,
     );
-    const [instance] = add.mock.calls[0] ?? [];
+    const instance = fieldOf(add);
     const button = screen.getByTestId('b');
     act(() => button.focus());
     act(() => {
@@ -294,7 +306,7 @@ describe('useNativeField, undoable writes', () => {
     const add = spyAdd();
     render(<Email />);
     const field = screen.getByTestId('f');
-    const [instance] = add.mock.calls[0] ?? [];
+    const instance = fieldOf(add);
     act(() => field.focus());
     expect(instance?.api.setValue('a@b.co')).toBe(true);
     expect(field).toHaveValue('a@b.co');
@@ -303,7 +315,7 @@ describe('useNativeField, undoable writes', () => {
   it('setValue past the maxlength is written whole, not cut as typing is', () => {
     const add = spyAdd();
     render(<Short />);
-    const [instance] = add.mock.calls[0] ?? [];
+    const instance = fieldOf(add);
     act(() => screen.getByTestId('f').focus());
     expect(instance?.api.setValue('Acme')).toBe(true);
     expect(execCommand).not.toHaveBeenCalled();

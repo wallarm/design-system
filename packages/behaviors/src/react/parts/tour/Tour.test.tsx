@@ -10,6 +10,7 @@ import type {
 } from '../../../primitives/tour/tourPrimitive';
 import { patternProblems } from '../../../testing';
 import { keys, settle } from '../../../testing/input';
+import { byTestId, defined } from '../../../tests/dom';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import { Portal } from '../../Portal';
 import * as TooltipParts from '../tooltip/Tooltip';
@@ -99,6 +100,8 @@ function Fixture({
 }
 
 const byId = (id: string) => screen.queryByTestId(id);
+// The element of a test id, or a thrown error while it isn't rendered.
+const need = (id: string) => byTestId(id, HTMLElement);
 const content = () => byId('tour--content');
 const button = (name: string) => screen.getByRole('button', { name, hidden: true });
 const flush = () => act(settle);
@@ -124,17 +127,7 @@ async function pressAt(el: Element, clientX: number, clientY: number) {
   await flush();
 }
 const stubRect = (el: Element, left: number, top: number, width: number, height: number) => {
-  el.getBoundingClientRect = () =>
-    ({
-      x: left,
-      y: top,
-      left,
-      top,
-      width,
-      height,
-      right: left + width,
-      bottom: top + height,
-    }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
 };
 
 afterEach(() => {
@@ -146,7 +139,7 @@ describe('tour view: content', () => {
     render(<Fixture />);
     expect(content()).toBe(null);
     await start();
-    const el = content()!;
+    const el = need('tour--content');
     expect(el).toHaveAttribute('role', 'alertdialog');
     expect(el).toHaveAttribute('aria-modal', 'true');
     expect(el).toHaveAttribute('aria-live', 'polite');
@@ -156,10 +149,10 @@ describe('tour view: content', () => {
     expect(el).toHaveAttribute('data-type', 'dialog');
     expect(el).toHaveAttribute('data-step', 'a');
     expect(el).not.toHaveAttribute('hidden');
-    expect(el.getAttribute('aria-labelledby')).toBe(byId('tour--title')!.id);
-    expect(el.getAttribute('aria-describedby')).toBe(byId('tour--description')!.id);
+    expect(el.getAttribute('aria-labelledby')).toBe(need('tour--title').id);
+    expect(el.getAttribute('aria-describedby')).toBe(need('tour--description').id);
     expect(byId('tour--title')).toHaveAttribute('data-placement', 'center');
-    const control = byId('tour--control')!;
+    const control = need('tour--control');
     expect(control).toHaveAttribute('data-slot', 'tour-control');
     expect(control).toHaveAttribute('data-type', 'dialog');
     expect(control).toHaveAttribute('data-placement', 'center');
@@ -265,18 +258,18 @@ describe('tour view: keys', () => {
     const onStepChange = rs.fn<(step: string | null, details: TourStepChange) => void>();
     render(<Fixture onStepChange={onStepChange} />);
     await start();
-    content()!.focus();
+    need('tour--content').focus();
     await press('ArrowLeft');
     expect(content()).toHaveAttribute('data-step', 'a');
     await press('ArrowRight');
     expect(onStepChange.mock.lastCall?.[1].reason).toBe('list-navigation');
-    content()!.focus();
+    need('tour--content').focus();
     await press('ArrowRight');
-    content()!.focus();
+    need('tour--content').focus();
     await press('ArrowRight');
     expect(content()).toHaveAttribute('data-step', 'c');
     expect(content()).toHaveAttribute('data-state', 'open');
-    content()!.focus();
+    need('tour--content').focus();
     await press('ArrowLeft');
     expect(content()).toHaveAttribute('data-step', 'b');
     await press('Escape');
@@ -285,7 +278,7 @@ describe('tour view: keys', () => {
   it('keyboardNavigation false: the arrows do nothing', async () => {
     render(<Fixture keyboardNavigation={false} />);
     await start();
-    content()!.focus();
+    need('tour--content').focus();
     await press('ArrowRight');
     expect(content()).toHaveAttribute('data-step', 'a');
     await press('Escape');
@@ -313,7 +306,7 @@ describe('tour view: keys', () => {
       </div>,
     );
     await start();
-    content()!.focus();
+    need('tour--content').focus();
     await press('ArrowLeft');
     expect(content()).toHaveAttribute('data-step', 'c');
     await press('ArrowRight');
@@ -325,7 +318,7 @@ describe('tour view: keys', () => {
     const onOpenChange = rs.fn<(open: boolean, details: TourOpenChange) => void>();
     render(<Fixture onOpenChange={onOpenChange} />);
     await start();
-    expect(content()!.contains(document.activeElement)).toBe(true);
+    expect(need('tour--content').contains(document.activeElement)).toBe(true);
     await press('Escape');
     expect(onOpenChange.mock.lastCall?.[1]).toMatchObject({
       reason: 'escape-key',
@@ -343,13 +336,13 @@ describe('tour view: keys', () => {
     await press('Escape');
     expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: true });
     await start();
-    await pressAt(byId('tour--backdrop')!, 10, 10);
+    await pressAt(need('tour--backdrop'), 10, 10);
     expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: false });
   });
 
   it('closing over an open modal trap: focus in that trap is safe to take back (Zag)', async () => {
     const { container } = render(<Fixture />);
-    const untrap = trapFocus(() => [container as HTMLElement]);
+    const untrap = trapFocus(() => [container]);
     try {
       await start();
       await act(async () => {
@@ -378,7 +371,7 @@ describe('tour view: keys', () => {
   });
 
   it('StrictMode: a tour open at mount with a first-step effect shows that step on show()', async () => {
-    let show = () => undefined as void;
+    let show = (): void => undefined;
     const cleanup = rs.fn();
     const effect = rs.fn((args: { show(): void }) => {
       show = args.show;
@@ -435,14 +428,14 @@ describe('tour view: focus trap', () => {
     for (let i = 0; i < 6; i++) {
       await press('Tab');
       const active = document.activeElement;
-      expect(content()!.contains(active) || active === target()).toBe(true);
+      expect(need('tour--content').contains(active) || active === target()).toBe(true);
       seen.add(active);
     }
     expect(seen.has(target())).toBe(true);
     await press('Shift+Tab');
-    expect(content()!.contains(document.activeElement) || document.activeElement === target()).toBe(
-      true,
-    );
+    expect(
+      need('tour--content').contains(document.activeElement) || document.activeElement === target(),
+    ).toBe(true);
     await press('Escape');
   });
 
@@ -452,7 +445,7 @@ describe('tour view: focus trap', () => {
     await act(async () => button('after').focus());
     await flush();
     expect(content()).toHaveAttribute('data-state', 'open');
-    expect(content()!.contains(document.activeElement)).toBe(true);
+    expect(need('tour--content').contains(document.activeElement)).toBe(true);
     await press('Escape');
   });
 });
@@ -461,12 +454,12 @@ describe('tour view: outside presses and the spotlight', () => {
   it('a press in the spotlight ring keeps the tour; one on the backdrop closes it', async () => {
     const onOpenChange = rs.fn<(open: boolean, details: TourOpenChange) => void>();
     render(<Fixture defaultStep='b' onOpenChange={onOpenChange} />);
-    stubRect(target()!, 100, 100, 50, 20);
+    stubRect(defined(target(), 'target'), 100, 100, 50, 20);
     await start();
     // 5 px outside the target, inside its 8 px ring.
-    await pressAt(byId('tour--backdrop')!, 95, 95);
+    await pressAt(need('tour--backdrop'), 95, 95);
     expect(content()).toHaveAttribute('data-state', 'open');
-    await pressAt(byId('tour--backdrop')!, 10, 10);
+    await pressAt(need('tour--backdrop'), 10, 10);
     expect(onOpenChange.mock.lastCall?.[1]).toMatchObject({ reason: 'outside-press' });
     expect(content()).toBe(null);
   });
@@ -474,17 +467,17 @@ describe('tour view: outside presses and the spotlight', () => {
   it('closeOnInteractOutside false: a backdrop press keeps the tour', async () => {
     render(<Fixture closeOnInteractOutside={false} />);
     await start();
-    await pressAt(byId('tour--backdrop')!, 10, 10);
+    await pressAt(need('tour--backdrop'), 10, 10);
     expect(content()).toHaveAttribute('data-state', 'open');
     await press('Escape');
   });
 
   it('a tooltip step: the spotlight rings the target, the backdrop gets the clip path; a dialog step clears both', async () => {
     render(<Fixture defaultStep='b' />);
-    stubRect(target()!, 100, 100, 50, 20);
+    stubRect(defined(target(), 'target'), 100, 100, 50, 20);
     await start();
-    const spotlight = byId('tour--spotlight')!;
-    const backdrop = byId('tour--backdrop')!;
+    const spotlight = need('tour--spotlight');
+    const backdrop = need('tour--backdrop');
     expect(spotlight).not.toHaveAttribute('hidden');
     expect(spotlight.style.left).toBe('92px');
     expect(spotlight.style.top).toBe('92px');
@@ -497,25 +490,25 @@ describe('tour view: outside presses and the spotlight', () => {
       /^path\("M\d+,\d+ H0 V0 .* M100,92 /,
     );
     // A scroll moves the target in the viewport: the hole follows it.
-    stubRect(target()!, 100, 40, 50, 20);
+    stubRect(defined(target(), 'target'), 100, 40, 50, 20);
     act(() => {
       window.dispatchEvent(new Event('scroll'));
     });
     expect(backdrop.style.getPropertyValue('clip-path')).toMatch(/ M100,32 /);
     // jsdom has no viewport height, so the bottom placement flips: the content follows the result.
-    const placement = byId('tour--positioner')!.getAttribute('data-placement')!;
+    const placement = need('tour--positioner').getAttribute('data-placement');
     expect(['top', 'bottom']).toContain(placement);
     expect(content()).toHaveAttribute('data-placement', placement);
     expect(content()).toHaveAttribute('data-side', placement);
     expect(byId('tour--title')).toHaveAttribute('data-placement', placement);
-    expect(byId('tour--positioner')!.style.position).toBe('absolute');
+    expect(need('tour--positioner').style.position).toBe('absolute');
     fireEvent.click(button('Next'));
     await flush();
     expect(spotlight).toHaveAttribute('hidden');
     expect(backdrop.style.position).toBe('fixed');
     expect(backdrop.style.getPropertyValue('clip-path')).toBe('');
-    expect(byId('tour--positioner')!.style.position).toBe('');
-    expect(byId('tour--positioner')!.style.transform).toBe('');
+    expect(need('tour--positioner').style.position).toBe('');
+    expect(need('tour--positioner').style.transform).toBe('');
     await press('Escape');
   });
 
@@ -529,7 +522,7 @@ describe('tour view: outside presses and the spotlight', () => {
 });
 
 describe('tour view: layer', () => {
-  const index = (id: string) => byId(id)!.style.getPropertyValue('--layer-index');
+  const index = (id: string) => need(id).style.getPropertyValue('--layer-index');
 
   it('backdrop, spotlight and positioner get --layer-index 0 at the top level', async () => {
     render(<Fixture />);
@@ -581,7 +574,7 @@ describe('tour view: exit', () => {
     await press('Escape');
     expect(content()).toBe(null);
     expect(byId('tour--spotlight')).toBe(null);
-    const backdrop = byId('tour--backdrop')!;
+    const backdrop = need('tour--backdrop');
     expect(backdrop).toHaveAttribute('data-state', 'closed');
     expect(backdrop).not.toHaveAttribute('hidden');
     fireEvent.animationEnd(backdrop);
@@ -618,7 +611,7 @@ describe('tour view: exit', () => {
     rerender(<Fixture open />);
     await flush();
     rerender(<Fixture open={false} />);
-    const card = content()!;
+    const card = need('tour--content');
     expect(card).toHaveAttribute('data-state', 'closed');
     expect(card).not.toHaveAttribute('hidden');
     fireEvent.animationEnd(card);
@@ -645,13 +638,13 @@ describe('tour view: placement attributes', () => {
   it('a dialog step sits at center with no side (Zag); a tooltip step at its placement', async () => {
     render(<Fixture />);
     await start();
-    for (const el of [content()!, byId('tour--positioner')!]) {
+    for (const el of [need('tour--content'), need('tour--positioner')]) {
       expect(el).toHaveAttribute('data-placement', 'center');
       expect(el).not.toHaveAttribute('data-side');
     }
     fireEvent.click(button('Next'));
     await flush();
-    expect(content()!.getAttribute('data-side')).toMatch(/^(top|bottom)$/);
+    expect(need('tour--content').getAttribute('data-side')).toMatch(/^(top|bottom)$/);
   });
 });
 
@@ -667,10 +660,9 @@ describe('tour view: focus return (UI SDK f128ea6e)', () => {
     const leftFor: (EventTarget | null)[] = [];
     const onFocusOut = (event: FocusEvent) => leftFor.push(event.relatedTarget);
     document.addEventListener('focusout', onFocusOut);
-    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-    const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+    const actEnv: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
     // React's own scheduling renders the close before the focus returns.
-    env.IS_REACT_ACT_ENVIRONMENT = false;
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
     try {
       inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await new Promise(resolve => setTimeout(resolve, 50));
@@ -678,7 +670,7 @@ describe('tour view: focus return (UI SDK f128ea6e)', () => {
       expect(document.activeElement).toBe(button('Start'));
       expect(inside.isConnected).toBe(false);
     } finally {
-      env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnv);
       document.removeEventListener('focusout', onFocusOut);
     }
   });

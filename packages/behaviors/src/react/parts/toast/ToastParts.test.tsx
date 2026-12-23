@@ -34,12 +34,7 @@ function Region({
 }) {
   const toasts = useSyncExternalStore(store.subscribe, store.toasts, store.toasts);
   return (
-    <ToastRegion
-      data-testid='region'
-      store={store as ToastStore}
-      onActionError={onActionError}
-      max={max}
-    >
+    <ToastRegion data-testid='region' store={store} onActionError={onActionError} max={max}>
       {toasts.map(toast => (
         <ToastRoot key={toast.id} value={toast.id} data-testid={toast.id}>
           <ToastTitle>{toast.content.title}</ToastTitle>
@@ -59,21 +54,55 @@ function Region({
   );
 }
 
+// An animation as jsdom has none, at a time in ms that the test moves.
+class FakeAnimation extends EventTarget implements Animation {
+  id = '';
+  currentTime = 0;
+  overallProgress: number | null = null;
+  effect: AnimationEffect | null = null;
+  pending = false;
+  playState: AnimationPlayState = 'running';
+  playbackRate = 1;
+  replaceState: AnimationReplaceState = 'active';
+  startTime: CSSNumberish | null = null;
+  timeline: AnimationTimeline | null = null;
+  oncancel = null;
+  onfinish = null;
+  onremove = null;
+  readonly ready: Promise<Animation> = Promise.resolve(this);
+  readonly finished: Promise<Animation> = Promise.resolve(this);
+  cancel = () => undefined;
+  commitStyles = () => undefined;
+  finish = () => undefined;
+  pause = () => undefined;
+  persist = () => undefined;
+  play = () => undefined;
+  reverse = () => undefined;
+  updatePlaybackRate = () => undefined;
+}
+class FakeCssAnimation extends FakeAnimation implements CSSAnimation {
+  constructor(readonly animationName: string) {
+    super();
+  }
+}
+class FakeCssTransition extends FakeAnimation implements CSSTransition {
+  constructor(readonly transitionProperty: string) {
+    super();
+  }
+}
+
 // A bar's CSS animation and a transition, following the clock from the moment the bar binds, as
 // a browser's would (jsdom has none).
 const clocks = new WeakMap<
   Element,
-  {
-    animation: { animationName: string; currentTime: number };
-    transition: { transitionProperty: string; currentTime: number };
-  }
+  { animation: FakeCssAnimation; transition: FakeCssTransition }
 >();
 const clock = (el: Element) => {
   let entry = clocks.get(el);
   if (!entry) {
     entry = {
-      animation: { animationName: 'toast-progress', currentTime: 0 },
-      transition: { transitionProperty: 'opacity', currentTime: 0 },
+      animation: new FakeCssAnimation('toast-progress'),
+      transition: new FakeCssTransition('opacity'),
     };
     clocks.set(el, entry);
   }
@@ -84,6 +113,9 @@ const bars = new Set<Element>();
 let store: ToastStore<Content>;
 const byId = (id: string) => screen.queryByTestId(id);
 const bar = (id: string) => byId(`${id}--progress`);
+// The element with the test id, which must be there.
+const present = (id: string) => screen.getByTestId(id);
+const barEl = (id: string) => present(`${id}--progress`);
 const add = (id: string, duration: number, content: Partial<Content> = {}) =>
   act(() => {
     store.create({ id, type: 'info', duration, content: { title: id, ...content } });
@@ -107,11 +139,11 @@ beforeEach(() => {
     if (!this.getAttribute('data-testid')?.endsWith('--progress')) return [];
     bars.add(this);
     const { animation, transition } = clock(this);
-    return [animation, transition] as unknown as Animation[];
+    return [animation, transition];
   };
 });
 afterEach(() => {
-  delete (Element.prototype as Partial<Element>).getAnimations;
+  Reflect.deleteProperty(Element.prototype, 'getAnimations');
   rs.restoreAllMocks();
   rs.useRealTimers();
 });
@@ -132,16 +164,16 @@ describe('toast progress', () => {
     render(<Region store={store} />);
     add('t', 4000);
     expect(bar('t')).not.toHaveAttribute('data-paused');
-    fireEvent.pointerEnter(byId('region') as HTMLElement);
+    fireEvent.pointerEnter(present('region'));
     expect(bar('t')).toHaveAttribute('data-paused', '');
-    fireEvent.pointerLeave(byId('region') as HTMLElement);
+    fireEvent.pointerLeave(present('region'));
     expect(bar('t')).not.toHaveAttribute('data-paused');
   });
 
   it('an update takes the progress back to its start, and leaves a transition alone', () => {
     render(<Region store={store} />);
     add('t', 4000);
-    const el = bar('t') as HTMLElement;
+    const el = barEl('t');
     run(1500);
     act(() => store.update('t', { duration: 2000, content: { title: 'Saved' } }));
     expect(clock(el).animation.currentTime).toBe(0);
@@ -152,10 +184,10 @@ describe('toast progress', () => {
   it('a pause leaves the progress where it is', () => {
     render(<Region store={store} />);
     add('t', 4000);
-    const el = bar('t') as HTMLElement;
+    const el = barEl('t');
     run(1500);
-    fireEvent.pointerEnter(byId('region') as HTMLElement);
-    fireEvent.pointerLeave(byId('region') as HTMLElement);
+    fireEvent.pointerEnter(present('region'));
+    fireEvent.pointerLeave(present('region'));
     expect(clock(el).animation.currentTime).toBe(1500);
   });
 
@@ -164,7 +196,7 @@ describe('toast progress', () => {
     add('t', 4000, { bar: false });
     run(1500);
     act(() => store.update('t', { content: { title: 't', bar: true } }));
-    const el = bar('t') as HTMLElement;
+    const el = barEl('t');
     expect(clock(el).animation.currentTime).toBe(1500);
     expect(el.style.getPropertyValue('--toast-duration')).toBe('4000ms');
   });
@@ -213,7 +245,7 @@ describe('toast duration', () => {
     act(() => rs.advanceTimersByTime(REMOVE_DELAY));
     expect(duration('first')).toBe('4000ms');
     expect(bar('first')).not.toHaveAttribute('data-paused');
-    expect(clock(bar('first') as HTMLElement).animation.currentTime).toBe(1500);
+    expect(clock(barEl('first')).animation.currentTime).toBe(1500);
   });
 });
 
@@ -224,20 +256,20 @@ describe('toast action', () => {
     add('a', Infinity, { action: onAction });
     add('b', Infinity, { action: onAction, dismiss: false });
     expect(byId('a--action')).toHaveAttribute('type', 'button');
-    fireEvent.click(byId('a--action') as HTMLElement);
-    fireEvent.click(byId('b--action') as HTMLElement);
+    fireEvent.click(present('a--action'));
+    fireEvent.click(present('b--action'));
     expect(onAction).toHaveBeenCalledTimes(2);
     expect(byId('a')).toHaveAttribute('data-state', 'closed');
     expect(byId('b')).toHaveAttribute('data-state', 'open');
   });
 
   it('a pending action marks its button, pauses its own toast only and ignores presses', async () => {
-    let finish = () => undefined as void;
+    let finish = (): void => undefined;
     const onAction = rs.fn(() => new Promise<void>(resolve => (finish = resolve)));
     render(<Region store={store} />);
     add('first', 4000, { action: onAction });
     add('second', 4000);
-    const button = byId('first--action') as HTMLElement;
+    const button = present('first--action');
     fireEvent.click(button);
     expect(button).toHaveAttribute('data-pending', '');
     expect(button).toHaveAttribute('aria-busy', 'true');
@@ -262,7 +294,7 @@ describe('toast action', () => {
     const onActionError = rs.fn();
     render(<Region store={store} onActionError={onActionError} />);
     add('t', 4000, { action: () => Promise.reject('offline') });
-    fireEvent.click(byId('t--action') as HTMLElement);
+    fireEvent.click(present('t--action'));
     await settle();
     expect(onActionError).toHaveBeenCalledWith('offline', 't');
     expect(byId('t--action')).not.toHaveAttribute('data-pending');

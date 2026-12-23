@@ -28,7 +28,7 @@ const rows = () => ROWS;
 interface List {
   name: string;
   /** The slot whose `attrs` calls count. */
-  item: { attrs?: unknown };
+  item: { attrs?(...args: never[]): unknown };
   /** The part that hears the keys. */
   takesKeys: string;
   ui: ReactElement;
@@ -161,9 +161,10 @@ const LISTS: List[] = [
 
 /** Counts the calls of a slot's `attrs` while `run` runs. */
 async function attrsCalls(slot: List['item'], run: () => Promise<void>) {
-  const own = slot.attrs as (...args: unknown[]) => unknown;
+  const own = slot.attrs;
+  if (!own) throw new Error('The slot has no attrs');
   let calls = 0;
-  slot.attrs = (...args: unknown[]) => {
+  slot.attrs = (...args: never[]) => {
     calls += 1;
     return own(...args);
   };

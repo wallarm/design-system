@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
 import { checkPattern } from '../../../testing';
+import { byTestId } from '../../../tests/dom';
 import {
   Content,
   Group,
@@ -24,7 +25,11 @@ afterEach(() => {
 
 const CITIES = ['Berlin', 'Bern', 'Lisbon'];
 
-function Fixture(props: ComponentProps<typeof Root> & { input?: ComponentProps<typeof Input> }) {
+function Fixture(
+  props: ComponentProps<typeof Root> & {
+    input?: ComponentProps<typeof Input> & Record<`data-${string}`, string>;
+  },
+) {
   const { input, ...root } = props;
   return (
     <Root data-testid='autocomplete' {...root}>
@@ -46,7 +51,7 @@ function Fixture(props: ComponentProps<typeof Root> & { input?: ComponentProps<t
   );
 }
 
-const field = () => screen.getByTestId('autocomplete--input') as HTMLInputElement;
+const field = () => byTestId('autocomplete--input', HTMLInputElement);
 
 describe('Autocomplete parts', () => {
   it("checkPattern(input, 'combobox') gives 0 problems, closed and open", async () => {
@@ -69,9 +74,7 @@ describe('Autocomplete parts', () => {
   it('forwards data-analytics-id and data-analytics-props to the input', async () => {
     render(
       <Fixture
-        input={
-          { 'data-analytics-id': 'city', 'data-analytics-props': '{"form":"signup"}' } as never
-        }
+        input={{ 'data-analytics-id': 'city', 'data-analytics-props': '{"form":"signup"}' }}
       />,
     );
     await act(async () => undefined);

@@ -12,7 +12,7 @@ import {
   type Overlays,
   overlays as sharedOverlays,
 } from '../behaviors/popups-and-layers/overlays';
-import type { ConfirmEntry, ConfirmOptions } from '../primitives/dialog/confirm';
+import { confirmQuestion, type HostedConfirm, isHostedConfirm } from '../primitives/dialog/confirm';
 import { Portal } from './Portal';
 import {
   Backdrop,
@@ -41,7 +41,7 @@ export type OverlayHostProps = {
    * `value="confirm"`, calling `entry.done()` once it has finished closing.
    * @defaultValue an unstyled alert dialog
    */
-  confirm?: ComponentType<{ entry: ConfirmEntry }>;
+  confirm?: ComponentType<{ entry: HostedConfirm }>;
 };
 
 /**
@@ -50,13 +50,13 @@ export type OverlayHostProps = {
  */
 export function OverlayHost({
   overlays = sharedOverlays,
-  confirm = HostedConfirm,
+  confirm = DefaultConfirm,
 }: OverlayHostProps): ReactNode {
   const entries = useSyncExternalStore(overlays.subscribe, overlays.entries, () => noEntries);
   useLayoutEffect(() => overlays.attachHost('confirm'), [overlays]);
-  return entries.map(entry =>
-    entry.type === 'confirm' ? (
-      <Hosted key={entry.id} entry={entry.data as ConfirmEntry} confirm={confirm} />
+  return entries.map(({ id, type, data }) =>
+    type === 'confirm' && isHostedConfirm(data) ? (
+      <Hosted key={id} entry={data} confirm={confirm} />
     ) : null,
   );
 }
@@ -65,8 +65,8 @@ function Hosted({
   entry,
   confirm: Confirm,
 }: {
-  entry: ConfirmEntry;
-  confirm: ComponentType<{ entry: ConfirmEntry }>;
+  entry: HostedConfirm;
+  confirm: ComponentType<{ entry: HostedConfirm }>;
 }) {
   // The alert dialog below attached the controller in its own effect, so it can open now.
   useEffect(() => {
@@ -75,8 +75,8 @@ function Hosted({
   return <Confirm entry={entry} />;
 }
 
-function HostedConfirm({ entry }: { entry: ConfirmEntry }) {
-  const question = (entry.payload ?? {}) as Partial<ConfirmOptions>;
+function DefaultConfirm({ entry }: { entry: HostedConfirm }) {
+  const question = confirmQuestion(entry.payload);
   const handleOpenChangeComplete = (open: boolean) => {
     if (!open) entry.done();
   };

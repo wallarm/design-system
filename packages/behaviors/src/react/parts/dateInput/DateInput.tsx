@@ -38,8 +38,15 @@ export interface SegmentsProps {
   children?: (segment: DateInputSegmentItem, index: number) => ReactNode;
 }
 
-const selectSegments = (state: { segments: DateInputSegmentData[] }) =>
-  state.segments as DateInputSegmentItem[];
+const selectSegments = (state: { segments: DateInputSegmentData[] }) => state.segments;
+
+// A segment with its `editable` flag tied to its type, as `DateInputSegmentItem` promises.
+function itemOf(segment: DateInputSegmentData): DateInputSegmentItem {
+  const { type } = segment;
+  return segment.editable && type !== 'literal' && type !== 'era'
+    ? { ...segment, editable: true, type }
+    : { ...segment, editable: false };
+}
 const selectDescription = (state: { description: string }) => state.description;
 
 /**
@@ -64,17 +71,20 @@ TimeSegment.displayName = 'TimeInputSegment';
  */
 function DateSegments({ children }: SegmentsProps) {
   const segments = dateParts.useRoot(selectSegments) ?? [];
-  const renderSegment = (segment: DateInputSegmentItem, index: number) => (
-    <Fragment key={segment.editable ? segment.type : `literal-${index}`}>
-      {children ? (
-        children(segment, index)
-      ) : segment.editable ? (
-        <DateSegment type={segment.type}>{segment.text}</DateSegment>
-      ) : (
-        <dateParts.Literal index={index}>{segment.text}</dateParts.Literal>
-      )}
-    </Fragment>
-  );
+  const renderSegment = (data: DateInputSegmentData, index: number) => {
+    const segment = itemOf(data);
+    return (
+      <Fragment key={segment.editable ? segment.type : `literal-${index}`}>
+        {children ? (
+          children(segment, index)
+        ) : segment.editable ? (
+          <DateSegment type={segment.type}>{segment.text}</DateSegment>
+        ) : (
+          <dateParts.Literal index={index}>{segment.text}</dateParts.Literal>
+        )}
+      </Fragment>
+    );
+  };
   return segments.map(renderSegment);
 }
 DateSegments.displayName = 'DateInputSegments';
@@ -82,17 +92,20 @@ DateSegments.displayName = 'DateInputSegments';
 /** The segments of the enclosing TimeInput Root (published as `TimeInputSegments`). @stable */
 function TimeSegments({ children }: SegmentsProps) {
   const segments = timeParts.useRoot(selectSegments) ?? [];
-  const renderSegment = (segment: DateInputSegmentItem, index: number) => (
-    <Fragment key={segment.editable ? segment.type : `literal-${index}`}>
-      {children ? (
-        children(segment, index)
-      ) : segment.editable ? (
-        <TimeSegment type={segment.type}>{segment.text}</TimeSegment>
-      ) : (
-        <timeParts.Literal index={index}>{segment.text}</timeParts.Literal>
-      )}
-    </Fragment>
-  );
+  const renderSegment = (data: DateInputSegmentData, index: number) => {
+    const segment = itemOf(data);
+    return (
+      <Fragment key={segment.editable ? segment.type : `literal-${index}`}>
+        {children ? (
+          children(segment, index)
+        ) : segment.editable ? (
+          <TimeSegment type={segment.type}>{segment.text}</TimeSegment>
+        ) : (
+          <timeParts.Literal index={index}>{segment.text}</timeParts.Literal>
+        )}
+      </Fragment>
+    );
+  };
   return segments.map(renderSegment);
 }
 TimeSegments.displayName = 'TimeInputSegments';

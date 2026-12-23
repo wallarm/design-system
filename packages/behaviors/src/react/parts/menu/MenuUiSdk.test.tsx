@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createController } from '../../../kernel/controller';
 import type { MenuInternals } from '../../../primitives/menu/menuPrimitive';
 import { keys, settle } from '../../../testing/input';
+import { defined } from '../../../tests/dom';
 import { Portal } from '../../Portal';
 import { Content, Item, Positioner, Root, Trigger, useMenuState } from './Menu';
 
@@ -49,13 +50,16 @@ async function click(target: Element) {
   await act(settle);
 }
 const deferred = () => {
-  let resolve!: () => void;
-  let reject!: (reason: unknown) => void;
+  const box: { resolve?: () => void; reject?: (reason: unknown) => void } = {};
   const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
+    box.resolve = done;
+    box.reject = fail;
   });
-  return { promise, resolve, reject };
+  return {
+    promise,
+    resolve: defined(box.resolve, 'resolve'),
+    reject: defined(box.reject, 'reject'),
+  };
 };
 const flush = () => act(async () => await settle());
 
@@ -306,8 +310,8 @@ describe('menu modal', () => {
     await click(button('Actions'));
     expect(button('before').closest('[inert]')).not.toBe(null);
     expect(button('Actions').closest('[inert]')).toBe(null);
-    expect(menu()!.closest('[inert]')).toBe(null);
-    act(() => menu()!.focus());
+    expect(screen.getByRole('menu').closest('[inert]')).toBe(null);
+    act(() => screen.getByRole('menu').focus());
     await keys(document, ['Tab']);
     expect(menu()).not.toBe(null);
     await keys(document, ['Escape']);

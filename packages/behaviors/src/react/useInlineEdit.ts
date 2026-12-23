@@ -4,7 +4,7 @@ import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import {
   createInlineEdit,
   type InlineEdit,
-  type InlineEditOptions,
+  type InlineEditValues,
 } from '../behaviors/lists/inlineEdit';
 import { createStore } from '../kernel/store';
 import { box } from './usePrimitive';
@@ -13,10 +13,7 @@ import { box } from './usePrimitive';
  * What `useInlineEdit` takes: `createInlineEdit`'s options without the state key.
  * @experimental
  */
-export type UseInlineEditOptions<Value = string> = Omit<
-  InlineEditOptions<{ editing: string | null }, Value>,
-  'key'
->;
+export type UseInlineEditOptions<Value = string> = InlineEditValues<Value>;
 
 /**
  * What `useInlineEdit` returns.
@@ -48,7 +45,7 @@ export function useInlineEdit<Value = string>(
       ...latest.get(),
       key: 'editing',
     }));
-    return { store, edit: edit as unknown as InlineEdit<Value>, latest };
+    return { store, edit, latest };
   });
   useLayoutEffect(() => {
     latest.set(options);

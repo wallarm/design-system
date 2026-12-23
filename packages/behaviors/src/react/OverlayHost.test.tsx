@@ -6,11 +6,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '../agent';
 import { createOverlays } from '../behaviors/popups-and-layers/overlays';
-import {
-  type ConfirmEntry,
-  type ConfirmOptions,
-  createConfirm,
-} from '../primitives/dialog/confirm';
+import { confirmQuestion, createConfirm, type HostedConfirm } from '../primitives/dialog/confirm';
 import { keys, settle } from '../testing/input';
 import { OverlayHost } from './OverlayHost';
 import * as Dialog from './parts/dialog/Dialog';
@@ -43,12 +39,10 @@ const button = (name: string) => screen.getByRole('button', { name });
 
 it('two questions asked at once are answered in order', async () => {
   const confirm = setup();
-  let a!: Promise<boolean>;
-  let b!: Promise<boolean>;
-  await act(async () => {
-    a = confirm({ title: 'One' });
-    b = confirm({ title: 'Two' });
-  });
+  const { a, b } = await act(async () => ({
+    a: confirm({ title: 'One' }),
+    b: confirm({ title: 'Two' }),
+  }));
   await flush();
   expect(question()).toHaveTextContent('One');
   fireEvent.click(button('Continue'));
@@ -62,10 +56,9 @@ it('two questions asked at once are answered in order', async () => {
 
 it("an agent can't answer a requiresHuman confirm, a person can", async () => {
   const confirm = setup();
-  let asked!: Promise<boolean>;
-  await act(async () => {
-    asked = confirm({ title: 'Delete?', requiresHuman: true });
-  });
+  const { asked } = await act(async () => ({
+    asked: confirm({ title: 'Delete?', requiresHuman: true }),
+  }));
   await flush();
   const answer = track(asked);
   expect(button('Continue')).toHaveAttribute('data-agent-human', 'Delete?');
@@ -89,10 +82,9 @@ it('confirm() stays pending under StrictMode and resolves true on Continue', asy
       <OverlayHost overlays={overlays} />
     </StrictMode>,
   );
-  let asked!: Promise<boolean>;
-  await act(async () => {
-    asked = confirm({ title: 'Leave?' });
-  });
+  const { asked } = await act(async () => ({
+    asked: confirm({ title: 'Leave?' }),
+  }));
   await flush();
   await flush();
   const answer = track(asked);
@@ -117,10 +109,9 @@ it('with no host mounted, DEV warns WDS-B040 and the question waits', async () =
 
 it("the dialog is an alertdialog that an outside press doesn't close", async () => {
   const confirm = setup();
-  let asked!: Promise<boolean>;
-  await act(async () => {
-    asked = confirm({ title: 'Discard?' });
-  });
+  const { asked } = await act(async () => ({
+    asked: confirm({ title: 'Discard?' }),
+  }));
   await flush();
   const answer = track(asked);
   expect(question()).toHaveAttribute('aria-modal', 'true');
@@ -137,8 +128,8 @@ it("the dialog is an alertdialog that an outside press doesn't close", async () 
 
 // A host renderer whose exit outlasts the answer: `done()` waits until the test releases it.
 const late: (() => void)[] = [];
-function SlowExit({ entry }: { entry: ConfirmEntry }) {
-  const title = (entry.payload as ConfirmOptions | undefined)?.title;
+function SlowExit({ entry }: { entry: HostedConfirm }) {
+  const { title } = confirmQuestion(entry.payload);
   const handleOpenChangeComplete = (open: boolean) => {
     if (!open) late.push(entry.done);
   };
@@ -162,14 +153,11 @@ it("an earlier question's late done() doesn't hand the next question to a dialog
   const overlays = createOverlays();
   const confirm = createConfirm({ overlays });
   render(<OverlayHost overlays={overlays} confirm={SlowExit} />);
-  let a!: Promise<boolean>;
-  let b!: Promise<boolean>;
-  let c!: Promise<boolean>;
-  await act(async () => {
-    a = confirm({ title: 'One' });
-    b = confirm({ title: 'Two' });
-    c = confirm({ title: 'Three' });
-  });
+  const { a, b, c } = await act(async () => ({
+    a: confirm({ title: 'One' }),
+    b: confirm({ title: 'Two' }),
+    c: confirm({ title: 'Three' }),
+  }));
   await flush();
   fireEvent.click(button('Continue'));
   expect(await a).toBe(true);

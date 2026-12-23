@@ -186,11 +186,12 @@ describe('select list parts', () => {
     );
     await open();
     const [alias, source] = screen.getAllByRole('option', { name: 'Banana' });
+    if (!alias) throw new Error('No alias option');
     expect(alias?.getAttribute('aria-selected')).toBe('true');
     expect(source?.getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(alias as HTMLElement);
+    fireEvent.click(alias);
     expect(onValueChange.mock.calls.at(-1)?.[0]).toEqual([]);
-    fireEvent.click(alias as HTMLElement);
+    fireEvent.click(alias);
     expect(onValueChange.mock.calls.at(-1)?.[0]).toEqual([['banana']]);
     // Select-all covers the items, not their aliases.
     fireEvent.click(screen.getByTestId('all'));

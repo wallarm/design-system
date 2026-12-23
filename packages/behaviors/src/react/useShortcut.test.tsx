@@ -272,7 +272,17 @@ describe('trigger shortcuts', () => {
               {data ? (
                 <MenuItems
                   items={[{ value: 'dup', label: 'Duplicate', shortcut: 'mod+d' }]}
-                  parts={{ Item: Menu.Item } as never}
+                  parts={{
+                    Item: Menu.Item,
+                    Group: Menu.ItemGroup,
+                    GroupLabel: Menu.ItemGroupLabel,
+                    CheckboxItem: Menu.CheckboxItem,
+                    RadioGroup: Menu.RadioItemGroup,
+                    RadioItem: Menu.RadioItem,
+                    TriggerItem: Menu.TriggerItem,
+                    Root: Menu.Root,
+                    Content: Menu.Content,
+                  }}
                 />
               ) : (
                 <Menu.Item value='dup' shortcut='mod+d' data-testid='dup'>

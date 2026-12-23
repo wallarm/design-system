@@ -15,6 +15,7 @@ import {
 } from '../../../primitives/slider/sliderValues';
 import { checkPattern } from '../../../testing';
 import type { Equals } from '../../../testing/typeEquals';
+import { defined, ofType } from '../../../tests/dom';
 import { Control, HiddenInput, Marker, Range, Root, Thumb, Track, useSliderState } from './Slider';
 
 type FixtureProps = ComponentProps<typeof Root> & {
@@ -89,13 +90,11 @@ const values = () =>
  * thumb draws as a point at its value (zero size, so no contain inset).
  */
 function layOut() {
-  const box = { left: 0, top: 0, width: 100, height: 10, right: 100, bottom: 10, x: 0, y: 0 };
-  control().getBoundingClientRect = () => ({ ...box, toJSON: () => box }) as DOMRect;
+  control().getBoundingClientRect = () => new DOMRect(0, 0, 100, 10);
   for (const el of screen.queryAllByRole('slider')) {
     el.getBoundingClientRect = () => {
       const at = Number(el.getAttribute('aria-valuenow'));
-      const rect = { left: at, top: 5, width: 0, height: 0, right: at, bottom: 5, x: at, y: 5 };
-      return { ...rect, toJSON: () => rect } as DOMRect;
+      return new DOMRect(at, 5, 0, 0);
     };
   }
 }
@@ -259,17 +258,7 @@ describe('Slider primitive: pointer', () => {
   it('the grab offset is in pixels from the thumb as drawn (zag thumbDragOffset)', () => {
     renderSlider({ defaultValue: [50] });
     // Hovered, Ark's thumb draws its centre 0.6 px left of its place (scale over translate).
-    const drawn = {
-      left: 49.4,
-      top: 5,
-      width: 0,
-      height: 0,
-      right: 49.4,
-      bottom: 5,
-      x: 49.4,
-      y: 5,
-    };
-    thumb().getBoundingClientRect = () => ({ ...drawn, toJSON: () => drawn }) as DOMRect;
+    thumb().getBoundingClientRect = () => new DOMRect(49.4, 5, 0, 0);
     press(thumb(), 55);
     move(65);
     release(65);
@@ -447,8 +436,7 @@ describe('Slider primitive: pointer', () => {
   it('contain alignment: the value maps across the control minus the thumb (Ark: press 80 -> 81, 30 -> 29; magnitudes here from the fixture 100 px control and 10 px thumb)', () => {
     renderSlider({ defaultValue: [50] });
     // A 10 px thumb travels from 5 to 95 on the 100 px control.
-    const box = { left: 0, top: 0, width: 10, height: 10, right: 10, bottom: 10, x: 0, y: 0 };
-    thumb().getBoundingClientRect = () => ({ ...box, toJSON: () => box }) as DOMRect;
+    thumb().getBoundingClientRect = () => new DOMRect(0, 0, 10, 10);
     const at = (x: number) => {
       press(control(), x);
       release(x);
@@ -462,8 +450,7 @@ describe('Slider primitive: pointer', () => {
   it('contain alignment reads the layout width (zag offsetWidth), not a scaled (hovered) rect', () => {
     renderSlider({ defaultValue: [50] });
     // Hovered, the 10 px thumb draws 11 px wide (scale-110); its layout width stays 10.
-    const box = { left: 0, top: 0, width: 11, height: 11, right: 11, bottom: 11, x: 0, y: 0 };
-    thumb().getBoundingClientRect = () => ({ ...box, toJSON: () => box }) as DOMRect;
+    thumb().getBoundingClientRect = () => new DOMRect(0, 0, 11, 11);
     Object.defineProperty(thumb(), 'offsetWidth', { value: 10 });
     Object.defineProperty(thumb(), 'offsetHeight', { value: 10 });
     press(control(), 80);
@@ -591,7 +578,7 @@ describe('Slider primitive: pointer', () => {
       step: 25,
       marks,
     });
-    const marker = screen.getAllByTestId('slider--marker')[3] as HTMLElement;
+    const marker = defined(screen.getAllByTestId('slider--marker')[3], 'marker 3');
     expect(marker).toHaveAttribute('role', 'presentation');
     press(marker, 75);
     release(75);
@@ -608,7 +595,7 @@ describe('Slider primitive: pointer', () => {
       defaultValue: [40],
       marks: [0, 25, 50, 75, 100],
     });
-    const marker = screen.getAllByTestId('slider--marker')[1] as HTMLElement;
+    const marker = defined(screen.getAllByTestId('slider--marker')[1], 'marker 1');
     press(marker, 27);
     expect(values()).toEqual([27]);
     release(27);
@@ -832,7 +819,7 @@ describe('Slider primitive: pointer', () => {
     frame();
     move(70);
     expect(values()).toEqual([70]);
-    key(document.activeElement as Element, 'Escape');
+    key(defined(document.activeElement, 'the focused element'), 'Escape');
     release(70);
     expect(values()).toEqual([50]);
     expect(onValueChange.mock.calls.at(-1)?.[1]).toMatchObject({ reason: 'drag' });
@@ -910,7 +897,9 @@ describe('Slider primitive: keyboard and ARIA', () => {
     expect(thumb(1)).toHaveAttribute('aria-orientation', 'horizontal');
     expect(thumb(1)).toHaveAttribute('tabindex', '0');
     expect(thumb(1)).not.toHaveAttribute('aria-disabled');
-    const inputs = screen.getAllByTestId('slider--hidden-input') as HTMLInputElement[];
+    const inputs = screen
+      .getAllByTestId('slider--hidden-input')
+      .map(input => ofType(input, HTMLInputElement));
     expect(inputs.map(input => input.value)).toEqual(['20', '80']);
   });
 

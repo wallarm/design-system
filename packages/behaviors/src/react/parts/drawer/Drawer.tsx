@@ -7,13 +7,15 @@ import {
   drawer,
 } from '../../../primitives/drawer/drawerPrimitive';
 import {
-  createParts,
+  createPartSet,
   type PartProps,
   type PartSpec,
   type Parts,
   type PartsRoot,
+  rawPart,
 } from '../../createParts';
 import { LayerParentContext, useLayerParent } from '../../LayerParentContext';
+import { useMergedRefOf } from '../../mergeProps';
 
 type DrawerSlots = (typeof drawer)['config']['slots'];
 
@@ -49,25 +51,25 @@ const ownLayer = (_state: unknown, api: { layer: () => Layer | null }) => api.la
 /*! @__NO_SIDE_EFFECTS__ */ export function createDrawerParts<E extends DrawerElements>(
   elements: E,
 ): DrawerParts<E> {
-  const parts = createParts(drawer, elements);
-  const Inner = parts.Content as unknown as (
-    props: Record<string, unknown> & { parentLayer: () => Layer | null },
-  ) => ReactElement;
+  const { parts, raw } = createPartSet(drawer, elements);
+  const Inner = rawPart(raw, 'Content');
   /**
    * The sheet: a dialog's content that the drawer moves. Size it, give it a surface, and leave its
    * `translate` to the drawer. An overlay opened inside it nests in its layer.
    */
-  function Content(props: Record<string, unknown>) {
+  function Content({ ref, ...props }: PartProps<ContentTag<E>>) {
     const parent = useLayerParent();
     const layer = parts.useRoot(ownLayer);
+    // The content's tag may be any element's: `PartInput` types its ref for an HTML element.
+    const merged = useMergedRefOf(ref, undefined);
     return (
       <LayerParentContext value={layer ?? parent}>
-        <Inner {...props} parentLayer={parent} />
+        <Inner {...props} ref={merged} parentLayer={parent} />
       </LayerParentContext>
     );
   }
   Content.displayName = 'DrawerContent';
-  return Object.assign({}, parts, { Content }) as unknown as DrawerParts<E>;
+  return Object.assign({}, parts, { Content });
 }
 
 const parts = createDrawerParts({

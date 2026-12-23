@@ -15,29 +15,37 @@ import {
   type MenuData,
 } from '../collections/listData';
 
-/** A part `ListItems` or `MenuItems` renders with: any component. @experimental */
-export type ListPart = JSXElementConstructor<never>;
-type Loose = JSXElementConstructor<Record<string, unknown>>;
+/**
+ * A part `ListItems` or `MenuItems` renders with: a component that takes the props `P` it is given,
+ * and any other prop (`itemProps`, the menu fields) left to the component to type.
+ * @experimental
+ */
+export type ListPart<P = object> = JSXElementConstructor<P & { [prop: string]: unknown }>;
+
+// What every part but a separator is given: what it renders inside.
+type Inside = { children: ReactNode };
+// What an item part is given: its value, and whether it's disabled.
+type ValueProps = Inside & { value: string; disabled?: boolean | undefined };
 
 /** The parts a list renders its data with. @experimental */
 export interface ListParts {
-  Item: ListPart;
-  Group: ListPart;
-  GroupLabel: ListPart;
+  Item: ListPart<ValueProps>;
+  Group: ListPart<Inside>;
+  GroupLabel: ListPart<Inside>;
   /** Absent, a separator entry renders nothing. */
   Separator?: ListPart;
 }
 
 /** The parts a menu renders its data with: `Root`, `TriggerItem`, `Positioner` and `Content` build submenus. @experimental */
 export interface MenuParts extends ListParts {
-  CheckboxItem: ListPart;
-  RadioGroup: ListPart;
-  RadioItem: ListPart;
-  TriggerItem: ListPart;
-  Root: ListPart;
+  CheckboxItem: ListPart<ValueProps>;
+  RadioGroup: ListPart<Inside>;
+  RadioItem: ListPart<ValueProps>;
+  TriggerItem: ListPart<Inside>;
+  Root: ListPart<Inside>;
   /** Wraps a submenu's `Content` when given. */
-  Positioner?: ListPart;
-  Content: ListPart;
+  Positioner?: ListPart<Inside>;
+  Content: ListPart<Inside>;
 }
 
 // Arrays already warned for, so StrictMode's second effect run and re-renders stay quiet.
@@ -59,10 +67,7 @@ function useWarnProblems(items: unknown, problems: string[]) {
 export type ListItemProps = (entry: ListItemData | string) => Record<string, unknown>;
 
 function renderList(items: ListData, parts: ListParts, itemProps?: ListItemProps): ReactNode[] {
-  const Item = parts.Item as Loose;
-  const Group = parts.Group as Loose;
-  const GroupLabel = parts.GroupLabel as Loose;
-  const Separator = parts.Separator as Loose | undefined;
+  const { Item, Group, GroupLabel, Separator } = parts;
   return items.map((entry, index) => {
     if (typeof entry === 'string') {
       return (
@@ -71,19 +76,21 @@ function renderList(items: ListData, parts: ListParts, itemProps?: ListItemProps
         </Item>
       );
     }
-    if ('type' in entry && entry.type === 'separator') {
-      // biome-ignore lint/suspicious/noArrayIndexKey: separators, groups and submenus have no value; upstream keys them by place
-      return Separator ? <Separator key={`separator-${index}`} /> : null;
+    if ('type' in entry) {
+      if (entry.type === 'separator') {
+        // biome-ignore lint/suspicious/noArrayIndexKey: separators, groups and submenus have no value; upstream keys them by place
+        return Separator ? <Separator key={`separator-${index}`} /> : null;
+      }
+      if (entry.type === 'group') {
+        return (
+          <Group key={`group-${entry.label ?? index}`}>
+            {entry.label && <GroupLabel>{entry.label}</GroupLabel>}
+            {renderList(entry.items, parts, itemProps)}
+          </Group>
+        );
+      }
     }
-    if ('type' in entry && entry.type === 'group') {
-      return (
-        <Group key={`group-${entry.label ?? index}`}>
-          {entry.label && <GroupLabel>{entry.label}</GroupLabel>}
-          {renderList(entry.items, parts, itemProps)}
-        </Group>
-      );
-    }
-    const item = entry as ListItemData;
+    const item: ListItemData = entry;
     const { value, label, disabled } = item;
     return (
       <Item {...itemProps?.(item)} key={value} value={value} disabled={disabled}>
@@ -127,17 +134,19 @@ export interface MenuItemsProps {
 
 function renderMenu(items: MenuData, props: MenuItemsProps): ReactNode[] {
   const { parts, itemProps, onCheckedChange, onValueChange } = props;
-  const Item = parts.Item as Loose;
-  const Group = parts.Group as Loose;
-  const GroupLabel = parts.GroupLabel as Loose;
-  const Separator = parts.Separator as Loose | undefined;
-  const CheckboxItem = parts.CheckboxItem as Loose;
-  const RadioGroup = parts.RadioGroup as Loose;
-  const RadioItem = parts.RadioItem as Loose;
-  const Root = parts.Root as Loose;
-  const TriggerItem = parts.TriggerItem as Loose;
-  const Positioner = parts.Positioner as Loose | undefined;
-  const Content = parts.Content as Loose;
+  const {
+    Item,
+    Group,
+    GroupLabel,
+    Separator,
+    CheckboxItem,
+    RadioGroup,
+    RadioItem,
+    Root,
+    TriggerItem,
+    Positioner,
+    Content,
+  } = parts;
   return items.map((entry, index) => {
     const item = typeof entry === 'string' ? { value: entry, label: entry } : entry;
     const look = itemProps?.(entry);

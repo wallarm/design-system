@@ -1,7 +1,7 @@
-import type { ComponentProps, ReactNode, Ref } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { field, fieldControlAttrs } from '../../../primitives/field/fieldPrimitive';
 import { createParts } from '../../createParts';
-import { useMergedRef } from '../../mergeProps';
+import { useMergedRefOf } from '../../mergeProps';
 
 const single = createParts(field, {
   root: 'div',
@@ -44,10 +44,10 @@ ErrorText.displayName = 'FieldError';
  */
 export function Control({ ref, ...props }: ComponentProps<'input'>) {
   const control = single.useRoot((state, api, id) => ({
-    attrs: fieldControlAttrs(state, id) as ComponentProps<'input'>,
-    adopt: api.adopt as Ref<HTMLInputElement>,
+    attrs: fieldControlAttrs(state, id),
+    adopt: api.adopt,
   }));
-  const merged = useMergedRef(control?.adopt, ref);
+  const merged = useMergedRefOf(control?.adopt, ref);
   return <input {...control?.attrs} {...props} ref={merged} />;
 }
 Control.displayName = 'FieldControl';

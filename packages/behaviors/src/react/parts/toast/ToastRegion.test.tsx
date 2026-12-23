@@ -5,6 +5,7 @@ import { restoreFocus } from '../../../kernel/modality';
 import { createToastStore, REMOVE_DELAY, type ToastStore } from '../../../primitives/toast/toaster';
 import type { ToastRegionApi } from '../../../primitives/toast/toastRegionPrimitive';
 import { click, settle } from '../../../testing/input';
+import { defined, query, queryAll } from '../../../tests/dom';
 import { Portal } from '../../Portal';
 import * as DialogParts from '../dialog/Dialog';
 import * as PopoverParts from '../popover/Popover';
@@ -36,7 +37,7 @@ function Region({
   return (
     <ToastRegion
       data-testid='region'
-      store={store as ToastStore}
+      store={store}
       max={max}
       pauseOnHover={pauseOnHover}
       pauseOnWindowBlur={pauseOnWindowBlur}
@@ -66,6 +67,7 @@ function Region({
 
 const region = () => screen.getByTestId('region');
 const toastEl = (id: string) => screen.queryByTestId(id);
+const toastAt = (id: string) => screen.getByTestId(id);
 const vars = (id: string, name: string) => toastEl(id)?.style.getPropertyValue(name);
 
 let store: ToastStore<Content>;
@@ -112,7 +114,7 @@ describe('toast region', () => {
   });
 
   it('takes a label', () => {
-    render(<ToastRegion store={store as ToastStore} label='Alerts' />);
+    render(<ToastRegion store={store} label='Alerts' />);
     expect(screen.getByRole('region', { name: 'Alerts' })).toBeInTheDocument();
   });
 
@@ -238,7 +240,7 @@ describe('toast region', () => {
     // and a full height down, or the toast shows in place and the enter never plays.
     const seen: (string | undefined)[][] = [];
     const spy = rs.spyOn(window, 'getComputedStyle');
-    const stubbed = spy.getMockImplementation() as typeof window.getComputedStyle;
+    const stubbed = defined(spy.getMockImplementation(), 'the real getComputedStyle');
     spy.mockImplementation((el: Element, pseudo?: string | null) => {
       if (el instanceof HTMLElement && el.dataset.testid === 'a' && !seen.length) {
         seen.push([el.style.getPropertyValue('--opacity'), el.style.getPropertyValue('--y')]);
@@ -254,13 +256,14 @@ describe('toast region', () => {
     rs.useFakeTimers();
     render(<Region store={store} />);
     add('a');
-    const [before, after] = toastEl('a')!.querySelectorAll<HTMLElement>(':scope > [data-ghost]');
-    expect(after!.style.bottom).toBe('100%');
-    expect(after!.style.getPropertyValue('height')).toBe('calc(var(--gap) + 2px)');
-    expect(before!.style.pointerEvents).toBe('none');
+    const [before, after] = queryAll(toastAt('a'), ':scope > [data-ghost]', HTMLElement);
+    if (!before || !after) throw new Error('No ghosts');
+    expect(after.style.bottom).toBe('100%');
+    expect(after.style.getPropertyValue('height')).toBe('calc(var(--gap) + 2px)');
+    expect(before.style.pointerEvents).toBe('none');
     act(() => store.dismiss('a'));
-    expect(before!.style.pointerEvents).toBe('auto');
-    expect(before!.style.getPropertyValue('height')).toBe('calc(var(--initial-height) + 80%)');
+    expect(before.style.pointerEvents).toBe('auto');
+    expect(before.style.getPropertyValue('height')).toBe('calc(var(--initial-height) + 80%)');
   });
 
   it('a pointer moving from one expanded toast across the gap onto the bridge stays expanded and paused', () => {
@@ -269,8 +272,8 @@ describe('toast region', () => {
     add('a');
     add('b');
     fireEvent.pointerEnter(region());
-    const bridge = toastEl('a')!.querySelector<HTMLElement>('[data-ghost=after]')!;
-    fireEvent.pointerMove(toastEl('b')!);
+    const bridge = query(toastAt('a'), '[data-ghost=after]', HTMLElement);
+    fireEvent.pointerMove(toastAt('b'));
     fireEvent.pointerMove(bridge);
     expect(toastEl('a')).toHaveAttribute('data-stack');
     expect(toastEl('a')).toHaveAttribute('data-paused');
@@ -307,7 +310,7 @@ describe('toast region', () => {
       return null;
     }
     render(
-      <ToastRegion data-testid='region' store={store as ToastStore}>
+      <ToastRegion data-testid='region' store={store}>
         <Probe />
       </ToastRegion>,
     );
@@ -375,7 +378,7 @@ describe('toast region', () => {
     const page = screen.getByRole('button', { name: 'page' });
     page.focus();
     fireEvent.keyDown(document.body, { key: 'Tab' });
-    act(() => toastEl('b')!.focus());
+    act(() => toastAt('b').focus());
     expect(toastEl('b')).toHaveAttribute('data-paused');
     expect(toastEl('b')).toHaveAttribute('data-stack');
     const other = document.createElement('button');
@@ -400,7 +403,7 @@ describe('toast region', () => {
     const page = screen.getByRole('button', { name: 'page' });
     page.focus();
     fireEvent.pointerEnter(region());
-    act(() => toastEl('b')!.focus());
+    act(() => toastAt('b').focus());
     const other = document.createElement('button');
     document.body.append(other);
     act(() => other.focus());
@@ -421,11 +424,11 @@ describe('toast region', () => {
     const page = screen.getByRole('button', { name: 'page' });
     page.focus();
     fireEvent.keyDown(document.body, { key: 'Tab' });
-    act(() => toastEl('a')!.focus());
+    act(() => toastAt('a').focus());
     // A browser that fires no focusout when the focused element is removed.
     const stop = (event: Event) => event.stopImmediatePropagation();
     region().addEventListener('focusout', stop, true);
-    fireEvent.keyDown(toastEl('a')!, { key: 'Escape' });
+    fireEvent.keyDown(toastAt('a'), { key: 'Escape' });
     await act(() => new Promise(resolve => setTimeout(resolve, REMOVE_DELAY + 10)));
     expect(toastEl('a')).toBeNull();
     await act(settle);
@@ -484,7 +487,7 @@ describe('toast region', () => {
     add('c', { title: 'c' }, 60_000);
     add('d', { title: 'd' }, 60_000);
     act(() => rs.advanceTimersByTime(16));
-    const a = toastEl('a')!;
+    const a = toastAt('a');
     expect(a).toHaveAttribute('data-mounted');
     expect(a.style.visibility).toBe('hidden');
     expect(vars('a', '--opacity')).toBe('0');
@@ -546,14 +549,14 @@ describe('toast region', () => {
     render(<Region store={store} />);
     add('a');
     add('b', { title: 'b', closable: false });
-    fireEvent.keyDown(toastEl('b')!, { key: 'Escape' });
+    fireEvent.keyDown(toastAt('b'), { key: 'Escape' });
     expect(store.isVisible('b')).toBe(true);
     const prevent = (event: Event) => event.preventDefault();
     document.addEventListener('keydown', prevent, true);
-    fireEvent.keyDown(toastEl('a')!, { key: 'Escape' });
+    fireEvent.keyDown(toastAt('a'), { key: 'Escape' });
     document.removeEventListener('keydown', prevent, true);
     expect(store.isVisible('a')).toBe(true);
-    fireEvent.keyDown(toastEl('a')!, { key: 'Escape' });
+    fireEvent.keyDown(toastAt('a'), { key: 'Escape' });
     expect(store.isVisible('a')).toBe(false);
   });
 
@@ -571,9 +574,9 @@ describe('toast region', () => {
     );
     add('a');
     await act(settle);
-    fireEvent.pointerDown(toastEl('a')!);
-    fireEvent.pointerUp(toastEl('a')!);
-    fireEvent.click(toastEl('a')!);
+    fireEvent.pointerDown(toastAt('a'));
+    fireEvent.pointerUp(toastAt('a'));
+    fireEvent.click(toastAt('a'));
     await act(settle);
     expect(onPopover).not.toHaveBeenCalled();
   });
@@ -634,7 +637,7 @@ describe('toast region', () => {
     add('a');
     await act(settle);
     expect(region().closest('[inert]')).toBeNull();
-    expect(toastEl('a')!.closest('[inert]')).toBeNull();
+    expect(toastAt('a').closest('[inert]')).toBeNull();
   });
 
   // UI SDK ea96a17d (`toast-attention.test.ts`).
@@ -645,11 +648,11 @@ describe('toast region', () => {
     add('b');
     add('c');
     fireEvent.pointerEnter(region(), { pointerType: 'mouse' });
-    fireEvent.pointerEnter(toastEl('c')!, { pointerType: 'mouse' });
+    fireEvent.pointerEnter(toastAt('c'), { pointerType: 'mouse' });
     expect(toastEl('a')).toHaveAttribute('data-stack');
     act(() => store.dismiss('c'));
     // The pointer falls through the closing toast, out of the region.
-    fireEvent.pointerLeave(toastEl('c')!, { pointerType: 'mouse' });
+    fireEvent.pointerLeave(toastAt('c'), { pointerType: 'mouse' });
     fireEvent.pointerLeave(region(), { pointerType: 'mouse' });
     expect(toastEl('a')).toHaveAttribute('data-stack');
     expect(toastEl('a')).toHaveAttribute('data-paused');
@@ -664,12 +667,12 @@ describe('toast region', () => {
     add('a');
     add('b');
     await act(settle);
-    await act(() => click(toastEl('a')!));
+    await act(() => click(toastAt('a')));
     expect(toastEl('a')).toHaveFocus();
     expect(toastEl('a')).not.toHaveAttribute('data-stack');
     expect(toastEl('a')).not.toHaveAttribute('data-paused');
     fireEvent.keyDown(document.body, { key: 'Tab' });
-    act(() => toastEl('b')!.focus());
+    act(() => toastAt('b').focus());
     expect(toastEl('a')).toHaveAttribute('data-stack');
     expect(toastEl('a')).toHaveAttribute('data-paused');
   });
@@ -680,7 +683,7 @@ describe('toast region', () => {
     add('b');
     await act(settle);
     fireEvent.pointerEnter(region(), { pointerType: 'mouse' });
-    await act(() => click(toastEl('a')!));
+    await act(() => click(toastAt('a')));
     fireEvent.pointerLeave(region(), { pointerType: 'mouse' });
     expect(toastEl('a')).not.toHaveAttribute('data-paused');
     expect(toastEl('a')).not.toHaveAttribute('data-stack');
@@ -691,7 +694,7 @@ describe('toast region', () => {
     add('a');
     add('b');
     await act(settle);
-    await act(() => click(toastEl('a')!));
+    await act(() => click(toastAt('a')));
     fireEvent.keyDown(document.body, { key: '†', code: 'KeyT', altKey: true });
     await act(settle);
     expect(region()).toHaveFocus();

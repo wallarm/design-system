@@ -100,7 +100,7 @@ describe('button (core)', () => {
 describe('pending announcement', () => {
   // A press whose Promise settles only when `finish` is called.
   function slowButton(props: Omit<ComponentProps<typeof Button>, 'onClick'> = {}) {
-    let finish = () => undefined as void;
+    let finish: () => void = () => undefined;
     const view = render(
       <Button {...props} onClick={() => new Promise<void>(resolve => (finish = resolve))}>
         Save

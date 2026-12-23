@@ -8,9 +8,16 @@ import {
   passwordInput,
   publicState,
 } from '../../../primitives/passwordInput/passwordInputPrimitive';
-import { createParts, type PartProps, usePart } from '../../createParts';
+import { createPartSet, type PartProps, usePart } from '../../createParts';
 
-const parts = createParts(passwordInput, { root: 'div', control: 'input', toggle: 'button' });
+const { parts, raw } = createPartSet(passwordInput, {
+  root: 'div',
+  control: 'input',
+  toggle: 'button',
+});
+// The root as it runs: its `controller` is the option's (a `PasswordInputController`), where the
+// generated Root's type wants the whole api.
+const RootPart = raw.root;
 
 // What the control renders from the root: the value React keeps.
 const ControlValue = createContext<{
@@ -47,12 +54,12 @@ function StateChildren({ render }: { render: (state: PasswordInputState) => Reac
  */
 export function PasswordInputRoot({ children, ...props }: PasswordInputRootProps): ReactElement {
   const { value, defaultValue } = props;
+  if (!RootPart) throw new Error('No PasswordInput root');
   return (
     <ControlValue value={{ value, defaultValue }}>
-      {/* The root's `controller` type is the whole api; a `PasswordInputController` drives it. */}
-      <parts.Root {...(props as Omit<PasswordInputRootProps, 'controller' | 'children'>)}>
+      <RootPart {...props}>
         {typeof children === 'function' ? <StateChildren render={children} /> : children}
-      </parts.Root>
+      </RootPart>
     </ControlValue>
   );
 }
@@ -95,7 +102,7 @@ export function PasswordInputControl({
     defaultValue: value === undefined ? defaultValue : undefined,
     onChange: props.onChange ?? (value === undefined ? undefined : ignore),
   };
-  return usePart(passwordInput, 'control', {}, element as PartProps<'input'>, 'input', dataSlot);
+  return usePart(passwordInput, 'control', {}, element, 'input', dataSlot);
 }
 PasswordInputControl.displayName = 'PasswordInputControl';
 

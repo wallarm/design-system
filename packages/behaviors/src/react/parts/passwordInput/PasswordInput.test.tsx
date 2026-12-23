@@ -8,6 +8,7 @@ import {
   createPasswordInputController,
   type PasswordInputOptions,
 } from '../../../primitives/passwordInput/passwordInputPrimitive';
+import { byTestId } from '../../../tests/dom';
 import { PasswordInputControl, PasswordInputRoot, PasswordInputToggle } from './PasswordInput';
 
 const settle = () => act(() => new Promise(resolve => setTimeout(resolve)));
@@ -21,7 +22,7 @@ function Password(props: PasswordInputOptions) {
     </PasswordInputRoot>
   );
 }
-const control = () => screen.getByTestId('control') as HTMLInputElement;
+const control = () => byTestId('control', HTMLInputElement);
 const toggle = () => screen.getByRole('button', { name: 'Show password' });
 
 describe('password input', () => {

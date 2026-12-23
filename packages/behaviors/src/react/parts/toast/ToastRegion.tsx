@@ -1,4 +1,4 @@
-import { createContext, type ReactElement, type ReactNode, useContext } from 'react';
+import { createContext, useContext } from 'react';
 import {
   type ToastActionProps as ToastActionInputs,
   toastRegion,
@@ -18,13 +18,12 @@ const parts = createParts(toastRegion, {
 // The enclosing toast's id, for its title, description, close, action and progress.
 const ToastIdContext = createContext<string | undefined>(undefined);
 
-type Inner = (props: Record<string, unknown>) => ReactElement;
-const InnerToast = parts.Toast as unknown as Inner;
-const InnerTitle = parts.Title as unknown as Inner;
-const InnerDescription = parts.Description as unknown as Inner;
-const InnerClose = parts.Close as unknown as Inner;
-const InnerAction = parts.Action as unknown as Inner;
-const InnerProgress = parts.Progress as unknown as Inner;
+const InnerToast = parts.Toast;
+const InnerTitle = parts.Title;
+const InnerDescription = parts.Description;
+const InnerClose = parts.Close;
+const InnerAction = parts.Action;
+const InnerProgress = parts.Progress;
 
 /** @experimental */
 export type ToastRootProps = PartProps<'div', { value: string; closable?: boolean }>;
@@ -44,7 +43,7 @@ export function ToastRoot({ children, ...props }: ToastRootProps) {
     <ToastIdContext value={props.value}>
       <InnerToast {...props}>
         <div data-ghost='before' />
-        {children as ReactNode}
+        {children}
         <div data-ghost='after' />
       </InnerToast>
     </ToastIdContext>

@@ -5,6 +5,7 @@ import {
   type Virtualizer,
   type VirtualizerOptions,
 } from '../behaviors/lists/virtualizer';
+import { prop } from '../kernel/narrow';
 import { box } from './usePrimitive';
 
 /**
@@ -22,9 +23,12 @@ export function useVirtualizer(options: VirtualizerOptions): {
   const [{ virtualizer, latest }] = useState(() => {
     const latest = box(options);
     // Every option read goes to the latest options, so a new `count` or `keep` needs no new instance.
-    const read = new Proxy({} as VirtualizerOptions, {
-      get: (_, name) => latest.get()[name as keyof VirtualizerOptions],
-    });
+    const read = new Proxy<VirtualizerOptions>(
+      { ...options },
+      {
+        get: (_, name) => prop(latest.get(), name),
+      },
+    );
     return { latest, virtualizer: createVirtualizer(read) };
   });
   useLayoutEffect(() => {

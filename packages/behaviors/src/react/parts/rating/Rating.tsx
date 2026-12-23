@@ -114,7 +114,7 @@ export function Item({
   ));
   return (
     <parts.Item data-testid={keyed(`item-${star.index}`)} {...props} index={star.index}>
-      {typeof children === 'function' ? children(state as RatingItemState) : children}
+      {typeof children === 'function' ? state && children(state) : children}
       {radios}
     </parts.Item>
   );

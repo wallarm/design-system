@@ -11,6 +11,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { definePrimitive } from '../kernel/definePrimitive';
 import type { SlotEventContext } from '../kernel/types';
+import { defined } from '../tests/dom';
 import { connected, toggle, unbound } from '../tests/togglePrimitive';
 import { createParts } from './createParts';
 import { TestIdProvider } from './testId';
@@ -176,7 +177,7 @@ describe('createParts', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'off' }));
     expect(screen.getAllByRole('button', { name: 'on' })).toHaveLength(2);
-    await userEvent.click(screen.getAllByRole('button', { name: 'on' })[1] as HTMLElement);
+    await userEvent.click(defined(screen.getAllByRole('button', { name: 'on' })[1], 'second on'));
     expect(screen.getAllByRole('button', { name: 'on' })).toHaveLength(2);
   });
 

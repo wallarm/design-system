@@ -8,6 +8,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { offPage } from '../../../agent/registry';
 import { checkPattern } from '../../../testing';
 import { emulateAndroidBack, pressBack } from '../../../tests/androidBack';
+import { byTestId } from '../../../tests/dom';
 import {
   Chip,
   ChipRemove,
@@ -34,7 +35,11 @@ const countries: [string, string][] = [
   ['3', 'Japan'],
 ];
 
-function App(props: ComponentProps<typeof Root> & { input?: ComponentProps<typeof Input> }) {
+function App(
+  props: ComponentProps<typeof Root> & {
+    input?: ComponentProps<typeof Input> & Record<`data-${string}`, string>;
+  },
+) {
   const { input, ...root } = props;
   return (
     <Root data-testid='combobox' {...root}>
@@ -52,7 +57,7 @@ function App(props: ComponentProps<typeof Root> & { input?: ComponentProps<typeo
   );
 }
 
-const field = () => screen.getByTestId('combobox--input') as HTMLInputElement;
+const field = () => byTestId('combobox--input', HTMLInputElement);
 
 async function type(text: string) {
   const input = field();
@@ -109,12 +114,10 @@ describe('Combobox parts', () => {
   it('forwards data-analytics-id and data-analytics-props to the input', async () => {
     render(
       <App
-        input={
-          {
-            'data-analytics-id': 'country',
-            'data-analytics-props': '{"form":"signup"}',
-          } as never
-        }
+        input={{
+          'data-analytics-id': 'country',
+          'data-analytics-props': '{"form":"signup"}',
+        }}
       />,
     );
     await act(async () => undefined);

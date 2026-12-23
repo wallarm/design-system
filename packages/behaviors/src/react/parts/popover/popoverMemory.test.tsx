@@ -8,7 +8,11 @@ import { runInNewContext } from 'node:vm';
 import { Content, Positioner, Root, Trigger } from './Popover';
 
 setFlagsFromString('--expose-gc');
-const gc = runInNewContext('gc') as () => void;
+const exposed: unknown = runInNewContext('gc');
+if (typeof exposed !== 'function') throw new Error('No gc: run with --expose-gc');
+const gc = (): void => {
+  exposed();
+};
 
 const Fixture = ({ open }: { open: boolean }) => (
   <Root open={open}>

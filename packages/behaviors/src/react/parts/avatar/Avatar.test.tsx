@@ -3,6 +3,7 @@ import { type ComponentProps, StrictMode } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { imageStatus } from '../../../primitives/avatar/avatarPrimitive';
+import { byTestId } from '../../../tests/dom';
 import { Fallback, Image, Root } from './Avatar';
 
 type FixtureProps = ComponentProps<typeof Root> & { src?: string; withImage?: boolean };
@@ -16,7 +17,7 @@ function Fixture({ src, withImage = true, ...props }: FixtureProps) {
   );
 }
 
-const img = () => screen.getByTestId('img') as HTMLImageElement;
+const img = () => byTestId('img', HTMLImageElement);
 const fb = () => screen.getByTestId('fb');
 // Lets the MutationObserver and the unbind microtask run, and React commit what they set.
 const flush = () => act(() => Promise.resolve());
@@ -35,7 +36,7 @@ function stub(
     Object.defineProperty(target, key, { configurable: true, get: () => value });
     restore.push(() => {
       if (own) Object.defineProperty(target, key, own);
-      else delete (target as unknown as Record<string, unknown>)[key];
+      else Reflect.deleteProperty(target, key);
     });
   }
 }

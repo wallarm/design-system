@@ -29,8 +29,11 @@ interface RangeState {
   description: string;
 }
 
-const selectStart = (state: RangeState) => state.segments.start as DateInputSegmentItem[];
-const selectEnd = (state: RangeState) => state.segments.end as DateInputSegmentItem[];
+// Every segment the model makes is one: an editable one has an editable type.
+const isItem = (segment: DateInputSegmentData): segment is DateInputSegmentItem =>
+  !segment.editable || (segment.type !== 'literal' && segment.type !== 'era');
+const selectStart = (state: RangeState) => state.segments.start.filter(isItem);
+const selectEnd = (state: RangeState) => state.segments.end.filter(isItem);
 const selectDescription = (state: RangeState) => state.description;
 
 /**

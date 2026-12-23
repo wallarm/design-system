@@ -4,12 +4,13 @@
 // input-clear-initial.test.tsx, agent-text-field-value.test.tsx and agent-input-read-only.test.tsx.
 // Ours: through the React parts in jsdom instead of fake elements and `part()` reads; the undo
 // rule of `setValue` in the focused field. The group's cases are in `InputGroup.test.tsx`.
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createAgent } from '../../../agent/agent';
 import { setPlatform } from '../../../behaviors/focus-and-keys/shortcut';
 import { createInputController } from '../../../primitives/input/inputPrimitive';
+import { ofType, query } from '../../../tests/dom';
 import { InputRoot as Input, TextareaRoot as Textarea } from './Input';
 
 const settle = () => act(() => new Promise(resolve => setTimeout(resolve)));
@@ -103,7 +104,7 @@ describe('input', () => {
         }}
       />,
     );
-    const el = screen.getByRole<HTMLInputElement>('textbox');
+    const el = ofType(screen.getByRole('textbox'), HTMLInputElement);
     type(el, 'Adax');
     expect(el.value).toBe('Ada');
     type(el, 'Grace');
@@ -118,7 +119,7 @@ describe('input', () => {
       return <Input aria-label='Name' value={value} onValueChange={setValue} />;
     }
     render(<Controlled />);
-    const el = screen.getByRole<HTMLInputElement>('textbox');
+    const el = ofType(screen.getByRole('textbox'), HTMLInputElement);
     type(el, 'Ada');
     expect(el).toHaveValue('Ada');
     expect(el).toHaveAttribute('data-filled', '');
@@ -128,9 +129,9 @@ describe('input', () => {
   it('setValue in the focused field is one undoable edit, elsewhere a typed write', () => {
     const controller = createInputController();
     render(<Input aria-label='Name' defaultValue='Ada' controller={controller} />);
-    const el = screen.getByRole<HTMLInputElement>('textbox');
+    const el = ofType(screen.getByRole('textbox'), HTMLInputElement);
     const exec = rs.fn(() => false);
-    document.execCommand = exec as unknown as typeof document.execCommand;
+    document.execCommand = exec;
     act(() => {
       controller.setValue('Grace');
     });
@@ -159,7 +160,7 @@ describe('input', () => {
           controller={controller}
         />,
       );
-      const el = document.querySelector('input') as HTMLInputElement;
+      const el = query(document, 'input', HTMLInputElement);
       expect(el.value).toBe(value);
       expect(controller.getValue()).toBe(value);
       expect(el.hasAttribute('data-filled')).toBe(!!value);
@@ -182,7 +183,7 @@ describe('input', () => {
           onValueChange={(_value, details) => details.cancel()}
         />,
       );
-      const el = document.querySelector('input') as HTMLInputElement;
+      const el = query(document, 'input', HTMLInputElement);
       expect(() => type(el, after)).not.toThrow();
       expect(el.value).toBe(before);
     },
@@ -218,8 +219,8 @@ describe('a form reset', () => {
   async function typeAndReset(ui: React.ReactNode) {
     rs.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(<form>{ui}</form>);
-    const el = document.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
-    if (!el) throw new Error('no field');
+    const found = document.querySelector('input, textarea');
+    const el = found instanceof HTMLTextAreaElement ? found : ofType(found, HTMLInputElement);
     type(el, 'typed');
     await settle();
     act(() => el.form?.reset());
@@ -298,13 +299,13 @@ describe('textarea', () => {
     rs.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
       this: HTMLElement,
     ) {
-      const el = this as HTMLTextAreaElement;
+      const el = ofType(this, HTMLTextAreaElement);
       return el.style.height === 'auto' || el.style.height === ''
         ? scroll(el) + 2
         : Number.parseFloat(el.style.height);
     });
     rs.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
-      return (this as HTMLElement).offsetHeight - 2;
+      return this instanceof HTMLElement ? this.offsetHeight - 2 : 0;
     });
   }
 
@@ -320,7 +321,7 @@ describe('textarea', () => {
   it('without autoResize, it leaves its height alone', () => {
     fakeLayout();
     render(<Textarea aria-label='Note' />);
-    type(screen.getByRole<HTMLTextAreaElement>('textbox'), 'One\nTwo\nThree');
+    type(ofType(screen.getByRole('textbox'), HTMLTextAreaElement), 'One\nTwo\nThree');
     expect(screen.getByRole('textbox').style.height).toBe('');
   });
 
@@ -328,7 +329,7 @@ describe('textarea', () => {
     fakeLayout();
     const controller = createInputController();
     const { unmount } = render(<Textarea aria-label='Note' autoResize controller={controller} />);
-    const el = screen.getByRole<HTMLTextAreaElement>('textbox');
+    const el = ofType(screen.getByRole('textbox'), HTMLTextAreaElement);
     expect(el.style.height).toBe('38px');
     el.value = 'One\nTwo\nThree';
     expect(el.style.height).toBe('78px');
@@ -373,7 +374,7 @@ describe('textarea', () => {
       const requestSubmit = rs.fn();
       const field = <Textarea aria-label='Message' defaultValue='Hi Hollis' {...props} />;
       render(inForm ? <form>{field}</form> : field);
-      const el = screen.getByRole<HTMLTextAreaElement>('textbox');
+      const el = ofType(screen.getByRole('textbox'), HTMLTextAreaElement);
       if (el.form) el.form.requestSubmit = requestSubmit;
       const press = (keys: Partial<KeyboardEventInit> & { keyCode?: number } = {}) =>
         !fireEvent.keyDown(el, { key: 'Enter', ...keys });
@@ -439,7 +440,7 @@ describe('textarea', () => {
     it('nothing submits while an input method composes', () => {
       const onSubmit = rs.fn();
       const { press } = setup({ submitShortcut: 'enter', onSubmit });
-      expect(press({ isComposing: true } as KeyboardEventInit)).toBe(false);
+      expect(press({ isComposing: true })).toBe(false);
       // Safari ends a composition with isComposing false and key code 229.
       expect(press({ keyCode: 229 })).toBe(false);
       expect(onSubmit).not.toHaveBeenCalled();
@@ -449,12 +450,18 @@ describe('textarea', () => {
 
 // Upstream agent-text-field-value.test.tsx and agent-input-read-only.test.tsx.
 describe('an agent', () => {
+  // What both fields take here.
+  type TextField = (props: {
+    'aria-label': string;
+    maxLength: number;
+    onValueChange: (value: string) => void;
+  }) => ReactElement | null;
   const fields = [
     ['an Input', Input],
-    ['a Textarea', Textarea as unknown as typeof Input],
-  ] as const;
+    ['a Textarea', Textarea],
+  ] as const satisfies readonly (readonly [string, TextField])[];
 
-  async function setValue(Field: typeof Input, value: unknown) {
+  async function setValue(Field: TextField, value: unknown) {
     const changes: unknown[] = [];
     render(<Field aria-label='Code' maxLength={3} onValueChange={next => changes.push(next)} />);
     await settle();
@@ -464,8 +471,12 @@ describe('an agent', () => {
         await createAgent().act({ steps: [{ ref: 'Code', action: 'setValue', args: [value] }] })
       ).ok;
     });
-    const field = document.querySelector<HTMLInputElement>('input, textarea');
-    return { ok, changes, shown: field?.value };
+    const field = document.querySelector('input, textarea');
+    const shown =
+      field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+        ? field.value
+        : undefined;
+    return { ok, changes, shown };
   }
 
   it.each(

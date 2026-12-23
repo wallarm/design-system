@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { isRecord, prop } from '../../../kernel/narrow';
 import {
   cropAt,
   fullCrop,
@@ -14,6 +15,7 @@ import {
   zoomAbout,
 } from '../../../primitives/imageCropper/imageCropperGeometry';
 import { imageCropper } from '../../../primitives/imageCropper/imageCropperPrimitive';
+import { ofType } from '../../../tests/dom';
 import {
   ImageCropperFrame,
   ImageCropperGrid,
@@ -54,7 +56,15 @@ const flush = () => act(() => Promise.resolve());
 
 // The DS jsdom mock (`ImageCropper.test.tsx:13-21`): a box measures its inline size, else 100.
 // `origin` moves every box, as a page scroll does.
-let observers: ResizeObserverCallback[] = [];
+class TestResizeObserver implements ResizeObserver {
+  constructor(readonly callback: ResizeObserverCallback) {
+    observers.push(this);
+  }
+  observe = () => undefined;
+  unobserve = () => undefined;
+  disconnect = () => undefined;
+}
+let observers: TestResizeObserver[] = [];
 let origin = { x: 0, y: 0 };
 beforeEach(() => {
   origin = { x: 0, y: 0 };
@@ -69,21 +79,14 @@ beforeEach(() => {
     );
   });
   observers = [];
-  window.ResizeObserver = class {
-    constructor(callback: ResizeObserverCallback) {
-      observers.push(callback);
-    }
-    observe = () => undefined;
-    unobserve = () => undefined;
-    disconnect = () => undefined;
-  } as unknown as typeof ResizeObserver;
+  window.ResizeObserver = TestResizeObserver;
 });
 let restore: (() => void)[] = [];
 afterEach(() => {
   for (const undo of restore.reverse()) undo();
   restore = [];
   rs.restoreAllMocks();
-  delete (window as { ResizeObserver?: unknown }).ResizeObserver;
+  Reflect.deleteProperty(window, 'ResizeObserver');
 });
 
 /** DS `completeImage` (`ImageCropper.test.tsx:30-37`): a decoded size, then `load`. */
@@ -104,7 +107,7 @@ function stubImages(values: Record<string, unknown>) {
     Object.defineProperty(proto, key, { configurable: true, get: () => value });
     restore.push(() => {
       if (own) Object.defineProperty(proto, key, own);
-      else delete (proto as unknown as Record<string, unknown>)[key];
+      else Reflect.deleteProperty(proto, key);
     });
   }
 }
@@ -211,7 +214,7 @@ describe('imageCropper before load', () => {
   });
 
   it('hides the selection until the frame is measured', () => {
-    delete (window as { ResizeObserver?: unknown }).ResizeObserver;
+    Reflect.deleteProperty(window, 'ResizeObserver');
     const html = renderToString(<Cropper />);
     expect(html).toContain('visibility:hidden');
   });
@@ -318,7 +321,7 @@ describe('imageCropper cached image (R196)', () => {
   it('is ready without a load event when the image completes in the microtask after mount', async () => {
     const onCropChange = rs.fn();
     render(<Cropper onCropChange={onCropChange} />);
-    const image = el('image') as HTMLImageElement;
+    const image = ofType(el('image'), HTMLImageElement);
     // The browser finishes an available image right after the src is set, with no load event.
     Object.defineProperties(image, {
       complete: { configurable: true, value: true },
@@ -428,7 +431,7 @@ describe('imageCropper resize (OB-IC7)', () => {
     frameEl.style.width = '200px';
     frameEl.style.height = '200px';
     act(() => {
-      for (const callback of observers) callback([], {} as ResizeObserver);
+      for (const observer of observers) observer.callback([], observer);
     });
     expect(onCropChange).toHaveBeenCalledTimes(1);
     expect(onZoomChange).not.toHaveBeenCalled();
@@ -465,7 +468,7 @@ describe('imageCropper source change (OB-IC11, OB-IC16)', () => {
       order.push(`crop:${crop === null ? 'null' : 'rect'}:${details.reason}`),
     );
     const onZoomChange = rs.fn((zoom: number, details: unknown) =>
-      order.push(`zoom:${zoom}:${(details as { reason: string }).reason}`),
+      order.push(`zoom:${zoom}:${String(prop(details, 'reason'))}`),
     );
     const { rerender } = render(
       <Owned src='/a.png' onCropChange={onCropChange} onZoomChange={onZoomChange} />,
@@ -586,10 +589,13 @@ function pointer(type: string, { x = 0, y = 0, id = 1, button = 0, touch }: Poin
     clientY: y,
     button,
     buttons: 1,
-  }) as PointerEvent;
+  });
   const primary = touch ? id === 1 : true;
-  Object.assign(e, { pointerId: id, pointerType: touch ? 'touch' : 'mouse', isPrimary: primary });
-  return e;
+  return Object.assign(e, {
+    pointerId: id,
+    pointerType: touch ? 'touch' : 'mouse',
+    isPrimary: primary,
+  });
 }
 /** The press on the element (React's delegated onPointerDown), the rest on the document. */
 const press = (target: HTMLElement, init?: PointerInit) => {
@@ -621,8 +627,13 @@ const key = (init: KeyboardEventInit) => {
 // natural 400×200, frame 100×100: the viewport covers 200×100, so s = 2 source px per viewport
 // px at zoom 1, and the selection sits at viewport (50, 0).
 const s = 2;
-const lastCrop = (onCropChange: ReturnType<typeof rs.fn>) =>
-  onCropChange.mock.lastCall?.[0] as ReturnType<typeof fullCrop>;
+const isCrop = (value: unknown): value is ImageCropRect =>
+  isRecord(value) && ['x', 'y', 'width', 'height'].every(key => typeof value[key] === 'number');
+function lastCrop(onCropChange: { mock: { lastCall?: unknown[] | undefined } }): ImageCropRect {
+  const crop = onCropChange.mock.lastCall?.[0];
+  if (!isCrop(crop)) throw new Error('Expected the last call to pass a crop');
+  return crop;
+}
 function loaded(props: ComponentProps<typeof Cropper> = {}) {
   const onCropChange = rs.fn();
   const onZoomChange = rs.fn();
@@ -682,9 +693,7 @@ describe('imageCropper wheel (Zag numbers, OB-IC3)', () => {
     expect(
       add.mock.calls.some(
         ([type, , opts], i) =>
-          type === 'wheel' &&
-          add.mock.contexts[i] === viewport &&
-          (opts as AddEventListenerOptions)?.passive === false,
+          type === 'wheel' && add.mock.contexts[i] === viewport && prop(opts, 'passive') === false,
       ),
     ).toBe(true);
     unmount();
@@ -789,9 +798,9 @@ describe('imageCropper keys (UI SDK frame-mode cases, Zag numbers)', () => {
 describe('imageCropper pan (R187)', () => {
   it('a mouse button-0 press pans on document moves, clamped at the edge, with data-panning', () => {
     const capture = rs.fn();
-    (Element.prototype as { setPointerCapture?: unknown }).setPointerCapture = capture;
+    Reflect.set(Element.prototype, 'setPointerCapture', capture);
     restore.push(() => {
-      delete (Element.prototype as { setPointerCapture?: unknown }).setPointerCapture;
+      Reflect.deleteProperty(Element.prototype, 'setPointerCapture');
     });
     const { onCropChange, crop } = loaded();
     press(el('viewport'), { x: 20, y: 50 });
@@ -1326,12 +1335,14 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
   });
 
   /** A source change to an image already decoded: `check()` loads it in the request's microtask. */
-  const cachedSwap = async (props: ComponentProps<typeof Owned>) => {
+  const cachedSwap = async (
+    props: ComponentProps<typeof Owned> & { onCropChange: { mockClear(): void } },
+  ) => {
     const { rerender } = render(<Owned {...props} src='/a.png' />);
-    const image = el('image') as HTMLImageElement;
+    const image = ofType(el('image'), HTMLImageElement);
     completeImage(image);
     Object.defineProperty(image, 'currentSrc', { configurable: true, get: () => image.src });
-    (props.onCropChange as ReturnType<typeof rs.fn>).mockClear();
+    props.onCropChange.mockClear();
     await swap(rerender, props);
   };
 
@@ -1370,7 +1381,7 @@ describe('imageCropper controlled zoom transaction (R185, R195)', () => {
     expect(onZoomChange.mock.calls.map(([zoom]) => zoom)).toEqual([1.1, 1]);
     expect(el('selection').getAttribute('aria-valuetext')).toContain('Zoom 100%.');
     expect(onCropChange.mock.calls.slice(1).map(([, d]) => d.reason)).toEqual(['wheel']);
-    const back = lastCrop(onCropChange) as ImageCropRect;
+    const back = lastCrop(onCropChange);
     for (const key of ['x', 'y', 'width', 'height'] as const) {
       expect(back[key]).toBeCloseTo(crop[key]);
     }

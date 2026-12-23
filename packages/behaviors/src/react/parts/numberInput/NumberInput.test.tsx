@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { checkPattern } from '../../../testing';
+import { byTestId, defined, ofType } from '../../../tests/dom';
 import {
   Control,
   DecrementTrigger,
@@ -47,7 +48,7 @@ function Controlled({ initial, onValueChange, ...props }: RootProps & { initial:
 const setFromOutside = (value: string) =>
   fireEvent.change(screen.getByTestId('outside'), { target: { value } });
 
-const input = () => screen.getByRole('spinbutton') as HTMLInputElement;
+const input = () => ofType(screen.getByRole('spinbutton'), HTMLInputElement);
 const increment = () => screen.getByRole('button', { name: 'increment value' });
 const decrement = () => screen.getByRole('button', { name: 'decrease value' });
 const key = (name: string, init: KeyboardEventInit = {}) =>
@@ -107,9 +108,9 @@ describe('NumberInput primitive', () => {
     for (const [name, expected] of [
       ['ArrowUp', '1'],
       ['ArrowDown', '0'],
-    ]) {
+    ] as const) {
       const empty = render(<Field defaultValue={null} min={0} max={10} />);
-      key(name!);
+      key(name);
       expect(input().value).toBe(expected);
       empty.unmount();
     }
@@ -264,9 +265,9 @@ describe('NumberInput primitive', () => {
       ['15', '10'],
       ['-3', '0'],
       ['7.', '7'],
-    ]) {
+    ] as const) {
       await user.clear(input());
-      await user.type(input(), typed!);
+      await user.type(input(), typed);
       await user.tab();
       expect(input().value).toBe(shown);
     }
@@ -539,7 +540,7 @@ describe('NumberInput primitive', () => {
         <Field defaultValue={5} name='qty' onValueChange={onValueChange} />
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     act(() => input().focus());
     input().select();
     await user.keyboard('3');
@@ -571,7 +572,7 @@ describe('NumberInput primitive', () => {
     await user.keyboard('{Enter}');
     expect(onValueChange).toHaveBeenCalledTimes(1);
     // A reset goes back to the raw value: a change, then the next commit formats it again.
-    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    act(() => byTestId('form', HTMLFormElement).reset());
     expect(onValueChange).toHaveBeenLastCalledWith(
       99.99,
       expect.objectContaining({ reason: 'reset' }),
@@ -617,7 +618,7 @@ describe('NumberInput primitive', () => {
         <Field defaultValue={5} />
       </fieldset>,
     );
-    const fieldset = screen.getByTestId('fieldset') as HTMLFieldSetElement;
+    const fieldset = byTestId('fieldset', HTMLFieldSetElement);
     // The MutationObserver reports after a microtask.
     await act(async () => {
       fieldset.disabled = true;
@@ -643,8 +644,8 @@ describe('NumberInput primitive', () => {
       ['spellcheck', 'false'],
       ['name', 'qty'],
       ['value', '0'],
-    ])
-      expect([name, el.getAttribute(name!)]).toEqual([name, value]);
+    ] as const)
+      expect([name, el.getAttribute(name)]).toEqual([name, value]);
     expect(el).toBeRequired();
     expect(el).not.toHaveAttribute('aria-invalid');
     expect(increment()).toHaveAttribute('tabindex', '-1');
@@ -771,7 +772,8 @@ describe('NumberInput primitive', () => {
         event: undefined,
         valueAsString: '11',
       });
-      expect('cancel' in onValueInvalid.mock.calls[0]![1]).toBe(false);
+      const [, invalid] = defined(onValueInvalid.mock.calls[0], 'the call');
+      expect('cancel' in invalid).toBe(false);
     });
 
     it('onFocusChange gets the focus and blur events', () => {
@@ -788,7 +790,8 @@ describe('NumberInput primitive', () => {
         [true, 'focusin'],
         [false, 'focusout'],
       ]);
-      expect(onFocusChange.mock.calls[0]![1].event).toBeInstanceOf(FocusEvent);
+      const [, focus] = defined(onFocusChange.mock.calls[0], 'the call');
+      expect(focus.event).toBeInstanceOf(FocusEvent);
     });
   });
 });
@@ -952,7 +955,7 @@ describe('UI SDK 64223f12 number input fixes', () => {
     act(() => input().focus());
     key('ArrowUp');
     expect(input().value).toBe('6');
-    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    act(() => byTestId('form', HTMLFormElement).reset());
     // The text follows the value the reset leaves, whichever it is.
     expect(input().value).toBe(screen.getByTestId('parent').textContent);
   });
@@ -972,7 +975,7 @@ describe('UI SDK 64223f12 number input fixes', () => {
       await user.tab();
     };
     await type('7');
-    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    act(() => byTestId('form', HTMLFormElement).reset());
     expect(input().value).toBe('5');
     await type('7');
     expect(onValueChange.mock.calls.map(([value]) => value)).toEqual([7, 5, 7]);

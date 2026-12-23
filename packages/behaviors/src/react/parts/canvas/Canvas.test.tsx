@@ -17,6 +17,7 @@ import type {
   CanvasSelectionReason,
 } from '../../../primitives/canvas/canvasPrimitive';
 import type { Equals } from '../../../testing/typeEquals';
+import { defined, query } from '../../../tests/dom';
 import {
   Controls,
   Edge as EdgePart,
@@ -118,11 +119,14 @@ function Example({ shown = edges, ...options }: Props) {
 const surface = () => screen.getByTestId('canvas');
 const world = () => screen.getByTestId('canvas--world');
 const node = (id: string) =>
-  screen
-    .getAllByTestId('canvas--node')
-    .find(el => el.textContent === nodes.find(n => n.id === id)?.label) as HTMLElement;
+  defined(
+    screen
+      .getAllByTestId('canvas--node')
+      .find(el => el.textContent === nodes.find(n => n.id === id)?.label),
+    `node ${id}`,
+  );
 const port = (id: string, side: 'left' | 'right') =>
-  node(id).querySelector(`[data-side=${side}]`) as HTMLElement;
+  query(node(id), `[data-side=${side}]`, HTMLElement);
 const view = () => {
   const [x = 0, y = 0, zoom = 1] = (world().style.transform.match(/-?[\d.]+/g) ?? []).map(Number);
   return { x, y, zoom };
@@ -359,7 +363,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     // The Escape went to the drag, not to clearing the selection.
     expect(selected()).toEqual(['Draft answer']);
     drag(surface(), { x: 20, y: 20 }, { x: 900, y: 400 }, { shiftKey: true, release: false });
-    key(document.body as HTMLElement, 'Escape');
+    key(document.body, 'Escape');
     act(() => {
       document.dispatchEvent(pointer('pointerup', 900, 400));
     });
@@ -391,7 +395,7 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
     expect(selected()).toEqual([]);
     onEdgesChange.mockClear();
     act(() => {
-      fireEvent.pointerDown(screen.getAllByTestId('canvas--unlink')[0] as HTMLElement);
+      fireEvent.pointerDown(defined(screen.getAllByTestId('canvas--unlink')[0]));
       screen.getAllByTestId('canvas--unlink')[0]?.click();
     });
     expect(onEdgesChange.mock.calls[0]?.[0].map((e: CanvasEdgeData) => e.id)).toEqual([
@@ -558,8 +562,8 @@ describe('canvas primitive (UI SDK canvas.tsx)', () => {
         viewport={{ x: 0, y: 0, zoom: 1 }}
         selection={[]}
         positions={{ ...positions, reply: { x: 0, y: 0 } }}
-        edges={[edges[0] as CanvasEdgeData]}
-        shown={[edges[0] as CanvasEdgeData]}
+        edges={[defined(edges[0], 'the first edge')]}
+        shown={[defined(edges[0], 'the first edge')]}
       />,
     );
     expect(world().style.transform).toBe('translate(0px,0px) scale(1)');

@@ -34,6 +34,7 @@ function Card(props: CardProps) {
 
 const trigger = () => screen.getByTestId('card--trigger');
 const content = () => screen.queryByTestId('card--content');
+const getContent = () => screen.getByTestId('card--content');
 const mouse = { pointerType: 'mouse' };
 const touch = { pointerType: 'touch' };
 const enter = (el: Element, init = mouse) => fireEvent.pointerEnter(el, init);
@@ -78,7 +79,7 @@ describe('hoverCard primitive', () => {
     render(<Card />);
     act(() => trigger().focus());
     wait(600);
-    enter(content()!);
+    enter(getContent());
     act(() => trigger().blur());
     wait(1000);
     expect(content()).toHaveAttribute('data-state', 'open');
@@ -93,7 +94,7 @@ describe('hoverCard primitive', () => {
     wait(299);
     expect(content()).toHaveAttribute('data-state', 'open');
     wait(1);
-    const el = content()!;
+    const el = getContent();
     expect(el).toHaveAttribute('data-state', 'closed');
     fireEvent.animationEnd(el);
     expect(content()).toBe(null);
@@ -105,10 +106,10 @@ describe('hoverCard primitive', () => {
     wait(600);
     leave(trigger());
     wait(200);
-    enter(content()!);
+    enter(getContent());
     wait(1000);
     expect(content()).toHaveAttribute('data-state', 'open');
-    leave(content()!);
+    leave(getContent());
     wait(200);
     enter(trigger());
     wait(1000);
@@ -195,7 +196,7 @@ describe('hoverCard primitive', () => {
     render(<Card />);
     enter(trigger());
     wait(600);
-    const el = content()!;
+    const el = getContent();
     leave(trigger());
     wait(350);
     expect(el).toHaveAttribute('data-state', 'closed');
@@ -230,7 +231,7 @@ describe('hoverCard primitive', () => {
     expect(a).toHaveAttribute('data-slot', 'hover-card-trigger');
     enter(a);
     wait(600);
-    const el = content()!;
+    const el = getContent();
     expect(el).toHaveAttribute('tabindex', '-1');
     expect(el).not.toHaveAttribute('role');
     expect(el).toHaveAttribute('data-floating-content');
@@ -255,7 +256,7 @@ describe('hoverCard primitive', () => {
       false,
       expect.objectContaining({ reason: 'trigger-hover', reopen: false }),
     );
-    enter(content()!);
+    enter(getContent());
     wait(0);
     expect(onOpenChange).toHaveBeenLastCalledWith(
       true,
@@ -293,7 +294,7 @@ describe('hoverCard primitive, controlled', () => {
     render(<Controlled onOpenChange={onOpenChange} />);
     fireEvent.click(screen.getByTestId('show'));
     await act(settle);
-    const el = content()!;
+    const el = getContent();
     expect(el).toHaveAttribute('data-state', 'open');
     expect(el).toHaveAttribute('data-side', 'bottom');
     expect(el).toHaveAttribute('data-placement', 'bottom');

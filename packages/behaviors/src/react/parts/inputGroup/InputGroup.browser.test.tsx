@@ -7,6 +7,7 @@ import { type FormEvent, useState } from 'react';
 import { page } from '@rstest/browser';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { cleanup, render } from '@testing-library/react';
+import { ofType } from '../../../tests/dom';
 import { InputRoot as Input } from '../input/Input';
 import { InputGroup } from './InputGroup';
 
@@ -39,7 +40,7 @@ describe('input group state in a browser', () => {
     "a controlled input whose props read the group's state can be emptied (stopped: %s)",
     async stop => {
       const { getByTestId } = render(<Fixture stop={stop} />);
-      const el = getByTestId('name') as HTMLInputElement;
+      const el = ofType(getByTestId('name'), HTMLInputElement);
       const input = page.getByTestId('name');
       await input.pressSequentially('ab');
       await settle();
