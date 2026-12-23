@@ -21,14 +21,12 @@ const PAIRS: Pair[] = [
     dont: {
       dark: true,
       caption: 'A raw palette class ignores the theme: a white card on a dark page.',
-      // oxlint-disable better-tailwindcss/no-restricted-classes -- the "don't" example shows raw palette classes on purpose.
       example: (
         <div className={cn(CARD, 'border-slate-200 bg-white')}>
           <span className='text-sm font-medium text-slate-900'>Production</span>
           <span className='text-xs text-slate-500'>api.example.com</span>
         </div>
       ),
-      // oxlint-enable better-tailwindcss/no-restricted-classes
     },
   },
   {

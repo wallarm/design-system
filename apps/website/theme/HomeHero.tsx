@@ -42,7 +42,7 @@ export function HomeHero() {
             <span className='text-text-secondary'>What&apos;s new</span>
             <ArrowRight size='sm' />
           </Link>
-          <h1 className='m-0 font-sans-display text-5xl font-medium tracking-tight text-balance text-text-primary sm:text-7xl'>
+          <h1 className='m-0 font-sans-display text-5xl font-semibold tracking-tight text-balance text-text-primary sm:text-7xl'>
             {lead} {accent.length > 0 && <span data-slot='hero-accent'>{accent.join(' ')}</span>}
           </h1>
           <p
