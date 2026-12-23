@@ -108,7 +108,7 @@ function SceneTerminal({ frame, leaving }: SceneProps) {
             <span className='landing-scene-in text-text-success'>wrote {FILE}</span>
           </>
         ) : (
-          <span className='mt-[2px] h-16 w-8 bg-text-primary' />
+          <span className='mt-2 h-16 w-8 bg-text-primary' />
         )}
       </div>
     </div>

@@ -226,9 +226,9 @@ unknown, conflicting and dynamically concatenated classes against the real v4
 stylesheet and design tokens. Only known unlayered CSS classes (`designSystemClasses` of the design system's stylesheet,
 and the website's `landing-`, `sk-`, `doc-` and `site-` classes from `styles/global.css`), Rspress's `rp-` namespace, and arbitrary class
 names in forwarding tests are exempted from the unknown-class check.
-`tailwind({ restrict })` adds `no-restricted-classes` as an error: the design system,
-playground and website forbid raw palette colors (`paletteColors`; known exceptions are listed file by file in
-each package's config), and the website also forbids bold weights (autofix to `font-medium`) and arbitrary
+`tailwind({ restrict })` adds `no-restricted-classes` as an error: the design system
+and playground forbid raw palette colors (`paletteColors`; stories may use them, other known
+exceptions are listed file by file in the package config), and the website forbids bold weights (autofix to `font-medium`) and arbitrary
 margins. The baseline also forbids `any`, `memo` / `forwardRef` from `react` (React Compiler
 and React 19) and `lucide-react`.
 The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
