@@ -23,8 +23,10 @@ describe('toLocale', () => {
       return Math.max(best, 0.01);
     };
     time(tag(1000));
-    const short = time(tag(10_000));
-    const long = time(tag(80_000));
+    // Long enough that the short run takes about a millisecond: a 0.1 ms one is mostly timer
+    // noise on CI. Linear stays near 8 for an 8 times longer tag, quadratic near 64.
+    const short = time(tag(50_000));
+    const long = time(tag(400_000));
     expect(long / short).toBeLessThan(20);
   });
 
