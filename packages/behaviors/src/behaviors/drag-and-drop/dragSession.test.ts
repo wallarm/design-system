@@ -3,6 +3,7 @@
 // `startOnMove` swipe. The cases on UI SDK's number input, slider, area and scrollbar are left
 // out: those components here are ours, with their own tests; the threshold case is in drag.test.ts.
 import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { createDragSession } from './drag';
 
 const destroy: (() => void)[] = [];
@@ -11,19 +12,16 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-// Ours: jsdom has no PointerEvent, so a MouseEvent carrying the pointer fields.
-const press = (type: string, init: PointerEventInit = {}) => {
-  const { pointerId = 1, pointerType = 'touch', isPrimary = true, ...mouse } = init;
-  return Object.assign(
-    new MouseEvent(type, {
-      button: 0,
-      buttons: type === 'pointerup' ? 0 : 1,
-      bubbles: true,
-      ...mouse,
-    }),
-    { pointerId, pointerType, isPrimary },
-  ) as unknown as PointerEvent;
-};
+const press = (type: string, init: PointerEventInit = {}) =>
+  new PointerEvent(type, {
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    bubbles: true,
+    pointerId: 1,
+    pointerType: 'touch',
+    isPrimary: true,
+    ...init,
+  });
 
 function session() {
   const el = document.createElement('div');
@@ -43,7 +41,7 @@ function session() {
 describe('createDragSession', () => {
   test('ignores a second finger while one drags, and takes the next press once it lifts', () => {
     const { drag } = session();
-    const first = drag(press('pointerdown'))!;
+    const first = defined(drag(press('pointerdown')), 'the drag');
     expect(drag(press('pointerdown', { pointerId: 2, isPrimary: false }))).toBeUndefined();
     document.dispatchEvent(press('pointerup'));
     expect(first).toHaveBeenCalledWith(expect.anything(), false);
@@ -57,7 +55,7 @@ describe('createDragSession', () => {
 
   test('ends a drag as canceled when its component goes away', () => {
     const { drag } = session();
-    const onEnd = drag(press('pointerdown'))!;
+    const onEnd = defined(drag(press('pointerdown')), 'the drag');
     destroy.splice(0).forEach(cleanup => cleanup());
     expect(onEnd).toHaveBeenCalledWith(expect.anything(), true);
     // The pointer no longer reaches it.
@@ -67,7 +65,7 @@ describe('createDragSession', () => {
 
   test('ends a drag as canceled through cancel', () => {
     const { drags, drag } = session();
-    const onEnd = drag(press('pointerdown'))!;
+    const onEnd = defined(drag(press('pointerdown')), 'the drag');
     drags.cancel();
     expect(onEnd).toHaveBeenCalledWith(expect.anything(), true);
   });
@@ -81,7 +79,7 @@ describe('createDragSession', () => {
 
   test('a new press of the same kind ends a drag that missed its release', () => {
     const { drag } = session();
-    const stale = drag(press('pointerdown', { pointerType: 'mouse' }))!;
+    const stale = defined(drag(press('pointerdown', { pointerType: 'mouse' })), 'the drag');
     const next = drag(press('pointerdown', { pointerType: 'mouse', pointerId: 2 }));
     expect(stale).toHaveBeenCalledWith(expect.anything(), true);
     expect(next).toBeDefined();

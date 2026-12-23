@@ -86,8 +86,13 @@ export async function cropImage(
   if (element && !(element.complete && element.naturalWidth && element.naturalHeight)) return null;
   let url: string | undefined;
   try {
-    if (source instanceof Blob) url = URL.createObjectURL(source);
-    const image = element ?? (await decoded(url ?? (source as string), typeof source === 'string'));
+    let image = element;
+    if (typeof source === 'string') image = await decoded(source, true);
+    else if (source instanceof Blob) {
+      url = URL.createObjectURL(source);
+      image = await decoded(url, false);
+    }
+    if (!image) return null;
     return await draw(image, crop, width, height, options);
   } catch {
     // An object URL or decode failure, or a cross-origin image without CORS read back from canvas.

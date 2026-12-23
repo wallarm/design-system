@@ -5,6 +5,7 @@
 // puts it back. Focus follows a keyboard move, since the framework moving the
 // focused element drops its focus.
 import { createSettle } from '../../kernel/draft';
+import { entry } from '../../kernel/store';
 import type { Store } from '../../kernel/types';
 import { keepFocus } from '../focus-and-keys/keepFocus';
 import { focusables } from '../focus-and-keys/tabbable';
@@ -44,9 +45,11 @@ function keepingFocus(item: () => HTMLElement | undefined, change: () => boolean
 
 /** @internal */
 function createDraftMove<
-  State extends object,
+  State extends Record<DraftKey, Draft | null> & Record<ValueKey, Value>,
   Draft extends { key: string; pointer: boolean },
   Value,
+  DraftKey extends string,
+  ValueKey extends string,
 >({
   store,
   draft: draftKey,
@@ -62,8 +65,8 @@ function createDraftMove<
 }: {
   store: Store<State>;
   // The state keys of the draft and of the value it commits.
-  draft: keyof State & string;
-  value: keyof State & string;
+  draft: DraftKey;
+  value: ValueKey;
   // The value as the draft shows it.
   shown: (draft: Draft) => Value;
   // Whether two values are the same, so a drop that moved nothing commits nothing.
@@ -82,8 +85,10 @@ function createDraftMove<
   // disconnect, and a reconnect picks up a dropped draft's wait.
   onConnect: (connect: () => () => void) => void;
 }) {
-  const stored = () => store.get()[draftKey] as Draft | null;
-  const value = () => store.get()[valueKey] as Value;
+  const drafts: Store<Record<DraftKey, Draft | null>> = store;
+  const values: Store<Record<ValueKey, Value>> = store;
+  const stored = () => drafts.get()[draftKey];
+  const value = () => values.get()[valueKey];
   // A dropped draft isn't held, so keys and drags leave it alone.
   let held = false;
   const draft = () => (held ? stored() : null);
@@ -102,7 +107,7 @@ function createDraftMove<
     }
     moved = holding && !!draft();
     held = holding;
-    store.set({ [draftKey]: next } as Partial<State>);
+    drafts.set(entry(draftKey, next));
   };
   // Keeps the draft until a controlled value's new value arrives.
   const { settle, latest, resting, stop, resume } = createSettle({
@@ -161,7 +166,7 @@ function createDraftMove<
     if (next && same(shown(next), shown(current))) {
       return;
     }
-    store.set({ [draftKey]: next } as Partial<State>);
+    drafts.set(entry(draftKey, next));
   });
 
   function drop(reason: DropReason, event?: Event) {

@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { afterEach, describe, expect, test } from '@rstest/core';
+import { defined, ofType } from '../../tests/dom';
 import { createFocusRecovery } from './focusRecovery';
 
 interface ItemProps {
@@ -13,7 +14,10 @@ afterEach(() => {
 });
 
 const tick = () => new Promise(resolve => setTimeout(resolve));
-const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+const byTestId = (id: string) => {
+  const el = document.querySelector(`[data-testid="${id}"]`);
+  return el instanceof HTMLElement ? el : null;
+};
 
 // Upstream binds a list primitive's items; here the items are bound by hand, as a slot's `bind` would.
 function render(items: { value: string; parent?: string }[]) {
@@ -34,11 +38,11 @@ function render(items: { value: string; parent?: string }[]) {
 describe('createFocusRecovery', () => {
   test('focus that leaves with its part goes to the fallback', async () => {
     const { unbind } = render([{ value: 'a' }, { value: 'b', parent: 'a' }]);
-    const b = byTestId('b')!;
+    const b = ofType(byTestId('b'), HTMLElement);
     b.focus();
     // Like a framework removing the part: the element goes, then its cleanup runs.
     b.remove();
-    unbind.get('b')!();
+    defined(unbind.get('b'))();
     await tick();
     expect(document.activeElement).toBe(byTestId('a'));
   });
@@ -47,12 +51,12 @@ describe('createFocusRecovery', () => {
     const { unbind } = render([{ value: 'a' }, { value: 'b', parent: 'a' }]);
     const other = document.createElement('button');
     document.body.append(other);
-    const b = byTestId('b')!;
+    const b = ofType(byTestId('b'), HTMLElement);
     b.focus();
     other.focus();
     await tick();
     b.remove();
-    unbind.get('b')!();
+    defined(unbind.get('b'))();
     await tick();
     expect(document.activeElement).toBe(other);
   });

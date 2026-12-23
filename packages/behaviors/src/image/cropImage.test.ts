@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { ofType } from '../tests/dom';
 import { cropImage } from './cropImage';
 
 // Canvas mocks as in DS `components/ImageCropper/lib/exportCrop.test.ts`.
@@ -13,12 +14,33 @@ const loadedImage = () => {
   return image;
 };
 
+// What a stubbed 2D context has: the part of `CanvasRenderingContext2D` that `cropImage` uses.
+type DrawContext = Pick<
+  CanvasRenderingContext2D,
+  'drawImage' | 'imageSmoothingEnabled' | 'imageSmoothingQuality'
+>;
+
+const restores: (() => void)[] = [];
+
+// Every canvas's `getContext` hands out `context`, until the test ends. jsdom has no canvas, and
+// the full `CanvasRenderingContext2D` is more than a stub can honestly be, so it's patched in.
+const stubContext = (context: Partial<DrawContext> | null) => {
+  const prototype = HTMLCanvasElement.prototype;
+  const original = Object.getOwnPropertyDescriptor(prototype, 'getContext');
+  Reflect.set(prototype, 'getContext', () => context);
+  restores.push(() => {
+    if (original) Object.defineProperty(prototype, 'getContext', original);
+  });
+};
+
 const mockCanvas = () => {
-  const drawImage = rs.fn();
-  const context = { drawImage, imageSmoothingEnabled: false, imageSmoothingQuality: 'low' };
-  rs.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-    context as unknown as CanvasRenderingContext2D,
-  );
+  const drawImage = rs.fn<(image: CanvasImageSource, ...geometry: number[]) => void>();
+  const context: DrawContext = {
+    drawImage,
+    imageSmoothingEnabled: false,
+    imageSmoothingQuality: 'low',
+  };
+  stubContext(context);
   const blob = new Blob(['cropped'], { type: 'image/png' });
   const encoded: { size: number[]; type?: string; quality?: unknown }[] = [];
   rs.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
@@ -35,16 +57,18 @@ const mockCanvas = () => {
 
 // jsdom has no `HTMLImageElement#decode` and never decodes, so a decoded image is faked.
 const fakeDecode = (outcome: 'resolve' | 'reject') => {
-  const proto = HTMLImageElement.prototype as unknown as Record<string, unknown>;
-  proto.decode = () =>
-    outcome === 'resolve' ? Promise.resolve() : Promise.reject(new Error('decode'));
+  const proto = HTMLImageElement.prototype;
+  Reflect.set(proto, 'decode', () =>
+    outcome === 'resolve' ? Promise.resolve() : Promise.reject(new Error('decode')),
+  );
   rs.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(400);
   rs.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(200);
-  return () => delete proto.decode;
+  return () => Reflect.deleteProperty(proto, 'decode');
 };
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
+  for (const restore of restores.splice(0)) restore();
   cleanup?.();
   cleanup = undefined;
   rs.restoreAllMocks();
@@ -70,9 +94,7 @@ describe('cropImage', () => {
     });
 
     it('returns null when canvas access is blocked by a cross-origin source', async () => {
-      rs.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-        drawImage: rs.fn(),
-      } as unknown as CanvasRenderingContext2D);
+      stubContext({ drawImage: rs.fn() });
       rs.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(() => {
         throw new DOMException('Tainted canvas', 'SecurityError');
       });
@@ -80,7 +102,7 @@ describe('cropImage', () => {
     });
 
     it('returns null when canvas creation or encoding fails', async () => {
-      rs.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+      stubContext(null);
       expect(await cropImage(loadedImage(), rect, { width: 100, height: 100 })).toBeNull();
     });
   });
@@ -170,7 +192,7 @@ describe('cropImage', () => {
       const file = new Blob(['photo'], { type: 'image/jpeg' });
       expect(await cropImage(file, rect)).toBe(blob);
       expect(create).toHaveBeenCalledWith(file);
-      const drawn = drawImage.mock.calls[0]?.[0] as HTMLImageElement;
+      const drawn = ofType(drawImage.mock.calls[0]?.[0], HTMLImageElement, 'the drawn image');
       expect(drawn).toBeInstanceOf(HTMLImageElement);
       expect(drawn.src).toBe('blob:photo');
       expect(revoke).toHaveBeenCalledTimes(1);
@@ -201,7 +223,7 @@ describe('cropImage', () => {
       cleanup = fakeDecode('resolve');
       const { drawImage } = mockCanvas();
       await cropImage('https://example.com/photo.png', rect);
-      const drawn = drawImage.mock.calls[0]?.[0] as HTMLImageElement;
+      const drawn = ofType(drawImage.mock.calls[0]?.[0], HTMLImageElement, 'the drawn image');
       expect(drawn.crossOrigin).toBe('anonymous');
       expect(drawn.src).toBe('https://example.com/photo.png');
     });

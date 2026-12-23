@@ -14,6 +14,7 @@
 // `checkName`, which every item part runs as it binds.
 import { writeStyle } from '../behaviors/popups-and-layers/modal';
 import { slotProps } from '../kernel/definePrimitive';
+import { viewOf } from '../kernel/narrow';
 import type { SlotDefinition, Store } from '../kernel/types';
 
 /**
@@ -203,7 +204,10 @@ type ItemIcons = ReturnType<typeof createItemIcons>;
 
 // What an icon leaves behind when its item unmounts: a copy, since the
 // element itself is about to leave the page and may be emptied.
-const keepCopy = (icon: Element): Element => icon.cloneNode(true) as Element;
+const keepCopy = (icon: Element): Element => {
+  const copy = icon.cloneNode(true);
+  return copy instanceof viewOf(icon).Element ? copy : icon;
+};
 
 // Where an option's icon is: in an option of a listbox.
 const optionIcon: IconPlacement = { item: '[role="option"]', list: '[role="listbox"]' };
@@ -225,8 +229,8 @@ function rememberIcon(
 
 // The selected item's icon, while exactly one item is selected and it has one.
 function selectedIcon(api: ValueIconApi): Element | undefined {
-  const keys = api.internal.selection.keys();
-  return keys.length === 1 ? api.internal.icons.get(keys[0] as string) : undefined;
+  const [key, ...rest] = api.internal.selection.keys();
+  return key !== undefined && rest.length === 0 ? api.internal.icons.get(key) : undefined;
 }
 
 // Copies an icon's content into another element, replacing what was there,

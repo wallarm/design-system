@@ -9,6 +9,7 @@ import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, SlotEventContext, SlotView } from '../../kernel/types';
+import { defined, query } from '../../tests/dom';
 import { createRovingFocus } from '../focus-and-keys/rovingFocus';
 import { bindDrag } from './drag';
 import {
@@ -120,13 +121,13 @@ function render(
     const view = (): SlotView<Api, ItemProps> => ({
       id: (slot, key) => `s-${slot}-${key ?? ''}`,
       key: props.value,
-      props: latest.get(props.value)!,
+      props: defined(latest.get(props.value)),
       api: instance.api,
     });
     const context = (): SlotEventContext<SortableState, Api, ItemProps> => ({
       ...view(),
       get props() {
-        return latest.get(props.value)!;
+        return defined(latest.get(props.value));
       },
       el,
       store: instance.store,
@@ -143,14 +144,8 @@ function render(
     };
     write();
     cleanups.push(instance.store.subscribe(write));
-    for (const [type, handler] of Object.entries(def.on ?? {})) {
-      const run = (event: Event) =>
-        (handler as (event: Event, ctx: SlotEventContext<SortableState, Api, ItemProps>) => void)(
-          event,
-          context(),
-        );
-      el.addEventListener(type, run);
-    }
+    el.addEventListener('keydown', event => def.on?.keydown?.(event, context()));
+    el.addEventListener('pointerdown', event => def.on?.pointerdown?.(event, context()));
     list.append(el);
     const unbind = def.bind?.(el, context());
     cleanups.push(() => unbind?.());
@@ -167,19 +162,19 @@ function render(
         }
         shown = order;
         // Moving an element out of the document drops its focus, like a browser does.
-        const active = document.activeElement as HTMLElement | null;
+        const active = document.activeElement;
         for (const key of order) {
           const el = els.get(key);
           if (el) list.append(el);
         }
-        if (active && list.contains(active)) {
+        if (active instanceof HTMLElement && list.contains(active)) {
           active.blur();
         }
       }),
     ),
   );
   const press = (key: string, init: KeyboardEventInit = {}) =>
-    (document.activeElement as HTMLElement).dispatchEvent(
+    defined(document.activeElement, 'the focused element').dispatchEvent(
       new KeyboardEvent('keydown', {
         key,
         bubbles: true,
@@ -202,14 +197,7 @@ function stackRects(list: HTMLElement) {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
-    return {
-      top: top(this),
-      left: 0,
-      width: 100,
-      height: 40,
-      bottom: top(this) + 40,
-      right: 100,
-    } as DOMRect;
+    return new DOMRect(0, top(this), 100, 40);
   });
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
     this: HTMLElement,
@@ -222,14 +210,12 @@ const pointer = (
   type: string,
   init: { x?: number; y?: number; target?: EventTarget; id?: number } = {},
 ) => {
-  const event = new MouseEvent(type, {
+  const event = new PointerEvent(type, {
     bubbles: true,
     cancelable: true,
     clientX: init.x ?? 0,
     clientY: init.y ?? 0,
     buttons: type === 'pointerup' ? 0 : 1,
-  });
-  Object.assign(event, {
     pointerId: init.id ?? 1,
     isPrimary: true,
     pointerType: 'mouse',
@@ -246,10 +232,10 @@ describe('createReorder with the keyboard', () => {
       onValueChange,
     });
     await tick();
-    els.get('b')!.focus();
+    defined(els.get('b')).focus();
     press(' ');
     expect(instance.store.get().moving).toMatchObject({ key: 'b', pointer: false });
-    expect(els.get('b')!.hasAttribute('data-grabbed')).toBe(true);
+    expect(defined(els.get('b')).hasAttribute('data-grabbed')).toBe(true);
     press('ArrowDown');
     press('ArrowDown');
     await tick();
@@ -268,7 +254,7 @@ describe('createReorder with the keyboard', () => {
   test('the moved item keeps focus when the list moves its element', async () => {
     const { els, press } = render({ defaultValue: ['a', 'b', 'c', 'd'] });
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press('Enter');
     press('ArrowDown');
     await tick();
@@ -280,7 +266,7 @@ describe('createReorder with the keyboard', () => {
       defaultValue: ['a', 'b', 'c', 'd'],
     });
     await tick();
-    els.get('c')!.focus();
+    defined(els.get('c')).focus();
     press(' ');
     press('Home');
     await tick();
@@ -298,7 +284,7 @@ describe('createReorder with the keyboard', () => {
       onValueChange,
     });
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     press('ArrowDown');
     press('Escape');
@@ -317,7 +303,7 @@ describe('createReorder with the keyboard', () => {
     });
     const elsewhere = document.body.appendChild(document.createElement('button'));
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     press('ArrowDown');
     await tick();
@@ -338,7 +324,7 @@ describe('createReorder with the keyboard', () => {
     });
     const elsewhere = document.body.appendChild(document.createElement('button'));
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     instance.setOptions({ value: ['b', 'c', 'd'], onValueChange });
     await tick();
@@ -352,7 +338,7 @@ describe('createReorder with the keyboard', () => {
   test('arrows move focus between items until one is picked up', async () => {
     const { els, press } = render({ defaultValue: ['a', 'b', 'c', 'd'] });
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press('ArrowDown');
     expect(document.activeElement).toBe(els.get('b'));
   });
@@ -360,7 +346,7 @@ describe('createReorder with the keyboard', () => {
   test('other keys are swallowed while an item is up, so focus stays on it', async () => {
     const { els, press } = render({ defaultValue: ['a', 'b', 'c', 'd'] });
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     press('ArrowRight');
     press('ArrowDown', { ctrlKey: true });
@@ -374,7 +360,7 @@ describe('createReorder with the keyboard', () => {
     });
     list.style.direction = 'rtl';
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     press('ArrowLeft');
     await tick();
@@ -388,10 +374,10 @@ describe('createReorder with the keyboard', () => {
       { value: 'c' },
     ]);
     await tick();
-    els.get('b')!.focus();
+    defined(els.get('b')).focus();
     press(' ');
-    expect(els.get('b')!.hasAttribute('data-grabbed')).toBe(false);
-    els.get('a')!.focus();
+    expect(defined(els.get('b')).hasAttribute('data-grabbed')).toBe(false);
+    defined(els.get('a')).focus();
     press(' ');
     press('ArrowDown');
     press(' ');
@@ -407,9 +393,9 @@ describe('createReorder with the keyboard', () => {
     ]);
     await tick();
     setProps({ value: 'b' });
-    els.get('b')!.focus();
+    defined(els.get('b')).focus();
     press(' ');
-    expect(els.get('b')!.hasAttribute('data-grabbed')).toBe(true);
+    expect(defined(els.get('b')).hasAttribute('data-grabbed')).toBe(true);
   });
 
   test('a canceled change puts the item back', async () => {
@@ -418,7 +404,7 @@ describe('createReorder with the keyboard', () => {
       onValueChange: (_value, details) => details.cancel(),
     });
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     press('ArrowDown');
     press(' ');
@@ -431,14 +417,14 @@ describe('createReorder with the keyboard', () => {
   });
 
   test('a controlled list shows the dropped order until its new value arrives, without the old one between', async () => {
-    let instance!: ReturnType<typeof render>['instance'];
+    let instance: ReturnType<typeof render>['instance'] | undefined;
     const rendered: string[][] = [];
     const onValueChange = (value: string[]) =>
-      queueMicrotask(() => instance.setOptions({ value, onValueChange }));
+      queueMicrotask(() => defined(instance).setOptions({ value, onValueChange }));
     const view = render({ value: ['a', 'b', 'c', 'd'], onValueChange });
     instance = view.instance;
     await tick();
-    view.els.get('a')!.focus();
+    defined(view.els.get('a')).focus();
     view.press(' ');
     view.press('ArrowDown');
     cleanups.push(
@@ -464,7 +450,7 @@ describe('createReorder with the keyboard', () => {
     await tick();
     vi.useFakeTimers();
     try {
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       press('ArrowDown');
       press(' ');
@@ -487,16 +473,16 @@ describe('createReorder with the keyboard', () => {
     await tick();
     vi.useFakeTimers();
     try {
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       press('ArrowDown');
       press(' ');
       await vi.advanceTimersByTimeAsync(500);
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press('ArrowDown');
       press('Escape');
       expect(order()).toEqual(['b', 'a', 'c', 'd']);
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       expect(instance.store.get().moving?.key).toBe('a');
       await vi.advanceTimersByTimeAsync(1000);
@@ -516,7 +502,7 @@ describe('createReorder with the keyboard', () => {
     await tick();
     vi.useFakeTimers();
     try {
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       press('ArrowDown');
       press(' ');
@@ -524,19 +510,19 @@ describe('createReorder with the keyboard', () => {
       expect(reorder.moving(instance.store.get(), 'a')).toBe(false);
       expect(reorder.dragging(instance.store.get(), 'a')).toBe(false);
       await vi.advanceTimersByTimeAsync(100);
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       expect(reorder.moving(instance.store.get(), 'a')).toBe(true);
       press('ArrowDown');
       press(' ');
-      expect(onValueChange.mock.calls.at(-1)![0]).toEqual(['b', 'c', 'a', 'd']);
+      expect(onValueChange.mock.calls.at(-1)?.[0]).toEqual(['b', 'c', 'a', 'd']);
     } finally {
       vi.useRealTimers();
     }
   });
 
   test("a second drop during a save keeps its order on screen while the first drop's value arrives", async () => {
-    const onValueChange = vi.fn();
+    const onValueChange = vi.fn<(value: string[]) => void>();
     const { instance, els, press, shownOrder } = render({
       value: ['a', 'b', 'c', 'd'],
       onValueChange,
@@ -545,18 +531,16 @@ describe('createReorder with the keyboard', () => {
     await tick();
     vi.useFakeTimers();
     try {
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       press('ArrowDown');
       press(' ');
       await vi.advanceTimersByTimeAsync(100);
-      els.get('c')!.focus();
+      defined(els.get('c')).focus();
       press(' ');
       press('ArrowUp');
       press(' ');
-      const [first = [], second = []] = onValueChange.mock.calls.map(
-        ([value]) => value as string[],
-      );
+      const [first = [], second = []] = onValueChange.mock.calls.map(([value]) => value);
       expect(second).toEqual(['b', 'c', 'a', 'd']);
       instance.setOptions({ value: [...first], onValueChange });
       await vi.advanceTimersByTimeAsync(100);
@@ -572,7 +556,7 @@ describe('createReorder with the keyboard', () => {
   });
 
   test("a pickup during two drops' saves keeps the order on screen when the first drop's value arrives", async () => {
-    const onValueChange = vi.fn();
+    const onValueChange = vi.fn<(value: string[]) => void>();
     const { instance, els, press } = render({
       value: ['a', 'b', 'c', 'd'],
       onValueChange,
@@ -581,25 +565,25 @@ describe('createReorder with the keyboard', () => {
     await tick();
     vi.useFakeTimers();
     try {
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       press('ArrowDown');
       press(' ');
       await vi.advanceTimersByTimeAsync(100);
-      els.get('c')!.focus();
+      defined(els.get('c')).focus();
       press(' ');
       press('ArrowUp');
       press(' ');
       await vi.advanceTimersByTimeAsync(100);
-      els.get('d')!.focus();
+      defined(els.get('d')).focus();
       press(' ');
-      const first = onValueChange.mock.calls[0]![0] as string[];
+      const [first] = defined(onValueChange.mock.calls[0], 'the first change');
       instance.setOptions({ value: [...first], onValueChange });
       expect(instance.store.get().moving?.key).toBe('d');
       expect(reorder.order(instance.store.get())).toEqual(['b', 'c', 'a', 'd']);
       press('ArrowUp');
       press(' ');
-      expect(onValueChange.mock.calls.at(-1)![0]).toEqual(['b', 'c', 'd', 'a']);
+      expect(onValueChange.mock.calls.at(-1)?.[0]).toEqual(['b', 'c', 'd', 'a']);
     } finally {
       vi.useRealTimers();
     }
@@ -613,7 +597,7 @@ describe('createReorder with the keyboard', () => {
     await tick();
     vi.useFakeTimers();
     try {
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       press('ArrowDown');
       press(' ');
@@ -633,7 +617,7 @@ describe('createReorder with the keyboard', () => {
     await tick();
     vi.useFakeTimers();
     try {
-      els.get('a')!.focus();
+      defined(els.get('a')).focus();
       press(' ');
       press('ArrowDown');
       press(' ');
@@ -649,10 +633,10 @@ describe('createReorder with the keyboard', () => {
   });
 
   test('a controlled list whose new value also drops an item lets go of the dropped one', async () => {
-    let instance!: ReturnType<typeof render>['instance'];
+    let instance: ReturnType<typeof render>['instance'] | undefined;
     const onValueChange = (value: string[]) =>
       queueMicrotask(() =>
-        instance.setOptions({
+        defined(instance).setOptions({
           value: value.filter(key => key !== 'd'),
           onValueChange,
         }),
@@ -660,7 +644,7 @@ describe('createReorder with the keyboard', () => {
     const view = render({ value: ['a', 'b', 'c', 'd'], onValueChange });
     instance = view.instance;
     await tick();
-    view.els.get('a')!.focus();
+    defined(view.els.get('a')).focus();
     view.press(' ');
     view.press('ArrowDown');
     view.press(' ');
@@ -722,10 +706,10 @@ describe('createReorder with a pointer', () => {
     await tick();
     await frame();
     // The pointer moved 50 down and the element moved 40 down to second place, so 10 is left to translate.
-    expect(els.get('a')!.style.getPropertyValue('--drag-y')).toBe('10px');
-    expect(els.get('a')!.style.getPropertyValue('--drag-x')).toBe('5px');
+    expect(defined(els.get('a')).style.getPropertyValue('--drag-y')).toBe('10px');
+    expect(defined(els.get('a')).style.getPropertyValue('--drag-x')).toBe('5px');
     pointer('pointerup', { x: 15, y: 70 });
-    expect(els.get('a')!.style.getPropertyValue('--drag-y')).toBe('');
+    expect(defined(els.get('a')).style.getPropertyValue('--drag-y')).toBe('');
   });
 
   test("a press that doesn't move is a click, and changes nothing", async () => {
@@ -750,15 +734,17 @@ describe('createReorder with a pointer', () => {
     });
     stackRects(list);
     await tick();
-    const down = new MouseEvent('pointerdown', {
+    const down = new PointerEvent('pointerdown', {
       cancelable: true,
       clientX: 10,
       clientY: 20,
       buttons: 1,
+      pointerId: 1,
+      isPrimary: true,
+      pointerType: 'mouse',
     });
-    Object.assign(down, { pointerId: 1, isPrimary: true, pointerType: 'mouse' });
     down.preventDefault();
-    instance.api.reorder.pointerdown(down as PointerEvent, 'a');
+    instance.api.reorder.pointerdown(down, 'a');
     pointer('pointermove', { x: 10, y: 80 });
     await frame();
     expect(instance.store.get().moving).toBeNull();
@@ -872,19 +858,12 @@ function gridRects(list: HTMLElement, columns: number) {
     const index = [...list.children].indexOf(el);
     const left = (index % columns) * 100;
     const top = Math.floor(index / columns) * 40;
-    return {
-      left,
-      top,
-      right: left + 100,
-      bottom: top + 40,
-      width: 100,
-      height: 40,
-    };
+    return new DOMRect(left, top, 100, 40);
   };
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
-    return box(this) as DOMRect;
+    return box(this);
   });
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
     this: HTMLElement,
@@ -908,7 +887,7 @@ describe('createReorder with groups', () => {
       six.map(value => ({ value })),
     );
     await tick();
-    els.get('e')!.focus();
+    defined(els.get('e')).focus();
     press(' ');
     expect(instance.store.get().moving).toMatchObject({ key: 'e', keys: ['b', 'e'] });
     await tick();
@@ -928,7 +907,7 @@ describe('createReorder with groups', () => {
       six.map(value => ({ value })),
     );
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     press('ArrowDown');
     press('Escape');
@@ -943,7 +922,7 @@ describe('createReorder with groups', () => {
       six.map(value => ({ value })),
     );
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     await new Promise(resolve => setTimeout(resolve, 150));
     expect(document.body.textContent).toContain('Picked up 2 items, position 1 of 6.');
@@ -958,7 +937,7 @@ describe('createReorder in a grid', () => {
     );
     gridRects(list, 3);
     await tick();
-    els.get('a')!.focus();
+    defined(els.get('a')).focus();
     press(' ');
     press('ArrowDown');
     expect(instance.store.get().moving?.order).toEqual(['b', 'c', 'd', 'a', 'e', 'f']);
@@ -1002,13 +981,13 @@ describe('createReorder with a preview', () => {
     pointer('pointerdown', { target: els.get('a'), x: 10, y: 20 });
     pointer('pointermove', { x: 30, y: 70 });
     await frame();
-    const copy = document.querySelector<HTMLElement>('[data-drag-preview]')!;
+    const copy = query(document, '[data-drag-preview]', HTMLElement);
     expect(copy).not.toBeNull();
     expect(copy.getAttribute('aria-hidden')).toBe('true');
     expect(copy.getAttribute('data-drag-count')).toBe('2');
     expect(copy.style.translate).toBe('20px 50px');
     // The item stays in the list, where it would drop, without following the pointer.
-    expect(els.get('a')!.style.getPropertyValue('--drag-y')).toBe('');
+    expect(defined(els.get('a')).style.getPropertyValue('--drag-y')).toBe('');
     pointer('pointerup', { x: 30, y: 70 });
     expect(document.querySelector('[data-drag-preview]')).toBeNull();
   });
@@ -1022,7 +1001,7 @@ describe('bindDrag', () => {
     // The sample is one object for every report, so each is copied.
     const onMove = vi.fn();
     const onEnd = vi.fn();
-    const down = pointer('pointerdown', { target: el }) as PointerEvent;
+    const down = pointer('pointerdown', { target: el });
     bindDrag(el, down, {
       threshold: 3,
       onStart,
@@ -1046,7 +1025,7 @@ describe('bindDrag', () => {
     const el = document.createElement('div');
     document.body.append(el);
     const onEnd = vi.fn();
-    const down = pointer('pointerdown', { target: el }) as PointerEvent;
+    const down = pointer('pointerdown', { target: el });
     bindDrag(el, down, { threshold: 3, onMove: () => undefined, onEnd });
     pointer('pointercancel');
     pointer('pointerup');
@@ -1061,7 +1040,7 @@ describe('bindDrag', () => {
     const onClick = vi.fn();
     el.addEventListener('click', onClick);
     const onEnd = vi.fn();
-    const down = pointer('pointerdown', { target: el }) as PointerEvent;
+    const down = pointer('pointerdown', { target: el });
     bindDrag(el, down, {
       threshold: 3,
       cancelOnEscape: true,
@@ -1092,7 +1071,7 @@ describe('bindDrag', () => {
     document.body.append(el);
     const onClick = vi.fn();
     el.addEventListener('click', onClick);
-    const down = pointer('pointerdown', { target: el }) as PointerEvent;
+    const down = pointer('pointerdown', { target: el });
     bindDrag(el, down, {
       threshold: 3,
       cancelOnEscape: true,
@@ -1122,7 +1101,7 @@ describe('bindDrag', () => {
     document.body.append(el);
     const onClick = vi.fn();
     el.addEventListener('click', onClick);
-    const down = pointer('pointerdown', { target: el }) as PointerEvent;
+    const down = pointer('pointerdown', { target: el });
     bindDrag(el, down, {
       threshold: 3,
       cancelOnEscape: true,
@@ -1149,7 +1128,7 @@ describe('bindDrag', () => {
     document.body.append(el);
     const onMove = vi.fn();
     const onEnd = vi.fn();
-    const down = pointer('pointerdown', { target: el }) as PointerEvent;
+    const down = pointer('pointerdown', { target: el });
     bindDrag(el, down, { threshold: 3, cancelOnEscape: true, onMove, onEnd });
     pointer('pointermove', { x: 20 });
     await frame();
@@ -1175,7 +1154,7 @@ describe('bindDrag', () => {
     document.body.append(el);
     const onClick = vi.fn();
     el.addEventListener('click', onClick);
-    const down = pointer('pointerdown', { target: el }) as PointerEvent;
+    const down = pointer('pointerdown', { target: el });
     bindDrag(el, down, {
       threshold: 3,
       cancelOnEscape: true,
@@ -1211,7 +1190,7 @@ describe('bindDrag', () => {
     document.body.append(el);
     const onMove = vi.fn();
     const onEnd = vi.fn();
-    const down = pointer('pointerdown', { target: el }) as PointerEvent;
+    const down = pointer('pointerdown', { target: el });
     bindDrag(el, down, { threshold: 3, onStart: () => false, onMove, onEnd });
     pointer('pointermove', { x: 10 });
     await frame();

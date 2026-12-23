@@ -15,7 +15,10 @@ export function animates(el: HTMLElement): boolean {
 const isTransition = (animation: Animation): animation is CSSTransition =>
   'transitionProperty' in animation;
 
-const targetOf = (animation: Animation) => (animation.effect as KeyframeEffect | null)?.target;
+const targetOf = (animation: Animation) => {
+  const effect: Partial<KeyframeEffect> | null = animation.effect;
+  return effect?.target;
+};
 
 const continues = (animation: CSSTransition, moving: CSSTransition) =>
   targetOf(animation) === targetOf(moving) &&

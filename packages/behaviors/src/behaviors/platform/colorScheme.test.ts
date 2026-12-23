@@ -1,8 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
-// A color scheme, read through a fake window so each test owns its query.
+// A color scheme, read through a frame's window so each test owns its query.
 // A primitive's `onConnect` stands in for a part's `bind`.
 import { afterEach, expect, test } from '@rstest/core';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { defined } from '../../tests/dom';
 import { type ColorSchemeState, type ColorSchemeValue, createColorScheme } from './colorScheme';
 import { createCookieStorage, createLocalStorage } from './storage';
 
@@ -12,37 +13,62 @@ afterEach(() => {
   cleanups = [];
 });
 
+// A media query list that keeps its listeners, so a test can count and call them.
+class FakeQuery implements MediaQueryList {
+  onchange: MediaQueryList['onchange'] = null;
+  readonly listeners = new Set<EventListenerOrEventListenerObject>();
+  constructor(
+    readonly media: string,
+    private readonly test: () => boolean,
+  ) {}
+  get matches() {
+    return this.test();
+  }
+  addListener = () => undefined;
+  removeListener = () => undefined;
+  addEventListener(_type: string, listener: EventListenerOrEventListenerObject | null) {
+    if (listener) this.listeners.add(listener);
+  }
+  removeEventListener(_type: string, listener: EventListenerOrEventListenerObject | null) {
+    if (listener) this.listeners.delete(listener);
+  }
+  dispatchEvent(event: Event) {
+    for (const listener of this.listeners) {
+      if (typeof listener === 'function') listener(event);
+      else listener.handleEvent(event);
+    }
+    return true;
+  }
+}
+
 // A window whose `prefers-color-scheme: dark` query a test can flip. A browser
-// without the feature reports the query's media as "not all".
+// without the feature reports the query's media as "not all". A frame's, so each test owns it.
 function fakeWindow(darkAtFirst = false, { supported = true } = {}) {
   let dark = darkAtFirst;
-  const listeners = new Set<() => void>();
   let queries = 0;
-  const query = {
-    media: supported ? '(prefers-color-scheme: dark)' : 'not all',
-    get matches() {
-      return supported && dark;
-    },
-    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
-    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
-  };
-  const view = {
-    matchMedia: () => {
+  const query = new FakeQuery(
+    supported ? '(prefers-color-scheme: dark)' : 'not all',
+    () => supported && dark,
+  );
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const view = defined(frame.contentWindow, 'the frame window');
+  Object.defineProperty(view, 'matchMedia', {
+    value: (): MediaQueryList => {
       queries++;
       return query;
     },
-  } as unknown as Window;
+  });
   return {
     view,
     setDark(next: boolean) {
       dark = next;
-      listeners.forEach(listener => listener());
+      query.dispatchEvent(new Event('change'));
     },
     get queries() {
       return queries;
     },
     get listeners() {
-      return listeners.size;
+      return query.listeners.size;
     },
   };
 }

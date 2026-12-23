@@ -1,6 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core';
 import { autoPosition, resolvePlacement } from './position';
 
+// A list of boxes, as `getClientRects` gives them.
+class Rects implements DOMRectList {
+  [index: number]: DOMRect;
+  constructor(private readonly list: DOMRect[]) {
+    for (const [index, rect] of list.entries()) this[index] = rect;
+  }
+  get length() {
+    return this.list.length;
+  }
+  item(index: number) {
+    return this.list[index] ?? null;
+  }
+  [Symbol.iterator]() {
+    return this.list[Symbol.iterator]();
+  }
+}
+
 const settle = () => new Promise(resolve => setTimeout(resolve));
 
 let reference: HTMLElement;
@@ -159,12 +176,7 @@ describe('autoPosition', () => {
   it('onAnchorHidden runs once when a rendered reference stops rendering', async () => {
     let boxes = 1;
     reference.getClientRects = () =>
-      Object.assign(
-        Array.from({ length: boxes }, () => reference.getBoundingClientRect()),
-        {
-          item: () => null,
-        },
-      ) as unknown as DOMRectList;
+      new Rects(Array.from({ length: boxes }, () => reference.getBoundingClientRect()));
     let hidden = 0;
     stop = autoPosition(reference, floating, { onAnchorHidden: () => hidden++ });
     await settle();

@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // The on-screen keyboard, measured from the visual viewport. iOS and Android browsers shrink only
 // the visual viewport when the keyboard opens, so a centered dialog or a sheet would sit under it.
+import { prop } from '../../kernel/narrow';
 
 const keyboardless = new Set([
   'button',
@@ -16,13 +17,17 @@ const keyboardless = new Set([
 ]);
 
 // A field, the only thing a tap opens the on-screen keyboard for. A frame's field can't be seen
-// from here, so a focused frame counts.
-function isField(target: EventTarget | null) {
-  let el = target as HTMLElement | null;
-  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement as HTMLElement;
-  if (!el?.tagName) return false;
-  if (el.isContentEditable || el.tagName === 'TEXTAREA' || el.tagName === 'IFRAME') return true;
-  return el.tagName === 'INPUT' && !keyboardless.has((el as HTMLInputElement).type);
+// from here, so a focused frame counts. Read by its fields, so an element of another window counts.
+function isField(target: unknown) {
+  let el = target;
+  for (let inner = prop(prop(el, 'shadowRoot'), 'activeElement'); inner; ) {
+    el = inner;
+    inner = prop(prop(el, 'shadowRoot'), 'activeElement');
+  }
+  const tag = prop(el, 'tagName');
+  if (!tag) return false;
+  if (prop(el, 'isContentEditable') || tag === 'TEXTAREA' || tag === 'IFRAME') return true;
+  return tag === 'INPUT' && !keyboardless.has(String(prop(el, 'type')));
 }
 
 // The keyboard's height in CSS pixels: how much less of the screen the page gets while a field
@@ -44,7 +49,7 @@ function keyboardHeight(view: Window) {
       if (fine?.matches && Math.abs(now.width - before.width) <= 1) before = now;
     }
     // Focus going from one field to the next keeps the keyboard open.
-    const moving = event?.type === 'focusout' && isField((event as FocusEvent).relatedTarget);
+    const moving = event?.type === 'focusout' && isField(prop(event, 'relatedTarget'));
     if (touch && !touch.matches) return 0;
     if (!isField(view.document.activeElement) && !moving) {
       // Focus leaves before the keyboard closes, so only a resize or a scroll measures the page without it.

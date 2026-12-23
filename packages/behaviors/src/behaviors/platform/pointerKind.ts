@@ -60,21 +60,21 @@ type PointerKindStore<Key extends string> = {
   set: (partial: { [K in Key]: PointerKindState }) => void;
 };
 
-const features = {
-  pointerFine: '(pointer: fine)',
-  pointerCoarse: '(pointer: coarse)',
-  pointerNone: '(pointer: none)',
-  hover: '(hover: hover)',
-  hoverNone: '(hover: none)',
-  anyFine: '(any-pointer: fine)',
-  anyCoarse: '(any-pointer: coarse)',
-  anyNone: '(any-pointer: none)',
-  anyHover: '(any-hover: hover)',
-  anyHoverNone: '(any-hover: none)',
-} as const;
+const queriesOf = (match: (query: string) => MediaQueryList) => ({
+  pointerFine: match('(pointer: fine)'),
+  pointerCoarse: match('(pointer: coarse)'),
+  pointerNone: match('(pointer: none)'),
+  hover: match('(hover: hover)'),
+  hoverNone: match('(hover: none)'),
+  anyFine: match('(any-pointer: fine)'),
+  anyCoarse: match('(any-pointer: coarse)'),
+  anyNone: match('(any-pointer: none)'),
+  anyHover: match('(any-hover: hover)'),
+  anyHoverNone: match('(any-hover: none)'),
+});
 
 type Shared = {
-  queries: Record<keyof typeof features, MediaQueryList>;
+  queries: ReturnType<typeof queriesOf>;
   listeners: Set<() => void>;
   notify: () => void;
 };
@@ -90,9 +90,7 @@ function sharedOf(view: Window | undefined) {
   if (shared) {
     return shared;
   }
-  const queries = Object.fromEntries(
-    Object.entries(features).map(([name, query]) => [name, view.matchMedia(query)]),
-  ) as Shared['queries'];
+  const queries = queriesOf(query => view.matchMedia(query));
   const listeners = new Set<() => void>();
   shared = {
     queries,

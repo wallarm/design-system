@@ -48,8 +48,10 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
 
   // The first row from `from` on, stepping by `step`, that roving can focus.
   function focusFrom(rows: TreeRow[], from: number, step: 1 | -1) {
-    for (let index = from; index >= 0 && index < rows.length; index += step) {
-      const key = (rows[index] as TreeRow).item.value;
+    for (let index = from; index >= 0; index += step) {
+      const row = rows[index];
+      if (!row) break;
+      const key = row.item.value;
       if (roving.focus(key)) return key;
     }
     return undefined;
@@ -60,7 +62,8 @@ export function createTreeNavigation(options: TreeNavigationOptions): TreeNaviga
     const at = rows.findIndex(row => row.item.value === key);
     const row = rows[at];
     if (!row) return undefined;
-    const rtl = getComputedStyle(event.target as Element).direction === 'rtl';
+    const { target } = event;
+    const rtl = target instanceof Element && getComputedStyle(target).direction === 'rtl';
     const open = isBranch(row) && expanded.isOpen(key);
     switch (event.key) {
       case rtl ? 'ArrowLeft' : 'ArrowRight':

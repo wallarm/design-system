@@ -30,17 +30,7 @@ const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 // An element at a fixed place, as jsdom has no layout.
 function rectBox(left: number, top: number, width: number, height: number) {
   const el = document.createElement('div');
-  el.getBoundingClientRect = () =>
-    ({
-      left,
-      top,
-      width,
-      height,
-      right: left + width,
-      bottom: top + height,
-      x: left,
-      y: top,
-    }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
   document.body.append(el);
   return el;
 }

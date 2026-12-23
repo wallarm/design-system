@@ -18,20 +18,19 @@ afterEach(async () => {
 
 type CanvasState = { viewport: Viewport };
 
-// jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
 const pointer = (type: string, x: number, y: number, init: MouseEventInit = {}) =>
-  Object.assign(
-    new MouseEvent(type, {
-      button: 0,
-      buttons: type === 'pointerup' ? 0 : 1,
-      clientX: x,
-      clientY: y,
-      bubbles: true,
-      cancelable: true,
-      ...init,
-    }),
-    { pointerId: 1, pointerType: 'mouse', isPrimary: true },
-  ) as PointerEvent;
+  new PointerEvent(type, {
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    clientX: x,
+    clientY: y,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+  });
 
 const space = (type: 'keydown' | 'keyup') =>
   new KeyboardEvent(type, { key: ' ', bubbles: true, cancelable: true });
@@ -73,7 +72,7 @@ function canvas() {
   const { viewport } = instance.api;
   const surface = document.createElement('div');
   surface.tabIndex = 0;
-  surface.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300 }) as DOMRect;
+  surface.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300);
   const item = document.createElement('div');
   item.tabIndex = 0;
   const button = document.createElement('button');

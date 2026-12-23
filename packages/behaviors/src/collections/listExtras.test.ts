@@ -6,12 +6,13 @@
 // `{ checked: boolean | 'mixed', disabled }` (R339), so the select half of the indeterminate case
 // runs on combobox; the item-text, typeahead, filtered select-all and "No results" cases are ours.
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
-import { readState } from '../kernel/definePrimitive';
+import { type AnySlots, type Primitive, readState } from '../kernel/definePrimitive';
 import { slotAttrs } from '../kernel/slotAttrs';
-import type { SlotDefinition, SlotView } from '../kernel/types';
+import type { SlotView } from '../kernel/types';
 import { autocomplete } from '../primitives/autocomplete/autocompletePrimitive';
 import { type ComboboxOptions, combobox } from '../primitives/combobox/comboboxPrimitive';
 import { mount } from '../testing/mount';
+import { defined } from '../tests/dom';
 import { selectAllKey } from './listboxKeys';
 
 const mounts: { unmount: () => void }[] = [];
@@ -23,20 +24,17 @@ afterEach(() => {
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 20));
 
-type AnyPrimitive = typeof combobox | typeof autocomplete;
-type Headless = { store: { get(): unknown }; api: unknown };
-
 // A slot of a headless instance, read the way a renderer reads it.
-function slot(
-  primitive: AnyPrimitive,
-  instance: Headless,
+function slot<O, S, A>(
+  primitive: Primitive<O, S, A, AnySlots<S, A>>,
+  instance: { store: { get(): S }; api: A },
   name: string,
   props: Record<string, unknown> = {},
 ) {
-  const def = (primitive.config.slots as Record<string, SlotDefinition<unknown, unknown>>)[name];
+  const def = primitive.config.slots[name];
   if (!def) throw new Error(`no slot ${name}`);
-  const state = readState(primitive as never, instance.store.get(), {});
-  const view: SlotView<unknown> = {
+  const state = readState<Partial<O>, S>(primitive, instance.store.get(), {});
+  const view: SlotView<A> = {
     id: (part, key) => `x-${part}${key === undefined ? '' : `-${key}`}`,
     key: undefined,
     props,
@@ -63,28 +61,41 @@ const comboboxOf = (options: ComboboxOptions) => {
 };
 
 describe('item icons', () => {
+  // Each primitive's item-icon slot, read from a fresh headless instance.
   const parts = [
-    { primitive: combobox, name: 'combobox-item-icon' },
-    { primitive: autocomplete, name: 'autocomplete-item-icon' },
-  ] as const;
+    {
+      name: 'combobox-item-icon',
+      create: () => {
+        const instance = combobox.create({}, 'i');
+        return (props?: Record<string, unknown>) => slot(combobox, instance, 'item-icon', props);
+      },
+    },
+    {
+      name: 'autocomplete-item-icon',
+      create: () => {
+        const instance = autocomplete.create({}, 'i');
+        return (props?: Record<string, unknown>) =>
+          slot(autocomplete, instance, 'item-icon', props);
+      },
+    },
+  ];
 
-  test.each(parts)('$name is hidden from assistive technology', ({ primitive, name }) => {
-    const instance = primitive.create({} as never, 'i');
-    expect(slot(primitive, instance, 'item-icon').attrs()).toEqual({
+  test.each(parts)('$name is hidden from assistive technology', ({ create, name }) => {
+    expect(create()().attrs()).toEqual({
       'data-slot': name,
       'aria-hidden': 'true',
     });
   });
 
-  test.each(parts)('$name says when it flips in right-to-left text', ({ primitive }) => {
-    const instance = primitive.create({} as never, 'i');
-    expect(slot(primitive, instance, 'item-icon', { mirror: true }).attrs()).toMatchObject({
+  test.each(parts)('$name says when it flips in right-to-left text', ({ create }) => {
+    const icon = create();
+    expect(icon({ mirror: true }).attrs()).toMatchObject({
       'data-mirror': '',
     });
-    expect(slot(primitive, instance, 'item-icon', { mirror: true }).state()).toEqual({
+    expect(icon({ mirror: true }).state()).toEqual({
       mirror: true,
     });
-    expect(slot(primitive, instance, 'item-icon').state()).toEqual({ mirror: false });
+    expect(icon().state()).toEqual({ mirror: false });
   });
 
   test('marks its item and the list around it while bound', async () => {
@@ -103,7 +114,7 @@ describe('item icons', () => {
 
 describe('value icons', () => {
   // Stands in for an icon element.
-  const icon = (name: string) => ({ name }) as unknown as Element;
+  const icon = (name: string) => Object.assign(document.createElement('span'), { title: name });
 
   test.skip("a select's value icon is present once the selected item's icon is known (R339: Select gets item icons at the swap)", () =>
     undefined);
@@ -159,8 +170,8 @@ describe('value icons', () => {
       const view = mount(combobox, { defaultValue: 'done', defaultOpen: true }, markup);
       mounts.push(view);
       await settle();
-      const icon = view.part('item-icon') as HTMLElement;
-      const value = view.part('value-icon') as HTMLElement;
+      const icon = defined(view.part('item-icon'), 'item-icon');
+      const value = defined(view.part('value-icon'), 'value-icon');
       expect(value.innerHTML).toBe('');
       icon.innerHTML = svg;
       await settle();
@@ -181,11 +192,11 @@ describe('value icons', () => {
       );
       mounts.push(view);
       await settle();
-      const icon = view.part('item-icon') as HTMLElement;
-      const value = view.part('value-icon') as HTMLElement;
+      const icon = defined(view.part('item-icon'), 'item-icon');
+      const value = defined(view.part('value-icon'), 'value-icon');
       const copy = icon.innerHTML;
       expect(value.innerHTML).toBe(copy);
-      (view.api as { setOpen(open: boolean): void }).setOpen(false);
+      view.api.setOpen(false);
       await settle();
       icon.replaceChildren();
       await settle();
@@ -202,7 +213,7 @@ describe('typeahead skips the icon', () => {
       '<root><input aria-label="Letter"></input><content><list><item value="alpha">Alpha</item><item value="beta"><item-icon>★</item-icon>Beta</item></list></content></root>',
     );
     mounts.push(view);
-    (view.part('input') as HTMLInputElement).focus();
+    defined(view.part('input'), 'input').focus();
     await view.type('b');
     await settle();
     expect(view.api.listbox.labelOf('beta')).toBe('Beta');
@@ -219,10 +230,10 @@ describe('item text', () => {
       '<root><input aria-label="Word"></input><content><list><item value="Alpha"><item-text write></item-text></item><item value="Beta"><item-text write></item-text></item></list></content></root>',
     );
     mounts.push(view);
-    (view.part('input') as HTMLInputElement).focus();
+    defined(view.part('input'), 'input').focus();
     await view.type('lp');
     await settle();
-    const text = view.part('item-text') as HTMLElement;
+    const text = defined(view.part('item-text'), 'item-text');
     expect(text.textContent).toBe('Alpha');
     const marks = [...text.querySelectorAll('mark')];
     expect(marks.map(mark => mark.textContent)).toEqual(['lp']);
@@ -237,7 +248,7 @@ describe('item text', () => {
       '<root><input as="input" aria-label="City"></input><content><list><item value="Paris"><item-text write></item-text></item><item value="Prague"><item-text write></item-text></item></list></content></root>',
     );
     mounts.push(view);
-    (view.part('input') as HTMLInputElement).focus();
+    defined(view.part('input'), 'input').focus();
     await view.type('pr');
     await settle();
     const marks = [...view.container.querySelectorAll('mark')].map(mark => mark.textContent);
@@ -287,9 +298,7 @@ describe('select all', () => {
     instance.api.internal.choose(selectAllKey());
     expect(state()).toMatchObject({ checked: true });
     const limited = comboboxOf({ items: fruits, multiple: true, maxSelected: 2 });
-    expect((slot(combobox, limited, 'select-all').state() as { disabled: boolean }).disabled).toBe(
-      true,
-    );
+    expect(slot(combobox, limited, 'select-all').state()).toMatchObject({ disabled: true });
     limited.api.internal.choose(selectAllKey());
     expect(limited.store.get().value).toEqual([]);
   });
@@ -301,10 +310,10 @@ describe('select all', () => {
       '<root><input aria-label="Words"></input><content><list><select-all>Select all</select-all><item value="alpha">alpha</item><item value="alto">alto</item><item value="beta">beta</item></list></content></root>',
     );
     mounts.push(view);
-    (view.part('input') as HTMLInputElement).focus();
+    defined(view.part('input'), 'input').focus();
     await view.type('al');
     await settle();
-    const option = view.part('select-all') as HTMLElement;
+    const option = defined(view.part('select-all'), 'select-all');
     expect(option.getAttribute('role')).toBe('option');
     expect(option.getAttribute('aria-checked')).toBe('false');
     await view.click(option);
@@ -331,7 +340,7 @@ describe('result announcements', () => {
       '<root><input aria-label="Fruit"></input><content><list></list></content></root>',
     );
     mounts.push(view);
-    (view.part('input') as HTMLInputElement).focus();
+    defined(view.part('input'), 'input').focus();
     await view.type('z');
     await new Promise(resolve => setTimeout(resolve, 600));
     await view.type('q');
@@ -346,7 +355,7 @@ describe('result announcements', () => {
       '<root><input aria-label="Fruit"></input><content><list></list></content></root>',
     );
     mounts.push(view);
-    (view.part('input') as HTMLInputElement).focus();
+    defined(view.part('input'), 'input').focus();
     await view.type('ap');
     await new Promise(resolve => setTimeout(resolve, 600));
     expect(view.announced).toEqual(['2 results']);

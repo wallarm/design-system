@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // UI SDK's packages/core/test/rebuilt-blocks.test.ts, its `bindDragPreview` cases.
 import { afterEach, describe, expect, test } from '@rstest/core';
+import { ofType, query, queryAll } from '../../tests/dom';
 import { bindDragPreview } from './bindDragPreview';
 
 afterEach(() => {
@@ -16,17 +17,7 @@ function rectBox(
   parent: Element = document.body,
 ) {
   const el = document.createElement('div');
-  el.getBoundingClientRect = () =>
-    ({
-      left,
-      top,
-      width,
-      height,
-      right: left + width,
-      bottom: top + height,
-      x: left,
-      y: top,
-    }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
   parent.append(el);
   return el;
 }
@@ -71,9 +62,9 @@ describe('bindDragPreview', () => {
     el.innerHTML = '<input type="radio" name="default" value="a" checked> Card A';
     const other = rectBox(10, 60, 100, 40);
     other.innerHTML = '<input type="radio" name="default" value="b"> Card B';
-    const radio = el.querySelector('input')!;
+    const radio = query(el, 'input', HTMLInputElement);
     const preview = bindDragPreview(el, { x: 15, y: 25 });
-    expect(preview.el.querySelector('input')!.checked).toBe(true);
+    expect(query(preview.el, 'input', HTMLInputElement).checked).toBe(true);
     expect(radio.checked).toBe(true);
     preview.remove();
     expect(radio.checked).toBe(true);
@@ -88,12 +79,15 @@ describe('bindDragPreview', () => {
     el.getBoundingClientRect = () => new DOMRect(10, 20, 100, 40);
     document.body.append(el);
     const preview = bindDragPreview(el, { x: 15, y: 25 });
-    const copies = [preview.el, ...preview.el.querySelectorAll('details')] as HTMLDetailsElement[];
+    const copies = [
+      ofType(preview.el, HTMLDetailsElement),
+      ...queryAll(preview.el, 'details', HTMLDetailsElement),
+    ];
     expect(copies.map(copy => [copy.getAttribute('name'), copy.open])).toEqual([
       [null, true],
       [null, true],
     ]);
-    expect([el.open, el.querySelector('details')!.open]).toEqual([true, true]);
+    expect([el.open, query(el, 'details', HTMLDetailsElement).open]).toEqual([true, true]);
     preview.remove();
     el.remove();
   });
@@ -102,8 +96,8 @@ describe('bindDragPreview', () => {
     const el = rectBox(10, 20, 100, 40);
     el.innerHTML = '<label><input type="radio" name="default" value="a" checked> Card A</label>';
     const preview = bindDragPreview(el, { x: 15, y: 25 });
-    expect(preview.el.querySelector('input')!.hasAttribute('name')).toBe(false);
-    expect(el.querySelector('input')!.getAttribute('name')).toBe('default');
+    expect(query(preview.el, 'input', HTMLInputElement).hasAttribute('name')).toBe(false);
+    expect(query(el, 'input', HTMLInputElement).getAttribute('name')).toBe('default');
     preview.remove();
   });
 
@@ -111,8 +105,8 @@ describe('bindDragPreview', () => {
     const el = rectBox(10, 20, 100, 40);
     el.innerHTML = '<ui-icon name="grip"></ui-icon><input name="title" value="Card A">';
     const preview = bindDragPreview(el, { x: 15, y: 25 });
-    expect(preview.el.querySelector('ui-icon')!.getAttribute('name')).toBe('grip');
-    expect(preview.el.querySelector('input')!.getAttribute('name')).toBe('title');
+    expect(query(preview.el, 'ui-icon', Element).getAttribute('name')).toBe('grip');
+    expect(query(preview.el, 'input', HTMLInputElement).getAttribute('name')).toBe('title');
     preview.remove();
   });
 });

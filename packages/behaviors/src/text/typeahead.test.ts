@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { ofType } from '../tests/dom';
 import { createTypeahead, labelOf, normalize, textOf } from './typeahead';
 
 const type = (labels: string[], keys: string, current = -1) => {
@@ -111,7 +112,7 @@ describe('textOf and labelOf', () => {
   const el = (markup: string) => {
     const host = document.createElement('div');
     host.innerHTML = markup.trim();
-    return host.firstElementChild as HTMLElement;
+    return ofType(host.firstElementChild, HTMLElement);
   };
 
   it('textOf skips aria-hidden and hidden parts, but not the element itself being hidden', () => {

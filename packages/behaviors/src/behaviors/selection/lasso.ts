@@ -4,7 +4,8 @@
 // the rectangle and the items paint it straight from the store, so drawing renders nothing; the
 // selection commits once, when the pointer lifts. Escape lets go without selecting.
 import { isSameKeys } from '../../collections/listboxRange';
-import type { PrimitiveContext } from '../../kernel/types';
+import { entry } from '../../kernel/store';
+import type { PrimitiveContext, StateKey, Store } from '../../kernel/types';
 import { createDragSession, dragThreshold } from '../drag-and-drop/drag';
 import { paintStyle } from '../motion/paintStyle';
 import { announce } from '../platform/announce';
@@ -25,13 +26,16 @@ type LassoDraft = {
  * How `createLasso` finds items and changes the selection.
  * @experimental
  */
-type LassoOptions<State extends object> = {
+type LassoOptions<
+  State extends object,
+  Draft extends string = StateKey<State, LassoDraft | null | undefined>,
+> = {
   /**
    * The state key that holds the `LassoDraft` while one is drawn. Start it at `null`. Paint it with
    * `bindStyle` and `bindItem`, so drawing renders nothing (UI SDK lists the key in `live`; we have
    * no `live`).
    */
-  draft: keyof State & string;
+  draft: Draft;
   /** The selection now, which Shift adds to. */
   selected: () => string[];
   /** Asks for a new selection. Pass the primitive's change. */
@@ -65,14 +69,18 @@ const touches = (a: Box, b: Box) =>
  * items by an option `slot`; our kernel has no parts registry, so items join with `bindItem`.
  * @stable
  */
-function createLasso<State extends object>(
+function createLasso<
+  State extends Record<Draft, LassoDraft | null | undefined>,
+  Draft extends string = StateKey<State, LassoDraft | null | undefined>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: LassoOptions<State>,
+  options: LassoOptions<State, Draft>,
 ) {
   const { store } = context;
-  const draftOf = (state: State) => state[options.draft] as LassoDraft | null | undefined;
-  const setDraft = (draft: LassoDraft | null) =>
-    store.set({ [options.draft]: draft } as unknown as Partial<State>);
+  // The draft's own field of the state, which `Draft` holds as a `LassoDraft`.
+  const drafts: Store<Record<Draft, LassoDraft | null | undefined>> = store;
+  const draftOf = (state: State) => state[options.draft];
+  const setDraft = (draft: LassoDraft | null) => drafts.set(entry(options.draft, draft));
   // UI SDK passes `onDestroy`; ours ends a running drag on each disconnect.
   const drags = createDragSession(cancel => context.onConnect(() => cancel));
   const items = new Map<string, HTMLElement>();

@@ -3,6 +3,7 @@
 // (the matching cases live in `shortcut.test.ts`); popups go through our `pushLayer`. The cases
 // after the ported ones are ours.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { defined, ofType } from '../../tests/dom';
 import { type Layer, pushLayer } from '../popups-and-layers/layers';
 import { ariaKeyshortcuts, formatShortcut, hasCommandModifier, setPlatform } from './shortcut';
 import {
@@ -114,7 +115,7 @@ describe('the shortcut manager', () => {
 
   it('a shortcut of a closed popup never runs', () => {
     expect(isShortcutAllowed(null, undefined)).toBe(false);
-    const gone = { isConnected: false } as Element;
+    const gone = document.createElement('div');
     expect(shortcutOrder(gone, () => ({ order: 2 }))).toBe(null);
     expect(
       shortcutOrder(
@@ -125,7 +126,7 @@ describe('the shortcut manager', () => {
   });
 
   it("a shortcut takes the order of the layer its element is in, or the page's", () => {
-    const el = { isConnected: true } as Element;
+    const el = document.body.appendChild(document.createElement('div'));
     expect(shortcutOrder(undefined, () => ({ order: 5 }))).toBe(0);
     expect(shortcutOrder(el, () => ({ order: 5 }))).toBe(5);
     expect(
@@ -134,6 +135,7 @@ describe('the shortcut manager', () => {
         () => undefined,
       ),
     ).toBe(0);
+    el.remove();
   });
 
   // R303: the registry passes no `inPopup` check, since closed lab contents unmount; this becomes
@@ -149,15 +151,16 @@ describe('the shortcut manager', () => {
   });
 
   it("text fields take letters, other controls don't", () => {
-    const input = (type: string) => ({ tagName: 'INPUT', type }) as unknown as EventTarget;
+    const input = (type: string) => Object.assign(document.createElement('input'), { type });
     expect(isTypingIn(input('text'))).toBe(true);
     expect(isTypingIn(input('search'))).toBe(true);
     expect(isTypingIn(input('checkbox'))).toBe(false);
-    expect(isTypingIn({ tagName: 'TEXTAREA' } as unknown as EventTarget)).toBe(true);
-    expect(isTypingIn({ tagName: 'DIV', isContentEditable: true } as unknown as EventTarget)).toBe(
-      true,
-    );
-    expect(isTypingIn({ tagName: 'BUTTON' } as unknown as EventTarget)).toBe(false);
+    expect(isTypingIn(document.createElement('textarea'))).toBe(true);
+    // jsdom has no `isContentEditable`: the element says it is, as a browser's would.
+    const editable = document.createElement('div');
+    Object.defineProperty(editable, 'isContentEditable', { value: true });
+    expect(isTypingIn(editable)).toBe(true);
+    expect(isTypingIn(document.createElement('button'))).toBe(false);
     expect(isTypingIn(null)).toBe(false);
   });
 
@@ -480,14 +483,14 @@ describe('key sequences', () => {
 // From `packages/core/test/shortcut-iframe.test.ts` (c615d15f); the popup goes through our `pushLayer`.
 describe('shortcuts in an iframe', () => {
   const pressIn = (target: Element, key = 'k') => {
-    const view = target.ownerDocument.defaultView as Window & typeof globalThis;
+    const view = defined(target.ownerDocument.defaultView, 'the window');
     target.dispatchEvent(
       new view.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
     );
   };
   const frameButton = () => {
     const frame = document.body.appendChild(document.createElement('iframe'));
-    const doc = frame.contentDocument as Document;
+    const doc = defined(frame.contentDocument, 'the frame document');
     return doc.body.appendChild(doc.createElement('button'));
   };
 
@@ -565,7 +568,7 @@ describe('shortcuts in an iframe', () => {
 describe('a key that activates the focused control', () => {
   const control = (html: string) => {
     document.body.innerHTML = html;
-    return document.body.firstElementChild as Element;
+    return ofType(document.body.firstElementChild, Element);
   };
   afterEach(() => {
     document.body.replaceChildren();

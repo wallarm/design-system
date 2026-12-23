@@ -21,9 +21,9 @@ function stub(el: HTMLElement, viewport: number | (() => number), contentHeight:
       },
     },
   });
-  el.scrollTo = ((options: ScrollToOptions) => {
-    el.scrollTop = options.top ?? top;
-  }) as typeof el.scrollTo;
+  el.scrollTo = (options?: ScrollToOptions | number) => {
+    if (typeof options === 'object') el.scrollTop = options.top ?? top;
+  };
   return el;
 }
 

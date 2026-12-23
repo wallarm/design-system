@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { scrollToItem } from './scrollToItem';
 
 afterEach(() => {
@@ -30,7 +31,7 @@ function list(scale = 1) {
 
 test('scrolls the nearest list so an option below it shows', () => {
   const { root, options } = list();
-  scrollToItem(options[15] as HTMLElement, root);
+  scrollToItem(defined(options[15], 'option 15'), root);
   expect(root.scrollTop).toBe(218);
 });
 
@@ -38,6 +39,6 @@ test('scrolls the nearest list so an option below it shows', () => {
 test('reveals an option inside a scaled ancestor, like a popup that scales in', () => {
   // At scale 0.95 every box shrinks, and the scroll position doesn't.
   const { root, options } = list(0.95);
-  scrollToItem(options[15] as HTMLElement, root);
+  scrollToItem(defined(options[15], 'option 15'), root);
   expect(root.scrollTop).toBeCloseTo(218);
 });

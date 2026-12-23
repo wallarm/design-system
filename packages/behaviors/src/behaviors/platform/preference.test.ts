@@ -2,8 +2,10 @@
 // A preference, and the script `Preferences` renders for a list of them, run
 // the way the browser's parser would: with the script as currentScript.
 import { afterEach, expect, test } from '@rstest/core';
+import type { Assignable } from '../../testing/typeEquals';
+import { defined, query } from '../../tests/dom';
 import { createColorScheme } from './colorScheme';
-import { createPreference, preferencesScript } from './preference';
+import { createPreference, type PreferenceOptions, preferencesScript } from './preference';
 import { createCookieStorage, createLocalStorage, createSessionStorage } from './storage';
 
 const tones = ['default', 'light', 'medium', 'dark'] as const;
@@ -15,7 +17,7 @@ afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   document.cookie = 'skin-tone=; path=/; max-age=0';
-  delete (window as Window & { __wdsStorage?: unknown }).__wdsStorage;
+  Reflect.deleteProperty(window, '__wdsStorage');
   document.body.replaceChildren();
   for (const name of document.documentElement.getAttributeNames()) {
     if (name.startsWith('data-')) {
@@ -27,34 +29,41 @@ afterEach(() => {
 // Server HTML for a `Preferences` element: the script is its first child.
 function load(script: string, attributes = '') {
   document.body.innerHTML = `<div data-slot="preferences" ${attributes}><script>${script}</script><p>App</p></div>`;
-  const element = document.body.querySelector('script')!;
+  const element = query(document.body, 'script', HTMLScriptElement);
   Object.defineProperty(document, 'currentScript', {
     configurable: true,
     value: element,
   });
-  new Function(element.textContent!)();
+  new Function(defined(element.textContent, 'the script'))();
   Object.defineProperty(document, 'currentScript', {
     configurable: true,
     value: null,
   });
-  return document.body.querySelector<HTMLElement>('[data-slot="preferences"]')!;
+  return query(document.body, '[data-slot="preferences"]', HTMLElement);
 }
 
 test('needs a data attribute and a default among its values', () => {
-  expect(() =>
-    createPreference({
-      values: tones,
-      defaultValue: 'default',
-      attribute: 'class' as `data-${string}`,
-    }),
-  ).toThrow(/data-\*/);
-  expect(() =>
-    createPreference({
-      values: tones,
-      defaultValue: 'sepia' as 'default',
-      attribute: 'data-skin-tone',
-    }),
-  ).toThrow(/isn't one/);
+  // The types refuse both; an untyped caller gets the errors.
+  const notData: Assignable<
+    { attribute: 'class' },
+    Pick<PreferenceOptions<'a'>, 'attribute'>
+  > = false;
+  const notAValue: Assignable<'sepia', (typeof tones)[number]> = false;
+  expect([notData, notAValue]).toEqual([false, false]);
+  const wrongAttribute: PreferenceOptions<(typeof tones)[number]> = {
+    values: tones,
+    defaultValue: 'default',
+    attribute: 'data-skin-tone',
+  };
+  Reflect.set(wrongAttribute, 'attribute', 'class');
+  expect(() => createPreference(wrongAttribute)).toThrow(/data-\*/);
+  const wrongDefault: PreferenceOptions<(typeof tones)[number]> = {
+    values: tones,
+    defaultValue: 'default',
+    attribute: 'data-skin-tone',
+  };
+  Reflect.set(wrongDefault, 'defaultValue', 'sepia');
+  expect(() => createPreference(wrongDefault)).toThrow(/isn't one/);
 });
 
 test('keeps a value, saves it, and refuses values outside its list', () => {
@@ -70,7 +79,9 @@ test('keeps a value, saves it, and refuses values outside its list', () => {
   expect(skinTone.get()).toBe(skinTone.get());
   expect(skinTone.set('dark', { reason: 'item-press' })).toBe(true);
   expect(localStorage.getItem('skin-tone')).toBe('dark');
-  expect(skinTone.set('purple' as 'dark')).toBe(false);
+  // An untyped caller's value outside the list.
+  const purple: unknown = Reflect.apply(skinTone.set, skinTone, ['purple']);
+  expect(purple).toBe(false);
   expect(changes).toEqual([['dark', 'item-press']]);
 });
 
@@ -179,7 +190,7 @@ test('the script and the storage read the same cookie when two share a name', ()
     expect(document.documentElement.dataset.skinTone).toBe('dark');
     expect(storage.get()).toBe('dark');
   } finally {
-    delete (document as { cookie?: string }).cookie;
+    Reflect.deleteProperty(document, 'cookie');
   }
 });
 

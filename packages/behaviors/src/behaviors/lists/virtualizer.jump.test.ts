@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // packages/core/test/virtualizer-jump.test.ts (0bd6b25e), then virtualizer-resize.test.ts (527002e9).
 import { afterEach, expect, rs, test } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { createVirtualizer } from './virtualizer';
 
 let cleanups: (() => void)[] = [];
@@ -30,9 +31,10 @@ function scroller(contentSize: () => number, horizontal = false) {
     },
   });
   // A smooth scroll only notes where it's headed, and the test moves it.
-  el.scrollTo = ((options: ScrollToOptions) => {
+  el.scrollTo = (options?: ScrollToOptions | number) => {
+    if (typeof options !== 'object') return;
     const to = (horizontal ? options.left : options.top) ?? at;
-    const view = el.ownerDocument.defaultView!;
+    const view = defined(el.ownerDocument.defaultView, 'window');
     if (
       options.behavior === 'smooth' ||
       (options.behavior !== 'instant' && view.getComputedStyle(el).scrollBehavior === 'smooth')
@@ -41,7 +43,7 @@ function scroller(contentSize: () => number, horizontal = false) {
     } else {
       Object.assign(el, { [position]: to });
     }
-  }) as typeof el.scrollTo;
+  };
   document.body.append(el);
   return el;
 }
@@ -56,7 +58,7 @@ function setup() {
     let next = rows.items().find(({ index }) => !rendered.has(index));
     while (next) {
       const row = document.createElement('div');
-      row.getBoundingClientRect = () => ({ height: 100, width: 300 }) as DOMRect;
+      row.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
       rendered.set(next.index, row);
       cleanups.push(rows.measure(next.index, row));
       next = rows.items().find(({ index }) => !rendered.has(index));
@@ -76,7 +78,7 @@ function renderRows(rows: ReturnType<typeof createVirtualizer>, rendered: Set<st
   let next = rows.items().find(({ key }) => !rendered.has(key));
   while (next) {
     const row = document.createElement('div');
-    row.getBoundingClientRect = () => ({ height: 100, width: 100 }) as DOMRect;
+    row.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
     rendered.add(next.key);
     cleanups.push(rows.measure(next.index, row));
     next = rows.items().find(({ key }) => !rendered.has(key));
@@ -89,7 +91,10 @@ const scrollTo = (el: HTMLElement, top: number) => {
 };
 
 const topOf = (rows: ReturnType<typeof createVirtualizer>, index: number) =>
-  rows.items().find(item => item.index === index)!.start;
+  defined(
+    rows.items().find(item => item.index === index),
+    `row ${index}`,
+  ).start;
 
 test('rows measured after a jump leave the scroller where the jump put it', () => {
   const { el, scrollTo } = setup();
@@ -100,7 +105,10 @@ test('rows measured after a jump leave the scroller where the jump put it', () =
 test('rows measured above the fold while scrolling back up keep the rows in view still', () => {
   const { rows, el, scrollTo } = setup();
   scrollTo(2500);
-  const shown = rows.items().find(item => item.start >= el.scrollTop)!;
+  const shown = defined(
+    rows.items().find(item => item.start >= el.scrollTop),
+    'a row in view',
+  );
   const before = shown.start - el.scrollTop;
   scrollTo(el.scrollTop - 200);
   expect(el.scrollTop).toBeGreaterThan(2300);
@@ -120,10 +128,10 @@ test("a measured row above the fold that resizes after a jump moves the scroller
   cleanups.push(rows.connect(el));
   el.scrollTop = 2500;
   el.dispatchEvent(new Event('scroll'));
-  const above = rows.items()[0]!.index;
+  const above = defined(rows.items()[0], 'the first row').index;
   let height = 100;
   const row = document.createElement('div');
-  row.getBoundingClientRect = () => ({ height, width: 300 }) as DOMRect;
+  row.getBoundingClientRect = () => new DOMRect(0, 0, 300, height);
   cleanups.push(rows.measure(above, row));
   expect(el.scrollTop).toBe(2500);
   height = 150;
@@ -133,7 +141,7 @@ test("a measured row above the fold that resizes after a jump moves the scroller
   let next = rows.items().find(({ index }) => !measured.has(index));
   while (next) {
     const other = document.createElement('div');
-    other.getBoundingClientRect = () => ({ height: 100, width: 300 }) as DOMRect;
+    other.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
     measured.add(next.index);
     cleanups.push(rows.measure(next.index, other));
     next = rows.items().find(({ index }) => !measured.has(index));
@@ -221,13 +229,13 @@ test("a smooth scrollToIndex from a row's own key handler keeps its row at the t
 test("a scrollToIndex the scroller's scroll-behavior makes smooth keeps its row at the top", () => {
   const rows = createVirtualizer({ count: () => 1000, estimate: () => 64 });
   const el = scroller(() => rows.size());
-  const view = el.ownerDocument.defaultView!;
+  const view = defined(el.ownerDocument.defaultView, 'window');
   const computed = view.getComputedStyle.bind(view);
-  const spy = rs
-    .spyOn(view, 'getComputedStyle')
-    .mockImplementation(target =>
-      target === el ? ({ scrollBehavior: 'smooth' } as CSSStyleDeclaration) : computed(target),
-    );
+  const spy = rs.spyOn(view, 'getComputedStyle').mockImplementation(target => {
+    const style = computed(target);
+    if (target === el) Object.defineProperty(style, 'scrollBehavior', { value: 'smooth' });
+    return style;
+  });
   cleanups.push(() => spy.mockRestore());
   cleanups.push(rows.connect(el));
   const rendered = new Set<string>();
@@ -279,12 +287,16 @@ test("a horizontal scrollToIndex that can't go past the end leaves a later jump 
   expect(el.scrollLeft).toBe(2500);
 });
 
-const observers: { notify: ResizeObserverCallback; targets: Set<Element> }[] = [];
+const observers: {
+  notify: ResizeObserverCallback;
+  targets: Set<Element>;
+  observer: ResizeObserver;
+}[] = [];
 
-class FakeResizeObserver {
+class FakeResizeObserver implements ResizeObserver {
   #entry: (typeof observers)[number];
   constructor(notify: ResizeObserverCallback) {
-    this.#entry = { notify, targets: new Set() };
+    this.#entry = { notify, targets: new Set(), observer: this };
     observers.push(this.#entry);
   }
   observe(target: Element) {
@@ -301,8 +313,20 @@ class FakeResizeObserver {
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 
 function resized(target: Element) {
-  const observer = observers.find(({ targets }) => targets.has(target))!;
-  observer.notify([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  const { notify, observer } = defined(
+    observers.find(({ targets }) => targets.has(target)),
+    'its observer',
+  );
+  const box = target.getBoundingClientRect();
+  const size = [{ inlineSize: box.width, blockSize: box.height }];
+  const entry: ResizeObserverEntry = {
+    target,
+    contentRect: box,
+    borderBoxSize: size,
+    contentBoxSize: size,
+    devicePixelContentBoxSize: size,
+  };
+  notify([entry], observer);
 }
 
 test("a row that resizes is recorded in the next frame, not inside the observer's callback", async () => {
@@ -314,7 +338,7 @@ test("a row that resizes is recorded in the next frame, not inside the observer'
   cleanups.push(rows.connect(el));
   let height = 20;
   const row = document.createElement('div');
-  row.getBoundingClientRect = () => ({ height, width: 300 }) as DOMRect;
+  row.getBoundingClientRect = () => new DOMRect(0, 0, 300, height);
   cleanups.push(rows.measure(0, row));
   const listener = rs.fn();
   cleanups.push(rows.subscribe(listener));
