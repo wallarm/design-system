@@ -8,7 +8,7 @@ export function NavBrand() {
     <div className='rp-nav__title'>
       <Link href={withBase('/')} className='rp-nav__title__link flex items-center gap-8'>
         <Logo type='icon' size='xl' aria-hidden='true' />
-        <span className='text-base font-semibold text-text-primary'>Design System</span>
+        <span className='text-base font-medium text-text-primary'>Design System</span>
       </Link>
     </div>
   );

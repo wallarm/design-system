@@ -4,16 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 interface PackageJson {
-  exports?: Record<string, any>;
+  exports?: Record<string, unknown>;
   files?: string[];
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
-  [key: string]: any;
-}
-
-interface ExportConfig {
-  development?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 const pkgDir = process.cwd();
@@ -37,14 +32,14 @@ function findMonorepoRoot(startDir: string): string {
 /**
  * Remove development conditions from export configuration
  */
-function cleanExports(exports: Record<string, any>): Record<string, any> {
-  const cleaned: Record<string, any> = {};
+function cleanExports(exports: Record<string, unknown>): Record<string, unknown> {
+  const cleaned: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(exports)) {
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      const cleanedValue = { ...value } as ExportConfig;
-      delete cleanedValue.development;
-      cleaned[key] = cleanedValue;
+      cleaned[key] = Object.fromEntries(
+        Object.entries(value).filter(([condition]) => condition !== 'development'),
+      );
     } else {
       cleaned[key] = value;
     }

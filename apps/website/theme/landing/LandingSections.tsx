@@ -599,7 +599,7 @@ export function CreditTicker() {
           {PROMPT.slice(0, 1)}
         </span>
         <span className='text-white/60'>{`${PROMPT.slice(1)} `}</span>
-        <span className={selected ? 'bg-white text-neutral-950' : undefined}>
+        <span className={selected ? 'bg-white text-text-primary-fixed' : undefined}>
           {visible.split(/(\/+)/).map((part, i) => (
             <span
               key={i}

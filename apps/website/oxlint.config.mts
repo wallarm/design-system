@@ -1,4 +1,4 @@
-import { base, tailwind } from '@wallarm-org/oxlint-config';
+import { base, paletteColors, tailwind } from '@wallarm-org/oxlint-config';
 import { defineConfig } from 'oxlint';
 
 export default defineConfig({
@@ -17,6 +17,20 @@ export default defineConfig({
         '^sk-(anchor|dim|ext|fill|guide|hatch|line|solid)$',
         '^doc-(canvas|story|subheading)$',
         '^site-(tab-(word|label|fx)|footer-card)$',
+      ],
+      restrict: [
+        paletteColors,
+        // House style (.claude/rules/website-pages.md): never bold, emphasis is Medium.
+        {
+          pattern: '^((?:[^:]+:)*)font-(semibold|bold|extrabold|black)$',
+          message: 'Never bold on the site: use font-medium.',
+          fix: '$1font-medium',
+        },
+        // Spacing comes from the scale, not an ad-hoc margin for one block.
+        {
+          pattern: '^(?:[^:]+:)*-?m[trblxyse]?-\\[.+\\]$',
+          message: 'No ad-hoc margins: fix the spacing scale in styles/global.css.',
+        },
       ],
     }),
   ],

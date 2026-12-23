@@ -76,7 +76,7 @@ export function BrandSwatches({ set = 'core' }: BrandSwatchesProps) {
             'flex cursor-pointer flex-col justify-between rounded-12 border border-border-primary-light p-12 text-left font-mono text-xs outline-none',
             'focus-visible:ring-3 focus-visible:ring-focus-primary',
             set === 'core' ? 'h-[128px]' : 'h-[96px]',
-            ink === 'light' ? 'text-white' : 'text-slate-950',
+            ink === 'light' ? 'text-white' : 'text-text-primary-fixed',
           )}
         >
           <span className='font-sans-display text-sm font-medium'>{step}</span>

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
 const compositionStory = createStoryHelper('inputs-filterinput-composition', [
@@ -10,7 +10,7 @@ const compositionStory = createStoryHelper('inputs-filterinput-composition', [
 // TODO: Enable after baseline screenshots are generated and menu flow is stabilized
 test.describe.skip('Component: FilterInput - Self-Contained Mechanics', () => {
   // Helper to create a complete chip (field → operator → value)
-  async function createChip(page: any) {
+  async function createChip(page: Page) {
     const input = page.locator('input[type="text"]');
     await input.click();
 
@@ -32,7 +32,7 @@ test.describe.skip('Component: FilterInput - Self-Contained Mechanics', () => {
   }
 
   // Helper to create a chip by selecting specific field/value by text
-  async function createChipWithSelection(page: any, fieldText: string, valueText: string) {
+  async function createChipWithSelection(page: Page, fieldText: string, valueText: string) {
     const input = page.locator('input[type="text"]');
     await input.click();
 

@@ -247,7 +247,7 @@ export const FlexBehavior: StoryFn<typeof meta> = ({ ...args }) => (
 
     <Flex direction='column'>
       <p className='sb-annotation'>flexShrink false</p>
-      <div className='w-48 overflow-hidden rounded border border-gray-300'>
+      <div className='w-48 overflow-hidden rounded border border-border-primary'>
         <HStack {...args} gap={4} flexShrink={false}>
           {['A', 'B', 'C', 'D', 'E'].map(label => (
             <div

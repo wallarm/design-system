@@ -1,3 +1,4 @@
+// oxlint-disable-next-line no-restricted-imports -- a new row-model array re-creates every row element; memo skips rows whose stable `row` is unchanged (they subscribe via useTableValue)
 import { memo, type ReactNode, type Ref, useCallback } from 'react';
 
 import type { Row, RowData } from '@tanstack/react-table';

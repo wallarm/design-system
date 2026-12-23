@@ -1,4 +1,5 @@
 // markdown blocks and spans are positional; while streaming only the tail changes
+// oxlint-disable-next-line no-restricted-imports -- Block's comparator checks token.raw: every lex makes new token objects, which the compiler cannot skip on
 import { type ComponentType, type FC, Fragment, memo, type ReactNode } from 'react';
 
 import type { MarkedToken, Token } from 'marked';

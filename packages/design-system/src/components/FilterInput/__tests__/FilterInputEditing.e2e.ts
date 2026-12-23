@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { createStoryHelper } from '@wallarm-org/playwright-config/storybook';
 
 const compositionStory = createStoryHelper('inputs-filterinput-composition', [
@@ -7,7 +7,7 @@ const compositionStory = createStoryHelper('inputs-filterinput-composition', [
 ] as const);
 
 // Helper: create a chip via field → operator → value
-async function createChipWithSelection(page: any, fieldText: string, valueText: string) {
+async function createChipWithSelection(page: Page, fieldText: string, valueText: string) {
   const input = page.locator('input[type="text"]');
   await input.click();
 
@@ -33,7 +33,7 @@ async function createChipWithSelection(page: any, fieldText: string, valueText: 
 
 // Helper: create a multi-select chip (Status in [values])
 async function createMultiSelectChip(
-  page: any,
+  page: Page,
   fieldText: string,
   operatorText: string,
   valueTexts: string[],
