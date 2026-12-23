@@ -12,6 +12,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { createCommit, notify } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeDetails, ChangeSource, CommitDetails, Store } from '../../kernel/types';
 import { formatNumber, isPartialNumber, parseNumber } from '../../text/number';
 import { clamp, decimalsOf, roundTo } from '../../text/numberSteps';
@@ -281,6 +282,10 @@ function triggerAttrs(state: NumberInputState, id: (slot: string) => string, dir
   };
 }
 
+// The native input the `input` slot renders on.
+const nativeInput = (el: HTMLElement) =>
+  el instanceof viewOf(el).HTMLInputElement ? el : undefined;
+
 /**
  * Number input (APG spinbutton): a text `input role=spinbutton` with two steppers that aren't Tab
  * stops. Arrows step, Home/End go to the bounds, Enter formats, blur formats and clamps.
@@ -433,7 +438,8 @@ export const numberInput = definePrimitive({
       show();
       return true;
     };
-    const commit = (event: Event | undefined, blur: boolean, selection?: Selection) => {
+    // `blur` is the focus event when the input lost focus.
+    const commit = (event: Event | undefined, blur?: FocusEvent, selection?: Selection) => {
       // A typed text a controlled parent ignored (no re-render, so no `sync`) goes back to its value.
       if (options().value !== undefined) {
         const { value, text } = store.get();
@@ -444,14 +450,15 @@ export const numberInput = definePrimitive({
       // Text that isn't a number goes back to the last value that was (UI SDK; Zag empties it).
       if (state.text.trim() !== '' && Number.isNaN(number)) number = asNumber(settled);
       const { clampValueOnBlur = !state.allowOverflow } = options();
-      const clamps = blur && clampValueOnBlur && !Number.isNaN(number) && outOfRange(number, state);
+      const clamps =
+        !!blur && clampValueOnBlur && !Number.isNaN(number) && outOfRange(number, state);
       const text = format(clamps ? clamp(orZero(number), state.min, state.max) : number);
       // A commit ends typing even when the text stays, so later values show formatted (Zag).
       raw = false;
       if (text !== state.text || (seeded && unformatted(text)))
         set(text, 'input-commit', event, true);
       show(selection);
-      if (blur) notify(ctx, 'onFocusChange', false, { event: event as FocusEvent });
+      if (blur) notify(ctx, 'onFocusChange', false, { event: blur });
       if (blur && !clamps && outOfRange(asNumber(text), state)) invalidCheck(text, event);
       // A controlled value arrives after this event, so its commit reports the text just asked
       // for; an uncontrolled one reports what the store holds, the value an `onValueChange` handler
@@ -564,16 +571,16 @@ export const numberInput = definePrimitive({
             show();
             return;
           case 'Enter':
-            commit(event, false, selectionOf(el));
+            commit(event, undefined, selectionOf(el));
             return;
           default:
           // Page Up/Down and the rest are left to the input (N1).
         }
       },
-      focusChange(focused: boolean, event: Event) {
+      focusChange(focused: boolean, event: FocusEvent) {
         store.set({ focused });
-        if (focused) notify(ctx, 'onFocusChange', true, { event: event as FocusEvent });
-        else commit(event, true);
+        if (focused) notify(ctx, 'onFocusChange', true, { event });
+        else commit(event, event);
       },
       spin,
       /**
@@ -662,12 +669,21 @@ export const numberInput = definePrimitive({
         };
       },
       on: {
-        input: (event, ctx) => ctx.api.typed(ctx.el as HTMLInputElement, event),
-        keydown: (event, ctx) => ctx.api.keydown(event, ctx.el as HTMLInputElement),
+        input: (event, ctx) => {
+          const input = nativeInput(ctx.el);
+          if (input) ctx.api.typed(input, event);
+        },
+        keydown: (event, ctx) => {
+          const input = nativeInput(ctx.el);
+          if (input) ctx.api.keydown(event, input);
+        },
         focus: (event, ctx) => ctx.api.focusChange(true, event),
         blur: (event, ctx) => ctx.api.focusChange(false, event),
       },
-      bind: (el, ctx) => ctx.api.bindInput(el as HTMLInputElement),
+      bind: (el, ctx) => {
+        const input = nativeInput(el);
+        return input && ctx.api.bindInput(input);
+      },
     },
     'increment-trigger': {
       attrs: (state, view) => triggerAttrs(state, view.id, 1),

@@ -69,6 +69,20 @@ export type PopoverReason =
   | 'parent-close'
   | 'imperative';
 
+// Every reason an open can close with, so `open()` resolves with one of them.
+const POPOVER_REASONS = {
+  'trigger-press': 0,
+  'close-press': 0,
+  'item-press': 0,
+  action: 0,
+  'escape-key': 0,
+  back: 0,
+  'outside-press': 0,
+  'focus-out': 0,
+  'parent-close': 0,
+  imperative: 0,
+} satisfies Record<PopoverReason, 0>;
+
 /** @stable */
 export interface PopoverOptions extends DismissOptions {
   /** Whether it is open; pass it with `onOpenChange` to control it. */
@@ -165,7 +179,8 @@ export function restoresFocus(reason: PopoverReason | MenuReason | SelectReason,
   }
   if (reason !== 'outside-press' || !(event instanceof MouseEvent)) return true;
   if (isContextPress(event)) return false;
-  for (let node = event.target as Node | null; node; node = node.parentNode) {
+  const { target } = event;
+  for (let node = target instanceof Node ? target : null; node; node = node.parentNode) {
     if (node instanceof Element && isFocusable(node)) return false;
   }
   return true;
@@ -307,7 +322,7 @@ export const popover = definePrimitive({
     return {
       setOpen,
       dismiss,
-      ...overlayOpen<PopoverReason>(ctx, setOpen),
+      ...overlayOpen<PopoverReason>(ctx, setOpen, POPOVER_REASONS),
       settled: presence.settled,
       layer: () => layer,
       bindTrigger: el => {

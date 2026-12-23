@@ -7,8 +7,9 @@
 // `popover.test.ts`'s, run on `mount`; the rest is ours.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { mount } from '../../testing/mount';
-import { dialog } from '../dialog/dialogPrimitive';
-import { popover } from '../popover/popoverPrimitive';
+import { ofType, query } from '../../tests/dom';
+import { type DialogOptions, dialog } from '../dialog/dialogPrimitive';
+import { type PopoverOptions, popover } from '../popover/popoverPrimitive';
 
 const mounts: { unmount: () => void }[] = [];
 const kept = <T extends { unmount: () => void }>(view: T) => {
@@ -20,6 +21,12 @@ afterEach(() => {
   rs.useRealTimers();
   document.body.replaceChildren();
 });
+
+// Dialog and popover, each mounted through its own `mount`, for the cases they share.
+const overlays = [
+  ['dialog', (options: DialogOptions, markup: string) => mount(dialog, options, markup)],
+  ['popover', (options: PopoverOptions, markup: string) => mount(popover, options, markup)],
+] as const;
 
 const wait = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
 // A mouse press off the content's box: jsdom lays everything out at 0,0, which counts as inside.
@@ -57,7 +64,7 @@ describe('method="dialog" forms (popup-in-form.test.ts)', () => {
           '<positioner><content><form method="dialog"><button value="save">Save</button></form></content></positioner>',
         ),
       );
-      const form = view.container.querySelector('form') as HTMLFormElement;
+      const form = query(view.container, 'form', HTMLFormElement);
       form.addEventListener('submit', event => prevent && event.preventDefault());
       form.requestSubmit(form.querySelector('button'));
       expect(
@@ -80,7 +87,7 @@ describe('method="dialog" forms (popup-in-form.test.ts)', () => {
         '<positioner><content><form method="dialog"><button value="save">Save</button></form></content></positioner>',
       ),
     );
-    const form = view.container.querySelector('form') as HTMLFormElement;
+    const form = query(view.container, 'form', HTMLFormElement);
     form.addEventListener('submit', event => event.stopPropagation());
     form.requestSubmit(form.querySelector('button'));
     rs.runAllTimers();
@@ -96,11 +103,11 @@ describe('method="dialog" forms (popup-in-form.test.ts)', () => {
         '<trigger>Filter</trigger><positioner><content><form><button>Apply</button><button formmethod="dialog" value="done">Done</button></form></content></positioner>',
       ),
     );
-    const form = view.container.querySelector('form') as HTMLFormElement;
+    const form = query(view.container, 'form', HTMLFormElement);
     const [apply, done] = form.querySelectorAll('button');
     // The page handles its own submit; the dialog-method one is the popover's.
     form.addEventListener('submit', event => {
-      if ((event as SubmitEvent).submitter === apply) event.preventDefault();
+      if ('submitter' in event && event.submitter === apply) event.preventDefault();
     });
     form.requestSubmit(apply);
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -112,23 +119,19 @@ describe('method="dialog" forms (popup-in-form.test.ts)', () => {
 });
 
 describe('initialFocus (initial-focus-fallback.test.ts)', () => {
-  for (const [name, primitive] of [
-    ['dialog', dialog],
-    ['popover', popover],
-  ] as const) {
+  for (const [name, mountOverlay] of overlays) {
     for (const [what, target] of [
       ['a disabled button', '<button id="save" disabled>Save</button>'],
       ["an element that can't take focus", '<p id="save">Saved</p>'],
     ]) {
       it(`${name}: an initialFocus that lands on ${what} focuses the content`, async () => {
         const view = kept(
-          mount(
-            primitive as typeof dialog,
+          mountOverlay(
             { initialFocus: '#save' },
             `<trigger>Open</trigger><positioner><content>${target}<button>Cancel</button></content></positioner>`,
           ),
         );
-        (view.part('trigger') as HTMLElement).focus();
+        ofType(view.part('trigger'), HTMLElement).focus();
         await view.keys('Enter');
         await wait();
         expect(view.state.open).toBe(true);
@@ -141,19 +144,16 @@ describe('initialFocus (initial-focus-fallback.test.ts)', () => {
         ['#two', 'two'],
         ['content', 'content'],
         ['none', 'trigger'],
-      ]) {
-        const view = mount(
-          primitive as typeof dialog,
+      ] as const) {
+        const view = mountOverlay(
           { initialFocus: setting },
           '<trigger>Open</trigger><positioner><content><button>One</button><button id="two">Two</button></content></positioner>',
         );
-        (view.part('trigger') as HTMLElement).focus();
+        ofType(view.part('trigger'), HTMLElement).focus();
         await view.keys('Enter');
         await wait();
         const want =
-          expected === 'two'
-            ? view.container.querySelector('#two')
-            : view.part(expected as 'content' | 'trigger');
+          expected === 'two' ? view.container.querySelector('#two') : view.part(expected);
         expect([setting, document.activeElement === want]).toEqual([setting, true]);
         view.unmount();
       }
@@ -166,12 +166,11 @@ describe('initialFocus (initial-focus-fallback.test.ts)', () => {
         ['none', 'body'],
         ['#outside', 'outside'],
       ]) {
-        const view = mount(
-          primitive as typeof dialog,
+        const view = mountOverlay(
           { finalFocus: setting },
           '<trigger>Open</trigger><positioner><content><button>One</button></content></positioner>',
         );
-        (view.part('trigger') as HTMLElement).focus();
+        ofType(view.part('trigger'), HTMLElement).focus();
         await view.keys('Enter');
         await wait();
         await view.keys('Escape');
@@ -305,7 +304,7 @@ describe('persistentElements and pendingAnnouncement', () => {
         '<positioner><content><close>Save</close></content></positioner>',
       ),
     );
-    const close = view.part('close') as HTMLElement & { action?: unknown };
+    const close = ofType(view.part('close'), HTMLElement);
     // The close's action is a part prop: press through the api with one.
     view.api.pressClose(close, { action: () => new Promise(() => undefined) }, new Event('click'));
     rs.advanceTimersByTime(2000);
@@ -322,7 +321,7 @@ describe('popover Title and Description (popup-title.test.ts)', () => {
         '<positioner><content><title>Notifications</title><description>Unread first</description></content></positioner>',
       ),
     );
-    const content = named.part('content') as HTMLElement;
+    const content = ofType(named.part('content'), HTMLElement);
     expect(content.getAttribute('aria-labelledby')).toBe(named.part('title')?.id);
     expect(content.getAttribute('aria-describedby')).toBe(named.part('description')?.id);
     const plain = kept(
@@ -334,27 +333,18 @@ describe('popover Title and Description (popup-title.test.ts)', () => {
 });
 
 describe('focusableWhenDisabled triggers', () => {
-  for (const [name, primitive] of [
-    ['dialog', dialog],
-    ['popover', popover],
-  ] as const) {
+  for (const [name, mountOverlay] of overlays) {
     it(`${name}: a disabled trigger is native by default, aria-disabled when focusable, and never opens`, async () => {
-      const native = kept(
-        mount(primitive as typeof dialog, {}, '<trigger disabled>Open</trigger>'),
-      );
-      const nativeTrigger = native.part('trigger') as HTMLButtonElement;
+      const native = kept(mountOverlay({}, '<trigger disabled>Open</trigger>'));
+      const nativeTrigger = ofType(native.part('trigger'), HTMLButtonElement);
       expect([nativeTrigger.disabled, nativeTrigger.hasAttribute('data-disabled')]).toEqual([
         true,
         true,
       ]);
       const view = kept(
-        mount(
-          primitive as typeof dialog,
-          {},
-          '<trigger disabled focusable-when-disabled>Open</trigger>',
-        ),
+        mountOverlay({}, '<trigger disabled focusable-when-disabled>Open</trigger>'),
       );
-      const trigger = view.part('trigger') as HTMLButtonElement;
+      const trigger = ofType(view.part('trigger'), HTMLButtonElement);
       expect(trigger.disabled).toBe(false);
       expect(trigger.getAttribute('aria-disabled')).toBe('true');
       trigger.focus();

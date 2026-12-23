@@ -3,6 +3,7 @@
 // instance is `resizable.create(options, id)`, connected for the controller
 // (upstream `kept`); `rs` for `vi`; and the em, vh and vw cases.
 import { describe, expect, rs, test } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import {
   allHandleBounds,
   carryLayout,
@@ -24,11 +25,11 @@ import { createResizableController, type ResizableOptions, resizable } from './r
 import { loadLayout, type ResizableStorage, saveLayout } from './resizableStorage';
 
 const vi = rs;
-const kept = <T extends { connect(): void }>(instance: T) => {
+const kept = <T extends { connect(): void; store: { get(): { layout: number[] } } }>(
+  instance: T,
+) => {
   instance.connect();
-  return Object.assign(instance, {
-    get: () => (instance as unknown as { store: { get(): { layout: number[] } } }).store.get(),
-  });
+  return Object.assign(instance, { get: () => instance.store.get() });
 };
 
 const panel = (overrides: Partial<PanelConstraints> = {}): PanelConstraints => ({
@@ -212,8 +213,8 @@ describe('moving a handle', () => {
         panels.every(
           (one, index) =>
             !one.collapsible &&
-            layout[index]! >= one.min - 1e-6 &&
-            layout[index]! <= one.max + 1e-6,
+            defined(layout[index]) >= one.min - 1e-6 &&
+            defined(layout[index]) <= one.max + 1e-6,
         )
       ) {
         onePass++;
@@ -381,7 +382,7 @@ describe('the primitive without a DOM', () => {
       [[40, 60], 'drag'],
     ]);
     expect(onLayoutCommit).toHaveBeenCalledTimes(1);
-    expect(onLayoutCommit.mock.calls[0]![0]).toEqual([40, 60]);
+    expect(onLayoutCommit).toHaveBeenNthCalledWith(1, [40, 60], expect.anything());
   });
 
   test('a controlled group whose owner passes back the last move after the drag ends saves that move', async () => {
@@ -448,7 +449,7 @@ describe('the primitive without a DOM', () => {
     const press = (init: KeyboardEventInit) => {
       const event = new KeyboardEvent('keydown', { key: 'ArrowRight', ...init });
       const preventDefault = vi.spyOn(event, 'preventDefault');
-      instance.api.internal.keydown(event, 'h', {} as HTMLElement);
+      instance.api.internal.keydown(event, 'h', document.createElement('div'));
       return preventDefault;
     };
     for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
@@ -470,7 +471,8 @@ describe('the primitive without a DOM', () => {
   test('the controller collapses and expands back to the size before', () => {
     const controller = createResizableController();
     const instance = kept(group({ controller }));
-    instance.setOptions({ controller } as ResizableOptions);
+    const options: ResizableOptions & { controller: typeof controller } = { controller };
+    instance.setOptions(options);
     controller.resize('sidebar', '400px');
     expect(controller.getLayout()).toEqual([40, 60]);
     expect(controller.collapse('sidebar')).toBe(true);
@@ -496,7 +498,11 @@ describe('the primitive without a DOM', () => {
     instance.api.internal.setPanels(['a', 'b'], [{ defaultSize: 30, minSize: '300px' }, {}]);
     instance.api.internal.setSpace(600);
     expect(instance.api.getLayout()).toEqual([50, 50]);
-    expect(onLayoutChange.mock.calls[0]![1].reason).toBe('resize');
+    expect(onLayoutChange).toHaveBeenNthCalledWith(
+      1,
+      expect.anything(),
+      expect.objectContaining({ reason: 'resize' }),
+    );
   });
 
   // UI SDK resizable-props.test.ts; the space comes straight from `setSpace`, as upstream.

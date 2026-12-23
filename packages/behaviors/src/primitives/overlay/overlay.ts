@@ -6,8 +6,10 @@
 import { popupResult } from '../../behaviors/core/action';
 import { whenExitEnds } from '../../behaviors/motion/presence';
 import { changeDetails } from '../../kernel/changeDetails';
+import { isKeyOf, prop, viewOf } from '../../kernel/narrow';
 import type { EventOf } from '../../kernel/reasons';
 import { changeSource } from '../../kernel/source';
+import { entry } from '../../kernel/store';
 import type { ChangeDetails, ChangeSource, PrimitiveContext, Store } from '../../kernel/types';
 
 /** The state an overlay primitive shares: whether it is open, and whether its content is in the page. */
@@ -208,7 +210,7 @@ export const stopExit = (el: HTMLElement) => {
         if (ended || canceled) return;
         ended = true;
         exits.delete(el);
-        ctx.store.set({ [key]: false } as Record<K, boolean>);
+        ctx.store.set(entry<Record<K, boolean>, K>(key, false));
         presence?.end(false);
       };
       const hold = settles ? holds.get(ctx.store) : undefined;
@@ -271,16 +273,17 @@ type OverlayContext = Pick<
 export function openResult<R extends string>(
   ctx: OverlayContext,
   hide: () => void,
-): (show: () => boolean, signal?: AbortSignal) => Promise<OpenResult<R>> {
-  let pending:
-    | { promise: Promise<OpenResult<R>>; resolve: (result: OpenResult<R>) => void }
-    | undefined;
+  reasons: Readonly<Record<R, unknown>>,
+): (show: () => boolean, signal?: AbortSignal) => Promise<OpenResult<R | 'imperative'>> {
+  let pending: Promise<OpenResult<R | 'imperative'>> | undefined;
+  let resolvePending: ((result: OpenResult<R | 'imperative'>) => void) | undefined;
   // The accepted close the store is closing for; a close the owner made by itself has none.
-  let requested: OpenResult<R> | undefined;
-  const settle = (result: OpenResult<R>) => {
-    const done = pending;
+  let requested: OpenResult<R | 'imperative'> | undefined;
+  const settle = (result: OpenResult<R | 'imperative'>) => {
+    const done = resolvePending;
     pending = undefined;
-    done?.resolve(result);
+    resolvePending = undefined;
+    done?.(result);
   };
   ctx.onChange((key, value, details) => {
     if (key !== 'open') return;
@@ -288,11 +291,12 @@ export function openResult<R extends string>(
       requested = undefined;
       return;
     }
-    const { returnValue } = details as { returnValue?: string };
+    const returnValue = prop(details, 'returnValue');
+    const { reason } = details;
     requested = {
-      reason: details.reason as R,
+      reason: isKeyOf(reasons, reason) ? reason : 'imperative',
       source: details.source,
-      ...(returnValue !== undefined && { returnValue }),
+      ...(typeof returnValue === 'string' && { returnValue }),
     };
   });
   ctx.onConnect(() => {
@@ -310,7 +314,7 @@ export function openResult<R extends string>(
       // An uncontrolled close tells `onChange` after the store: read its details a microtask later.
       queueMicrotask(() => {
         if (ctx.store.get().open) return;
-        settle(requested ?? { reason: 'imperative' as R, source: 'programmatic' });
+        settle(requested ?? { reason: 'imperative', source: 'programmatic' });
         requested = undefined;
       });
     });
@@ -328,28 +332,24 @@ export function openResult<R extends string>(
   });
   const unopened = () =>
     popupResult(
-      Promise.resolve<OpenResult<R>>({
-        reason: 'imperative' as R,
+      Promise.resolve<OpenResult<R | 'imperative'>>({
+        reason: 'imperative',
         source: changeSource('imperative'),
       }),
     );
   return (show, signal) => {
     if (signal?.aborted || !show()) return unopened();
-    if (!pending) {
-      let resolve!: (result: OpenResult<R>) => void;
-      const promise = popupResult(
-        new Promise<OpenResult<R>>(done => {
-          resolve = done;
-        }),
-      );
-      pending = { promise, resolve };
-    }
+    pending ??= popupResult(
+      new Promise<OpenResult<R | 'imperative'>>(done => {
+        resolvePending = done;
+      }),
+    );
     if (signal) {
       const abort = () => hide();
       signal.addEventListener('abort', abort, { once: true });
-      pending.promise.then(() => signal.removeEventListener('abort', abort));
+      pending.then(() => signal.removeEventListener('abort', abort));
     }
-    return pending.promise;
+    return pending;
   };
 }
 
@@ -385,10 +385,14 @@ export type OnPayloadChange = (
  * @internal
  */
 export function overlayOpen<R extends string>(
-  ctx: OverlayContext & { options(): object },
+  ctx: Omit<OverlayContext, 'store'> & {
+    store: Store<OverlayState & { trigger?: string | null }>;
+    options(): object;
+  },
   setOpen: (open: boolean, reason: 'imperative') => boolean,
+  reasons: Readonly<Record<R, unknown>>,
 ) {
-  const result = openResult<R>(ctx, () => setOpen(false, 'imperative'));
+  const result = openResult<R>(ctx, () => setOpen(false, 'imperative'), reasons);
   let payload: unknown;
   ctx.onConnect(() => {
     let { open } = ctx.store.get();
@@ -407,7 +411,8 @@ export function overlayOpen<R extends string>(
   ) => {
     if (Object.is(next, payload)) return true;
     const details = changeDetails(reason, event);
-    (ctx.options() as { onPayloadChange?: OnPayloadChange }).onPayloadChange?.(next, details);
+    const onPayloadChange = prop(ctx.options(), 'onPayloadChange');
+    if (typeof onPayloadChange === 'function') onPayloadChange(next, details);
     if (details.canceled) return false;
     payload = next;
     return true;
@@ -424,7 +429,7 @@ export function overlayOpen<R extends string>(
       if (!change(before, reason, event)) payload = before;
     };
   };
-  const store = ctx.store as unknown as Store<{ open: boolean; trigger?: string | null }>;
+  const { store } = ctx;
   return {
     payload: () => payload,
     open: (options: OpenOptions = {}) =>
@@ -612,9 +617,15 @@ export function closeOnDialogForm(
   close: (event: Event, returnValue: string | undefined) => void,
 ): () => void {
   let seen: Event | undefined;
-  const onSubmit = (event: Event, form = event.target as HTMLFormElement) => {
+  const view = viewOf(el);
+  const onSubmit = (event: Event, form = event.target) => {
     seen = event;
-    const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+    if (!(form instanceof view.HTMLFormElement)) return;
+    const found = prop(event, 'submitter');
+    const submitter =
+      found instanceof view.HTMLButtonElement || found instanceof view.HTMLInputElement
+        ? found
+        : null;
     const method = submitter?.getAttribute('formmethod') ?? form.getAttribute('method');
     if (event.defaultPrevented || method?.toLowerCase() !== 'dialog' || !ownForm(form)) return;
     event.preventDefault();
@@ -622,7 +633,7 @@ export function closeOnDialogForm(
   };
   let late: ReturnType<typeof setTimeout> | undefined;
   const onOwnSubmit = (event: Event) => {
-    const form = event.target as HTMLFormElement;
+    const form = event.target;
     late = setTimeout(() => seen !== event && onSubmit(event, form));
   };
   const root = el.getRootNode();

@@ -59,7 +59,7 @@ export interface MeterValueState extends MeterState {
  * The state `meter` keeps: its settings, the value, and its labels. Parts read it; render functions get `MeterState`.
  * @experimental
  */
-export interface MeterStoreState extends GaugeSettings {
+export interface MeterStoreState extends GaugeSettings<number> {
   value: number;
   /** How many Label parts are on the page. Any of them names the meter. */
   labels: number;
@@ -73,11 +73,10 @@ const meterState = (state: MeterStoreState): MeterState => ({
   percent: percentOf(state),
 });
 
-// The value is never null, so `getValueLabel` never receives null, and the settings Progress
-// shares take the meter's narrower function as their own. A missing or non-finite value reads as
-// the minimum: an empty meter.
+// The value is never null, so `getValueLabel` never receives null. A missing or non-finite value
+// reads as the minimum: an empty meter.
 function settings(options: MeterOptions) {
-  const shared = gaugeSettings(options as GaugeOptions);
+  const shared = gaugeSettings<number>(options);
   return { ...shared, value: finite(options.value, shared.min) };
 }
 

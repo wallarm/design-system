@@ -334,7 +334,7 @@ export const tour = definePrimitive({
         return;
       }
       cleanEffect();
-      const own = { step: step.id } as { step: string; cleanup?: () => void };
+      const own: { step: string; cleanup?: () => void } = { step: step.id };
       const live = () => running && effect === own;
       const args: TourEffectArgs = {
         show: () => {
@@ -547,7 +547,7 @@ export const tour = definePrimitive({
       rect = null;
       const rtl = getComputedStyle(box).direction === 'rtl';
       store.set({ placement: resolvePlacement(step?.positioning?.placement ?? 'bottom', rtl) });
-      let unplace = () => undefined as void;
+      let unplace = (): void => undefined;
       if (step?.type === 'tooltip' && el && positioner) {
         const floating = positioner;
         const reference = {
@@ -635,7 +635,7 @@ export const tour = definePrimitive({
       if (view?.step === state.step) return;
       hideStep();
       // Set before showing: `showStep` writes the store, which runs this again.
-      const next = { step: state.step, stop: () => undefined as void };
+      const next = { step: state.step, stop: (): void => undefined };
       view = next;
       next.stop = showStep(content);
     };

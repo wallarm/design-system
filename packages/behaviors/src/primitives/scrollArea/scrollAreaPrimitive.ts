@@ -10,6 +10,7 @@ import { createDragSession } from '../../behaviors/drag-and-drop/drag';
 import { bindTabStop } from '../../behaviors/focus-and-keys/tabbable';
 import { createStickToBottom } from '../../behaviors/lists/stickToBottom';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import {
   type AxisMetrics,
   draggedPosition,
@@ -116,7 +117,7 @@ function createScrollView(
   const timers = { x: 0, y: 0 };
   const last = { x: 0, y: 0 };
   const thumbSize = { x: 0, y: 0 };
-  let checkTabStop = () => undefined as void;
+  let checkTabStop = (): void => undefined;
   const drags = createDragSession();
   // The part holding the running drag, so it ends when that part leaves the page.
   let holder: HTMLElement | undefined;
@@ -300,10 +301,12 @@ function createScrollView(
       // Any pointer type counts, touch too (Zag); a move keeps it on after a leave to a child.
       const enter = () => setHover(true);
       const move = (event: PointerEvent) => {
-        if (el.contains(event.target as Node)) setHover(true);
+        const { target } = event;
+        if (target instanceof viewOf(el).Node && el.contains(target)) setHover(true);
       };
       const leave = (event: PointerEvent) => {
-        if (!el.contains(event.relatedTarget as Node | null)) setHover(false);
+        const to = event.relatedTarget;
+        if (!(to instanceof viewOf(el).Node && el.contains(to))) setHover(false);
       };
       el.addEventListener('pointerenter', enter);
       el.addEventListener('pointermove', move);

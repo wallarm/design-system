@@ -1,11 +1,11 @@
 import { type ControllerSubscription, createController } from '../../kernel/controller';
-import { definePrimitive, type PrimitiveConfig } from '../../kernel/definePrimitive';
-import type { ChangeDetails } from '../../kernel/types';
+import { definePrimitive } from '../../kernel/definePrimitive';
+import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';
 import {
   type CheckboxOptions,
   type CheckboxReason,
   type CheckboxState,
-  checkbox,
+  checkboxWith,
 } from '../checkbox/checkboxPrimitive';
 
 /** @stable */
@@ -26,21 +26,10 @@ export interface SwitchOptions
 }
 
 /** @experimental */
-export interface SwitchState extends Omit<CheckboxState, 'checked'> {
-  checked: boolean;
-}
+export interface SwitchState extends CheckboxState<never> {}
 
-type CheckboxConfig = typeof checkbox.config;
-
-// The checkbox's state, api and slots, read for on/off only: from boolean options its toggle
-// (`nextChecked`) and form reset (the first render's value) only ever produce booleans, so the
-// checkbox config is a switch config — the cast narrows `CheckedState` to `boolean`, nothing else.
-const base = checkbox.config as unknown as PrimitiveConfig<
-  SwitchOptions,
-  SwitchState,
-  ReturnType<CheckboxConfig['api']>,
-  CheckboxConfig['slots']
->;
+// The checkbox on or off only: with no `indeterminate`, its state and api hold booleans.
+const base = checkboxWith<never>('switch').config;
 // No indicator: the thumb is a switch's mark.
 const { indicator: _indicator, ...baseSlots } = base.slots;
 const look = (state: SwitchState) => ({
@@ -58,7 +47,8 @@ const look = (state: SwitchState) => ({
  */
 export const switchPrimitive = definePrimitive({
   ...base,
-  name: 'switch',
+  state: (options: SwitchOptions): SwitchState => base.state(options),
+  api: (ctx: PrimitiveContext<SwitchOptions, SwitchState>) => base.api(ctx),
   // No `parent`: a switch is never a group's "select all".
   options: { value: 'string', checked: 'boolean' },
   // The checkbox's `setChecked`.

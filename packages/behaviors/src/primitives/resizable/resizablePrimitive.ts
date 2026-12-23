@@ -148,10 +148,10 @@ const orientationAttrs = (state: State) => ({ 'data-orientation': state.orientat
 // handles' size comes off every panel in proportion, and a panel's share of
 // what panels have is exactly its size.
 function panelStyle(props: ResizablePanelProps) {
-  const sized = props.defaultSize !== undefined;
-  const basis = sized ? toCSS(props.defaultSize as ResizableSize) : '0px';
+  const { defaultSize } = props;
+  const basis = defaultSize === undefined ? '0px' : toCSS(defaultSize);
   return {
-    flex: `${sized ? 0 : 1} 1 var(--resizable-panel-size, ${basis})`,
+    flex: `${defaultSize === undefined ? 1 : 0} 1 var(--resizable-panel-size, ${basis})`,
     minWidth: '0',
     minHeight: '0',
   };
@@ -283,7 +283,7 @@ export const resizable = definePrimitive({
           el,
           key,
           get props() {
-            return ctx.props as Record<string, unknown>;
+            return ctx.props;
           },
         });
         const stop = paint(el, ctx.store, () => {
@@ -335,7 +335,7 @@ export const resizable = definePrimitive({
           el,
           key,
           get props() {
-            return ctx.props as Record<string, unknown>;
+            return ctx.props;
           },
         });
         const stop = paint(el, store, () => {

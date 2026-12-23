@@ -3,6 +3,7 @@ import type { ImageCrop } from '../../image/cropImage';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import { notify as notifyCallback } from '../../kernel/dispatch';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeDetails, ChangeSource } from '../../kernel/types';
 import { imageStatus } from '../avatar/avatarPrimitive';
 import {
@@ -252,8 +253,10 @@ export const imageCropper = definePrimitive({
       if (panning || pinching) store.set({ panning: false, pinching: false });
     };
     const spread = () => {
-      const [a, b] = [...pointers.values()] as [Point, Point];
-      return { distance: Math.hypot(b.x - a.x, b.y - a.y), midpoint: midpoint(a, b) };
+      const [a, b] = [...pointers.values()];
+      return a && b
+        ? { distance: Math.hypot(b.x - a.x, b.y - a.y), midpoint: midpoint(a, b) }
+        : null;
     };
     /** A source point under a client point, against the live viewport rect (OB-IC5, OB-IC13). */
     const sourceAt = (
@@ -531,6 +534,7 @@ export const imageCropper = definePrimitive({
             } else if (pinch) {
               // Behavior: Zag pinch (machine.mjs:540-578), anchored at the live midpoint.
               const now = spread();
+              if (!now) return;
               const { minZoom, maxZoom, aspectRatio } = store.get();
               const next = pinchZoom(ready.zoom, now.distance, pinch.distance, minZoom, maxZoom);
               const crop = pinchStep(
@@ -652,7 +656,12 @@ export const imageCropper = definePrimitive({
       on: {
         pointerdown: (event, { api, el, id }) => {
           const selection = el.ownerDocument.getElementById(id('selection'));
-          api.press(event, el, !!selection?.contains(event.target as Node));
+          const { target } = event;
+          api.press(
+            event,
+            el,
+            !!selection && target instanceof viewOf(el).Node && selection.contains(target),
+          );
         },
       },
       bind: (el, { api }) => api.bindViewport(el),
@@ -689,7 +698,8 @@ export const imageCropper = definePrimitive({
           },
         };
       },
-      bind: (el, { api }) => api.watchImage(el as HTMLImageElement),
+      bind: (el, { api }) =>
+        el instanceof viewOf(el).HTMLImageElement ? api.watchImage(el) : undefined,
     },
     selection: {
       role: 'slider',

@@ -12,9 +12,10 @@ import { createChange } from '../../kernel/createChange';
 import { createCommit } from '../../kernel/dispatch';
 import { currentCause } from '../../kernel/source';
 import type { PrimitiveContext } from '../../kernel/types';
-import { isRTL, resizableDom } from './resizableDom';
+import { isRTL, type PanelProps, resizableDom } from './resizableDom';
 import {
   allHandleBounds,
+  at,
   carryLayout,
   constraintsOf,
   endDelta,
@@ -25,7 +26,6 @@ import {
   isCollapsed,
   keyDelta,
   type PanelConstraints,
-  type PanelSizes,
   type ResizableSize,
   resizeAt,
   resizePanel,
@@ -36,7 +36,6 @@ import {
 } from './resizableLayout';
 import type {
   ResizableChangeOptions,
-  ResizableHandleProps,
   ResizableLayoutChangeReason,
   ResizableOptions,
 } from './resizablePrimitive';
@@ -98,7 +97,7 @@ const sameRecord = (a: Record<string, number>, b: Record<string, number>) => {
 const sameConstraints = (a: readonly PanelConstraints[], b: readonly PanelConstraints[]) =>
   a.length === b.length &&
   a.every((panel, index) => {
-    const other = b[index] as PanelConstraints;
+    const other = at(b, index);
     return (
       sameSize(panel.min, other.min) &&
       sameSize(panel.max, other.max) &&
@@ -132,12 +131,13 @@ function shownValues(
     layout.length === constraints.length ? allHandleBounds(layout, constraints, locked) : [];
   for (const [key, index] of Object.entries(handles)) {
     const range = bounds[index];
-    if (!range) {
+    const before = previous[key];
+    const panel = ids[index];
+    if (!range || panel === undefined) {
       continue;
     }
-    const before = previous[key];
     const value = {
-      panel: ids[index] as string,
+      panel,
       now: layout[index] ?? 0,
       ...range,
       disabled: !!locked[index],
@@ -164,7 +164,7 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
   const commit = createCommit(context);
   // The pixels panels share, as last measured.
   let space = 0;
-  let sizes: PanelSizes[] = [];
+  let sizes: PanelProps[] = [];
   let drag: Drag | undefined;
   // Keys commit when they come up, so holding one commits once.
   let keys: { start: number[]; event?: KeyboardEvent } | undefined;
@@ -182,9 +182,7 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
   const isDisabled = () => store.get().disabled || store.get().formDisabled;
   const panelDisabled = (index: number) => {
     const id = store.get().ids[index];
-    return (
-      id !== undefined && !!sizes[index] && !!(sizes[index] as { disabled?: boolean }).disabled
-    );
+    return id !== undefined && !!sizes[index]?.disabled;
   };
   // Ours: a disabled panel stops the handles on either side of it.
   const besideDisabled = (index: number) => panelDisabled(index) || panelDisabled(index + 1);
@@ -192,7 +190,7 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
     const index = store.get().handles[key];
     return (
       isDisabled() ||
-      !!(dom.handleProps(key) as ResizableHandleProps | undefined)?.disabled ||
+      !!dom.handleProps(key)?.disabled ||
       (index !== undefined && besideDisabled(index))
     );
   };
@@ -201,7 +199,7 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
   function locked() {
     const result: boolean[] = [];
     for (const [key, index] of Object.entries(store.get().handles)) {
-      if ((dom.handleProps(key) as ResizableHandleProps | undefined)?.disabled) {
+      if (dom.handleProps(key)?.disabled) {
         result[index] = true;
       }
     }
@@ -221,14 +219,20 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
     const { ids, constraints } = store.get();
     next.forEach((size, index) => {
       const panel = constraints[index];
-      if (!panel || !isCollapsed(panel, size) || isCollapsed(panel, previous[index] ?? 0)) {
+      const id = ids[index];
+      if (
+        !panel ||
+        id === undefined ||
+        !isCollapsed(panel, size) ||
+        isCollapsed(panel, previous[index] ?? 0)
+      ) {
         return;
       }
       const before =
         drag && !isCollapsed(panel, drag.base[index] ?? 0)
           ? (drag.base[index] ?? 0)
           : (previous[index] ?? 0);
-      expanded.set(ids[index] as string, before);
+      expanded.set(id, before);
     });
   }
 
@@ -243,8 +247,10 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
     stopWaiting?.();
     // Set first: a handler that passes the layout straight back then finds it already applied.
     const before = requested;
-    requested = next as number[];
-    if (!change('layout', next as number[], { reason, event })) {
+    // The layout functions' arrays are typed readonly; the copy is the state's own.
+    const layout = [...next];
+    requested = layout;
+    if (!change('layout', layout, { reason, event })) {
       requested = before;
       return false;
     }
@@ -341,7 +347,7 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
   }
 
   // Panels joined, left or changed their sizes. Not a change: nobody moved anything.
-  function setPanels(ids: string[], panelSizes: PanelSizes[], measured = space) {
+  function setPanels(ids: string[], panelSizes: PanelProps[], measured = space) {
     sizes = panelSizes;
     if (measured > 0) {
       space = measured;
@@ -431,7 +437,7 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
     }
     const target = Math.max(
       panel.min,
-      expanded.get(ids[index] as string) ?? panel.initial ?? panel.min,
+      expanded.get(ids[index] ?? '') ?? panel.initial ?? panel.min,
     );
     const next = resizePanel(layout, constraints, index, target, 1, handles);
     return !isCollapsed(panel, next[index] ?? 0) && commitNow(next, reason, event);
@@ -442,7 +448,7 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
     if (target === null) {
       return;
     }
-    const panel = store.get().constraints[target] as PanelConstraints;
+    const panel = at(store.get().constraints, target);
     if (isCollapsed(panel, current()[target] ?? 0)) {
       expandPanel(target, 'collapse', event, locked());
     } else {
@@ -487,13 +493,12 @@ function resizableApiBody(context: PrimitiveContext<ResizableOptions, State>) {
   function shownNow() {
     const state = store.get();
     const from = shown?.from;
-    if (!from || !shownKeys.every(key => state[key] === from[key])) {
-      shown = {
-        from: state,
-        values: shownValues(state, locked(), shown?.values.handleValues ?? {}),
-      };
+    if (shown && from && shownKeys.every(key => state[key] === from[key])) {
+      return shown.values;
     }
-    return shown!.values;
+    const values = shownValues(state, locked(), shown?.values.handleValues ?? {});
+    shown = { from: state, values };
+    return values;
   }
 
   const api = {

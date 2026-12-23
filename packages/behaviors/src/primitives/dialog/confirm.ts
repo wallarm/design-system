@@ -11,6 +11,7 @@ import {
   createController,
   isControllerAttached,
 } from '../../kernel/controller';
+import { isRecord } from '../../kernel/narrow';
 import type { DialogApi } from './dialogPrimitive';
 
 /**
@@ -41,6 +42,48 @@ export type ConfirmEntry<P = ConfirmOptions> = {
   open(): void;
   done(): void;
 };
+
+/**
+ * A question as `OverlayHost` hands it to its `confirm` renderer. The registry is shared by every
+ * copy of the package and every `createConfirm`, so the payload is `unknown` (read it with
+ * `confirmQuestion`) and the controller is only something to pass to an alert dialog's Root.
+ * @experimental
+ */
+export type HostedConfirm = {
+  controller: object;
+  payload?: unknown;
+  open(): void;
+  done(): void;
+};
+
+/**
+ * Whether a registry entry's data is a question `createConfirm` put there (of any copy).
+ * @internal
+ */
+export const isHostedConfirm = (data: unknown): data is HostedConfirm =>
+  isRecord(data) &&
+  isRecord(data.controller) &&
+  typeof data.open === 'function' &&
+  typeof data.done === 'function';
+
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+/**
+ * A hosted question's payload as `ConfirmOptions`: what isn't of its type is left out.
+ * @experimental
+ */
+export function confirmQuestion(payload: unknown): Partial<ConfirmOptions> {
+  if (!isRecord(payload)) return {};
+  const { tone, requiresHuman } = payload;
+  return {
+    title: text(payload.title),
+    description: text(payload.description),
+    confirmLabel: text(payload.confirmLabel),
+    cancelLabel: text(payload.cancelLabel),
+    tone: tone === 'default' || tone === 'destructive' ? tone : undefined,
+    requiresHuman: typeof requiresHuman === 'boolean' ? requiresHuman : undefined,
+  };
+}
 
 /**
  * What one `confirm()` call takes besides its payload.
