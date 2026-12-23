@@ -46,29 +46,31 @@ describe('Node rendering', () => {
 
 describe('data-slot attributes', () => {
   it('renders data-slot="tree-view" on the root', () => {
-    const { container } = render(
-      <TreeView>
+    render(
+      <TreeView data-testid='tv'>
         <TreeViewItem>Item</TreeViewItem>
       </TreeView>,
     );
 
-    expect(container.querySelector('[data-slot="tree-view"]')).toBeInTheDocument();
+    expect(screen.getByTestId('tv')).toHaveAttribute('data-slot', 'tree-view');
   });
 
   it('renders data-slot="tree-view-item" on items', () => {
-    const { container } = render(
-      <TreeView>
+    render(
+      <TreeView data-testid='tv'>
         <TreeViewItem>A</TreeViewItem>
         <TreeViewItem>B</TreeViewItem>
       </TreeView>,
     );
 
-    expect(container.querySelectorAll('[data-slot="tree-view-item"]')).toHaveLength(2);
+    const items = screen.getAllByTestId('tv--item');
+    expect(items).toHaveLength(2);
+    for (const item of items) expect(item).toHaveAttribute('data-slot', 'tree-view-item');
   });
 
   it('renders a toggle on branches and a spacer on leaves', () => {
-    const { container } = render(
-      <TreeView>
+    render(
+      <TreeView data-testid='tv'>
         <TreeViewItem>
           Branch
           <TreeViewItem>Leaf</TreeViewItem>
@@ -76,8 +78,11 @@ describe('data-slot attributes', () => {
       </TreeView>,
     );
 
-    expect(container.querySelector('[data-slot="tree-view-toggle"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-slot="tree-view-toggle-spacer"]')).toBeInTheDocument();
+    expect(screen.getByTestId('tv--toggle')).toHaveAttribute('data-slot', 'tree-view-toggle');
+    expect(screen.getByTestId('tv--toggle-spacer')).toHaveAttribute(
+      'data-slot',
+      'tree-view-toggle-spacer',
+    );
   });
 });
 

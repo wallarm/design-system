@@ -25,7 +25,7 @@ export interface AssistantMessageMarkdownCodeBlockProps
 /**
  * Markdown fenced code (Figma 181:3500: no header, no line numbers, mono 12/20) with a floating copy button.
  * Highlighting follows the app's `CodeSnippetAdapterProvider`; without one the code is plain.
- * The test id goes on the snippet, so its parts cascade: `…--code-block--copy-button`.
+ * The test id goes on the snippet, so its parts cascade: `…--code-block--copy-button`; the frame is `…--code-block-frame`.
  */
 export const AssistantMessageMarkdownCodeBlock: FC<AssistantMessageMarkdownCodeBlockProps> = ({
   ref,
@@ -40,6 +40,7 @@ export const AssistantMessageMarkdownCodeBlock: FC<AssistantMessageMarkdownCodeB
     {...props}
     ref={ref}
     data-slot='assistant-message-markdown-code-block'
+    data-testid={useTestId('code-block-frame')}
     className={cn(assistantMessageMarkdownCodeBlockVariants(), className)}
   >
     <CodeSnippetRoot

@@ -430,19 +430,19 @@ describe('Stepper', () => {
     );
     const root = screen.getByTestId('ps');
     expect(root).toHaveAttribute('data-slot', 'stepper');
-    for (const slot of [
-      'stepper-list',
-      'stepper-item',
-      'stepper-trigger',
-      'stepper-indicator',
-      'stepper-title',
-      'stepper-description',
-      'stepper-separator',
-      'stepper-content',
-      'stepper-prev-trigger',
-      'stepper-next-trigger',
-    ]) {
-      expect(root.querySelector(`[data-slot="${slot}"]`)).not.toBeNull();
+    for (const [testId, slot] of Object.entries({
+      'ps--list': 'stepper-list',
+      'ps--item-0': 'stepper-item',
+      'ps--item-0--trigger': 'stepper-trigger',
+      'ps--item-0--indicator': 'stepper-indicator',
+      'ps--item-0--title': 'stepper-title',
+      'ps--item-0--description': 'stepper-description',
+      'ps--item-0--separator': 'stepper-separator',
+      'ps--content-0': 'stepper-content',
+      'ps--prev-trigger': 'stepper-prev-trigger',
+      'ps--next-trigger': 'stepper-next-trigger',
+    })) {
+      expect(within(root).getByTestId(testId)).toHaveAttribute('data-slot', slot);
     }
     expect(within(root).getByTestId('ps--item-0--description')).toHaveTextContent('Optional');
   });

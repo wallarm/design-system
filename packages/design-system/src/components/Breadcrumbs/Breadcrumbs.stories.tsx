@@ -15,7 +15,7 @@ const DESCRIPTION = [
 const onCurrentPageClick = fn().mockName('onCurrentPageClick');
 const onCategoryClick = fn().mockName('onCategoryClick');
 
-const meta: Meta<typeof Breadcrumbs> = {
+const meta = {
   title: 'Navigation/Breadcrumbs',
   component: Breadcrumbs,
   subcomponents: { BreadcrumbsItem, BreadcrumbsEllipsis },
@@ -35,7 +35,7 @@ const meta: Meta<typeof Breadcrumbs> = {
       control: false,
     },
   },
-};
+} satisfies Meta<typeof Breadcrumbs>;
 
 export default meta;
 

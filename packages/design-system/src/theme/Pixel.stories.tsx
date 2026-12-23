@@ -2,6 +2,7 @@ import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
 import { HStack, VStack } from '../components/Stack';
 import { Text } from '../components/Text';
+import { cn } from '../utils/cn';
 
 const DESCRIPTION = [
   'Geist Pixel is the decorative typeface. Use it for empty states, and for moments that want personality rather than information.',
@@ -61,7 +62,7 @@ export const Scale: StoryFn<typeof meta> = () => (
             {metrics} · {utilities}
           </Text>
         </HStack>
-        <span className={`${utilities} text-text-primary`}>The quick brown fox</span>
+        <span className={cn(utilities, 'text-text-primary')}>The quick brown fox</span>
       </VStack>
     ))}
   </VStack>

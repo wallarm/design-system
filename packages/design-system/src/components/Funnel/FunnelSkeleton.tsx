@@ -89,6 +89,7 @@ export const FunnelSkeleton: FC<FunnelSkeletonProps> = ({
             <div
               key={i}
               data-slot='funnel-skeleton-column'
+              data-testid={testId && `${testId}--column`}
               className={cn(
                 funnelColumnClasses,
                 'not-first:border-l not-first:border-border-primary-light',
@@ -96,9 +97,24 @@ export const FunnelSkeleton: FC<FunnelSkeletonProps> = ({
             >
               {/* Mirrors the FunnelStep cell: padding, 2px gap, name / value / caption line boxes. */}
               <div className='flex flex-col gap-2 px-12 pt-8'>
-                <Skeleton width='64px' height='16px' rounded={4} />
-                <Skeleton width='48px' height='28px' rounded={6} />
-                <Skeleton width='96px' height='16px' rounded={4} />
+                <Skeleton
+                  width='64px'
+                  height='16px'
+                  rounded={4}
+                  data-testid={testId && `${testId}--column--name`}
+                />
+                <Skeleton
+                  width='48px'
+                  height='28px'
+                  rounded={6}
+                  data-testid={testId && `${testId}--column--value`}
+                />
+                <Skeleton
+                  width='96px'
+                  height='16px'
+                  rounded={4}
+                  data-testid={testId && `${testId}--column--caption`}
+                />
               </div>
             </div>
           ))}

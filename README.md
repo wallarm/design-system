@@ -259,6 +259,13 @@ tests, whose runner owns the promise; mark a deliberately unawaited call with `v
 `no-deprecated` and `switch-exhaustiveness-check` (list the missing cases, do not add a
 `default`) are errors. The other type-aware correctness rules are on too; `unbound-method`
 is off in tests (mock assertions) and `no-redundant-type-constituents` in `*.figma.ts`.
+
+House rules no published plugin checks live in a local Oxlint plugin,
+`packages/configs/oxlint-config/wds.mjs` (tests in `wds.test.mjs`, run by `pnpm test:harness`):
+`wds/disable-needs-reason` (every disable directive says why), `wds/no-data-slot-locator`
+(tests locate by `data-testid`), `wds/satisfies-meta` (stories) and, in the design system,
+`wds/no-template-classname` (merge classes with `cn()`). Each message names the fix and the
+`.claude/rules` file it comes from.
 The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
 no ESLint runner is needed.
 
