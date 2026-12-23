@@ -32,6 +32,11 @@ export default defineConfig({
         'import/no-duplicates': ['error', { preferInline: false }],
       },
     },
+    // Stories may paint demo backdrops and colors with the raw palette.
+    {
+      files: ['**/*.stories.tsx'],
+      rules: { 'better-tailwindcss/no-restricted-classes': 'off' },
+    },
     // Raw palette colors kept on purpose or awaiting a decision; each file is a known exception.
     {
       files: [
@@ -39,13 +44,6 @@ export default defineConfig({
         'src/components/BarList/classes.ts',
         // hover:/active:text-slate-700 on the muted variant
         'src/components/Link/classes.ts',
-        // Story backdrops and demo colors: bg-slate-950 (Loader), bg-slate-900 (Logo),
-        // bg-orange-100 (Skeleton), border-gray-300 (Stack), text-purple-500 (Toast)
-        'src/components/Loader/Loader.stories.tsx',
-        'src/components/Logo/Logo.stories.tsx',
-        'src/components/Skeleton/Skeleton.stories.tsx',
-        'src/components/Stack/Stack.stories.tsx',
-        'src/components/Toast/Toast.stories.tsx',
       ],
       rules: { 'better-tailwindcss/no-restricted-classes': 'off' },
     },
