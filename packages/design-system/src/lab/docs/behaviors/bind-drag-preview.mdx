@@ -174,7 +174,8 @@ You can copy any element, not only the one that was pressed. For a wide row, cop
 
 ```ts
 onStart: start => {
-  const label = el.firstElementChild as HTMLElement;
+  const label = el.firstElementChild;
+  if (!(label instanceof HTMLElement)) return;
   const box = label.getBoundingClientRect();
   preview = bindDragPreview(label, { x: box.left - 12, y: box.top - 8 });
   preview.move(start.clientX, start.clientY);

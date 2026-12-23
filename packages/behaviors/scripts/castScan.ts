@@ -148,6 +148,24 @@ export function fences(markdown: string): { code: string; line: number; tsx: boo
   return found;
 }
 
+const FRAGMENT: [RegExp, string][] = [
+  [/\bas\s+(?!const\b)[A-Za-z_$({[]/, 'as'],
+  [/[\w)\]]!(?=[.[(,;)\s]|$)/, 'non-null'],
+  [/:\s*any\b|<any>/, 'any'],
+];
+
+/** Casts in a fence that doesn't parse, line by line (no `//` comments, no strings). */
+export function fragmentCasts(code: string): Cast[] {
+  return code.split('\n').flatMap((text, index) => {
+    if (SUPPRESSION.test(text)) return [{ line: index + 1, kind: 'ts-comment' }];
+    const bare = text.replace(/\/\/.*$/, '').replace(/(['"`])(?:\\.|(?!\1).)*\1/g, '""');
+    return FRAGMENT.filter(([pattern]) => pattern.test(bare)).map(([, kind]) => ({
+      line: index + 1,
+      kind,
+    }));
+  });
+}
+
 /** Every cast in one file: TypeScript, Markdown / MDX fences, or plain JavaScript. */
 export function castsInFile(path: string, parse: Parse): Cast[] {
   const code = readFileSync(path, 'utf8');
@@ -157,8 +175,11 @@ export function castsInFile(path: string, parse: Parse): Cast[] {
       try {
         ast = parse(fence.code, fence.tsx ? 'fence.tsx' : 'fence.ts');
       } catch {
-        // A fragment (a type alone, an elided `…`) that doesn't parse: nothing to read in it.
-        return [];
+        // A fragment (object members, an elided `…`) that doesn't parse: read it line by line.
+        return fragmentCasts(fence.code).map(cast => ({
+          ...cast,
+          line: cast.line + fence.line - 1,
+        }));
       }
       return castsInAst(ast).map(cast => ({ ...cast, line: cast.line + fence.line - 1 }));
     });

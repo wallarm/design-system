@@ -213,8 +213,10 @@ import { subtreeEnd } from '@wallarm-org/behaviors';
 shift(key: string, by: number) {
   const { rows } = ctx.store.get();
   const index = rows.findIndex(row => row.key === key);
+  const row = rows[index];
+  if (!row) return;
   const after = rows[subtreeEnd(rows, index)]?.key ?? null;
-  tree.move(key, after, rows[index]!.depth + by);
+  tree.move(key, after, row.depth + by);
 },
 ```
 
