@@ -131,9 +131,9 @@ export function LineChart<T extends LineChartDatum = LineChartDatum>({
     seriesByKey,
   });
 
-  // Consumer callback held behind a ref so `emitZoom` (and `useLineChartZoomState`'s
-  // `confirmZoom`) stay referentially stable. Otherwise an inline
-  // `onZoomChange` invalidates `dataValue` and re-renders every context
+  // Consumer callback held behind a ref so `emitZoom` stays referentially
+  // stable and `confirmZoom` changes only with the pending range. Otherwise an
+  // inline `onZoomChange` invalidates `dataValue` and re-renders every context
   // consumer on each parent render.
   const onZoomChangeRef = useRef(onZoomChange);
   onZoomChangeRef.current = onZoomChange;
