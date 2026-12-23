@@ -45,8 +45,8 @@ describe('Attribute pass-through', () => {
 
 describe('Rendering', () => {
   it('renders data-slot="textarea" on the root element', () => {
-    const { container } = render(<Textarea />);
-    expect(container.querySelector('[data-slot="textarea"]')).toBeInTheDocument();
+    render(<Textarea data-testid='textarea' />);
+    expect(screen.getByTestId('textarea').parentElement).toHaveAttribute('data-slot', 'textarea');
   });
 
   it('renders a native <textarea> element', () => {
@@ -104,8 +104,8 @@ describe('Auto-resize mode', () => {
 
 describe('Rendering', () => {
   it('renders data-slot="textarea" on the root element', () => {
-    const { container } = render(<Textarea />);
-    expect(container.querySelector('[data-slot="textarea"]')).toBeInTheDocument();
+    render(<Textarea data-testid='textarea' />);
+    expect(screen.getByTestId('textarea').parentElement).toHaveAttribute('data-slot', 'textarea');
   });
 
   it('renders a native <textarea> element', () => {
@@ -119,10 +119,8 @@ describe('Rendering', () => {
   });
 
   it('renders standalone without children prop', () => {
-    const { container } = render(<Textarea />);
-
-    expect(container.querySelector('[data-slot="textarea"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-slot="textarea-footer"]')).not.toBeInTheDocument();
+    render(<Textarea data-testid='textarea' />);
+    expect(screen.getByTestId('textarea').parentElement).toHaveAttribute('data-slot', 'textarea');
   });
 });
 

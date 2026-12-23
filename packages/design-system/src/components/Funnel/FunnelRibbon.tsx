@@ -3,6 +3,7 @@ import { type AnimationEvent, type CSSProperties, type FC, useContext, useState 
 import { Bar, BarChart, type BarShapeProps, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 
 import { cn } from '../../utils/cn';
+import { TestIdProvider, useTestId } from '../../utils/testId';
 import { funnelBandClasses } from './classes';
 import {
   FUNNEL_BAND_HEIGHT,
@@ -33,9 +34,11 @@ const FunnelRibbonSegment: FC<FunnelRibbonSegmentProps> = ({ index, plot }) => {
   const from = thicknesses[index] ?? FUNNEL_MIN_BODY;
   const to = thicknesses[index + 1] ?? from;
   const dimmed = activeIndex !== null && activeIndex !== index;
+  const testId = useTestId('fill');
   return (
     <g
       data-slot='funnel-ribbon-fill'
+      data-testid={testId}
       data-dimmed={dimmed || undefined}
       className={cn(fills[index], funnelBandClasses)}
       style={{ '--funnel-i': index } as CSSProperties}
@@ -90,32 +93,41 @@ export const FunnelRibbon: FC<FunnelRibbonProps> = ({
     if (event.animationName === 'ds-funnel-band-in' && isLast) setEntered(true);
   };
 
+  const ribbonTestId = testId ? `${testId}--ribbon` : undefined;
+
   return (
     <div
       aria-hidden
       data-slot='funnel-ribbon'
-      data-testid={testId ? `${testId}--ribbon` : undefined}
+      data-testid={ribbonTestId}
       data-entered={entered || undefined}
       onAnimationEnd={handleAnimationEnd}
       // In RTL the columns run right to left; mirroring the whole plot keeps step i under column i.
       className='pointer-events-none absolute inset-x-0 top-100 h-172 rtl:-scale-x-100'
     >
       <FunnelRibbonContext value={{ thicknesses, fills, activeIndex }}>
-        <ResponsiveContainer width='100%' height={FUNNEL_BAND_HEIGHT}>
-          <BarChart
-            data={data}
-            margin={NO_MARGIN}
-            barCategoryGap={0}
-            barGap={0}
-            // The title cells are the accessible surface; the plot is `aria-hidden`.
-            accessibilityLayer={false}
-          >
-            <XAxis hide />
-            <YAxis hide domain={Y_DOMAIN} />
-            {/* Entrance is CSS (`funnelBandClasses`), like the rest of the family. */}
-            <Bar dataKey='band' isAnimationActive={false} activeBar={false} shape={renderSegment} />
-          </BarChart>
-        </ResponsiveContainer>
+        <TestIdProvider value={ribbonTestId}>
+          <ResponsiveContainer width='100%' height={FUNNEL_BAND_HEIGHT}>
+            <BarChart
+              data={data}
+              margin={NO_MARGIN}
+              barCategoryGap={0}
+              barGap={0}
+              // The title cells are the accessible surface; the plot is `aria-hidden`.
+              accessibilityLayer={false}
+            >
+              <XAxis hide />
+              <YAxis hide domain={Y_DOMAIN} />
+              {/* Entrance is CSS (`funnelBandClasses`), like the rest of the family. */}
+              <Bar
+                dataKey='band'
+                isAnimationActive={false}
+                activeBar={false}
+                shape={renderSegment}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </TestIdProvider>
       </FunnelRibbonContext>
     </div>
   );

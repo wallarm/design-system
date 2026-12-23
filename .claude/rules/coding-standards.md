@@ -33,7 +33,8 @@
 
 - Oxlint rules live in the shared `@wallarm-org/oxlint-config` (`packages/configs/oxlint-config`); each app or package extends it in its own `oxlint.config.mts` and overrides only what is its own; `pnpm lint` fails on any error or warning (`--deny-warnings`) and on stale suppressions
 - When a diagnostic is wrong for a recurring pattern, tune or disable the rule with a one-line reason: in the shared config when it holds everywhere, in the package's config when it is local
-- Use `// oxlint-disable-next-line <rule> -- <reason>` only for a one-off exception
+- Use `// oxlint-disable-next-line <rule> -- <reason>` only for a one-off exception; `wds/disable-needs-reason` fails a directive without ` -- <reason>`
+- A house rule that can be checked from the AST becomes a rule in the local `wds` plugin (`packages/configs/oxlint-config/wds.mjs`) with a `RuleTester` case in `wds.test.mjs`
 
 ## Git
 

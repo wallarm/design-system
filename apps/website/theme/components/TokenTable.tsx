@@ -68,6 +68,7 @@ const columns = (category: string): TableColumnDef<Token>[] => {
         isColorToken(row.original.name, row.original.value) ? (
           <span
             data-slot='token-swatch'
+            data-testid='token-swatch'
             className='inline-block size-20 rounded-6 border border-border-primary align-middle'
             style={{ background: swatchColor(category, row.original) }}
           />

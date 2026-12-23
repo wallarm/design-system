@@ -16,7 +16,7 @@ const DESCRIPTION = [
   'It takes React Aria date objects rather than a JavaScript `Date`, and segment order and hour cycle come from `DateFormatProvider` app-wide rather than per input.',
 ].join(' ');
 
-const meta: Meta<typeof DateInput> = {
+const meta = {
   title: 'Inputs Date/DateInput',
   component: DateInput,
   parameters: {
@@ -77,7 +77,7 @@ const meta: Meta<typeof DateInput> = {
     showIcon: true,
     size: 'default',
   },
-};
+} satisfies Meta<typeof DateInput>;
 
 export default meta;
 

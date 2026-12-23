@@ -61,20 +61,20 @@ describe('Node rendering', () => {
 
 describe('data-slot attributes', () => {
   it('renders data-slot="tree" on the root', () => {
-    const { container } = render(
-      <Tree>
+    render(
+      <Tree data-testid='tree'>
         <TreeItem>
           <TreeItemHeader>Item</TreeItemHeader>
         </TreeItem>
       </Tree>,
     );
 
-    expect(container.querySelector('[data-slot="tree"]')).toBeInTheDocument();
+    expect(screen.getByTestId('tree')).toHaveAttribute('data-slot', 'tree');
   });
 
   it('renders data-slot="tree-item" on items', () => {
-    const { container } = render(
-      <Tree>
+    render(
+      <Tree data-testid='tree'>
         <TreeItem>
           <TreeItemHeader>Item 1</TreeItemHeader>
         </TreeItem>
@@ -84,24 +84,26 @@ describe('data-slot attributes', () => {
       </Tree>,
     );
 
-    expect(container.querySelectorAll('[data-slot="tree-item"]')).toHaveLength(2);
+    const items = screen.getAllByTestId('tree--item');
+    expect(items).toHaveLength(2);
+    for (const item of items) expect(item).toHaveAttribute('data-slot', 'tree-item');
   });
 
   it('renders data-slot="tree-item-header" on headers', () => {
-    const { container } = render(
-      <Tree>
+    render(
+      <Tree data-testid='tree'>
         <TreeItem>
           <TreeItemHeader>Header</TreeItemHeader>
         </TreeItem>
       </Tree>,
     );
 
-    expect(container.querySelector('[data-slot="tree-item-header"]')).toBeInTheDocument();
+    expect(screen.getByTestId('tree--header')).toHaveAttribute('data-slot', 'tree-item-header');
   });
 
   it('renders data-slot="tree-item-content" on content', () => {
-    const { container } = render(
-      <Tree>
+    render(
+      <Tree data-testid='tree'>
         <TreeItem collapsible>
           <TreeItemHeader>Branch</TreeItemHeader>
           <TreeItemContent>
@@ -111,7 +113,7 @@ describe('data-slot attributes', () => {
       </Tree>,
     );
 
-    expect(container.querySelector('[data-slot="tree-item-content"]')).toBeInTheDocument();
+    expect(screen.getByTestId('tree--content')).toHaveAttribute('data-slot', 'tree-item-content');
   });
 });
 

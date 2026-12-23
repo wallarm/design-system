@@ -13,13 +13,13 @@ const DESCRIPTION = [
   '`IpList` collapses a set of them: vertical keeps the first and hides the rest behind a `+N addresses` link, horizontal fits as many as the width allows and puts the remainder in a `+N` badge.',
 ].join(' ');
 
-const meta: Meta = {
+const meta = {
   title: 'Data Display/Ip',
   parameters: {
     layout: 'centered',
     docs: { description: { component: DESCRIPTION } },
   },
-};
+} satisfies Meta;
 
 export default meta;
 

@@ -141,7 +141,8 @@ describe('MetricSkeleton', () => {
     expect(root).toHaveAttribute('data-slot', 'metric-skeleton');
     expect(root).toHaveAttribute('aria-busy', 'true');
     expect(root).toHaveAttribute('aria-live', 'polite');
-    expect(root.querySelectorAll('[data-slot=skeleton]')).toHaveLength(2);
+    expect(screen.getByTestId('ms--value')).toHaveAttribute('data-slot', 'skeleton');
+    expect(screen.getByTestId('ms--line')).toHaveAttribute('data-slot', 'skeleton');
   });
 
   it('keeps the DOM clean when no data-testid is passed', () => {

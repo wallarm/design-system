@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
+import { cn } from '../../utils/cn';
 import { Button } from '../Button';
 import { Code } from '../Code';
 import { Alert, type AlertProps } from './Alert';
@@ -249,7 +250,7 @@ export const MinMaxWidth: StoryFn<AlertProps> = () => {
         <p className='sb-annotation mb-8'>
           200px container — holds its 256px minimum and overflows
         </p>
-        <div className={`w-[200px] ${edge}`}>
+        <div className={cn('w-[200px]', edge)}>
           <Alert color='info'>
             <AlertIcon />
             <AlertContent>
@@ -261,7 +262,7 @@ export const MinMaxWidth: StoryFn<AlertProps> = () => {
 
       <div>
         <p className='sb-annotation mb-8'>600px container — fills it</p>
-        <div className={`w-[600px] ${edge}`}>
+        <div className={cn('w-[600px]', edge)}>
           <Alert color='warning'>
             <AlertIcon />
             <AlertContent>
@@ -281,7 +282,7 @@ export const MinMaxWidth: StoryFn<AlertProps> = () => {
 
       <div className='overflow-x-auto'>
         <p className='sb-annotation mb-8'>1100px container — stops at the 980px ceiling</p>
-        <div className={`w-[1100px] ${edge}`}>
+        <div className={cn('w-[1100px]', edge)}>
           <Alert color='primary'>
             <AlertIcon />
             <AlertContent>
@@ -300,7 +301,7 @@ export const MinMaxWidth: StoryFn<AlertProps> = () => {
 
       <div>
         <p className='sb-annotation mb-8'>600px container — maxWidth 500 brings the ceiling down</p>
-        <div className={`w-[600px] ${edge}`}>
+        <div className={cn('w-[600px]', edge)}>
           <Alert color='success' maxWidth={500}>
             <AlertIcon />
             <AlertContent>

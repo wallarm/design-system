@@ -16,6 +16,7 @@ export default defineConfig({
     'src/components/CodeEditor/engine/languages/http/parser.ts',
     'src/components/CodeEditor/engine/languages/http/parser.terms.ts',
   ],
+  rules: { 'wds/no-template-classname': 'error' },
   overrides: [
     // The Figma parser requires separate type imports; inline specifiers are not supported.
     {

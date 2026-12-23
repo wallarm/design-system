@@ -74,19 +74,23 @@ describe('Wally glyph in the chat header', () => {
   it('ChatHeaderTitle shows the 24 px Wally glyph, optically aligned, not WallyIcon', () => {
     render(<ChatHeaderTitle data-testid='title' />);
     const title = screen.getByTestId('title');
-    const g = title.querySelector('[data-slot="agent-glyph"][data-agent="wally"]');
-    expect(g).not.toBeNull();
+    const g = screen.getByTestId('title--wally');
+    expect(g).toHaveAttribute('data-slot', 'agent-glyph');
+    expect(g).toHaveAttribute('data-agent', 'wally');
     expect(g).toHaveAttribute('width', '24');
     expect(g).toHaveAttribute('aria-hidden', 'true');
-    expect(g?.getAttribute('class')).toContain('translate-y-[var(--oy)]');
-    expect(title.querySelector('[data-slot="wally-icon"]')).toBeNull();
-    expect(screen.getByTestId('title--wally')).toBe(g);
+    expect(g.getAttribute('class')).toContain('translate-y-[var(--oy)]');
+    // the glyph is the title's only drawing: no WallyIcon beside it
+    expect([...title.querySelectorAll('svg')].filter(svg => !g.contains(svg))).toHaveLength(0);
   });
 
   it('WallySkeleton follows the header', () => {
-    const { container } = render(<WallySkeleton />);
-    expect(container.querySelector('[data-slot="agent-glyph"][data-agent="wally"]')).not.toBeNull();
-    expect(container.querySelector('[data-slot="wally-icon"]')).toBeNull();
+    render(<WallySkeleton data-testid='ws' />);
+    const g = screen.getByTestId('ws--chat--title--wally');
+    expect(g).toHaveAttribute('data-slot', 'agent-glyph');
+    expect(g).toHaveAttribute('data-agent', 'wally');
+    const svgs = [...screen.getByTestId('ws').querySelectorAll('svg')];
+    expect(svgs.filter(svg => !g.contains(svg))).toHaveLength(0);
   });
 });
 
@@ -94,14 +98,15 @@ describe('Wally in the empty chat greeting', () => {
   it('shows the live 120 px Wally with the contact shadow and no circle plate', () => {
     render(<ChatGreeting title='Hi' data-testid='greeting' />);
     const root = screen.getByTestId('greeting');
-    const a = root.querySelector('[data-slot="agent-avatar"][data-agent="wally"]');
-    expect(a).not.toBeNull();
+    const a = screen.getByTestId('greeting--wally');
+    expect(a).toHaveAttribute('data-slot', 'agent-avatar');
+    expect(a).toHaveAttribute('data-agent', 'wally');
     expect(a).toHaveAttribute('width', '120');
     expect(a).toHaveAttribute('data-live');
     expect(a).toHaveAttribute('aria-hidden', 'true');
-    expect(a?.querySelector('[data-part~="shd"]')).not.toBeNull();
-    expect(root.querySelector('[data-slot="wally-icon"]')).toBeNull();
-    expect(screen.getByTestId('greeting--wally')).toBe(a);
+    expect(a.querySelector('[data-part~="shd"]')).not.toBeNull();
+    // Wally is the greeting's only drawing: no WallyIcon plate
+    expect([...root.querySelectorAll('svg')].filter(svg => !a.contains(svg))).toHaveLength(0);
   });
 
   it('says Hello once, 250 ms after the empty chat comes into view', () => {
