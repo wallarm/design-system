@@ -1,3 +1,9 @@
+## [5.12.1](https://github.com/wallarm/design-system/compare/v5.12.0...v5.12.1) (2026-12-23)
+
+### Bug Fixes
+
+* **a11y:** restore keyboard access without nested action regressions ([#621](https://github.com/wallarm/design-system/issues/621)) ([4031858](https://github.com/wallarm/design-system/commit/40318585bdd4feaefe18324d0e4917502af98f6e))
+
 ## [5.12.0](https://github.com/wallarm/design-system/compare/v5.11.0...v5.12.0) (2026-12-22)
 
 ### Features
