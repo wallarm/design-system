@@ -1,4 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+import { viewOf } from '../../kernel/narrow';
+
 const isTransformed = (style: CSSStyleDeclaration) =>
   style.transform !== 'none' ||
   style.translate !== 'none' ||
@@ -40,14 +42,20 @@ function offsetIn(node: HTMLElement, parent: HTMLElement) {
   };
 }
 
+// The HTML element an element's offsets are from, if any.
+function offsetParentOf(el: HTMLElement) {
+  const parent = el.offsetParent;
+  return parent instanceof viewOf(el).HTMLElement ? parent : null;
+}
+
 // An element's place in the page's layout: its border box's offset from the
 // start of the offset parent chain. Offsets come from layout, so transforms and
 // scrolling never move them.
 function layoutOrigin(el: HTMLElement) {
   let x = 0;
   let y = 0;
-  for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) {
-    const parent = node.offsetParent as HTMLElement | null;
+  for (let node: HTMLElement | null = el; node; node = offsetParentOf(node)) {
+    const parent = offsetParentOf(node);
     if (!parent) {
       x += node.offsetLeft;
       y += node.offsetTop;

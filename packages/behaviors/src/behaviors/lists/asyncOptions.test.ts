@@ -52,7 +52,7 @@ describe('createAsyncOptions', () => {
   // UI SDK 91bea177 (packages/core/test/async-options-empty-result.test.ts).
   test('a loader that resolves to nothing leaves no items and stops loading', async () => {
     rs.useFakeTimers();
-    const options = createAsyncOptions(() => Promise.resolve(null as unknown as string[]), {
+    const options = createAsyncOptions(() => Promise.resolve(null), {
       debounce: 0,
     });
     options.setQuery('pa');
@@ -62,7 +62,7 @@ describe('createAsyncOptions', () => {
 
   test('a loader that resolves nothing leaves the list idle and empty', async () => {
     rs.useFakeTimers();
-    const options = createAsyncOptions(() => Promise.resolve(undefined as unknown as string[]), {
+    const options = createAsyncOptions(() => Promise.resolve(undefined), {
       debounce: 0,
     });
     options.setQuery('pa');

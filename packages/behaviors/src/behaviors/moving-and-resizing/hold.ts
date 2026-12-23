@@ -80,14 +80,30 @@ interface Press {
   unlisten: () => void;
 }
 
-function on<E extends Event>(
-  target: EventTarget,
-  type: string,
-  listener: (event: E) => void,
+type Events = GlobalEventHandlersEventMap;
+
+/** An element, document or window: each fires every event of `Events`. */
+interface Listens {
+  addEventListener<K extends keyof Events>(
+    type: K,
+    listener: (event: Events[K]) => void,
+    options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof Events>(
+    type: K,
+    listener: (event: Events[K]) => void,
+    options?: AddEventListenerOptions,
+  ): void;
+}
+
+function on<K extends keyof Events>(
+  target: Listens,
+  type: K,
+  listener: (event: Events[K]) => void,
   options?: AddEventListenerOptions,
 ) {
-  target.addEventListener(type, listener as EventListener, options);
-  return () => target.removeEventListener(type, listener as EventListener, options);
+  target.addEventListener(type, listener, options);
+  return () => target.removeEventListener(type, listener, options);
 }
 
 /**
@@ -175,10 +191,10 @@ export function bindHold(el: HTMLElement, options: BindHoldOptions = {}): () => 
   // key comes up.
   function swallowKey(key: string) {
     const listeners = [
-      on<KeyboardEvent>(el, 'keydown', down => {
+      on(el, 'keydown', down => {
         if (down.key === key) down.preventDefault();
       }),
-      on<KeyboardEvent>(el, 'keyup', up => {
+      on(el, 'keyup', up => {
         if (up.key !== key) return;
         up.preventDefault();
         for (const remove of listeners) remove();
@@ -192,7 +208,7 @@ export function bindHold(el: HTMLElement, options: BindHoldOptions = {}): () => 
   // Escape cancels a press without reaching a popup or dialog around it, and so does focus leaving
   // the element or the window.
   const cancels = () => [
-    on<KeyboardEvent>(
+    on(
       doc,
       'keydown',
       event => {
@@ -211,20 +227,22 @@ export function bindHold(el: HTMLElement, options: BindHoldOptions = {}): () => 
     // A mouse is always primary; a second finger or pen joins no press.
     const secondary = !event.isPrimary && event.pointerType !== 'mouse';
     if (event.button !== 0 || secondary || event.defaultPrevented) return;
-    const input = (event.pointerType || 'mouse') as HoldInput;
+    const { pointerType } = event;
+    const input: HoldInput =
+      pointerType === 'touch' || pointerType === 'pen' ? pointerType : 'mouse';
     const ours = (move: PointerEvent) => move.pointerId === event.pointerId;
     start({ event, input }, { pointerId: event.pointerId }, () => [
-      on<PointerEvent>(doc, 'pointermove', move => {
+      on(doc, 'pointermove', move => {
         if (!ours(move)) return;
         // A mouse released outside a frame that missed the pointerup.
         if (move.pointerType === 'mouse' && move.buttons === 0) return end(move, false);
         const distance = Math.hypot(move.clientX - event.clientX, move.clientY - event.clientY);
         if (!press?.held && distance > tolerance) end(move, true);
       }),
-      on<PointerEvent>(doc, 'pointerup', up => {
+      on(doc, 'pointerup', up => {
         if (ours(up)) end(up, false);
       }),
-      on<PointerEvent>(doc, 'pointercancel', cancel => {
+      on(doc, 'pointercancel', cancel => {
         if (ours(cancel)) end(cancel, true);
       }),
       on(doc, 'contextmenu', menu => {
@@ -242,7 +260,7 @@ export function bindHold(el: HTMLElement, options: BindHoldOptions = {}): () => 
       return;
     }
     const started = start({ event, input: 'keyboard' }, { key: event.key }, () => [
-      on<KeyboardEvent>(el, 'keyup', up => {
+      on(el, 'keyup', up => {
         if (up.key !== event.key) return;
         up.preventDefault();
         end(up, false);

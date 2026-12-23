@@ -12,18 +12,22 @@ import {
   type PointerSample,
 } from './drag';
 
-function pointer(type: string, init: PointerEventInit = {}) {
-  return new MouseEvent(type, { bubbles: true, cancelable: true, ...init }) as PointerEvent;
-}
-// jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
-function ev(type: string, init: { x?: number; y?: number; id?: number; buttons?: number } = {}) {
-  const e = pointer(type, {
+// A click as jsdom's `click()` sends it: a MouseEvent, with no pointer id.
+const clickEvent = () => new MouseEvent('click', { bubbles: true, cancelable: true });
+function ev(
+  type: string,
+  init: { x?: number; y?: number; id?: number; buttons?: number; pointerType?: string } = {},
+) {
+  return new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
     clientX: init.x ?? 0,
     clientY: init.y ?? 0,
     buttons: init.buttons ?? 1,
+    pointerId: init.id ?? 1,
+    pointerType: init.pointerType ?? 'mouse',
+    isPrimary: true,
   });
-  Object.assign(e, { pointerId: init.id ?? 1, pointerType: 'mouse', isPrimary: true });
-  return e;
 }
 
 let el: HTMLElement;
@@ -123,7 +127,7 @@ describe('bindDrag', () => {
     move(dragThreshold - 1, dragThreshold - 1);
     frame();
     up();
-    document.dispatchEvent(pointer('click'));
+    document.dispatchEvent(clickEvent());
     expect(onMove).not.toHaveBeenCalled();
     expect(click).toHaveBeenCalledTimes(1);
     expect(onEnd).toHaveBeenCalledWith(expect.anything(), false);
@@ -137,11 +141,11 @@ describe('bindDrag', () => {
     move(10);
     frame();
     up(10);
-    document.body.dispatchEvent(pointer('click'));
+    document.body.dispatchEvent(clickEvent());
     expect(click).not.toHaveBeenCalled();
     // The swallow lapses after the release's task, so a later click goes through.
     rs.runAllTimers();
-    document.body.dispatchEvent(pointer('click'));
+    document.body.dispatchEvent(clickEvent());
     expect(click).toHaveBeenCalledTimes(1);
   });
 
@@ -226,7 +230,7 @@ describe('createDragSession', () => {
     expect(session.accepts(down)).toBe(true);
     session.start(el, down, { onMove: rs.fn(), onEnd: rs.fn() });
     // A press of another kind, like a pen, leaves the running drag alone.
-    const pen = Object.assign(ev('pointerdown', { id: 2 }), { pointerType: 'pen' });
+    const pen = ev('pointerdown', { id: 2, pointerType: 'pen' });
     expect(session.accepts(pen)).toBe(false);
     // The same kind means the running one missed its release.
     expect(session.accepts(ev('pointerdown', { id: 3 }))).toBe(true);

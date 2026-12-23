@@ -2,6 +2,7 @@
 // The `bindTabStop` cases come from `packages/core/test/tab-stop.test.ts`; the rest pin the
 // kernel's use of the port.
 import { afterEach, describe, expect, it } from '@rstest/core';
+import { ofType, query } from '../../tests/dom';
 import { inertOutside } from '../popups-and-layers/modal';
 import {
   bindTabStop,
@@ -20,14 +21,18 @@ const flush = () => new Promise(resolve => setTimeout(resolve));
 
 function render(markup: string) {
   document.body.innerHTML = markup;
-  return document.querySelector<HTMLElement>('#region') as HTMLElement;
+}
+// Renders `markup` and returns its `#region`.
+function renderRegion(markup: string) {
+  render(markup);
+  return query(document, '#region', HTMLElement);
 }
 const ids = (els: readonly Element[]) => els.map(el => el.id);
-const byId = (id: string) => document.getElementById(id) as HTMLElement;
+const byId = (id: string) => ofType(document.getElementById(id), HTMLElement, `#${id}`);
 
 describe('bindTabStop (UI SDK tab-stop.test.ts)', () => {
   it('a region whose only controls are inert is a tab stop until they stop being inert', async () => {
-    const region = render('<div id="region"><div inert><button>Play</button></div></div>');
+    const region = renderRegion('<div id="region"><div inert><button>Play</button></div></div>');
     const { stop } = bindTabStop(region, () => true);
     expect(region.getAttribute('tabindex')).toBe('0');
     region.querySelector('[inert]')?.removeAttribute('inert');
@@ -40,14 +45,14 @@ describe('bindTabStop (UI SDK tab-stop.test.ts)', () => {
   });
 
   it('a region inside inert content keeps counting its controls', () => {
-    const region = render('<div inert><div id="region"><button>Play</button></div></div>');
+    const region = renderRegion('<div inert><div id="region"><button>Play</button></div></div>');
     const { stop } = bindTabStop(region, () => true);
     expect(region.hasAttribute('tabindex')).toBe(false);
     stop();
   });
 
   it('adds tabindex=0 while wanted and empty, removes it when something focusable appears', async () => {
-    const region = render('<div id="region"><p>Text</p></div>');
+    const region = renderRegion('<div id="region"><p>Text</p></div>');
     let wanted = false;
     const { check, stop } = bindTabStop(region, () => wanted);
     expect(region.hasAttribute('tabindex')).toBe(false);
@@ -61,14 +66,14 @@ describe('bindTabStop (UI SDK tab-stop.test.ts)', () => {
   });
 
   it('keeps an authored tabindex', () => {
-    const region = render('<div id="region" tabindex="-1"></div>');
+    const region = renderRegion('<div id="region" tabindex="-1"></div>');
     const { stop } = bindTabStop(region, () => true);
     expect(region.getAttribute('tabindex')).toBe('-1');
     stop();
   });
 
   it('skipWhenHolding leaves a region holding controls out of the tab order', () => {
-    const region = render('<div id="region"><button>Play</button></div>');
+    const region = renderRegion('<div id="region"><button>Play</button></div>');
     const { stop } = bindTabStop(region, () => true, { skipWhenHolding: true });
     expect(region.getAttribute('tabindex')).toBe('-1');
     stop();
@@ -76,7 +81,7 @@ describe('bindTabStop (UI SDK tab-stop.test.ts)', () => {
 
   // From 4a222ce7 (`scroll-area-tab-stop.test.ts`); the scroll area binds its viewport this way.
   it("a viewport that doesn't scroll leaves the tab order, so a browser can't make it a stop", () => {
-    const region = render('<div id="region"><p>Line</p></div>');
+    const region = renderRegion('<div id="region"><p>Line</p></div>');
     let scrollable = false;
     const { check, stop } = bindTabStop(region, () => scrollable, { skipWhenUnwanted: true });
     expect(region.getAttribute('tabindex')).toBe('-1');
@@ -87,7 +92,7 @@ describe('bindTabStop (UI SDK tab-stop.test.ts)', () => {
   });
 
   it('skipWhenUnwanted read as a function follows it at each check', () => {
-    const region = render('<div id="region"><p>Line</p></div>');
+    const region = renderRegion('<div id="region"><p>Line</p></div>');
     let skip = true;
     const { check, stop } = bindTabStop(region, () => false, { skipWhenUnwanted: () => skip });
     expect(region.getAttribute('tabindex')).toBe('-1');
@@ -201,7 +206,7 @@ describe('tabbables', () => {
 
   it('isTabbable rejects a non-HTML element and accepts a button', () => {
     render('<svg id="svg"></svg><button id="b"></button>');
-    expect(isTabbable(document.querySelector('#svg') as Element)).toBe(false);
+    expect(isTabbable(query(document, '#svg', Element))).toBe(false);
     expect(isTabbable(byId('b'))).toBe(true);
   });
 });
@@ -220,18 +225,18 @@ describe('isFocusable (Zag rule, moved from the popover)', () => {
 
 describe('initialFocus', () => {
   it('prefers [data-autofocus] over the first tabbable', () => {
-    const region = render(
+    const region = renderRegion(
       '<div id="region"><button id="first"></button><input id="auto" data-autofocus /></div>',
     );
     expect(initialFocus(region).id).toBe('auto');
   });
 
   it('skips [data-no-autofocus] and falls back to the content', () => {
-    const region = render(
+    const region = renderRegion(
       '<div id="region"><button id="skip" data-no-autofocus></button><button id="next"></button></div>',
     );
     expect(initialFocus(region).id).toBe('next');
-    const empty = render('<div id="region" tabindex="-1"><p>Text</p></div>');
+    const empty = renderRegion('<div id="region" tabindex="-1"><p>Text</p></div>');
     expect(initialFocus(empty)).toBe(empty);
   });
 });

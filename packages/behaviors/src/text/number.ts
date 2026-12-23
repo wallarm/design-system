@@ -43,9 +43,9 @@ export function formatNumberRange(
   if (!Number.isFinite(start) || !Number.isFinite(end)) return '';
   if (typeof format === 'function') return `${format(start)} – ${format(end)}`;
   // `formatRange` is newer than the ES2022 types, and older engines lack it.
-  const formatter = numberFormatter(locale, format) as Intl.NumberFormat & {
+  const formatter: Intl.NumberFormat & {
     formatRange?: (start: number, end: number) => string;
-  };
+  } = numberFormatter(locale, format);
   // Both ends negative share one minus sign in `formatRange`, so -5% to -2% would read "-5–2%".
   if (start < 0 && end < 0) return `${formatter.format(start)} – ${formatter.format(end)}`;
   return formatter.formatRange

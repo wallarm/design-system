@@ -22,8 +22,8 @@ const sameValue = (a: readonly unknown[], b: readonly unknown[]) =>
 // Keeps `listing` in state current. It looks again only when the list or
 // `selection`'s inputs changed. Call it first, in `api`, so the listing is
 // current before any part looks. Returns a refresh, for the engine's `onRegister`.
-function keepListing<State extends { listing: Listing }>(
-  ctx: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect' | 'onOptions'>,
+function keepListing(
+  ctx: Pick<PrimitiveContext<unknown, { listing: Listing }>, 'store' | 'onConnect' | 'onOptions'>,
   listbox: Listbox,
   selection?: {
     // What an option adds to its entry, like "s" while it's selected.
@@ -47,8 +47,7 @@ function keepListing<State extends { listing: Listing }>(
       };
     }
     if (last.listing !== state.listing) {
-      // A cast, since TypeScript can't tell `{ listing }` is a partial of a generic `State`.
-      store.set({ listing: last.listing } as Partial<State>);
+      store.set({ listing: last.listing });
     }
   };
   derive();

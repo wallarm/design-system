@@ -2,6 +2,7 @@
 // A scrolling list of options that picks by scrolling, like a wheel of hours. UI SDK's
 // `foundation/lists/scroll-picker.ts`, with `motion/wheel-rest.ts` inlined.
 import { pagedElsewhere } from '../../collections/listboxKeyboard';
+import { viewOf } from '../../kernel/narrow';
 import { dragThreshold, swallowNextClick } from '../drag-and-drop/drag';
 import { reducedMotion } from '../drag-and-drop/dragPreview';
 import { isRTL } from '../focus-and-keys/gridFocus';
@@ -125,15 +126,17 @@ function createWheelRest(wait: number) {
   };
 }
 
-// Ours: plain listeners, where UI SDK uses its kernel's `on`.
-function on<E extends Event>(
+// Ours: plain listeners, where UI SDK uses its kernel's `on`. The event's type follows `type`
+// (the document's events used here have the same types); `handleEvent` takes it as an `Event`.
+function on<K extends keyof HTMLElementEventMap>(
   target: EventTarget,
-  type: string,
-  listener: (event: E) => void,
+  type: K,
+  listener: (event: HTMLElementEventMap[K]) => void,
   options?: AddEventListenerOptions,
 ) {
-  target.addEventListener(type, listener as EventListener, options);
-  return () => target.removeEventListener(type, listener as EventListener, options);
+  const handler = { handleEvent: listener };
+  target.addEventListener(type, handler, options);
+  return () => target.removeEventListener(type, handler, options);
 }
 
 /**
@@ -229,7 +232,9 @@ function bindScrollPicker(list: HTMLElement, options: ScrollPickerOptions = {}) 
     const orientation = options.orientation ?? list.getAttribute('aria-orientation');
     vertical = orientation !== 'horizontal';
     rtl = !vertical && isRTL(list);
-    items = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    items = [...list.querySelectorAll('[role="option"]')].filter(
+      item => item instanceof viewOf(list).HTMLElement,
+    );
     painted = [];
     const box = list.getBoundingClientRect();
     const size = vertical ? box.height : box.width;
@@ -287,7 +292,7 @@ function bindScrollPicker(list: HTMLElement, options: ScrollPickerOptions = {}) 
       element &&
       active &&
       active !== element &&
-      items.includes(active as HTMLElement) &&
+      items.some(item => item === active) &&
       element.hasAttribute('tabindex')
     ) {
       element.focus({ preventScroll: true });
@@ -500,7 +505,8 @@ function bindScrollPicker(list: HTMLElement, options: ScrollPickerOptions = {}) 
 
   // Pressing an option would focus it, and the browser would scroll it into view at once.
   function onMouseDown(event: MouseEvent) {
-    if ((event.target as Element).closest('[role="option"]')) {
+    const { target } = event;
+    if (target instanceof viewOf(list).Element && target.closest('[role="option"]')) {
       event.preventDefault();
     }
   }
@@ -511,7 +517,7 @@ function bindScrollPicker(list: HTMLElement, options: ScrollPickerOptions = {}) 
       !direction ||
       event.defaultPrevented ||
       items.length < 2 ||
-      !list.contains(event.target as Node)
+      !(event.target instanceof viewOf(list).Node && list.contains(event.target))
     ) {
       return;
     }

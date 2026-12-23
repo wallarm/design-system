@@ -56,8 +56,9 @@ export interface DismissRules {
 
 // UI SDK's `DismissAttemptReason` and `focus-out`; ours: `imperative` comes only from `dismiss()`,
 // since `setOpen` never asks `allows`.
-const refusable = (reason: string) =>
-  /^(escape-key|outside-press|focus-out|imperative|swipe|back)$/.test(reason);
+const isAttempt = (reason: string): reason is DismissAttemptReason =>
+  /^(escape-key|outside-press|imperative|swipe|back)$/.test(reason);
+const refusable = (reason: string) => reason === 'focus-out' || isAttempt(reason);
 
 /**
  * The dismissal policy of a layer, from its options and any rules of its own:
@@ -74,10 +75,10 @@ export function createDismissal(
       const refused =
         rules.refusal?.(reason) ?? (refusable(reason) && !dismissible ? 'attempt' : undefined);
       if (!refused) return true;
-      // Focus leaving isn't a try to dismiss it.
-      if (refused === 'attempt' && reason !== 'focus-out') {
+      // Focus leaving isn't a try to dismiss it, nor is a reason no one picks on purpose.
+      if (refused === 'attempt' && isAttempt(reason)) {
         onDismissAttempt?.({
-          reason: reason as DismissAttemptReason,
+          reason,
           source: changeSource(reason, event),
           event,
         });

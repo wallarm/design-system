@@ -9,7 +9,8 @@
 // From the keyboard each arrow commits at once, as a slider's does.
 import { createSettle } from '../../kernel/draft';
 import { documentOrder } from '../../kernel/order';
-import type { PrimitiveContext } from '../../kernel/types';
+import { entry } from '../../kernel/store';
+import type { PrimitiveContext, StateKey, Store } from '../../kernel/types';
 import { onGrid } from '../../text/numberSteps';
 import { type AutoScrollOptions, createAutoScroll } from '../drag-and-drop/autoScroll';
 import { createDragSession, dragThreshold } from '../drag-and-drop/drag';
@@ -64,11 +65,16 @@ type SpansMessage<S extends Span = Span> = {
  * How `createSpans` reads, renders and changes the spans.
  * @experimental
  */
-type SpansOptions<State extends object, S extends Span = Span> = {
+type SpansOptions<
+  State extends object,
+  S extends Span = Span,
+  Key extends string = StateKey<State, S[]>,
+  Draft extends string = StateKey<State, SpansDraft<S> | null | undefined>,
+> = {
   /** The state key that holds the spans, an array of `Span`. */
-  key: keyof State & string;
+  key: Key;
   /** The state key that holds the `SpansDraft` while a pointer drags. Start it at `null`. */
-  draft: keyof State & string;
+  draft: Draft;
   /**
    * Asks for the new spans and returns whether they went through. Pass the
    * primitive's change: `set: (value, details) => change("spans", value, details)`.
@@ -153,7 +159,8 @@ function stackSpans(spans: readonly Span[]) {
     let groupEnd = -Infinity;
     const close = () => {
       for (const span of group) {
-        result.get(span.id)!.lanes = lanes.length;
+        const placed = result.get(span.id);
+        if (placed) placed.lanes = lanes.length;
       }
       group = [];
       lanes = [];
@@ -234,17 +241,23 @@ const sameSpans = (a: readonly Span[], b: readonly Span[]) =>
  * with `paintStyle`.
  * @experimental
  */
-function createSpans<State extends object, S extends Span = Span>(
+function createSpans<
+  State extends Record<Key, S[]> & Record<Draft, SpansDraft<S> | null | undefined>,
+  S extends Span = Span,
+  Key extends string = StateKey<State, S[]>,
+  Draft extends string = StateKey<State, SpansDraft<S> | null | undefined>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: SpansOptions<State, S>,
+  options: SpansOptions<State, S, Key, Draft>,
 ) {
   const { store } = context;
+  // The draft's own field of the state, which `Draft` holds as a `SpansDraft`.
+  const drafts: Store<Record<Draft, SpansDraft<S> | null | undefined>> = store;
   const tracks = new Map<string, HTMLElement>();
   const elements = new Map<string, HTMLElement>();
-  const value = () => store.get()[options.key] as S[];
-  const draft = () => store.get()[options.draft] as SpansDraft<S> | null;
-  const setDraft = (next: SpansDraft<S> | null) =>
-    store.set({ [options.draft]: next } as Partial<State>);
+  const value = (): S[] => store.get()[options.key];
+  const draft = () => store.get()[options.draft];
+  const setDraft = (next: SpansDraft<S> | null) => drafts.set(entry(options.draft, next));
   const min = () => options.min?.() ?? 0;
   const max = () => options.max?.() ?? 100;
   const step = () => options.step?.() ?? 1;
@@ -269,7 +282,7 @@ function createSpans<State extends object, S extends Span = Span>(
     } else {
       start = Math.max(lo, end - longest, Math.min(start, end - minSize()));
     }
-    return { ...span, start, end } as S;
+    return { ...span, start, end };
   }
 
   const label = (span: S) => options.label?.(span) ?? `${span.track}, ${span.start} to ${span.end}`;
@@ -380,19 +393,21 @@ function createSpans<State extends object, S extends Span = Span>(
   // have now, with the held one where the drag put it, or ends when it's gone
   // or would overlap one the owner put there. Ours: a store subscription where UI SDK
   // registers `deriveState`, since our `setOptions` sets the store at once.
-  const derive = (state: State): Partial<State> | undefined => {
-    const current = state[options.draft] as SpansDraft<S> | null;
-    const now = latest(state[options.key] as S[]);
+  const derive = (
+    state: State,
+  ): Partial<Record<Draft, SpansDraft<S> | null | undefined>> | undefined => {
+    const current = state[options.draft];
+    const now = latest(state[options.key]);
     if (!current || !held) {
       return;
     }
     if (current.action !== 'draw' && !now.some(span => span.id === current.id)) {
-      return { [options.draft]: null } as Partial<State>;
+      return entry(options.draft, null);
     }
     const span = moved ? current.spans.find(other => other.id === current.id) : undefined;
     const spans = span ? replaced(now, span) : now;
     if (span && !allowed(spans, span)) {
-      return { [options.draft]: null } as Partial<State>;
+      return entry(options.draft, null);
     }
     if (
       spans.length === current.spans.length &&
@@ -400,11 +415,11 @@ function createSpans<State extends object, S extends Span = Span>(
     ) {
       return;
     }
-    return { [options.draft]: { ...current, spans } } as Partial<State>;
+    return entry(options.draft, { ...current, spans });
   };
   store.subscribe(() => {
     const patch = derive(store.get());
-    if (patch) store.set(patch);
+    if (patch) drafts.set(patch);
   });
 
   const drags = createDragSession(cancel => context.onConnect(() => cancel));
@@ -520,7 +535,7 @@ function createSpans<State extends object, S extends Span = Span>(
     },
     /** The spans to render: the draft's while a pointer drags, else the value. Pure, so `state` and `attrs` can call it. */
     spans(state: State) {
-      return (state[options.draft] as SpansDraft<S> | null)?.spans ?? (state[options.key] as S[]);
+      return state[options.draft]?.spans ?? state[options.key];
     },
     /** One track's spans, from `spans(state)`. */
     spansOn(state: State, track: string) {
@@ -528,7 +543,7 @@ function createSpans<State extends object, S extends Span = Span>(
     },
     /** What a pointer is doing to a span, if anything. */
     action(state: State, id: string) {
-      const current = state[options.draft] as SpansDraft<S> | null;
+      const current = state[options.draft];
       return current?.id === id ? current.action : undefined;
     },
     /**
@@ -569,7 +584,7 @@ function createSpans<State extends object, S extends Span = Span>(
      */
     trackPointerdown(event: PointerEvent, track: string) {
       const el = tracks.get(track);
-      const target = event.target as Element | null;
+      const target = event.target instanceof Element ? event.target : null;
       if (!el || !drags.accepts(event) || !options.create || target?.closest('[data-span-id]')) {
         return;
       }
@@ -583,8 +598,7 @@ function createSpans<State extends object, S extends Span = Span>(
       if (!base) {
         return;
       }
-      const made = (start: number, end: number) =>
-        fit({ ...base, track, start, end } as S, 'start');
+      const made = (start: number, end: number) => fit({ ...base, track, start, end }, 'start');
       drag(
         el,
         event,
@@ -620,8 +634,10 @@ function createSpans<State extends object, S extends Span = Span>(
       if (!el || !span || !drags.accepts(event) || options.disabled?.(span)) {
         return;
       }
-      const edge = (event.target as Element | null)?.closest<HTMLElement>('[data-span-edge]')
-        ?.dataset.spanEdge;
+      const edge =
+        event.target instanceof Element
+          ? event.target.closest('[data-span-edge]')?.getAttribute('data-span-edge')
+          : undefined;
       const grabbed = valueAt(span.track, event.clientX, event.clientY) - span.start;
       if (edge === 'start' || edge === 'end') {
         drag(el, event, id, 'resize', (x, y) => {
@@ -657,7 +673,7 @@ function createSpans<State extends object, S extends Span = Span>(
         return false;
       }
       // Keys typed in a field inside the span, like its title, are the field's.
-      const target = event.target as HTMLElement | null;
+      const target = event.target instanceof HTMLElement ? event.target : null;
       if (
         options.disabled?.(span) ||
         target?.isContentEditable ||

@@ -2,6 +2,7 @@
 import { describe, expect, rs, test } from '@rstest/core';
 import { trustSent } from '../kernel/trusted';
 import { textDiff, textFieldAdapter } from './caret';
+import type { EditorChange } from './textEditor';
 
 describe('textFieldAdapter', () => {
   // UI SDK test/caret-composition.test.ts.
@@ -9,7 +10,7 @@ describe('textFieldAdapter', () => {
     const field = document.body.appendChild(document.createElement('input'));
     field.value = 'hi @';
     const adapter = textFieldAdapter(field);
-    const changes: unknown[] = [];
+    const changes: EditorChange[] = [];
     const off = adapter.subscribe(change => changes.push(change));
     const compose = (value: string) => {
       field.dispatchEvent(new InputEvent('beforeinput', { isComposing: true }));
@@ -20,7 +21,7 @@ describe('textFieldAdapter', () => {
     compose('hi @やまだ');
     compose('hi @山田');
     field.dispatchEvent(new CompositionEvent('compositionend'));
-    expect(changes.filter(change => (change as { type: string }).type === 'input')).toEqual([
+    expect(changes.filter(change => change.type === 'input')).toEqual([
       {
         type: 'input',
         range: { start: 4, end: 4 },

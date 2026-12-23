@@ -5,7 +5,8 @@
 // It works by index alongside `createGridFocus`, which keeps the active cell,
 // so a range reaches rows that aren't rendered, and it reads and writes a
 // range as tab-separated text, the format spreadsheets copy and paste.
-import type { PrimitiveContext } from '../../kernel/types';
+import { entry } from '../../kernel/store';
+import type { PrimitiveContext, StateKey, Store } from '../../kernel/types';
 import { createAutoScroll } from '../drag-and-drop/autoScroll';
 import { createDragSession } from '../drag-and-drop/drag';
 import { type GridCell, type GridFocus, isRTL } from '../focus-and-keys/gridFocus';
@@ -33,9 +34,12 @@ type CellRangeReason = 'list-navigation' | 'item-press' | 'drag' | 'imperative';
  * How `createCellRange` reads the grid.
  * @experimental
  */
-type CellRangeOptions<State extends object> = {
+type CellRangeOptions<
+  State extends object,
+  Key extends string = StateKey<State, CellRange | null | undefined>,
+> = {
   /** The state key that holds the `CellRange`, or `null` when only the active cell is selected. */
-  key: keyof State & string;
+  key: Key;
   /** The grid's focus, which keeps the active cell. */
   grid: GridFocus;
   /** How many rows the range can reach. */
@@ -155,9 +159,12 @@ function textToCells(text: string): string[][] {
  * the cells apart.
  * @experimental
  */
-function createCellRange<State extends object>(
+function createCellRange<
+  State extends Record<Key, CellRange | null | undefined>,
+  Key extends string = StateKey<State, CellRange | null | undefined>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: CellRangeOptions<State>,
+  options: CellRangeOptions<State, Key>,
 ) {
   const { store } = context;
   const { grid } = options;
@@ -165,10 +172,12 @@ function createCellRange<State extends object>(
   // UI SDK passes `onDestroy`; ours ends a running drag on each disconnect.
   const drags = createDragSession(cancel => context.onConnect(() => cancel));
 
-  const current = () => store.get()[options.key] as CellRange | null;
+  // The range's own field of the state, which `Key` holds as a `CellRange`.
+  const ranges: Store<Record<Key, CellRange | null | undefined>> = store;
+  const current = () => store.get()[options.key];
   const set = (range: CellRange | null, details: { reason: CellRangeReason; event?: Event }) => {
     if (options.set) return options.set(range, details);
-    store.set({ [options.key]: range } as Partial<State>);
+    ranges.set(entry(options.key, range));
     return true;
   };
   const clamp = (cell: GridCell) => ({
@@ -180,28 +189,31 @@ function createCellRange<State extends object>(
     end: { row: options.rows() - 1, col: options.cols() - 1 },
   });
   const say = (range: CellRange | null) => {
-    const bounds = api.bounds({ [options.key]: range } as State);
+    const bounds = boundsAround(range);
     if (bounds) {
       announce((options.message ?? cellRangeMessage)(bounds));
     }
   };
 
+  const boundsAround = (range: CellRange | null | undefined) => {
+    if (range) {
+      return boundsOf(range);
+    }
+    const active = grid.active();
+    return active
+      ? {
+          top: active.row,
+          left: active.col,
+          bottom: active.row,
+          right: active.col,
+        }
+      : null;
+  };
+
   const api = {
     /** The selected rows and columns: the range, or the active cell alone, or `null` before the grid is entered. */
     bounds(state: State) {
-      const range = state[options.key] as CellRange | null;
-      if (range) {
-        return boundsOf(range);
-      }
-      const active = grid.active();
-      return active
-        ? {
-            top: active.row,
-            left: active.col,
-            bottom: active.row,
-            right: active.col,
-          }
-        : null;
+      return boundsAround(state[options.key]);
     },
     /** Whether a cell is in the range. */
     contains(state: State, cell: GridCell) {
@@ -220,7 +232,7 @@ function createCellRange<State extends object>(
      * with `[data-range-edge~="top"]`.
      */
     cellAttrs(state: State, cell: GridCell) {
-      const range = state[options.key] as CellRange | null;
+      const range = state[options.key];
       const selected = !!range && api.contains(state, cell);
       if (!selected) {
         return { 'aria-selected': 'false' };

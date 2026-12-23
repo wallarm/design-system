@@ -20,8 +20,8 @@ interface ListOptions {
 // A toolbar of buttons with one tab stop; `value` is the preferred item.
 const list = definePrimitive({
   name: 'list',
-  state: (options: ListOptions) => ({
-    stop: null as string | null,
+  state: (options: ListOptions): { stop: string | null; value: string | null } => ({
+    stop: null,
     value: options.defaultValue ?? null,
   }),
   options: {
@@ -257,24 +257,27 @@ describe('createRovingFocus', () => {
     const instance = list.create({}, 'l1');
     instance.connect();
     const { roving } = instance.api;
-    const [a, b, c] = ['a', 'b', 'c'].map(() => document.createElement('button'));
-    document.body.append(a as HTMLElement, b as HTMLElement, c as HTMLElement);
-    roving.register('c', c as HTMLElement, { disabled: false });
-    roving.register('b', b as HTMLElement, { disabled: true });
-    roving.register('a', a as HTMLElement, { disabled: false });
+    const a = document.createElement('button');
+    const b = document.createElement('button');
+    const c = document.createElement('button');
+    document.body.append(a, b, c);
+    roving.register('c', c, { disabled: false });
+    roving.register('b', b, { disabled: true });
+    roving.register('a', a, { disabled: false });
     expect(roving.keys()).toEqual(['a', 'c']);
     roving.update('b', { disabled: false });
     expect(roving.keys()).toEqual(['a', 'b', 'c']);
-    for (const el of [a, b, c]) el?.remove();
+    for (const el of [a, b, c]) el.remove();
   });
 
   it('items that join before the group connects take their stop, in document order, on connect', () => {
     const instance = list.create({}, 'l1');
     const { roving } = instance.api;
-    const [a, b] = ['a', 'b'].map(() => document.createElement('button'));
-    document.body.append(a as HTMLElement, b as HTMLElement);
-    roving.register('b', b as HTMLElement, { disabled: false });
-    roving.register('a', a as HTMLElement, { disabled: false });
+    const a = document.createElement('button');
+    const b = document.createElement('button');
+    document.body.append(a, b);
+    roving.register('b', b, { disabled: false });
+    roving.register('a', a, { disabled: false });
     expect(instance.store.get().stop).toBeNull();
     instance.connect();
     expect(instance.store.get().stop).toBe('a');
@@ -666,7 +669,7 @@ describe('createRovingFocus', () => {
     // UI SDK (roving-focus.ts) bails only on Alt: Ctrl and ⌘ keys go to a custom `move`.
     const jump = definePrimitive({
       name: 'jump',
-      state: () => ({ stop: null as string | null }),
+      state: (): { stop: string | null } => ({ stop: null }),
       api: ctx => ({
         roving: createRovingFocus(ctx, {
           key: 'stop',
@@ -728,7 +731,7 @@ describe('createRovingFocus', () => {
     const dayOf = (key: string) => Number(key.split('-')[1]);
     const paged = definePrimitive({
       name: 'paged',
-      state: (_options: PageOptions) => ({ stop: null as string | null }),
+      state: (_options: PageOptions): { stop: string | null } => ({ stop: null }),
       options: { onPage: 'callback', onReveal: 'callback' },
       api: ctx => {
         pagedApi = {
@@ -801,7 +804,7 @@ describe('createRovingFocus', () => {
       act(() => button('0-30').focus());
       const focused: string[] = [];
       const onFocusIn = (event: FocusEvent) =>
-        focused.push(String(event.target && (event.target as Element).textContent));
+        focused.push(String(event.target instanceof Node ? event.target.textContent : null));
       document.addEventListener('focusin', onFocusIn);
       try {
         await userEvent.keyboard('{ArrowRight}');
@@ -1015,7 +1018,7 @@ describe('createRovingFocus', () => {
     }
     const data = definePrimitive({
       name: 'data',
-      state: (_options: DataOptions) => ({ stop: null as string | null }),
+      state: (_options: DataOptions): { stop: string | null } => ({ stop: null }),
       options: { items: 'value', page: 'number', onReveal: 'callback' },
       api: ctx => ({
         roving: createRovingFocus(ctx, {

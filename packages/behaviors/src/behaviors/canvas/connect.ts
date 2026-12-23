@@ -5,7 +5,8 @@
 // go to the nearest port that can take it in their direction, Enter connects and Escape lets go.
 // The loose line lives in state, and the ports and the line paint it straight from the store, so
 // it costs no render as it moves.
-import type { PrimitiveContext } from '../../kernel/types';
+import { entry } from '../../kernel/store';
+import type { PrimitiveContext, Store } from '../../kernel/types';
 import { createDragSession } from '../drag-and-drop/drag';
 import { nearestInDirection } from '../focus-and-keys/spatial';
 import { paintStyle } from '../motion/paintStyle';
@@ -40,16 +41,25 @@ type ConnectMessage =
   | { type: 'cancel'; from: string };
 
 /**
+ * The keys of `State` that can hold a `ConnectDraft`.
+ * @internal
+ */
+type DraftKey<State> = {
+  [K in keyof State]-?: State[K] extends ConnectDraft | null | undefined ? K : never;
+}[keyof State] &
+  string;
+
+/**
  * How `createConnect` makes connections.
  * @experimental
  */
-type ConnectOptions<State extends object> = {
+type ConnectOptions<State extends object, Draft extends string = DraftKey<State>> = {
   /**
    * The state key that holds the `ConnectDraft` while one is drawn. Start it at `null`. Paint it
    * with `bindPort` and `bindDraft`, so drawing renders nothing (UI SDK lists the key in `live`; we
    * have no `live`).
    */
-  draft: keyof State & string;
+  draft: Draft;
   /** Makes the connection and returns whether it went through. */
   connect: (from: string, to: string, details: { reason: ConnectReason; event?: Event }) => boolean;
   /** Whether `from` can connect to `to`. Defaults to any other port. */
@@ -107,15 +117,18 @@ const center = (el: Element) => {
  * `slot`; our kernel has no parts registry, so ports join with `bindPort`.
  * @stable
  */
-function createConnect<State extends object>(
+function createConnect<
+  State extends Partial<Record<Draft, ConnectDraft | null>>,
+  Draft extends string = DraftKey<State>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: ConnectOptions<State>,
+  options: ConnectOptions<State, Draft>,
 ) {
   const { store } = context;
-  const draftOf = (state: State) => state[options.draft] as ConnectDraft | null | undefined;
+  const drafts: Store<Partial<Record<Draft, ConnectDraft | null>>> = store;
+  const draftOf = (state: State) => state[options.draft];
   const draft = () => draftOf(store.get());
-  const setDraft = (value: ConnectDraft | null) =>
-    store.set({ [options.draft]: value } as unknown as Partial<State>);
+  const setDraft = (value: ConnectDraft | null) => drafts.set(entry(options.draft, value));
   const point = (x: number, y: number) => options.point?.(x, y) ?? { x, y };
   const label = (key: string) => options.label?.(key) ?? key;
   const say = (message: ConnectMessage) =>

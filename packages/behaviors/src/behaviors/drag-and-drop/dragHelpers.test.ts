@@ -13,18 +13,17 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-// Ours: jsdom has no PointerEvent, so a MouseEvent carrying the pointer fields.
 const pointer = (type: string, clientX: number, clientY = 0) =>
-  Object.assign(
-    new MouseEvent(type, {
-      clientX,
-      clientY,
-      button: 0,
-      buttons: type === 'pointerup' ? 0 : 1,
-      bubbles: true,
-    }),
-    { pointerId: 1, pointerType: 'mouse', isPrimary: true },
-  ) as unknown as PointerEvent;
+  new PointerEvent(type, {
+    clientX,
+    clientY,
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    bubbles: true,
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+  });
 const escapeKey = () =>
   new KeyboardEvent('keydown', {
     key: 'Escape',
@@ -103,7 +102,10 @@ describe("bindDrag's cancelOnEscape", () => {
 
 describe('settleDraft', () => {
   function setup() {
-    const store = createStore({ value: ['a', 'b'], draft: ['b', 'a'] as string[] | null });
+    const store = createStore<{ value: string[]; draft: string[] | null }>({
+      value: ['a', 'b'],
+      draft: ['b', 'a'],
+    });
     const value = () => store.get().value;
     const clear = () => store.set({ draft: null });
     return { store, value, clear, before: value() };

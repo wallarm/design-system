@@ -11,6 +11,7 @@
 // a list nobody types into, like Listbox, doesn't ship it.
 import { DEV, devWarn } from '#dev';
 import { watchMoveWait } from '../behaviors/focus-and-keys/moveWait';
+import { prop } from '../kernel/narrow';
 import { createOrder, isAfter } from '../kernel/order';
 import type { Store } from '../kernel/types';
 import { createTypeahead, labelOf } from '../text/typeahead';
@@ -58,13 +59,19 @@ function itemKey(value: unknown): string {
     return value;
   }
   if (typeof value === 'object') {
-    const own =
-      (value as { value?: unknown; id?: unknown }).value ?? (value as { id?: unknown }).id;
+    const own = prop(value, 'value') ?? prop(value, 'id');
     if (own !== undefined && own !== null && typeof own !== 'object') {
       return String(own);
     }
   }
   return String(value);
+}
+
+// `list[index]` for an index known to be in range; throws if it isn't.
+function nth<T>(list: readonly T[], index: number): T {
+  const found = list[index];
+  if (found === undefined) throw new RangeError(`No entry at ${index}`);
+  return found;
 }
 
 // An item as data, from a plain string or an item object.
@@ -86,8 +93,7 @@ function flattenData(
   entries: ListEntry[] = [],
   parent?: string,
 ): ListEntry[] {
-  for (let index = 0; index < data.length; index++) {
-    const entry = data[index] as ListData[number];
+  for (const [index, entry] of data.entries()) {
     if (isSeparator(entry)) {
       continue;
     }
@@ -294,8 +300,8 @@ type ListboxEngineConfig = {
 
 function createListboxEngine(config: ListboxEngineConfig, filtering: ListFiltering) {
   const { store } = config;
-  const focusMode =
-    typeof config.focus === 'function' ? config.focus : () => config.focus as 'real' | 'virtual';
+  const { focus } = config;
+  const focusMode = typeof focus === 'function' ? focus : () => focus;
   // Mounted items by key, in document order.
   const registry = createOrder<Registered>();
   // Every label seen, kept after its item unmounts, so a chosen item's label
@@ -353,8 +359,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
 
   // Ours: groups nest (R350), as in `flattenData`.
   function flatten(items: ListData, flat: ListEntry[] = [], parent?: string) {
-    for (let index = 0; index < items.length; index++) {
-      const entry = items[index] as ListData[number];
+    for (const [index, entry] of items.entries()) {
       if (isSeparator(entry)) {
         continue;
       }
@@ -389,8 +394,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
     if (indexedList !== list) {
       indexedList = list;
       indexedKeys = new Map();
-      for (let index = 0; index < list.length; index++) {
-        const itemKey = (list[index] as ListEntry).key;
+      for (const [index, { key: itemKey }] of list.entries()) {
         if (!indexedKeys.has(itemKey)) {
           indexedKeys.set(itemKey, index);
         }
@@ -770,7 +774,7 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
     const all = entries();
     const count = all.length;
     // Ours: indexed reads are checked (`noUncheckedIndexedAccess`); every index here is in range.
-    const at = (index: number) => all[index] as ListEntry;
+    const at = (index: number) => nth(all, index);
     if (!count) {
       return undefined;
     }
@@ -880,14 +884,13 @@ function createListboxEngine(config: ListboxEngineConfig, filtering: ListFilteri
       return undefined;
     }
     if (index !== -1) {
-      return (list[moveIndex(index, step, list.length, loop)] as ListEntry).key;
+      return nth(list, moveIndex(index, step, list.length, loop)).key;
     }
     // From a skipped item, like one a press focused, a step counts from where it sits.
     if (!loop && before === (step > 0 ? list.length : 0)) {
       return at(currentIndex).key;
     }
-    return (list[moveIndex(step > 0 ? before - 1 : before, step, list.length, loop)] as ListEntry)
-      .key;
+    return nth(list, moveIndex(step > 0 ? before - 1 : before, step, list.length, loop)).key;
   }
 
   function move(step: number | 'first' | 'last', event?: Event): void {

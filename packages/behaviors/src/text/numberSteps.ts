@@ -317,21 +317,25 @@ export function stepFromKey(
   if (event.key === 'PageUp' || event.key === 'PageDown') {
     return { direction: event.key === 'PageUp' ? 1 : -1, size: 'large' };
   }
-  const flip = dir === 'rtl' && orientation === 'horizontal' ? -1 : 1;
+  const flipped = dir === 'rtl' && orientation === 'horizontal';
   const vertical =
     arrows === 'horizontal' ? 0 : event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
   const horizontal =
     arrows === 'vertical'
       ? 0
       : event.key === 'ArrowRight'
-        ? flip
+        ? flipped
+          ? -1
+          : 1
         : event.key === 'ArrowLeft'
-          ? -flip
+          ? flipped
+            ? 1
+            : -1
           : 0;
   const direction = vertical || horizontal;
   if (!direction) return null;
   return {
-    direction: direction as 1 | -1,
+    direction,
     size: event.shiftKey ? 'large' : event.altKey ? 'small' : 'step',
   };
 }

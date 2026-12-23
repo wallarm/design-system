@@ -85,7 +85,7 @@ function setup(extra: Extra = () => ({}), zoom = 1) {
 }
 
 function pointer(type: string, x: number, y: number, init: { shift?: boolean } = {}) {
-  const event = new MouseEvent(type, {
+  return new PointerEvent(type, {
     bubbles: true,
     cancelable: true,
     clientX: page.x + x,
@@ -93,13 +93,10 @@ function pointer(type: string, x: number, y: number, init: { shift?: boolean } =
     button: 0,
     buttons: type === 'pointerup' ? 0 : 1,
     shiftKey: init.shift ?? false,
-  });
-  // jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
-  return Object.assign(event, {
     pointerId: 1,
     pointerType: 'mouse',
     isPrimary: true,
-  }) as PointerEvent;
+  });
 }
 
 const frameOf = () => new Promise(resolve => requestAnimationFrame(resolve));

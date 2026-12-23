@@ -232,7 +232,7 @@ function filterAttribute<Mode extends string>(modes: readonly Mode[], fallback: 
     if (attribute === 'false') {
       return false;
     }
-    return modes.includes(attribute as Mode) ? (attribute as Mode) : fallback;
+    return modes.find(mode => mode === attribute) ?? fallback;
   };
 }
 

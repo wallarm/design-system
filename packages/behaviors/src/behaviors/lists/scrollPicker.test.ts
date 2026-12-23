@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // UI SDK's `packages/core/test/scroll-picker.test.ts`.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+import { defined, query, queryAll } from '../../tests/dom';
 import { bindScrollPicker, nearestEnabled, pickerPosition } from './scrollPicker';
 
 afterEach(() => {
@@ -74,13 +75,13 @@ describe('bindScrollPicker', () => {
         <div role="option" aria-selected="true">2</div>
         <div role="option" aria-selected="false">3</div>
       </div>`;
-    return document.querySelector<HTMLElement>('[role="listbox"]')!;
+    return query(document, '[role="listbox"]', HTMLElement);
   }
 
   test("writes each option's offset from the center, and removes it on cleanup", () => {
     const list = render();
     const unbind = bindScrollPicker(list);
-    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    const options = queryAll(list, '[role="option"]', HTMLElement);
     expect(options.every(option => option.style.getPropertyValue('--picker-offset'))).toBe(true);
     unbind();
     expect(options.some(option => option.style.getPropertyValue('--picker-offset'))).toBe(false);
@@ -89,23 +90,17 @@ describe('bindScrollPicker', () => {
   // Lays the list out as a browser would: 180px tall with 72px of padding,
   // 36px options, and every box scaled by the transform around it.
   function layOut(list: HTMLElement, scale = 1, height = 180) {
-    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
-    const rect = (top: number, height: number) =>
-      ({
-        top: top * scale,
-        height: height * scale,
-        left: 0,
-        width: 0,
-      }) as DOMRect;
+    const options = queryAll(list, '[role="option"]', HTMLElement);
+    const rect = (top: number, height: number) => new DOMRect(0, top * scale, 0, height * scale);
     Object.defineProperties(list, {
       offsetHeight: { value: 180 },
       clientHeight: { value: 180 },
       scrollHeight: { value: 144 + options.length * 36 },
     });
     list.getBoundingClientRect = () => rect(0, height);
-    list.scrollTo = (({ top }: ScrollToOptions) => {
-      list.scrollTop = top!;
-    }) as typeof list.scrollTo;
+    list.scrollTo = (options?: ScrollToOptions | number) => {
+      if (typeof options === 'object') list.scrollTop = options.top ?? 0;
+    };
     options.forEach((option, index) => {
       option.getBoundingClientRect = () => rect(72 + index * 36 - list.scrollTop, 36);
     });
@@ -142,13 +137,13 @@ describe('bindScrollPicker', () => {
 
   test('a value set from outside moves focus from the old option to the new one', async () => {
     const list = render();
-    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    const options = queryAll(list, '[role="option"]', HTMLElement);
     options.forEach(option => option.setAttribute('tabindex', '-1'));
     layOut(list);
     const unbind = bindScrollPicker(list);
-    options[1]!.focus();
-    options[1]!.setAttribute('aria-selected', 'false');
-    options[0]!.setAttribute('aria-selected', 'true');
+    defined(options[1], 'option 1').focus();
+    defined(options[1], 'option 1').setAttribute('aria-selected', 'false');
+    defined(options[0], 'option 0').setAttribute('aria-selected', 'true');
     await Promise.resolve();
     expect(document.activeElement).toBe(options[0]);
     unbind();
@@ -157,16 +152,16 @@ describe('bindScrollPicker', () => {
   test('a value set from outside lands at the center when the browser drops the smooth scroll there', async () => {
     rs.useFakeTimers();
     const list = render();
-    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    const options = queryAll(list, '[role="option"]', HTMLElement);
     layOut(list);
-    list.scrollTo = (({ top, behavior }: ScrollToOptions) => {
-      if (behavior !== 'smooth') {
-        list.scrollTop = top!;
+    list.scrollTo = (options?: ScrollToOptions | number) => {
+      if (typeof options === 'object' && options.behavior !== 'smooth') {
+        list.scrollTop = options.top ?? 0;
       }
-    }) as typeof list.scrollTo;
+    };
     const unbind = bindScrollPicker(list);
-    options[1]!.setAttribute('aria-selected', 'false');
-    options[2]!.setAttribute('aria-selected', 'true');
+    defined(options[1], 'option 1').setAttribute('aria-selected', 'false');
+    defined(options[2], 'option 2').setAttribute('aria-selected', 'true');
     await Promise.resolve();
     rs.advanceTimersByTime(120);
     expect(list.scrollTop).toBe(72);
@@ -176,16 +171,16 @@ describe('bindScrollPicker', () => {
   test("a middle-button press during the picker's own scroll leaves the list where the hand has it", async () => {
     rs.useFakeTimers();
     const list = render();
-    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    const options = queryAll(list, '[role="option"]', HTMLElement);
     layOut(list);
-    list.scrollTo = (({ top, behavior }: ScrollToOptions) => {
-      if (behavior !== 'smooth') {
-        list.scrollTop = top!;
+    list.scrollTo = (options?: ScrollToOptions | number) => {
+      if (typeof options === 'object' && options.behavior !== 'smooth') {
+        list.scrollTop = options.top ?? 0;
       }
-    }) as typeof list.scrollTo;
+    };
     const unbind = bindScrollPicker(list);
-    options[1]!.setAttribute('aria-selected', 'false');
-    options[2]!.setAttribute('aria-selected', 'true');
+    defined(options[1], 'option 1').setAttribute('aria-selected', 'false');
+    defined(options[2], 'option 2').setAttribute('aria-selected', 'true');
     await Promise.resolve();
     list.dispatchEvent(new MouseEvent('pointerdown', { button: 1 }));
     rs.advanceTimersByTime(120);
@@ -196,16 +191,16 @@ describe('bindScrollPicker', () => {
   test('a wheel across a vertical picker, or a Shift+wheel off macOS, leaves its own scroll to land', async () => {
     rs.useFakeTimers();
     const list = render();
-    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    const options = queryAll(list, '[role="option"]', HTMLElement);
     layOut(list);
-    list.scrollTo = (({ top, behavior }: ScrollToOptions) => {
-      if (behavior !== 'smooth') {
-        list.scrollTop = top!;
+    list.scrollTo = (options?: ScrollToOptions | number) => {
+      if (typeof options === 'object' && options.behavior !== 'smooth') {
+        list.scrollTop = options.top ?? 0;
       }
-    }) as typeof list.scrollTo;
+    };
     const unbind = bindScrollPicker(list);
-    options[1]!.setAttribute('aria-selected', 'false');
-    options[2]!.setAttribute('aria-selected', 'true');
+    defined(options[1], 'option 1').setAttribute('aria-selected', 'false');
+    defined(options[2], 'option 2').setAttribute('aria-selected', 'true');
     await Promise.resolve();
     list.dispatchEvent(new WheelEvent('wheel', { deltaX: 40 }));
     list.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, shiftKey: true }));

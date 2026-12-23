@@ -12,19 +12,26 @@ function key(init: {
   alt?: boolean;
   shift?: boolean;
 }) {
-  return {
+  return new KeyboardEvent('keydown', {
     key: init.key,
     code: init.code ?? '',
     metaKey: !!init.meta,
     ctrlKey: !!init.ctrl,
     altKey: !!init.alt,
     shiftKey: !!init.shift,
-  } as KeyboardEvent;
+  });
+}
+
+// A keydown without a key, like Chrome's autofill sends: a plain `Event` has no `key` at all.
+function noKey() {
+  const event = new KeyboardEvent('keydown');
+  Object.defineProperty(event, 'key', { value: undefined });
+  return event;
 }
 
 describe('matching shortcuts', () => {
   it("a keydown with no key, like Chrome's autofill sends, matches nothing", () => {
-    const autofill = new Event('keydown') as KeyboardEvent;
+    const autofill = noKey();
     expect(matchesShortcut(autofill, 'f6', true)).toBe(false);
     expect(matchesShortcut(autofill, 'mod+k', false)).toBe(false);
   });
@@ -43,7 +50,7 @@ describe('matching shortcuts', () => {
   });
 
   it('a keydown with no key matches nothing and throws nothing', () => {
-    expect(matchesKey(new Event('keydown') as KeyboardEvent, 'k')).toBe(false);
+    expect(matchesKey(noKey(), 'k')).toBe(false);
     const spy = rs.fn();
     const unbind = bindShortcut(document, event => matchesShortcut(event, 'mod+k'), spy);
     try {

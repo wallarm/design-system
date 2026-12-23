@@ -11,6 +11,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';
 import { createParts } from '../../react/createParts';
+import { defined } from '../../tests/dom';
 import { setAnnouncer } from '../platform/announce';
 import {
   type ConnectDraft,
@@ -104,20 +105,15 @@ function setup(extra: Extra = () => ({}), zoom = 1) {
 
 /** A pointer event at a surface point (screen pixels from the surface's corner). */
 function pointer(type: string, x: number, y: number) {
-  const event = new MouseEvent(type, {
+  const init: MouseEventInit = {
     bubbles: true,
     cancelable: true,
     clientX: page.x + x,
     clientY: page.y + y,
     button: 0,
     buttons: type === 'pointerup' ? 0 : 1,
-  });
-  // jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
-  return Object.assign(event, {
-    pointerId: 1,
-    pointerType: 'mouse',
-    isPrimary: true,
-  }) as PointerEvent;
+  };
+  return new PointerEvent(type, { ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true });
 }
 
 const frameOf = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -127,7 +123,7 @@ function press(ctx: ReturnType<typeof setup>, from: string, zoom = 1) {
   const port = ports.find(other => other.key === from);
   if (!port) throw new Error(from);
   const down = pointer('pointerdown', port.x * zoom, port.y * zoom);
-  ctx.api.connect.pointerdown(down, from, ctx.els[from] as HTMLElement);
+  ctx.api.connect.pointerdown(down, from, defined(ctx.els[from], from));
   return down;
 }
 

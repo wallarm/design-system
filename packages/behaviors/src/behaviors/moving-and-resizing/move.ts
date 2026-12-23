@@ -4,7 +4,8 @@
 // items paint straight from the store, so a drag renders nothing; the drop commits every position
 // in one change, and Escape puts them back. The keyboard nudges with Alt and the arrows, and screen
 // readers hear where each item went.
-import type { PrimitiveContext } from '../../kernel/types';
+import { entry } from '../../kernel/store';
+import type { PrimitiveContext, StateKey, Store } from '../../kernel/types';
 import { createDragSession, dragThreshold } from '../drag-and-drop/drag';
 import { paintStyle } from '../motion/paintStyle';
 import { announce } from '../platform/announce';
@@ -59,15 +60,19 @@ type MoveMessage = {
  * How `createMove` reads and changes positions.
  * @experimental
  */
-type MoveOptions<State extends object> = {
+type MoveOptions<
+  State extends object,
+  Key extends string = StateKey<State, Record<string, MovePoint> | undefined>,
+  Draft extends string = StateKey<State, MoveDraft | null | undefined>,
+> = {
   /** The state key that holds every item's position, a `Record<string, MovePoint>`. */
-  key: keyof State & string;
+  key: Key;
   /**
    * The state key that holds the `MoveDraft` while a pointer drags. Start it at `null`. Paint it
    * with `bindStyle` in the item slot's `bind`, so a drag renders nothing (UI SDK lists the key in
    * `live`; we have no `live`).
    */
-  draft: keyof State & string;
+  draft: Draft;
   /**
    * Asks for new positions and returns whether they went through. Pass the primitive's change:
    * `set: (value, details) => change('positions', value, details)`.
@@ -146,15 +151,22 @@ const arrows: Record<string, readonly [number, number]> = {
  * every moved key, through `set`.
  * @stable
  */
-function createMove<State extends object>(
+function createMove<
+  State extends Record<Key, Record<string, MovePoint> | undefined> &
+    Record<Draft, MoveDraft | null | undefined>,
+  Key extends string = StateKey<State, Record<string, MovePoint> | undefined>,
+  Draft extends string = StateKey<State, MoveDraft | null | undefined>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: MoveOptions<State>,
+  options: MoveOptions<State, Key, Draft>,
 ) {
   const { store } = context;
-  const positions = () => (store.get()[options.key] ?? {}) as Record<string, MovePoint>;
-  const draftOf = (state: State) => state[options.draft] as MoveDraft | null | undefined;
+  // The draft's own field of the state, which `Draft` holds as a `MoveDraft`.
+  const drafts: Store<Record<Draft, MoveDraft | null | undefined>> = store;
+  const positions = (): Record<string, MovePoint> => store.get()[options.key] ?? {};
+  const draftOf = (state: State) => state[options.draft];
   const setDraft = (draft: MoveDraft | null, event: PointerEvent) => {
-    store.set({ [options.draft]: draft } as unknown as Partial<State>);
+    drafts.set(entry(options.draft, draft));
     options.onDraftChange?.(draft, { event });
   };
   // UI SDK passes `onDestroy`; ours ends a running drag on each disconnect.

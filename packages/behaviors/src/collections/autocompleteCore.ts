@@ -18,6 +18,7 @@ import { isApple } from '../behaviors/focus-and-keys/shortcut';
 import type { AsyncOptionsStatus } from '../behaviors/lists/asyncOptions';
 import { createLoadMore } from '../behaviors/lists/loadMore';
 import { slotProps } from '../kernel/definePrimitive';
+import { viewOf } from '../kernel/narrow';
 import type { PrimitiveContext, SlotDefinition, Store } from '../kernel/types';
 import { fuzzyFilter } from '../text/fuzzy';
 import { bindFieldName, type FieldName } from './fieldName';
@@ -121,6 +122,8 @@ function createAutocompleteCore<
   },
 ) {
   const { store, options } = context;
+  // The count of items mounting, a field every state here has.
+  const mounts: Store<{ mounts: number }> = store;
   let mountsQueued = false;
   // What changes the text next, so the highlight that follows reports it.
   let cause: HighlightCause<Reason> | null = null;
@@ -168,7 +171,7 @@ function createAutocompleteCore<
       mountsQueued = true;
       queueMicrotask(() => {
         mountsQueued = false;
-        store.set({ mounts: store.get().mounts + 1 } as Partial<State>);
+        mounts.set({ mounts: mounts.get().mounts + 1 });
       });
     },
   });
@@ -367,12 +370,12 @@ type AutocompleteCore = ReturnType<typeof createAutocompleteCore>;
 
 // What the shared parts need from a component's api: the engine, some of the
 // core's functions, and the component's own.
-type CoreApi = {
+type CoreApi<State> = {
   listbox: Listbox;
   internal: Pick<AutocompleteCore, 'itemProps' | 'hover' | 'setItemProps' | 'forgetItem'> & {
-    activeDescendant: (state: never) => string | undefined;
+    activeDescendant: (state: State) => string | undefined;
     // The text the field shows.
-    text: (state: never) => string;
+    text: (state: State) => string;
     typed: (el: HTMLInputElement, event?: Event) => void;
     onCompositionEnd: (el: HTMLInputElement, event: Event) => void;
     onInputKeyDown: (event: KeyboardEvent) => void;
@@ -382,15 +385,18 @@ type CoreApi = {
 
 // The text field: a combobox whose focus stays put while aria-activedescendant
 // points at the highlighted option. Components add their own attributes.
-function fieldPart<State extends AutocompleteCoreState, Api extends CoreApi>() {
-  const text = (api: Api, state: State) => (api.internal.text as (state: State) => string)(state);
+function fieldPart<
+  State extends AutocompleteCoreState & { fieldName: FieldName },
+  Api extends CoreApi<State>,
+>() {
+  const text = (api: Api, state: State) => api.internal.text(state);
+  // The field is an input of its own window's, maybe a frame's.
+  const inputOf = (el: HTMLElement) => (el instanceof viewOf(el).HTMLInputElement ? el : null);
   return {
     role: 'combobox',
     focus: 'native',
     attrs: (state, view) => {
-      const active = (view.api.internal.activeDescendant as (state: State) => string | undefined)(
-        state,
-      );
+      const active = view.api.internal.activeDescendant(state);
       return {
         id: view.id('input'),
         autoComplete: 'off',
@@ -401,22 +407,24 @@ function fieldPart<State extends AutocompleteCoreState, Api extends CoreApi>() {
       };
     },
     on: {
-      input: (event, { api, el }) => api.internal.typed(el as HTMLInputElement, event),
+      input: (event, { api, el }) => {
+        const input = inputOf(el);
+        if (input) api.internal.typed(input, event);
+      },
       // Browsers differ on whether an `input` follows the end of a composition.
-      compositionend: (event, { api, el }) =>
-        api.internal.onCompositionEnd(el as HTMLInputElement, event),
+      compositionend: (event, { api, el }) => {
+        const input = inputOf(el);
+        if (input) api.internal.onCompositionEnd(input, event);
+      },
       keydown: (event, { api }) => api.internal.onInputKeyDown(event),
     },
     bind(el, { api, id, store }) {
-      const offFieldName = bindFieldName(
-        el,
-        store as unknown as Store<{ fieldName: FieldName }>,
-        id('label'),
-      );
+      const offFieldName = bindFieldName(el, store, id('label'));
       // The DOM property, since an input's value attribute stops applying once someone types.
       // Only new text is written: typing stores the query before the text, and
       // a write in between would put the old text back with the caret at the end.
-      const input = el as HTMLInputElement;
+      const input = inputOf(el);
+      if (!input) return offFieldName;
       let shown: string | undefined;
       const write = () => {
         const value = text(api, store.get());
@@ -445,7 +453,7 @@ const keepFocus = (event: Event) => event.preventDefault();
 // An option. Nothing is selected in these lists: the highlighted option is
 // the one Enter picks, so it's the selected one, as the APG's list
 // autocomplete marks it.
-function optionPart<State extends AutocompleteCoreState, Api extends CoreApi>() {
+function optionPart<State extends AutocompleteCoreState, Api extends CoreApi<State>>() {
   return {
     props: slotProps<AutocompleteCoreItem>({
       value: true,

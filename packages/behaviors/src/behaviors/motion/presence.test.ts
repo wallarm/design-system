@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { animates, whenExitEnds } from './presence';
 
 function element(animationName = 'fade') {
@@ -30,7 +31,7 @@ describe('presence', () => {
     const done = rs.fn();
     whenExitEnds(el, done);
     expect(done).not.toHaveBeenCalled();
-    fire(el.firstElementChild as Element, 'animationend');
+    fire(defined(el.firstElementChild, 'the child'), 'animationend');
     expect(done).not.toHaveBeenCalled();
     fire(el, 'animationend');
     fire(el, 'animationend');

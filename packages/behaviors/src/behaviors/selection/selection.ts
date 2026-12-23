@@ -1,6 +1,6 @@
 import { createKeySelection } from '../../collections/selectionModel';
 import { createChange } from '../../kernel/createChange';
-import type { PrimitiveContext } from '../../kernel/types';
+import type { PrimitiveContext, StateKey } from '../../kernel/types';
 
 /** @experimental */
 export type SelectionMode = 'single' | 'multiple';
@@ -11,10 +11,16 @@ export type SelectionMode = 'single' | 'multiple';
  */
 export type SelectionReason = 'item-press' | 'list-navigation' | 'imperative';
 
+/**
+ * What a selection's state key holds: `string | null` (single) or `string[]` (multiple).
+ * @experimental
+ */
+export type SelectionValue = string | null | undefined | readonly string[];
+
 /** @experimental */
-export interface SelectionOptions<S> {
+export interface SelectionOptions<S, Key extends string = StateKey<S, SelectionValue>> {
   /** The state key holding `string | null` (single) or `string[]` (multiple). */
-  key: keyof S & string;
+  key: Key;
   mode: () => SelectionMode;
   /** Single: pressing the selected item clears it (ToggleGroup). Defaults to `false`. */
   deselect?: () => boolean;
@@ -66,26 +72,29 @@ export interface Selection {
  * `createChange`, so `on<Key>Change(value, details)`, controlled mode and `cancel()` work.
  * @experimental
  */
-export function createSelection<O, S>(
-  ctx: PrimitiveContext<O, S>,
-  options: SelectionOptions<S>,
-): Selection {
-  const change = createChange(ctx);
+export function createSelection<
+  O,
+  S extends Record<Key, SelectionValue>,
+  Key extends string = StateKey<S, SelectionValue>,
+>(ctx: PrimitiveContext<O, S>, options: SelectionOptions<S, Key>): Selection {
+  // The key's own field, so a written value is the field's type whatever mode picks.
+  const own: PrimitiveContext<O, Record<Key, SelectionValue>> = ctx;
+  const change = createChange(own);
   const { key } = options;
   const single = () => options.mode() === 'single';
   const selectable = (item: string) => !options.disabled?.(item);
 
   function keysOf(): string[] {
-    const value = ctx.store.get()[key] as string | null | readonly string[];
-    if (Array.isArray(value)) return [...value];
-    return value === null || value === undefined ? [] : [value as string];
+    const value = ctx.store.get()[key];
+    if (typeof value === 'string') return [value];
+    return value ? [...value] : [];
   }
 
   // The result of the last write, so `press` can report it; undefined when nothing was written.
   let written: boolean | undefined;
   const write = (keys: string[], why: { reason: SelectionReason; event?: Event }) => {
     const value = single() ? (keys[0] ?? null) : keys;
-    written = change(key, value as S[typeof key], why);
+    written = change(key, value, why);
     return written;
   };
   const model = createKeySelection<SelectionReason>({

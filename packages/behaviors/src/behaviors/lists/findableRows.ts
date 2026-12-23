@@ -49,7 +49,7 @@ export function attachFindable(host: FindableHost, parent: HTMLElement) {
   };
   const layers = { before: layer(), after: layer(), beforeEdge: group(), afterEdge: group() };
   // Each stand-in's row, so one listener per layer serves them all.
-  let owners = new WeakMap<Element, number>();
+  let owners = new WeakMap<EventTarget, number>();
   let standIns: HTMLElement[] = [];
   let homes: HTMLElement[] = [];
   let texts: Text[][] = [];
@@ -63,7 +63,8 @@ export function attachFindable(host: FindableHost, parent: HTMLElement) {
   const groupOf = (index: number) => Math.floor(index / standInGroup);
 
   function onMatch(event: Event) {
-    const index = owners.get(event.target as Element);
+    const { target } = event;
+    const index = target ? owners.get(target) : undefined;
     if (index !== undefined) matched(index);
   }
 
@@ -304,18 +305,18 @@ export function attachFindable(host: FindableHost, parent: HTMLElement) {
   // New text goes into the same nodes, so rendered rows that hold them show it too.
   function refresh() {
     if (standIns.length !== host.count()) return build();
-    for (let index = 0; index < standIns.length; index++) {
+    for (const [index, standIn] of standIns.entries()) {
       const pieces = host.pieces(index);
       const nodes = texts[index] ?? [];
       if (pieces.length !== nodes.length) {
         for (const node of nodes) node.remove();
-        fill(standIns[index] as HTMLElement, index, pieces);
+        fill(standIn, index, pieces);
         adopt(index);
         continue;
       }
       pieces.forEach((piece, part) => {
-        const node = nodes[part] as Text;
-        if (node.data !== piece) node.data = piece;
+        const node = nodes[part];
+        if (node && node.data !== piece) node.data = piece;
       });
     }
   }

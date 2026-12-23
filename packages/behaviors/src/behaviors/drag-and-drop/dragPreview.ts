@@ -94,9 +94,10 @@ function createDragPreview(options: DragPreviewOptions = {}) {
       stop();
       const doc = from.ownerDocument;
       const rect = from.getBoundingClientRect();
-      const copy = from.cloneNode(true) as HTMLElement;
+      // A deep clone, typed: the document is the element's own.
+      const copy = doc.importNode(from, true);
       // No duplicate ids or test ids, and no `name`: a checked radio copy would uncheck its source.
-      for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('[id],[data-testid],[name]')]) {
+      for (const el of [copy, ...copy.querySelectorAll('[id],[data-testid],[name]')]) {
         el.removeAttribute('id');
         el.removeAttribute('data-testid');
         el.removeAttribute('name');
@@ -172,10 +173,7 @@ function createDragPreview(options: DragPreviewOptions = {}) {
         timing,
       );
       // An offset off the pointer or a scale on the skin settles as the copy lands.
-      (el.firstElementChild as HTMLElement | null)?.animate(
-        { translate: 'none', scale: 'none' },
-        timing,
-      );
+      el.firstElementChild?.animate({ translate: 'none', scale: 'none' }, timing);
       await flight.finished.catch(() => undefined);
       if (box === el) stop();
     },

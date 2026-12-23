@@ -5,8 +5,9 @@
 // has focus it is one native edit the person can undo; elsewhere it writes as typing would. The
 // reason type lives in `kernel/reasons`.
 import { isComposing } from '../../kernel/events';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeOptions, InputValueChangeReason } from '../../kernel/reasons';
-import type { ChangeDetails, PrimitiveContext } from '../../kernel/types';
+import type { ChangeDetails, PrimitiveContext, Store } from '../../kernel/types';
 import { type TextControl, writeValue } from '../../kernel/writeValue';
 import { insertText } from '../../text/caret';
 import { afterReset } from './form';
@@ -68,8 +69,9 @@ export const syncText = (options: TextFieldOptions): Partial<TextState> =>
 
 // Whether `value` can go in as one native edit, which Cmd+Z undoes: only in the field that already
 // has focus, so the person's focus stays theirs (R265, as `nativeField`).
-const editable = (el: TextControl, value: string) =>
-  (el.getRootNode() as Document).activeElement === el &&
+const editable = (el: TextControl, value: string, root = el.getRootNode()) =>
+  'activeElement' in root &&
+  root.activeElement === el &&
   el.selectionStart !== null &&
   typeof el.ownerDocument.execCommand === 'function' &&
   (el.maxLength < 0 || value.length <= el.maxLength);
@@ -91,11 +93,15 @@ export function textFieldApi<O extends TextFieldOptions, S extends TextState>(
   change: Change,
   slot: string,
 ) {
-  const { store, options } = ctx;
+  const { options } = ctx;
+  const store: Store<TextState> = ctx.store;
   // Upstream `element(slot)`: the bound element of the slot.
   const control = (): TextControl | undefined => {
     for (const part of ctx.parts()) {
-      if (part.slot === slot && part.el.isConnected) return part.el as TextControl;
+      const { el } = part;
+      const view = viewOf(el);
+      if (part.slot !== slot || !el.isConnected) continue;
+      if (el instanceof view.HTMLInputElement || el instanceof view.HTMLTextAreaElement) return el;
     }
     return undefined;
   };
@@ -103,7 +109,7 @@ export function textFieldApi<O extends TextFieldOptions, S extends TextState>(
   // Set while this field writes its own value, so its `input` listener skips it.
   let writing = false;
 
-  const read = (value: string) => store.set({ value, filled: value !== '' } as Partial<S>);
+  const read = (value: string) => store.set({ value, filled: value !== '' });
 
   // A change the user or a controller asked for. The element follows unless it was canceled. A
   // controlled field waits for its new `value`.
@@ -136,7 +142,7 @@ export function textFieldApi<O extends TextFieldOptions, S extends TextState>(
       return;
     }
     // Mid-composition the IME owns the text. It goes back once composition ends.
-    if (isComposing(event as InputEvent)) return;
+    if (isComposing(event)) return;
     const { selectionStart } = el;
     el.value = previous;
     // A date, time, email or number input has no selection, and setting one throws.

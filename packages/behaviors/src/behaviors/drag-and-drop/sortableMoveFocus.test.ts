@@ -6,6 +6,7 @@ import { afterEach, expect, test } from '@rstest/core';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { SlotEventContext } from '../../kernel/types';
+import { defined, query } from '../../tests/dom';
 import { createTreeReorder, type TreeReorderDraft, type TreeReorderRow } from './treeReorder';
 
 type State = { rows: TreeReorderRow[]; moving: TreeReorderDraft | null };
@@ -78,21 +79,22 @@ test.each([false, true])(
       instance.store.subscribe(() => {
         let next = list.firstElementChild;
         for (const row of instance.api.tree.rows(instance.store.get())) {
-          const el = els.get(row.key)!;
+          const el = defined(els.get(row.key));
           if (el === next) {
             next = next.nextElementSibling;
           } else {
             list.insertBefore(el, next);
           }
-          el.querySelector('button')!.disabled = disables && el === list.firstElementChild;
+          query(el, 'button', HTMLButtonElement).disabled =
+            disables && el === list.firstElementChild;
         }
       }),
     );
-    const up = els.get('goals')!.querySelector('button')!;
+    const up = query(defined(els.get('goals')), 'button', HTMLButtonElement);
     up.focus();
     up.click();
     await new Promise(resolve => setTimeout(resolve));
-    expect(els.get('goals')!.nextElementSibling).toBe(els.get('intro'));
+    expect(defined(els.get('goals')).nextElementSibling).toBe(els.get('intro'));
     expect(document.activeElement).toBe(disables ? els.get('goals') : up);
   },
 );

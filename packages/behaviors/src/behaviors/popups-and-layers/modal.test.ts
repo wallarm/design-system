@@ -2,6 +2,7 @@
 // The scrollLockStyles and touchOwner cases are UI SDK `test/popup.test.ts` ("scroll lock"); the
 // lockScroll and inertOutside DOM cases are the kernel's own.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { ofType } from '../../tests/dom';
 import { bindPersistentLayer, type Layer, pushLayer } from './layers';
 import {
   inertOutside,
@@ -366,7 +367,7 @@ describe('scroll lock tap (UI SDK)', () => {
   function setup() {
     rs.spyOn(navigator, 'platform', 'get').mockReturnValue('iPad');
     const dialog = el(document.body, 'dialog');
-    button = el(dialog, 'button') as HTMLButtonElement;
+    button = ofType(el(dialog, 'button'), HTMLButtonElement);
     clicks = 0;
     button.addEventListener('click', () => clicks++);
     release = lockScroll(document, dialog);
@@ -412,7 +413,7 @@ describe('scroll lock tap (UI SDK)', () => {
 
   it('on iOS, a wobbling tap clicks once with two modals open', () => {
     setup();
-    const releaseInner = lockScroll(document, button.parentElement as HTMLElement);
+    const releaseInner = lockScroll(document, ofType(button.parentElement, HTMLElement));
     touch('touchstart', 10);
     touch('touchmove', 12);
     expect(touch('touchend', 12)).toBe(true);
@@ -474,7 +475,7 @@ describe('style nonce (UI SDK)', () => {
     writeStyle(doc, 'wds-test-before', rule);
     addTag(doc);
     writeStyle(doc, 'wds-test-after', rule);
-    const nonceOf = (id: string) => (doc.getElementById(id) as HTMLStyleElement).nonce;
+    const nonceOf = (id: string) => ofType(doc.getElementById(id), HTMLStyleElement).nonce;
     expect(nonceOf('wds-test-before')).toBe('');
     expect(nonceOf('wds-test-after')).toBe('late');
   });
@@ -569,7 +570,7 @@ describe('modal page inert (UI SDK)', () => {
   it('an element moved back out of the open modal is inert again', async () => {
     const { strip, dialog } = page();
     const release = inertOutside([dialog]);
-    const home = strip.parentElement as HTMLElement;
+    const home = ofType(strip.parentElement, HTMLElement);
     dialog.append(strip);
     await Promise.resolve();
     expect(inert(strip)).toBe(false);

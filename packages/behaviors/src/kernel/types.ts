@@ -90,7 +90,7 @@ export interface PrimitiveContext<O, S> {
   /** Committed options; attrs needing this render's value should read synced store state. */
   options(): O;
   /** The state keys an option of the same name controls (when defined). */
-  controlled: readonly (keyof S & string)[];
+  controlled: readonly string[];
   /**
    * Runs `setup` each time the instance connects (mounts, or shows again after `<Activity>` hid
    * it); the cleanup it returns runs on disconnect. Subscribe to the store here.
@@ -325,3 +325,19 @@ export interface AgentSurface<S, A> {
 export type ForwardableOptions<O> = {
   [K in keyof O]: Record<never, never> extends Pick<O, K> ? O[K] | undefined : O[K];
 };
+
+/**
+ * The keys of `State` that hold a `Value` (what they hold reads as a `Value`), for an option that
+ * names where a value lives.
+ * @internal
+ */
+export type StateKey<State, Value> = {
+  [K in keyof State]-?: State[K] extends Value ? K : never;
+}[keyof State] &
+  string;
+
+/**
+ * The keys of `S` a `V` can be written to, for an option that names the field a behavior writes.
+ * @internal
+ */
+export type FieldOf<S, V> = { [P in keyof S]-?: [V] extends [S[P]] ? P : never }[keyof S] & string;

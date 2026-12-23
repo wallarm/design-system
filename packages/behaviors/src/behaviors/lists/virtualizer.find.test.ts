@@ -2,6 +2,7 @@
 // The first sixteen cases are UI SDK's find in page tests (packages/core/test/virtualizer-find.test.ts),
 // with its `onbeforematch` stub and `scroller()` helper; the rest are ours.
 import { afterEach, beforeAll, describe, expect, test } from '@rstest/core';
+import { defined, queryAll } from '../../tests/dom';
 import { createVirtualizer, type Virtualizer } from './virtualizer';
 
 // jsdom has no find in page: stand in for it.
@@ -45,9 +46,9 @@ function scroller(height: number, contentHeight: () => number) {
       },
     },
   });
-  el.scrollTo = ((options: ScrollToOptions) => {
-    el.scrollTop = options.top ?? top;
-  }) as typeof el.scrollTo;
+  el.scrollTo = (options?: ScrollToOptions | number) => {
+    if (typeof options === 'object') el.scrollTop = options.top ?? top;
+  };
   document.body.append(el);
   return el;
 }
@@ -107,11 +108,13 @@ function render(rows: Virtualizer, el: HTMLElement) {
 }
 
 // The stand-ins in the page, in document order.
-const standIns = (root: Element) => [
-  ...root.querySelectorAll<HTMLElement>('[data-findable-layer] > div > div'),
-];
+const standIns = (root: Element) =>
+  queryAll(root, '[data-findable-layer] > div > div', HTMLElement);
 const standIn = (root: Element, index: number) =>
-  standIns(root).find(el => el.textContent === label(index)) as HTMLElement;
+  defined(
+    standIns(root).find(el => el.textContent === label(index)),
+    `the stand-in of row ${index}`,
+  );
 const indexOf = (el: Element) => Number(/Row (\d+)/.exec(el.textContent ?? '')?.[1]);
 const all = Array.from({ length: 1000 }, (_, index) => index);
 const order = (el: Element, content: Element) =>
@@ -209,7 +212,7 @@ describe('findable rows', () => {
     const el = scroller(100, () => rows.size());
     cleanups.push(rows.connect(el, { findable: true }));
     await loaded();
-    const before = standIns(el)[500] as HTMLElement;
+    const before = defined(standIns(el)[500], 'stand-in 500');
     const text = before.firstChild;
     rows.refresh();
     expect(standIns(el)[500]).toBe(before);
@@ -261,8 +264,10 @@ async function slottedList(connect = { findable: true }) {
     for (const index of [...want].sort((a, b) => a - b)) {
       if (!shown.has(index)) {
         const row = document.createElement('div');
-        const slots = [document.createElement('span'), document.createElement('span')];
-        row.append(slots[0] as HTMLElement, ' ', slots[1] as HTMLElement);
+        const first = document.createElement('span');
+        const second = document.createElement('span');
+        const slots = [first, second];
+        row.append(first, ' ', second);
         rows.measure(index, row);
         shown.set(index, {
           row,
@@ -316,9 +321,10 @@ describe('findableText slots', () => {
 
   test("a match moves the matched text into the row's slots on the next frame", async () => {
     const { rows, el, shown } = await slottedList();
-    const match = standIns(el).find(node =>
-      node.textContent?.startsWith('Row 500 '),
-    ) as HTMLElement;
+    const match = defined(
+      standIns(el).find(node => node.textContent?.startsWith('Row 500 ')),
+      'the match',
+    );
     const matchedText = match.firstChild;
     match.dispatchEvent(new Event('beforematch', { bubbles: true }));
     expect(rows.items().find(item => item.found)?.index).toBe(500);
@@ -333,8 +339,8 @@ describe('findableText slots', () => {
 
   test('a ref that runs again with the same element keeps its text where it is', async () => {
     const { rows, shown } = await slottedList();
-    const { slots, off } = shown.get(3) as { slots: HTMLElement[]; off: (() => void)[] };
-    const slot = slots[0] as HTMLElement;
+    const { slots, off } = defined(shown.get(3), 'row 3');
+    const slot = defined(slots[0], 'its first slot');
     const node = slot.firstChild;
     const watch = new MutationObserver(() => undefined);
     watch.observe(slot, { childList: true });

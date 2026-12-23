@@ -3,6 +3,7 @@
 // over the docs example) as jsdom cases; the rest are ours, for the DS InlineEdit gaps.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { createStore } from '../../kernel/store';
+import { defined } from '../../tests/dom';
 import { createInlineEdit, type InlineEditOptions } from './inlineEdit';
 
 interface State {
@@ -68,13 +69,14 @@ afterEach(() => {
 describe('createInlineEdit (UI SDK spec)', () => {
   it('Enter renames, Escape puts the name back, and typing starts over', async () => {
     const { items, input } = playlist({ a: 'Morning run', b: 'Deep focus' });
-    const [first, second] = items as unknown as [HTMLElement, HTMLElement];
+    const first = defined(items[0]);
+    const second = defined(items[1]);
     first.focus();
     key(first, { key: 'Enter' });
     expect(document.activeElement).toBe(input());
     expect(input()?.value).toBe('Morning run');
-    (input() as HTMLInputElement).value = 'Evening walk';
-    key(input() as HTMLInputElement, { key: 'Enter' });
+    defined(input()).value = 'Evening walk';
+    key(defined(input()), { key: 'Enter' });
     expect(first).toHaveTextContent('Evening walk');
     await flush();
     expect(document.activeElement).toBe(first);
@@ -82,14 +84,14 @@ describe('createInlineEdit (UI SDK spec)', () => {
     second.focus();
     key(second, { key: 'L' });
     expect(input()?.value).toBe('L');
-    key(input() as HTMLInputElement, { key: 'Escape' });
+    key(defined(input()), { key: 'Escape' });
     expect(second).toHaveTextContent('Deep focus');
     await flush();
     expect(document.activeElement).toBe(second);
 
     second.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    (input() as HTMLInputElement).value = '';
-    key(input() as HTMLInputElement, { key: 'Enter' });
+    defined(input()).value = '';
+    key(defined(input()), { key: 'Enter' });
     // An empty name isn't saved: editing goes on.
     expect(document.activeElement).toBe(input());
   });
@@ -99,11 +101,12 @@ describe('createInlineEdit (UI SDK spec)', () => {
       { a: 'Desk lamp', sku: 'DL-1' },
       { disabled: id => id === 'sku' },
     );
-    const [name, sku] = items as unknown as [HTMLElement, HTMLElement];
+    const name = defined(items[0]);
+    const sku = defined(items[1]);
     name.focus();
     key(name, { key: 'Enter' });
-    (input() as HTMLInputElement).value = 'Floor lamp';
-    const tab = key(input() as HTMLInputElement, { key: 'Tab' });
+    defined(input()).value = 'Floor lamp';
+    const tab = key(defined(input()), { key: 'Tab' });
     expect(tab.defaultPrevented).toBe(true);
     expect(name).toHaveTextContent('Floor lamp');
     sku.focus();
@@ -129,7 +132,7 @@ describe('createInlineEdit (ours)', () => {
     const commit = rs.fn(() => new Promise<boolean>(done => (resolve = done)));
     const { edit, store, input } = playlist({ a: 'x' }, { commit });
     edit.start('a');
-    (input() as HTMLInputElement).value = 'y';
+    defined(input()).value = 'y';
     const result = edit.end('enter-key');
     expect(edit.pending()).toBe(true);
     expect(edit.end('enter-key')).toBe(false);
@@ -140,7 +143,7 @@ describe('createInlineEdit (ours)', () => {
     expect(store.get().editing).toBe(null);
 
     edit.start('a');
-    (input() as HTMLInputElement).value = 'z';
+    defined(input()).value = 'z';
     const late = edit.end();
     edit.cancel('escape-key');
     resolve(true);
@@ -154,7 +157,7 @@ describe('createInlineEdit (ours)', () => {
       { commit: () => Promise.reject(new Error('nope')) },
     );
     edit.start('a');
-    (input() as HTMLInputElement).value = 'y';
+    defined(input()).value = 'y';
     await expect(edit.end('enter-key')).resolves.toBe(false);
     expect(store.get().editing).toBe('a');
     expect(edit.pending()).toBe(false);
@@ -179,7 +182,7 @@ describe('createInlineEdit (ours)', () => {
     const onCancel = rs.fn();
     const { edit, input, list } = playlist({ a: 'x' }, { onCancel, stopEscape: false });
     edit.start('a');
-    const field = input() as HTMLInputElement;
+    const field = defined(input());
     const taken = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     taken.preventDefault();
     field.dispatchEvent(taken);
@@ -198,7 +201,7 @@ describe('createInlineEdit (ours)', () => {
       { onCancel, stopEscape: false, preventEscape: false },
     );
     edit.start('a');
-    const event = key(input() as HTMLInputElement, { key: 'Escape' });
+    const event = key(defined(input()), { key: 'Escape' });
     expect(event.defaultPrevented).toBe(false);
     expect(onCancel).toHaveBeenCalledWith('a', expect.objectContaining({ reason: 'escape-key' }));
   });
@@ -211,17 +214,17 @@ describe('createInlineEdit (ours)', () => {
       { submitOn: () => submitOn, onCancel, tab: 'native' },
     );
     edit.start('a');
-    (input() as HTMLInputElement).value = 'y';
-    expect(key(input() as HTMLInputElement, { key: 'Tab' }).defaultPrevented).toBe(false);
+    defined(input()).value = 'y';
+    expect(key(defined(input()), { key: 'Tab' }).defaultPrevented).toBe(false);
     edit.end('focus-out');
     expect(onCancel).toHaveBeenCalledWith('a', expect.objectContaining({ reason: 'focus-out' }));
     expect(commit).not.toHaveBeenCalled();
 
     submitOn = 'none';
     edit.start('a');
-    (input() as HTMLInputElement).value = 'y';
+    defined(input()).value = 'y';
     expect(edit.end('focus-out')).toBe(false);
-    expect(key(input() as HTMLInputElement, { key: 'Enter' }).defaultPrevented).toBe(false);
+    expect(key(defined(input()), { key: 'Enter' }).defaultPrevented).toBe(false);
     expect(store.get().editing).toBe('a');
 
     submitOn = 'blur';
@@ -235,10 +238,10 @@ describe('createInlineEdit (ours)', () => {
       { submitKey: event => event.key === 'Enter' && (event.metaKey || event.ctrlKey) },
     );
     edit.start('a');
-    (input() as HTMLInputElement).value = 'y';
-    key(input() as HTMLInputElement, { key: 'Enter' });
+    defined(input()).value = 'y';
+    key(defined(input()), { key: 'Enter' });
     expect(commit).not.toHaveBeenCalled();
-    key(input() as HTMLInputElement, { key: 'Enter', metaKey: true });
+    key(defined(input()), { key: 'Enter', metaKey: true });
     expect(commit).toHaveBeenCalledTimes(1);
   });
 
@@ -285,7 +288,7 @@ describe('createInlineEdit (re-entry)', () => {
     const harness = playlist({ a: 'x' }, { commit });
     edit = harness.edit;
     edit.start('a');
-    (harness.input() as HTMLInputElement).value = 'y';
+    defined(harness.input()).value = 'y';
     edit.end('enter-key');
     expect(commit).toHaveBeenCalledTimes(1);
   });

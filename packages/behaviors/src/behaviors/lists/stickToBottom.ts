@@ -98,8 +98,10 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
   // Rows can sit in a wrapper of their own, like Scroll Area's content.
   const rowsOf = (el: Element) => {
     let parent = el;
-    while (parent.children.length === 1 && parent.children[0]!.children.length) {
-      parent = parent.children[0]!;
+    let only = parent.children[0];
+    while (parent.children.length === 1 && only?.children.length) {
+      parent = only;
+      only = parent.children[0];
     }
     return parent;
   };
@@ -122,18 +124,19 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
       const middle = (low + high) >> 1;
       // A row that draws no box, like a hidden one, can't say where it is.
       let probe = middle;
-      while (probe <= high && !rows[probe]!.getClientRects().length) {
+      while (probe <= high && !rows[probe]?.getClientRects().length) {
         probe++;
       }
-      if (probe > high) {
+      const row = rows[probe];
+      if (probe > high || !row) {
         high = middle - 1;
         continue;
       }
-      const rect = rows[probe]!.getBoundingClientRect();
+      const rect = row.getBoundingClientRect();
       if (rect.bottom <= box.top) {
         low = probe + 1;
       } else {
-        found = { row: rows[probe]!, rect };
+        found = { row, rect };
         high = middle - 1;
       }
     }
@@ -247,7 +250,7 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
         : undefined;
       const observeRows = () => {
         children?.disconnect();
-        for (let parent: Element = el; ; parent = parent.children[0]!) {
+        for (let parent: Element | undefined = el; parent; parent = parent.children[0]) {
           children?.observe(parent, { childList: true });
           if (parent.children.length !== 1) {
             break;
@@ -261,9 +264,10 @@ function createStickToBottom(options: StickToBottomOptions | (() => StickToBotto
       const intent = (event: WheelEvent | TouchEvent | KeyboardEvent) => {
         const up =
           event.type === 'wheel'
-            ? (event as WheelEvent).deltaY < 0
+            ? 'deltaY' in event && event.deltaY < 0
             : event.type === 'keydown'
-              ? ['ArrowUp', 'PageUp', 'Home'].includes((event as KeyboardEvent).key) &&
+              ? 'key' in event &&
+                ['ArrowUp', 'PageUp', 'Home'].includes(event.key) &&
                 !event.defaultPrevented &&
                 !isEditing(event.target)
               : true;

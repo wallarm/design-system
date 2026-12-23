@@ -40,7 +40,7 @@ const click = (detail: number) =>
 
 function setup(options: BindRepeatOptions = {}) {
   const el = document.createElement('button');
-  el.getBoundingClientRect = () => ({ left: 0, top: 0, right: 100, bottom: 40 }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
   document.body.append(el);
   const onStep = rs.fn(options.onStep);
   const onEnd = rs.fn(options.onEnd);

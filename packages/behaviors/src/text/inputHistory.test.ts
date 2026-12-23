@@ -38,7 +38,9 @@ const field = definePrimitive({
       // The value reaches the field within the change, as upstream's `subscribe` does it.
       bind: (el, { store }) =>
         store.subscribe(() => {
-          (el as HTMLInputElement).value = store.get().value;
+          if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+            el.value = store.get().value;
+          }
         }),
     },
   },
@@ -48,7 +50,10 @@ const field = definePrimitive({
 function mount(tag: 'input' | 'textarea', options: FieldOptions = {}) {
   const view = mountPrimitive(field, options, `<root as="${tag}"></root>`);
   cleanups.push(view.unmount);
-  const el = view.part('root') as HTMLInputElement;
+  const el = view.part('root');
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+    throw new Error(`The root is no ${tag}.`);
+  }
   const type = (value: string) => {
     el.value = value;
     view.api.type(value);
@@ -213,7 +218,6 @@ describe('createInputHistory with any value', () => {
 
 describe('entries with keys', () => {
   type Message = { id: string; text: string };
-  const up = { key: 'ArrowUp', target: null } as unknown as KeyboardEvent;
   const recall = (messages: () => Message[], getEntryKey?: (m: Message) => string) => {
     let value: Message = { id: 'draft', text: '' };
     const written: string[] = [];
@@ -228,7 +232,7 @@ describe('entries with keys', () => {
       getEntryKey,
     });
     return {
-      press: () => history.keydown({ ...up, preventDefault: () => undefined } as KeyboardEvent),
+      press: () => history.keydown(new KeyboardEvent('keydown', { key: 'ArrowUp' })),
       written,
     };
   };

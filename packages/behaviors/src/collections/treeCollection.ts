@@ -75,7 +75,7 @@ function createTreeCollection(nodes: Iterable<TreeCollectionNode>) {
   }
 
   const none: readonly string[] = [];
-  const children = (key: string | null) =>
+  const children = (key: string | null): readonly string[] =>
     key === null ? roots : (entries.get(key)?.children ?? none);
   const parent = (key: string) => entries.get(key)?.parent ?? null;
 
@@ -110,7 +110,7 @@ function createTreeCollection(nodes: Iterable<TreeCollectionNode>) {
     /** The key of the node `key` is nested in, or `null` at the top level. */
     parent,
     /** The keys of a node's children in order, or of the top-level nodes for `null`. */
-    children: children as (key: string | null) => readonly string[],
+    children,
     /** Whether a node has children, or was listed as a branch. */
     isBranch: (key: string) => {
       const entry = entries.get(key);

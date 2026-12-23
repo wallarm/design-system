@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { holdToRepeat } from './repeat';
 
 const press = (el: Element, init: PointerEventInit = {}) =>
@@ -17,11 +18,11 @@ describe('holdToRepeat', () => {
   });
 
   it('steps on the press, then after the delay every interval, until release', () => {
-    const step = rs.fn(() => true);
+    const step = rs.fn((_event: Event) => true);
     const unbind = holdToRepeat(button, step, { delay: 300, interval: 50 });
     press(button);
     expect(step).toHaveBeenCalledTimes(1);
-    expect((step.mock.calls[0] as unknown as [Event])[0].type).toBe('pointerdown');
+    expect(defined(step.mock.calls[0], 'the first step')[0].type).toBe('pointerdown');
     rs.advanceTimersByTime(349);
     expect(step).toHaveBeenCalledTimes(1);
     rs.advanceTimersByTime(1);

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core'
 import { autocomplete } from '../primitives/autocomplete/autocompletePrimitive';
 import { combobox } from '../primitives/combobox/comboboxPrimitive';
 import { mount } from '../testing/mount';
+import { defined } from '../tests/dom';
 
 const markup = `<root><input as="input" aria-label="Fruit"><content><list><item value="apple">Apple</item><item value="banana">Banana</item></list></content></root>`;
 
@@ -63,10 +64,10 @@ describe.each(cases)('$name', ({ open, chosen }) => {
       onValueChange: (value, details) => values.push(`${value} ${details.reason}`),
     });
     mounts.push(view);
-    const input = view.part('input')!;
+    const input = defined(view.part('input'), 'input');
     input.focus();
     await view.keys('ArrowDown');
-    const apple = view.part('item', 'apple')!;
+    const apple = defined(view.part('item', 'apple'), 'apple');
     return { view, input, apple, reasons, values };
   }
 

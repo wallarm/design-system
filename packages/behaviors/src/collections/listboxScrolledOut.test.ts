@@ -17,7 +17,7 @@ const fruits: ListData = [
 ];
 
 function list() {
-  const store = createStore({ highlighted: null as string | null });
+  const store = createStore<{ highlighted: string | null }>({ highlighted: null });
   const cleanups: (() => void)[] = [];
   const listbox = createFilteredListbox({
     store,

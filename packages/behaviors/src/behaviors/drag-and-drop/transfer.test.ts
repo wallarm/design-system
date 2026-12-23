@@ -1,9 +1,9 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 // UI SDK's packages/core/test/rebuilt-blocks.test.ts, its `createTransfer` cases. Ours: the board
-// is defined with our `definePrimitive` (`create`, `connect`, `store`), and a pointer event is a
-// `MouseEvent` with the pointer fields set, as jsdom has no `PointerEvent`.
+// is defined with our `definePrimitive` (`create`, `connect`, `store`).
 import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { query } from '../../tests/dom';
 import {
   createTransfer,
   type TransferDraft,
@@ -21,17 +21,17 @@ const key = (key: string, init: KeyboardEventInit = {}) =>
   new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true, ...init });
 
 const pointer = (type: string, clientX: number, clientY: number) =>
-  Object.assign(
-    new MouseEvent(type, {
-      clientX,
-      clientY,
-      button: 0,
-      buttons: type === 'pointerup' ? 0 : 1,
-      bubbles: true,
-      cancelable: true,
-    }),
-    { pointerId: 1, isPrimary: true, pointerType: 'mouse' },
-  ) as unknown as PointerEvent;
+  new PointerEvent(type, {
+    clientX,
+    clientY,
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    isPrimary: true,
+    pointerType: 'mouse',
+  });
 
 // Pointer moves land once a frame.
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -45,17 +45,7 @@ function rectBox(
   parent: Element = document.body,
 ) {
   const el = document.createElement('div');
-  el.getBoundingClientRect = () =>
-    ({
-      left,
-      top,
-      width,
-      height,
-      right: left + width,
-      bottom: top + height,
-      x: left,
-      y: top,
-    }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
   parent.append(el);
   return el;
 }
@@ -206,9 +196,9 @@ describe('createTransfer', () => {
       transfer.keydown(key('ArrowRight'), 'b');
       transfer.keydown(key('ArrowDown'), 'b');
       transfer.drop();
-      expect(set.mock.calls.at(-1)![0]).toEqual({ todo: [], done: ['a', 'b'] });
+      expect(set.mock.calls.at(-1)?.[0]).toEqual({ todo: [], done: ['a', 'b'] });
       transfer.move('a', 'todo', 0);
-      expect(set.mock.calls.at(-1)![0]).toEqual({ todo: ['a'], done: ['b'] });
+      expect(set.mock.calls.at(-1)?.[0]).toEqual({ todo: ['a'], done: ['b'] });
     } finally {
       vi.useRealTimers();
     }
@@ -270,11 +260,11 @@ describe('createTransfer', () => {
 
     // Nothing under the pointer scrolls, as jsdom has no layout.
     document.elementsFromPoint = () => [];
-    cleanups.push(() => delete (document as Partial<Document>).elementsFromPoint);
+    cleanups.push(() => Reflect.deleteProperty(document, 'elementsFromPoint'));
     transfer.pointerdown(pointer('pointerdown', 50, 20), 'a');
     document.dispatchEvent(pointer('pointermove', 60, 20));
     await frame();
-    const preview = document.querySelector<HTMLElement>('[data-drag-preview]')!;
+    const preview = query(document, '[data-drag-preview]', HTMLElement);
     expect(preview).not.toBeNull();
     expect(preview.id).toBe('');
     // The copy follows the pointer while the item waits where it would drop.

@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { isComposing } from '../kernel/events';
+import { prop, viewOf } from '../kernel/narrow';
 import { createCaretRects } from './caret';
 
 /**
@@ -31,10 +32,15 @@ const recallableTypes = new Set(['text', 'search', 'url', 'tel']);
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
-const textFieldOf = (event: KeyboardEvent) => {
-  const target = event.target as Element | null;
-  return target?.localName === 'input' || target?.localName === 'textarea'
-    ? (target as TextField)
+// Told by its node type, not `instanceof`, so an element of another frame counts.
+const isElement = (target: EventTarget | null): target is Element => prop(target, 'nodeType') === 1;
+
+const textFieldOf = (event: KeyboardEvent): TextField | undefined => {
+  const { target } = event;
+  if (!isElement(target)) return undefined;
+  const view = viewOf(target);
+  return target instanceof view.HTMLInputElement || target instanceof view.HTMLTextAreaElement
+    ? target
     : undefined;
 };
 
@@ -88,7 +94,8 @@ function createInputHistory<T>(options: InputHistoryOptions<T>) {
   let seen: readonly T[] = [];
   // The index shown, where `seen.length` is the value being typed.
   let at = 0;
-  const edits = new Map<number, T>();
+  // Boxed, so an edit to `undefined` is still an edit.
+  const edits = new Map<number, { value: T }>();
 
   function reset() {
     seen = [...(options.entries() ?? [])];
@@ -98,25 +105,24 @@ function createInputHistory<T>(options: InputHistoryOptions<T>) {
 
   // Keeps the value shown, and edits to values brought back, on their keys.
   function follow(entries: readonly T[], key: (entry: T) => string) {
-    const shown = at < seen.length ? key(seen[at] as T) : undefined;
-    const edited = new Map<string, T>();
-    for (const [index, value] of edits) {
-      if (index < seen.length) {
-        edited.set(key(seen[index] as T), value);
+    const [shown] = seen.slice(at, at + 1).map(key);
+    const edited = new Map<string, { value: T }>();
+    for (const [index, edit] of edits) {
+      for (const entry of seen.slice(index, index + 1)) {
+        edited.set(key(entry), edit);
       }
     }
     const draft = edits.get(seen.length);
-    const typing = edits.has(seen.length);
     seen = [...entries];
     edits.clear();
     seen.forEach((entry, index) => {
-      const value = edited.get(key(entry));
-      if (value !== undefined) {
-        edits.set(index, value);
+      const edit = edited.get(key(entry));
+      if (edit) {
+        edits.set(index, edit);
       }
     });
-    if (typing) {
-      edits.set(seen.length, draft as T);
+    if (draft) {
+      edits.set(seen.length, draft);
     }
     const index = seen.findIndex(entry => key(entry) === shown);
     at = index === -1 ? seen.length : index;
@@ -135,9 +141,10 @@ function createInputHistory<T>(options: InputHistoryOptions<T>) {
     if (next < 0 || next > seen.length) {
       return false;
     }
-    edits.set(at, options.read());
-    const value = edits.has(next) ? (edits.get(next) as T) : (seen[next] as T);
-    if (options.write(value, event) === false) {
+    edits.set(at, { value: options.read() });
+    // The value being typed is always an edit by now, so `seen` has the rest.
+    const edit = edits.get(next) ?? seen.slice(next, next + 1).map(value => ({ value }))[0];
+    if (!edit || options.write(edit.value, event) === false) {
       return false;
     }
     at = next;
@@ -150,7 +157,7 @@ function createInputHistory<T>(options: InputHistoryOptions<T>) {
     /** Handles ArrowUp and ArrowDown on the field. Returns whether it brought back a value. */
     keydown(event: KeyboardEvent) {
       const direction = event.key === 'ArrowUp' ? 'up' : event.key === 'ArrowDown' ? 'down' : null;
-      const field = event.target as HTMLElement | null;
+      const field = isElement(event.target) ? event.target : null;
       if (
         !direction ||
         event.defaultPrevented ||
@@ -159,7 +166,7 @@ function createInputHistory<T>(options: InputHistoryOptions<T>) {
         event.metaKey ||
         event.shiftKey ||
         isComposing(event) ||
-        (field as TextField | null)?.readOnly ||
+        textFieldOf(event)?.readOnly ||
         field?.getAttribute('aria-expanded') === 'true' ||
         // A textarea can't carry `aria-expanded`, so an open menu marks it with `data-open`.
         field?.hasAttribute('data-open') ||

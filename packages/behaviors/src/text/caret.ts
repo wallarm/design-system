@@ -9,7 +9,7 @@ function activeElement(doc = document) {
   while (active?.shadowRoot?.activeElement) {
     active = active.shadowRoot.activeElement;
   }
-  return active as HTMLElement | null;
+  return active;
 }
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
@@ -255,7 +255,7 @@ function textFieldAdapter(field: TextField) {
     // An input event outside a composition means any composition is over,
     // even when the browser dropped its compositionend.
     // Ours: through `isComposing` from kernel/events.
-    if (!isComposing(event as InputEvent)) {
+    if (!isComposing(event)) {
       composing = false;
     }
     if (composing) {

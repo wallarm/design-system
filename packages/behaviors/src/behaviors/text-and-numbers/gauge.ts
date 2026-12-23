@@ -24,7 +24,7 @@ export interface GaugeLabelDetails<Value extends number | null = number | null> 
   /** The value as `format` and `locale` show it. Empty while there is no value. */
   formatted: string;
   /** Where the value sits between `min` and `max`, from 0 to 100. Null while there is no value. */
-  percent: number | Extract<Value, null>;
+  percent: number | (Value & null);
   /** The lowest value. */
   min: number;
   /** The highest value. */
@@ -71,12 +71,12 @@ export interface GaugeOptions<Value extends number | null = number | null> {
  * The settings a gauge's parts render from, kept in its state so a change re-renders them.
  * @experimental
  */
-export interface GaugeSettings {
+export interface GaugeSettings<Value extends number | null = number | null> {
   min: number;
   max: number;
   format: NumberFormat | undefined;
   locale: string | undefined;
-  getValueLabel: GaugeOptions['getValueLabel'];
+  getValueLabel: GaugeOptions<Value>['getValueLabel'];
   valueText: boolean;
   /**
    * The page's language, read once the root binds. Null on the server and until then, so the
@@ -86,7 +86,9 @@ export interface GaugeSettings {
 }
 
 /** A maximum below the minimum is the minimum. @internal */
-export function gaugeSettings(options: GaugeOptions): GaugeSettings {
+export function gaugeSettings<Value extends number | null>(
+  options: GaugeOptions<Value>,
+): GaugeSettings<Value> {
   const min = finite(options.min, 0);
   return {
     min,
@@ -115,7 +117,10 @@ export function percentBetween(value: number, min: number, max: number): number 
  * part shows, for a component that renders it outside the root (`useSlotState`).
  * @experimental
  */
-export function formatGaugeValue(value: number | null, settings: GaugeSettings): string {
+export function formatGaugeValue(
+  value: number | null,
+  settings: Omit<GaugeSettings, 'getValueLabel'>,
+): string {
   if (value === null) return '';
   const { format, min, max } = settings;
   const locale = localeOf(settings);
@@ -129,11 +134,11 @@ export function formatGaugeValue(value: number | null, settings: GaugeSettings):
 }
 
 // What screen readers announce: the custom label, or the formatted value.
-function gaugeValueText(value: number | null, settings: GaugeSettings) {
+function gaugeValueText<Value extends number | null>(value: Value, settings: GaugeSettings<Value>) {
   if (!settings.valueText) return undefined;
   const formatted = formatGaugeValue(value, settings);
   if (!settings.getValueLabel) return formatted || undefined;
-  const percent = value === null ? null : percentBetween(value, settings.min, settings.max);
+  const percent = value === null ? value : percentBetween(value, settings.min, settings.max);
   return settings.getValueLabel(value, {
     formatted,
     percent,
@@ -147,7 +152,10 @@ function gaugeValueText(value: number | null, settings: GaugeSettings) {
  * `aria-valuenow` out, which is how a busy, indeterminate bar reads.
  * @internal
  */
-export function gaugeAria(value: number | null, settings: GaugeSettings) {
+export function gaugeAria<Value extends number | null>(
+  value: Value,
+  settings: GaugeSettings<Value>,
+) {
   return {
     'aria-valuemin': String(settings.min),
     'aria-valuemax': String(settings.max),

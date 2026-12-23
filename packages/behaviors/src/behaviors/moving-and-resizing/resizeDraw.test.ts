@@ -12,19 +12,18 @@ afterEach(async () => {
 
 type SheetState = { boxes: Record<string, ResizeBox>; draft: ResizeDraft | null };
 
-// jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
 const pointer = (type: string, x: number, y: number, shiftKey = false) =>
-  Object.assign(
-    new MouseEvent(type, {
-      button: 0,
-      buttons: type === 'pointerup' ? 0 : 1,
-      clientX: x,
-      clientY: y,
-      shiftKey,
-      bubbles: true,
-    }),
-    { pointerId: 1, pointerType: 'mouse', isPrimary: true },
-  ) as PointerEvent;
+  new PointerEvent(type, {
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    clientX: x,
+    clientY: y,
+    shiftKey,
+    bubbles: true,
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+  });
 
 function sheet(
   options: Pick<

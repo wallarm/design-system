@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
 import { afterEach, expect, test } from '@rstest/core';
+import { ofType } from '../../tests/dom';
 import { bindIndicator } from './indicator';
 
 const wait = () => new Promise(resolve => setTimeout(resolve));
@@ -12,7 +13,7 @@ afterEach(() => {
 test("an indicator binds to a list still in a template, and follows a new dir once it's in the page", async () => {
   const template = document.createElement('template');
   template.innerHTML = `<div role="tablist"><button data-item>A</button></div>`;
-  const list = template.content.firstElementChild as HTMLElement;
+  const list = ofType(template.content.firstElementChild, HTMLElement);
   const active = list.querySelector('button');
   let writes = 0;
   const stop = bindIndicator({

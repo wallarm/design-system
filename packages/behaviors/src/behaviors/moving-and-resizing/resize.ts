@@ -3,7 +3,8 @@
 // a dashboard. A pointer drags a handle, or the box itself to move it, through a draft box in state
 // that the box paints straight from the store as custom properties, so a drag renders nothing; the
 // drop commits once. Arrows on a focused handle move its edges, and screen readers hear the new size.
-import type { PrimitiveContext } from '../../kernel/types';
+import { entry } from '../../kernel/store';
+import type { PrimitiveContext, StateKey, Store } from '../../kernel/types';
 import { clamp } from '../../text/numberSteps';
 import { createDragSession, dragThreshold } from '../drag-and-drop/drag';
 import { paintStyle } from '../motion/paintStyle';
@@ -55,7 +56,10 @@ type Size = { width: number; height: number };
  * How `createResize` reads and changes boxes.
  * @experimental
  */
-type ResizeOptions<State extends object> = {
+type ResizeOptions<
+  State extends object,
+  Draft extends string = StateKey<State, ResizeDraft | null | undefined>,
+> = {
   /** Every box in state, by key, like `(state) => state.boxes` or `(state) => ({ crop: state.crop })`. */
   boxes: (state: State) => Record<string, ResizeBox>;
   /**
@@ -63,7 +67,7 @@ type ResizeOptions<State extends object> = {
    * with `bindStyle` in the box slot's `bind`, so a drag renders nothing (UI SDK lists the key in
    * `live`; we have no `live`).
    */
-  draft: keyof State & string;
+  draft: Draft;
   /**
    * Asks for new boxes and returns whether they went through. Pass the primitive's change:
    * `set: (value, details) => change('boxes', value, details)`.
@@ -268,15 +272,20 @@ function resizeBox(
  * while a pointer drags; `bindStyle` paints both.
  * @stable
  */
-function createResize<State extends object>(
+function createResize<
+  State extends Record<Draft, ResizeDraft | null | undefined>,
+  Draft extends string = StateKey<State, ResizeDraft | null | undefined>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: ResizeOptions<State>,
+  options: ResizeOptions<State, Draft>,
 ) {
   const { store } = context;
   const boxes = () => options.boxes(store.get());
-  const draftOf = (state: State) => state[options.draft] as ResizeDraft | null | undefined;
+  // The draft's own field of the state, which `Draft` holds as a `ResizeDraft`.
+  const drafts: Store<Record<Draft, ResizeDraft | null | undefined>> = store;
+  const draftOf = (state: State) => state[options.draft];
   const setDraft = (draft: ResizeDraft | null, event: PointerEvent) => {
-    store.set({ [options.draft]: draft } as unknown as Partial<State>);
+    drafts.set(entry(options.draft, draft));
     options.onDraftChange?.(draft, { event });
   };
   // UI SDK passes `onDestroy`; ours ends a running drag on each disconnect.

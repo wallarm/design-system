@@ -12,19 +12,18 @@ afterEach(async () => {
 
 type BoardState = { positions: Record<string, MovePoint>; moving: MoveDraft | null };
 
-// jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
 const pointer = (type: string, x: number, y: number, init: MouseEventInit = {}) =>
-  Object.assign(
-    new MouseEvent(type, {
-      button: 0,
-      buttons: type === 'pointerup' ? 0 : 1,
-      clientX: x,
-      clientY: y,
-      bubbles: true,
-      ...init,
-    }),
-    { pointerId: 1, pointerType: 'mouse', isPrimary: true },
-  ) as PointerEvent;
+  new PointerEvent(type, {
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    clientX: x,
+    clientY: y,
+    bubbles: true,
+    ...init,
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+  });
 
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 

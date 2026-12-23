@@ -4,6 +4,8 @@
 // Porting note: the Tab wrap is UI SDK's `trap` Tab mode (`popup.ts` keydown). The one-frame
 // activation, the `focusin` pull-back and the trap stack follow Zag's focus trap. `guardFrames` is
 // UI SDK's `popups/frame-guards.ts` (1db765ac, ff207805) at c0159a7b, over the trap's containers.
+
+import { isRecord, prop, shared, viewOf } from '../../kernel/narrow';
 import {
   initialFocus as firstFocus,
   focusInto,
@@ -36,17 +38,21 @@ interface TrapEntry {
 
 // The record is the protocol between package copies: change its shape only with a new key.
 // Only the newest trap acts; the ones below wait until it is released.
-const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.focusTrap@1')] ??= {
-  traps: [],
-}) as { traps: TrapEntry[] };
+const realm = shared(
+  'wds.focusTrap@1',
+  (value): value is { traps: TrapEntry[] } => isRecord(value) && Array.isArray(value.traps),
+  (): { traps: TrapEntry[] } => ({ traps: [] }),
+);
 
 // Persistent layers (`bindPersistentLayer` in layers.ts) live in the layers realm.
 function inPersistentLayer(node: Node) {
-  const layers = (globalThis as Record<symbol, { persistent?: Set<Element> } | undefined>)[
-    Symbol.for('wds.layers@1')
-  ];
-  for (const el of layers?.persistent ?? []) if (el.contains(node)) return true;
-  return false;
+  const persistent = prop(prop(globalThis, Symbol.for('wds.layers@1')), 'persistent');
+  return (
+    persistent instanceof Set &&
+    Array.from(persistent).some(
+      (el: unknown) => el instanceof viewOf(node).Node && el.contains(node),
+    )
+  );
 }
 
 // A container can be a stop itself, like a Tour target that is a button.
@@ -77,20 +83,23 @@ function guardFrames(
     el.style.cssText = guardStyle;
     return el;
   };
+  const view = doc.defaultView ?? window;
   const watch = () => {
     const active = doc.activeElement;
     if (
       guards.length ||
       !trapping() ||
-      active?.localName !== 'iframe' ||
+      !(active instanceof view.HTMLIFrameElement) ||
       !boxes().some(box => box.contains(active))
     ) {
       return;
     }
-    frame = active as HTMLIFrameElement;
-    guards = [guard(), guard()];
-    frame.before(guards[0] as HTMLElement);
-    frame.after(guards[1] as HTMLElement);
+    frame = active;
+    const before = guard();
+    const after = guard();
+    guards = [before, after];
+    frame.before(before);
+    frame.after(after);
   };
   // Focus moving into an iframe blurs the window and moves no focus in it.
   // Some browsers point activeElement at the iframe only after the blur, and
@@ -99,9 +108,8 @@ function guardFrames(
     watch();
     setTimeout(watch);
   };
-  const view = doc.defaultView ?? window;
   const onFocus = (event: FocusEvent) => {
-    const side = guards.indexOf(event.target as HTMLElement);
+    const side = guards.findIndex(el => el === event.target);
     const from = frame;
     remove();
     if (side < 0 || !from) return;
@@ -120,8 +128,9 @@ function guardFrames(
   };
 }
 
-const within = (entry: TrapEntry, node: Node | null) =>
-  !!node && entry.containers().some(el => el?.contains(node));
+// `node` is a node of a container's own document (an event target may be any).
+const within = (entry: TrapEntry, node: unknown) =>
+  entry.containers().some(el => !!el && node instanceof viewOf(el).Node && el.contains(node));
 
 /**
  * True when the node is inside a container of any trap on the `wds.focusTrap@1` stack (Zag `isSafeToOverrideFocus`).
@@ -151,30 +160,37 @@ export function trapFocus(
     return chosen || (first ? firstFocus(first) : null);
   };
   let doc = document;
-  let last: HTMLElement | null = null;
+  let last: HTMLElement | SVGElement | null = null;
+  // An element that can take focus, of the trap's document.
+  const focusable = (el: unknown): el is HTMLElement | SVGElement => {
+    const view = doc.defaultView ?? window;
+    return el instanceof view.HTMLElement || el instanceof view.SVGElement;
+  };
   let released = false;
   let unguard: (() => void) | undefined;
   const top = () => realm.traps.at(-1) === entry;
   // Like Tab, focus that lands on a text field selects its text (UI SDK af0d8464). Ours: every
   // input, and an expanded combobox too, as Zag's `tryFocus`.
-  const selectText = (el: HTMLElement) => {
-    if (el.localName === 'input' && doc.activeElement === el) (el as HTMLInputElement).select();
+  const selectText = (el: Element) => {
+    if (el instanceof viewOf(el).HTMLInputElement && doc.activeElement === el) el.select();
   };
-  const focus = (to: HTMLElement | null | undefined) => {
+  const focus = (to: HTMLElement | SVGElement | null | undefined) => {
     if (!to || to === doc.activeElement) return;
     to.focus({ preventScroll: true });
     selectText(to);
   };
 
   const keydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' || !top() || !within(entry, event.target as Node)) return;
+    if (event.key !== 'Tab' || !top() || !within(entry, event.target)) return;
     const boxes = list();
     const stops = boxes.flatMap(stopsIn);
     const first = stops[0];
     const end = stops.at(-1);
-    const active = doc.activeElement as HTMLElement | null;
+    const active = doc.activeElement;
+    // Where the focused element is in `list`, -1 when it isn't.
+    const indexIn = (list: readonly Element[]) => (active ? list.indexOf(active) : -1);
     // On a container that is not a stop itself, like the content with tabindex -1.
-    const onBox = boxes.includes(active as HTMLElement) && !stops.includes(active as HTMLElement);
+    const onBox = indexIn(boxes) >= 0 && indexIn(stops) < 0;
     const atStart = !first || active === first || onBox;
     const atEnd = !end || active === end;
     const go = (to: HTMLElement | undefined) => {
@@ -189,11 +205,11 @@ export function trapFocus(
       .sort((a, b) => a.tabIndex - b.tabIndex);
     if (ahead.length) {
       const order = [...ahead, ...stops.filter(el => !ahead.includes(el))];
-      const index = order.indexOf(active as HTMLElement);
+      const index = indexIn(order);
       const next = onBox
         ? order.at(event.shiftKey ? -1 : 0)
         : order.at((index + (event.shiftKey ? -1 : 1)) % order.length);
-      const crossing = ahead.includes(active as HTMLElement) || (!!next && ahead.includes(next));
+      const crossing = indexIn(ahead) >= 0 || (!!next && ahead.includes(next));
       const shadow = active?.shadowRoot;
       const entersShadow = !event.shiftKey && !!shadow && tabbables(shadow).length > 0;
       if (!onBox && (index < 0 || !crossing || entersShadow)) return;
@@ -202,7 +218,7 @@ export function trapFocus(
     if (event.shiftKey ? atStart : atEnd) {
       return go((event.shiftKey ? end : first) ?? boxes[0]);
     }
-    const index = stops.indexOf(active as HTMLElement);
+    const index = indexIn(stops);
     // Inside a shadow root activeElement is the host; Tab moves natively there.
     if (index < 0 && active && !active.shadowRoot) {
       // A focused node that is not a stop, like a title with tabindex -1 from initialFocus: the
@@ -220,9 +236,8 @@ export function trapFocus(
       const boxOf = (el: Element) => boxes.find(box => box.contains(el));
       // WebKit and Firefox skip a radio group whose checked radio is behind
       // the trap, so the trap steps into such a group itself.
-      const group = (next as HTMLInputElement).checked ? [] : radioGroup(next);
-      const skipped =
-        group.some(radio => radio.checked) && !group.includes(active as HTMLInputElement);
+      const group = next instanceof HTMLInputElement && next.checked ? [] : radioGroup(next);
+      const skipped = group.some(radio => radio.checked) && indexIn(group) < 0;
       if (skipped || (active && boxOf(active) !== boxOf(next))) return go(next);
     }
     // Safari's default Tab moves only between text fields, so from the last
@@ -242,9 +257,10 @@ export function trapFocus(
   // Zag's pull-back: focus that lands outside goes back to the last node focused inside.
   const focusin = (event: FocusEvent) => {
     if (!top()) return;
-    const target = event.target as Node;
+    const { target } = event;
+    if (!(target instanceof (doc.defaultView ?? window).Node)) return;
     if (within(entry, target)) {
-      last = target as HTMLElement;
+      if (focusable(target)) last = target;
       return;
     }
     if (inPersistentLayer(target) || options.contains?.(target)) return;
@@ -274,7 +290,8 @@ export function trapFocus(
         selectText(to);
       }
     }
-    if (within(entry, doc.activeElement)) last = doc.activeElement as HTMLElement;
+    const active = doc.activeElement;
+    if (within(entry, active) && focusable(active)) last = active;
   });
 
   return () => {

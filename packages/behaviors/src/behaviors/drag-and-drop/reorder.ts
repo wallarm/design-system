@@ -10,7 +10,7 @@ import { moveIndex, stepFor } from '../../collections/collection';
 import { isSameKeys } from '../../collections/listboxRange';
 import { isRTL } from '../../kernel/env';
 import { createOrder } from '../../kernel/order';
-import type { PrimitiveContext } from '../../kernel/types';
+import type { PrimitiveContext, StateKey } from '../../kernel/types';
 import { labelOf } from '../../text/typeahead';
 import { announce } from '../platform/announce';
 import { type AutoScrollOptions, createAutoScroll } from './autoScroll';
@@ -62,13 +62,18 @@ type ReorderReason = 'drag' | 'move-key' | 'imperative';
  * How `createReorder` reads, renders and changes an order.
  * @stable
  */
-type ReorderOptions<State extends object, Props = unknown> = {
+type ReorderOptions<
+  State extends object,
+  Props = unknown,
+  Key extends string = StateKey<State, string[]>,
+  Draft extends string = StateKey<State, ReorderDraft | null>,
+> = {
   /** The slot whose parts are the items. Each joins in the slot's `bind` with `reorder.bind(el, ctx)`. */
   slot: string;
   /** The state key that holds the order, a `string[]` of item keys. */
-  key: keyof State & string;
+  key: Key;
   /** The state key that holds the `ReorderDraft` while an item moves. Start it at `null`. */
-  draft: keyof State & string;
+  draft: Draft;
   /**
    * Asks for a new order and returns whether it went through. Pass the
    * primitive's change, so `on<Key>Change`, `cancel()` and controlled values
@@ -176,19 +181,19 @@ function columnsOf(tops: readonly number[]) {
 
 // The order with `key`, or every key in `key`, moved to `index` among the
 // rest, as one block in list order. The same array when it's already there.
-function movedTo(order: readonly string[], key: string | readonly string[], index: number) {
+function movedTo(order: string[], key: string | readonly string[], index: number) {
   const keys = typeof key === 'string' ? [key] : order.filter(item => key.includes(item));
   const rest = order.filter(item => !keys.includes(item));
   const to = Math.max(0, Math.min(rest.length, index));
   if (keys.every((item, i) => order[to + i] === item)) {
-    return order as string[];
+    return order;
   }
   rest.splice(to, 0, ...keys);
   return rest;
 }
 
 // The order with `keys` gathered into one block where `key` is.
-function gathered(order: readonly string[], key: string, keys: readonly string[]) {
+function gathered(order: string[], key: string, keys: readonly string[]) {
   const before = order.slice(0, order.indexOf(key)).filter(k => !keys.includes(k)).length;
   return keys.length > 1 ? movedTo(order, keys, before) : [...order];
 }
@@ -220,9 +225,14 @@ function gathered(order: readonly string[], key: string, keys: readonly string[]
  * key, to drag by a handle.
  * @stable
  */
-function createReorder<State extends object, Props = unknown>(
+function createReorder<
+  State extends Record<Key, string[]> & Record<Draft, ReorderDraft | null>,
+  Props = unknown,
+  Key extends string = StateKey<State, string[]>,
+  Draft extends string = StateKey<State, ReorderDraft | null>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: ReorderOptions<State, Props>,
+  options: ReorderOptions<State, Props, Key, Draft>,
 ) {
   const { store } = context;
   const items = createOrder<{ key: string; el: HTMLElement; props: Props }>();
@@ -481,17 +491,15 @@ function createReorder<State extends object, Props = unknown>(
     },
     /** The order to render: the draft's while an item moves, else the value. Pure, so `state` and `attrs` can call it. */
     order(state: State) {
-      return (
-        (state[options.draft] as ReorderDraft | null)?.order ?? (state[options.key] as string[])
-      );
+      return state[options.draft]?.order ?? state[options.key];
     },
     /** Whether an item is picked up, by itself or with its group. */
     moving(state: State, key: string) {
-      return !!(state[options.draft] as ReorderDraft | null)?.keys.includes(key);
+      return !!state[options.draft]?.keys.includes(key);
     },
     /** Whether a pointer is dragging the item, by itself or with its group. */
     dragging(state: State, key: string) {
-      const current = state[options.draft] as ReorderDraft | null;
+      const current = state[options.draft];
       return !!current?.pointer && current.keys.includes(key);
     },
     /**
@@ -582,10 +590,15 @@ function createReorder<State extends object, Props = unknown>(
 }
 
 /**
- * What `createReorder` returns.
+ * What `createReorder` returns for a state like `State`: `Reorder<MyState>`.
  * @stable
  */
-type Reorder = ReturnType<typeof createReorder>;
+type Reorder<
+  State extends Record<Key, string[]> & Record<Draft, ReorderDraft | null>,
+  Props = unknown,
+  Key extends string = StateKey<State, string[]>,
+  Draft extends string = StateKey<State, ReorderDraft | null>,
+> = ReturnType<typeof createReorder<State, Props, Key, Draft>>;
 
 export {
   columnsOf,

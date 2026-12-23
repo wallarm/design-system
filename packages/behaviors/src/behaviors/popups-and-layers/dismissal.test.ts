@@ -9,6 +9,7 @@ import { popover } from '../../primitives/popover/popoverPrimitive';
 import * as Dialog from '../../react/parts/dialog/Dialog';
 import * as Popover from '../../react/parts/popover/Popover';
 import { mount } from '../../testing/mount';
+import { query } from '../../tests/dom';
 import { createDismissal, type DismissAttemptDetails, type DismissOptions } from './dismissal';
 
 describe('createDismissal', () => {
@@ -52,6 +53,18 @@ describe('createDismissal', () => {
     expect(allows('close-press')).toBe(false);
     expect(allows('escape-key')).toBe(true);
     expect(attempts).toEqual(['outside-press']);
+  });
+
+  it('reports no attempt for a reason no one picks on purpose, whatever the rule says', () => {
+    const attempts: string[] = [];
+    const { allows } = createDismissal(
+      () => ({ onDismissAttempt: ({ reason }) => attempts.push(reason) }),
+      { refusal: () => 'attempt' },
+    );
+    expect(allows('trigger-press')).toBe(false);
+    expect(allows('focus-out')).toBe(false);
+    expect(allows('swipe')).toBe(false);
+    expect(attempts).toEqual(['swipe']);
   });
 
   it('without a verdict from its rule, dismissible decides', () => {
@@ -101,7 +114,7 @@ describe.each(layers)('%s dismissible', (_, create) => {
   let view: ReturnType<typeof create>;
   afterEach(() => view.unmount());
   const outside = () => {
-    const el = view.container.querySelector<HTMLElement>('[data-testid="outside"]') as HTMLElement;
+    const el = query(view.container, '[data-testid="outside"]', HTMLElement);
     // `mount` gives every part a box at the page's corner, so a press there lands in the content.
     el.getBoundingClientRect = () => new DOMRect(500, 500, 10, 10);
     return el;
@@ -189,12 +202,28 @@ describe.each(layers)('%s dismissible', (_, create) => {
 });
 
 // Ours: React parts, whose context tells a layer its parent.
+const child = { 'data-testid': 'child', 'aria-label': 'Child' };
 it.each([
-  ['popover', Popover],
-  ['dialog', Dialog],
-] as const)("a parent's close is never refused (%s)", async (_, parts) => {
+  [
+    'popover',
+    (attempt: () => void) =>
+      h(
+        Popover.Root,
+        { defaultOpen: true, dismissible: false, onDismissAttempt: attempt },
+        h(Popover.Positioner, null, h(Popover.Content, child)),
+      ),
+  ],
+  [
+    'dialog',
+    (attempt: () => void) =>
+      h(
+        Dialog.Root,
+        { defaultOpen: true, dismissible: false, onDismissAttempt: attempt },
+        h(Dialog.Positioner, null, h(Dialog.Content, child)),
+      ),
+  ],
+] as const)("a parent's close is never refused (%s)", async (_, nested) => {
   const attempt = rs.fn();
-  const Child = parts as typeof Popover;
   render(
     h(
       Popover.Root,
@@ -206,15 +235,7 @@ it.each([
           Popover.Content,
           { 'aria-label': 'Parent' },
           h(Popover.Close, { 'data-testid': 'close' }, 'Close'),
-          h(
-            Child.Root,
-            { defaultOpen: true, dismissible: false, onDismissAttempt: attempt },
-            h(
-              Child.Positioner,
-              null,
-              h(Child.Content, { 'data-testid': 'child', 'aria-label': 'Child' }),
-            ),
-          ),
+          nested(attempt),
         ),
       ),
     ),

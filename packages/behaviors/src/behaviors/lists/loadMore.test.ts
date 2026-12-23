@@ -24,10 +24,10 @@ function scrollTo(el: HTMLElement, top: number) {
 
 function setup(initial: { count?: number; status?: ListStatus } = {}) {
   const onLoadMore = rs.fn();
-  const state = {
+  const state: { count: number; status: ListStatus | undefined; last: string | undefined } = {
     count: initial.count ?? 20,
-    status: initial.status as ListStatus | undefined,
-    last: undefined as string | undefined,
+    status: initial.status,
+    last: undefined,
   };
   const more = createLoadMore({
     count: () => state.count,

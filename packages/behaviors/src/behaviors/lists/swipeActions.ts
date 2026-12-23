@@ -6,7 +6,9 @@
 // draft in state, painted as a custom property, so a drag renders nothing. From the
 // keyboard, Left and Right open a row's actions and move into them, and
 // Escape closes them, so nothing needs a pointer.
-import type { PrimitiveContext } from '../../kernel/types';
+import { viewOf } from '../../kernel/narrow';
+import { entry } from '../../kernel/store';
+import type { FieldOf, PrimitiveContext, Store } from '../../kernel/types';
 import { createDragSession } from '../drag-and-drop/drag';
 import { isRTL } from '../focus-and-keys/gridFocus';
 import { createVelocityTracker, rubberBand } from '../motion/gesture';
@@ -21,6 +23,10 @@ const flick = 0.3;
  * @experimental
  */
 type SwipeSide = 'start' | 'end';
+
+// `target` when it's a node of `near`'s window (an iframe's own), else null.
+const nodeNear = (near: Node | undefined, target: EventTarget | null) =>
+  near && target instanceof viewOf(near).Node ? target : null;
 
 /**
  * The row whose actions show, and on which side.
@@ -44,11 +50,15 @@ type SwipeDraft = {
  * How `createSwipeActions` keeps its rows.
  * @experimental
  */
-type SwipeActionsOptions<State extends object> = {
+type SwipeActionsOptions<
+  State extends object,
+  Key extends keyof State & string = keyof State & string,
+  Draft extends keyof State & string = keyof State & string,
+> = {
   /** The state key that holds the `SwipeOpen` row, or `null`. */
-  key: keyof State & string;
+  key: Key;
   /** The state key that holds the `SwipeDraft` while a pointer swipes. Start it at `null`. */
-  draft: keyof State & string;
+  draft: Draft;
   /**
    * Runs a side's first action when a swipe goes past `fullSwipe` of the
    * row's width, and returns whether it did. Without it, a long swipe only
@@ -90,11 +100,22 @@ type SwipeActionsOptions<State extends object> = {
  * Move the content with `transform: translateX(var(--swipe-x, 0px))`.
  * @experimental
  */
-function createSwipeActions<State extends object>(
+function createSwipeActions<
+  State extends Record<Key, SwipeOpen | null> & Record<Draft, SwipeDraft | null>,
+  Key extends FieldOf<State, SwipeOpen | null> = FieldOf<State, SwipeOpen | null>,
+  Draft extends FieldOf<State, SwipeDraft | null> = FieldOf<State, SwipeDraft | null>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: SwipeActionsOptions<State>,
+  options: SwipeActionsOptions<State, Key, Draft>,
 ) {
+  type Opens = Record<Key, SwipeOpen | null>;
+  type Drafts = Record<Draft, SwipeDraft | null>;
   const { store } = context;
+  // The two fields of the state this keeps, written together or the draft alone.
+  const both: { set(patch: Partial<Opens> & Partial<Drafts>): void } = store;
+  const drafts: Store<Drafts> = store;
+  const openIn = (state: Opens) => state[options.key];
+  const draftIn = (state: Drafts) => state[options.draft];
   const rows = new Map<string, HTMLElement>();
   const actions = new Map<string, HTMLElement>();
   const actionsId = (key: string, side: SwipeSide) => `${side}:${key}`;
@@ -106,7 +127,7 @@ function createSwipeActions<State extends object>(
     offOutside = undefined;
   });
 
-  const open = () => store.get()[options.key] as SwipeOpen | null;
+  const open = () => openIn(store.get());
   const rtl = (key: string) => {
     const el = rows.get(key);
     return !!el && isRTL(el);
@@ -116,14 +137,16 @@ function createSwipeActions<State extends object>(
   const sideOf = (key: string, x: number): SwipeSide => (x > 0 !== rtl(key) ? 'start' : 'end');
   const width = (key: string, side: SwipeSide) =>
     actions.get(actionsId(key, side))?.getBoundingClientRect().width ?? 0;
-  const buttons = (key: string, side: SwipeSide) => [
-    ...(actions
-      .get(actionsId(key, side))
-      ?.querySelectorAll<HTMLElement>('button, [href], [tabindex]') ?? []),
-  ];
+  const buttons = (key: string, side: SwipeSide) =>
+    [
+      ...(actions.get(actionsId(key, side))?.querySelectorAll('button, [href], [tabindex]') ?? []),
+    ].filter(el => el instanceof viewOf(el).HTMLElement);
 
   function setOpen(next: SwipeOpen | null) {
-    store.set({ [options.key]: next, [options.draft]: null } as Partial<State>);
+    both.set({
+      ...entry<Opens, Key>(options.key, next),
+      ...entry<Drafts, Draft>(options.draft, null),
+    });
     offOutside?.();
     offOutside = undefined;
     if (!next) {
@@ -133,7 +156,8 @@ function createSwipeActions<State extends object>(
     const doc = rows.get(next.key)?.ownerDocument;
     if (doc) {
       const outside = (event: PointerEvent) => {
-        if (event.isPrimary && !rows.get(next.key)?.contains(event.target as Node)) {
+        const row = rows.get(next.key);
+        if (event.isPrimary && !row?.contains(nodeNear(row, event.target))) {
           api.close();
         }
       };
@@ -147,11 +171,11 @@ function createSwipeActions<State extends object>(
     open,
     /** How far a row has moved, in pixels, positive to the right: the swipe's, or the open side's width. */
     offset(state: State, key: string) {
-      const swiping = state[options.draft] as SwipeDraft | null;
+      const swiping = draftIn(state);
       if (swiping?.key === key) {
         return swiping.x;
       }
-      const shown = state[options.key] as SwipeOpen | null;
+      const shown = openIn(state);
       return shown?.key === key ? sign(key, shown.side) * width(key, shown.side) : 0;
     },
     /**
@@ -160,7 +184,7 @@ function createSwipeActions<State extends object>(
      * `data-full` while letting go would run the first action. Its offset is `style`.
      */
     contentAttrs(state: State, key: string) {
-      const swiping = state[options.draft] as SwipeDraft | null;
+      const swiping = draftIn(state);
       const mine = swiping?.key === key;
       const x = api.offset(state, key);
       return {
@@ -185,7 +209,7 @@ function createSwipeActions<State extends object>(
      * skips hidden buttons. Ours: `inert` is `true`, as React 19 reads `''` as false.
      */
     actionsAttrs(state: State, key: string, side: SwipeSide) {
-      const shown = state[options.key] as SwipeOpen | null;
+      const shown = openIn(state);
       const visible = shown?.key === key && shown.side === side;
       return { 'data-side': side, inert: visible ? undefined : true };
     },
@@ -249,7 +273,7 @@ function createSwipeActions<State extends object>(
       // A press inside the open actions is a click on one.
       if (
         shown?.key === key &&
-        actions.get(actionsId(key, shown.side))?.contains(event.target as Node)
+        actions.get(actionsId(key, shown.side))?.contains(nodeNear(el, event.target))
       ) {
         return;
       }
@@ -273,7 +297,7 @@ function createSwipeActions<State extends object>(
         const past = Math.abs(raw) - limit;
         const x = past > 0 ? Math.sign(raw) * (limit + rubberBand(past, rowWidth)) : raw;
         last = { x, side, full: full && Math.abs(raw) >= rowWidth * fraction };
-        store.set({ [options.draft]: { key, ...last } } as Partial<State>);
+        drafts.set(entry<Drafts, Draft>(options.draft, { key, ...last }));
       };
       const finish = (end: PointerEvent, canceled: boolean) => {
         if (options.disabled?.(key)) {
@@ -352,7 +376,7 @@ function createSwipeActions<State extends object>(
       }
       event.preventDefault();
       const list = buttons(key, shown.side);
-      const index = list.indexOf(event.target as HTMLElement);
+      const index = list.findIndex(button => button === event.target);
       const next = index === -1 ? 0 : index + (rtl(key) ? -dx : dx);
       if (index === -1 ? dx === sign(key, shown.side) : next < 0 || next >= list.length) {
         // The row's content lies the way it moved, so heading there closes the actions.

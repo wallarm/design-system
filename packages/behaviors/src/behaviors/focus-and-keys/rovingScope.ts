@@ -5,6 +5,7 @@
 // the whole store (`follow`) rather than UI SDK's stop-to-or-from-its-key selection. No `claim`:
 // before members register, every enabled one is a stop (`createRovingFocus.tabIndex`), so a server
 // render stays reachable by Tab; it collapses to one stop on mount.
+import { prop } from '../../kernel/narrow';
 import type { PrimitiveContext } from '../../kernel/types';
 import type { RovingFocus, RovingItem } from './rovingFocus';
 
@@ -64,7 +65,10 @@ export function createRovingScope<O, S>(
   return {
     register: roving.register,
     update: roving.update,
-    stop: () => (ctx.store.get()[options.key] as string | null) ?? null,
+    stop: () => {
+      const stop = prop(ctx.store.get(), options.key);
+      return typeof stop === 'string' ? stop : null;
+    },
     tabIndex: roving.tabIndex,
     keydown:
       options.keydown ??

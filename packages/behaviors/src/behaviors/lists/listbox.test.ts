@@ -11,10 +11,12 @@ import type { ListFilter } from '../../collections/listboxEngine';
 import { listStep } from '../../collections/listboxKeyboard';
 import type { ListData } from '../../collections/listData';
 import { createChange } from '../../kernel/createChange';
+import type { AnySlots } from '../../kernel/definePrimitive';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { slotAttrs } from '../../kernel/slotAttrs';
-import type { ListHighlightDetails, SlotDefinition } from '../../kernel/types';
+import type { ListHighlightDetails } from '../../kernel/types';
 import { type Mounted, mount } from '../../testing/mount';
+import { defined, ofType } from '../../tests/dom';
 import { setPlatform } from '../focus-and-keys/shortcut';
 import { createListbox, type ListboxBehavior } from './listbox';
 
@@ -115,7 +117,10 @@ const picker = definePrimitive({
           }
         },
         focusout(event, { api, el }) {
-          if (el.tabIndex >= 0 && !el.contains(event.relatedTarget as Node | null))
+          if (
+            el.tabIndex >= 0 &&
+            !(event.relatedTarget instanceof Node && el.contains(event.relatedTarget))
+          )
             api.listbox.highlight(null);
         },
         keydown(event, { api, store, el }) {
@@ -174,12 +179,12 @@ const markupOf = (values: OptionProps[]) =>
 function render(options: PickerOptions, values: OptionProps[]) {
   const view = mount(picker, options, markupOf(values));
   mounts.push(view);
-  const input = view.part('input') as HTMLInputElement;
-  const list = view.part('list') as HTMLElement;
-  const elements = values.map(({ value }) => view.part('item', value) as HTMLElement);
+  const input = ofType(view.part('input'), HTMLInputElement, 'input');
+  const list = defined(view.part('list'), 'list');
+  const elements = values.map(({ value }) => defined(view.part('item', value), value));
   const press = (key: string, init: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-    (document.activeElement as HTMLElement).dispatchEvent(event);
+    ofType(document.activeElement, HTMLElement, 'the focused element').dispatchEvent(event);
     return event;
   };
   return {
@@ -223,13 +228,20 @@ describe('createListbox', () => {
     const instance = picker.create({}, 'p');
     const view = (slot: string, props: Record<string, unknown>) => ({
       id: (name: string, key?: string) => `p-${name}${key === undefined ? '' : `-${key}`}`,
-      key: props.value as string | undefined,
+      key: typeof props.value === 'string' ? props.value : undefined,
       props,
       api: instance.api,
     });
-    const slots = picker.config.slots as Record<string, SlotDefinition<PickerState, PickerApi>>;
+    const slots: AnySlots<PickerState, PickerApi> = picker.config.slots;
     const attrsOf = (slot: string, props: Record<string, unknown>) =>
-      slotAttrs('picker', slot, slots[slot] as never, instance.store.get(), view(slot, props), {});
+      slotAttrs(
+        'picker',
+        slot,
+        defined(slots[slot], slot),
+        instance.store.get(),
+        view(slot, props),
+        {},
+      );
     expect(attrsOf('item', { value: 'apple', disabled: true })).toMatchObject({
       id: 'p-item-apple',
       role: 'option',
@@ -416,7 +428,9 @@ describe('createListbox', () => {
   test('after the items reorder, ArrowDown follows the new order', async () => {
     const values = [{ value: 'a' }, { value: 'b' }, { value: 'c' }];
     const { list, options, press } = render({}, values);
-    const [a, b, c] = options as [HTMLElement, HTMLElement, HTMLElement];
+    const a = defined(options[0], 'a');
+    const b = defined(options[1], 'b');
+    const c = defined(options[2], 'c');
     await tick();
     b.focus();
     press('ArrowDown');
@@ -456,21 +470,7 @@ describe('createListbox', () => {
 type Modifiers = { altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean };
 
 function key(name: string, modifiers: Modifiers = {}) {
-  const event = {
-    key: name,
-    altKey: false,
-    ctrlKey: false,
-    metaKey: false,
-    shiftKey: false,
-    target: null,
-    isComposing: false,
-    defaultPrevented: false,
-    preventDefault() {
-      event.defaultPrevented = true;
-    },
-    ...modifiers,
-  };
-  return event as unknown as KeyboardEvent;
+  return new KeyboardEvent('keydown', { key: name, cancelable: true, ...modifiers });
 }
 
 const plainFruits = [

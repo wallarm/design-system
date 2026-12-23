@@ -2,12 +2,18 @@
 // The inline script a component renders after its root, run the way the
 // browser's parser would: once per script element, with it as currentScript.
 import { afterEach, expect, test } from '@rstest/core';
-import { createCookieStorage, createLocalStorage, createSessionStorage } from './storage';
+import { defined, queryAll } from '../../tests/dom';
+import {
+  createCookieStorage,
+  createLocalStorage,
+  createSessionStorage,
+  type StorageScriptOptions,
+} from './storage';
 
 afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  delete (window as Window & { __wdsStorage?: unknown }).__wdsStorage;
+  Reflect.deleteProperty(window, '__wdsStorage');
   document.body.replaceChildren();
 });
 
@@ -20,33 +26,39 @@ function load(html: string) {
       configurable: true,
       value: script,
     });
-    new Function(script.textContent!)();
+    new Function(defined(script.textContent, 'the script'))();
   }
   Object.defineProperty(document, 'currentScript', {
     configurable: true,
     value: null,
   });
-  return [...document.body.querySelectorAll<HTMLElement>('[data-color-scheme]')];
+  return queryAll(document.body, '[data-color-scheme]', HTMLElement);
 }
 
 const values = ['system', 'light', 'dark'];
 
 test('puts the saved value on the root right before it', () => {
   localStorage.setItem('color-scheme', 'dark');
-  const script = createLocalStorage('color-scheme').script({
-    attribute: 'data-color-scheme',
-    values,
-  })!;
+  const script = defined(
+    createLocalStorage('color-scheme').script({
+      attribute: 'data-color-scheme',
+      values,
+    }),
+    'the script',
+  );
   const [root] = load(`<div data-color-scheme="system"></div><script>${script}</script>`);
   expect(root?.dataset.colorScheme).toBe('dark');
 });
 
 test('scripts with the same ID read the storage once and patch their own roots', () => {
   localStorage.setItem('color-scheme', 'light');
-  const script = createLocalStorage('color-scheme').script({
-    attribute: 'data-color-scheme',
-    values,
-  })!;
+  const script = defined(
+    createLocalStorage('color-scheme').script({
+      attribute: 'data-color-scheme',
+      values,
+    }),
+    'the script',
+  );
   expect(
     createLocalStorage('color-scheme').script({
       attribute: 'data-color-scheme',
@@ -73,15 +85,18 @@ test('scripts with the same ID read the storage once and patch their own roots',
 });
 
 test("leaves the root alone for a value it doesn't allow, or nothing saved", () => {
-  const script = createLocalStorage('color-scheme').script({
-    attribute: 'data-color-scheme',
-    values,
-  })!;
+  const script = defined(
+    createLocalStorage('color-scheme').script({
+      attribute: 'data-color-scheme',
+      values,
+    }),
+    'the script',
+  );
   expect(
     load(`<div data-color-scheme="system"></div><script>${script}</script>`)[0]?.dataset
       .colorScheme,
   ).toBe('system');
-  delete (window as Window & { __wdsStorage?: unknown }).__wdsStorage;
+  Reflect.deleteProperty(window, '__wdsStorage');
   localStorage.setItem('color-scheme', '"><img src=x onerror=alert(1)>');
   expect(
     load(`<div data-color-scheme="system"></div><script>${script}</script>`)[0]?.dataset
@@ -92,10 +107,13 @@ test("leaves the root alone for a value it doesn't allow, or nothing saved", () 
 test('reads sessionStorage for a session storage', () => {
   localStorage.setItem('color-scheme', 'light');
   sessionStorage.setItem('color-scheme', 'dark');
-  const script = createSessionStorage('color-scheme').script({
-    attribute: 'data-color-scheme',
-    values,
-  })!;
+  const script = defined(
+    createSessionStorage('color-scheme').script({
+      attribute: 'data-color-scheme',
+      values,
+    }),
+    'the script',
+  );
   expect(
     load(`<div data-color-scheme="system"></div><script>${script}</script>`)[0]?.dataset
       .colorScheme,
@@ -103,7 +121,7 @@ test('reads sessionStorage for a session storage', () => {
 });
 
 test('keeps going when storage is blocked', () => {
-  const real = Object.getOwnPropertyDescriptor(window, 'localStorage')!;
+  const real = defined(Object.getOwnPropertyDescriptor(window, 'localStorage'), 'localStorage');
   Object.defineProperty(window, 'localStorage', {
     configurable: true,
     get: () => {
@@ -111,10 +129,13 @@ test('keeps going when storage is blocked', () => {
     },
   });
   try {
-    const script = createLocalStorage('color-scheme').script({
-      attribute: 'data-color-scheme',
-      values,
-    })!;
+    const script = defined(
+      createLocalStorage('color-scheme').script({
+        attribute: 'data-color-scheme',
+        values,
+      }),
+      'the script',
+    );
     expect(
       load(`<div data-color-scheme="system"></div><script>${script}</script>`)[0]?.dataset
         .colorScheme,
@@ -126,13 +147,17 @@ test('keeps going when storage is blocked', () => {
 
 test("only sets data attributes, and can't be closed by its own text", () => {
   const storage = createLocalStorage('</script><script>alert(1)</script>');
-  expect(() => storage.script({ attribute: 'onclick' as `data-${string}`, values })).toThrow(
-    /data-\*/,
+  // The types refuse it; an untyped caller gets the error.
+  const onclick: StorageScriptOptions = { attribute: 'data-color-scheme', values };
+  Reflect.set(onclick, 'attribute', 'onclick');
+  expect(() => storage.script(onclick)).toThrow(/data-\*/);
+  const script = defined(
+    storage.script({
+      attribute: 'data-color-scheme',
+      values: ['</script>'],
+    }),
+    'the script',
   );
-  const script = storage.script({
-    attribute: 'data-color-scheme',
-    values: ['</script>'],
-  })!;
   expect(script).not.toContain('</script>');
   expect(script).not.toContain('<');
 });

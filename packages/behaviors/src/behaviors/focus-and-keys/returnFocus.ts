@@ -4,6 +4,7 @@
 // to the page. Ours: the order stays Zag's (R357), so what had focus never comes before the trigger,
 // and everything after the trigger runs only while focus is lost.
 import { focusedBefore } from '../../kernel/modality';
+import { isRecord, shared } from '../../kernel/narrow';
 import { isAfter } from '../../kernel/order';
 import {
   activeLayers,
@@ -47,9 +48,7 @@ type Take = (target: HTMLElement) => boolean;
 type Resolve = (take?: Take, strict?: boolean) => HTMLElement | undefined;
 
 // The record is the protocol between package copies: change its shape only with a new key.
-const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.returnTarget@1')] ??= {
-  layers: new WeakMap(),
-}) as {
+interface Realm {
   /** Where each open layer returns focus to. */
   layers: WeakMap<Layer, Resolve>;
   /**
@@ -57,7 +56,12 @@ const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.returnTar
    * element only, which leads nowhere once the row it sat in is deleted.
    */
   closed?: Resolve;
-};
+}
+const realm = shared(
+  'wds.returnTarget@1',
+  (value): value is Realm => isRecord(value) && value.layers instanceof WeakMap,
+  (): Realm => ({ layers: new WeakMap() }),
+);
 
 function firstUsable(candidates: (() => HTMLElement | null | undefined)[], usable: Take) {
   for (const candidate of candidates) {
@@ -238,7 +242,7 @@ export function createReturnFocus(options: ReturnFocusOptions): ReturnFocus {
             ? readCaret(selection)
             : range
           : undefined;
-      target.focus({ preventScroll: true, focusVisible } as FocusOptions);
+      target.focus({ preventScroll: true, focusVisible });
       if (document.activeElement !== target) {
         // Ours: a focus handler that sent focus on keeps it there.
         return !focusIsLost();

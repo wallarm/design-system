@@ -5,10 +5,10 @@
 // `createListControl` through a stub primitive.
 import { afterEach, describe, expect, it, onTestFinished } from '@rstest/core';
 import { definePrimitive } from '../kernel/definePrimitive';
-import type { Store } from '../kernel/types';
 import { autocomplete } from '../primitives/autocomplete/autocompletePrimitive';
 import { combobox } from '../primitives/combobox/comboboxPrimitive';
 import { mount } from '../testing/mount';
+import { defined } from '../tests/dom';
 import { bindFieldName, type FieldName, listName } from './fieldName';
 import {
   createListControl,
@@ -28,13 +28,12 @@ afterEach(() => {
 // A field and its list, named by `fieldName` the way combobox and autocomplete name theirs.
 const namedField = definePrimitive({
   name: 'namedField',
-  state: () => ({ labeled: false, fieldName: null as FieldName }),
+  state: (): { labeled: boolean; fieldName: FieldName } => ({ labeled: false, fieldName: null }),
   api: () => ({}),
   slots: {
     root: {},
     input: {
-      bind: (el, { id, store }) =>
-        bindFieldName(el, store as unknown as Store<{ fieldName: FieldName }>, id('label')),
+      bind: (el, { id, store }) => bindFieldName(el, store, id('label')),
     },
     list: {
       role: 'listbox',
@@ -65,7 +64,7 @@ describe('a list named by its field', () => {
       const mounted = view('<input aria-label="Framework">');
       mounts.push(mounted);
       await Promise.resolve();
-      const list = mounted.part('list') as HTMLElement;
+      const list = defined(mounted.part('list'), 'list');
       expect(list.getAttribute('aria-label')).toBe('Framework');
       expect(list.hasAttribute('aria-labelledby')).toBe(false);
     });
@@ -83,10 +82,10 @@ describe('a list named by its field', () => {
       const mounted = view('<input aria-label="Framework" aria-labelledby="field-label">');
       mounts.push(mounted);
       await Promise.resolve();
-      const input = mounted.part('input') as HTMLElement;
+      const input = defined(mounted.part('input'), 'input');
       input.removeAttribute('aria-labelledby');
       await new Promise(resolve => setTimeout(resolve, 0));
-      const list = mounted.part('list') as HTMLElement;
+      const list = defined(mounted.part('list'), 'list');
       expect(list.getAttribute('aria-label')).toBe('Framework');
       expect(list.hasAttribute('aria-labelledby')).toBe(false);
       input.setAttribute('aria-label', 'Stack');
@@ -152,11 +151,11 @@ describe('createListControl', () => {
     const { listbox, selection } = mounted.api;
     const entry = (key: string) => listbox.entries().find(item => item.key === key);
     expect(selection.keys()).toEqual(['a', 'b']);
-    expect(listbox.disabled(entry('c')!)).toBe(true);
-    expect(listbox.disabled(entry('a')!)).toBe(false);
+    expect(listbox.disabled(defined(entry('c'), 'c'))).toBe(true);
+    expect(listbox.disabled(defined(entry('a'), 'a'))).toBe(false);
     expect(mounted.api.setValue(selection.toggled('a', 'a'))).toBe(true);
     expect(selection.keys()).toEqual(['b']);
-    expect(listbox.disabled(entry('c')!)).toBe(false);
+    expect(listbox.disabled(defined(entry('c'), 'c'))).toBe(false);
   });
 });
 

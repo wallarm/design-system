@@ -363,17 +363,13 @@ export function createCookieStorage(id: string, options: CookieStorageOptions = 
     },
     watch: heard => {
       // `cookieStore` hears other tabs' writes, where the browser has it.
-      const store = isBrowser
-        ? (window as Window & { cookieStore?: EventTarget }).cookieStore
-        : undefined;
+      // Optional: not every browser has it, whatever the DOM types say.
+      const store: CookieStore | undefined = isBrowser ? window.cookieStore : undefined;
       if (!store) {
         return noop;
       }
-      const onChange = (event: Event) => {
-        const { changed = [], deleted = [] } = event as Event & {
-          changed?: { name: string }[];
-          deleted?: { name: string }[];
-        };
+      const onChange = (event: CookieChangeEvent) => {
+        const { changed = [], deleted = [] } = event;
         if ([...changed, ...deleted].some(cookie => cookie.name === name)) {
           heard();
         }

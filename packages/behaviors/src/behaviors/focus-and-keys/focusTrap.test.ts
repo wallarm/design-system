@@ -2,6 +2,7 @@
 // The two radio-group cases come from `packages/core/test/focus-trap.test.ts`; the iframe cases
 // from `tests/specs/dialog.spec.ts` (1db765ac).
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
+import { ofType } from '../../tests/dom';
 import { bindPersistentLayer, pushLayer } from '../popups-and-layers/layers';
 import { insideActiveTrap, trapFocus } from './focusTrap';
 
@@ -13,7 +14,7 @@ afterEach(() => {
 });
 
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-const byId = (id: string) => document.getElementById(id) as HTMLElement;
+const byId = (id: string) => ofType(document.getElementById(id), HTMLElement, `#${id}`);
 const active = () => document.activeElement?.id;
 
 function render(markup: string) {
@@ -382,9 +383,10 @@ describe('trapFocus', () => {
       iframe.focus();
       expect(active()).toBe('embed');
       await new Promise(resolve => setTimeout(resolve));
-      const guard = (
-        shift ? iframe.previousElementSibling : iframe.nextElementSibling
-      ) as HTMLElement;
+      const guard = ofType(
+        shift ? iframe.previousElementSibling : iframe.nextElementSibling,
+        HTMLElement,
+      );
       expect(guard.localName).toBe('span');
       guard.focus();
       expect(active()).toBe(shift ? 'last' : 'first');

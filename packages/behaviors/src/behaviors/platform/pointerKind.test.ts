@@ -1,27 +1,52 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 import { describe, expect, rs, test } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { createPointerKind, pointerKindOf } from './pointerKind';
 
-// A window of its own, since pointer kinds share queries per window, whose
+// A media query list that keeps its listeners and tells `heard` of each one added.
+class FakeQuery implements MediaQueryList {
+  onchange: MediaQueryList['onchange'] = null;
+  private readonly listeners = new Set<EventListenerOrEventListenerObject>();
+  constructor(
+    readonly media: string,
+    private readonly test: () => boolean,
+    private readonly heard: () => void,
+  ) {}
+  get matches() {
+    return this.test();
+  }
+  addListener = () => undefined;
+  removeListener = () => undefined;
+  addEventListener(_type: string, listener: EventListenerOrEventListenerObject | null) {
+    this.heard();
+    if (listener) this.listeners.add(listener);
+  }
+  removeEventListener(_type: string, listener: EventListenerOrEventListenerObject | null) {
+    if (listener) this.listeners.delete(listener);
+  }
+  dispatchEvent(event: Event) {
+    for (const listener of this.listeners) {
+      if (typeof listener === 'function') listener(event);
+      else listener.handleEvent(event);
+    }
+    return true;
+  }
+}
+
+// A window of its own (a frame's), since pointer kinds share queries per window, whose
 // media features match `matching`, which `change` can swap.
 function device(matching: string[]) {
   let current = new Set(matching);
-  const lists = new Map<string, MediaQueryList & EventTarget>();
+  const lists = new Map<string, FakeQuery>();
   const added = rs.fn();
-  const matchMedia = (query: string) => {
-    const list = Object.defineProperties(new EventTarget(), {
-      media: { value: query },
-      matches: { get: () => current.has(query) },
-    }) as unknown as MediaQueryList & EventTarget;
-    const add = list.addEventListener.bind(list);
-    list.addEventListener = ((type: string, listener: EventListener) => {
-      added();
-      add(type, listener);
-    }) as MediaQueryList['addEventListener'];
+  const matchMedia = (query: string): MediaQueryList => {
+    const list = new FakeQuery(query, () => current.has(query), added);
     lists.set(query, list);
     return list;
   };
-  const view = { matchMedia } as unknown as Window;
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const view = defined(frame.contentWindow, 'the frame window');
+  Object.defineProperty(view, 'matchMedia', { value: matchMedia });
   const change = (next: string[]) => {
     current = new Set(next);
     for (const list of lists.values()) {

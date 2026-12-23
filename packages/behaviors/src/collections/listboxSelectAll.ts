@@ -86,7 +86,10 @@ function toggledAll(api: CoverageApi, key: string): unknown[] | undefined {
   }
   if (selected === keys.length) {
     const removed = new Set(keys);
-    return selection.values().filter(value => !removed.has(selection.keysOf([value])[0] as string));
+    return selection.values().filter(value => {
+      const [valueKey] = selection.keysOf([value]);
+      return valueKey === undefined || !removed.has(valueKey);
+    });
   }
   if (!fits) {
     return undefined;

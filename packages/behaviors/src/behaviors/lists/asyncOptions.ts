@@ -60,13 +60,14 @@ export interface AsyncOptionsOptions {
 }
 
 /**
- * Loads the items for a text: an array, or `{ items, hasMore }` for pages.
+ * Loads the items for a text: an array, or `{ items, hasMore }` for pages. Nothing (`null`,
+ * `undefined`) is no items.
  * @stable
  */
 export type AsyncOptionsLoad<Item> = (
   query: string,
   context: AsyncOptionsContext,
-) => Promise<Item[] | { items: Item[]; hasMore?: boolean }>;
+) => Promise<Item[] | { items: Item[]; hasMore?: boolean } | null | undefined>;
 
 /** @experimental */
 export interface AsyncOptions<Item> {
@@ -146,8 +147,7 @@ export function createAsyncOptions<Item>(
         if (current.signal.aborted) return;
         controller = undefined;
         page = next;
-        // The type rules it out, but a loader that resolves to nothing shouldn't leave the list
-        // loading.
+        // A loader that resolves to nothing leaves no items, not a list still loading.
         const items = Array.isArray(result) ? result : (result?.items ?? []);
         set({
           items: next === 0 ? items : [...state.items, ...items],

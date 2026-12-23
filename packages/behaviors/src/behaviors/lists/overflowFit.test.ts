@@ -55,29 +55,34 @@ describe('bindOverflowFit', () => {
   it('reports what fits after the observer measures, and null when all fit', () => {
     rs.useFakeTimers();
     let callback: ResizeObserverCallback = () => undefined;
-    globalThis.ResizeObserver = class {
+    class Observer implements ResizeObserver {
       constructor(next: ResizeObserverCallback) {
         callback = next;
       }
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    } as unknown as typeof ResizeObserver;
+      observe = () => undefined;
+      unobserve = () => undefined;
+      disconnect = () => undefined;
+    }
+    globalThis.ResizeObserver = Observer;
     const container = document.createElement('div');
     const items = [0, 1, 2].map(() => container.appendChild(document.createElement('span')));
     const report = rs.fn();
     const unbind = bindOverflowFit(container, { items: () => items, report });
-    const entry = (target: Element, inlineSize: number) =>
-      ({
+    const entry = (target: Element, inlineSize: number): ResizeObserverEntry => {
+      const size = [{ inlineSize, blockSize: 0 }];
+      return {
         target,
-        contentBoxSize: [{ inlineSize }],
-        borderBoxSize: [{ inlineSize }],
-        contentRect: { width: inlineSize },
-      }) as unknown as ResizeObserverEntry;
-    callback([entry(container, 250), ...items.map(item => entry(item, 100))], {} as ResizeObserver);
+        contentBoxSize: size,
+        borderBoxSize: size,
+        devicePixelContentBoxSize: size,
+        contentRect: new DOMRect(0, 0, inlineSize, 0),
+      };
+    };
+    const observer = new Observer(callback);
+    callback([entry(container, 250), ...items.map(item => entry(item, 100))], observer);
     rs.advanceTimersByTime(20);
     expect(report).toHaveBeenLastCalledWith([0, 1]);
-    callback([entry(container, 400)], {} as ResizeObserver);
+    callback([entry(container, 400)], observer);
     rs.advanceTimersByTime(20);
     expect(report).toHaveBeenLastCalledWith(null);
     unbind();

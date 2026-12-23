@@ -5,7 +5,8 @@
 // can press an option and slide across the others, each previewing in turn
 // like a scrub; letting go on one chooses it, and off them puts the page back.
 // Arrows preview from the keyboard, Enter keeps, Escape puts back.
-import type { PrimitiveContext } from '../../kernel/types';
+import { entry } from '../../kernel/store';
+import type { PrimitiveContext, StateKey, Store } from '../../kernel/types';
 import { createDragSession } from '../drag-and-drop/drag';
 import { announce } from '../platform/announce';
 
@@ -26,9 +27,12 @@ export type PreviewReason =
  * How `createPreview` keeps the preview and chooses.
  * @experimental
  */
-type PreviewOptions<State extends object> = {
+type PreviewOptions<
+  State extends object,
+  Key extends string = StateKey<State, string | null | undefined>,
+> = {
   /** The state key that holds the previewed option's key, or `null`. */
-  key: keyof State & string;
+  key: Key;
   /** The slot whose parts are the options. */
   slot: string;
   /** Asks for a new preview. Defaults to setting the state key; pass the primitive's change to fire `onPreviewChange`. */
@@ -65,17 +69,22 @@ type PreviewOptions<State extends object> = {
  * `clear({ reason: 'focus-out' })` when focus leaves the group.
  * @experimental
  */
-function createPreview<State extends object>(
+function createPreview<
+  State extends Record<Key, string | null | undefined>,
+  Key extends string = StateKey<State, string | null | undefined>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect' | 'parts'>,
-  options: PreviewOptions<State>,
+  options: PreviewOptions<State, Key>,
 ) {
   const { store } = context;
-  const current = () => (store.get()[options.key] ?? null) as string | null;
+  // The preview's own field of the state, which `Key` holds as a `string | null`.
+  const previews: Store<Record<Key, string | null | undefined>> = store;
+  const current = () => store.get()[options.key] ?? null;
   const set = (value: string | null, details: { reason: PreviewReason; event?: Event }) => {
     if (options.set) {
       return options.set(value, details);
     }
-    store.set({ [options.key]: value } as unknown as Partial<State>);
+    previews.set(entry(options.key, value));
     return true;
   };
   const label = (key: string) => options.label?.(key) ?? key;

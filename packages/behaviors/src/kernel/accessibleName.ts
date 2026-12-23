@@ -3,7 +3,7 @@
 // (https://www.w3.org/TR/accname-1.2/#computation-steps) without layout, so
 // the testing kit, the agent, Dialog and development warnings agree on it.
 
-import { prop, viewOf } from './narrow';
+import { byId, prop, viewOf } from './narrow';
 
 // The roles elements have without a `role` attribute, for the ones patterns use.
 const implicitRoles: [selector: string, role: string][] = [
@@ -56,15 +56,6 @@ function isHidden(el: Element) {
   }
   const style = el.ownerDocument.defaultView?.getComputedStyle(el);
   return style?.display === 'none' || style?.visibility === 'hidden';
-}
-
-// The element an id names in the tree `el` is in, so a label inside a shadow root is found.
-export function byId(el: Element, id: string): Element | null {
-  const root = el.getRootNode();
-  const view = viewOf(el);
-  return root instanceof view.Document || root instanceof view.DocumentFragment
-    ? root.getElementById(id)
-    : null;
 }
 
 // The text of the elements aria-labelledby names, each by its aria-label or its content.
