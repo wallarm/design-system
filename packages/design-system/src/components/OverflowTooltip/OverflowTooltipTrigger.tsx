@@ -13,9 +13,13 @@ import {
 } from 'react';
 
 import { useComposedRefs } from '@radix-ui/react-compose-refs';
+import { flushSync } from 'react-dom';
 
 import { TooltipTrigger } from '../Tooltip';
 import { useOverflowTooltip } from './OverflowTooltipContext';
+
+const hasOverflow = (element: HTMLElement) =>
+  element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight;
 
 export interface OverflowTooltipTriggerProps {
   children: ReactElement;
@@ -38,19 +42,22 @@ export const OverflowTooltipTrigger: FC<OverflowTooltipTriggerProps> = ({
   const [activated, setActivated] = useState(false);
 
   const handlePointerEnter = useCallback(() => {
-    setActivated(true);
-  }, []);
+    const container = containerRef.current;
+    // Measured and committed before the event returns: the Tooltip is disabled until then, and the
+    // browser sends the pointer's first move right after this event. Left to a later render, that
+    // move hits a disabled Tooltip, and a resting pointer sends no other, so it never opens.
+    flushSync(() => {
+      if (container) setIsOverflowing(hasOverflow(container));
+      setActivated(true);
+    });
+  }, [setIsOverflowing]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !activated) return;
 
     const checkOverflow = () => {
-      const hasOverflow =
-        container.scrollWidth > container.clientWidth ||
-        container.scrollHeight > container.clientHeight;
-
-      setIsOverflowing(hasOverflow);
+      setIsOverflowing(hasOverflow(container));
     };
 
     // Immediate check on activation
