@@ -50,14 +50,14 @@ export interface Runtime {
   /** Dev and test timing hook (03 §10.5): the loop's JavaScript per frame, in ms. One slot, not a public API:
    *  only measurement code (tests, the Storybook frame meter) sets it. */
   onFrame?: (jsMs: number) => void;
-  motionOn(): boolean;
+  motionOn: () => boolean;
   setMotionEnabled(on: boolean): void;
   /** called on any change of `motion` */
-  subscribe(fn: () => void): () => void;
+  subscribe: (fn: () => void) => () => void;
   register(ch: LiveChar): void;
   unregister(ch: LiveChar): void;
   kick(): void;
-  frame(t: number): void;
+  frame: (t: number) => void;
   nextId(): string;
 }
 

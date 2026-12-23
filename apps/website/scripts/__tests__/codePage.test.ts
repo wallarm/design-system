@@ -27,7 +27,7 @@ describe('the Code page', () => {
   it('lists every line color', () => {
     const colors = semantic
       .map(({ name }) => /^--color-syntax-highlight-(.+)-indicator$/.exec(name)?.[1])
-      .filter(Boolean)
+      .filter(color => color !== undefined)
       .map(color => (color === 'error' ? 'danger' : color));
     expect(LINE_ROLES.map(([color]) => color).sort()).toEqual(colors.sort());
   });

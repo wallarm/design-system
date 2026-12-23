@@ -15,9 +15,9 @@ export interface PortalRegistry {
   register(host: HTMLElement, node: ReactNode): number;
   update(id: number, node: ReactNode): void;
   unregister(id: number): void;
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /** Stable reference until a change */
-  getSnapshot(): readonly PortalEntry[];
+  getSnapshot: () => readonly PortalEntry[];
 }
 
 export const createPortalRegistry = (): PortalRegistry => {

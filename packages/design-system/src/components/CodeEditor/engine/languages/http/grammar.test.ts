@@ -9,6 +9,7 @@ import { parser } from './parser';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const read = (name: string): string => readFileSync(join(dir, name), 'utf8');
+// oxlint-disable-next-line typescript/no-base-to-string -- lezer Tree has a toString() at runtime that its .d.ts does not declare
 const shape = (doc: string): string => parser.parse(doc).toString();
 
 describe('http.grammar', () => {

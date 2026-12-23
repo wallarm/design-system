@@ -32,7 +32,7 @@ describe('complete Claude Design project', () => {
       const code = (await Promise.all(scripts.map(file => readFile(join(dir, file), 'utf8')))).join(
         '',
       );
-      const shipped = [...code.matchAll(/\{name:"((?:[^"\\]|\\.)*)",story:/g)].map(m => m[1]);
+      const shipped = [...code.matchAll(/\{name:"((?:[^"\\]|\\.)*)",story:/g)].map(m => m[1] ?? '');
       expect(shipped.sort(), name).toEqual(rows.map(row => row.story).sort());
     }
   });

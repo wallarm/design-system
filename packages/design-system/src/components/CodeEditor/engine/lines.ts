@@ -104,8 +104,10 @@ export const cssPropertiesToString = (style: CSSProperties | undefined): string 
     let serialized: string;
     if (typeof value === 'number') {
       serialized = value === 0 || isCustom || isUnitless(property) ? String(value) : `${value}px`;
+    } else if (typeof value === 'string') {
+      serialized = value.trim();
     } else {
-      serialized = String(value).trim();
+      continue;
     }
     declarations.push(`${toKebabCase(property)}: ${serialized}`);
   }
