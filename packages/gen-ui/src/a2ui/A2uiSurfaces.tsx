@@ -9,6 +9,7 @@ import {
 } from '@a2ui/web_core';
 
 import type { GenUiAction, GenUiActionHandler } from '../core/define';
+import { runAction } from '../render/runAction';
 import { SurfaceBoundary } from '../render/SurfaceBoundary';
 import { warn } from '../render/warn';
 import type { A2uiMessage } from './catalog';
@@ -47,9 +48,12 @@ export const A2uiSurfaces: FC<A2uiSurfacesProps> = ({
     // oxlint-disable-next-line react/refs -- latest.current is read when the processor dispatches an action, never during render.
     () =>
       new MessageProcessor([catalog], action => {
-        const { actions: allowed, onAction: dispatch } = latest.current;
-        if (allowed.some(a => a.name === action.name)) dispatch(action.name, action.context);
-        else warn(`dropped A2UI action '${action.name}', not in the allowlist`);
+        const { actions: allowed, onAction: app } = latest.current;
+        if (!allowed.some(a => a.name === action.name)) {
+          warn(`dropped A2UI action '${action.name}', not in the allowlist`);
+          return;
+        }
+        void runAction(app, action.name, action.context);
       }),
   );
   const [surfaces, setSurfaces] = useState(() => [...processor.model.surfacesMap.values()]);

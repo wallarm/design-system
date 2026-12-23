@@ -214,8 +214,18 @@ export const SelectMenuItemWithToast: StoryFn<typeof meta> = () => {
   const handleValueChange = (details: { value: string[] }) => {
     const selected = details.value[0];
     if (selected) {
-      void navigator.clipboard.writeText(selected);
-      toaster.create({ title: 'Copied', type: 'default', variant: 'simple' });
+      // Confirm only once the write succeeds; it rejects when clipboard access is denied
+      navigator.clipboard.writeText(selected).then(
+        () => toaster.create({ title: 'Copied', type: 'default', variant: 'simple' }),
+        (error: unknown) => {
+          console.error('Could not copy the endpoint', error);
+          toaster.create({
+            title: 'Could not copy the endpoint',
+            type: 'error',
+            variant: 'simple',
+          });
+        },
+      );
     }
     // Reset so the select doesn't hold a value — it acts as a copy trigger
     setValue([]);

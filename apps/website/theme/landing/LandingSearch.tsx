@@ -83,9 +83,16 @@ function Results({ query, search }: { query: string; search: SearchFn | null }) 
   useEffect(() => {
     if (!search || !query) return;
     let stale = false;
-    void search(query, LIMIT).then(r => {
-      if (!stale) setResult(r);
-    });
+    search(query, LIMIT).then(
+      r => {
+        if (!stale) setResult(r);
+      },
+      (error: unknown) => {
+        // A failed search reads as no results; the previous query's results must not linger.
+        if (!stale) setResult([]);
+        console.error('Search failed', error);
+      },
+    );
     return () => {
       stale = true;
     };
