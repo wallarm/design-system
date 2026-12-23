@@ -66,7 +66,9 @@ export const useMenuPositioning = ({
   // Read everything dynamic through this ref so the function stays stable.
   const anchorStateRef = useRef({ editingEl, isBuilding, chipsCount });
   useSyncRef(anchorStateRef, { editingEl, isBuilding, chipsCount });
-  // Publish the committed anchor before the resize notification reads it.
+  // Must stay after useSyncRef above: the resize it dispatches makes floating-ui
+  // read anchorStateRef synchronously. Descendant layout effects (FieldMenuPopover,
+  // NestedValueMenu) run before this hook's and still see the previous anchor.
   useFloatingRecomputeOn(chipsCount, isMenuOpen);
 
   // MENU_CHIP_GUTTER_OFFSET added to anchor.bottom in the chip-anchored

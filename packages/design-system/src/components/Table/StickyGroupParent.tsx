@@ -1,4 +1,4 @@
-import { type FC, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type FC, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
 import type { RowData } from '@tanstack/react-table';
 
@@ -60,19 +60,6 @@ export const StickyGroupParent: FC<StickyGroupParentProps> = ({
     virtualizerRef,
     enabled: true,
   });
-
-  // Measure the overlay row height for the clip wrapper
-  const rowRef = useRef<HTMLTableRowElement>(null);
-  const [rowHeight, setRowHeight] = useState(40);
-  useLayoutEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
-    const measure = () => setRowHeight(row.offsetHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    return () => observer.disconnect();
-  }, [stickyRow]);
 
   // Track the sticky row's expanded state so we can adjust scroll when
   // a group is collapsed while stuck. The expand toggle inside
@@ -160,8 +147,9 @@ export const StickyGroupParent: FC<StickyGroupParentProps> = ({
       style={useWindowScroll ? { width: tableWidth } : { top: headerHeight }}
       aria-hidden='true'
     >
+      {/* The clip's auto height is the row's height: translateY does not change layout. */}
       {stickyRow && (
-        <div className='overflow-hidden' style={{ height: rowHeight }}>
+        <div className='overflow-hidden'>
           <div style={{ transform: pushUpOffset ? `translateY(${pushUpOffset}px)` : undefined }}>
             <table
               className='pointer-events-auto table-fixed border-separate border-spacing-0'
@@ -169,7 +157,7 @@ export const StickyGroupParent: FC<StickyGroupParentProps> = ({
             >
               <TableColGroup tableWidth={tableWidth} />
               <tbody>
-                <Tr ref={rowRef} className='group/row' data-selected={isSelected || undefined}>
+                <Tr className='group/row' data-selected={isSelected || undefined}>
                   {systemCells!.map(cell => (
                     <TableBodyCell key={cell.id} cell={cell} disablePinnedShadow />
                   ))}

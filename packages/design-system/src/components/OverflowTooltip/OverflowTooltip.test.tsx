@@ -7,28 +7,6 @@ import { OverflowTooltip } from './OverflowTooltip';
 import { OverflowTooltipTrigger } from './OverflowTooltipTrigger';
 
 describe('OverflowTooltip refs', () => {
-  it.each(['Plain text', 42])('accepts a primitive child without reading its props: %s', child => {
-    render(
-      <OverflowTooltip>
-        <OverflowTooltipTrigger asChild={false}>{child}</OverflowTooltipTrigger>
-      </OverflowTooltip>,
-    );
-    expect(screen.getByText(String(child))).toBeInTheDocument();
-  });
-
-  it.each(['Plain text', 42])(
-    'guards primitive children with the default asChild mode: %s',
-    child => {
-      expect(() =>
-        render(
-          <OverflowTooltip>
-            <OverflowTooltipTrigger>{child}</OverflowTooltipTrigger>
-          </OverflowTooltip>,
-        ),
-      ).not.toThrow();
-    },
-  );
-
   it('preserves the child and forwarded callback ref cleanup on unmount', () => {
     const childCleanup = rs.fn();
     const outerCleanup = rs.fn();

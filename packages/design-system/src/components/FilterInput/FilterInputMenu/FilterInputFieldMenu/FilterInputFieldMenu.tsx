@@ -123,6 +123,8 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
   // directly would freeze the popover on the open-time row (see FieldMenuPopover).
   const highlightedValueRef = useRef(highlightedValue);
   useSyncRef(highlightedValueRef, highlightedValue);
+  // Published after commit; FieldMenuPopover's layout-effect recompute runs earlier,
+  // but floating-ui reads getAnchorRect after an await, by then this ref is current.
   // Anchor the popover vertically to the highlighted row but horizontally to the
   // menu's edge, so the gutter is measured from the menu (a fixed 4px gap) rather
   // than from the padding-inset row.

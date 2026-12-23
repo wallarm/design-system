@@ -1,5 +1,7 @@
 import { type RefObject, useEffect, useReducer } from 'react';
 
+type ResizeTarget = HTMLElement | RefObject<HTMLElement | null> | null;
+
 /**
  * Observes up to three elements with one ResizeObserver and returns a counter
  * that increments on every resize — use as a memo/effect dep to force
@@ -8,9 +10,11 @@ import { type RefObject, useEffect, useReducer } from 'react';
  * Observing a detached element is safe: ResizeObserver simply doesn't fire
  * until the element re-attaches and lays out, then resumes — no leak. We do
  * NOT filter detached nodes so re-attach is picked up without ref churn.
+ *
+ * A RefObject target is read when the effect runs, i.e. when an argument
+ * changes (another element, or a ref passed instead of null). Replacing the
+ * node behind a ref without changing any argument is not observed.
  */
-type ResizeTarget = HTMLElement | RefObject<HTMLElement | null> | null;
-
 export const useResizeTracker = (
   el1: ResizeTarget,
   el2?: ResizeTarget,

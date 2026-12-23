@@ -1,9 +1,10 @@
 import {
-  cloneElement,
   type ComponentPropsWithRef,
+  cloneElement,
   type FC,
   isValidElement,
-  type ReactNode,
+  type PointerEvent,
+  type ReactElement,
   type Ref,
   useCallback,
   useEffect,
@@ -17,7 +18,7 @@ import { TooltipTrigger } from '../Tooltip';
 import { useOverflowTooltip } from './OverflowTooltipContext';
 
 export interface OverflowTooltipTriggerProps {
-  children: ReactNode;
+  children: ReactElement;
   asChild?: boolean;
   ref?: Ref<HTMLElement>;
 }
@@ -78,7 +79,7 @@ export const OverflowTooltipTrigger: FC<OverflowTooltipTriggerProps> = ({
   const setRefs = useComposedRefs(containerRef, ref, child?.props.ref);
 
   const mergePointerEnter = useCallback(
-    (e: React.PointerEvent<HTMLSpanElement>) => {
+    (e: PointerEvent<HTMLSpanElement>) => {
       handlePointerEnter();
       child?.props.onPointerEnter?.(e);
     },
