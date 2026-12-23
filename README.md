@@ -266,6 +266,12 @@ House rules no published plugin checks live in a local Oxlint plugin,
 (tests locate by `data-testid`), `wds/satisfies-meta` (stories) and, in the design system,
 `wds/no-template-classname` (merge classes with `cn()`). Each message names the fix and the
 `.claude/rules` file it comes from.
+
+Debt too large to fix at once is ratcheted: `pnpm lint:ratchet` runs Oxlint with
+`oxlint.ratchet.config.mts` (type casts `as` and `!`, `useMemo` / `useCallback` imports) and
+compares the count per file and rule with `lint-ratchet.json`. A count that grows, or a hit in a
+file not listed, fails; a count that drops fails too until `pnpm lint:ratchet --update` locks the
+lower number in. It runs as a CI quality check.
 The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
 no ESLint runner is needed.
 

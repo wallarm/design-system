@@ -1,0 +1,1790 @@
+{
+  "apps/website/rspress.config.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/scripts/__tests__/render.test.ts": {
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "apps/website/scripts/__tests__/statusNames.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/scripts/docsSidebar.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/scripts/render.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/DocParagraph.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/DocsSidebar.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "apps/website/theme/HomeHero.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/SearchSections.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/components/BrandLogos.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/components/BrandMotion.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/components/BrandType.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/components/DoDont.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/components/TemplatePreviewDialog.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/components/TypeSpecimens.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "apps/website/theme/components/__tests__/StoryPreview.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "apps/website/theme/components/__tests__/collectSlots.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/components/useStory.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/landing/LandingHero.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "apps/website/theme/landing/LandingPictureBoard.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/landing/LandingSections.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "apps/website/theme/sound.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/claude-design/src/assets/build-assets.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/claude-design/src/build.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/claude-design/src/build.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/claude-design/src/bundle/build-bundle.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/claude-design/src/bundle/helpers/unstyledClasses.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/claude-design/src/bundle/react18-shim.test.ts": {
+    "typescript(no-non-null-assertion)": 6
+  },
+  "packages/claude-design/src/bundle/react18-shim.ts": {
+    "typescript(consistent-type-assertions)": 10
+  },
+  "packages/claude-design/src/bundle/rslib-build.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/claude-design/src/bundle/unstyled-classes.test.ts": {
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/claude-design/src/config.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/claude-design/src/css/wrapper-css.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/claude-design/src/docs/build-docs.test.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/claude-design/src/docs/build-docs.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/claude-design/src/fetch.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/claude-design/src/harness/bundle.harness.test.ts": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/claude-design/src/harness/overlays.harness.test.ts": {
+    "typescript(consistent-type-assertions)": 4,
+    "typescript(no-non-null-assertion)": 8
+  },
+  "packages/claude-design/src/harness/previews.harness.test.ts": {
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/claude-design/src/harness/react18.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/claude-design/src/harness/sampler.harness.test.ts": {
+    "typescript(consistent-type-assertions)": 7,
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/claude-design/src/pack.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/claude-design/src/pack.ts": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/claude-design/src/previews/build-previews.test.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/claude-design/src/previews/build-previews.ts": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/claude-design/src/publish-plan.ts": {
+    "typescript(consistent-type-assertions)": 9
+  },
+  "packages/claude-design/src/sampler/sampler.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/claude-design/src/tokens/build-tokens.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/claude-design/src/tokens/build-tokens.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/claude-design/src/verify.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/.storybook/docs/DocsFeedback.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/.storybook/docs/DocsHeaderLinks.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/.storybook/preview.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/rstest.setup.ts": {
+    "typescript(consistent-type-assertions)": 10
+  },
+  "packages/design-system/scripts/agent-avatars/capture-builder.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/scripts/agent-avatars/capture-fixtures.ts": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/scripts/agent-avatars/capture-motion.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/scripts/agent-avatars/export-data.ts": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/scripts/agent-avatars/measure-drawings.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/scripts/icons/svg.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/scripts/icons/sync.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/scripts/metadata/__tests__/generate.test.ts": {
+    "typescript(no-non-null-assertion)": 6
+  },
+  "packages/design-system/scripts/metadata/__tests__/parse-examples.test.ts": {
+    "typescript(no-non-null-assertion)": 12
+  },
+  "packages/design-system/scripts/metadata/__tests__/parse-guide.test.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/scripts/metadata/__tests__/parse-props.test.ts": {
+    "typescript(no-non-null-assertion)": 6
+  },
+  "packages/design-system/scripts/metadata/__tests__/parse-tokens.test.ts": {
+    "typescript(no-non-null-assertion)": 15
+  },
+  "packages/design-system/scripts/metadata/__tests__/parse-variants.test.ts": {
+    "typescript(no-non-null-assertion)": 14
+  },
+  "packages/design-system/scripts/metadata/__tests__/story-source.test.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/scripts/metadata/generate.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/scripts/metadata/parse-props.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/scripts/metadata/story-source.ts": {
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/AgentAvatar/AgentAvatar.e2e.ts": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/AgentAvatar/AgentAvatar.perf.e2e.ts": {
+    "typescript(consistent-type-assertions)": 9
+  },
+  "packages/design-system/src/components/AgentAvatar/AgentAvatar.test.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/AgentAvatar/AgentAvatar.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AgentAvatar/stories/subscribeFrames.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AgentAvatar/useBakedLayers.test.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/AgentAvatar/useCharacter.test.tsx": {
+    "typescript(consistent-type-assertions)": 21
+  },
+  "packages/design-system/src/components/AgentAvatar/useCharacter.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AgentGlyph/AgentGlyph.e2e.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AgentGlyph/AgentGlyph.test.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/AgentGlyph/AgentGlyph.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/AgentGlyph/import-graph.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AgentLookBuilder/AgentLookBuilder.stories.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/AgentLookBuilder/AgentLookBuilder.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Alert/AlertIcon.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AnimatedBackground/AnimatedBackground.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/AnimatedBackground/blur/BlurBackground.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/PixelBackground.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/module/celebration-renderer.ts": {
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/module/celebration.ts": {
+    "typescript(no-non-null-assertion)": 5
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/module/engine.ts": {
+    "typescript(no-non-null-assertion)": 6
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/module/game-logic.ts": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 4
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/module/game-renderer.ts": {
+    "typescript(no-non-null-assertion)": 13
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/module/sfx.ts": {
+    "typescript(no-non-null-assertion)": 4
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/module/useGame.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/AnimatedBackground/pixel/module/useGameKeyboard.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/AppShell/AppShell.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AppShell/AppShell.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AppShell/story-content/_storyLib.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/AppShell/useShellAnimation.ts": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/AreaChart/AreaChart.stories.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/AreaChart/AreaChart.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/AreaChart/AreaChartBody.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/AssistantMessage/AssistantMessageMarkdown.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/AssistantMessage/lib/markdown.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Attribute/AttributeInlineEdit.integration.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Avatar/AgentItem.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/Avatar/Avatar.e2e.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Avatar/Avatar.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/Avatar/Avatar.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Avatar/AvatarDescription.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Avatar/AvatarName.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/BarChart/BarChartTooltip.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/BarChart/BarChartXAxis.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/BarList/BarList.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/BarList/BarList.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/BarList/BarListItem.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Breadcrumbs/Breadcrumbs.e2e.ts": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/components/Breadcrumbs/Breadcrumbs.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Breadcrumbs/Breadcrumbs.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Breadcrumbs/BreadcrumbsFold.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/Breadcrumbs/BreadcrumbsItem.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Calendar/Calendar.stories.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/Calendar/Calendar.test.tsx": {
+    "typescript(consistent-type-assertions)": 9
+  },
+  "packages/design-system/src/components/Calendar/Calendar.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Calendar/CalendarInputHeader.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Calendar/CalendarPresetItem.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Calendar/CalendarPresets.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Calendar/dateValue.ts": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/Calendar/useCalendarTime.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Card/Card.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/ChainOfThought/ChainOfThought.analytics.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/ChainOfThought/ChainOfThought.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/ChainOfThought/ChainOfThoughtStep.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Chart/hooks/useChartTimeFormatters.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Chart/lib/chartPalette.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Chat/Chat.analytics.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Chat/Chat.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Chat/ChatWally.test.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/ChatInput/ChatInput.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/ChatPermissions/ChatPermissions.analytics.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Checkbox/CheckboxGroup.figma.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/CodeEditor.e2e.ts": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/CodeEditor/CodeEditor.stories.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/CodeEditor.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/CodeEditor/CodeEditorContent.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/CodeEditorRoot.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/engine/SearchPanel.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/engine/adapterPainter.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/engine/babelSyntax.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/CodeEditor/engine/cssPropertiesToString.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/engine/diff.test.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/CodeEditor/engine/index.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/CodeEditor/engine/languages/jsonPointers.test.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/CodeEditor/engine/lines.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/engine/luaSyntax.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/CodeEditor/engine/schema/complete.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeEditor/engine/schema/hover.test.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/CodeEditor/lib/splitContentProps.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeSnippet/CodeSnippet.drawer.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/CodeSnippet/CodeSnippetAdapterProvider.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/CodeSnippet/CodeSnippetContent.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/CodeSnippet/CodeSnippetRoot.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/CodeSnippet/adapters/adapters.test.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/CodeSnippet/adapters/prism.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/CodeSnippet/hooks/useAdapter.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeSnippet/hooks/useCodeSnippet.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeSnippet/internal/CodeSnippetFrame.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeSnippet/lib/foldUtils.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/CodeSnippet/lib/showMore.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/ColumnChart/ColumnChartXAxis.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Command/Command.stories.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Command/Command.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Command/CommandContext/CommandProvider.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Conversation/Conversation.analytics.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/Conversation/Conversation.e2e.ts": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/Conversation/Conversation.test.tsx": {
+    "typescript(consistent-type-assertions)": 14
+  },
+  "packages/design-system/src/components/Copyable/Copyable.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/DateFormatProvider/DateFormatProvider.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/DateInput/DateInput.stories.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/DateInput/DateInput.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/DateInput/DateInput.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/DateInput/internal/DateInputInternal.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/DateRangeInput/DateRangeContext/DateRangeProvider.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/DateRangeInput/DateRangeInput.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/DateRangeInput/DateRangeInput.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/DateRangeInput/DateRangeInputInternal.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/DateRangeInput/DateRangeSegmentGroup.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Dialog/DialogContent.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Drawer/Drawer.test.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/components/Drawer/DrawerContent.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Drawer/DrawerNestingContext.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Drawer/DrawerResizeHandle.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/DropdownMenu/DropdownMenu.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/DropdownMenu/DropdownMenuContent.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/DropdownMenu/DropdownMenuTrigger.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FeedbackPulse/FeedbackPulse.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Field/Field.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Field/utils.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FileUpload/FileUpload.e2e.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FileUpload/FileUpload.test.helpers.tsx": {
+    "typescript(consistent-type-assertions)": 8
+  },
+  "packages/design-system/src/components/FileUpload/FileUpload.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FileUpload/FileUpload.values.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/FileUpload/FileUploadError.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FileUpload/FileUploadItem.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FileUpload/FileUploadItem.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FileUpload/FileUploadTrigger.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FileUpload/useFilePreviewUrl.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterCascade/FilterCascade.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterCascade/FilterCascadeContent.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterCascade/FilterCascadeContext.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterCascade/lib.ts": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/components/FilterDropdown/FilterDropdown.test.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/FilterDropdown/FilterDropdown.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/FilterDropdown/FilterDropdownContext.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterDropdown/FilterDropdownSelected.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInput.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputContext/useFilterInputContextValue.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputErrors/parseFilterInputErrors.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputField/ChipsWithGaps.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputField/FilterInputChip/FilterInputChip.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputField/FilterInputChip/Segment.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputField/FilterInputConnectorChip/FilterInputConnectorChip.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputField/FilterInputField.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputField/hooks/useChipsSplitting.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputField/hooks/useExpandCollapse.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputField/hooks/useSegmentEditKeyboard.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputDateValueMenu/FilterInputDateValueMenu.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputDateValueMenu/constants.ts": {
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputDateValueMenu/hooks.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputFieldMenu/FilterInputFieldMenu.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputMenu.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputOperatorMenu.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputValueMenu/FlatValueMenu.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputValueMenu/NestedValueMenu.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputValueMenu/useNestedValueMenuState.ts": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputValueMenu/useValueMenuDisplayValues.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/FilterInputValueMenu/useValueMenuState.ts": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/hooks/useFieldMenuNavItems.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/FilterInputMenu/hooks/useKeyboardNav.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInput.e2e.ts": {
+    "typescript(no-non-null-assertion)": 8
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInput.test.tsx": {
+    "typescript(consistent-type-assertions)": 8,
+    "typescript(no-non-null-assertion)": 14
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputChip.test.tsx": {
+    "typescript(no-non-null-assertion)": 4
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputComposition.e2e.ts": {
+    "typescript(no-non-null-assertion)": 5
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputEditing.e2e.ts": {
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputErrors.test.tsx": {
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputFieldMenu.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputFieldMenuGrouping.e2e.ts": {
+    "typescript(no-non-null-assertion)": 6
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputFieldMenuPopover.e2e.ts": {
+    "typescript(no-non-null-assertion)": 8
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputMenuPositioning.e2e.ts": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/FilterInputValueSubmenu.e2e.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/applyExternalErrors.test.ts": {
+    "typescript(no-non-null-assertion)": 11
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/applyFieldValueTransforms.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/applyKnownFieldHelpers.test.ts": {
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 5
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/buildFieldMenuSections.test.ts": {
+    "typescript(no-non-null-assertion)": 11
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/buildValueMenuSections.test.ts": {
+    "typescript(no-non-null-assertion)": 35
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/dateValueMenuUtils.test.ts": {
+    "typescript(no-non-null-assertion)": 8
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/deriveAutocompleteValues.test.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/expression.test.ts": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/parseExpression.test.ts": {
+    "typescript(consistent-type-assertions)": 9
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/serializeExpression.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/useBlurCommit.test.ts": {
+    "typescript(no-non-null-assertion)": 5
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/useFilterInputExpression.test.ts": {
+    "typescript(consistent-type-assertions)": 8,
+    "typescript(no-non-null-assertion)": 28
+  },
+  "packages/design-system/src/components/FilterInput/__tests__/valueCommitHelpers.test.ts": {
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/lib/deriveAutocompleteValues.ts": {
+    "typescript(no-non-null-assertion)": 4
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/lib/valueResolution.ts": {
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useBlurCommit.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useChipActions.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useChipCascade.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useChipEditing.ts": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useFilterInputAutocomplete.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useFocusManagement.ts": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 5,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useInputHandlers.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useMenuFlow/useFieldFlow.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useMenuFlow/useMenuFlow.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useMenuFlow/useOperatorFlow.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useMenuFlow/useValueFlow.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useMenuPositioning.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useResetState.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useResumeBuilding.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputAutocomplete/useSegmentEditFlow.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputExpression/buildChips.ts": {
+    "typescript(consistent-type-assertions)": 7,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputExpression/expression.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputExpression/useFilterInputExpression.ts": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputPositioning.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputSelection/lib/dom.ts": {
+    "typescript(no-non-null-assertion)": 4
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputSelection/lib/serialize.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputSelection/useDragSelection.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputSelection/useFilterInputSelection.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputSelection/useSelectionClipboard.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/hooks/useFilterInputSelection/useSelectionKeyboard.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/lib/applyFieldValueTransforms.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/lib/applyKnownFieldHelpers.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/FilterInput/lib/buildValueMenuSections.ts": {
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/FilterInput/lib/conditions.ts": {
+    "typescript(no-non-null-assertion)": 4
+  },
+  "packages/design-system/src/components/FilterInput/lib/operators.ts": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/FilterInput/lib/parseExpression/parseExpression.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/lib/parseExpression/tokenizer.ts": {
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/FilterInput/lib/parseExpression/validators.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/FilterInput/lib/validation.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/FilterInput/stories/FilterInputFieldMenu.stories.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/stories/FilterInputOperatorMenu.stories.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/FilterInput/stories/backendFieldsFixture.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Funnel/Funnel.test.tsx": {
+    "typescript(consistent-type-assertions)": 10
+  },
+  "packages/design-system/src/components/Funnel/Funnel.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Funnel/FunnelRibbon.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Funnel/FunnelSkeleton.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Funnel/FunnelStep.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/components/Funnel/lib/funnelGeometry.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/HorizontalBarStack/HorizontalBarStack.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/HorizontalBarStack/HorizontalBarStack.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/HoverCard/HoverCardDescription.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/HoverCard/HoverCardTitle.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/ImageCropper/ImageCropper.e2e.ts": {
+    "typescript(no-non-null-assertion)": 20
+  },
+  "packages/design-system/src/components/ImageCropper/ImageCropper.test.tsx": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/ImageCropper/lib/exportCrop.test.ts": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/InlineEdit/InlineEdit.integration.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/InlineEdit/InlineEdit.stories.tsx": {
+    "typescript(consistent-type-assertions)": 19
+  },
+  "packages/design-system/src/components/InlineEdit/InlineEdit.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 13
+  },
+  "packages/design-system/src/components/InlineEdit/InlineEditContext.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/InlineEdit/InlineEditControl.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/InlineEdit/InlineEditInput.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/InlineEdit/InlineEditPreview.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/InlineEdit/InlineEditSelect.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/InlineEdit/dateValueCast.ts": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/InputGroup/InputGroupAddon.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/InputOTP/OTPInput.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/LineChart/LineChart.stories.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/LineChart/LineChart.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/LineChart/LineChartBody.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/LineChart/LineChartLegendItem.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/LineChart/LineChartRange.integration.test.tsx": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 11
+  },
+  "packages/design-system/src/components/LineChart/LineChartRange.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/LineChart/LineChartTooltip.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/LineChart/LineChartXAxis.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/LineChart/LineChartYAxis.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/LineChart/LineChartZoomBrush.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/LineChart/hooks/useLineChartActiveKey.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/LineChart/hooks/useLineChartZoomState.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/LineChart/hooks/useRangeEdges.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/LineChart/lib/buildTooltipRows.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/LineChart/lib/dropEdgeGridLines.test.ts": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/LineChart/lib/dropEdgeGridLines.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/LineChart/lib/rangeGeometry.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/List/List.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/NavPanel/NavPanel.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/NavPanel/NavPanelGroup.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/NavPanel/NavPanelResizeHandle.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/NavRail/NavRail.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/NavRail/useShortcut.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/NumberInput/NumberInput.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/NumericBadge/NumericBadge.e2e.ts": {
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/OverflowList/OverflowList.e2e.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/OverflowList/OverflowList.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/OverflowList/OverflowListContext.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/OverflowList/__tests__/OverflowList.test.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/components/OverflowList/__tests__/OverflowListMore.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/OverflowTooltip/OverflowTooltipTrigger.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Pagination/Pagination.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Pagination/PaginationPageSize.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Pagination/lib/useClientPagination.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/ParameterPath/ParameterPath.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/ParameterPath/__tests__/ParameterPath.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/PasswordInput/PasswordInput.test.tsx": {
+    "typescript(consistent-type-assertions)": 7
+  },
+  "packages/design-system/src/components/PieChart/PieChart.stories.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/PieChart/PieChart.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/PieChart/PieChartCenter.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/PieChart/PieChartDonut.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/PieChart/PieChartLegendItem.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Popover/PopoverContent.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Radio/RadioGroup.figma.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/RemoteShell/NavPanelContent.tsx": {
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/components/RemoteShell/RemoteShell.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/RemoteShell/model/matchNav.ts": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/components/ScrollArea/ScrollAreaScrollbar.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Select/Select.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Select/Select.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Select/SelectInput/SelectInput.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Select/useSelectSearch.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Selection/Selection.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Selection/__tests__/useSelectionState.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Selection/useSelectionState.ts": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Separator/Separator.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Skeleton/Skeleton.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Slider/Slider.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Slider/Slider.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Slider/SliderInput.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Slider/SliderMarks.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/SplashScreen/SplashScreen.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Stack/Stack.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Stack/utils.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Stepper/Stepper.figma.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Stepper/Stepper.stories.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Stepper/StepperDescription.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Stepper/StepperTitle.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Stepper/constants.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Table/EditableCell/EditableSelectCell.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Table/StickyGroupParent.tsx": {
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/components/Table/Table.e2e.ts": {
+    "typescript(no-non-null-assertion)": 17
+  },
+  "packages/design-system/src/components/Table/Table.reactivity.test.tsx": {
+    "typescript(consistent-type-assertions)": 15
+  },
+  "packages/design-system/src/components/Table/Table.stories.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 7
+  },
+  "packages/design-system/src/components/Table/Table.test.tsx": {
+    "typescript(consistent-type-assertions)": 19,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/Table/Table.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Table/TableActionBar/TableActionBarProvider.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Table/TableActionBar/TableActionBarSelection.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Table/TableBody/TableBodyRowDndContext.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Table/TableBody/TableBodyRowDndContext.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/Table/TableBody/TableBodyVirtualizedContainer.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Table/TableBody/TableBodyVirtualizedWindow.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/Table/TableBody/TableRowOverlay.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Table/TableBody/__tests__/useResetVirtualizerOnDataChange.test.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Table/TableBody/lib/getDocumentOffsetTop.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Table/TableColumnMenu/TableColumnMenu.tsx": {
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/Table/TableColumnMenu/TableColumnMenuSortItem.tsx": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/Table/TableContext/TableProvider.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 11
+  },
+  "packages/design-system/src/components/Table/TableContext/useTableContext.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Table/TableRow.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Table/TableScrollHandlerContext.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Table/TableSettingsMenu/TableSettingsMenu.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Table/TableSettingsMenu/TableSettingsMenuContext.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Table/TableSortHandler.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/Table/TableSortTrigger.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/components/Table/hooks/infiniteScroll/__tests__/useInitialAnchor.test.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Table/hooks/infiniteScroll/__tests__/usePrependScrollAnchor.test.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Table/hooks/infiniteScroll/__tests__/useScrollEdge.test.ts": {
+    "typescript(consistent-type-assertions)": 16
+  },
+  "packages/design-system/src/components/Table/hooks/infiniteScroll/usePrependScrollAnchor.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Table/hooks/useMasterCell.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Table/hooks/useStickyGroupParent.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/components/Table/hooks/useTableState.ts": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Table/lib/collectDirectChildren.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Table/lib/containsDirectChild.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Table/lib/createSelectionColumn.test.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/components/Table/lib/tableReactivity.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Table/mocks.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 9,
+    "typescript(no-non-null-assertion)": 8
+  },
+  "packages/design-system/src/components/TableOfContents/TableOfContents.figma.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/TableOfContents/TableOfContents.test.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/components/Tag/Tag.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/TemporalCore/TimeDropdown.tsx": {
+    "eslint(no-restricted-imports)": 2
+  },
+  "packages/design-system/src/components/TemporalCore/useTimeDropdownKeyCapture.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Textarea/Textarea.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Textarea/useAutoResize.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Textarea/useAutoResize.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/ThemeProvider/ThemeProvider.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/ThemeProvider/ThemeProvider.tsx": {
+    "eslint(no-restricted-imports)": 1,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/TimeInput/TimeInput.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Toast/Toast.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Toast/ToastProgress.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Toast/Toaster.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Toast/useToast.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Tour/Tour.stories.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/Tour/TourContent.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Tour/TourMedia.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/Tour/TourSpotlight.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Tour/lib/waitForDebouncedEvent.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Tour/lib/waitForStepEvent.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/Tour/useTour.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/Tree/TreeItem.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/TreeView/TreeView.test.tsx": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/components/TreeView/TreeView.tsx": {
+    "eslint(no-restricted-imports)": 2,
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/TreeView/TreeViewItem.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/components/TreeView/index.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/WallyAssistant/WallyAssistant.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/WallyAssistant/WallyAssistant.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/WallyAssistant/exports.test.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/WallyAssistant/lib/withItemAttributes.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/components/WallyAssistant/mocks/mocks.test.ts": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/components/WallyAssistant/model/deriveChatState.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/WallyAssistant/parts/WallyCodeHighlighting.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/WallyAssistant/parts/parts.analytics.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/design-system/src/components/WallyAssistant/views/ChatPartView.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/components/WallyAssistant/views/ChatViews.test.tsx": {
+    "typescript(consistent-type-assertions)": 9
+  },
+  "packages/design-system/src/guidelines/patterns/attribute-display.stories.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/guidelines/patterns/attributes-outside-tables.stories.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/guidelines/patterns/auth-page.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/guidelines/patterns/complex-drawer.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/guidelines/templates/attack-events.stories.tsx": {
+    "typescript(consistent-type-assertions)": 7
+  },
+  "packages/design-system/src/guidelines/templates/integrations-settings.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/guidelines/templates/security-dashboard.stories.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/hooks/__tests__/publicApi.test.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/hooks/__tests__/useControlled.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/hooks/__tests__/useOverflowItems.test.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/hooks/__tests__/useScrollSpy.test.tsx": {
+    "typescript(consistent-type-assertions)": 7
+  },
+  "packages/design-system/src/hooks/useArrowNav.ts": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/hooks/useCopyToClipboard.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/hooks/useOverflowItems.tsx": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/design-system/src/hooks/useScrollSpy.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/icons/SvgIcon.test.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/icons/module/Icons.stories.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/bake.test.ts": {
+    "typescript(consistent-type-assertions)": 8
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/char.test.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/derived.test.ts": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/engine.test.ts": {
+    "typescript(consistent-type-assertions)": 15,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/glyph-nocanvas.test.ts": {
+    "typescript(consistent-type-assertions)": 12
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/look.test.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/normaliseSvg.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/port.test.ts": {
+    "typescript(consistent-type-assertions)": 11,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/queue.test.ts": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/runtime.test.ts": {
+    "typescript(consistent-type-assertions)": 17
+  },
+  "packages/design-system/src/lib/agent-characters/__tests__/worker.test.ts": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/lib/agent-characters/bake.ts": {
+    "typescript(consistent-type-assertions)": 18
+  },
+  "packages/design-system/src/lib/agent-characters/char.ts": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/lib/agent-characters/color.ts": {
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/design-system/src/lib/agent-characters/engine.ts": {
+    "typescript(consistent-type-assertions)": 23,
+    "typescript(no-non-null-assertion)": 8
+  },
+  "packages/design-system/src/lib/agent-characters/eyes.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/lib/agent-characters/geom.ts": {
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/lib/agent-characters/look.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/lib/agent-characters/motion.ts": {
+    "typescript(consistent-type-assertions)": 2,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/design-system/src/lib/agent-characters/paths.ts": {
+    "typescript(no-non-null-assertion)": 11
+  },
+  "packages/design-system/src/lib/agent-characters/propOf.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/lib/agent-characters/props.ts": {
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 3
+  },
+  "packages/design-system/src/lib/agent-characters/queue.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/lib/agent-characters/runtime.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/testUtils/captureAnalyticsClicks.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/theme/contrast.test.ts": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/design-system/src/theme/tokens.test.ts": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/design-system/src/utils/isEqual.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/design-system/src/utils/isValidSvg.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/utils/mergeRefs.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/design-system/src/utils/syncLayerZIndex.ts": {
+    "eslint(no-restricted-imports)": 1
+  },
+  "packages/gen-ui/src/a2ui/A2uiSurfaces.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/a2ui/catalog.tsx": {
+    "typescript(consistent-type-assertions)": 6
+  },
+  "packages/gen-ui/src/a2ui/toA2uiSchema.ts": {
+    "typescript(consistent-type-assertions)": 15
+  },
+  "packages/gen-ui/src/fixtures/attackSummary.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/fixtures/stream.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/gen-ui/src/json-render/catalog.tsx": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/gen-ui/src/tests/Accordion.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/AttackInvestigation.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/BlockSources.test.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/gen-ui/src/tests/Check.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/gen-ui/src/tests/ChoiceFields.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/gen-ui/src/tests/CodeSnippet.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/DateFields.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/Dialog.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/Drawer.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/EmptyState.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/Fields.test.tsx": {
+    "typescript(consistent-type-assertions)": 5
+  },
+  "packages/gen-ui/src/tests/HorizontalBarStack.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/KeyValueList.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/LateProps.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/LineChart.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/Link.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/List.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/MetricSparkline.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/NumberFields.test.tsx": {
+    "typescript(consistent-type-assertions)": 4,
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/gen-ui/src/tests/Progress.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/RateLimit.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/Separator.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/gen-ui/src/tests/Table.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/gen-ui/src/tests/TableInteractions.test.tsx": {
+    "typescript(consistent-type-assertions)": 8
+  },
+  "packages/gen-ui/src/tests/Tabs.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/TextFields.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/gen-ui/src/tests/Timeline.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/Tree.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/Validation.test.tsx": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/gen-ui/src/tests/formats.test.tsx": {
+    "typescript(consistent-type-assertions)": 4
+  },
+  "packages/mcp/src/__tests__/attributes.test.ts": {
+    "typescript(consistent-type-assertions)": 3
+  },
+  "packages/mcp/src/__tests__/budget.test.ts": {
+    "typescript(consistent-type-assertions)": 1,
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/mcp/src/__tests__/guidelines.test.ts": {
+    "typescript(no-non-null-assertion)": 2
+  },
+  "packages/mcp/src/__tests__/server.test.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/mcp/src/__tests__/tools.test.ts": {
+    "typescript(no-non-null-assertion)": 20
+  },
+  "packages/mcp/src/server.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/mcp/src/tools/get-component.ts": {
+    "typescript(no-non-null-assertion)": 1
+  },
+  "packages/migrator/src/cli.ts": {
+    "typescript(consistent-type-assertions)": 2
+  },
+  "packages/migrator/src/migrations/numeric-badge-type-color.ts": {
+    "typescript(consistent-type-assertions)": 1
+  },
+  "packages/migrator/src/migrations/simple-charts-split.ts": {
+    "typescript(consistent-type-assertions)": 1
+  }
+}
