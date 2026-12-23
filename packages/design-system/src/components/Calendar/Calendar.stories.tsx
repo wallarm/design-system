@@ -368,48 +368,41 @@ export const RangeControlled: StoryFn<typeof meta> = () => {
  * as the shipped ones.
  */
 export const SingleCustomPresets: StoryFn<typeof meta> = () => {
-  const [presetDate] = useState(() => new Date());
   const now = today(getLocalTimeZone()) as unknown as DateValue;
 
   return (
     <Calendar type='single' closeOnSelect={false}>
       <CalendarTrigger>
-        <Button variant='outline' color='neutral'>
+        <Button variant='outline' color='neutral' data-testid='custom-presets-trigger'>
           <CalendarIcon size='sm' />
           Select date
         </Button>
       </CalendarTrigger>
       <CalendarContent>
         <CalendarPresets>
-          <CalendarPresetItem label='Today' value={[now]} shortcut='T' />
+          <CalendarPresetItem
+            label='Today'
+            value={[now]}
+            shortcut='T'
+            data-testid='custom-presets-today'
+          />
           <CalendarPresetItem
             label='Tomorrow'
-            value={[
-              createDate(
-                presetDate.getFullYear(),
-                presetDate.getMonth() + 1,
-                presetDate.getDate() + 1,
-              ),
-            ]}
+            value={[now.add({ days: 1 })]}
             shortcut='O'
+            data-testid='custom-presets-tomorrow'
           />
           <CalendarPresetItem
             label='Next Week'
-            value={[
-              createDate(
-                presetDate.getFullYear(),
-                presetDate.getMonth() + 1,
-                presetDate.getDate() + 7,
-              ),
-            ]}
+            value={[now.add({ weeks: 1 })]}
             shortcut='W'
+            data-testid='custom-presets-next-week'
           />
           <CalendarPresetItem
             label='Next Month'
-            value={[
-              createDate(presetDate.getFullYear(), presetDate.getMonth() + 2, presetDate.getDate()),
-            ]}
+            value={[now.add({ months: 1 })]}
             shortcut='M'
+            data-testid='custom-presets-next-month'
           />
         </CalendarPresets>
         <CalendarBody>
