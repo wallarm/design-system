@@ -1,3 +1,14 @@
+## [5.12.3](https://github.com/wallarm/design-system/compare/v5.12.2...v5.12.3) (2026-12-23)
+
+### Bug Fixes
+
+* **calendar:** roll Single Custom Presets story dates over month and year ends ([#631](https://github.com/wallarm/design-system/issues/631)) ([d0f8a37](https://github.com/wallarm/design-system/commit/d0f8a3746b84901d4dba8e6d188c413eb2022bb7))
+* **command:** stay open when reopened before the last close returns focus ([#636](https://github.com/wallarm/design-system/issues/636)) ([b48b5b6](https://github.com/wallarm/design-system/commit/b48b5b60ac010d1661dd8eae08bd0f7ba0006d07))
+* **filter-input:** keep labels and never throw when a chip's field changes ([#634](https://github.com/wallarm/design-system/issues/634)) ([0c546b9](https://github.com/wallarm/design-system/commit/0c546b9271a57d6a52a1f1b6872f9886370bca67))
+* **filter-input:** keep the last check when an outside click commits at once ([#637](https://github.com/wallarm/design-system/issues/637)) ([17b003a](https://github.com/wallarm/design-system/commit/17b003afcb797de6ef2b581db50f6df709bf33bf))
+* **line-chart:** call onZoomChange outside the state updater ([#632](https://github.com/wallarm/design-system/issues/632)) ([d734e1c](https://github.com/wallarm/design-system/commit/d734e1c81a823d1164870086758784f7d11ddc2f))
+* **overflow-tooltip:** open on the first hover of truncated text ([#633](https://github.com/wallarm/design-system/issues/633)) ([b05a66c](https://github.com/wallarm/design-system/commit/b05a66c688e860544577a6246547dd68c7ea49b2))
+
 ## [5.12.2](https://github.com/wallarm/design-system/compare/v5.12.1...v5.12.2) (2026-12-23)
 
 ### Bug Fixes
