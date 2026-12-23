@@ -251,6 +251,8 @@ jobs:
           - check: test:harness
           # React Compiler bailouts may only go down (ceiling in packages/design-system/scripts/compiler-audit.ts)
           - check: compiler:audit
+          # Lint debt (casts, hand memoization) may only shrink; baseline in lint-ratchet.json
+          - check: lint:ratchet
           # Unit tests take ~3 min on a 4-vCPU runner; Rstest splits them by file
           - { check: test, shard: 1/3 }
           - { check: test, shard: 2/3 }

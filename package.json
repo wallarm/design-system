@@ -16,6 +16,7 @@
     "storybook": "turbo run storybook",
     "lint": "oxlint --type-aware --deny-warnings . && oxfmt --check .",
     "lint:fix": "oxlint --type-aware --fix . && oxfmt --write .",
+    "lint:ratchet": "node scripts/ci/lint-ratchet.mjs",
     "format": "oxfmt --write .",
     "typecheck": "turbo run typecheck",
     "compiler:audit": "pnpm --filter @wallarm-org/design-system compiler:audit",
