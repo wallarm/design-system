@@ -257,8 +257,8 @@ and React 19) and `lucide-react`.
 Lint scripts run `oxlint --type-aware` (`oxlint-tsgolint`): `no-floating-promises` (off in
 tests, whose runner owns the promise; mark a deliberately unawaited call with `void`),
 `no-deprecated` and `switch-exhaustiveness-check` (list the missing cases, do not add a
-`default`) are errors. The other type-aware correctness rules are off until their hits are
-triaged; the list and counts are in the shared config.
+`default`) are errors. The other type-aware correctness rules are on too; `unbound-method`
+is off in tests (mock assertions) and `no-redundant-type-constituents` in `*.figma.ts`.
 The plugin is pinned because Oxlint's JavaScript plugin API is still experimental;
 no ESLint runner is needed.
 
