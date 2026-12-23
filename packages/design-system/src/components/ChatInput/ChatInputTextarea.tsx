@@ -71,6 +71,7 @@ export const ChatInputTextarea: FC<ChatInputTextareaProps> = ({
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     onKeyDown?.(event);
     // 229: Safari reports IME composition keystrokes this way without isComposing.
+    // oxlint-disable-next-line typescript/no-deprecated -- 229 is the IME composition keyCode (Safari, no isComposing); `key` has no equivalent
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
 
     // Esc arrives already prevented by `claimEscape`, so `defaultPrevented` can't gate it.

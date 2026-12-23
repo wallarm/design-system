@@ -29,6 +29,7 @@ export const toA2uiSchema = (
 
 const convert = (schema: z.ZodType, dynamic: boolean, description?: string): z3.ZodTypeAny => {
   const def = schema._zod.def;
+  // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- zod's def.type is a large third-party set (30+ kinds); every kind without an A2UI mapping throws in `default`
   switch (def.type) {
     case 'string':
       return dynamic ? common(CommonSchemas.DynamicString) : z3.string();

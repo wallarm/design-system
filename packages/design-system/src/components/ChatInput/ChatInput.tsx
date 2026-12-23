@@ -1,9 +1,9 @@
 import {
   type FC,
-  type FormEvent,
   type FormHTMLAttributes,
   type ReactNode,
   type Ref,
+  type SubmitEvent,
   Children,
   useId,
 } from 'react';
@@ -73,7 +73,7 @@ export const ChatInput: FC<ChatInputProps> = ({
   // `items.map(...)`) hides the bar too.
   const hasContext = Children.toArray(context).length > 0;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = value.trim();
     if (!text || isRunning || disabled) return;

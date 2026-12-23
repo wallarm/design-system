@@ -214,7 +214,7 @@ export const SelectMenuItemWithToast: StoryFn<typeof meta> = () => {
   const handleValueChange = (details: { value: string[] }) => {
     const selected = details.value[0];
     if (selected) {
-      navigator.clipboard.writeText(selected);
+      void navigator.clipboard.writeText(selected);
       toaster.create({ title: 'Copied', type: 'default', variant: 'simple' });
     }
     // Reset so the select doesn't hold a value — it acts as a copy trigger

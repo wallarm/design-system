@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 
@@ -274,7 +274,7 @@ export const LongFileName: StoryFn<FileUploadProps> = args => (
 /** Nothing uploads on pick: the file travels in the form's `FormData` under `name`, and an empty submit of a required Field shows its error. */
 export const FormSubmission: StoryFn<FileUploadProps> = args => {
   const [submitted, setSubmitted] = useState<string>('');
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const file = new FormData(event.currentTarget).get('artifact');
     setSubmitted(

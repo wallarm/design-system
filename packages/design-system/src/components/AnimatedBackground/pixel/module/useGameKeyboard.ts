@@ -1,4 +1,4 @@
-import { type MutableRefObject, type RefObject, useCallback, useEffect } from 'react';
+import { type RefObject, useCallback, useEffect } from 'react';
 
 import type { SweepEngine } from './index';
 
@@ -7,7 +7,7 @@ export const useGameKeyboard = (
   game: boolean,
   armed: boolean,
   roundOver: boolean,
-  hasStartedRoundRef: MutableRefObject<boolean>,
+  hasStartedRoundRef: RefObject<boolean>,
   toggleSound: () => void,
 ): void => {
   // shared handler for Escape + M — active in both armed and round-over states

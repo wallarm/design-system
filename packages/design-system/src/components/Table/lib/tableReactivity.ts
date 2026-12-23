@@ -43,6 +43,7 @@ import { isLastPinnedLeft } from './isLastPinnedLeft';
  */
 export const useTableValue = <V>(read: () => V): V => {
   const { table } = useTableContext<RowData>();
+  // oxlint-disable-next-line typescript/no-deprecated -- subscription only (never a render read), which is the use the deprecation itself recommends
   const { store } = table;
 
   const subscribe = useCallback(

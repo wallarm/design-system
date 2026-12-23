@@ -49,7 +49,7 @@ export function CodeSnippetAdapterProvider<TLanguage extends string>({
       }
     };
 
-    loadAdapter();
+    void loadAdapter();
 
     return () => {
       cancelled = true;

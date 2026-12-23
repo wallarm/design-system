@@ -83,7 +83,7 @@ function Results({ query, search }: { query: string; search: SearchFn | null }) 
   useEffect(() => {
     if (!search || !query) return;
     let stale = false;
-    search(query, LIMIT).then(r => {
+    void search(query, LIMIT).then(r => {
       if (!stale) setResult(r);
     });
     return () => {

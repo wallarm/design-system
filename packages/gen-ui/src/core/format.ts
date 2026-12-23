@@ -43,6 +43,7 @@ export const formatNumber = (value: number, format: NumberFormat = 'number'): st
     }
     case 'ms':
       return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)} ms`;
+    case 'number':
     default:
       return value.toLocaleString('en-US');
   }

@@ -67,6 +67,7 @@ export function LlmsContainer() {
           placement: 'bottom-start',
           gutter: 4,
           overflowPadding: 4,
+          // oxlint-disable-next-line typescript/no-deprecated -- a rect read on each reposition; switching to getAnchorElement changes how Zag tracks and measures the anchor
           getAnchorRect: () => buttons.current?.getBoundingClientRect() ?? null,
         }}
       >

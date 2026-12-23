@@ -89,6 +89,9 @@ export const stepVisualStatus = (status: ChatStepStatus): 'running' | 'done' | '
       return 'running';
     case 'error':
       return 'error';
+    case 'cancelled':
+    case 'denied':
+    case 'done':
     default:
       return 'done';
   }

@@ -15,6 +15,7 @@ function fallbackCopy(text: string): boolean {
   document.body.appendChild(textarea);
   textarea.select();
   try {
+    // oxlint-disable-next-line typescript/no-deprecated -- deliberate legacy fallback for contexts without the async Clipboard API
     return document.execCommand('copy');
   } catch {
     return false;

@@ -48,6 +48,8 @@ function computeExpandStyle(
         clipPath: 'inset(0 0 round 0px)',
         transition: `clip-path ${EXPAND_BORDER_MS}ms ${HERO_EASE}`,
       };
+    case 'done':
+    case 'revealing':
     default:
       return undefined;
   }

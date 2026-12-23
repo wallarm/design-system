@@ -94,6 +94,7 @@ export const parseFilterInputErrors = (
         break;
       }
 
+      case true:
       default:
         errors.push(`Invalid condition for ${label}`);
         break;

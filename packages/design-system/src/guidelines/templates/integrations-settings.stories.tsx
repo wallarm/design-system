@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FC, type FormEvent, type MouseEvent, useState } from 'react';
+import { type ChangeEvent, type FC, type SubmitEvent, type MouseEvent, useState } from 'react';
 
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
 import { fn } from 'storybook/test';
@@ -701,7 +701,7 @@ export const Default: StoryFn = () => {
     }
   };
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     setSaving(true);
     setSaveError('');

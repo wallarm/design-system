@@ -66,6 +66,7 @@ export const ValueMenuItem: FC<ValueMenuItemProps> = ({
     ) : null}
 
     {/* Submenu arrow */}
+    {/* oxlint-disable-next-line typescript/no-deprecated -- back-compat: consumers still passing `hasSubmenu` keep their arrow */}
     {option.hasSubmenu && !multiSelect && (
       <div className='ml-auto flex items-center text-text-secondary'>
         <ChevronRight />

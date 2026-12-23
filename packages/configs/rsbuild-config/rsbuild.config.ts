@@ -11,6 +11,7 @@ export const rsbuildConfig = defineConfig({
   tools: {
     rspack: {
       plugins: [
+        // oxlint-disable-next-line typescript/no-deprecated -- CircularCheckRspackPlugin is a different native detector with different `exclude` semantics; switching could change which cycles fail the build
         new rspack.CircularDependencyRspackPlugin({
           failOnError: true,
           // The built design system is a dependency here, as in node_modules for a real

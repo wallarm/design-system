@@ -113,6 +113,7 @@ export const ChatPartView: FC<ChatPartViewProps> = ({
         </AssistantMessageError>
       );
       break;
+    case 'custom':
     default:
       break;
   }

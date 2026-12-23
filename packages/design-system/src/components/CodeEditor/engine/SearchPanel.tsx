@@ -87,6 +87,7 @@ export const SearchPanel: FC<SearchPanelProps> = ({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>, onEnter: (shift: boolean) => void) => {
     // Enter / Escape while an IME composes text confirm the composition, not a search command.
+    // oxlint-disable-next-line typescript/no-deprecated -- 229 is the IME composition keyCode (Safari, no isComposing); `key` has no equivalent
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     // Escape / Mod-F / F3 / Mod-G from `searchKeymap` (scope `search-panel`).
     // preventDefault marks Escape as handled, so an enclosing fullscreen stays open.
