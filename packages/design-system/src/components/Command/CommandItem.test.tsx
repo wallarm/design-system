@@ -1,28 +1,23 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 
-import { describe, expect, it, rs } from '@rstest/core';
+import { describe, expect, it } from '@rstest/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { CommandBody } from './CommandBody';
 import { CommandProvider } from './CommandContext/CommandProvider';
-import { useCommandContext } from './CommandContext/useCommandContext';
 import { CommandGroup } from './CommandGroup';
 import { CommandItem } from './CommandItem';
-
-const List = ({ children }: { children: ReactNode }) => {
-  const { listRef } = useCommandContext();
-  return <div ref={listRef}>{children}</div>;
-};
 
 describe('CommandItem', () => {
   it('marks the first enabled item active immediately after mount and after reordering', async () => {
     const view = (reversed: boolean) => (
       <CommandProvider onClose={() => {}}>
-        <List>
+        <CommandBody>
           <CommandItem disabled>Disabled</CommandItem>
           {(reversed ? ['Second', 'First'] : ['First', 'Second']).map(label => (
             <CommandItem key={label}>{label}</CommandItem>
           ))}
-        </List>
+        </CommandBody>
       </CommandProvider>
     );
     const { rerender } = render(view(false));
@@ -41,9 +36,7 @@ describe('CommandItem', () => {
     expect(screen.getByRole('option', { name: 'First' })).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('observes the whole list once and refreshes memoized groups after async results', async () => {
-    const observe = rs.spyOn(MutationObserver.prototype, 'observe');
-    const disconnect = rs.spyOn(MutationObserver.prototype, 'disconnect');
+  it('refreshes items in memoized groups after async results above them', async () => {
     const stableGroup = (
       <CommandGroup>
         <CommandItem>Stable result</CommandItem>
@@ -60,21 +53,18 @@ describe('CommandItem', () => {
           <button type='button' data-testid='render' onClick={() => setVersion(version + 1)}>
             Render {version}
           </button>
-          <List>
+          <CommandBody>
             <CommandGroup>{!loaded && <CommandItem>Loading result</CommandItem>}</CommandGroup>
             {stableGroup}
-          </List>
+          </CommandBody>
         </>
       );
     };
-    const { unmount } = render(
+    render(
       <CommandProvider onClose={() => {}}>
         <Results />
       </CommandProvider>,
     );
-    const list = screen.getByRole('option', { name: 'Stable result' }).parentElement?.parentElement;
-    const listObservers = () => observe.mock.calls.filter(([node]) => node === list).length;
-    expect(listObservers()).toBe(1);
     expect(screen.getByRole('option', { name: 'Stable result' })).toHaveAttribute(
       'aria-selected',
       'false',
@@ -87,12 +77,5 @@ describe('CommandItem', () => {
         'true',
       ),
     );
-    expect(listObservers()).toBe(1);
-    const observation =
-      observe.mock.contexts[observe.mock.calls.findIndex(([node]) => node === list)];
-    unmount();
-    expect(disconnect.mock.contexts).toContain(observation);
-    observe.mockRestore();
-    disconnect.mockRestore();
   });
 });

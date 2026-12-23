@@ -21,6 +21,7 @@ export const CommandProvider: FC<CommandProviderProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState<HTMLElement[]>([]);
 
   const onQueryChangeRef = useRef(onQueryChange);
   useSyncRef(onQueryChangeRef, onQueryChange);
@@ -64,10 +65,12 @@ export const CommandProvider: FC<CommandProviderProps> = ({
       setActiveIndex,
       close,
       getItems,
+      items,
+      setItems,
       inputRef,
       listRef,
     }),
-    [query, activeIndex, setQuery, close, getItems],
+    [query, activeIndex, setQuery, close, getItems, items],
   );
 
   return <CommandContext.Provider value={contextValue}>{children}</CommandContext.Provider>;

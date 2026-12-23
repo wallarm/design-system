@@ -1,4 +1,4 @@
-import type { FC, HTMLAttributes, ReactNode, Ref } from 'react';
+import { type FC, type HTMLAttributes, type ReactNode, type Ref, useLayoutEffect } from 'react';
 
 import { cn } from '../../utils/cn';
 import { mergeRefs } from '../../utils/mergeRefs';
@@ -13,7 +13,24 @@ export interface CommandBodyProps extends HTMLAttributes<HTMLDivElement> {
 
 export const CommandBody: FC<CommandBodyProps> = ({ ref, children, className, ...props }) => {
   const testId = useTestId('body');
-  const { listRef } = useCommandContext();
+  const { listRef, getItems, setItems } = useCommandContext();
+
+  // Item indexes come from the DOM order of the whole list, so items in a
+  // memoized group still learn when results above them appear or go.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const update = () => setItems(getItems());
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(list, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['disabled'],
+    });
+    return () => observer.disconnect();
+  }, [listRef, getItems, setItems]);
 
   return (
     <div
