@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { createSafeArea } from './safeArea';
 
-const popupAt = (rect: Partial<DOMRect>) => {
+const popupAt = ({
+  left,
+  right,
+  top,
+  bottom,
+}: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>) => {
   const el = document.createElement('div');
-  el.getBoundingClientRect = () => rect as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, right - left, bottom - top);
   return el;
 };
 const right = () => popupAt({ left: 200, right: 300, top: 0, bottom: 200 });

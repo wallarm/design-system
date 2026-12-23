@@ -24,7 +24,7 @@ export const Selection = <T,>({
   'data-testid': testId,
   children,
 }: SelectionProps<T>) => {
-  const [disabledIds, setDisabledIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [disabledIds, setDisabledIds] = useState<Set<string>>(() => new Set());
   const registerDisabled: SelectionContextValue['registerDisabled'] = (id, disabled) => {
     setDisabledIds(was => {
       if (was.has(id) === disabled) return was;
@@ -47,7 +47,7 @@ export const Selection = <T,>({
     getItemId,
     value,
     onChange,
-    disabledIds: disabledIds as Set<string>,
+    disabledIds,
   });
   const context: SelectionContextValue = {
     ...state,

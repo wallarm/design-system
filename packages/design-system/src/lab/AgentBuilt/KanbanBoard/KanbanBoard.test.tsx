@@ -11,6 +11,7 @@ import {
   formatReport,
   keys,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   KanbanBoard,
   type KanbanBoardProps,
@@ -24,7 +25,8 @@ import {
 const TITLES: Record<string, string> = { todo: 'To do', doing: 'Doing', done: 'Done' };
 const START: KanbanValue = { todo: ['a', 'b', 'c'], doing: ['d'], done: [] };
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 
 function Board(props: Omit<KanbanBoardProps, 'children'>) {
   return (
@@ -243,7 +245,7 @@ describe('KanbanBoard', () => {
       return <Board value={value} onValueChange={setValue} />;
     }
     render(<Controlled />);
-    const second = screen.getAllByTestId('board--column-todo--card-a')[1] as HTMLElement;
+    const second = defined(screen.getAllByTestId('board--column-todo--card-a')[1]);
     act(() => second.focus());
     await press('Space', 'ArrowRight', 'Space');
     const doing = screen.getAllByTestId('board--column-doing');

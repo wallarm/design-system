@@ -7,7 +7,9 @@
 // `reveal` scrolls them in and focus lands once their cell binds.
 
 import { isRTL } from '../../kernel/env';
-import type { PrimitiveContext } from '../../kernel/types';
+import { isRecord, prop } from '../../kernel/narrow';
+import { fieldEntry } from '../../kernel/store';
+import type { FieldOf, PrimitiveContext } from '../../kernel/types';
 import { watchMoveWait } from './moveWait';
 
 /**
@@ -31,7 +33,7 @@ type GridFocusReason = 'list-navigation' | 'item-press' | 'imperative';
  */
 type GridFocusOptions<State extends object> = {
   /** The state key that holds the active `GridCell`, or `null` before the grid is entered. */
-  key: keyof State & string;
+  key: FieldOf<State, GridCell | null>;
   /** How many rows the grid has, header rows included when they hold cells. */
   rows: () => number;
   /** How many columns. */
@@ -56,6 +58,10 @@ type GridFocusOptions<State extends object> = {
     },
   ) => void;
 };
+
+// A cell's row and column, as a cell part's props or the active cell in the state hold them.
+const isCell = (value: unknown): value is GridCell =>
+  isRecord(value) && typeof value.row === 'number' && typeof value.col === 'number';
 
 const sameCell = (a: GridCell | null | undefined, b: GridCell | null | undefined) =>
   !!a && !!b && a.row === b.row && a.col === b.col;
@@ -90,9 +96,17 @@ function createGridFocus<State extends object>(
   options: GridFocusOptions<State>,
 ) {
   const { store } = context;
+  // The active cell, which the state holds under `options.key`.
+  const cellIn = (state: State) => {
+    const cell = prop(state, options.key);
+    return isCell(cell) ? cell : null;
+  };
+  // `GridFocusOptions.key` names a `GridCell | null` field of the state, written by name.
+  const setActive = (cell: GridCell | null) =>
+    store.set(fieldEntry<State, GridCell | null>(options.key, cell));
   // Each element that joined, with the cell it joined as.
   const cells = new Map<HTMLElement, GridCell>();
-  const active = () => store.get()[options.key] as GridCell | null;
+  const active = () => cellIn(store.get());
   // The cell to focus once it binds, when it wasn't rendered as focus moved to it.
   let pending: GridCell | null = null;
   let unwatchMove: (() => void) | undefined;
@@ -182,8 +196,8 @@ function createGridFocus<State extends object>(
   // like under a header row, stays there. Any other element stays where it joined.
   const propsOf = (el: HTMLElement) => {
     for (const part of context.parts()) {
-      const props = part.props as Partial<GridCell>;
-      if (part.el === el && typeof props.row === 'number' && typeof props.col === 'number') {
+      const { props } = part;
+      if (part.el === el && isCell(props)) {
         return { row: props.row, col: props.col };
       }
     }
@@ -192,9 +206,9 @@ function createGridFocus<State extends object>(
   function places() {
     const rendered = new Map(cells);
     for (const part of context.parts()) {
-      const props = part.props as Partial<GridCell>;
+      const { props } = part;
       const place = cells.get(part.el);
-      if (place && typeof props.row === 'number' && typeof props.col === 'number') {
+      if (place && isCell(props)) {
         const from = joinedAt.get(part.el) ?? place;
         rendered.set(part.el, {
           row: place.row + props.row - from.row,
@@ -203,6 +217,12 @@ function createGridFocus<State extends object>(
       }
     }
     return rendered;
+  }
+
+  // Where a joined cell's element is now: `undefined` for any other target.
+  function placeOf(el: EventTarget | null) {
+    for (const [cellEl, place] of places()) if (cellEl === el) return place;
+    return undefined;
   }
 
   // The newest join wins.
@@ -234,10 +254,8 @@ function createGridFocus<State extends object>(
       if (pending !== cell) return;
       pending = null;
       const onCell = event?.type === 'keydown' ? event.target : target;
-      if (sameCell(active(), cell) && !places().has(onCell as HTMLElement)) {
-        store.set({
-          [options.key]: before && elementAt(before)?.isConnected ? before : null,
-        } as Partial<State>);
+      if (sameCell(active(), cell) && !placeOf(onCell)) {
+        setActive(before && elementAt(before)?.isConnected ? before : null);
       }
     });
   }
@@ -250,14 +268,14 @@ function createGridFocus<State extends object>(
      * the grid is entered, the first cell that isn't disabled has it, row by row.
      */
     tabIndex(state: State, cell: GridCell) {
-      return sameCell((state[options.key] as GridCell | null) ?? firstAllowed(), cell) ? 0 : -1;
+      return sameCell(cellIn(state) ?? firstAllowed(), cell) ? 0 : -1;
     },
     /** Whether a cell is the active one. */
     isActive(state: State, cell: GridCell) {
-      return sameCell(state[options.key] as GridCell | null, cell);
+      return sameCell(cellIn(state), cell);
     },
     /** Where a joined cell's element is now, like the one under a dragging pointer. */
-    placeOf: (el: Element) => places().get(el as HTMLElement),
+    placeOf,
     /** Joins a rendered cell, so focus can reach it. Return its cleanup from the slot's `bind`. */
     bind(el: HTMLElement, cell: GridCell) {
       // Joins again at the end, so the newest join wins in elementAt.
@@ -286,9 +304,7 @@ function createGridFocus<State extends object>(
       }
       const from = active();
       if (!sameCell(from, cell)) {
-        store.set({
-          [options.key]: { row: cell.row, col: cell.col },
-        } as Partial<State>);
+        setActive({ row: cell.row, col: cell.col });
       }
       options.reveal?.(cell);
       focusElement(cell, from);

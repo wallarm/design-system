@@ -7,6 +7,7 @@ import { animateIn, animateOut } from '../../behaviors/motion/presence';
 import { createSelection } from '../../behaviors/selection/selection';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { byId, viewOf } from '../../kernel/narrow';
 import type { ChangeDetails } from '../../kernel/types';
 
 /** @experimental */
@@ -21,11 +22,14 @@ export interface TabsOptions {
   defaultValue?: string | null;
   /**
    * Called before another tab is selected; `details.cancel()` keeps the current one. Uncontrolled
-   * tabs whose selected tab unmounts select the first enabled one with reason `item-removed`.
+   * tabs whose selected tab unmounts select the first enabled one with reason `item-removed`; a
+   * controller, `api` or agent call is `imperative`.
    */
   onValueChange?: (
     value: string,
-    details: ChangeDetails<'item-press' | 'list-navigation' | 'find-in-page' | 'item-removed'>,
+    details: ChangeDetails<
+      'item-press' | 'list-navigation' | 'find-in-page' | 'item-removed' | 'imperative'
+    >,
   ) => void;
   /**
    * A disabled tab stays focusable and in the arrows' reach, marked `aria-disabled` (APG, UI SDK).
@@ -86,6 +90,11 @@ export interface TabsState {
 }
 
 const present = (flag: unknown) => (flag ? '' : undefined);
+// The element `id` names in `el`'s tree (a shadow root's too), when it's an HTML element.
+const elementById = (el: Element, id: string) => {
+  const found = byId(el, id);
+  return found instanceof viewOf(el).HTMLElement ? found : null;
+};
 const rovingItem = (ctx: { props: { disabled?: boolean }; store: { get(): TabsState } }) => ({
   disabled: Boolean(ctx.props.disabled),
   focusable: ctx.store.get().focusable,
@@ -331,8 +340,7 @@ export const tabs = definePrimitive({
           if (moved === undefined) return;
           // A link tab the arrows select follows itself, so the router navigates; its click is
           // the one selection (`item-press`), as a mouse press would be.
-          const root = ctx.el.getRootNode() as Document | ShadowRoot;
-          const link = root.getElementById?.(ctx.id('trigger', moved));
+          const link = elementById(ctx.el, ctx.id('trigger', moved));
           if (ctx.api.automatic() && link?.matches('a[href]') && !ctx.api.disabled(moved))
             link.click();
           else ctx.api.selection.focusMoved(moved, event);
@@ -365,8 +373,7 @@ export const tabs = definePrimitive({
           list: () => el.parentElement,
           active: () => {
             const { value } = ctx.store.get();
-            const root = el.getRootNode() as Document | ShadowRoot;
-            return value === null ? undefined : root.getElementById?.(ctx.id('trigger', value));
+            return value === null ? undefined : elementById(el, ctx.id('trigger', value));
           },
           itemSelector: '[role="tab"]',
           subscribe: listener => ctx.store.subscribe(listener),

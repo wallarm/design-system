@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { createToggleGroupController } from '../../../primitives/toggleGroup/toggleGroupPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
+import type { Assignable } from '../../../testing/typeEquals';
 import { Item, ItemIcon, Root, useToggleGroupState } from './ToggleGroup';
 
 const KEYS = ['a', 'b', 'c'];
@@ -47,7 +48,8 @@ const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
-    const target = (event.target as Element).closest('[data-analytics-id]');
+    const target =
+      event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
     if (target)
       captured(
         target.getAttribute('data-analytics-id'),
@@ -458,17 +460,31 @@ describe('ToggleGroup primitive', () => {
   });
 
   it('types the value by multiple and requires an item value', () => {
+    type RootProps = ComponentProps<typeof Root>;
+    const itemNeedsValue: Assignable<{ children: string }, ComponentProps<typeof Item>> = false;
+    const multipleTakesArray: Assignable<{ multiple: true; defaultValue: 'a' }, RootProps> = false;
+    const deselectableSingleOnly: Assignable<{ multiple: true; deselectable: true }, RootProps> =
+      false;
+    expect([itemNeedsValue, multipleTakesArray, deselectableSingleOnly]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    // What an untyped caller may pass anyway.
+    const item: ComponentProps<typeof Item> = { value: 'a', children: 'Item a' };
+    Reflect.deleteProperty(item, 'value');
+    const stringValue: RootProps = { 'aria-label': 'Multiple', multiple: true };
+    Reflect.set(stringValue, 'defaultValue', 'a');
+    const deselectable: RootProps = { 'aria-label': 'Multiple', multiple: true };
+    Reflect.set(deselectable, 'deselectable', true);
     render(
       <>
         <Root aria-label='Single' defaultValue='a' onValueChange={(value: string | null) => value}>
-          {/* @ts-expect-error an item needs its value */}
-          <Item>Item a</Item>
+          <Item {...item} />
         </Root>
-        {/* @ts-expect-error multiple takes an array */}
-        <Root aria-label='Multiple' multiple defaultValue='a' />
+        <Root {...stringValue} />
         <Root aria-label='Multiple' multiple onValueChange={(value: string[]) => value} />
-        {/* @ts-expect-error deselectable is single-only */}
-        <Root aria-label='Multiple' multiple deselectable />
+        <Root {...deselectable} />
       </>,
     );
     expect(screen.getAllByRole('group')).toHaveLength(4);

@@ -55,8 +55,10 @@ const toDs = ({ invalid, ...rest }: TextareaProps): DsArgs => ({
   ...(invalid === undefined ? {} : { error: invalid }),
 });
 // The DS StoryObj stories' args in the lab API: `error` → `invalid`.
-const toLab = ({ error, ...rest }: DsArgs = {}): TextareaProps => ({
-  ...(rest as TextareaProps),
+const toLab = ({ error, size, ...rest }: DsArgs = {}): TextareaProps => ({
+  ...rest,
+  // cva's `null` (no size class) has no lab spelling; no DS story passes it.
+  ...(size == null ? {} : { size }),
   ...(error == null ? {} : { invalid: error }),
 });
 

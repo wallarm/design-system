@@ -10,7 +10,8 @@ import * as DsChip from '../../../components/FilterInput/stories/FilterInputChip
 import * as DsComposition from '../../../components/FilterInput/stories/FilterInputComposition.stories';
 import * as DsFieldMenu from '../../../components/FilterInput/stories/FilterInputFieldMenu.stories';
 import * as DsOperatorMenu from '../../../components/FilterInput/stories/FilterInputOperatorMenu.stories';
-import { labStory } from '../../testing/labStory';
+import { defined } from '../../testing/dom';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import * as LabFilterInput from './stories/FilterInput.stories';
@@ -19,21 +20,21 @@ import * as LabComposition from './stories/FilterInputComposition.stories';
 import * as LabFieldMenu from './stories/FilterInputFieldMenu.stories';
 import * as LabOperatorMenu from './stories/FilterInputOperatorMenu.stories';
 
-type StoriesModule = Parameters<typeof composeStories>[0];
-type Composed = Record<string, FC>;
+/** The `args` of a story or a meta, if it has them. */
+const argsOf = (value: unknown): object => {
+  const args =
+    (typeof value === 'object' || typeof value === 'function') && value !== null && 'args' in value
+      ? value.args
+      : undefined;
+  return typeof args === 'object' && args !== null ? args : {};
+};
 
-const compose = (stories: StoriesModule): Composed =>
-  composeStories(stories) as unknown as Composed;
-const labHalves = (stories: StoriesModule): Composed => {
-  const { default: meta, ...rest } = stories as unknown as Record<string, { args?: object }>;
-  return Object.fromEntries(
-    Object.entries(rest)
-      .filter(([, story]) => typeof story === 'function')
-      .map(([name, story]) => {
-        const Lab: FC = () => labStory(story, { ...meta?.args, ...story.args });
-        return [name, Lab];
-      }),
-  );
+/** The lab half of the story `name` of a lab stories module, with its meta's and its own args. */
+const labHalf = (stories: object, name: string): FC => {
+  const story: unknown = Reflect.get(stories, name);
+  const args = { ...argsOf(Reflect.get(stories, 'default')), ...argsOf(story) };
+  const Lab: FC = () => labStory(story, args);
+  return Lab;
 };
 
 // What the lab draws another way than Ark:
@@ -54,17 +55,15 @@ const PARITY = {
 };
 
 describe.each([
-  ['FilterInput', DsFilterInput, LabFilterInput],
-  ['FilterInputChip', DsChip, LabChip],
-  ['FilterInputComposition', DsComposition, LabComposition],
-  ['FilterInputFieldMenu', DsFieldMenu, LabFieldMenu],
-  ['FilterInputOperatorMenu', DsOperatorMenu, LabOperatorMenu],
-] as const)('Look parity with components/FilterInput: %s stories', (_file, ds, lab) => {
-  const dsStories = compose(ds as StoriesModule);
-  const labStories = labHalves(lab as StoriesModule);
+  ['FilterInput', composeStories(DsFilterInput), LabFilterInput],
+  ['FilterInputChip', composeStories(DsChip), LabChip],
+  ['FilterInputComposition', composeStories(DsComposition), LabComposition],
+  ['FilterInputFieldMenu', composeStories(DsFieldMenu), LabFieldMenu],
+  ['FilterInputOperatorMenu', composeStories(DsOperatorMenu), LabOperatorMenu],
+] as const)('Look parity with components/FilterInput: %s stories', (_file, dsStories, lab) => {
   it.each(Object.keys(dsStories))('%s looks the same', async name => {
-    const Ds = dsStories[name] as FC;
-    const Lab = labStories[name] as FC;
+    const Ds = storyComponent(dsStories, name);
+    const Lab = labHalf(lab, name);
     expect(await lookParity(<Lab />, <Ds />, PARITY)).toBe('');
   });
 });
@@ -127,10 +126,8 @@ const resolveSlotClasses = () => {
 
 // The stories rest closed; these open each menu of the Default story the way a user walks it.
 describe('Look parity with components/FilterInput: Default, menus open', () => {
-  const dsStories = compose(DsFilterInput as StoriesModule);
-  const labStories = labHalves(LabFilterInput as StoriesModule);
-  const Ds = dsStories.Default as FC;
-  const Lab = labStories.Default as FC;
+  const Ds = storyComponent(composeStories(DsFilterInput), 'Default');
+  const Lab = labHalf(LabFilterInput, 'Default');
   const openFieldMenu = async () => {
     await userEvent.click(within(screen.getByTestId('filter-input')).getByRole('combobox'));
     await screen.findByRole('menuitem', { name: /Application ID/ });
@@ -144,7 +141,7 @@ describe('Look parity with components/FilterInput: Default, menus open', () => {
   const pickFirstOperator = (label: string) => async () => {
     await pickField(label)();
     const [first] = await screen.findAllByRole('menuitem');
-    await userEvent.click(first as Element);
+    await userEvent.click(defined(first, 'the first operator'));
     await waitFor(() =>
       expect(screen.queryByRole('menuitem', { name: first?.textContent ?? '' })).toBeNull(),
     );

@@ -3,7 +3,6 @@ import type { VariantProps } from 'class-variance-authority';
 import type {
   ChangeDetails,
   ChangeSource,
-  NumberInputChangeDetails,
   NumberInputCommitDetails,
   NumberInputReason,
 } from '@wallarm-org/behaviors';
@@ -24,10 +23,10 @@ import {
 import { ChevronDown, ChevronUp } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import type { TestableProps } from '../../../utils/testId';
-import { useField, useFieldControl } from '../Field/FieldContext';
+import { controlAttr, useField, useFieldControl } from '../Field/FieldContext';
 
-/** What a user action sends; the kernel's `imperative` (its api `setValue` and steps) is not exposed. */
-export type NumberInputValueChangeReason = Exclude<NumberInputReason, 'imperative'>;
+/** What changed the value: a user action, or `imperative` for an agent's `setValue`. */
+export type NumberInputValueChangeReason = NumberInputReason;
 /** `valueAsString`: the text the input shows (raw while typing, so `1.` while the value is 1). */
 export type NumberInputValueChangeDetails = ChangeDetails<NumberInputValueChangeReason> & {
   valueAsString: string;
@@ -57,7 +56,6 @@ export interface NumberInputFocusChangeDetails {
   source: ChangeSource;
 }
 
-type KernelValueChange = (value: number | null, details: NumberInputChangeDetails) => void;
 type KernelValueCommit = (value: number | null, details: NumberInputCommitDetails) => void;
 
 interface NumberInputOwnProps {
@@ -144,15 +142,22 @@ export const NumberInput: FC<NumberInputProps> = ({
   const field = useField();
   const control = useFieldControl();
   const invalid = ownInvalid ?? field?.invalid;
-  const controlId = control?.attrs.id as string | undefined;
+  const controlId = controlAttr(control, 'id');
+  // Enter and blur are the kernel's only commits.
+  const handleValueCommit: KernelValueCommit | undefined =
+    onValueCommit &&
+    ((value, details) => {
+      const { reason } = details;
+      if (reason === 'input-commit') onValueCommit(value, { ...details, reason });
+    });
 
   return (
     <NumberInputRoot
       {...props}
       ref={ref}
       defaultValue={defaultValue}
-      onValueChange={onValueChange as KernelValueChange | undefined}
-      onValueCommit={onValueCommit as KernelValueCommit | undefined}
+      onValueChange={onValueChange}
+      onValueCommit={handleValueCommit}
       invalid={invalid}
       disabled={disabled ?? field?.disabled}
       readOnly={readOnly ?? field?.readOnly}
@@ -165,10 +170,8 @@ export const NumberInput: FC<NumberInputProps> = ({
       <TestIdProvider value={undefined}>
         <NumberInputInput
           ref={control?.ref}
-          aria-describedby={control?.attrs['aria-describedby'] as string | undefined}
-          aria-errormessage={
-            invalid ? (control?.attrs['aria-errormessage'] as string | undefined) : undefined
-          }
+          aria-describedby={controlAttr(control, 'aria-describedby')}
+          aria-errormessage={invalid ? controlAttr(control, 'aria-errormessage') : undefined}
           className={numberInputFieldVariants({ size })}
         />
         <NumberInputControl

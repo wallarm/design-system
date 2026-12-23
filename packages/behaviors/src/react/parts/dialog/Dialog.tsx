@@ -7,13 +7,15 @@ import {
   dialog,
 } from '../../../primitives/dialog/dialogPrimitive';
 import {
-  createParts,
+  createPartSet,
   type PartProps,
   type PartSpec,
   type Parts,
   type PartsRoot,
+  rawPart,
 } from '../../createParts';
 import { LayerParentContext, useLayerParent } from '../../LayerParentContext';
+import { useMergedRefOf } from '../../mergeProps';
 
 type DialogSlots = (typeof dialog)['config']['slots'];
 
@@ -52,21 +54,21 @@ const ownLayer = (_state: unknown, api: { layer: () => Layer | null }) => api.la
 /*! @__NO_SIDE_EFFECTS__ */ export function createDialogParts<E extends DialogElements>(
   elements: E,
 ): DialogParts<E> {
-  const parts = createParts(dialog, elements);
-  const Inner = parts.Content as unknown as (
-    props: Record<string, unknown> & { parentLayer: () => Layer | null },
-  ) => ReactElement;
-  function Content(props: DialogContentPropsOf<E>) {
+  const { parts, raw } = createPartSet(dialog, elements);
+  const Inner = rawPart(raw, 'Content');
+  function Content({ ref, ...props }: DialogContentPropsOf<E>) {
     const parent = useLayerParent();
     const layer = parts.useRoot(ownLayer);
+    // The content's tag may be any element's: `PartInput` types its ref for an HTML element.
+    const merged = useMergedRefOf(ref, undefined);
     return (
       <LayerParentContext value={layer ?? parent}>
-        <Inner {...(props as Record<string, unknown>)} parentLayer={parent} />
+        <Inner {...props} ref={merged} parentLayer={parent} />
       </LayerParentContext>
     );
   }
   Content.displayName = 'DialogContent';
-  return Object.assign({}, parts, { Content }) as unknown as DialogParts<E>;
+  return Object.assign({}, parts, { Content });
 }
 
 const parts = createDialogParts({

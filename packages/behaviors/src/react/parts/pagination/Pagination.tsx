@@ -82,7 +82,7 @@ export type LinkProps = PartProps<'a'> & {
  * @stable
  */
 export function Link({ page, children = page, ...props }: LinkProps) {
-  return usePart(pagination, 'link', { page }, { ...props, children } as PartProps<'a'>, useTag());
+  return usePart(pagination, 'link', { page }, { ...props, children }, useTag());
 }
 Link.displayName = 'PaginationLink';
 

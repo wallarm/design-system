@@ -16,8 +16,8 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, value: 200 });
 });
 afterEach(() => {
-  delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollHeight;
-  delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
 });
 
 const renderScrolledUp = (button: ReactNode) => {

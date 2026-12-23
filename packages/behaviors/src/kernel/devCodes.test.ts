@@ -19,7 +19,7 @@ it('every code in the sources is registered, and every registered code is used',
     // The registry itself is not a use.
     const text = readFileSync(file, 'utf8').replace(/export const DEV_CODES[\s\S]*?\n\};/, '');
     for (const match of text.matchAll(/'(WDS-B\d{3})'/g)) {
-      used.add(match[1] as string);
+      if (match[1]) used.add(match[1]);
     }
   }
   expect([...used].sort()).toEqual(Object.keys(DEV_CODES).sort());

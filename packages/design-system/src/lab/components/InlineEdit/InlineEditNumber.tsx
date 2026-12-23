@@ -12,7 +12,7 @@ export const InlineEditNumber: FC<InlineEditNumberProps> = ({
   ...props
 }) => {
   const testId = useTestId('input', testIdProp);
-  const { value, setValue, invalid } = useInlineEdit<string>();
+  const { value, setValue, invalid } = useInlineEdit();
   const handleValueChange = (next: number | null) => setValue(next === null ? '' : String(next));
   return (
     <NumberInput

@@ -11,6 +11,7 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   type BadgeColor,
   SwatchPicker,
@@ -47,7 +48,8 @@ const Picker = ({
   </SwatchPicker>
 );
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 const trigger = () => screen.getByRole('button', { name: /Label color/ });
 const focused = () => document.activeElement?.getAttribute('aria-label');
 const press = async (...pressed: string[]) => act(() => keys(document, pressed));

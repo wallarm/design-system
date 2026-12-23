@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@rstest/core';
+import { defined } from '../tests/dom';
 import { fuzzyFilter } from '../text/fuzzy';
 import type { PathNode } from '../text/pathSearch';
 import { pathItems } from './pathItems';
@@ -54,8 +55,8 @@ describe('pathItems', () => {
     ]);
     expect(sqli?.value).toBe('sqli');
     expect(scanner?.value).toBe('scan');
-    const low = fuzzyFilter(scanner as never, 'sql');
+    const low = fuzzyFilter(defined(scanner, 'scanner'), 'sql');
     expect(low).toBeGreaterThan(0);
-    expect(fuzzyFilter(sqli as never, 'sql')).toBeGreaterThan(low);
+    expect(fuzzyFilter(defined(sqli, 'sqli'), 'sql')).toBeGreaterThan(low);
   });
 });

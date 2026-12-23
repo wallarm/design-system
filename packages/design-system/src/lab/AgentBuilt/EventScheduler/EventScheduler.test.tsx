@@ -10,6 +10,7 @@ import {
   mount,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined, ofType } from '../../testing/dom';
 import {
   EventScheduler,
   type EventSchedulerChangeDetails,
@@ -62,16 +63,7 @@ function Week(props: Partial<EventSchedulerProps>) {
 // Lanes are 100px wide side by side, 576px tall for 8:00 to 20:00: 1.25 minutes a pixel.
 const PX = 576 / 720;
 const box = (left: number, top: number, width: number, height: number) =>
-  ({
-    left,
-    top,
-    width,
-    height,
-    right: left + width,
-    bottom: top + height,
-    x: left,
-    y: top,
-  }) as DOMRect;
+  new DOMRect(left, top, width, height);
 let restoreRects: () => void = () => undefined;
 beforeEach(() => {
   const original = Element.prototype.getBoundingClientRect;
@@ -83,10 +75,9 @@ beforeEach(() => {
     const column = this.closest('[data-testid$="--lane"]');
     if (event && column) {
       const lanes = column.getBoundingClientRect();
-      const top = Number.parseFloat((this as HTMLElement).style.getPropertyValue('--event-top'));
-      const height = Number.parseFloat(
-        (this as HTMLElement).style.getPropertyValue('--event-height'),
-      );
+      const { style } = ofType(this, HTMLElement, 'event');
+      const top = Number.parseFloat(style.getPropertyValue('--event-top'));
+      const height = Number.parseFloat(style.getPropertyValue('--event-height'));
       return box(lanes.left, (top / 100) * 576, 100, (height / 100) * 576);
     }
     return original.call(this);
@@ -120,7 +111,8 @@ const pointer = (type: string, target: EventTarget, x: number, y: number, pointe
   );
 const frame = () => act(() => new Promise(resolve => setTimeout(resolve, 20)));
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 const markup =
   '<root aria-label="Week"><day value="mon"><heading value="mon">Mon</heading><lane value="mon">' +
   '<event value="standup">Standup</event></lane></day><day value="tue"><heading value="tue">Tue</heading>' +

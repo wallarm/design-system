@@ -75,7 +75,12 @@ export const previewPicker = definePrimitive({
       role: 'radiogroup',
       on: {
         focusout: (event, { el, api }) => {
-          if (api.preview.dragging() || el.contains(event.relatedTarget as Node | null)) return;
+          const { relatedTarget } = event;
+          if (
+            api.preview.dragging() ||
+            (relatedTarget instanceof Node && el.contains(relatedTarget))
+          )
+            return;
           api.preview.clear({ reason: 'focus-out', event });
         },
       },
@@ -92,7 +97,7 @@ export const previewPicker = definePrimitive({
       }),
       // A screen reader's click, which comes with no pointer; `pointerdown` follows the others.
       press: ({ api, key }, event) => {
-        if ((event as MouseEvent).detail === 0) api.preview.choose(String(key), { event });
+        if (event?.detail === 0) api.preview.choose(String(key), { event });
       },
       on: {
         pointerdown: (event, { el, api, key }) => {

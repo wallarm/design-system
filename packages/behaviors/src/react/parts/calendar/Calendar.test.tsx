@@ -8,7 +8,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setAnnouncer } from '../../../behaviors/platform/announce';
 import type { ISODate } from '../../../date/plainDate';
+import { prop } from '../../../kernel/narrow';
 import type { CalendarApi, CalendarValue } from '../../../primitives/calendar/calendarPrimitive';
+import { ofType } from '../../../tests/dom';
 import {
   CalendarDay,
   CalendarDayTrigger,
@@ -114,16 +116,15 @@ const stops = () =>
   );
 const active = () => document.activeElement?.getAttribute('data-value') ?? null;
 const calls = (fn: ReturnType<typeof rs.fn>) =>
-  fn.mock.calls.map(([value, details]) => [value, (details as { reason: string }).reason]);
+  fn.mock.calls.map(([value, details]) => [value, prop(details, 'reason')]);
 const tick = () => act(() => new Promise(resolve => setTimeout(resolve)));
 const key = (k: string, init: KeyboardEventInit = {}) =>
-  fireEvent.keyDown(document.activeElement as Element, { key: k, ...init });
+  fireEvent.keyDown(ofType(document.activeElement, Element), { key: k, ...init });
 async function focusDay(date: string) {
   act(() => trigger(date).focus());
   await tick();
 }
-const hover = (date: string) =>
-  fireEvent.pointerMove(trigger(date), { pointerType: 'mouse' } as PointerEventInit);
+const hover = (date: string) => fireEvent.pointerMove(trigger(date), { pointerType: 'mouse' });
 
 beforeEach(() => {
   rs.useFakeTimers({ toFake: ['Date'] });
@@ -724,7 +725,7 @@ describe('calendar today (OB-C6 fix)', () => {
   });
 
   it('the today option replaces the clock', () => {
-    render(<Cal today={'2026-01-05' as ISODate} />);
+    render(<Cal today={'2026-01-05'} />);
     expect(grids()).toEqual(['January 2026']);
     expect(trigger('2026-01-05')).toHaveAttribute('data-today', '');
   });
@@ -740,7 +741,9 @@ describe('UI SDK 64223f12 calendar fixes', () => {
     fireEvent.pointerDown(el);
     if (fireEvent.mouseDown(el))
       act(() =>
-        el.hasAttribute('tabindex') ? el.focus() : (document.activeElement as HTMLElement).blur(),
+        el.hasAttribute('tabindex')
+          ? el.focus()
+          : ofType(document.activeElement, HTMLElement).blur(),
       );
     fireEvent.pointerUp(el);
     fireEvent.click(el, { detail: 1 });
@@ -771,7 +774,7 @@ describe('UI SDK 64223f12 calendar fixes', () => {
   it('a day past min or max never holds the tab stop', async () => {
     const { rerender } = render(<Cal defaultMonth='2026-07' />);
     await focusDay('2026-07-05');
-    act(() => (document.activeElement as HTMLElement).blur());
+    act(() => ofType(document.activeElement, HTMLElement).blur());
     rerender(<Cal defaultMonth='2026-07' min='2026-07-10' />);
     expect(trigger('2026-07-05')).not.toHaveAttribute('tabindex');
     expect(stops()).toHaveLength(1);
@@ -779,7 +782,7 @@ describe('UI SDK 64223f12 calendar fixes', () => {
 
   // 0410825d's other case, which holds today.
   it('an unavailable day still takes focus from a press', async () => {
-    render(<Cal defaultMonth='2026-07' unavailable={['2026-07-05' as ISODate]} />);
+    render(<Cal defaultMonth='2026-07' unavailable={['2026-07-05']} />);
     expect(trigger('2026-07-05')).toHaveAttribute('tabindex', '-1');
     await focusDay('2026-07-16');
     chromiumPress(trigger('2026-07-05'));
@@ -794,17 +797,15 @@ describe('UI SDK 64223f12 calendar fixes', () => {
 
   // 82280139. No `multiple` mode or controller; the api's setValue carries the case.
   it("keep a calendar or date picker's value when setValue gets text that isn't a date", () => {
-    const set = (value: unknown) => {
+    const set = (value: CalendarValue | null) => {
       let accepted: boolean | undefined;
       act(() => {
-        accepted = api?.setValue(value as CalendarValue);
+        accepted = api?.setValue(value);
       });
       return accepted;
     };
     const onValueChange = rs.fn();
-    const { unmount } = render(
-      <Cal defaultValue={'2026-10-20' as ISODate} onValueChange={onValueChange} />,
-    );
+    const { unmount } = render(<Cal defaultValue={'2026-10-20'} onValueChange={onValueChange} />);
     for (const text of ['25/12/2026', '2026-02-30', 'tomorrow']) {
       expect(set(text)).toBe(false);
     }
@@ -812,8 +813,11 @@ describe('UI SDK 64223f12 calendar fixes', () => {
     expect(set(null)).toBe(true);
     unmount();
 
-    render(<Cal mode='range' defaultValue={['2026-10-20', '2026-10-22'] as CalendarValue} />);
-    expect(set(['2026-10-21'])).toBe(false);
+    render(<Cal mode='range' defaultValue={['2026-10-20', '2026-10-22']} />);
+    // A range of one date, as an untyped caller may pass.
+    const short: CalendarValue = ['2026-10-21', null];
+    short.splice(1);
+    expect(set(short)).toBe(false);
     expect(api?.value).toEqual(['2026-10-20', '2026-10-22']);
   });
 });

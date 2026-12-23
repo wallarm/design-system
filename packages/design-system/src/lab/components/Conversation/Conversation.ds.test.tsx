@@ -19,10 +19,10 @@ const maxTop = () => Math.max(0, geo.scrollHeight - geo.clientHeight);
 const originals = new Map<string, PropertyDescriptor | undefined>();
 
 // A capturing ResizeObserver: the global one from rstest.setup.ts is a no-op.
-let resizeCallbacks: ResizeObserverCallback[] = [];
-class CapturingResizeObserver {
+let resizeCallbacks: (() => void)[] = [];
+class CapturingResizeObserver implements ResizeObserver {
   constructor(callback: ResizeObserverCallback) {
-    resizeCallbacks.push(callback);
+    resizeCallbacks.push(() => callback([], this));
   }
   // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
   observe() {}
@@ -33,6 +33,22 @@ class CapturingResizeObserver {
   }
 }
 const originalResizeObserver = global.ResizeObserver;
+
+/** A `matchMedia` answer that matches `prefers-reduced-motion: reduce` queries only. */
+class ReducedMotionQuery extends EventTarget implements MediaQueryList {
+  readonly media: string;
+  readonly matches: boolean;
+  onchange: MediaQueryList['onchange'] = null;
+  constructor(media: string) {
+    super();
+    this.media = media;
+    this.matches = media.includes('reduce');
+  }
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
+  addListener() {}
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
+  removeListener() {}
+}
 
 // A fake rAF clock: frames run only when a test steps them, 60fps.
 const FRAME_MS = 1000 / 60;
@@ -59,7 +75,7 @@ const settle = () => {
 
 const notify = () => {
   for (const callback of resizeCallbacks) {
-    callback([], {} as ResizeObserver);
+    callback();
   }
 };
 /** Content or viewport changed; the animator runs to the end. */
@@ -73,6 +89,7 @@ const resize = (next: Partial<typeof geo>) => {
 
 const log = () => screen.getByTestId('chat--body');
 const button = () => screen.queryByTestId('chat--scroll-button');
+const getButton = () => screen.getByTestId('chat--scroll-button');
 
 /** The reader scrolls to `top` (jsdom never fires scroll on its own). */
 const scrollTo = (top: number) => {
@@ -92,7 +109,7 @@ beforeEach(() => {
   global.cancelAnimationFrame = (id: number) => {
     frameQueue.delete(id);
   };
-  global.ResizeObserver = CapturingResizeObserver as unknown as typeof ResizeObserver;
+  global.ResizeObserver = CapturingResizeObserver;
   for (const key of ['scrollHeight', 'clientHeight', 'scrollTop']) {
     originals.set(key, Object.getOwnPropertyDescriptor(Element.prototype, key));
   }
@@ -123,7 +140,7 @@ afterEach(() => {
   global.cancelAnimationFrame = originalCaf;
   for (const [key, descriptor] of originals) {
     if (descriptor) Object.defineProperty(Element.prototype, key, descriptor);
-    else delete (Element.prototype as unknown as Record<string, unknown>)[key];
+    else Reflect.deleteProperty(Element.prototype, key);
   }
   rs.restoreAllMocks();
 });
@@ -302,7 +319,7 @@ describe('ConversationScrollButton', () => {
   it('floats via a wrapper, never positions the Button itself (hover overlay sets position: relative)', () => {
     render(<Harness />);
     scrollTo(300);
-    const btn = button() as HTMLElement;
+    const btn = getButton();
     expect(btn.className).not.toMatch(/\babsolute\b/);
     expect(btn.parentElement).toHaveAttribute('data-slot', 'conversation-scroll-button-anchor');
     expect(btn.parentElement?.className).toMatch(/\babsolute\b/);
@@ -311,7 +328,7 @@ describe('ConversationScrollButton', () => {
   it('glides to the bottom and moves focus to the end of the log', async () => {
     render(<Harness />);
     scrollTo(300);
-    await userEvent.click(button() as HTMLElement);
+    await userEvent.click(getButton());
     expect(screen.getByTestId('chat--end')).toHaveFocus();
     expect(geo.scrollTop).toBe(300); // nothing jumps on click
     settle();
@@ -332,7 +349,7 @@ describe('ConversationScrollButton', () => {
       </Chat>,
     );
     scrollTo(300);
-    await userEvent.click(button() as HTMLElement);
+    await userEvent.click(getButton());
     settle(); // the glide lands; the button unmounts
     await userEvent.tab();
     expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus();
@@ -349,7 +366,7 @@ describe('ConversationScrollButton', () => {
       </Chat>,
     );
     scrollTo(300);
-    await userEvent.click(button() as HTMLElement);
+    await userEvent.click(getButton());
     expect(onClick).toHaveBeenCalledTimes(1);
     settle();
     expect(geo.scrollTop).toBe(300);
@@ -357,14 +374,11 @@ describe('ConversationScrollButton', () => {
 
   it('jumps instantly under prefers-reduced-motion', async () => {
     const original = window.matchMedia;
-    window.matchMedia = ((query: string) => ({
-      matches: query.includes('reduce'),
-      media: query,
-    })) as unknown as typeof window.matchMedia;
+    window.matchMedia = (query: string) => new ReducedMotionQuery(query);
     try {
       render(<Harness />);
       scrollTo(300);
-      await userEvent.click(button() as HTMLElement);
+      await userEvent.click(getButton());
       expect(geo.scrollTop).toBe(800);
       act(() => {
         geo.scrollHeight = 1400;
@@ -426,7 +440,7 @@ describe('Conversation — smooth follow (one rAF animator)', () => {
     });
     scrollTo(0);
     settle();
-    await userEvent.click(button() as HTMLElement);
+    await userEvent.click(getButton());
     const tops = sample(20, 4, 30);
     expect(deltas(tops).every(delta => delta >= 0)).toBe(true);
     expect(Math.max(...deltas(tops))).toBeLessThanOrEqual(MAX_FRAME_JUMP);
@@ -451,7 +465,7 @@ describe('Conversation — smooth follow (one rAF animator)', () => {
   it('cancels at once on a wheel-up mid-glide', async () => {
     render(<Harness />);
     scrollTo(0);
-    await userEvent.click(button() as HTMLElement);
+    await userEvent.click(getButton());
     frame();
     frame();
     const top = frame();

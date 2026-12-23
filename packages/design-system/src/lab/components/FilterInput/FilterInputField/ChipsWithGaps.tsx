@@ -87,7 +87,7 @@ export const ChipsWithGaps: FC<ChipsWithGapsProps> = ({
         <div key={chip.id} ref={chipRef(chip.id)} className='shrink-0'>
           <FilterInputConnectorChip
             chipId={chip.id}
-            variant={chip.variant as 'and' | 'or'}
+            variant={chip.variant === 'and' ? 'and' : 'or'}
             onChange={onConnectorChange}
           />
         </div>,

@@ -3,6 +3,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { setAnnouncer } from '@wallarm-org/behaviors';
 import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkComponent, drag, fixture, formatReport, keys } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   ReorderTree,
   ReorderTreeHandle,
@@ -26,7 +27,8 @@ const DATA: ReorderTreeNode[] = [
   { value: 'rate', label: 'Rate limit' },
 ];
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'root');
 // Within the tree: a drag's copy in the page carries the row's test id too.
 const item = (id: string) =>
   within(screen.getByTestId('reorder-tree')).getByTestId(`reorder-tree--item-${id}`);

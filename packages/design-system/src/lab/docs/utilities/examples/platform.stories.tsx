@@ -128,8 +128,10 @@ export const ShortcutLabels: StoryFn = () => {
   const [platform, setPlatform] = useState<'apple' | 'other'>('apple');
   const onApple = platform === 'apple';
 
-  const handlePlatformClick = (event: MouseEvent<HTMLButtonElement>) =>
-    setPlatform(event.currentTarget.value as 'apple' | 'other');
+  const handlePlatformClick = (event: MouseEvent<HTMLButtonElement>) => {
+    const picked = PLATFORMS.find(option => option.value === event.currentTarget.value);
+    if (picked) setPlatform(picked.value);
+  };
 
   return (
     <div data-testid='platform-shortcuts' className={column}>

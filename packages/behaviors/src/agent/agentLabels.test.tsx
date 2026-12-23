@@ -11,6 +11,7 @@ import * as Listbox from '../react/parts/listbox/Listbox';
 import * as RadioGroup from '../react/parts/radioGroup/RadioGroup';
 import * as Slider from '../react/parts/slider/Slider';
 import { trustedEvent } from '../testing/input';
+import { defined } from '../tests/dom';
 import { type AgentOutcome, createAgent } from './index';
 import { type ObservedChange, observe } from './observe';
 import { offPage } from './registry';
@@ -86,10 +87,12 @@ it('a component labelled from inside data-agent-secret never shows that text to 
   );
   await settle();
   const snapshot = agent.snapshot();
-  const slider = snapshot.find(({ component }) => component === 'slider');
-  expect(slider).toBeDefined();
+  const slider = defined(
+    snapshot.find(({ component }) => component === 'slider'),
+    'the slider',
+  );
   const outcome = await agent.act({
-    steps: [{ ref: slider!.ref, action: 'setValue', args: ['x'] }],
+    steps: [{ ref: slider.ref, action: 'setValue', args: ['x'] }],
   });
   expect(outcome.ok).toBe(false);
   expect(changes.length).toBeGreaterThan(0);

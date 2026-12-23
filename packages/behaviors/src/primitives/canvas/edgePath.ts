@@ -31,8 +31,8 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 type Point = { x: number; y: number };
 
-/** `points[i]`, typed present: every index read here is in range. */
-const at = (points: Point[], i: number) => points[i] as Point;
+/** `points[i]`: every index read here is in range, so the fallback never shows. */
+const at = (points: Point[], i: number) => points[i] ?? { x: 0, y: 0 };
 
 function halfway(points: { x: number; y: number }[]) {
   const lengths = points

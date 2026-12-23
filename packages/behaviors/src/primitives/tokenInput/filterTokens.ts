@@ -108,12 +108,14 @@ function filterTokenParts(token: Token): FilterTokenParts | null {
   }
   try {
     const parts: unknown = JSON.parse(token.value);
+    const [field, operator, value]: unknown[] = Array.isArray(parts) ? parts : [];
     if (
       Array.isArray(parts) &&
       parts.length === 3 &&
-      parts.every(part => typeof part === 'string')
+      typeof field === 'string' &&
+      typeof operator === 'string' &&
+      typeof value === 'string'
     ) {
-      const [field, operator, value] = parts as [string, string, string];
       return { field, operator, value };
     }
   } catch {
@@ -138,7 +140,7 @@ function readFilter(
   scan: { unclosed: number },
 ) {
   let index = start;
-  while (index < text.length && !STOP.has(text[index] as string) && !isSpace(text[index])) {
+  while (index < text.length && !STOP.has(text.charAt(index)) && !isSpace(text[index])) {
     index++;
   }
   const name = text.slice(start, index);

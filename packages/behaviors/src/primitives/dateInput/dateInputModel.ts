@@ -115,7 +115,7 @@ export function layoutOf(format: Format): LayoutItem[] {
   let layout = layouts.get(key);
   if (layout) return layout;
   const types = typesOf(format);
-  const has = (type: string) => types.includes(type as EditableType);
+  const has = (type: string): type is EditableType => types.some(editable => editable === type);
   const formatter = new Intl.DateTimeFormat(format.locale, {
     timeZone: 'UTC',
     calendar: 'gregory',
@@ -134,7 +134,7 @@ export function layoutOf(format: Format): LayoutItem[] {
       if (last?.type === 'literal') last.text += text;
       else if (text) layout.push({ type: 'literal', text });
     } else if (has(part.type)) {
-      layout.push({ type: part.type as EditableType, text: '' });
+      layout.push({ type: part.type, text: '' });
     }
   }
   while (layout[0]?.type === 'literal') layout.shift();

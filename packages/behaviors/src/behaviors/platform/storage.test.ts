@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Storage in a browser: jsdom has localStorage, sessionStorage and cookies.
 import { afterEach, expect, test } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { createCookieStorage, createLocalStorage, createSessionStorage } from './storage';
 
 let cleanups: (() => void)[] = [];
@@ -74,7 +75,7 @@ test("hears another tab's write through the storage event", () => {
 });
 
 test('a blocked storage reads null and writes nothing', () => {
-  const real = Object.getOwnPropertyDescriptor(window, 'localStorage')!;
+  const real = defined(Object.getOwnPropertyDescriptor(window, 'localStorage'), 'localStorage');
   Object.defineProperty(window, 'localStorage', {
     configurable: true,
     get: () => {
@@ -98,7 +99,7 @@ test('a full storage reports the write failed', () => {
     },
     removeItem: () => undefined,
   };
-  const real = Object.getOwnPropertyDescriptor(window, 'sessionStorage')!;
+  const real = defined(Object.getOwnPropertyDescriptor(window, 'sessionStorage'), 'sessionStorage');
   Object.defineProperty(window, 'sessionStorage', {
     configurable: true,
     get: () => full,
@@ -131,7 +132,7 @@ test('a storage that was full takes writes again once space frees up, and reads 
     },
     removeItem: (key: string) => items.delete(key),
   };
-  const real = Object.getOwnPropertyDescriptor(window, 'sessionStorage')!;
+  const real = defined(Object.getOwnPropertyDescriptor(window, 'sessionStorage'), 'sessionStorage');
   Object.defineProperty(window, 'sessionStorage', {
     configurable: true,
     get: () => area,

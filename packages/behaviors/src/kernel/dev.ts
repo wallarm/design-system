@@ -7,6 +7,7 @@
 // off; warnings print with their code and are never thrown.
 import type { DevCode } from './devCodes';
 import { lateValueWait } from './draft';
+import { isRecord, prop, shared } from './narrow';
 import type { ChangeSource } from './types';
 
 /**
@@ -43,15 +44,26 @@ const LIMIT = 500;
 
 // Kept per realm, like the layer stack, so two copies of the kernel on one page share one history.
 // Its shape is a protocol between package copies: change it only with a new key.
-const history = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.devtools.history@1')] ??= {
-  changes: [],
-  warnings: [],
-}) as { changes: DevChange[]; warnings: string[]; shortcuts?: () => unknown[] };
+type History = { changes: DevChange[]; warnings: string[]; shortcuts?: () => unknown[] };
+const history = shared(
+  'wds.devtools.history@1',
+  (value): value is History =>
+    isRecord(value) && Array.isArray(value.changes) && Array.isArray(value.warnings),
+  (): History => ({ changes: [], warnings: [] }),
+);
 
 // The layer stack's record (`behaviors/layers.ts`), read here so the kernel imports no behavior.
-type LayerRecord = { layers: { owner?: string; index(): number }[] };
-const layers = () =>
-  (globalThis as Record<symbol, unknown>)[Symbol.for('wds.layers@1')] as LayerRecord | undefined;
+type Layer = { owner?: string; index(): number };
+const isLayer = (layer: unknown): layer is Layer => {
+  const owner = prop(layer, 'owner');
+  return (
+    typeof prop(layer, 'index') === 'function' && (owner === undefined || typeof owner === 'string')
+  );
+};
+const layers = (): Layer[] => {
+  const list = prop(prop(globalThis, Symbol.for('wds.layers@1')), 'layers');
+  return Array.isArray(list) ? list.filter(isLayer) : [];
+};
 
 function keep<T>(list: T[], item: T) {
   list.push(item);
@@ -60,12 +72,16 @@ function keep<T>(list: T[], item: T) {
 
 // The console view: `__WDS__.changes({ component: 'menu' })`, `layers()`, `shortcuts()` and
 // `warnings()`.
+declare global {
+  /** The development console view (`__WDS__.changes()`), set by the first copy that loads. */
+  var __WDS__: unknown;
+}
+
 if (DEV) {
-  (globalThis as { __WDS__?: unknown }).__WDS__ ??= {
+  globalThis.__WDS__ ??= {
     changes: (filter: { component?: string } = {}) =>
       history.changes.filter(change => !filter.component || change.component === filter.component),
-    layers: () =>
-      (layers()?.layers ?? []).map(layer => ({ owner: layer.owner, index: layer.index() })),
+    layers: () => layers().map(layer => ({ owner: layer.owner, index: layer.index() })),
     shortcuts: () => history.shortcuts?.() ?? [],
     warnings: () => [...history.warnings],
   };
@@ -165,11 +181,10 @@ const pascal = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
  * Warns once per instance and key when both `key` and `default<Key>` are passed. Ours: only the
  * "both" rule of upstream's `checkControlled`; a controlled key going undefined is `B001`.
  */
-export function checkBoth(component: string, keys: readonly string[], options: object): void {
-  const values = options as Record<string, unknown>;
+export function checkBoth(component: string, keys: readonly string[], options: unknown): void {
   for (const key of keys) {
     const fallback = `default${pascal(key)}`;
-    if (values[key] !== undefined && values[fallback] !== undefined) {
+    if (prop(options, key) !== undefined && prop(options, fallback) !== undefined) {
       devWarn(
         'WDS-B003',
         `[behaviors] ${component}: got \`${key}\` and \`${fallback}\`. Pass one.`,
@@ -221,12 +236,11 @@ export function expectControlled(
  * Stops waiting for each controlled value the owner passed something else for, so one that opens
  * and closes again before the check, like a palette closed by its own command, doesn't warn.
  */
-export function heardControlled(instance: object, options: object): void {
+export function heardControlled(instance: object, options: unknown): void {
   const waiting = pending.get(instance);
   if (!waiting) return;
-  const values = options as Record<string, unknown>;
   for (const [key, { timer, before }] of waiting) {
-    if (!Object.is(values[key], before)) {
+    if (!Object.is(prop(options, key), before)) {
       clearTimeout(timer);
       waiting.delete(key);
     }

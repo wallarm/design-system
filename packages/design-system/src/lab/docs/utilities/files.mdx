@@ -62,7 +62,8 @@ const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
 };
 // Leaving for the zone's own icon or text is still over the zone.
 const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
-  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(undefined);
+  const to = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+  if (!event.currentTarget.contains(to)) setDrag(undefined);
 };
 const handleDrop = () => setDrag(undefined);
 

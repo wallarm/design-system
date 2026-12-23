@@ -5,6 +5,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isRecord, prop } from '../kernel/narrow';
 import {
   LIST_DATA_SCHEMA,
   type ListData,
@@ -153,31 +154,41 @@ describe('menuDataProblems', () => {
 
 // A structural JSON Schema check for these two schemas: `type`, `required`, `enum`, `properties`,
 // `items`, `oneOf`, local `$ref` and the `false` schema only.
-type Schema = Record<string, unknown>;
-function valid(value: unknown, schema: Schema | boolean, root: Schema): boolean {
+function valid(value: unknown, schema: unknown, root: unknown): boolean {
   if (typeof schema === 'boolean') return schema;
-  if (typeof schema.$ref === 'string') {
-    const name = schema.$ref.replace('#/$defs/', '');
-    return valid(value, (root.$defs as Record<string, Schema>)[name] as Schema, root);
+  if (!isRecord(schema)) throw new Error('Not a schema (a bad $ref?)');
+  const { $ref, oneOf, type, items, required, properties } = schema;
+  const allowed: unknown = schema.enum;
+  if (typeof $ref === 'string') {
+    return valid(value, prop(prop(root, '$defs'), $ref.replace('#/$defs/', '')), root);
   }
-  if (schema.oneOf)
-    return (schema.oneOf as Schema[]).filter(option => valid(value, option, root)).length === 1;
+  const options: unknown = oneOf;
+  if (Array.isArray(options)) {
+    const list: unknown[] = options;
+    return list.filter(option => valid(value, option, root)).length === 1;
+  }
   const kindOf = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
-  if (schema.type && ![schema.type].flat().includes(kindOf(value))) return false;
-  if (schema.enum && !(schema.enum as unknown[]).includes(value)) return false;
-  if (Array.isArray(value) && schema.items)
-    return value.every(entry => valid(entry, schema.items as Schema, root));
-  if (kindOf(value) !== 'object') return true;
-  const record = value as Record<string, unknown>;
-  if (((schema.required as string[]) ?? []).some(key => record[key] === undefined)) return false;
-  return Object.entries((schema.properties as Record<string, Schema>) ?? {}).every(
-    ([key, property]) => record[key] === undefined || valid(record[key], property, root),
+  if (type && ![type].flat().includes(kindOf(value))) return false;
+  if (Array.isArray(allowed)) {
+    const list: unknown[] = allowed;
+    if (!list.includes(value)) return false;
+  }
+  if (Array.isArray(value) && items) {
+    const list: unknown[] = value;
+    return list.every(entry => valid(entry, items, root));
+  }
+  if (kindOf(value) !== 'object' || !isRecord(value)) return true;
+  const keys: unknown = required;
+  const requiredKeys: unknown[] = Array.isArray(keys) ? keys : [];
+  if (requiredKeys.some(key => typeof key === 'string' && value[key] === undefined)) return false;
+  return Object.entries(isRecord(properties) ? properties : {}).every(
+    ([key, property]) => value[key] === undefined || valid(value[key], property, root),
   );
 }
 
 describe('LIST_DATA_SCHEMA and MENU_DATA_SCHEMA', () => {
-  const list = LIST_DATA_SCHEMA as unknown as Schema;
-  const menu = MENU_DATA_SCHEMA as unknown as Schema;
+  const list = LIST_DATA_SCHEMA;
+  const menu = MENU_DATA_SCHEMA;
 
   it('are draft 2020-12 schemas with our ids', () => {
     expect(list.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
@@ -206,7 +217,7 @@ describe('LIST_DATA_SCHEMA and MENU_DATA_SCHEMA', () => {
 // Every field of every menu item kind reaches its part, so a field added to `MenuData` fails here
 // until `MenuItems` uses it.
 describe('data menu renderers', () => {
-  const defs = MENU_DATA_SCHEMA.$defs as unknown as Record<string, Schema>;
+  const defs: Record<string, unknown> = MENU_DATA_SCHEMA.$defs;
   const kinds = Object.keys(defs).filter(name => name !== 'entry');
   // Fields `MenuItems` has no use for, with the reason.
   const unused: Record<string, string> = {
@@ -247,12 +258,12 @@ describe('data menu renderers', () => {
     for (const kind of kinds) {
       const block = blocks[kind];
       expect(block, `react renders ${kind}`).toBeDefined();
-      const properties = (defs[kind]?.properties ?? {}) as Record<string, Schema>;
-      for (const field of Object.keys(properties)) {
+      const properties = prop(defs[kind], 'properties');
+      for (const field of Object.keys(isRecord(properties) ? properties : {})) {
         if (field !== 'type' && !block?.includes(`item.${field}`)) missing.push(`${kind}.${field}`);
       }
-      const radio = (properties.items?.items as Schema | undefined)?.properties;
-      for (const field of Object.keys((radio as Schema | undefined) ?? {})) {
+      const radio = prop(prop(prop(properties, 'items'), 'items'), 'properties');
+      for (const field of Object.keys(isRecord(radio) ? radio : {})) {
         if (!block?.includes(`radio.${field}`)) missing.push(`${kind}.items[].${field}`);
       }
     }

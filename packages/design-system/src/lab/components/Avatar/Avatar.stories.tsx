@@ -60,19 +60,20 @@ const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
 const ACCEPT = 'image/png,image/jpeg,image/webp';
 const MAX_SIZE = 512 * 1024;
 
-export const Basic: StoryFn<AvatarProps> = args => (
+// The DS `onStatusChange` takes other arguments and its `asChild` is a union: both stay on the lab half.
+export const Basic: StoryFn<AvatarProps> = ({ onStatusChange, asChild, ...args }) => (
   <DS.VStack gap={32} align='start'>
     <div data-testid='lab'>
       <p className={label}>Lab</p>
-      <Avatar data-testid='avatar' {...args}>
+      <Avatar data-testid='avatar' onStatusChange={onStatusChange} asChild={asChild} {...args}>
         <AvatarImage src={PHOTO} />
         <AvatarFallback name='Ada Lovelace' />
       </Avatar>
     </div>
-    {/* DS: Basic (from components/Avatar/Avatar.stories.tsx) with args */}
+    {/* DS: Basic (from components/Avatar/Avatar.stories.tsx) */}
     <div data-testid='ds'>
       <p className={label}>DS</p>
-      <DS.Avatar data-testid='avatar' {...(args as DS.AvatarProps)}>
+      <DS.Avatar data-testid='avatar'>
         <DS.AvatarImage src={PHOTO} />
         <DS.AvatarFallback name='Ada Lovelace' />
       </DS.Avatar>

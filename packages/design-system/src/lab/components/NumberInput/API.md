@@ -42,12 +42,13 @@ interface NumberInputProps extends Omit<HTMLAttributes<HTMLDivElement>, ...>, Te
 ```
 
 ```ts
-type NumberInputValueChangeReason =
-  | 'input-change'     // typing
-  | 'input-commit'     // Enter, blur
-  | 'step-key'         // arrows, Home/End
-  | 'increment-press' | 'decrement-press' | 'wheel'
-  | 'reset';           // form reset
+type NumberInputValueChangeReason = NumberInputReason;
+  // | 'input-change'     // typing
+  // | 'input-commit'     // Enter, blur
+  // | 'step-key'         // arrows, Home/End
+  // | 'increment-press' | 'decrement-press' | 'wheel'
+  // | 'reset'            // form reset
+  // | 'imperative'       // an agent's `increment`, `decrement` or `setValue`
 type NumberInputValueChangeDetails = ChangeDetails<NumberInputValueChangeReason> & { valueAsString: string };
 type NumberInputValueCommitReason = 'input-commit';
 interface NumberInputValueCommitDetails { reason: NumberInputValueCommitReason; event?: Event; valueAsString: string }
@@ -56,8 +57,7 @@ interface NumberInputValueInvalidDetails { reason: NumberInputValueInvalidReason
 interface NumberInputFocusChangeDetails { event: FocusEvent }
 ```
 
-No `imperative`: only the kernel api (`increment`, `decrement`, `setValue`) sends it, and the lab
-exposes no api. The commit, invalid and focus details are notifications (fresh objects, no
+`imperative` is an agent's `increment`, `decrement` or `setValue`. The commit, invalid and focus details are notifications (fresh objects, no
 `cancel()`).
 
 ### The value model (R216)

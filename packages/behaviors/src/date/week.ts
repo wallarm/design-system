@@ -64,10 +64,8 @@ function resolveFirstDay(locale: string | undefined) {
 type WeekInfo = { firstDay: number };
 
 function weekInfo(tag: Intl.Locale) {
-  const locale = tag as Intl.Locale & {
-    getWeekInfo?: () => WeekInfo;
-    weekInfo?: WeekInfo;
-  };
+  // Newer engines only: `getWeekInfo()`, or the older `weekInfo` getter.
+  const locale: Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo } = tag;
   try {
     return locale.getWeekInfo?.() ?? locale.weekInfo;
   } catch {

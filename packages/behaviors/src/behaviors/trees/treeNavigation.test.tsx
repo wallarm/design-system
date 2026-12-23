@@ -19,9 +19,9 @@ interface TreeOptions {
 // A flat tree: the test renders the visible rows, the primitive reads them from the same data.
 const tree = definePrimitive({
   name: 'tree',
-  state: (options: TreeOptions) => ({
-    stop: null as string | null,
-    expanded: options.expanded ?? ([] as string[]),
+  state: (options: TreeOptions): { stop: string | null; expanded: string[] } => ({
+    stop: null,
+    expanded: options.expanded ?? [],
   }),
   options: { items: 'value' },
   api: ctx => {

@@ -64,14 +64,15 @@ export const NavRail: FC<NavRailProps> = ({
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
-    const item = (event.target as Element).closest('[data-slot="nav-rail-item"]');
-    if (!item) return;
+    const { target } = event;
+    const item = target instanceof Element && target.closest('[data-slot="nav-rail-item"]');
+    if (!(item instanceof HTMLElement)) return;
     if (event.key === 'ArrowRight') {
       event.preventDefault();
       focusPanel();
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      (item as HTMLElement).click();
+      item.click();
       focusPanelAfterNav();
     }
   };

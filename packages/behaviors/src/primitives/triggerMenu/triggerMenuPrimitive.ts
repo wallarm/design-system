@@ -39,11 +39,12 @@ import {
   optionGroupPart,
   positionAttrs,
 } from '../../collections/listboxParts';
-import type { ListData, ListItemData } from '../../collections/listData';
+import type { ListItemData } from '../../collections/listData';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
+import { viewOf } from '../../kernel/narrow';
 import { changeSource, createDetails } from '../../kernel/source';
 import type {
   ChangeDetails,
@@ -51,7 +52,6 @@ import type {
   ListHighlightDetails,
   PrimitiveContext,
   SlotDefinition,
-  Store,
 } from '../../kernel/types';
 import { textFieldAdapter } from '../../text/caret';
 import { fuzzyFilter } from '../../text/fuzzy';
@@ -166,6 +166,21 @@ export type TriggerMenuOpenChangeReason =
   | 'anchor-hidden'
   | 'imperative'
   | 'shortcut';
+
+// Every reason an open can close with, so `open()` resolves with one of them.
+const TRIGGER_MENU_OPEN_CHANGE_REASONS = {
+  'input-change': 0,
+  'caret-move': 0,
+  'item-press': 0,
+  'escape-key': 0,
+  'close-press': 0,
+  'outside-press': 0,
+  'focus-out': 0,
+  'window-blur': 0,
+  'anchor-hidden': 0,
+  imperative: 0,
+  shortcut: 0,
+} satisfies Record<TriggerMenuOpenChangeReason, 0>;
 
 /**
  * Why a trigger menu's query changed.
@@ -285,7 +300,7 @@ export type TriggerMenuState = OverlayState & {
   /** The ghost text: the hints of the arguments still to type. */
   hint: string;
   /** @internal The current level's data items. */
-  items: ListData | undefined;
+  items: TriggerMenuData | undefined;
   /** @internal A loader's state, unless the `status` option says otherwise. */
   loading: AsyncOptionsStatus;
   /** @internal */
@@ -537,10 +552,10 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     },
   });
 
-  const loader = createAsyncOptions<unknown>(
+  const loader = createAsyncOptions<TriggerMenuData[number]>(
     async (query, loadContext) => {
       const items = levelItems();
-      return isLoader(items) ? ((await items(query, loadContext)) as unknown[]) : [];
+      return isLoader(items) ? await items(query, loadContext) : [];
     },
     { debounce: 150 },
   );
@@ -550,7 +565,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     if (!levels.current() || state.query !== requested || state.status === 'loading') {
       return;
     }
-    store.set({ items: state.items as ListData, loading: state.status });
+    store.set({ items: state.items, loading: state.status });
     settle('input-change');
   });
 
@@ -588,7 +603,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
         createDetails(
           { reason, event, trigger: level.match.trigger, argument: argumentOf(level)?.name },
           changeSource(reason, event),
-        ) as ChangeDetails<TriggerMenuQueryChangeReason> & { trigger: string; argument?: string },
+        ),
       );
     }
   }
@@ -601,7 +616,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
       loader.cancel();
       requested = null;
       return store.set({
-        items: isFreeText() ? [] : (items as ListData | undefined),
+        items: isFreeText() ? [] : items,
         loading: 'idle',
       });
     }
@@ -659,8 +674,8 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     levels,
     editor,
     options,
-    items: () => store.get().items as TriggerMenuData | undefined,
-    find: key => listbox.find(key) as ReturnType<typeof listbox.find> & { value: string },
+    items: () => store.get().items,
+    find: key => listbox.find(key),
     highlighted: () => (store.get().open ? store.get().highlighted : null),
     itemProps: key => itemPropsByKey.get(key),
     toKey,
@@ -868,8 +883,8 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
       // In the capture phase, so an open menu's keys win over the editor's
       // own, like Enter submitting a prompt.
       const onKey = (event: KeyboardEvent) => {
-        const target = event.target as Node | null;
-        if (target && next.element?.contains(target)) {
+        const { target } = event;
+        if (target instanceof viewOf(next.element).Node && next.element?.contains(target)) {
           onKeyDown(event);
         }
       };
@@ -981,7 +996,11 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
   }
 
   const hideNow = () => setOpen(false);
-  const result = openResult<TriggerMenuOpenChangeReason>(ctx, hideNow);
+  const result = openResult<TriggerMenuOpenChangeReason>(
+    ctx,
+    hideNow,
+    TRIGGER_MENU_OPEN_CHANGE_REASONS,
+  );
 
   function setOpen(
     open: boolean,
@@ -1057,7 +1076,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
     internal: {
       options,
       editor,
-      choose: (key: string, event?: Event) => select.choose(key, event),
+      choose: (key: string, event?: MouseEvent | KeyboardEvent) => select.choose(key, event),
       listQuery,
       onKeyDown,
       fieldAttrs,
@@ -1079,7 +1098,12 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
         if (labelledBy) {
           return { 'aria-labelledby': labelledBy };
         }
-        const labels = Array.from((el as HTMLTextAreaElement).labels ?? []);
+        const { HTMLInputElement, HTMLTextAreaElement } = viewOf(el);
+        const labels = Array.from(
+          el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement
+            ? (el.labels ?? [])
+            : [],
+        );
         if (labels.length) {
           return {
             'aria-labelledby': labels
@@ -1141,7 +1165,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
       },
       bindList(el: HTMLElement) {
         listEl = el;
-        const unflag = flagWhileBound(store as unknown as Store<{ listed: boolean }>, 'listed');
+        const unflag = flagWhileBound(store, 'listed');
         return () => {
           unflag();
           if (listEl === el) listEl = undefined;
@@ -1183,7 +1207,7 @@ function triggerMenuApi(ctx: PrimitiveContext<TriggerMenuOptions, TriggerMenuSta
             contextElement: editor()?.element,
           };
           const { side = 'bottom', align = 'start', sideOffset, alignOffset } = props();
-          const placement = (align === 'center' ? side : `${side}-${align}`) as Placement;
+          const placement: Placement = align === 'center' ? side : `${side}-${align}`;
           const unposition = autoPosition(anchor, el, {
             placement,
             gutter: sideOffset ?? 4,
@@ -1247,7 +1271,7 @@ const contentState = (state: State, view: { api: Api }) => ({
   query: state.query,
   argument: state.argument,
   status: view.api.internal.options().status ?? state.loading,
-  items: (view.api.listbox.visibleData()?.list as TriggerMenuData | undefined) ?? NO_ITEMS,
+  items: view.api.listbox.visibleData()?.list ?? NO_ITEMS,
 });
 
 const itemSlot: SlotDefinition<State, Api, unknown, ItemMeta> = {

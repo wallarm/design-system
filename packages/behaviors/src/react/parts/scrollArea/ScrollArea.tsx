@@ -7,12 +7,15 @@ import {
   scrollArea,
 } from '../../../primitives/scrollArea/scrollAreaPrimitive';
 import {
-  createParts,
+  createPartSet,
+  type PartInput,
   type PartProps,
   type PartSpec,
   type Parts,
   type PartsRoot,
+  rawPart,
 } from '../../createParts';
+import { useMergedRefOf } from '../../mergeProps';
 
 type ScrollAreaSlots = (typeof scrollArea)['config']['slots'];
 
@@ -27,9 +30,14 @@ export type ScrollAreaElements = {
 
 type Tag<S> = (S extends { as: infer A } ? A : S) & keyof JSX.IntrinsicElements;
 
+// The elements the parts get: `scroll-to-end` is a `button` unless `E` names one.
+type WithEnd<E extends ScrollAreaElements> = E & {
+  'scroll-to-end': NonNullable<E['scroll-to-end']> | 'button';
+};
+
 /** @experimental */
 export type ScrollAreaParts<E extends ScrollAreaElements> = Omit<
-  Parts<ScrollAreaOptions, E, ScrollAreaSlots, ScrollAreaApi>,
+  Parts<ScrollAreaOptions, WithEnd<E>, ScrollAreaSlots, ScrollAreaApi>,
   'Thumb'
 > &
   PartsRoot<ScrollAreaState, ScrollAreaApi> & {
@@ -45,11 +53,14 @@ export type ScrollAreaParts<E extends ScrollAreaElements> = Omit<
 /*! @__NO_SIDE_EFFECTS__ */ export function createScrollAreaParts<E extends ScrollAreaElements>(
   elements: E,
 ): ScrollAreaParts<E> {
-  const parts = createParts(scrollArea, { 'scroll-to-end': 'button', ...elements });
+  const { parts, raw } = createPartSet(scrollArea, {
+    ...elements,
+    'scroll-to-end': elements['scroll-to-end'] ?? 'button',
+  });
   const OrientationContext = createContext<ScrollAreaOrientation>('vertical');
-  const InnerBar = parts.Scrollbar as unknown as (props: Record<string, unknown>) => ReactElement;
-  const InnerThumb = parts.Thumb as unknown as (props: Record<string, unknown>) => ReactElement;
-  function Scrollbar(props: Record<string, unknown> & { orientation?: ScrollAreaOrientation }) {
+  const InnerBar = rawPart(raw, 'Scrollbar');
+  const InnerThumb = rawPart(raw, 'Thumb');
+  function Scrollbar(props: PartInput & { orientation?: ScrollAreaOrientation }) {
     return (
       <OrientationContext value={props.orientation ?? 'vertical'}>
         <InnerBar {...props} />
@@ -57,12 +68,14 @@ export type ScrollAreaParts<E extends ScrollAreaElements> = Omit<
     );
   }
   Scrollbar.displayName = parts.Scrollbar.displayName;
-  function Thumb(props: Record<string, unknown>) {
+  function Thumb({ ref, ...props }: PartProps<Tag<E['thumb']>>) {
     const orientation = useContext(OrientationContext);
-    return <InnerThumb {...props} orientation={orientation} />;
+    // The thumb's tag may be any element's: `PartInput` types its ref for an HTML element.
+    const merged = useMergedRefOf(ref, undefined);
+    return <InnerThumb {...props} ref={merged} orientation={orientation} />;
   }
   Thumb.displayName = parts.Thumb.displayName;
-  return Object.assign({}, parts, { Scrollbar, Thumb }) as unknown as ScrollAreaParts<E>;
+  return Object.assign({}, parts, { Scrollbar, Thumb });
 }
 
 const parts = createScrollAreaParts({

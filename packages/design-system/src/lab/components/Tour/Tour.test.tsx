@@ -2,10 +2,13 @@
 // id (jsdom: the e2e screenshots become class and attribute checks; the look is `lookParity`). The
 // DS "positioner cva contains z-50" test becomes the `--layer-index` z checks (OB-M11). Plus the
 // R159 status table, `details.cancel()`, focus return (O8), types, exports and stories.
+
 import { type ReactNode, StrictMode, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import * as DsIndex from '../../../components/Tour';
 import { Tour as DsTour } from '../../../components/Tour/Tour';
@@ -18,11 +21,11 @@ import type {
 import { useTour } from '../../../components/Tour/useTour';
 import { PortalContainerContext } from '../../../lib/portal/PortalContainerContext';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { ofType, query } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
 import { Drawer, DrawerBody, DrawerContent } from '../Drawer';
 import { TOUR_Z } from './classes';
-import type * as LabTypes from './index';
 import type {
   BeaconStepEffectOptions,
   TourActions,
@@ -49,6 +52,9 @@ const flush = async () => {
   await act(() => new Promise(resolve => setTimeout(resolve, 0)));
 };
 const wait = (ms: number) => act(() => new Promise(resolve => setTimeout(resolve, ms)));
+
+// `true` only for `any` (DS's Zag types use it), without writing `any`.
+type IsAny<T> = 0 extends 1 & T ? true : false;
 
 const byId = (id: string) => screen.queryByTestId(id);
 const content = () => byId('tour--content');
@@ -509,7 +515,7 @@ describe('Tour.e2e.ts Interactions', () => {
     await click('Start');
     const calls = focus.mock.contexts
       .map((el, i) => [el, focus.mock.calls[i]?.[0]] as const)
-      .filter(([el]) => (el as HTMLElement).textContent === 'Next');
+      .filter(([el]) => el instanceof HTMLElement && el.textContent === 'Next');
     expect(calls.length).toBeGreaterThan(0);
     for (const [, options] of calls) expect(options).toMatchObject({ preventScroll: true });
     focus.mockRestore();
@@ -553,7 +559,7 @@ describe('Tour.e2e.ts Interactions', () => {
     const onOpenChange = rs.fn();
     render(<Harness onOpenChange={onOpenChange} />);
     await startTour();
-    await userEvent.click(byId('tour--close')!);
+    await userEvent.click(screen.getByTestId('tour--close'));
     await flush();
     expect(content()).toBeNull();
     expect(onOpenChange.mock.calls[0]?.[1]).toMatchObject({
@@ -610,7 +616,7 @@ describe('Tour.e2e.ts Interactions', () => {
       expect(content()).toHaveTextContent('Quick tip');
       // An effect step: no actions, the close stays.
       expect(byId('tour--footer')?.querySelector('button')).toBeNull();
-      await userEvent.click(byId('tour--close')!);
+      await userEvent.click(screen.getByTestId('tour--close'));
       await flush();
       expect(content()).toBeNull();
     },
@@ -623,7 +629,7 @@ describe('Tour.e2e.ts Interactions', () => {
     const effect = beaconStepEffect({ shape: 'circle' } satisfies BeaconStepEffectOptions);
     const args = { show, next: rs.fn(), goto: rs.fn(), dismiss: rs.fn(), target: () => target };
     const cleanupFirst = effect(args);
-    const beacon = document.body.querySelector(BEACON) as HTMLElement;
+    const beacon = query(document.body, BEACON, HTMLElement);
     expect(beacon).toHaveClass('rounded-full!');
     expect(beacon.style.width).toBe('16px');
     target.click();
@@ -711,7 +717,7 @@ describe('Tour.e2e.ts Interactions', () => {
           positioning: { placement: 'bottom-start' },
           effect: args =>
             waitForStepEvent('input', args, {
-              predicate: el => (el as HTMLInputElement).value.trim().length >= 2,
+              predicate: el => el instanceof HTMLInputElement && el.value.trim().length >= 2,
               delay: 1500,
             }),
         },
@@ -829,7 +835,7 @@ describe('Tour.e2e.ts Accessibility', () => {
   it("checkPattern(content, 'alertdialog') gives 0 problems", async () => {
     render(<Harness />);
     await startTour();
-    await checkPattern(content() as Element, 'alertdialog', { act });
+    await checkPattern(screen.getByTestId('tour--content'), 'alertdialog', { act });
   });
 
   it('labelled actions carry no aria-label (O4); the X keeps "close tour"', async () => {
@@ -869,7 +875,7 @@ describe('Status table (Review Focus 6)', () => {
     const onOpenChange = rs.fn();
     render(<Harness onOpenChange={onOpenChange} defaultStep='finish' />);
     await startTour();
-    await userEvent.click(byId('tour--close')!);
+    await userEvent.click(screen.getByTestId('tour--close'));
     await flush();
     expect(statuses(onOpenChange)).toEqual([['close-press', 'dismissed']]);
   });
@@ -898,7 +904,7 @@ describe('Status table (Review Focus 6)', () => {
 
   it("an effect's next() on the last step completes", async () => {
     const onOpenChange = rs.fn();
-    let next = () => undefined as void;
+    let next: () => void = () => undefined;
     const steps: TourStep[] = [
       { id: 'a', type: 'dialog' },
       {
@@ -972,7 +978,7 @@ describe('Outside press', () => {
     const onOpenChange = rs.fn();
     render(<Harness onOpenChange={onOpenChange} closeOnInteractOutside />);
     await startTour();
-    await press(byId('tour--overlay')!);
+    await press(screen.getByTestId('tour--overlay'));
     expect(content()).toBeNull();
     expect(onOpenChange.mock.calls[0]?.[1]).toMatchObject({ reason: 'outside-press' });
   });
@@ -980,7 +986,7 @@ describe('Outside press', () => {
   it('false: a backdrop press keeps it', async () => {
     render(<Harness />);
     await startTour();
-    await press(byId('tour--overlay')!);
+    await press(screen.getByTestId('tour--overlay'));
     expect(content()).toBeVisible();
   });
 });
@@ -999,7 +1005,7 @@ const dsBasicSteps = (): TourStepDetails[] =>
     ...(actions && {
       actions: actions.map(({ label, action }) => ({
         label,
-        action: action === 'previous' ? 'prev' : (action as 'dismiss'),
+        action: action === 'previous' ? 'prev' : typeof action === 'function' ? 'dismiss' : action,
       })),
     }),
   }));
@@ -1045,7 +1051,7 @@ describe('Look parity with components/Tour, per step of Basic', () => {
         for (let i = 0; i < index; i++) {
           // The primary button (DS names it "next step" by its aria-label, O4).
           const buttons = byId('tour--footer')?.querySelectorAll('button');
-          await userEvent.click(buttons?.[buttons.length - 1] as HTMLElement);
+          await userEvent.click(ofType(buttons?.[buttons.length - 1], HTMLElement, 'the primary'));
           await flush();
         }
         pairDs();
@@ -1112,8 +1118,8 @@ describe('Public API', () => {
         Parameters<NonNullable<TourProps['onStepChange']>>,
         [string | null, TourStepChangeDetails]
       >,
-      Equals<TourStatus, 'completed' | 'skipped' | 'dismissed' | 'not-found'>,
-      Equals<Extract<TourStatus, 'started'>, never>,
+      // `started` only from an agent's start: a user's start never calls back (T3).
+      Equals<TourStatus, 'started' | 'completed' | 'skipped' | 'dismissed' | 'not-found'>,
       Equals<
         TourOpenChangeReason,
         | 'imperative'
@@ -1153,8 +1159,8 @@ describe('Public API', () => {
       Equals<TourStep['target'], TourStepDetails['target']>,
       Equals<TourStep['backdrop'], TourStepDetails['backdrop']>,
       // title / description: Zag's required `any` → optional ReactNode (T12).
-      Equals<TourStepDetails['title'], any>,
-      Equals<TourStepDetails['description'], any>,
+      IsAny<TourStepDetails['title']>,
+      IsAny<TourStepDetails['description']>,
       Equals<TourStep['title'], ReactNode>,
       Equals<TourStep['description'], ReactNode>,
       // type: minus Zag's 'floating' (T9).
@@ -1169,7 +1175,7 @@ describe('Public API', () => {
       Equals<keyof DsTourStepEffectArgs, keyof TourStepEffectArgs | 'update'>,
       Equals<Pick<DsTourStepEffectArgs, keyof TourStepEffectArgs>, TourStepEffectArgs>,
       // meta: Record<string, any> → Record<string, unknown> (T12).
-      Equals<TourStepDetails['meta'], Record<string, any> | undefined>,
+      IsAny<NonNullable<TourStepDetails['meta']>[string]>,
       Equals<TourStep['meta'], Record<string, unknown> | undefined>,
       // actions: the lab TourStepAction (T7).
       Equals<TourStep['actions'], TourStepAction[] | undefined>,
@@ -1217,34 +1223,25 @@ describe('Public API', () => {
       true,
       true,
       true,
-      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    const removed = (
-      <>
-        {/* @ts-expect-error the `tour` prop and useTour are gone (T1) */}
-        <Tour tour={{}} steps={[]} />
-        {/* @ts-expect-error Ark render-strategy props are gone (T8) */}
-        <Tour lazyMount steps={[]} />
-      </>
-    );
-    expect(removed).toBeTruthy();
-    // @ts-expect-error action 'prev' → 'previous' (T7)
-    const prev: TourStepAction = { label: 'Back', action: 'prev' };
-    // @ts-expect-error step placement → positioning.placement (T6b)
-    const placed: TourStep = { id: 'a', placement: 'top' };
-    // @ts-expect-error step offset → positioning.offset (T6b)
-    const offset: TourStep = { id: 'a', offset: { mainAxis: 4 } };
+    // The `tour` prop and useTour are gone (T1); Ark render-strategy props are gone (T8).
+    const tourGone: HasKey<TourProps, 'tour'> = false;
+    const lazyGone: HasKey<TourProps, 'lazyMount'> = false;
+    expect([tourGone, lazyGone]).toEqual([false, false]);
+    // action 'prev' → 'previous' (T7)
+    const prev: Assignable<{ label: string; action: 'prev' }, TourStepAction> = false;
+    // step placement and offset → positioning.placement / positioning.offset (T6b)
+    const placed: HasKey<TourStep, 'placement'> = false;
+    const offset: HasKey<TourStep, 'offset'> = false;
     // `meta` is consumer data now: `meta.mediaSrc` no longer draws (T6), but still type-checks.
     const meta: TourStep = { id: 'a', meta: { mediaSrc: './x.png' } };
     expect([prev, placed, offset, meta]).toHaveLength(4);
-    // @ts-expect-error TourStepDetails → TourStep (T5)
-    const removedStep: LabTypes.TourStepDetails = {};
-    // @ts-expect-error TourStatusChangeDetails removed: status is in the open details (T3, T5)
-    const removedStatus: LabTypes.TourStatusChangeDetails = {};
-    // @ts-expect-error TourStepChangeDetailsExtended removed (T4, T5)
-    const removedExtended: LabTypes.TourStepChangeDetailsExtended = {};
-    expect([removedStep, removedStatus, removedExtended]).toHaveLength(3);
+    // TourStepDetails → TourStep (T5); TourStatusChangeDetails removed: status is in the open
+    // details (T3, T5); TourStepChangeDetailsExtended removed (T4, T5).
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\b(TourStepDetails|TourStatusChangeDetails|TourStepChangeDetailsExtended)\b/,
+    );
   });
 });
 

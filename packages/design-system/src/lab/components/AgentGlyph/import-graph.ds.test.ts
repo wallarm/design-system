@@ -18,7 +18,8 @@ const graph = (entry: string) => {
     for (const m of readFileSync(file, 'utf8').matchAll(
       /(?:(?:import|export)(?:[^'"]*?from)?\s*|import\(\s*)'(\.[^']+)'/g,
     )) {
-      const next = resolve(file, m[1] as string);
+      const spec = m[1];
+      const next = spec === undefined ? undefined : resolve(file, spec);
       if (next) walk(next);
     }
   };

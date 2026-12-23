@@ -154,6 +154,13 @@ function createListControl<
   const { id, store, options } = context;
   const { element } = config;
   const change = createChange(context);
+  // This file's view of the store and of `change`: a component may narrow `value` (a combobox's is
+  // `string | string[] | null`), and what lands here are its items' own values (R333). Method
+  // syntax, as `Store`'s, so the component's `change` fits.
+  const listStore: Store<ListControlState> = store;
+  const changeValue: {
+    run(key: 'value', value: unknown, details: { reason: string; event?: Event }): boolean;
+  }['run'] = change;
   // Ours: string values (R333).
   const toKey = (value: unknown) => itemKey(value);
 
@@ -166,7 +173,7 @@ function createListControl<
 
   let mountsQueued = false;
   const listbox: Listbox = createFilteredListbox({
-    store: store as unknown as Store<{ highlighted: string | null }>,
+    store,
     // Ours: upstream's `onDestroy` is an `onConnect` cleanup.
     onDestroy: cleanup => context.onConnect(() => cleanup),
     focus: config.focus,
@@ -200,18 +207,13 @@ function createListControl<
       mountsQueued = true;
       queueMicrotask(() => {
         mountsQueued = false;
-        store.set({ mounts: store.get().mounts + 1 } as Partial<State>);
+        listStore.set({ mounts: store.get().mounts + 1 });
       });
     },
   });
 
   const selection = createValueSelection({
-    store: store as unknown as Store<{
-      value: unknown;
-      initial: unknown;
-      multiple: boolean;
-      labels: number;
-    }>,
+    store,
     listbox,
     toKey,
     // Ours: upstream's `onDestroy` is an `onConnect` cleanup.
@@ -222,17 +224,14 @@ function createListControl<
   const formElement = () => element('form-input');
 
   // Ours (R337): positional `(value, reason, event)`.
-  function setValue(
-    value: unknown,
-    reason: ValueReason = 'imperative' as ValueReason,
-    event?: Event,
-  ) {
+  function setValue(value: unknown, why?: ValueReason, event?: Event) {
+    const reason = why ?? 'imperative';
     const state = store.get();
     if (reason !== 'reset' && (isDisabled(state) || state.readOnly)) {
       return false;
     }
     selection.stopRestoring();
-    const done = change('value', value as State['value'], { reason, event });
+    const done = changeValue('value', value, { reason, event });
     if (done && reason !== 'reset' && reason !== 'restore') {
       dispatchChange(formElement());
     }
@@ -274,15 +273,13 @@ function createListControl<
     // Web components read `default-value` as keys when items come later. Once
     // they arrive, a value that still names them takes their values, with no
     // change: it's still the default.
-    adoptValue: (value: unknown) => store.set({ value } as Partial<State>),
+    adoptValue: (value: unknown) => listStore.set({ value }),
     setFormDisabled(formDisabled: boolean) {
-      store.set({ formDisabled } as Partial<State>);
+      listStore.set({ formDisabled });
     },
     // The browser restores a disabled or read-only control too, as a native one.
     restore(saved: string) {
-      selection.restore(saved, value =>
-        change('value', value as State['value'], { reason: 'restore' }),
-      );
+      selection.restore(saved, value => changeValue('value', value, { reason: 'restore' }));
     },
   };
 

@@ -38,8 +38,8 @@ import { createParts } from '@wallarm-org/behaviors/react';
 
 const pickList = definePrimitive({
   name: 'pick-list',
-  state: (options: { defaultValue?: string }) => ({
-    stop: null as string | null,
+  state: (options: { defaultValue?: string }): { stop: string | null; value: string | null } => ({
+    stop: null,
     value: options.defaultValue ?? null,
   }),
   api: ctx => ({
@@ -107,7 +107,7 @@ import { createTypeahead, definePrimitive, isTypeaheadKey, slotProps } from '@wa
 const fileList = definePrimitive({
   name: 'file-list',
   options: { files: 'list' },
-  state: (_options: { files: string[] }) => ({ highlighted: null as string | null }),
+  state: (_options: { files: string[] }): { highlighted: string | null } => ({ highlighted: null }),
   api: ctx => {
     const typeahead = createTypeahead(1000);
     return {

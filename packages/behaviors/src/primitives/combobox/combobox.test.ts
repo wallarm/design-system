@@ -17,6 +17,7 @@ import { setPlatform } from '../../behaviors/focus-and-keys/shortcut';
 import { selectAllKey } from '../../collections/listboxKeys';
 import type { ListItemData } from '../../collections/listData';
 import { mount } from '../../testing/mount';
+import { defined, ofType } from '../../tests/dom';
 import { fuzzyScore } from '../../text/fuzzy';
 import { chipsThatFit } from './comboboxChips';
 import { type ComboboxOptions, combobox } from './comboboxPrimitive';
@@ -34,7 +35,7 @@ const create = (options: ComboboxOptions) => {
 const value = (instance: ReturnType<typeof create>) => instance.store.get().value;
 const query = (instance: ReturnType<typeof create>) => instance.store.get().query;
 
-type View = ReturnType<typeof mount<ComboboxOptions, unknown, unknown>>;
+type View = ReturnType<typeof view>;
 const mounts: { unmount: () => void }[] = [];
 afterEach(() => {
   for (const mounted of mounts.splice(0)) mounted.unmount();
@@ -166,7 +167,7 @@ describe('combobox headless', () => {
     instance.api.internal.typed('Ast');
     instance.setOptions({
       ...options,
-      items: [frameworks[0]!, { value: 'astro', label: 'Astro 5' }],
+      items: [defined(frameworks[0]), { value: 'astro', label: 'Astro 5' }],
     });
     expect(query(instance)).toBe('Ast');
   });
@@ -193,7 +194,7 @@ test('Ctrl+N opens a closed list on Apple platforms', () => {
 
 describe('a create option whose onCreate returns a Promise', () => {
   const deferred = () => {
-    let resolve!: () => void;
+    let resolve: () => void = () => undefined;
     const promise = new Promise<void>(done => {
       resolve = done;
     });
@@ -264,9 +265,9 @@ describe('composition', () => {
       },
       markup,
     );
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
-    const api = mounted.api as ReturnType<typeof create>['api'];
+    const api = mounted.api;
     const listed = () => api.listbox.entries().map(entry => entry.label);
     return { mounted, input, heard, listed };
   }
@@ -275,7 +276,7 @@ describe('composition', () => {
     const { mounted, input, heard, listed } = setup();
     compose(input, 'とうk');
     compose(input, '東京');
-    expect((mounted.state as { query: string }).query).toBe('東京');
+    expect(mounted.state.query).toBe('東京');
     expect(listed()).toEqual(['Zürich', '東京', '大阪']);
     endComposition(input);
     expect(listed()).toEqual(['東京']);
@@ -303,9 +304,9 @@ describe('composition', () => {
       { items: ['東京', '大阪'], emptyItems: ['Recent'], defaultValue: '東京' },
       markup,
     );
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
-    const api = mounted.api as ReturnType<typeof create>['api'];
+    const api = mounted.api;
     const listed = () => api.listbox.entries().map(entry => entry.label);
     expect(listed()).toEqual(['東京', '大阪']);
     compose(input, '東京お');
@@ -333,17 +334,17 @@ describe('composition', () => {
   test('while an input method composes, the filter holds and its Enter picks nothing', () => {
     const onValueChange = rstest.fn();
     const mounted = view({ items: ['Zürich', '東京'], autoHighlight: true, onValueChange }, markup);
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
     insert(input, 'z');
     // A highlighted match, so an Enter that weren't held would pick it.
-    expect((mounted.state as { highlighted: string | null }).highlighted).toBe('Zürich');
+    expect(mounted.state.highlighted).toBe('Zürich');
     compose(input, 'zとうk');
     input.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
     );
     expect(onValueChange).not.toHaveBeenCalled();
-    expect((mounted.state as { open: boolean }).open).toBe(true);
+    expect(mounted.state.open).toBe(true);
   });
 });
 
@@ -356,12 +357,11 @@ describe('highlight', () => {
 
   function combo(options: ComboboxOptions) {
     const mounted = view(options, markup);
-    (mounted.part('input') as HTMLElement).focus();
-    return mounted as View & { state: { highlighted: string | null } };
+    defined(mounted.part('input')).focus();
+    return mounted;
   }
-  const storeOf = (mounted: View) =>
-    (mounted.api as ReturnType<typeof create>['api']).internal.store;
-  const apiOf = (mounted: View) => mounted.api as ReturnType<typeof create>['api'];
+  const storeOf = (mounted: View) => mounted.api.internal.store;
+  const apiOf = (mounted: View) => mounted.api;
 
   test('"always" highlights the selected item when the list opens, and arrows move from it', async () => {
     const view = combo({
@@ -510,10 +510,10 @@ describe('Enter while the list is kept closed', () => {
       },
       markup,
     );
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
     await mounted.type('alpha');
-    const state = () => mounted.state as { open: boolean; value: unknown; query: string };
+    const state = () => mounted.state;
     expect(state().open).toBe(false);
     const event = enter(input);
     expect(state().value).toEqual(['alpha']);
@@ -523,7 +523,7 @@ describe('Enter while the list is kept closed', () => {
 
   test('Enter in an empty closed chip field is left to the form', () => {
     const mounted = view({ multiple: true, allowCustomValue: true, defaultValue: [] }, markup);
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
     expect(enter(input).defaultPrevented).toBe(false);
   });
@@ -540,19 +540,19 @@ describe('Enter while the list is kept closed', () => {
       },
       markup,
     );
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
     await mounted.type('al');
-    expect((mounted.state as { open: boolean }).open).toBe(false);
+    expect(mounted.state.open).toBe(false);
     enter(input);
-    expect((mounted.state as { value: unknown }).value).toEqual(['al']);
+    expect(mounted.state.value).toEqual(['al']);
   });
 });
 
 describe('focus out', () => {
   function combo(options: ComboboxOptions) {
     const mounted = view(options, '<root><input><content><list></list></content></root>');
-    (mounted.part('input') as HTMLElement).focus();
+    defined(mounted.part('input')).focus();
     return mounted;
   }
 
@@ -568,9 +568,9 @@ describe('focus out', () => {
       onOpenChange: (_open, details) => reasons.push(details.reason),
     });
     await mounted.keys('ArrowDown');
-    expect((mounted.state as { open: boolean }).open).toBe(true);
+    expect(mounted.state.open).toBe(true);
     stealFocus();
-    expect((mounted.state as { open: boolean }).open).toBe(false);
+    expect(mounted.state.open).toBe(false);
     expect(reasons.at(-1)).toBe('focus-out');
   });
 
@@ -583,7 +583,7 @@ describe('focus out', () => {
     });
     await mounted.keys('ArrowDown');
     stealFocus();
-    expect((mounted.state as { open: boolean }).open).toBe(true);
+    expect(mounted.state.open).toBe(true);
   });
 });
 
@@ -604,15 +604,15 @@ describe('input in the popup', () => {
       { defaultValue: 'jp', onValueChange },
       `<root><trigger aria-label="Country"></trigger><content><input as="input" aria-label="Search"></input>${items}</content></root>`,
     );
-    await mounted.click(mounted.part('trigger') as HTMLElement);
-    const input = mounted.part('input') as HTMLInputElement;
+    await mounted.click(defined(mounted.part('trigger')));
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
     search(input, 'ger');
     search(input, '');
-    expect((mounted.state as { value: unknown }).value).toBe('jp');
+    expect(mounted.state.value).toBe('jp');
     document.body.appendChild(document.createElement('button')).focus();
-    expect((mounted.state as { open: boolean }).open).toBe(false);
-    expect((mounted.state as { value: unknown }).value).toBe('jp');
+    expect(mounted.state.open).toBe(false);
+    expect(mounted.state.value).toBe('jp');
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
@@ -621,11 +621,11 @@ describe('input in the popup', () => {
       { defaultValue: 'jp' },
       `<root><input as="input" aria-label="Country"></input><content>${items}</content></root>`,
     );
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
     search(input, '');
     document.body.appendChild(document.createElement('button')).focus();
-    expect((mounted.state as { value: unknown }).value).toBe(null);
+    expect(mounted.state.value).toBe(null);
   });
 });
 
@@ -635,11 +635,11 @@ describe('native label', () => {
       { items: ['Backlog', 'Done'] },
       '<root><input aria-label="Status"><content><list></list></content></root>',
     );
-  const isOpen = (mounted: View) => (mounted.state as { open: boolean }).open;
+  const isOpen = (mounted: View) => mounted.state.open;
 
   test('a click on a native label for the input leaves the list closed', async () => {
     const mounted = combo();
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     const label = document.body.appendChild(document.createElement('label'));
     label.htmlFor = input.id;
     label.textContent = 'Status';
@@ -651,7 +651,7 @@ describe('native label', () => {
 
   test('a click on the input inside a native label still opens the list', async () => {
     const mounted = combo();
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     const label = document.createElement('label');
     input.before(label);
     label.append('Status ', input);
@@ -669,7 +669,7 @@ describe('filter rank', () => {
 
   function comboboxOrder(options: ComboboxOptions) {
     const mounted = view(options, '<root><input><content><list></list></content></root>');
-    const api = mounted.api as ReturnType<typeof create>['api'];
+    const api = mounted.api;
     api.internal.store.set({ open: true, dirty: true, query: 'java' });
     return api.listbox.entries().map(entry => entry.value);
   }
@@ -721,8 +721,8 @@ describe('chips', () => {
       { multiple: true, items: labels, defaultValue: ['perf', 'sec', 'docs'], ...options },
       markup,
     );
-  const chip = (mounted: View, key: string) => mounted.part('chip', key) as HTMLElement;
-  const values = (mounted: View) => (mounted.state as { value: string[] }).value;
+  const chip = (mounted: View, key: string) => defined(mounted.part('chip', key));
+  const values = (mounted: View) => mounted.state.value;
 
   test('a chip is a group named by its label', () => {
     const mounted = chips({ defaultValue: ['perf'] });
@@ -732,7 +732,7 @@ describe('chips', () => {
 
   test('the chips are a horizontal toolbar, and pressing a chip removes nothing', async () => {
     const mounted = chips();
-    const bar = mounted.part('chips') as HTMLElement;
+    const bar = defined(mounted.part('chips'));
     expect(bar.getAttribute('role')).toBe('toolbar');
     expect(bar.getAttribute('aria-orientation')).toBe('horizontal');
     await mounted.click(chip(mounted, 'sec'));
@@ -741,9 +741,9 @@ describe('chips', () => {
 
   test('a chip-remove press removes its chip, says so, and focus stays in the input', async () => {
     const mounted = chips();
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
-    await mounted.click(mounted.part('chip-remove', 'sec') as HTMLElement);
+    await mounted.click(defined(mounted.part('chip-remove', 'sec')));
     expect(values(mounted)).toEqual(['perf', 'docs']);
     expect(mounted.announced).toContain('Security removed');
     expect(document.activeElement).toBe(input);
@@ -751,7 +751,7 @@ describe('chips', () => {
 
   test('the arrow toward the chips walks them, Backspace removes one and Escape goes back', async () => {
     const mounted = chips();
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     input.focus();
     await mounted.keys('ArrowLeft');
     expect(document.activeElement).toBe(chip(mounted, 'docs'));
@@ -771,19 +771,19 @@ describe('chips', () => {
   test('a read-only combobox keeps its chips', async () => {
     const mounted = chips({ readOnly: true });
     expect(chip(mounted, 'perf').hasAttribute('data-disabled')).toBe(true);
-    await mounted.click(mounted.part('chip-remove', 'perf') as HTMLElement);
+    await mounted.click(defined(mounted.part('chip-remove', 'perf')));
     expect(values(mounted)).toEqual(['perf', 'sec', 'docs']);
   });
 
   test('chips past those that fit are hidden, and the arrows skip them', async () => {
     const mounted = chips();
-    const api = mounted.api as ReturnType<typeof create>['api'];
+    const api = mounted.api;
     api.internal.setVisibleChips(1);
     await settle();
     expect(chip(mounted, 'perf').hidden).toBe(false);
     expect(chip(mounted, 'sec').hidden).toBe(true);
     expect(chip(mounted, 'docs').hidden).toBe(true);
-    (mounted.part('input') as HTMLElement).focus();
+    defined(mounted.part('input')).focus();
     await mounted.keys('ArrowLeft');
     expect(document.activeElement).toBe(chip(mounted, 'perf'));
   });
@@ -795,9 +795,9 @@ describe('chips overflow', () => {
       { multiple: true, items: ['a', 'b', 'c'], defaultValue: ['a', 'b', 'c'] },
       '<root><chips><chip value="a"></chip><chip value="b"></chip><chip value="c"></chip><chips-overflow text></chips-overflow><input aria-label="Tags"></chips></root>',
     );
-    const overflow = mounted.part('chips-overflow') as HTMLElement;
+    const overflow = defined(mounted.part('chips-overflow'));
     expect(overflow.hidden).toBe(true);
-    (mounted.api as ReturnType<typeof create>['api']).internal.setVisibleChips(1);
+    mounted.api.internal.setVisibleChips(1);
     await settle();
     expect(overflow.hidden).toBe(false);
     expect(overflow.textContent).toBe('+2 more');
@@ -817,9 +817,9 @@ describe('chips named by a field', () => {
       { multiple: true, defaultValue: ['a'], items: [{ value: 'a', label: 'Alpha' }] },
       `<root><chips${attrs}><input aria-labelledby="${label.id}"></chips></root>`,
     );
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     await settle();
-    return { chips: mounted.part('chips') as HTMLElement, input, label };
+    return { chips: defined(mounted.part('chips')), input, label };
   }
 
   test("inside a Field, the chips toolbar takes the name the field's label gives the input", async () => {
@@ -844,8 +844,8 @@ describe('chips named by a field', () => {
       { multiple: true, items: ['a'] },
       '<root><chips><input aria-label="Tags"></chips></root>',
     );
-    const chips = mounted.part('chips') as HTMLElement;
-    const input = mounted.part('input') as HTMLInputElement;
+    const chips = defined(mounted.part('chips'));
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     await settle();
     expect(chips.getAttribute('aria-label')).toBe('Tags');
     expect(chips.hasAttribute('aria-labelledby')).toBe(false);
@@ -856,13 +856,13 @@ describe('chips named by a field', () => {
 
   test('a native label for the input names the chips toolbar too', async () => {
     const mounted = view({ multiple: true, items: ['a'] }, '<root><chips><input></chips></root>');
-    const input = mounted.part('input') as HTMLInputElement;
+    const input = ofType(mounted.part('input'), HTMLInputElement);
     const label = document.body.appendChild(document.createElement('label'));
     label.id = 'native-label';
     label.htmlFor = input.id;
     input.focus();
     await mounted.type('a');
-    expect((mounted.part('chips') as HTMLElement).getAttribute('aria-labelledby')).toBe(label.id);
+    expect(defined(mounted.part('chips')).getAttribute('aria-labelledby')).toBe(label.id);
   });
 });
 
@@ -896,12 +896,12 @@ test('new text scrolls its first match into view where the filtered list shows i
       .map(label => `<item value="${label}">${label}</item>`)
       .join('')}</list></content></root>`,
   );
-  const input = mounted.part('input') as HTMLInputElement;
+  const input = ofType(mounted.part('input'), HTMLInputElement);
   input.focus();
-  (mounted.api as ReturnType<typeof create>['api']).setOpen(true);
+  mounted.api.setOpen(true);
   await settle();
-  const list = mounted.part('list') as HTMLElement;
-  const items = labels.map(label => mounted.part('item', label) as HTMLElement);
+  const list = defined(mounted.part('list'));
+  const items = labels.map(label => defined(mounted.part('item', label)));
   // The items the page lays out, which a framework renders after the text changes.
   let rendered = items;
   Object.defineProperties(list, {
@@ -915,9 +915,11 @@ test('new text scrolls its first match into view where the filtered list shows i
     item.getBoundingClientRect = () =>
       new DOMRect(0, rendered.indexOf(item) * 20 - list.scrollTop, 100, 20);
   }
-  rstest
-    .spyOn(window, 'getComputedStyle')
-    .mockImplementation(() => ({ overflowY: 'auto' }) as CSSStyleDeclaration);
+  rstest.spyOn(window, 'getComputedStyle').mockImplementation(() => {
+    const style = document.createElement('div').style;
+    style.overflowY = 'auto';
+    return style;
+  });
   input.value = 'chart';
   input.dispatchEvent(
     new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'chart' }),
@@ -925,7 +927,7 @@ test('new text scrolls its first match into view where the filtered list shows i
   rendered = items.filter(item => item.textContent?.startsWith('Chart'));
   list.scrollTop = Math.min(list.scrollTop, rendered.length * 20 - 100);
   await new Promise(resolve => requestAnimationFrame(resolve));
-  expect((mounted.state as { highlighted: string | null }).highlighted).toBe('Chart 30');
+  expect(mounted.state.highlighted).toBe('Chart 30');
   expect(list.scrollTop).toBe(0);
 });
 
@@ -950,7 +952,7 @@ describe('the index onHighlight reports', () => {
       },
       `<root><input aria-label="Status"></input><content><${pinned}></${pinned}><list>${rows}</list></content></root>`,
     );
-    const api = mounted.api as ReturnType<typeof create>['api'];
+    const api = mounted.api;
     if (pinned === 'create') api.internal.setCreateProps({ onCreate: () => undefined });
     api.setOpen(true);
     return { api, heard };
@@ -1020,9 +1022,9 @@ describe('combobox exit query', () => {
 
   async function typedInto(options: Omit<ComboboxOptions, 'items'>, text: string) {
     const mounted = view({ ...options, items }, markup);
-    (mounted.part('input') as HTMLInputElement).focus();
+    ofType(mounted.part('input'), HTMLInputElement).focus();
     await mounted.type(text);
-    const end = exitPending(mounted.part('content') as Element);
+    const end = exitPending(defined(mounted.part('content')));
     const listed = () => mounted.api.internal.listbox.entries().map(e => e.label);
     return { view: mounted, end, listed };
   }

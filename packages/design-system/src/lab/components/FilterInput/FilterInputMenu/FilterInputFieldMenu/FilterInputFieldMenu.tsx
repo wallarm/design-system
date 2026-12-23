@@ -50,6 +50,17 @@ export interface FilterInputFieldMenuProps extends TestableProps {
   className?: string;
 }
 
+/** The `type` of a nav item's value (`useFieldMenuNavItems` builds `{ type, field? }`). */
+const itemType = (value: unknown): unknown =>
+  typeof value === 'object' && value !== null && 'type' in value ? value.type : undefined;
+
+/** The field of a nav item's value, found among the fields the menu was given. */
+const itemField = (value: unknown, known: FieldMetadata[]): FieldMetadata | undefined => {
+  const field =
+    typeof value === 'object' && value !== null && 'field' in value ? value.field : undefined;
+  return field === undefined ? undefined : known.find(f => f === field);
+};
+
 export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
   fields,
   filterText = '',
@@ -87,13 +98,17 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
     onSelectOr,
   });
 
+  // Every field a nav item can carry: recent ones come from `fields`.
+  const knownFields = [...fields, ...suggestedFields, ...sections.flatMap(s => s.fields)];
+
   const handleItemSelect = (item: FilterInputDropdownItem) => {
-    const data = item.value as { type: string; field?: FieldMetadata };
-    if (data.type === 'recent' || data.type === 'field') {
-      if (data.field) onSelect(data.field);
-    } else if (data.type === 'and') {
+    const type = itemType(item.value);
+    if (type === 'recent' || type === 'field') {
+      const field = itemField(item.value, knownFields);
+      if (field) onSelect(field);
+    } else if (type === 'and') {
       onSelectAnd?.();
-    } else if (data.type === 'or') {
+    } else if (type === 'or') {
       onSelectOr?.();
     }
   };
@@ -117,10 +132,8 @@ export const FilterInputFieldMenu: FC<FilterInputFieldMenuProps> = ({
   // non-navigable group headers never surface it.
   const highlightedField = (() => {
     if (!highlightedValue) return undefined;
-    const data = flatItems.find(i => i.id === highlightedValue)?.value as
-      | { type?: string; field?: FieldMetadata }
-      | undefined;
-    return data?.type === 'field' ? data.field : undefined;
+    const value = flatItems.find(i => i.id === highlightedValue)?.value;
+    return itemType(value) === 'field' ? itemField(value, knownFields) : undefined;
   })();
 
   // Read the highlighted id through a ref so `getAnchorRect` keeps a stable

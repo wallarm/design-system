@@ -128,12 +128,12 @@ export const SixColumns: StoryFn<typeof meta> = () => (
       data-testid='dashboard'
     >
       {Object.keys(COMPACT).map(id => (
-        <DashboardWidget key={id} value={id} label={WIDGETS[id]!.title}>
+        <DashboardWidget key={id} value={id} label={WIDGETS[id]?.title ?? id}>
           <div className='flex items-center gap-4'>
             <DashboardWidgetHandle />
-            <h3 className='text-sm font-medium text-text-primary'>{WIDGETS[id]!.title}</h3>
+            <h3 className='text-sm font-medium text-text-primary'>{WIDGETS[id]?.title}</h3>
           </div>
-          <p className='ps-8 text-sm text-text-secondary'>{WIDGETS[id]!.body[0]}</p>
+          <p className='ps-8 text-sm text-text-secondary'>{WIDGETS[id]?.body[0]}</p>
           <DashboardWidgetResize />
         </DashboardWidget>
       ))}

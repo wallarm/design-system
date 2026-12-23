@@ -6,6 +6,7 @@
 import {
   Activity,
   type ComponentProps,
+  type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
   StrictMode,
@@ -16,6 +17,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { checkPattern, patternProblems } from '../../../testing';
+import type { Assignable } from '../../../testing/typeEquals';
 import { Content, Indicator, List, Root, Trigger } from './Tabs';
 
 type FixtureProps = ComponentProps<typeof Root> & {
@@ -82,11 +84,60 @@ async function press(start: string, keys: string) {
 }
 
 // How an analytics SDK resolves a click: the closest data-analytics-id from the target.
+// An animation effect on `target`, as jsdom has none.
+class FakeEffect implements AnimationEffect {
+  constructor(
+    readonly target: Element,
+    private readonly timing: ComputedEffectTiming,
+  ) {}
+  getComputedTiming() {
+    return this.timing;
+  }
+  getTiming() {
+    return {};
+  }
+  updateTiming = () => undefined;
+}
+
+// A running animation, as jsdom has none: its `finished` settles on `end()`.
+class FakeAnimation extends EventTarget implements Animation {
+  id = '';
+  currentTime: CSSNumberish | null = 0;
+  overallProgress: number | null = null;
+  pending = false;
+  playState: AnimationPlayState = 'running';
+  playbackRate = 1;
+  replaceState: AnimationReplaceState = 'active';
+  startTime: CSSNumberish | null = null;
+  timeline: AnimationTimeline | null = document.timeline;
+  oncancel = null;
+  onfinish = null;
+  onremove = null;
+  readonly ready: Promise<Animation> = Promise.resolve(this);
+  readonly finished: Promise<Animation>;
+  end: () => void = () => undefined;
+  constructor(public effect: AnimationEffect | null) {
+    super();
+    this.finished = new Promise(resolve => {
+      this.end = () => resolve(this);
+    });
+  }
+  cancel = () => undefined;
+  commitStyles = () => undefined;
+  finish = () => undefined;
+  pause = () => undefined;
+  persist = () => undefined;
+  play = () => undefined;
+  reverse = () => undefined;
+  updatePlaybackRate = () => undefined;
+}
+
 const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
-    const target = (event.target as Element).closest('[data-analytics-id]');
+    const target =
+      event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
     if (target)
       captured(
         target.getAttribute('data-analytics-id'),
@@ -546,17 +597,26 @@ describe('Tabs primitive', () => {
   });
 
   it('types slot inputs: value is required on Trigger and Content, disabled is boolean', () => {
+    const triggerNeedsValue: Assignable<
+      { children: string },
+      ComponentProps<typeof Trigger>
+    > = false;
+    const panelNeedsValue: Assignable<{ children: string }, ComponentProps<typeof Content>> = false;
+    expect([triggerNeedsValue, panelNeedsValue]).toEqual([false, false]);
+    // An untyped caller's parts without their value.
+    const trigger: ComponentProps<typeof Trigger> = { value: 'a', children: 'Tab a' };
+    Reflect.deleteProperty(trigger, 'value');
+    const panel: ComponentProps<typeof Content> = { value: 'a', children: 'Panel' };
+    Reflect.deleteProperty(panel, 'value');
     render(
       <Root defaultValue='a'>
         <List aria-label='Sections'>
-          {/* @ts-expect-error a trigger needs its value */}
-          <Trigger>Tab a</Trigger>
+          <Trigger {...trigger} />
           <Trigger value='b' disabled>
             Tab b
           </Trigger>
         </List>
-        {/* @ts-expect-error a panel needs its value */}
-        <Content>Panel</Content>
+        <Content {...panel} />
       </Root>,
     );
     expect(screen.getAllByRole('tab')).toHaveLength(2);
@@ -587,9 +647,9 @@ describe('Tabs primitive', () => {
   });
 
   it('triggers are type=button: pressing one inside a form does not submit it', async () => {
-    const onSubmit = rs.fn((event: SubmitEvent) => event.preventDefault());
+    const onSubmit = rs.fn((event: FormEvent) => event.preventDefault());
     render(
-      <form onSubmit={e => onSubmit(e.nativeEvent as SubmitEvent)}>
+      <form onSubmit={onSubmit}>
         <Fixture />
       </form>,
     );
@@ -939,15 +999,9 @@ describe('Tabs panels (UI SDK c0159a7b keepMounted, exit and direction)', () => 
     // One running animation on the leaving panel, which ends when the test says so.
     Element.prototype.getAnimations = function (this: Element) {
       if (!this.hasAttribute('data-ending-style')) return [];
-      return [
-        {
-          finished: new Promise<void>(resolve => (finish = resolve)),
-          effect: { target: this, getComputedTiming: () => ({ endTime: 1000 }) },
-          playState: 'running',
-          currentTime: 0,
-          timeline: document.timeline,
-        } as unknown as Animation,
-      ];
+      const animation = new FakeAnimation(new FakeEffect(this, { endTime: 1000 }));
+      finish = animation.end;
+      return [animation];
     };
     try {
       render(<Panels defaultValue='a' />);

@@ -33,7 +33,7 @@ const formEntries = (form: HTMLFormElement) =>
 /** Click Starts false, or focus it and press Space: it checks. Starts indeterminate shows a dash, and one press checks it. */
 export const TriState: StoryFn<typeof meta> = () => (
   <>
-    {([false, true, 'indeterminate'] as CheckedState[]).map(checked => (
+    {([false, true, 'indeterminate'] satisfies CheckedState[]).map(checked => (
       <CheckboxRoot
         key={String(checked)}
         defaultChecked={checked}
@@ -57,7 +57,7 @@ export const TriState: StoryFn<typeof meta> = () => (
 /** Click any of them or press Tab: nothing happens. The inputs are natively disabled, so Tab skips them. */
 export const Disabled: StoryFn<typeof meta> = () => (
   <>
-    {([false, true, 'indeterminate'] as CheckedState[]).map(checked => (
+    {([false, true, 'indeterminate'] satisfies CheckedState[]).map(checked => (
       <CheckboxRoot
         key={String(checked)}
         disabled

@@ -55,7 +55,7 @@ function stubLayout() {
     const left = box.left ?? 0;
     const width = box.offsetWidth ?? 0;
     const height = box.offsetHeight ?? 0;
-    return { top, left, width, height, right: left + width, bottom: top + height } as DOMRect;
+    return new DOMRect(left, top, width, height);
   });
   restores.push(() => rect.mockRestore());
 }
@@ -64,9 +64,8 @@ function stubLayout() {
 type StubObserver = { callback: () => void; targets: Set<Element> };
 let observers: StubObserver[];
 function stubResizeObserver() {
-  const view = window as unknown as { ResizeObserver?: unknown };
-  const original = view.ResizeObserver;
-  view.ResizeObserver = class {
+  const original: unknown = Reflect.get(window, 'ResizeObserver');
+  class Stub {
     targets = new Set<Element>();
     constructor(public callback: () => void) {
       observers.push(this);
@@ -80,9 +79,10 @@ function stubResizeObserver() {
     disconnect() {
       this.targets.clear();
     }
-  };
+  }
+  Reflect.set(window, 'ResizeObserver', Stub);
   restores.push(() => {
-    view.ResizeObserver = original;
+    Reflect.set(window, 'ResizeObserver', original);
   });
 }
 const resized = (el: Element) => {
@@ -96,7 +96,7 @@ function pointer(type: string, init: MouseEventInit & { pointerType?: string } =
     pointerId: 1,
     pointerType: init.pointerType ?? 'mouse',
     isPrimary: true,
-  }) as unknown as PointerEvent;
+  });
 }
 function wheel(init: WheelEventInit) {
   return new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
@@ -366,17 +366,17 @@ describe('scrollArea measuring', () => {
   });
 
   it('a mount while hidden measures on its first show, not on a hidden report (Zag)', () => {
-    const view = window as unknown as { IntersectionObserver?: unknown };
-    let report = (_entries: { intersectionRatio: number }[]) => undefined as void;
-    view.IntersectionObserver = class {
+    let report: (entries: { intersectionRatio: number }[]) => void = () => undefined;
+    class Stub {
       constructor(callback: typeof report) {
         report = callback;
       }
       observe = () => undefined;
       disconnect = () => undefined;
-    };
+    }
+    Reflect.set(window, 'IntersectionObserver', Stub);
     restores.push(() => {
-      delete view.IntersectionObserver;
+      Reflect.deleteProperty(window, 'IntersectionObserver');
     });
     boxes['area--viewport'] = {};
     render(<Fixture />);
@@ -617,14 +617,14 @@ describe('scrollArea stickToEnd', () => {
   }
   // jsdom has no scrollTo: a smooth scroll lands at once.
   beforeEach(() => {
-    const proto = Element.prototype as { scrollTo?: unknown };
-    const original = proto.scrollTo;
-    proto.scrollTo = function (this: Element, options: ScrollToOptions) {
-      this.scrollTop = options.top ?? this.scrollTop;
+    const proto = Element.prototype;
+    const original: unknown = Reflect.get(proto, 'scrollTo');
+    proto.scrollTo = function (this: Element, options?: ScrollToOptions | number) {
+      this.scrollTop = (typeof options === 'object' ? options.top : undefined) ?? this.scrollTop;
       this.dispatchEvent(new Event('scroll'));
     };
     restores.push(() => {
-      proto.scrollTo = original;
+      Reflect.set(proto, 'scrollTo', original);
     });
   });
   const scrollTo = (top: number) =>

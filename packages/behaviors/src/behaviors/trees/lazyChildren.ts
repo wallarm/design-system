@@ -4,6 +4,7 @@
 // aborted result is ignored, and loaded children are cached with no invalidation.
 // Unlike UI SDK, `load` returns the children (R39), a second load while one runs
 // is a no-op instead of a cancel, and a failed key reloads only through `retry` (R40).
+import { prop } from '../../kernel/narrow';
 
 /** @experimental */
 export type LoadStatus = 'loading' | 'error' | 'ready';
@@ -31,7 +32,7 @@ export interface LazyChildren<T> {
 }
 
 const isPromise = <T>(value: T[] | Promise<T[]>): value is Promise<T[]> =>
-  typeof (value as Promise<T[]>)?.then === 'function';
+  typeof prop(value, 'then') === 'function';
 
 /** @experimental */
 export function createLazyChildren<T>(options: LazyChildrenOptions<T>): LazyChildren<T> {

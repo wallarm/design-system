@@ -33,6 +33,7 @@ export function AttackLogViewport({
   // The rows grow without a scroll, so the virtualizer reads them again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for each new count
   useLayoutEffect(() => virtualizer.refresh(), [count, virtualizer]);
+  const listStyle: CSSProperties & Record<`--${string}`, string> = { '--log-height': `${size}px` };
 
   return (
     <div
@@ -45,11 +46,7 @@ export function AttackLogViewport({
       {...props}
       className={cn(viewportClasses, className)}
     >
-      <div
-        role='list'
-        className={listClasses}
-        style={{ '--log-height': `${size}px` } as CSSProperties}
-      >
+      <div role='list' className={listClasses} style={listStyle}>
         {items.map(({ key, index, start }) => (
           <AttackLogRowContext key={key} value={{ index, start, count }}>
             {children(index)}

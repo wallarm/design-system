@@ -35,8 +35,8 @@ const base = {
 };
 
 describe('look parity with components/ChatInput', () => {
-  it.each(Object.keys(states) as (keyof typeof states)[])('%s', async name => {
-    const props = { onValueChange: noop, onSubmit: noop, ...states[name] };
+  it.each(Object.entries(states))('%s', async (_name, state) => {
+    const props = { onValueChange: noop, onSubmit: noop, ...state };
     expect(
       await lookParity(
         <LabIndex.ChatInput data-testid='ci' {...props}>

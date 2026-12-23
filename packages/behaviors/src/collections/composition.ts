@@ -18,11 +18,9 @@ function composingInput(
   event: Event | undefined,
   filterText: () => string,
 ): boolean {
+  const input: Partial<InputEvent> | undefined = event;
   const composing =
-    !!event &&
-    isComposing(event as InputEvent) &&
-    !isAndroid() &&
-    !hangul.test((event as InputEvent).data ?? '');
+    !!event && isComposing(event) && !isAndroid() && !hangul.test(input?.data ?? '');
   const held = store.get().composingFrom !== null;
   if (composing && !held) {
     store.set({ composingFrom: filterText() });

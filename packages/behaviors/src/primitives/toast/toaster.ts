@@ -3,6 +3,7 @@
 // Zag store semantics (the DS oracle): `create` with a present id merges in place, `update` on a
 // missing id creates (O7), `dismiss` closes and removes after REMOVE_DELAY.
 import { overlays } from '../../behaviors/popups-and-layers/overlays';
+import { isRecord, shared } from '../../kernel/narrow';
 
 /** @stable */
 export interface ToastRecord<C = unknown> {
@@ -24,7 +25,10 @@ export interface ToastRecord<C = unknown> {
 export interface ToastStore<C = unknown> {
   /** Upsert. New ids are `toast:<n>`, newest first. */
   create(input: { id?: string; type?: string; duration: number; content: C }): string;
-  /** Merges into a present toast, or creates it when missing (O7). An `undefined` value keeps the stored one. */
+  /**
+   * Merges into a present toast, or creates it when missing and `patch` has `content` (O7). An
+   * `undefined` value keeps the stored one.
+   */
   update(id: string, patch: Partial<{ type: string; duration: number; content: C }>): string;
   /** Closes one toast, or every toast without an id, and removes it after REMOVE_DELAY. */
   dismiss(id?: string): void;
@@ -94,12 +98,15 @@ export function createToastStore<C>(): ToastStore<C> {
       const index = toasts.findIndex(toast => toast.id === id && toast.state === 'open');
       const previous = toasts[index];
       if (!previous) {
+        const { content } = patch;
+        // Nothing to show without content: a missing toast is only made again from a full patch.
+        if (content === undefined) return id;
         const type = patch.type ?? 'info';
         return store.create({
           id,
           type,
           duration: patch.duration ?? defaultToastDuration(type),
-          content: patch.content as C,
+          content,
         });
       }
       const next = [...toasts];
@@ -146,14 +153,21 @@ export function createToastStore<C>(): ToastStore<C> {
 }
 
 /**
- * The realm default, shared by every copy of the package.
+ * The realm default, shared by every copy of the package. Any copy may write to it, so its
+ * `content` is `unknown`: narrow it where you read it.
  * @stable
  */
-export function sharedToastStore<C>(): ToastStore<C> {
-  return ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.toaster@1')] ??= registered(
-    createToastStore<unknown>(),
-  )) as ToastStore<C>;
+export function sharedToastStore(): ToastStore {
+  // One store for every copy and every content type: a reader narrows `content` itself.
+  return shared('wds.toaster@1', isToastStore, () => registered(createToastStore<unknown>()));
 }
+
+// Another copy's store: the same methods.
+const isToastStore = (value: unknown): value is ToastStore =>
+  isRecord(value) &&
+  ['create', 'update', 'dismiss', 'isVisible', 'toasts', 'subscribe'].every(
+    key => typeof value[key] === 'function',
+  );
 
 // Each toast is an entry in the shared overlay registry while it is in the store (R274). A
 // connected toast region is the host, so it counts as rendering it.

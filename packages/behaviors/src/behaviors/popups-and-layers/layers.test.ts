@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { emulateAndroidBack, openCloseWatchers, pressBack } from '../../tests/androidBack';
+import { defined, ofType } from '../../tests/dom';
 import {
   bindPersistentLayer,
   escapeLayer,
@@ -453,7 +454,7 @@ describe('layers: the modal wall', () => {
 });
 
 describe('layers: styleTargets', () => {
-  const index = (el: Element) => (el as HTMLElement).style.getPropertyValue('--layer-index');
+  const index = (el: Element) => ofType(el, HTMLElement).style.getPropertyValue('--layer-index');
 
   it('get --layer-index on push and on a lower layer removal; keep it after their own removal', () => {
     const a = layer();
@@ -583,7 +584,7 @@ describe('layers: layerOf and holdExiting', () => {
     const d = layer({ preset: 'dialog', modal: () => false });
     const inside = d.element.appendChild(document.createElement('button'));
     const pull = (event: FocusEvent) => {
-      if (!d.element.contains(event.target as Node)) inside.focus();
+      if (!(event.target instanceof Node) || !d.element.contains(event.target)) inside.focus();
     };
     document.addEventListener('focusin', pull, true);
     page().focus();
@@ -738,9 +739,8 @@ describe('layers: controlled elements', () => {
 describe('layers: the realm', () => {
   it('keeps working on an older copy record without the new fields', async () => {
     const key = Symbol.for('wds.layers@1');
-    const store = globalThis as Record<symbol, unknown>;
-    const current = store[key];
-    store[key] = { layers: [], shared: { openTooltip: null }, stop: null };
+    const current: unknown = Reflect.get(globalThis, key);
+    Reflect.set(globalThis, key, { layers: [], shared: { openTooltip: null }, stop: null });
     try {
       rs.resetModules();
       const copy: typeof import('./layers') = await import('./layers');
@@ -758,7 +758,7 @@ describe('layers: the realm', () => {
       done();
       d.remove();
     } finally {
-      store[key] = current;
+      Reflect.set(globalThis, key, current);
     }
   });
 });
@@ -796,10 +796,10 @@ describe('layers: shadow roots, iframes and the window blur', () => {
 
   it("a layer in an iframe hears that document's Escape and presses", async () => {
     const iframe = document.body.appendChild(document.createElement('iframe'));
-    const doc = iframe.contentDocument as Document;
+    const doc = defined(iframe.contentDocument, 'the frame document');
     const element = doc.body.appendChild(doc.createElement('div'));
     const { onDismiss } = layer({ element });
-    const key = new (doc.defaultView as Window & typeof globalThis).KeyboardEvent('keydown', {
+    const key = new (defined(doc.defaultView, 'the frame window').KeyboardEvent)('keydown', {
       key: 'Escape',
       bubbles: true,
       cancelable: true,
@@ -838,7 +838,7 @@ describe('layers: shadow roots, iframes and the window blur', () => {
   // open in is a press there, which that document's own listeners judge.
   it('focus going into the iframe a layer is open in keeps that layer open', async () => {
     const iframe = document.body.appendChild(document.createElement('iframe'));
-    const doc = iframe.contentDocument as Document;
+    const doc = defined(iframe.contentDocument, 'the frame document');
     const element = doc.body.appendChild(doc.createElement('div'));
     const { onDismiss } = layer({ element });
     iframe.focus();

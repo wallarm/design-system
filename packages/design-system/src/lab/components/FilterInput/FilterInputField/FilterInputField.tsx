@@ -111,8 +111,8 @@ export const FilterInputField: FC<FilterInputFieldProps> = ({ className, ...prop
           // doesn't cover — the field's border, the ScrollArea root, the
           // scrollbar strip. The inner-content onClick handles its own area;
           // skip here to avoid double-firing onAreaClick.
-          const t = e.target as HTMLElement;
-          if (t.closest('[data-filter-input-inner]')) return;
+          const t = e.target;
+          if (!(t instanceof Element) || t.closest('[data-filter-input-inner]')) return;
           if (
             t.closest(
               '[data-slot^="segment-"], button, input, [data-slot="filter-input-chip-delete"]',
@@ -141,11 +141,12 @@ export const FilterInputField: FC<FilterInputFieldProps> = ({ className, ...prop
                 // children — segments, gap buttons, inline input, action
                 // buttons — and committed chips, which the drag-selection +
                 // segment-click handlers own.
-                const t = e.target as HTMLElement;
+                const t = e.target;
                 if (t === e.currentTarget) {
                   onAreaClick();
                   return;
                 }
+                if (!(t instanceof Element)) return;
                 if (
                   t.closest(
                     '[data-slot^="segment-"], button, input, [data-slot="filter-input-chip-delete"]',

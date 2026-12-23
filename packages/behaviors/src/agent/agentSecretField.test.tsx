@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { ErrorText, Label, Root } from '../react/parts/field/Field';
 import { useNativeField } from '../react/useNativeField';
+import { byTestId, ofType } from '../tests/dom';
 import { createAgent } from './agent';
 
 afterEach(() => {
@@ -74,7 +75,7 @@ describe('agent secret field', () => {
     );
     await settle();
     createAgent().snapshot();
-    const input = screen.getByTestId('input') as HTMLInputElement;
+    const input = byTestId('input', HTMLInputElement);
     input.type = 'text';
     expect(input.type).toBe('text');
     screen.getByTestId('slot').append(host);
@@ -121,7 +122,7 @@ describe('agent secret field', () => {
         </Root>
       </form>,
     );
-    const addon = document.getElementById('addon') as HTMLElement;
+    const addon = ofType(document.getElementById('addon'), HTMLElement, '#addon');
     new MutationObserver(() => {
       if (addon.getAttribute('data-slot') !== 'input-group-addon') {
         addon.setAttribute('data-slot', 'input-group-addon');

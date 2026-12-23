@@ -3,6 +3,7 @@
 
 import { type DevCode, devWarn } from '#dev';
 import { hasAccessibleName, roleOf } from './accessibleName';
+import { byId as byIdIn } from './narrow';
 
 // Roles a person needs a name to use.
 const NAMED_ROLES = new Set([
@@ -52,7 +53,7 @@ function problems(el: HTMLElement, part: string) {
     ]);
   }
   const htmlFor = el.localName === 'label' ? el.getAttribute('for') : null;
-  if (htmlFor && !(el.getRootNode() as Document).getElementById?.(htmlFor)) {
+  if (htmlFor && !byIdIn(el, htmlFor)) {
     found.push(['WDS-B011', `[behaviors] ${part} labels nothing: no element has id "${htmlFor}".`]);
   }
   return found;

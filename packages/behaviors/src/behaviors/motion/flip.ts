@@ -44,8 +44,7 @@ function createFlip(options: FlipOptions = {}) {
       if (!before.size || reducedMotion()) return;
       for (const [key, el] of items) {
         const from = before.get(key);
-        const html = el as HTMLElement;
-        if (!from || typeof html.animate !== 'function') continue;
+        if (!from || typeof el.animate !== 'function') continue;
         running.get(el)?.cancel();
         const to = el.getBoundingClientRect();
         const dx = from.left - to.left;
@@ -53,7 +52,7 @@ function createFlip(options: FlipOptions = {}) {
         if (!dx && !dy) continue;
         running.set(
           el,
-          html.animate([{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'none' }], {
+          el.animate([{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'none' }], {
             duration: options.duration ?? 150,
             easing: 'cubic-bezier(0.2, 0, 0, 1)',
           }),

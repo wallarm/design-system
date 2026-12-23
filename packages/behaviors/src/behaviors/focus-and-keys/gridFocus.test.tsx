@@ -265,16 +265,20 @@ describe('a move that waits for its row', () => {
 
 // A 3-column grid of `count` cells, with the cells before `start` and from `count` on disabled.
 function press(key: string, from: GridCell, count: number, start = 0) {
-  let state = { active: from };
+  type State = { active: GridCell | null };
+  let state: State = { active: from };
   const context = {
     store: {
       get: () => state,
-      set: (patch: Partial<typeof state>) => (state = { ...state, ...patch }),
+      set: (patch: Partial<State>) => {
+        state = { ...state, ...patch };
+      },
+      subscribe: () => () => undefined,
     },
     options: () => ({}),
     parts: () => [],
   };
-  const grid = createGridFocus(context as never, {
+  const grid = createGridFocus<State>(context, {
     key: 'active',
     rows: () => Math.ceil(count / 3),
     cols: () => 3,
@@ -301,7 +305,7 @@ describe('a cell that moves', () => {
   const sortedGrid = definePrimitive({
     name: 'sorted-grid',
     options: { rows: 'number' },
-    state: (_options: { rows?: number }) => ({ active: null as GridCell | null }),
+    state: (_options: { rows?: number }): { active: GridCell | null } => ({ active: null }),
     api: context => ({
       grid: createGridFocus<{ active: GridCell | null }>(context, {
         key: 'active',
@@ -364,7 +368,7 @@ describe('a cell that moves', () => {
     const Headed = createParts(
       definePrimitive({
         name: 'headed-grid',
-        state: (_options: object) => ({ active: null as GridCell | null }),
+        state: (_options: object): { active: GridCell | null } => ({ active: null }),
         api: context => ({
           grid: createGridFocus<{ active: GridCell | null }>(context, {
             key: 'active',
@@ -437,7 +441,7 @@ describe('a cell that moves', () => {
     const Grid = createParts(
       definePrimitive({
         name: 'long-grid',
-        state: (_options: object) => ({ active: null as GridCell | null }),
+        state: (_options: object): { active: GridCell | null } => ({ active: null }),
         api: context => ({
           grid: createGridFocus<{ active: GridCell | null }>(context, {
             key: 'active',

@@ -9,17 +9,21 @@
 // (aria-pressed, data-orientation, data-disabled) by hand. Only the classes are compared
 // against ToggleButton; those attributes are restated, so their match proves nothing — the behavior
 // tests below assert them against the pressed state. No ToggleButton class selects on them.
+
 import type { CSSProperties, ReactElement, ReactNode, Ref } from 'react';
 import { useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { ToggleButton } from '../../../components/ToggleButton';
 import * as ToggleButtonStories from '../../../components/ToggleButton/ToggleButton.stories';
 import { ChevronLeft, ChevronRight } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import {
@@ -603,7 +607,7 @@ describe('Test ids, refs and props', () => {
   });
 
   it('renders no data-part or data-scope', () => {
-    const { container } = render(labTree(LOOKS.Disabled as LookGroup[]));
+    const { container } = render(labTree(defined(LOOKS.Disabled, 'the Disabled look')));
     expect(container.querySelectorAll('[data-scope], [data-part]')).toHaveLength(0);
   });
 });
@@ -623,9 +627,9 @@ describe('Keyed details names and look types', () => {
   });
 
   it('the unkeyed details name is gone', () => {
-    // @ts-expect-error ToggleGroupChangeDetails → ToggleGroupValueChangeDetails
-    type Gone = import('./index').ToggleGroupChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // ToggleGroupChangeDetails → ToggleGroupValueChangeDetails: the index names every export.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bToggleGroupChangeDetails\b/,
+    );
   });
 });

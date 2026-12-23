@@ -17,6 +17,7 @@ import {
   type TreeItemHeaderProps as DsTreeItemHeaderProps,
 } from '../../../components/Tree/TreeItemHeader';
 import { COLLAPSE_MOTION } from '../../lib/collapse';
+import { defined } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import {
@@ -385,8 +386,12 @@ describe('Tree on the behaviors collapsible primitive', () => {
 
   it('passes checkPattern disclosure', async () => {
     render(outline(...LAB, false));
-    await checkPattern(screen.getAllByTestId('tree--item')[0] as HTMLElement, 'disclosure', {
-      act,
-    });
+    await checkPattern(
+      defined(screen.getAllByTestId('tree--item')[0], 'the first item'),
+      'disclosure',
+      {
+        act,
+      },
+    );
   });
 });

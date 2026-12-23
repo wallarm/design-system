@@ -80,11 +80,11 @@ const permissions = definePrimitive({
     const tree = PERMISSIONS;
     const isLocked = (key: string) => ctx.options().locked?.includes(key) ?? false;
     // One pass over the tree per checked value, shared by every box.
-    let states = {
-      checked: [] as string[],
-      strategy: 'leaf' as TreeCheckStrategy,
-      read: treeCheckedStates(tree, []),
-    };
+    let states: {
+      checked: string[];
+      strategy: TreeCheckStrategy;
+      read: ReturnType<typeof treeCheckedStates>;
+    } = { checked: [], strategy: 'leaf', read: treeCheckedStates(tree, []) };
     const checkedOf = (state: PermissionsState, key: string): TreeCheckedState => {
       if (states.checked !== state.checked || states.strategy !== state.strategy) {
         states = {
@@ -226,7 +226,8 @@ export const Strategies: StoryFn<typeof meta> = () => {
   const [strategy, setStrategy] = useState<TreeCheckStrategy>('leaf');
   const [checked, setChecked] = useState<string[]>(['pages.view']);
   const handleStrategyChange = (next: string | null) => {
-    if (next) setStrategy(next as TreeCheckStrategy);
+    const picked = STRATEGIES.find(name => name === next);
+    if (picked) setStrategy(picked);
   };
   const handleCheckedChange = (next: string[]) => setChecked(next);
   return (

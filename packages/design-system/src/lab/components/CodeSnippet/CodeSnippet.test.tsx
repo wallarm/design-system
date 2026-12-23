@@ -1,10 +1,9 @@
 // Lab-only checks; the DS tests run on the twin as `*.ds.test.tsx`.
-import type { FC } from 'react';
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../../components/CodeSnippet/CodeSnippet.stories';
-import { labStory } from '../../testing/labStory';
+import { labStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
 import { CodeSnippetActions, CodeSnippetCode } from '.';
@@ -47,8 +46,8 @@ const PARITY = {
 
 describe('Look parity with components/CodeSnippet CodeSnippet', () => {
   it.each(Object.keys(stories))('%s looks the same', async name => {
-    const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
-    const lab = (stories as Record<string, unknown>)[name];
+    const Ds = storyComponent(DsStories, name);
+    const lab: unknown = Reflect.get(stories, name);
     expect(await lookParity(labStory(lab), <Ds />, PARITY)).toBe('');
   });
 });

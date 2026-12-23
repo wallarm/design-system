@@ -2,6 +2,7 @@
 // Selecting a rectangle of cells: UI SDK's `createCellRange` cases.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { defined } from '../../tests/dom';
 import { createGridFocus, type GridCell } from '../focus-and-keys/gridFocus';
 import { setAnnouncer } from '../platform/announce';
 import { type CellRange, cellsToText, createCellRange, textToCells } from './cellRange';
@@ -40,17 +41,7 @@ function box(
   parent: Element = document.body,
 ) {
   const el = document.createElement('div');
-  el.getBoundingClientRect = () =>
-    ({
-      left,
-      top,
-      width,
-      height,
-      right: left + width,
-      bottom: top + height,
-      x: left,
-      y: top,
-    }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
   parent.append(el);
   return el;
 }
@@ -216,7 +207,7 @@ describe('createCellRange', () => {
       return el ? [el] : [];
     });
     document.elementsFromPoint = under;
-    const start = cells.get('0:0')!;
+    const start = defined(cells.get('0:0'), 'cell 0:0');
     const down = pointer('pointerdown', 10, 10);
     start.dispatchEvent(down);
     Object.defineProperty(down, 'currentTarget', { value: start });
@@ -225,7 +216,7 @@ describe('createCellRange', () => {
     document.dispatchEvent(pointer('pointermove', 120, 50));
     document.dispatchEvent(pointer('pointerup', 120, 50));
     expect(bounds(instance)).toEqual({ top: 0, left: 0, bottom: 2, right: 2 });
-    expect(set.mock.calls.at(-1)![1]).toMatchObject({ reason: 'drag' });
+    expect(defined(set.mock.calls.at(-1), 'the last set')[1]).toMatchObject({ reason: 'drag' });
 
     const shift = new PointerEvent('pointerdown', {
       button: 0,
@@ -253,7 +244,7 @@ describe('createCellRange', () => {
       return el ? [el] : [];
     };
     const label = document.createElement('span');
-    cells.get('0:0')!.append(label);
+    defined(cells.get('0:0'), 'cell 0:0').append(label);
     const down = pointer('pointerdown', 10, 10);
     label.dispatchEvent(down);
     Object.defineProperty(down, 'currentTarget', { value: document });

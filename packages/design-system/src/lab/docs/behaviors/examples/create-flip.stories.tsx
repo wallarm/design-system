@@ -33,7 +33,11 @@ const shuffled = (order: string[]) => {
   const next = [...order];
   for (let i = next.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [next[i], next[j]] = [next[j] as string, next[i] as string];
+    const a = next[i];
+    const b = next[j];
+    if (a === undefined || b === undefined) continue;
+    next[i] = b;
+    next[j] = a;
   }
   return next;
 };

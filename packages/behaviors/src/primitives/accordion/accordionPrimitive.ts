@@ -5,6 +5,7 @@ import { bindFindable, hiddenAttrs } from '../../behaviors/motion/panel';
 import { whenExitEnds } from '../../behaviors/motion/presence';
 import { type ControllerSubscription, createController } from '../../kernel/controller';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { prop } from '../../kernel/narrow';
 import { changeSource, createDetails } from '../../kernel/source';
 import type { ChangeDetails, SlotEventContext } from '../../kernel/types';
 
@@ -234,15 +235,17 @@ export const accordion = definePrimitive({
       for (const part of ctx.parts()) if (part.slot === 'item' && part.key === key) return part;
       return undefined;
     };
-    const own = (key: string) => itemOf(key)?.props as OwnItemProps | undefined;
-    const disabled = (key: string) => isOff(ctx.store.get(), own(key) ?? {});
+    // An item's own prop (`OwnItemProps`); parts hold their props untyped.
+    const own = (key: string, name: keyof OwnItemProps) => prop(itemOf(key)?.props, name);
+    const disabled = (key: string) =>
+      isOff(ctx.store.get(), { disabled: Boolean(own(key, 'disabled')) });
     // Every item's own callback hears first, and any of them can stop the change (UI SDK).
     const before = (next: string[], reason: DisclosureReason, event?: Event) => {
       const { value } = ctx.store.get();
       for (const key of new Set([...value, ...next])) {
         const open = next.includes(key);
-        const onOpenChange = own(key)?.onOpenChange;
-        if (open === value.includes(key) || !onOpenChange) continue;
+        const onOpenChange = own(key, 'onOpenChange');
+        if (open === value.includes(key) || typeof onOpenChange !== 'function') continue;
         const details = createDetails({ reason, event }, changeSource(reason, event));
         onOpenChange(open, details);
         if (details.canceled) return false;
@@ -263,7 +266,8 @@ export const accordion = definePrimitive({
     const complete = (key: string, open: boolean) => {
       if (pending.get(key) !== open) return;
       pending.delete(key);
-      own(key)?.onOpenChangeComplete?.(open);
+      const onComplete = own(key, 'onOpenChangeComplete');
+      if (typeof onComplete === 'function') onComplete(open);
     };
     let previous = ctx.store.get().value;
     // Follows the open items: an item opened after mount is marked changed (its panel animates

@@ -7,6 +7,8 @@ import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { type ListboxInternals, listbox } from '../../../primitives/listbox/listboxPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
 import { mount as mountMarkup } from '../../../testing/mount';
+import type { Assignable } from '../../../testing/typeEquals';
+import { defined } from '../../../tests/dom';
 import {
   Group,
   GroupLabel,
@@ -62,7 +64,8 @@ const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
-    const target = (event.target as Element).closest('[data-analytics-id]');
+    const target =
+      event.target instanceof Element ? event.target.closest('[data-analytics-id]') : null;
     if (target)
       captured(
         target.getAttribute('data-analytics-id'),
@@ -113,7 +116,8 @@ describe('Listbox primitive', () => {
   });
 
   it('passes checkPattern listbox when every option, or the listbox, is disabled', async () => {
-    for (const props of [{ off: KEYS }, { disabled: true }] as FixtureProps[]) {
+    const cases: FixtureProps[] = [{ off: KEYS }, { disabled: true }];
+    for (const props of cases) {
       const { unmount } = render(<Fixture {...props} />);
       await checkPattern(screen.getByTestId('list'), 'listbox', { act });
       unmount();
@@ -628,20 +632,38 @@ describe('Listbox primitive', () => {
   });
 
   it('types the value by multiple and requires an option value', () => {
+    // What an untyped caller may pass anyway.
+    const item: ComponentProps<typeof Item> = { value: 'a', children: 'Item a' };
+    Reflect.deleteProperty(item, 'value');
+    const stringValue: ComponentProps<typeof Root> = { 'aria-label': 'Multiple', multiple: true };
+    Reflect.set(stringValue, 'defaultValue', 'a');
+    const deselectable: ComponentProps<typeof Root> = { 'aria-label': 'Multiple', multiple: true };
+    Reflect.set(deselectable, 'deselectable', true);
     render(
       <>
         <Root aria-label='Single' defaultValue='a' onValueChange={(value: string | null) => value}>
-          {/* @ts-expect-error an option needs its value */}
-          <Item>Item a</Item>
+          <Item {...item} />
         </Root>
-        {/* @ts-expect-error multiple takes an array */}
-        <Root aria-label='Multiple' multiple defaultValue='a' />
+        <Root {...stringValue} />
         <Root aria-label='Multiple' multiple onValueChange={(value: string[]) => value} />
-        {/* @ts-expect-error deselectable is single-only */}
-        <Root aria-label='Multiple' multiple deselectable />
+        <Root {...deselectable} />
       </>,
     );
     expect(screen.getAllByRole('listbox')).toHaveLength(4);
+    const optionNeedsValue: Assignable<{ children: string }, ComponentProps<typeof Item>> = false;
+    const multipleTakesArray: Assignable<
+      { multiple: true; defaultValue: string },
+      ComponentProps<typeof Root>
+    > = false;
+    const deselectableSingleOnly: Assignable<
+      { multiple: true; deselectable: true },
+      ComponentProps<typeof Root>
+    > = false;
+    expect([optionNeedsValue, multipleTakesArray, deselectableSingleOnly]).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 
   describe('data mode (items)', () => {
@@ -674,11 +696,11 @@ describe('Listbox primitive', () => {
     });
 
     it('Shift+End selects the range to item-999', async () => {
-      const onValueChange = rs.fn();
+      const onValueChange = rs.fn<(value: string[]) => void>();
       render(<Window multiple onValueChange={onValueChange} />);
       act(() => row('item-0').focus());
       await userEvent.keyboard('{Shift>}{End}{/Shift}');
-      const value = onValueChange.mock.lastCall?.[0] as string[];
+      const [value] = defined(onValueChange.mock.lastCall, 'the last change');
       expect(value).toHaveLength(1000);
       expect(value.at(-1)).toBe('item-999');
     });
@@ -762,7 +784,7 @@ describe('Listbox primitive', () => {
         clientHeight: { configurable: true, get: () => 200 },
         scrollHeight: { configurable: true, get: () => 400 },
       });
-      (el as HTMLElement).scrollTop = top;
+      el.scrollTop = top;
       fireEvent.scroll(el);
     };
     const list = () => screen.getByTestId('list');
@@ -932,12 +954,8 @@ describe('Listbox on the listbox engine', () => {
     );
     try {
       await act(() => Promise.resolve());
-      expect((view.api as ListboxInternals).listbox.entries().map(e => e.key)).toEqual([
-        'apple',
-        'banana',
-        'cherry',
-      ]);
-      act(() => (view.part('item', 'apple') as HTMLElement).focus());
+      expect(view.api.listbox.entries().map(e => e.key)).toEqual(['apple', 'banana', 'cherry']);
+      act(() => defined(view.part('item', 'apple'), 'apple').focus());
       await view.keys('ArrowDown');
       expect(document.activeElement).toBe(view.part('item', 'banana'));
     } finally {

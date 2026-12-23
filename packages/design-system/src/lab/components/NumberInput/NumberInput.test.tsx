@@ -11,11 +11,13 @@ import type {
   NumberInputFocusDetails,
   NumberInputReason,
 } from '@wallarm-org/behaviors';
+import { createAgent } from '@wallarm-org/behaviors/agent';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { NumberInput as DsNumberInput } from '../../../components/NumberInput';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined, query, queryAll } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import {
   NumberInput,
@@ -86,8 +88,8 @@ describe('Click resolution', () => {
     );
 
     const root = screen.getByTestId('number-input');
-    const [increment] = root.querySelectorAll<HTMLButtonElement>('button');
-    await userEvent.click(increment as HTMLButtonElement);
+    const [increment] = queryAll(root, 'button', HTMLButtonElement);
+    await userEvent.click(defined(increment, 'increment'));
 
     expect(captured).toHaveBeenCalledWith('ITEMS_PER_PAGE');
     expect(screen.getByRole('spinbutton')).toHaveValue('6');
@@ -104,8 +106,8 @@ describe('Click resolution', () => {
     );
 
     const root = screen.getByTestId('number-input');
-    const decrement = root.querySelectorAll<HTMLButtonElement>('button')[1];
-    await userEvent.click(decrement as HTMLButtonElement);
+    const decrement = queryAll(root, 'button', HTMLButtonElement)[1];
+    await userEvent.click(defined(decrement, 'decrement'));
 
     expect(captured).toHaveBeenCalledWith('ITEMS_PER_PAGE');
     expect(screen.getByRole('spinbutton')).toHaveValue('4');
@@ -115,7 +117,7 @@ describe('Click resolution', () => {
     const captured = captureAnalyticsClicks();
     render(<NumberInput data-testid='number-input' data-analytics-id='ITEMS_PER_PAGE' />);
 
-    const input = screen.getByTestId('number-input').querySelector('input') as HTMLInputElement;
+    const input = query(screen.getByTestId('number-input'), 'input', HTMLInputElement);
     await userEvent.click(input);
 
     expect(captured).toHaveBeenCalledWith('ITEMS_PER_PAGE');
@@ -133,7 +135,7 @@ describe('Persistence', () => {
     );
 
     const root = screen.getByTestId('number-input');
-    const input = root.querySelector('input') as HTMLInputElement;
+    const input = query(root, 'input', HTMLInputElement);
     await userEvent.type(input, '{ArrowUp}');
 
     // The DS test leaves the value unasserted (Ark's steps don't always tick in jsdom); the lab's do.
@@ -357,8 +359,9 @@ describe('number-input-api (R216)', () => {
         | 'decrement-press'
         | 'wheel'
         | 'reset'
+        | 'imperative'
       >,
-      Equals<NumberInputValueChangeReason, Exclude<NumberInputReason, 'imperative'>>,
+      Equals<NumberInputValueChangeReason, NumberInputReason>,
       Equals<NumberInputValueChangeDetails['reason'], NumberInputValueChangeReason>,
       Equals<NumberInputValueChangeDetails['valueAsString'], string>,
       Equals<NumberInputValueCommitReason, 'input-commit'>,
@@ -414,11 +417,25 @@ describe('number-input-api (R216)', () => {
   });
 
   it('a string value and error are gone', () => {
-    // @ts-expect-error value is a number, not text
-    const text = <NumberInput value='1' />;
-    // @ts-expect-error error → invalid
-    const error = <NumberInput error />;
-    expect([text, error]).toHaveLength(2);
+    // value is a number, not text
+    const text: Assignable<{ value: string }, NumberInputProps> = false;
+    // error → invalid
+    const error: HasKey<NumberInputProps, 'error'> = false;
+    expect([text, error]).toEqual([false, false]);
+  });
+
+  it("an agent's setValue reaches onValueChange as imperative", async () => {
+    const onValueChange =
+      rs.fn<(value: number | null, details: NumberInputValueChangeDetails) => void>();
+    render(<NumberInput aria-label='Items' defaultValue={1} onValueChange={onValueChange} />);
+    const agent = createAgent();
+    const entry = defined(
+      agent.snapshot().find(item => item.component === 'number-input'),
+      'the number input',
+    );
+    await act(() => agent.act({ steps: [{ ref: entry.ref, action: 'setValue', args: [5] }] }));
+    const [value, details] = defined(onValueChange.mock.lastCall, 'the change');
+    expect([value, details.reason]).toEqual([5, 'imperative']);
   });
 
   it('onValueChange gets the number and the typed text, on every text change', async () => {

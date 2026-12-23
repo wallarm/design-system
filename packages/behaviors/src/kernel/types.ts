@@ -86,7 +86,7 @@ export interface PrimitiveContext<O, S> {
   /** Committed options; attrs needing this render's value should read synced store state. */
   options(): O;
   /** The state keys an option of the same name controls (when defined). */
-  controlled: readonly (keyof S & string)[];
+  controlled: readonly string[];
   /**
    * Runs `setup` each time the instance connects (mounts, or shows again after `<Activity>` hid
    * it); the cleanup it returns runs on disconnect. Subscribe to the store here.
@@ -168,7 +168,7 @@ export type SlotInputs<D> = D extends { props?: infer L }
     ? P
     : unknown
   : unknown;
-type PropsOf<P> = unknown extends P ? Record<string, unknown> : P;
+type PropsOf<P> = unknown extends P ? Record<string, unknown> : P & Record<string, unknown>;
 
 /**
  * A slot's attributes; `style` takes an object of CSS properties (camel case), as React's.
@@ -223,7 +223,7 @@ export interface SlotBehavior<S, A, Pub = unknown, P = unknown> {
    * Activation: a click, Enter or Space on any element. `event` is what caused it: a button's
    * keyboard press is its click with `detail` 0, another element's the Enter keydown or Space keyup.
    */
-  press?(ctx: SlotEventContext<S, A, PropsOf<P>>, event?: Event): void;
+  press?(ctx: SlotEventContext<S, A, PropsOf<P>>, event?: MouseEvent | KeyboardEvent): void;
   on?: {
     [K in keyof HTMLElementEventMap]?: SlotHandler<HTMLElementEventMap[K], S, A, PropsOf<P>>;
   };
@@ -321,3 +321,19 @@ export interface AgentSurface<S, A> {
 export type ForwardableOptions<O> = {
   [K in keyof O]: Record<never, never> extends Pick<O, K> ? O[K] | undefined : O[K];
 };
+
+/**
+ * The keys of `State` that hold a `Value` (what they hold reads as a `Value`), for an option that
+ * names where a value lives.
+ * @internal
+ */
+export type StateKey<State, Value> = {
+  [K in keyof State]-?: State[K] extends Value ? K : never;
+}[keyof State] &
+  string;
+
+/**
+ * The keys of `S` a `V` can be written to, for an option that names the field a behavior writes.
+ * @internal
+ */
+export type FieldOf<S, V> = { [P in keyof S]-?: [V] extends [S[P]] ? P : never }[keyof S] & string;

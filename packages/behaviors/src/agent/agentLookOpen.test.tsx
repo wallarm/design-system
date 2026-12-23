@@ -17,6 +17,8 @@ import type { ChangeDetails } from '../kernel/types';
 import { createParts } from '../react/createParts';
 import * as Dialog from '../react/parts/dialog/Dialog';
 import * as Select from '../react/parts/select/Select';
+import { listOf } from '../tests/agentResults';
+import { ofType } from '../tests/dom';
 import { createAgent } from './index';
 import { offPage } from './registry';
 
@@ -147,7 +149,7 @@ function watch() {
   const focus = rs.spyOn(HTMLElement.prototype, 'focus');
   const inert: Element[] = [];
   const watcher = new MutationObserver(records =>
-    inert.push(...records.map(record => record.target as Element)),
+    inert.push(...records.map(record => ofType(record.target, Element, 'the inert target'))),
   );
   watcher.observe(document.body, { attributeFilter: ['inert'], subtree: true });
   return () => {
@@ -262,8 +264,8 @@ describe('agent look open', () => {
     const opens: boolean[] = [];
     const onOpenChange = (open: boolean) => opens.push(open);
     render(<Plan onOpenChange={onOpenChange} />);
-    const [found] = (await agent.query({ within: 'Plan' })) as { items: { value: string }[] }[];
-    expect(found?.items.map(item => item.value)).toEqual(['free', 'pro']);
+    const [found] = listOf(await agent.query({ within: 'Plan' }));
+    expect(found?.items?.map(item => item.value)).toEqual(['free', 'pro']);
     expect(opens).toEqual([]);
     const outcome = await agent.act({
       steps: [{ ref: 'Plan', action: 'setValue', args: ['Pro'] }],

@@ -181,7 +181,7 @@ export const FilterInput: FC<FilterInputProps> = ({
       // tabIndex=-1 keeps Ctrl+A focus inside the React subtree so onCopy/onPaste
       // still fire (focusing <body> would bypass these handlers).
       tabIndex={-1}
-      onFocus={autocomplete.handleFocus as unknown as React.FocusEventHandler<HTMLDivElement>}
+      onFocus={autocomplete.handleFocus}
       onBlur={autocomplete.handleBlur}
       onClick={allSelected ? clearSelection : undefined}
       onKeyDown={handleKeyDown}

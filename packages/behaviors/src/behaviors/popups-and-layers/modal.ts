@@ -5,19 +5,29 @@
 // rest of the page inert. Several modals, and other libraries, can hold them
 // at once, so each holder is tracked and only what was changed is put back,
 // one style property at a time.
+import { isRecord, shared as realmRecord } from '../../kernel/narrow';
 import { persistentLayers } from './layers';
 
-// The record is the protocol between package copies: change its shape only with a new key.
-const shared = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.modal@1')] ??= {
-  holders: new WeakMap(),
-  thaw: new WeakMap(),
-  inert: new WeakMap(),
-}) as {
+interface Shared {
   holders: WeakMap<Document, Set<object>>;
   thaw: WeakMap<Document, () => void>;
   inert: WeakMap<Element, number>;
   watches?: WeakMap<Element, () => boolean>;
-};
+}
+
+// Its maps, which every copy's record has; what they hold is every copy's own.
+const isShared = (value: unknown): value is Shared =>
+  isRecord(value) &&
+  value.holders instanceof WeakMap &&
+  value.thaw instanceof WeakMap &&
+  value.inert instanceof WeakMap;
+
+// The record is the protocol between package copies: change its shape only with a new key.
+const shared = realmRecord(
+  'wds.modal@1',
+  isShared,
+  (): Shared => ({ holders: new WeakMap(), thaw: new WeakMap(), inert: new WeakMap() }),
+);
 // A copy of this module from before the watch shares counts without it.
 const watches = (shared.watches ??= new WeakMap());
 
@@ -76,8 +86,11 @@ function pageNonce(doc: Document) {
 
 // Each document's constructed sheets by name, shared by every copy of the package.
 const adopted = () =>
-  ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.styles@1')] ??=
-    new WeakMap()) as WeakMap<Document, Map<string, CSSStyleSheet>>;
+  realmRecord(
+    'wds.styles@1',
+    (value): value is WeakMap<Document, Map<string, CSSStyleSheet>> => value instanceof WeakMap,
+    () => new WeakMap<Document, Map<string, CSSStyleSheet>>(),
+  );
 
 /**
  * Writes `css` as the document's style named `id`. A Content Security Policy without
@@ -103,9 +116,10 @@ export function writeStyle(doc: Document, id: string, css: string): void {
       doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     return;
   }
-  const existing = doc.getElementById(id) as HTMLStyleElement | null;
+  const existing = doc.getElementById(id);
+  const written = existing instanceof (view ?? globalThis).HTMLElement ? existing.nonce : undefined;
   // A style written before the tag gave its nonce stays blocked, so one with the nonce replaces it.
-  if (existing && (!nonce || existing.nonce === nonce)) return;
+  if (existing && (!nonce || written === nonce)) return;
   const style = doc.createElement('style');
   style.id = id;
   if (nonce) style.nonce = nonce;
@@ -439,7 +453,7 @@ function applyInert(keep: Element[]) {
   for (const el of targets) {
     for (let node: Node | null = el; node && node !== doc.body; node = parentOf(node)) {
       // Siblings live in the parent, or in the shadow root the node sits in.
-      for (const sibling of Array.from((node.parentNode as ParentNode | null)?.children ?? [])) {
+      for (const sibling of Array.from(node.parentNode?.children ?? [])) {
         if (keepSet.has(sibling) || !(sibling instanceof HTMLElement)) continue;
         const count =
           shared.inert.get(sibling) ??

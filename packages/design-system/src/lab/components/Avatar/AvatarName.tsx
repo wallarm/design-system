@@ -39,7 +39,7 @@ export const AvatarName: FC<AvatarNameProps> = ({ ref, className, children, ...p
 
   return (
     <OverflowTooltip>
-      <OverflowTooltipTrigger ref={ref as Ref<HTMLElement>}>{name}</OverflowTooltipTrigger>
+      <OverflowTooltipTrigger ref={ref}>{name}</OverflowTooltipTrigger>
       <OverflowTooltipContent>{children}</OverflowTooltipContent>
     </OverflowTooltip>
   );

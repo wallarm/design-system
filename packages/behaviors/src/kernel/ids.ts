@@ -1,3 +1,5 @@
+import { prop } from './narrow';
+
 /**
  * Root option overriding generated ids per slot: `ids={{ trigger: key => `tab-${key}` }}`.
  * @stable
@@ -19,6 +21,7 @@ export function partId(instanceId: string, slot: string, key?: string): string {
 
 /** The id of `slot`/`key`: the root's `ids` override when given, else `partId`. */
 export function slotId(instanceId: string, options: unknown, slot: string, key?: string): string {
-  const ids = (options as { ids?: Ids } | undefined)?.ids;
-  return ids?.[slot]?.(key) ?? partId(instanceId, slot, key);
+  const id = prop(prop(options, 'ids'), slot);
+  const given: unknown = typeof id === 'function' ? id(key) : undefined;
+  return typeof given === 'string' ? given : partId(instanceId, slot, key);
 }

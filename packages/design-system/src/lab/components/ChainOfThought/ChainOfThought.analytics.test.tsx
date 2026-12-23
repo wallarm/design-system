@@ -4,6 +4,7 @@ import { describe, expect, it } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { query } from '../../testing/dom';
 import { ChainOfThought, ChainOfThoughtStep } from './index';
 
 const PROPS = '{"type":"thinking","depth":1}';
@@ -26,7 +27,7 @@ describe('ChainOfThought — analytics pass-through (docs/metrics/contract.md)',
     expect(row.tagName).toBe('BUTTON');
     expect(row.getAttribute('data-analytics-props')).toBe(PROPS);
     expect(row.closest('li')).not.toHaveAttribute('data-analytics-id');
-    await userEvent.click(row.querySelector('span') as HTMLElement);
+    await userEvent.click(query(row, 'span', HTMLElement));
     expect(spy).toHaveBeenCalledWith('COT_TOGGLE');
   });
 

@@ -35,8 +35,9 @@ conventions §12); the parts use it internally, and custom parts style by `data-
 ## Props (`pagination-api`, spec §3.1, R137)
 
 ```ts
-type PaginationPageChangeReason = 'item-press' | 'previous-press' | 'next-press' | 'page-size-reset';
-type PaginationPageSizeChangeReason = 'item-press';
+type PaginationPageChangeReason = PaginationReason;
+  // 'item-press' | 'previous-press' | 'next-press' | 'first-press' | 'last-press' | 'page-size-reset' | 'imperative'
+type PaginationPageSizeChangeReason = 'item-press' | 'imperative';
 type PaginationPageChangeDetails = ChangeDetails<PaginationPageChangeReason> & { pageSize: number };
 type PaginationPageSizeChangeDetails = ChangeDetails<PaginationPageSizeChangeReason>;
 type PaginationSize = 'medium' | 'small';
@@ -61,13 +62,12 @@ interface PaginationProps
 }
 ```
 
-- **Callbacks.** Never on mount; both run before the change. `details` is the kernel object as is
-  (one typed cast narrows the reasons), so `details.cancel()` vetoes an uncontrolled change; a
+- **Callbacks.** Never on mount; both run before the change. `details` is the kernel object as is, so `details.cancel()` vetoes an uncontrolled change; a
   controlled parent simply does not set it. `onPageChange` reasons: a page click `item-press`,
-  the steps `previous-press` / `next-press`, and `page-size-reset` after a page size commit that
+  the steps `previous-press` / `next-press`, a composed `PaginationFirst` / `PaginationLast` `first-press` / `last-press`, and `page-size-reset` after a page size commit that
   left the page out of range (one render stale, O5). `cancel()` on a reset leaves the
   out-of-range page, which reads as the last. `onPageSizeChange` reports `item-press` plus the Select's `event` (the
-  Select's own reasons are not passed on). Nothing public sends `imperative`.
+  Select's own reasons are not passed on). An agent's `setPage` / `setPageSize` sends `imperative`.
 - **`PaginationPageSize`.** `options`, `label?` (`'Rows per page'`, also the combobox name unless
   `aria-label` is passed), `className?` (wrapper), `data-testid?` (the Select), plus the
   combobox's button props minus `children` / `className` / `color` / `value` / `defaultValue` /

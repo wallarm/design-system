@@ -2175,6 +2175,7 @@ const policies = (count: number) =>
 type ScopeKind = 'organization' | 'deployment' | 'application';
 interface Scope extends SelectDataItem {
   kind: ScopeKind;
+  children?: Scope[];
 }
 const SCOPE_DOT: Record<ScopeKind, string> = {
   organization: 'bg-badge-violet-strong',
@@ -2903,10 +2904,10 @@ const toRange = (data: FormData): Range => ({
   from: String(data.get('from') ?? ''),
   to: String(data.get('to') ?? ''),
 });
-const formatRange = (custom: unknown) => {
-  const range = custom as Range;
-  return `${range.from} – ${range.to}`;
-};
+const formatRange = (custom: unknown) =>
+  typeof custom === 'object' && custom !== null && 'from' in custom && 'to' in custom
+    ? `${String(custom.from)} – ${String(custom.to)}`
+    : '';
 
 /**
  * A content level (no oracle): «Custom range» opens a form of two lab Inputs. ArrowRight, Enter,
@@ -3085,7 +3086,7 @@ const tenThousand: SelectDataItem[] = Array.from({ length: 10000 }, (_, i) => ({
 }));
 const tenThousandCollection = createListCollection({ items: tenThousand });
 // The same 10 000 options in 100 groups of 100.
-const tenThousandGroups = createListCollection({
+const tenThousandGroups = createListCollection<SelectDataItem>({
   items: Array.from({ length: 100 }, (_, g) => ({
     value: `group-${g + 1}`,
     label: `Group ${g + 1}`,

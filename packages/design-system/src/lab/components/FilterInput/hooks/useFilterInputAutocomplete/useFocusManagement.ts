@@ -65,7 +65,7 @@ export const useFocusManagement = ({
 }: UseFocusManagementDeps) => {
   const handleFocus = (e: FocusEvent) => {
     // Ignore focus from connector chip — its DropdownMenu manages its own focus
-    if ((e.target as HTMLElement)?.closest?.('[data-slot="filter-input-connector-chip"]')) return;
+    if (e.target.closest('[data-slot="filter-input-connector-chip"]')) return;
     setIsFocused(true);
   };
 
@@ -75,7 +75,9 @@ export const useFocusManagement = ({
 
   const handleBlur = (e: FocusEvent) => {
     if (handlingBlurRef.current) return;
-    const related = e.relatedTarget as HTMLElement | null;
+    const related = e.relatedTarget;
+    const focusable =
+      related instanceof HTMLElement || related instanceof SVGElement ? related : null;
     // Selecting inside the value menu keeps the edit alive.
     if (isMenuRelated(related)) return;
     // Focus moving into the chip's own segment input is opening/continuing an
@@ -97,7 +99,7 @@ export const useFocusManagement = ({
       // below protects the multi-select toggle flow (AS-1022/AS-1064).
       if ((editingSegment != null || !focusStaysInside) && blurCommitRef.current?.()) {
         setIsFocused(false);
-        related?.focus();
+        focusable?.focus();
         // Focus left the component: the commit chain's resetState(continueBuilding)
         // reopened the field menu and refocused our input (body = stayed inside).
         // Honor the outside click like the freeform path below (AS-882) —
@@ -126,7 +128,7 @@ export const useFocusManagement = ({
       // commit chain above may have refocused our input; honor user blur
       // intent by restoring focus to where they clicked (or blurring if it
       // was non-focusable). AS-882.
-      related?.focus();
+      focusable?.focus();
       if (document.activeElement === inputRef.current) {
         inputRef.current?.blur();
       }
@@ -148,7 +150,7 @@ export const useFocusManagement = ({
     }
     if (selectedField) {
       resetMenuAnchor();
-      setMenuState(nextBuildingMenu(selectedField, selectedOperator)!);
+      setMenuState(nextBuildingMenu(selectedField, selectedOperator) ?? 'value');
     } else if (conditionsLength === 0 && inputText === '') {
       resetMenuAnchor();
       setMenuState('field');
@@ -199,7 +201,7 @@ export const useFocusManagement = ({
         // rAFs were queued; don't recapture in that case. AS-882.
         const container = containerRef.current;
         if (!container) return;
-        const active = document.activeElement as HTMLElement | null;
+        const active = document.activeElement;
         // Body-focus policy: here body means "user clicked outside" — do NOT
         // recapture. useResetState applies the opposite policy (body = focus
         // dropped after re-render, refocus). AS-882.
@@ -235,9 +237,9 @@ export const useFocusManagement = ({
     if (!isFocused) return;
 
     const handleFocusIn = (e: globalThis.FocusEvent) => {
-      const targetEl = e.target as HTMLElement | null;
-      if (!targetEl) return;
-      const menu = targetEl.closest('[data-filter-input-menu]') as HTMLElement | null;
+      const targetEl = e.target;
+      if (!(targetEl instanceof Element)) return;
+      const menu = targetEl.closest('[data-filter-input-menu]');
       if (!menu) return;
       if (menu.querySelector('[data-slot="calendar"]')) return;
       const tag = targetEl.tagName;

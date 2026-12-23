@@ -12,11 +12,16 @@ import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import * as Menu from '../react/parts/menu/Menu';
 import * as Slider from '../react/parts/slider/Slider';
 import * as Toolbar from '../react/parts/toolbar/Toolbar';
-import type { Instance } from './definePrimitive';
 import type { ChangeDetails, PrimitiveContext } from './types';
-import { type Part, type WatchedDefinition, watchEarlier, watchers } from './watchers';
+import {
+  type Part,
+  type WatchedDefinition,
+  type WatchedInstance,
+  watchEarlier,
+  watchers,
+} from './watchers';
 
-type AnyInstance = Instance<unknown, unknown, unknown>;
+type AnyInstance = WatchedInstance;
 
 const saved = { ...watchers };
 const restores: (() => void)[] = [];
@@ -28,10 +33,10 @@ afterEach(() => {
 });
 
 /** The context of the next instance `primitive` creates, as its `api` receives it. */
-function captureContext(primitive: { config: object }) {
-  const config = primitive.config as { api(ctx: PrimitiveContext<unknown, unknown>): unknown };
+function captureContext<O, S, A>(primitive: { config: { api(ctx: PrimitiveContext<O, S>): A } }) {
+  const { config } = primitive;
   const api = config.api;
-  const captured: { ctx?: PrimitiveContext<unknown, unknown> } = {};
+  const captured: { ctx?: PrimitiveContext<O, S> } = {};
   config.api = ctx => {
     captured.ctx = ctx;
     return api(ctx);

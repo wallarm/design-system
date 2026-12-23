@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ActionDetails, popupResult } from '../behaviors/core/action';
 import { setAnnouncer } from '../behaviors/platform/announce';
 import { withSource } from '../kernel/source';
+import { defined } from '../tests/dom';
 import { useAction } from './useAction';
 
 const said: string[] = [];
@@ -48,7 +49,7 @@ const state = () => screen.getByTestId('state').textContent;
 
 // An action that waits until `finish` or `fail` runs.
 function waiting() {
-  let settle!: { finish: () => void; fail: (error: unknown) => void };
+  let settle: { finish: () => void; fail: (error: unknown) => void } | undefined;
   const onSave = rs.fn<Handler>(
     () =>
       new Promise<void>((finish, fail) => {
@@ -57,8 +58,8 @@ function waiting() {
   );
   return {
     onSave,
-    finish: () => act(async () => settle.finish()),
-    fail: (error: unknown) => act(async () => settle.fail(error)),
+    finish: () => act(async () => defined(settle, 'the pending save').finish()),
+    fail: (error: unknown) => act(async () => defined(settle, 'the pending save').fail(error)),
   };
 }
 

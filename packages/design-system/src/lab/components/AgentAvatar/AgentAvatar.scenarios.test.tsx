@@ -8,7 +8,7 @@ import { renderStory } from '../../testing/labStory';
 import * as Stories from './AgentAvatar.stories';
 
 const fresh = () => {
-  delete (globalThis as Record<symbol, unknown>)[RUNTIME_KEY];
+  Reflect.deleteProperty(globalThis, RUNTIME_KEY);
 };
 const advance = (ms: number) =>
   act(() => {

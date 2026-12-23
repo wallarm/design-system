@@ -8,12 +8,13 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestIdProvider } from '../../../utils/testId';
+import { byTestId } from '../../testing/dom';
 import { Dialog, DialogContent } from '../Dialog';
 import { Drawer, DrawerContent } from '../Drawer';
 import { Composer } from './ChatInput.test.helpers';
 
-const textarea = () => screen.getByTestId('ci--textarea') as HTMLTextAreaElement;
-const submit = () => screen.getByTestId('ci--submit') as HTMLButtonElement;
+const textarea = () => byTestId('ci--textarea', HTMLTextAreaElement);
+const submit = () => byTestId('ci--submit', HTMLButtonElement);
 
 describe('ChatInput — typing and submit', () => {
   it('calls onValueChange while typing', async () => {

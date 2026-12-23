@@ -11,6 +11,7 @@ import {
   createCheckboxGroupController,
 } from '../../../primitives/checkbox/checkboxPrimitive';
 import { checkPattern, patternProblems } from '../../../testing';
+import { byTestId, defined, ofType, query } from '../../../tests/dom';
 import { captureNameWarnings } from '../../../tests/nameWarnings';
 import {
   Control,
@@ -53,7 +54,7 @@ function Group({ off = [], ...props }: ComponentProps<typeof GroupRoot> & { off?
 }
 
 const box = (name: string | RegExp = 'Accept') =>
-  screen.getByRole('checkbox', { name }) as HTMLInputElement;
+  ofType(screen.getByRole('checkbox', { name }), HTMLInputElement);
 // The checked inputs' values; inside the group when there is one.
 const checkedItems = () =>
   [...(screen.queryByRole('group') ?? document.body).querySelectorAll('input')]
@@ -65,7 +66,7 @@ const listeners: ((event: Event) => void)[] = [];
 function captureAnalyticsClicks() {
   const captured = rs.fn();
   const listener = (event: Event) => {
-    const target = (event.target as Element).closest('[data-analytics-id]');
+    const target = ofType(event.target, Element).closest('[data-analytics-id]');
     if (target) captured(target.getAttribute('data-analytics-id'));
   };
   document.addEventListener('click', listener, true);
@@ -311,7 +312,7 @@ describe('Checkbox primitive', () => {
         </Box>
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     expect(box()).toBeRequired();
     expect(form.checkValidity()).toBe(false);
     expect(formValues(form, 'tos')).toEqual([]);
@@ -347,7 +348,7 @@ describe('Checkbox primitive', () => {
         <Controlled />
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     await userEvent.click(box('Uncontrolled'));
     await userEvent.click(box('Controlled'));
     expect(box('Uncontrolled')).not.toBeChecked();
@@ -375,7 +376,7 @@ describe('Checkbox primitive', () => {
   it('server render has the checked state and no references to unmounted parts', () => {
     const html = document.createElement('div');
     html.innerHTML = renderToString(<Box defaultChecked name='tos' />);
-    const input = html.querySelector('input') as HTMLInputElement;
+    const input = query(html, 'input', HTMLInputElement);
     expect(input.checked).toBe(true);
     expect(input).toHaveAttribute('name', 'tos');
     expect(html.querySelector('label')).toHaveAttribute('data-state', 'checked');
@@ -508,7 +509,7 @@ describe('CheckboxGroup primitive', () => {
     await userEvent.click(box('vue'));
     expect(onValueChange).toHaveBeenLastCalledWith(['react'], expect.anything());
     expect(checkedItems()).toEqual(['react']);
-    expect(screen.getAllByRole('checkbox').map(el => (el as HTMLInputElement).value)).toEqual(
+    expect(screen.getAllByRole('checkbox').map(el => ofType(el, HTMLInputElement).value)).toEqual(
       ITEMS,
     );
   });
@@ -585,7 +586,7 @@ describe('CheckboxGroup primitive', () => {
         <Group name='fw' defaultValue={['vue']} onValueChange={onValueChange} />
       </form>,
     );
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     for (const el of screen.getAllByRole('checkbox')) expect(el).toHaveAttribute('name', 'fw');
     expect(formValues(form, 'fw')).toEqual(['vue']);
     await userEvent.click(box('react'));
@@ -751,7 +752,7 @@ describe('UI SDK c0159a7b checkbox parent, controller and restore', () => {
     expect(all).not.toHaveAttribute('name');
     const controlled = (all.getAttribute('aria-controls') ?? '').split(' ');
     expect(controlled.map(id => document.getElementById(id))).toEqual(ITEMS.map(item => box(item)));
-    expect(formValues(screen.getByTestId('form') as HTMLFormElement, 'fw')).toEqual(['vue']);
+    expect(formValues(byTestId('form', HTMLFormElement), 'fw')).toEqual(['vue']);
   });
 
   it('a parent checks every enabled checkbox, then unchecks them, keeping disabled ones', async () => {
@@ -847,8 +848,8 @@ describe('UI SDK c0159a7b checkbox parent, controller and restore', () => {
       </form>,
     );
     await act(async () => undefined);
-    const form = screen.getByTestId('form') as HTMLFormElement;
-    const input = screen.getByTestId('required') as HTMLInputElement;
+    const form = byTestId('form', HTMLFormElement);
+    const input = byTestId('required', HTMLInputElement);
     expect(input).not.toHaveAttribute('name');
     expect(form.checkValidity()).toBe(false);
     rerender(
@@ -873,7 +874,7 @@ describe('UI SDK c0159a7b checkbox parent, controller and restore', () => {
         <Group form='outer' name='fw' defaultValue={['vue']} />
       </>,
     );
-    expect(formValues(screen.getByTestId('form') as HTMLFormElement, 'fw')).toEqual(['vue']);
+    expect(formValues(byTestId('form', HTMLFormElement), 'fw')).toEqual(['vue']);
   });
 
   it("a parent's restore leaves the group's value alone; an item's restore goes through the group", async () => {
@@ -882,8 +883,8 @@ describe('UI SDK c0159a7b checkbox parent, controller and restore', () => {
     host.innerHTML = html;
     const [all, react] = host.querySelectorAll('input');
     // The browser restores what the page had before a reload, before hydration.
-    (all as HTMLInputElement).checked = true;
-    (react as HTMLInputElement).checked = true;
+    defined(all, 'the parent input').checked = true;
+    defined(react, 'the react input').checked = true;
     const onValueChange = rs.fn();
     const root = await act(async () =>
       hydrateRoot(host, <Parent defaultValue={['vue']} onValueChange={onValueChange} />),
@@ -901,7 +902,7 @@ describe('UI SDK c0159a7b checkbox parent, controller and restore', () => {
     const html = renderToString(<Box />);
     const host = document.body.appendChild(document.createElement('div'));
     host.innerHTML = html;
-    (host.querySelector('input') as HTMLInputElement).checked = true;
+    query(host, 'input', HTMLInputElement).checked = true;
     const onCheckedChange = rs.fn();
     const root = await act(async () =>
       hydrateRoot(host, <Box onCheckedChange={onCheckedChange} />),
@@ -910,7 +911,7 @@ describe('UI SDK c0159a7b checkbox parent, controller and restore', () => {
       true,
       expect.objectContaining({ reason: 'restore' }),
     );
-    expect((host.querySelector('input') as HTMLInputElement).checked).toBe(true);
+    expect(query(host, 'input', HTMLInputElement).checked).toBe(true);
     act(() => root.unmount());
     host.remove();
   });

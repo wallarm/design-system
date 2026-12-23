@@ -4,11 +4,13 @@ import { createFlip } from './flip';
 const at = (el: Element, top: number) => {
   el.getBoundingClientRect = () => new DOMRect(0, top, 100, 32);
 };
-const proto = HTMLElement.prototype as unknown as { animate?: unknown };
+// jsdom has no `animate` or `matchMedia`: each test puts in its own.
+const stub = (target: object, key: string, value: unknown) =>
+  Object.defineProperty(target, key, { value, configurable: true, writable: true });
 
 afterEach(() => {
-  delete proto.animate;
-  delete (window as { matchMedia?: unknown }).matchMedia;
+  Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+  Reflect.deleteProperty(window, 'matchMedia');
 });
 
 test('items that moved slide from their old box; ones that stayed and unknown keys do not', () => {
@@ -18,7 +20,7 @@ test('items that moved slide from their old box; ones that stayed and unknown ke
   const animate = rs.fn(function (this: Element, _frames: Keyframe[], _timing: object) {
     return { cancel: () => undefined };
   });
-  proto.animate = animate;
+  stub(HTMLElement.prototype, 'animate', animate);
   const flip = createFlip({ duration: 90 });
   at(a, 0);
   at(b, 40);
@@ -56,8 +58,8 @@ test('items that moved slide from their old box; ones that stayed and unknown ke
 
 test('reduced motion: nothing animates', () => {
   const animate = rs.fn();
-  proto.animate = animate;
-  window.matchMedia = ((query: string) => ({ matches: query.includes('reduce') })) as never;
+  stub(HTMLElement.prototype, 'animate', animate);
+  stub(window, 'matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
   const el = document.createElement('div');
   const flip = createFlip();
   at(el, 0);

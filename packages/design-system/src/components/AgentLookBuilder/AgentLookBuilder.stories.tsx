@@ -84,14 +84,22 @@ export const AnyLook: StoryFn = () => {
   const [draws, setDraws] = useState(0);
   const issues = lookIssues(look, { isWally: false, others: [] });
 
-  const handleShape = ({ value }: { value: string[] }) =>
-    setLook({ ...look, shape: value[0] as AgentLook['shape'] });
-  const handleColor = ({ value }: { value: string[] }) =>
-    setLook({ ...look, color: value[0] as AgentLook['color'] });
-  const handleEyes = ({ value }: { value: string[] }) =>
-    setLook({ ...look, eyes: value[0] as AgentLook['eyes'] });
-  const handleProp = ({ value }: { value: string[] }) =>
-    setLook({ ...look, prop: value[0] as AgentLook['prop'] });
+  const handleShape = ({ value }: { value: string[] }) => {
+    const next = AGENT_SHAPES.find(option => option.id === value[0])?.id;
+    if (next) setLook({ ...look, shape: next });
+  };
+  const handleColor = ({ value }: { value: string[] }) => {
+    const next = AGENT_COLORS.find(option => option.id === value[0])?.id;
+    if (next) setLook({ ...look, color: next });
+  };
+  const handleEyes = ({ value }: { value: string[] }) => {
+    const next = AGENT_EYES.find(option => option.id === value[0])?.id;
+    if (next) setLook({ ...look, eyes: next });
+  };
+  const handleProp = ({ value }: { value: string[] }) => {
+    const next = AGENT_PROPS.find(option => option.id === value[0])?.id;
+    if (next) setLook({ ...look, prop: next });
+  };
   const handleRandom = () => {
     setLook(defaultLook(`random-${draws}`, [], PROP_POOL));
     setDraws(draws + 1);

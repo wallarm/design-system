@@ -5,14 +5,23 @@
 // `ids` change, and a closing element after it closes or opens, upstream `onFieldClosed`), not a
 // `WeakSet`, and one realm record (R290), so a second copy of behaviors on the page finds the
 // first copy's fields. The closed elements are a realm record too.
-const fieldRoots = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.fieldRoots@1')] ??=
-  new WeakMap()) as WeakMap<Element, () => void>;
+import { shared } from '../../kernel/narrow';
+
+const fieldRoots = shared(
+  'wds.fieldRoots@1',
+  (value): value is WeakMap<Element, () => void> => value instanceof WeakMap,
+  () => new WeakMap<Element, () => void>(),
+);
 
 // Elements a field around them doesn't reach into, like a combobox's popup,
 // whose search input isn't the field's control, with what each hold lets
 // through (UI SDK 0129097e).
-const closed = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.fieldClosed@1')] ??=
-  new WeakMap()) as WeakMap<Element, Set<(control: Element) => boolean>>;
+const closed = shared(
+  'wds.fieldClosed@1',
+  (value): value is WeakMap<Element, Set<(control: Element) => boolean>> =>
+    value instanceof WeakMap,
+  () => new WeakMap<Element, Set<(control: Element) => boolean>>(),
+);
 
 function holdRoot(el: HTMLElement, resync: () => void): () => void {
   fieldRoots.set(el, resync);

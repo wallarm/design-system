@@ -1,12 +1,5 @@
-import type {
-  AnchorHTMLAttributes,
-  ButtonHTMLAttributes,
-  FC,
-  MouseEventHandler,
-  ReactElement,
-  Ref,
-} from 'react';
-import { MenuItem } from '@wallarm-org/behaviors/react';
+import type { FC, ReactElement } from 'react';
+import { MenuItem, mergeRefs } from '@wallarm-org/behaviors/react';
 import type { BreadcrumbsItemProps } from '../../../components/Breadcrumbs/BreadcrumbsItem';
 import { breadcrumbsEllipsisClasses } from '../../../components/Breadcrumbs/classes';
 import { dropdownMenuItemVariants } from '../../../components/DropdownMenu/classes';
@@ -58,6 +51,8 @@ export const BreadcrumbsFold: FC<BreadcrumbsFoldProps> = ({ items }) => {
               ...rest
             } = item.props;
             const key = item.key ?? index;
+            // The level's ref takes a link or a button: one callback fits the node rendered.
+            const levelRef = mergeRefs<HTMLButtonElement | HTMLAnchorElement>(ref);
             // An icon-only level is named by its `aria-label`; in a menu there is room to show it.
             // The attribute stays on the node too, so the level is named the same in both places.
             const content = (
@@ -72,11 +67,11 @@ export const BreadcrumbsFold: FC<BreadcrumbsFoldProps> = ({ items }) => {
                 {href ? (
                   <a
                     data-testid={itemTestId}
-                    {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
-                    ref={ref as Ref<HTMLAnchorElement>}
+                    {...rest}
+                    ref={levelRef}
                     aria-label={ariaLabel}
                     href={href}
-                    onClick={onClick as MouseEventHandler<HTMLAnchorElement>}
+                    onClick={onClick}
                     className={itemClasses}
                   >
                     {content}
@@ -85,10 +80,10 @@ export const BreadcrumbsFold: FC<BreadcrumbsFoldProps> = ({ items }) => {
                   <button
                     type='button'
                     data-testid={itemTestId}
-                    {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
-                    ref={ref as Ref<HTMLButtonElement>}
+                    {...rest}
+                    ref={levelRef}
                     aria-label={ariaLabel}
-                    onClick={onClick as MouseEventHandler<HTMLButtonElement>}
+                    onClick={onClick}
                     className={itemClasses}
                   >
                     {content}

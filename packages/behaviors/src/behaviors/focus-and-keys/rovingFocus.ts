@@ -11,15 +11,17 @@ import {
   stepFor,
 } from '../../collections/collection';
 import { isComposing } from '../../kernel/events';
+import { prop } from '../../kernel/narrow';
 import { createOrder } from '../../kernel/order';
-import type { ListHighlightDetails, PrimitiveContext } from '../../kernel/types';
+import { fieldEntry } from '../../kernel/store';
+import type { FieldOf, ListHighlightDetails, PrimitiveContext } from '../../kernel/types';
 import { createTypeahead, isTypeaheadKey, labelOf } from '../../text/typeahead';
 import { watchMoveWait } from './moveWait';
 
 /** @experimental */
 export interface RovingFocusOptions<S> {
   /** The state field holding the stop key (`string | null`). */
-  key: keyof S & string;
+  key: FieldOf<S, string | null>;
   /** Which arrows move focus. Defaults to `'vertical'`. */
   orientation?: () => 'horizontal' | 'vertical' | 'both';
   /** Whether moving past either end wraps. Defaults to `false`. */
@@ -218,10 +220,10 @@ export function createRovingFocus<O, S>(
   const onPointerDown = (event: PointerEvent) => {
     pointed = event.target;
   };
-  const onFocusIn = (event: FocusEvent) => {
+  const onFocusIn = (event: FocusEvent, el: HTMLElement) => {
     if (heard.has(event)) return;
     heard.add(event);
-    focused = event.currentTarget as HTMLElement;
+    focused = el;
     const byPointer = pointed instanceof Node && focused.contains(pointed);
     pointed = null;
     clearPending();
@@ -282,7 +284,13 @@ export function createRovingFocus<O, S>(
       for (const entry of entries.values()) if (!entry.el.isConnected) all.push([entry.key, entry]);
     return all;
   };
-  const setStop = (stop: string | null) => store.set({ [options.key]: stop } as Partial<S>);
+  // `options.key` names a `string | null` field of the state, read and written by name.
+  const getStop = () => {
+    const stop = prop(store.get(), options.key);
+    return typeof stop === 'string' ? stop : null;
+  };
+  const setStop = (stop: string | null) =>
+    store.set(fieldEntry<S, string | null>(options.key, stop));
 
   // The registered, focusable item that holds focus right now, if any.
   function focusedKey() {
@@ -378,7 +386,7 @@ export function createRovingFocus<O, S>(
       return datum !== undefined && focusable(datum);
     };
     // ponytail: one level only; a removed fallback falls through to the stop, not to its own fallback.
-    const stop = store.get()[options.key] as string | null;
+    const stop = getStop();
     const target = fallback !== undefined && reachable(fallback) ? fallback : stop;
     if (target !== null && reachable(target)) moveTo(target, entries.get(target)?.el);
   }
@@ -390,7 +398,7 @@ export function createRovingFocus<O, S>(
     const from = event.relatedTarget;
     if (from instanceof Node && [...entries.values()].some(entry => entry.el.contains(from)))
       return false;
-    const stop = store.get()[options.key] as string | null;
+    const stop = getStop();
     if (stop === null || entries.has(stop) || !inData(stop)) return false;
     moveTo(stop, undefined, event);
     return true;
@@ -455,7 +463,8 @@ export function createRovingFocus<O, S>(
       entries.set(key, entry);
       const leave = order.add(entry);
       if (!remember) el.addEventListener('focusout', onFocusOut);
-      el.addEventListener('focusin', onFocusIn);
+      const focusIn = (event: FocusEvent) => onFocusIn(event, el);
+      el.addEventListener('focusin', focusIn);
       el.addEventListener('focusout', onFocusLeave);
       el.addEventListener('pointerdown', onPointerDown);
       // Data mode: the stop comes from the data, so a row's mount changes nothing but late focus,
@@ -468,7 +477,7 @@ export function createRovingFocus<O, S>(
       if (connected) recompute();
       return () => {
         el.removeEventListener('focusout', onFocusOut);
-        el.removeEventListener('focusin', onFocusIn);
+        el.removeEventListener('focusin', focusIn);
         el.removeEventListener('focusout', onFocusLeave);
         el.removeEventListener('pointerdown', onPointerDown);
         // A no-op when a re-bind replaced the entry.
@@ -628,7 +637,8 @@ function landing(
   loop: boolean,
   reachable: (row: Row) => boolean,
 ): Row | undefined {
-  const current = all[at] as Row;
+  const current = all[at];
+  if (!current) return undefined;
   // A page with `loop` wraps by the reachable count, which takes every row.
   if (typeof step === 'number' && loop && Math.abs(step) !== 1) {
     const list = all.filter(reachable);
@@ -649,8 +659,8 @@ function landing(
       if (!loop || typeof step !== 'number') break;
       index = (index + all.length) % all.length;
     }
-    const row = all[index] as Row;
-    if (!reachable(row)) continue;
+    const row = all[index];
+    if (!row || !reachable(row)) continue;
     found = row;
     left--;
   }

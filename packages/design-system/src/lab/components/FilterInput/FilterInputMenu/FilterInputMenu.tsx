@@ -134,14 +134,15 @@ export const FilterInputMenu: FC<FilterInputMenuProps> = ({
     for (const v of selected) {
       const key = String(v);
       const i = indexByKey.get(key);
+      const present = i == null ? undefined : result[i];
       // Already present with a real (non-raw) label — leave it.
-      if (i != null && result[i]!.label !== key) continue;
+      if (present && present.label !== key) continue;
       // A type-conforming value of a typed field is a genuine entry — don't
       // relabel it from an unrelated field (AS-1171).
       if (!canBorrowCrossFieldLabel(selectedField, v)) continue;
       const label = findValueLabelInFields(v, fields);
       if (label === undefined) continue;
-      if (i != null) result[i] = { ...result[i]!, value: v, label };
+      if (i != null && present) result[i] = { ...present, value: v, label };
       else {
         result.push({ value: v, label });
         indexByKey.set(key, result.length - 1);

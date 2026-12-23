@@ -12,6 +12,8 @@
 // list inside a popup.
 import type { AsyncOptionsStatus } from '../behaviors/lists/asyncOptions';
 import { slotProps } from '../kernel/definePrimitive';
+import { targetElement, viewOf } from '../kernel/narrow';
+import { entry } from '../kernel/store';
 import type { SlotDefinition, Store } from '../kernel/types';
 import { type ListNameState, listName } from './fieldName';
 import type { ItemMeta, Listbox, ListEmptyState, ListStatusState } from './listboxEngine';
@@ -78,12 +80,12 @@ type ItemProps = {
 // What a list with an input needs from its component for the shared parts:
 // the engine, the latest props of an item, the text it filters by, and
 // whether nothing matches.
-type OptionListApi = {
+type OptionListApi<State = never> = {
   listbox: Listbox;
   internal: {
     itemProps: (key: string) => ItemMeta | undefined;
     filterQuery: () => string;
-    isEmpty: (state: never) => boolean;
+    isEmpty: (state: State) => boolean;
     itemCount: () => number;
   };
 };
@@ -139,18 +141,20 @@ function keyWhileBound<K extends string>(
   name: K,
   key: string,
 ) {
-  store.set({ [name]: [...store.get()[name], key] } as unknown as Record<K, readonly string[]>);
+  store.set(entry(name, [...store.get()[name], key]));
   return () =>
-    store.set({ [name]: store.get()[name].filter(item => item !== key) } as unknown as Record<
-      K,
-      readonly string[]
-    >);
+    store.set(
+      entry(
+        name,
+        store.get()[name].filter(item => item !== key),
+      ),
+    );
 }
 
 // Ours (`flagWhileBound`): a state flag that's true while its part is bound.
 function flagWhileBound<K extends string>(store: Store<Record<K, boolean>>, name: K) {
-  store.set({ [name]: true } as Record<K, boolean>);
-  return () => store.set({ [name]: false } as Record<K, boolean>);
+  store.set(entry(name, true));
+  return () => store.set(entry(name, false));
 }
 
 // A group of items, named by its label, and hidden while none of its items match.
@@ -187,11 +191,7 @@ function groupLabelPart<State extends GroupLabelsState, Api>(): SlotDefinition<
     }),
     attrs: (_state, view) => ({ id: view.id('group-label', String(view.props.group)) }),
     bind: (_el, { store, props }) =>
-      keyWhileBound(
-        store as unknown as Store<{ groupLabels: readonly string[] }>,
-        'groupLabels',
-        String(props.group),
-      ),
+      keyWhileBound<'groupLabels'>(store, 'groupLabels', String(props.group)),
   };
 }
 
@@ -211,13 +211,11 @@ function optionSeparatorPart<
 }
 
 // Shown while no item matches. It stays in the page, so its message is announced when it appears.
-function emptyPart<State extends OptionListState, Api extends OptionListApi>(): SlotDefinition<
-  State,
-  Api,
-  ListEmptyState
-> {
-  const isEmpty = (state: State, api: Api) =>
-    (api.internal.isEmpty as (state: State) => boolean)(state);
+function emptyPart<
+  State extends OptionListState,
+  Api extends OptionListApi<State>,
+>(): SlotDefinition<State, Api, ListEmptyState> {
+  const isEmpty = (state: State, api: Api) => api.internal.isEmpty(state);
   return {
     state: (state, view) => ({
       loading: state.status === 'loading',
@@ -281,8 +279,7 @@ function listPart<
       ...listName(state, view.id),
       'aria-busy': state.status === 'loading' ? 'true' : undefined,
     }),
-    bind: (_el, { store }) =>
-      flagWhileBound(store as unknown as Store<{ listed: boolean }>, 'listed'),
+    bind: (_el, { store }) => flagWhileBound<'listed'>(store, 'listed'),
   };
 }
 
@@ -302,12 +299,19 @@ const blocksImplicitSubmission = new Set([
   'number',
 ]);
 
-const defaultButton = (form: HTMLFormElement) =>
-  Array.from(
-    (form.getRootNode() as ParentNode).querySelectorAll<HTMLButtonElement | HTMLInputElement>(
-      'button, input[type=submit], input[type=image]',
-    ),
-  ).find(el => el.form === form && (el.type === 'submit' || el.type === 'image'));
+function defaultButton(form: HTMLFormElement) {
+  const view = viewOf(form);
+  const root = form.getRootNode();
+  // The form's document or shadow root, or its own tree while it's out of the page.
+  const scope =
+    root instanceof view.Document || root instanceof view.DocumentFragment ? root : form;
+  return Array.from(scope.querySelectorAll('button, input[type=submit], input[type=image]')).find(
+    (el): el is HTMLButtonElement | HTMLInputElement =>
+      (el instanceof view.HTMLButtonElement || el instanceof view.HTMLInputElement) &&
+      el.form === form &&
+      (el.type === 'submit' || el.type === 'image'),
+  );
+}
 
 // Submits the form the way Enter in it would: it clicks the default button, or
 // submits a form without one when nothing else claims Enter (upstream `forms/form`; ours: no
@@ -359,7 +363,7 @@ function createTouchPress() {
   return {
     start(event: PointerEvent) {
       if (event.pointerType !== 'touch') return;
-      const doc = (event.target as Element).ownerDocument;
+      const doc = targetElement(event)?.ownerDocument ?? document;
       const types = ['click', 'pointercancel', 'pointerdown'] as const;
       for (const type of types) doc.addEventListener(type, end, { capture: true });
       stop = () => {
@@ -396,7 +400,7 @@ function bindTouchPress(el: HTMLElement, touchPress: TouchPress): () => void {
 // focus went into the field's own parts or the list, or left the page. A blur to nothing during a
 // touch press on the list waits for the press to end. Ours: no sheet presentation.
 function leaveField(
-  event: Event,
+  event: FocusEvent,
   {
     api,
     store,
@@ -416,7 +420,8 @@ function leaveField(
   const inside = (target: Node | null) =>
     !!target && (internal.ownsElement(target) || !!internal.contentElement()?.contains(target));
   const leave = () => internal.hide('focus-out', event);
-  const next = (event as FocusEvent).relatedTarget as Node | null;
+  const { relatedTarget: related } = event;
+  const next = related instanceof viewOf(internal.contentElement()).Node ? related : null;
   if (!store.get().open || inside(next)) return;
   if (next) {
     leave();

@@ -12,7 +12,6 @@ import type { SelectDataItem } from '../Select/collection';
 import { SelectFilterButton } from '../Select/SelectFilterButton';
 import { SelectFilterClear } from '../Select/SelectFilterClear';
 import { useFilterCascadeContext } from './FilterCascadeContext';
-import type { CascadeItem } from './lib';
 
 export { OPEN_LOOK } from '../Select/SelectFilterButton';
 
@@ -59,7 +58,7 @@ export const FilterCascadeTrigger: FC<FilterCascadeTriggerProps> = ({ children, 
     child => isValidElement(child) && child.type === FilterCascadeClear,
   );
   const renderIcon = (item: SelectDataItem) => {
-    const { data } = item as CascadeItem;
+    const data = 'data' in item ? item.data : undefined;
     return data === undefined ? null : accessors.getIcon?.(data);
   };
   return (

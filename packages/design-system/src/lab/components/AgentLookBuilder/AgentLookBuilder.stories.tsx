@@ -131,10 +131,23 @@ export const AnyLook: StoryFn = () => {
   const issues = lookIssues(look, { isWally: false, others: [] });
 
   // A single Select gives the picked value (or null); the lists have no empty option.
-  const handleShape = (value: unknown) => setLook({ ...look, shape: value as AgentLook['shape'] });
-  const handleColor = (value: unknown) => setLook({ ...look, color: value as AgentLook['color'] });
-  const handleEyes = (value: unknown) => setLook({ ...look, eyes: value as AgentLook['eyes'] });
-  const handleProp = (value: unknown) => setLook({ ...look, prop: value as AgentLook['prop'] });
+  // Each list's option of that value, so the look takes the kit's typed id.
+  const handleShape = (value: unknown) => {
+    const shape = AGENT_SHAPES.find(option => option.id === value)?.id;
+    if (shape) setLook({ ...look, shape });
+  };
+  const handleColor = (value: unknown) => {
+    const color = AGENT_COLORS.find(option => option.id === value)?.id;
+    if (color) setLook({ ...look, color });
+  };
+  const handleEyes = (value: unknown) => {
+    const eyes = AGENT_EYES.find(option => option.id === value)?.id;
+    if (eyes) setLook({ ...look, eyes });
+  };
+  const handleProp = (value: unknown) => {
+    const prop = AGENT_PROPS.find(option => option.id === value)?.id;
+    if (prop) setLook({ ...look, prop });
+  };
   const handleRandom = () => {
     setLook(defaultLook(`random-${draws}`, [], PROP_POOL));
     setDraws(draws + 1);
@@ -144,14 +157,22 @@ export const AnyLook: StoryFn = () => {
   const [dsLook, setDsLook] = useState<DS.AgentLook>(DS_FIRST_LOOK);
   const [dsDraws, setDsDraws] = useState(0);
   const dsIssues = DSAgentLookBuilder.lookIssues(dsLook, { isWally: false, others: [] });
-  const handleDsShape = ({ value }: { value: string[] }) =>
-    setDsLook({ ...dsLook, shape: value[0] as DS.AgentLook['shape'] });
-  const handleDsColor = ({ value }: { value: string[] }) =>
-    setDsLook({ ...dsLook, color: value[0] as DS.AgentLook['color'] });
-  const handleDsEyes = ({ value }: { value: string[] }) =>
-    setDsLook({ ...dsLook, eyes: value[0] as DS.AgentLook['eyes'] });
-  const handleDsProp = ({ value }: { value: string[] }) =>
-    setDsLook({ ...dsLook, prop: value[0] as DS.AgentLook['prop'] });
+  const handleDsShape = ({ value }: { value: string[] }) => {
+    const next = DSAgentLookBuilder.AGENT_SHAPES.find(option => option.id === value[0])?.id;
+    if (next) setDsLook({ ...dsLook, shape: next });
+  };
+  const handleDsColor = ({ value }: { value: string[] }) => {
+    const next = DSAgentLookBuilder.AGENT_COLORS.find(option => option.id === value[0])?.id;
+    if (next) setDsLook({ ...dsLook, color: next });
+  };
+  const handleDsEyes = ({ value }: { value: string[] }) => {
+    const next = DSAgentLookBuilder.AGENT_EYES.find(option => option.id === value[0])?.id;
+    if (next) setDsLook({ ...dsLook, eyes: next });
+  };
+  const handleDsProp = ({ value }: { value: string[] }) => {
+    const next = DSAgentLookBuilder.AGENT_PROPS.find(option => option.id === value[0])?.id;
+    if (next) setDsLook({ ...dsLook, prop: next });
+  };
   const handleDsRandom = () => {
     setDsLook(DS.defaultLook(`random-${dsDraws}`, [], DS_PROP_POOL));
     setDsDraws(dsDraws + 1);

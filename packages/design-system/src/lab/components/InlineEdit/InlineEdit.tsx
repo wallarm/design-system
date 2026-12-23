@@ -12,19 +12,26 @@ import {
   type InlineEditSubmitMode,
 } from './InlineEditContext';
 
-export interface InlineEditProps<T = unknown> extends TestableProps {
-  value?: T;
-  defaultValue?: T;
-  onValueChange?: (value: T) => void;
-  onValueCommit?: (value: T) => void | Promise<unknown>;
-  onValueRevert?: (value: T) => void;
+/**
+ * The value is what the editor inside writes (a string, a date string, a list of keys), so the
+ * root holds it as `unknown`: a handler narrows it to what its editor writes.
+ */
+export interface InlineEditProps extends TestableProps {
+  value?: unknown;
+  defaultValue?: unknown;
+  onValueChange?: (value: unknown) => void;
+  onValueCommit?: (value: unknown) => void | Promise<unknown>;
+  onValueRevert?: (value: unknown) => void;
   /**
    * Commit guard, run before `onValueCommit` with the draft and the committed value. Only an
    * explicit `false` (or a Promise of it) keeps editing; a throw or a rejection is an error.
    * While its Promise runs the edit is held: another submit and a blur do nothing, Escape still
    * cancels, and a draft that changed meanwhile declines.
    */
-  onBeforeValueCommit?: (value: T, committedValue: T) => boolean | void | Promise<boolean | void>;
+  onBeforeValueCommit?: (
+    value: unknown,
+    committedValue: unknown,
+  ) => boolean | void | Promise<boolean | void>;
   edit?: boolean;
   defaultEdit?: boolean;
   onEditChange?: (editing: boolean) => void;
@@ -42,14 +49,17 @@ export interface InlineEditProps<T = unknown> extends TestableProps {
 
 const ID = 'value';
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>
-  typeof (value as PromiseLike<unknown> | undefined)?.then === 'function';
+  (typeof value === 'object' || typeof value === 'function') &&
+  value !== null &&
+  'then' in value &&
+  typeof value.then === 'function';
 
 /**
  * DS `InlineEdit` on the behaviors `createInlineEdit` (`useInlineEdit`): the behavior owns the
  * session (start, keys, blur policy, pending commit, cancel, focus return); this root owns the
  * DS state around it (draft, status, guard, saved timer). The DS's API.
  */
-export function InlineEdit<T = unknown>({
+export function InlineEdit({
   value,
   defaultValue,
   onValueChange,
@@ -70,11 +80,11 @@ export function InlineEdit<T = unknown>({
   children,
   ref,
   'data-testid': testIdProp,
-}: InlineEditProps<T>): ReactElement {
+}: InlineEditProps): ReactElement {
   const testId = useTestId(undefined, testIdProp);
   const rootRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergedRef(ref, rootRef);
-  const [committedValue, setCommitted] = useControlled<T>({
+  const [committedValue, setCommitted] = useControlled<unknown>({
     controlled: value,
     default: defaultValue,
   });
@@ -82,9 +92,9 @@ export function InlineEdit<T = unknown>({
     controlled: edit,
     default: defaultEdit,
   });
-  const [draft, setDraft] = useState<T>(committedValue as T);
+  const [draft, setDraft] = useState<unknown>(committedValue);
   // Read by async continuations and the behavior's `draft`, before a re-render.
-  const draftBox = useRef<T>(committedValue as T);
+  const draftBox = useRef<unknown>(committedValue);
   const [autoStatus, setAutoStatus] = useState<InlineEditStatus>('idle');
   const [autoError, setAutoError] = useState<string | undefined>(undefined);
   const [override, setOverride] = useState<{ token: symbol; mode: InlineEditSubmitMode } | null>(
@@ -116,7 +126,7 @@ export function InlineEdit<T = unknown>({
     setEditing(next);
     onEditChange?.(next);
   };
-  const reset = (to: T) => {
+  const reset = (to: unknown) => {
     draftBox.current = to;
     setDraft(to);
     setAutoStatus('idle');
@@ -128,7 +138,7 @@ export function InlineEdit<T = unknown>({
   };
 
   // The commit tail: a Promise from `onValueCommit` shows `loading`, then `saved` or the error.
-  const runCommit = (current: T, token: symbol): boolean | Promise<boolean> => {
+  const runCommit = (current: unknown, token: symbol): boolean | Promise<boolean> => {
     const result = onValueCommit?.(current);
     const done = () => {
       setCommitted(current);
@@ -156,8 +166,8 @@ export function InlineEdit<T = unknown>({
     );
   };
 
-  const { editing: sessionId, edit: session } = useInlineEditBehavior<T>({
-    value: () => committedValue as T,
+  const { editing: sessionId, edit: session } = useInlineEditBehavior<unknown>({
+    value: () => committedValue,
     draft: () => draftBox.current,
     // DS commits an unchanged value too: `onValueCommit` runs and the status shows.
     commitUnchanged: true,
@@ -170,14 +180,14 @@ export function InlineEdit<T = unknown>({
     tab: 'native',
     stopEscape: false,
     disabled: () => disabled || readOnly,
-    commit: (_id, current) => {
+    commit: (_id: string, current: unknown) => {
       if (resolvedStatus === 'loading') return false;
       const token = Symbol('inline-edit-submit');
       owner.current = token;
       if (!onBeforeValueCommit) return runCommit(current, token);
       let verdict: ReturnType<typeof onBeforeValueCommit>;
       try {
-        verdict = onBeforeValueCommit(current, committedValue as T);
+        verdict = onBeforeValueCommit(current, committedValue);
       } catch (reason) {
         fail(reason);
         return false;
@@ -197,9 +207,9 @@ export function InlineEdit<T = unknown>({
     },
     onCancel: () => {
       owner.current = null;
-      reset(committedValue as T);
+      reset(committedValue);
       setEditingState(false);
-      onValueRevert?.(committedValue as T);
+      onValueRevert?.(committedValue);
     },
     // Lab: focus goes back to the preview after Enter or Escape (DS leaves it on the body),
     // except where focusing the preview starts editing again.
@@ -214,10 +224,10 @@ export function InlineEdit<T = unknown>({
     if (editing && sessionId === null) session.start(ID);
   };
 
-  const context: InlineEditContextValue<T> = {
+  const context: InlineEditContextValue = {
     editing: Boolean(editing),
     value: draft,
-    committedValue: committedValue as T,
+    committedValue: committedValue,
     status: resolvedStatus,
     invalid,
     errorMessage: autoError,
@@ -235,7 +245,7 @@ export function InlineEdit<T = unknown>({
     edit: () => {
       if (disabled || readOnly) return;
       owner.current = null;
-      reset(committedValue as T);
+      reset(committedValue);
       session.start(ID);
       setEditingState(true);
     },
@@ -259,7 +269,7 @@ export function InlineEdit<T = unknown>({
   };
 
   return (
-    <InlineEditProvider value={context as InlineEditContextValue}>
+    <InlineEditProvider value={context}>
       <TestIdProvider value={testId}>
         <div
           ref={mergedRef}

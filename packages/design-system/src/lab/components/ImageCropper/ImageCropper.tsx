@@ -11,7 +11,8 @@ import type {
   ChangeDetails,
   ChangeSource,
   ImageCrop,
-  ImageCropperOptions,
+  ImageCropperCropReason,
+  ImageCropperZoomReason,
 } from '@wallarm-org/behaviors';
 import { ImageCropperRoot } from '@wallarm-org/behaviors/react';
 import { cn } from '../../../utils/cn';
@@ -19,19 +20,12 @@ import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 
 /** A region of the source image, in its own pixels (floats, never rounded). */
 export type ImageCropperCrop = ImageCrop;
-export type ImageCropperZoomChangeReason = 'wheel' | 'pinch' | 'zoom-key' | 'image-load';
+/** `imperative` comes from an agent's `setZoom`. */
+export type ImageCropperZoomChangeReason = ImageCropperZoomReason;
 /** Cancelable: `details.cancel()` (or not taking the value, when controlled) moves nothing. */
 export type ImageCropperZoomChangeDetails = ChangeDetails<ImageCropperZoomChangeReason>;
-export type ImageCropperCropChangeReason =
-  | 'image-load'
-  | 'image-error'
-  | 'drag'
-  | 'pinch'
-  | 'wheel'
-  | 'step-key'
-  | 'zoom-key'
-  | 'zoom-input'
-  | 'aspect-ratio-change';
+/** `imperative` comes from an agent's `setCrop`. */
+export type ImageCropperCropChangeReason = ImageCropperCropReason;
 /** A notification: no `cancel()`. */
 export type ImageCropperCropChangeDetails = {
   reason: ImageCropperCropChangeReason;
@@ -110,9 +104,8 @@ export const ImageCropper: FC<ImageCropperProps> = ({
         ...(viewportId !== undefined && { viewport: () => viewportId }),
         ...(selectionId !== undefined && { selection: () => selectionId }),
       }}
-      // The lab reasons are the kernel's minus `imperative`, which no lab API sends (R134, R135).
-      onZoomChange={onZoomChange as ImageCropperOptions['onZoomChange']}
-      onCropChange={onCropChange as ImageCropperOptions['onCropChange']}
+      onZoomChange={onZoomChange}
+      onCropChange={onCropChange}
     >
       <TestIdProvider value={testId}>
         <PartIdContext value={setPartId}>{children}</PartIdContext>

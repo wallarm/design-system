@@ -102,10 +102,9 @@ file: {
     };
   },
   press: (ctx, event) => {
-    const modifiers = event as MouseEvent | undefined;
     ctx.api.selection.press(String(ctx.key), event, {
-      shift: Boolean(modifiers?.shiftKey),
-      meta: Boolean(modifiers?.metaKey || modifiers?.ctrlKey),
+      shift: Boolean(event?.shiftKey),
+      meta: Boolean(event?.metaKey || event?.ctrlKey),
     });
   },
   bind: (el, ctx) => ctx.api.roving.register(String(ctx.key), el, { disabled: false }),

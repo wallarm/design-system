@@ -48,7 +48,8 @@ export const ResizablePanel: FC<ResizablePanelProps> = ({
     }),
     isCollapsed: () => !!controller?.isCollapsed(id),
     resize: size => {
-      controller?.resize(id, toSize(size) as `${number}%`);
+      const target = toSize(size);
+      if (target !== undefined) controller?.resize(id, target);
     },
   }));
   // rrp's `onResize(size, id, previous)`: after each change of this panel's size.

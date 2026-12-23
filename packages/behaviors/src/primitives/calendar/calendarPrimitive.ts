@@ -34,7 +34,6 @@ import { bindPageLocale, localeOf } from '../../text/locale';
 import {
   addMonthsTo,
   type CalendarCell,
-  type CalendarRangeValue,
   type DateMatchers,
   gridWeeks,
   type ISOMonth,
@@ -44,7 +43,7 @@ import {
   monthOf,
   monthToShow,
   moveDate,
-  normalizeCalendarValue,
+  normalizeOneOrRange,
   pageMonth,
   pressRange,
   type RangeRules,
@@ -240,7 +239,7 @@ export interface CalendarInternals extends CalendarApi {
   press(date: ISODate, event: Event): void;
   hover(date: ISODate, event: PointerEvent): void;
   leave(): void;
-  step(direction: 1 | -1, event: Event): void;
+  step(direction: 1 | -1, event?: Event): void;
   focusIn(date: ISODate): void;
 }
 
@@ -343,7 +342,7 @@ function viewOf(state: CalendarState): View {
 }
 
 function buildView(state: CalendarState): View {
-  const value = normalizeCalendarValue(state.mode, state.value) as CalendarValue | null;
+  const value = normalizeOneOrRange(state.mode, state.value);
   const dates = value === null ? [] : Array.isArray(value) ? value : [value];
   const start = dates[0] ? dateOf(dates[0]) : null;
   const end = dates[1] ? dateOf(dates[1]) : null;
@@ -359,7 +358,7 @@ function buildView(state: CalendarState): View {
   let preview: [ISODate, ISODate] | null = null;
   if (anchor !== null && state.hover !== null) {
     const range = rangeTo(anchor, state.hover, rulesOf(state));
-    preview = range ? [range[0], range[1] as ISODate] : null;
+    preview = range;
   }
   return { value, visible, start, end, anchor, preview, stop: stopOf(state, visible, start) };
 }
@@ -459,7 +458,7 @@ function dayLabel(state: CalendarState, date: ISODate, day: ReturnType<typeof da
 }
 
 const utc = (date: ISODate) => {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
   const time = new Date(0);
   time.setUTCFullYear(year, month - 1, day);
   return time;
@@ -488,9 +487,13 @@ function selectedText(view: View, locale: string) {
 }
 
 // Value reasons that are month reasons too; any other value write turns the month as `list-navigation`.
-const MONTH_REASONS: ReadonlySet<string> = new Set(['preset-press', 'input-change', 'imperative']);
+const MONTH_REASONS = [
+  'preset-press',
+  'input-change',
+  'imperative',
+] as const satisfies readonly CalendarMonthReason[];
 const monthReasonOf = (reason: CalendarValueReason): CalendarMonthReason =>
-  MONTH_REASONS.has(reason) ? (reason as CalendarMonthReason) : 'list-navigation';
+  MONTH_REASONS.find(month => month === reason) ?? 'list-navigation';
 
 const sameValue = (a: unknown, b: unknown) => String(a) === String(b);
 
@@ -610,8 +613,10 @@ export const calendar = definePrimitive({
     // Behavior: DS `useCalendarTime` (components/Calendar/useCalendarTime.ts): its `timeRef`
     // starts at 00:00, follows the value's time, and promotes every date-only single emit.
     let lastTime: TimeParts = { hour: 0, minute: 0 };
-    const timedValue = (value: CalendarValue | null): CalendarValue | null => {
-      if (!options().timed || typeof value !== 'string') return value;
+    const timedValue = (value: CalendarValue | null) =>
+      typeof value === 'string' ? timedDate(value) : value;
+    const timedDate = (value: ISODate | ISODateTime): ISODate | ISODateTime => {
+      if (!options().timed) return value;
       const current = view().value;
       if (typeof current === 'string') lastTime = timeParts(current) ?? lastTime;
       if (value.length > 10) {
@@ -658,7 +663,7 @@ export const calendar = definePrimitive({
       event?: Event,
     ): boolean => {
       const state = read();
-      const normalized = normalizeCalendarValue(state.mode, value) as CalendarValue | null;
+      const normalized = normalizeOneOrRange(state.mode, value);
       if (value !== null && normalized === null) return false;
       const next = clampValue(normalized);
       // Behavior: Zag `VALUE.SET` + `setFocusedValue` (date-picker.machine.mjs:815-819,1183-1195):
@@ -687,12 +692,12 @@ export const calendar = definePrimitive({
           typeof current.value === 'string' && current.value.length > 10
             ? timeParts(current.value)
             : undefined;
-        const next = timedValue(time ? withTime(date, time) : date) as CalendarValue;
+        const next = timedDate(time ? withTime(date, time) : date);
         if (!writeValue(next, 'item-press', event)) return;
         options().picked?.(next);
         return;
       }
-      const previous = current.value as CalendarRangeValue | null;
+      const previous = Array.isArray(current.value) ? current.value : null;
       const next = pressRange(previous, date, rulesOf(state));
       // A refused end keeps the start (OB-C5 fix: refused uncontrolled too).
       if (next === previous) return;
@@ -894,7 +899,7 @@ export const calendar = definePrimitive({
         disabled: stepDisabled(state, -1) || undefined,
         'data-disabled': present(stepDisabled(state, -1)),
       }),
-      press: (ctx, event) => ctx.api.step(-1, event as Event),
+      press: (ctx, event) => ctx.api.step(-1, event),
     },
     next: {
       typeOnButtonHost: true,
@@ -904,7 +909,7 @@ export const calendar = definePrimitive({
         disabled: stepDisabled(state, 1) || undefined,
         'data-disabled': present(stepDisabled(state, 1)),
       }),
-      press: (ctx, event) => ctx.api.step(1, event as Event),
+      press: (ctx, event) => ctx.api.step(1, event),
     },
     // One month: its header and grid. Its `offset` reaches the Grid inside.
     month: {

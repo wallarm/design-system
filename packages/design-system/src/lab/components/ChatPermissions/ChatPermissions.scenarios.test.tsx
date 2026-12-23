@@ -5,6 +5,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './ChatPermissions.stories';
 
@@ -16,7 +17,7 @@ const openPermissions = async () => {
 const rowNames = (content: HTMLElement) =>
   within(content)
     .getAllByRole('switch')
-    .map(input => [input.getAttribute('name'), (input as HTMLInputElement).checked]);
+    .map(input => [input.getAttribute('name'), ofType(input, HTMLInputElement).checked]);
 
 describe('Visual', () => {
   it('Should render open popover with all tools on correctly', async () => {

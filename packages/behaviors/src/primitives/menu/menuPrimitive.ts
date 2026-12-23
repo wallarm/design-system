@@ -39,6 +39,8 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { isComposing } from '../../kernel/events';
 import { slotId } from '../../kernel/ids';
+import { viewOf } from '../../kernel/narrow';
+import type { EventOf } from '../../kernel/reasons';
 import { clickForKey, withCause } from '../../kernel/source';
 import type {
   ChangeDetails,
@@ -95,6 +97,22 @@ export type MenuReason =
   /** Its trigger stopped rendering while it was open. */
   | 'anchor-hidden'
   | 'imperative';
+
+// Every reason an open can close with, so `open()` resolves with one of them.
+const MENU_REASONS = {
+  'trigger-press': 0,
+  'item-press': 0,
+  'escape-key': 0,
+  back: 0,
+  'outside-press': 0,
+  'focus-out': 0,
+  'trigger-hover': 0,
+  'submenu-switch': 0,
+  'parent-close': 0,
+  'window-blur': 0,
+  'anchor-hidden': 0,
+  imperative: 0,
+} satisfies Record<MenuReason, 0>;
 
 /**
  * `item-hover` and `list-navigation` (arrows and typeahead) as UI SDK's; ours: `close`, the menu
@@ -240,7 +258,7 @@ export interface MenuApi {
 export interface MenuInternals extends MenuApi {
   /** The listbox engine behind the keys' order, steps and typeahead (R334). @internal */
   listbox: Listbox;
-  select(value: string, event?: Event): void;
+  select(value: string, event?: MouseEvent | KeyboardEvent): void;
   /**
    * An agent's change to a mounted checkbox or radio item: its `onCheckedChange`, without
    * `onSelect` and without closing. Reason `item-press`, the item's own (R255). Throws for a key
@@ -248,9 +266,9 @@ export interface MenuInternals extends MenuApi {
    */
   setChecked(value: string, checked: boolean): boolean;
   /** Opens from the keyboard with the first or last item highlighted; `from` is a trigger's. */
-  openOn(at: 'first' | 'last', event?: Event, from?: MenuTriggerFrom): void;
+  openOn(at: 'first' | 'last', event?: EventOf<'trigger-press'>, from?: MenuTriggerFrom): void;
   /** A press on a trigger: opens for it, closes when open for it, or takes the open menu over. */
-  pressTrigger(event?: Event, from?: MenuTriggerFrom): void;
+  pressTrigger(event?: EventOf<'trigger-press'>, from?: MenuTriggerFrom): void;
   /** The options of the root menu: a submenu's items run its `onAction`. */
   rootOptions(): MenuOptions;
   /** Focuses the root menu's trigger, or its context trigger; a Tab that closes moves on from it. */
@@ -381,14 +399,24 @@ const isField = (el: EventTarget | null) =>
 
 type MenuSlot<P> = SlotDefinition<MenuState, MenuInternals, unknown, P>;
 
+// The item slots typed by their own props, so each part takes only its own. An option's `checked`
+// is required, which the shared slot's props can't say: it keeps the option's own list.
+const plainItemSlot = (props: SlotProps<ItemProps>): MenuSlot<ItemProps> =>
+  itemSlot('menuitem', props);
+const optionSlot = (
+  role: 'menuitemcheckbox' | 'menuitemradio',
+  props: SlotProps<OptionProps>,
+  type: OptionType,
+): MenuSlot<OptionProps> => ({ ...itemSlot(role, props, type), props });
+
 /** A plain item, or with `type` a checkbox or radio one: `aria-checked` and `data-state` from `checked`. */
-function itemSlot<P extends ItemProps>(
+function itemSlot(
   role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio',
-  props: SlotProps<P>,
+  props: SlotProps<Registered>,
   type?: OptionType,
-): MenuSlot<P> {
-  // `P` is generic here, so its props read through the widest shape.
-  const own = (view: { props: unknown }) => view.props as Registered;
+): MenuSlot<Registered> {
+  // Plain, checkbox and radio items share it, so their props read through the widest shape.
+  const own = (view: { props: Registered }) => view.props;
   return {
     role,
     focus: 'active-descendant',
@@ -658,13 +686,17 @@ export const menu = definePrimitive({
     };
 
     // A checkbox or radio item asked to turn `checked`, with its own details (see OptionProps).
-    const check = (item: Registered, value: string, checked: boolean, details: ChangeDetails) => {
+    const check = (
+      item: Registered,
+      value: string,
+      checked: boolean,
+      details: ChangeDetails<'item-press'>,
+    ) => {
       const checkedDetails = changeDetails('item-press', details.event, details.source);
       item.onCheckedChange?.(checked, checkedDetails);
       // A checkbox item's change has no `createChange`: report it as the menu's `checked`.
       if (item.type === 'checkbox' && !checkedDetails.canceled) {
-        const at = ctx as unknown as PrimitiveContext<unknown, unknown>;
-        reportChange(at, 'checked', { value, checked }, checkedDetails, {
+        reportChange(ctx, 'checked', { value, checked }, checkedDetails, {
           value,
           checked: !checked,
         });
@@ -679,7 +711,7 @@ export const menu = definePrimitive({
       store.set({ pending: on ? [...pending, value] : pending });
     };
     const silences = new Map<string, () => void>();
-    const select = (value: string, event?: Event) => {
+    const select = (value: string, event?: MouseEvent | KeyboardEvent) => {
       const item = items.get(value)?.props();
       // Choosing a pending item again waits for the first run.
       if (!item || item.disabled || store.get().pending.includes(value)) return;
@@ -737,9 +769,13 @@ export const menu = definePrimitive({
     // Ported from UI SDK's `onKeyDown` (menu-api.ts), on an active descendant instead of item focus.
     const keydown = (event: KeyboardEvent, el: HTMLElement) => {
       if (isComposing(event)) return;
-      const target = event.target as HTMLElement;
+      const { target } = event;
       // Keys from a submenu bubble through its parent's content. Only the owner handles them.
-      if (target !== el && target.closest('[role="menu"]') !== el) return;
+      if (
+        target !== el &&
+        !(target instanceof viewOf(el).Element && target.closest('[role="menu"]') === el)
+      )
+        return;
       if (event.key === 'Tab') {
         // UI SDK `tab: 'close'`: the whole menu closes and focus moves on from the root's trigger,
         // whose Tab the browser then takes. A modal one always traps.
@@ -947,7 +983,7 @@ export const menu = definePrimitive({
       }, OPEN_DELAY);
     };
 
-    const { take, ...opensApi } = overlayOpen<MenuReason>(ctx, setOpen);
+    const { take, ...opensApi } = overlayOpen<MenuReason>(ctx, setOpen, MENU_REASONS);
     const self: MenuInternals = {
       listbox,
       key: ctx.id,
@@ -1125,7 +1161,7 @@ export const menu = definePrimitive({
                   Boolean(own.contains(node) || contextTrigger?.contains(node)),
                 )
               : () => undefined;
-          let unlock = () => undefined as void;
+          let unlock: () => void = () => undefined;
           if (modal === true) {
             const kept = [el.parentElement ?? el, trigger()].filter(node => node !== null);
             inert = inertOutside(kept);
@@ -1161,7 +1197,9 @@ export const menu = definePrimitive({
           keys: [],
           onPress: ({ input }) => (input === 'mouse' ? false : undefined),
           onHold: ({ event }) => {
-            const { clientX: x, clientY: y } = event as PointerEvent;
+            // `keys: []`: only a pointer holds it.
+            if (!('clientX' in event)) return false;
+            const { clientX: x, clientY: y } = event;
             // Android may have opened it already at its own long-press `contextmenu`.
             if (!store.get().open) openAt({ x, y }, event);
             return false;
@@ -1286,13 +1324,13 @@ export const menu = definePrimitive({
       bind: (el, ctx) => ctx.api.bindContent(el, () => ctx.props.parentLayer?.() ?? null),
       update: contentUpdate,
     },
-    item: itemSlot('menuitem', slotProps<ItemProps>(itemKeys)),
-    'checkbox-item': itemSlot(
+    item: plainItemSlot(slotProps<ItemProps>(itemKeys)),
+    'checkbox-item': optionSlot(
       'menuitemcheckbox',
       slotProps<OptionProps>({ ...itemKeys, checked: true, onCheckedChange: true }),
       'checkbox',
     ),
-    'radio-item': itemSlot(
+    'radio-item': optionSlot(
       'menuitemradio',
       slotProps<OptionProps>({ ...itemKeys, checked: true, onCheckedChange: true }),
       'radio',

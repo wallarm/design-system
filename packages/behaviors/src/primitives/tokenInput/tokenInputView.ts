@@ -54,10 +54,14 @@ function layout(value: TokenInputValue) {
   return nodes;
 }
 
-const isHost = (node: Node | null | undefined): node is HTMLElement =>
-  node?.nodeType === Node.ELEMENT_NODE && (node as Element).hasAttribute(HOST);
-const isSentinel = (node: Node | null) =>
-  node?.nodeType === Node.ELEMENT_NODE && (node as Element).hasAttribute(SENTINEL_ATTRIBUTE);
+// By `nodeType`, which holds for a node of another frame too.
+const isText = (node: Node | null | undefined): node is Text => node?.nodeType === Node.TEXT_NODE;
+const isElement = (node: Node | null | undefined): node is Element =>
+  node?.nodeType === Node.ELEMENT_NODE;
+const isHost = (node: Node | null | undefined): node is Element =>
+  isElement(node) && node.hasAttribute(HOST);
+const isSentinel = (node: Node | null | undefined): node is Element =>
+  isElement(node) && node.hasAttribute(SENTINEL_ATTRIBUTE);
 const realLength = (text: string) => text.replaceAll(ANCHOR, '').length;
 
 function createTokenView(
@@ -86,11 +90,11 @@ function createTokenView(
   const hosts = new Map<string, Entry>();
   let hostCount = 0;
 
-  function hostFor(token: Token) {
-    let entry = hosts.get(token.id!);
+  function hostFor(token: Token, id: string) {
+    let entry = hosts.get(id);
     if (!entry) {
       const host = doc.createElement('span');
-      host.setAttribute(HOST, token.id!);
+      host.setAttribute(HOST, id);
       host.setAttribute('contenteditable', 'false');
       host.setAttribute('spellcheck', 'false');
       host.setAttribute('data-slot', 'token-input-host');
@@ -100,7 +104,7 @@ function createTokenView(
       label.setAttribute('data-slot', 'token-input-token-label');
       host.append(content, label);
       entry = { host, content, label, labelText: doc.createTextNode(''), token };
-      hosts.set(token.id!, entry);
+      hosts.set(id, entry);
     }
     entry.token = token;
     const description = ` ${describe(token)}`;
@@ -148,16 +152,16 @@ function createTokenView(
     for (const item of wanted) {
       if (item === SENTINEL) {
         if (isSentinel(cursor)) {
-          cursor = cursor!.nextSibling;
+          cursor = cursor.nextSibling;
         } else {
           el.insertBefore(doc.createElement('br'), cursor).setAttribute(SENTINEL_ATTRIBUTE, '');
         }
         continue;
       }
       if (typeof item === 'string') {
-        if (cursor?.nodeType === Node.TEXT_NODE) {
-          if ((cursor as Text).data !== item) {
-            (cursor as Text).data = item;
+        if (isText(cursor)) {
+          if (cursor.data !== item) {
+            cursor.data = item;
           }
           cursor = cursor.nextSibling;
         } else {
@@ -165,8 +169,10 @@ function createTokenView(
         }
         continue;
       }
-      const element = hostFor(item);
-      used.add(item.id!);
+      // A rendered value is normalized: every token has its id.
+      const id = item.id ?? '';
+      const element = hostFor(item, id);
+      used.add(id);
       if (cursor === element) {
         cursor = cursor.nextSibling;
       } else {
@@ -199,29 +205,30 @@ function createTokenView(
     const value: TokenInputValue = [];
     const walk = (parent: Node, nested: boolean) => {
       parent.childNodes.forEach((node, index) => {
-        if (node.nodeType === Node.TEXT_NODE) {
-          value.push((node as Text).data.replaceAll(ANCHOR, ''));
+        if (isText(node)) {
+          value.push(node.data.replaceAll(ANCHOR, ''));
           return;
         }
-        if (node.nodeType !== Node.ELEMENT_NODE) {
+        if (!isElement(node)) {
           return;
         }
-        if (isHost(node)) {
-          const entry = hosts.get(node.getAttribute(HOST)!);
+        const hostId = node.getAttribute(HOST);
+        if (hostId !== null) {
+          const entry = hosts.get(hostId);
           if (entry && entry.host === node && node.isConnected) {
             value.push(entry.token);
           }
           return;
         }
-        if (isSentinel(node)) {
+        if (node.hasAttribute(SENTINEL_ATTRIBUTE)) {
           return;
         }
-        if ((node as Element).matches('[data-slot="token-input-host"]')) {
-          const token = rendered[Number((node as Element).getAttribute(SERVER_INDEX))];
+        if (node.matches('[data-slot="token-input-host"]')) {
+          const token = rendered[Number(node.getAttribute(SERVER_INDEX))];
           if (token) value.push(token);
           return;
         }
-        const name = (node as Element).localName;
+        const name = node.localName;
         if (name === 'br') {
           value.push('\n');
           return;
@@ -239,8 +246,8 @@ function createTokenView(
 
   // The host a node is in, if any.
   function hostOf(node: Node | null) {
-    const element = node?.nodeType === Node.ELEMENT_NODE ? (node as Element) : node?.parentElement;
-    const host = element?.closest<HTMLElement>(`[${HOST}]`);
+    const element = isElement(node) ? node : node?.parentElement;
+    const host = element?.closest(`[${HOST}]`);
     return host && el.contains(host) ? host : null;
   }
 
@@ -262,19 +269,20 @@ function createTokenView(
     if (host) {
       return startOf(host) + (after || (host === node && offset > 0) ? 1 : 0);
     }
-    if (node.nodeType === Node.TEXT_NODE) {
-      return startOf(node) + realLength((node as Text).data.slice(0, offset));
+    if (isText(node)) {
+      return startOf(node) + realLength(node.data.slice(0, offset));
     }
     let total = node === el ? 0 : startOf(node);
     for (let index = 0; index < offset && index < node.childNodes.length; index++) {
-      total += lengthOf(node.childNodes[index]!);
+      const child = node.childNodes[index];
+      if (child) total += lengthOf(child);
     }
     return total;
   }
 
   function lengthOf(node: Node): number {
-    if (node.nodeType === Node.TEXT_NODE) {
-      return realLength((node as Text).data);
+    if (isText(node)) {
+      return realLength(node.data);
     }
     if (isHost(node)) {
       return 1;
@@ -282,7 +290,7 @@ function createTokenView(
     if (isSentinel(node)) {
       return 0;
     }
-    if ((node as Element).localName === 'br') {
+    if (isElement(node) && node.localName === 'br') {
       return 1;
     }
     let total = 0;
@@ -295,8 +303,8 @@ function createTokenView(
   function pointAt(offset: number): [Node, number] {
     let remaining = offset;
     for (const child of el.childNodes) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        const data = (child as Text).data;
+      if (isText(child)) {
+        const { data } = child;
         const length = realLength(data);
         if (remaining <= length) {
           // A lone anchor right after a host too: a composition started
@@ -435,16 +443,16 @@ function holdsStaticMarkup(el: Element, value: TokenInputValue) {
   return (
     nodes.length === items.length &&
     items.every((item, index) => {
-      const node = nodes[index] as Node;
+      const node = nodes[index];
       if (typeof item === 'string') {
-        return node.nodeType === Node.TEXT_NODE && node.textContent === parsed(item);
+        return isText(node) && node.textContent === parsed(item);
       }
       if (item === SENTINEL) {
-        return isSentinel(node) && (node as Element).attributes.length === 1;
+        return isSentinel(node) && node.attributes.length === 1;
       }
-      const host = node as Element;
+      const host = node;
       return (
-        host.nodeType === Node.ELEMENT_NODE &&
+        isElement(host) &&
         host.getAttribute(SERVER_INDEX) === `${tokens++}` &&
         host.getAttribute('data-token-type') === parsed(item.type) &&
         host.attributes.length === 5 &&

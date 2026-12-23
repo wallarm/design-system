@@ -9,12 +9,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { setAnnouncer } from '../../../behaviors/platform/announce';
+import { prop } from '../../../kernel/narrow';
 import type {
   DateInputSegmentData,
   EditableType,
 } from '../../../primitives/dateInput/dateInputModel';
 import type { DateInputApi } from '../../../primitives/dateInput/dateInputPrimitive';
 import { checkPattern } from '../../../testing';
+import { byTestId, defined, ofType } from '../../../tests/dom';
 import {
   DateClear,
   DateDescription,
@@ -34,16 +36,22 @@ import {
 
 type RootProps = ComponentProps<typeof DateRoot>;
 
+// A segment you type in: its type is one of the editable ones.
+const isEditable = (
+  segment: DateInputSegmentData,
+): segment is DateInputSegmentData & { type: EditableType } =>
+  segment.editable && segment.type !== 'literal' && segment.type !== 'era';
+
 function DateSegments() {
   const segments = useDateInputState(state => state.segments) ?? [];
   const description = useDateInputState(state => state.description);
   return (
     <>
       {segments.map((segment: DateInputSegmentData, index: number) =>
-        segment.editable ? (
+        isEditable(segment) ? (
           <DateSegment
             key={segment.type}
-            type={segment.type as EditableType}
+            type={segment.type}
             data-testid={`di--segment-${segment.type}`}
           >
             {segment.text}
@@ -67,10 +75,10 @@ function TimeSegments() {
   return (
     <>
       {segments.map((segment: DateInputSegmentData, index: number) =>
-        segment.editable ? (
+        isEditable(segment) ? (
           <TimeSegment
             key={segment.type}
-            type={segment.type as EditableType}
+            type={segment.type}
             data-testid={`di--segment-${segment.type}`}
           >
             {segment.text}
@@ -113,7 +121,7 @@ function ApiProbe() {
 
 const root = () => screen.getByTestId('di');
 const seg = (type: string) => screen.getByTestId(`di--segment-${type}`);
-const hidden = () => screen.getByTestId('di--hidden') as HTMLInputElement;
+const hidden = () => byTestId('di--hidden', HTMLInputElement);
 /** What the field shows: segments and literals in order. */
 const text = () =>
   [...root().children]
@@ -123,7 +131,7 @@ const text = () =>
 const focused = () =>
   document.activeElement?.getAttribute('data-testid')?.replace('di--segment-', '');
 const calls = (fn: ReturnType<typeof rs.fn>) =>
-  fn.mock.calls.map(([value, details]) => [value, (details as { reason: string }).reason]);
+  fn.mock.calls.map(([value, details]) => [value, prop(details, 'reason')]);
 
 const user = () => userEvent.setup();
 
@@ -331,10 +339,8 @@ describe('date input (UI SDK api cases)', () => {
     await u.click(seg('day'));
     await u.keyboard('{ArrowUp}');
     expect(hidden().value).toBe('2026-11-03');
-    expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('start')).toBe(
-      '2026-11-03',
-    );
-    act(() => (screen.getByTestId('form') as HTMLFormElement).reset());
+    expect(new FormData(byTestId('form', HTMLFormElement)).get('start')).toBe('2026-11-03');
+    act(() => byTestId('form', HTMLFormElement).reset());
     expect(hidden().value).toBe('2026-11-02');
     expect(calls(onValueChange).at(-1)).toEqual(['2026-11-02', 'reset']);
   });
@@ -570,14 +576,12 @@ describe('date input (oracle rows and named fixes)', () => {
 
   it('aria-describedby on the first segment only, on all when invalid', () => {
     const { unmount } = render(<DateField defaultValue='2026-11-02' />);
-    const id = seg('month').getAttribute('aria-describedby');
+    const id = defined(seg('month').getAttribute('aria-describedby'), 'aria-describedby');
     expect(id).toBeTruthy();
-    expect(document.getElementById(id as string)).toHaveTextContent(
-      'Selected Date: November 2, 2026',
-    );
+    expect(document.getElementById(id)).toHaveTextContent('Selected Date: November 2, 2026');
     // Out of the reading order, where the segments already say the date.
-    expect(document.getElementById(id as string)).not.toBeVisible();
-    expect(root()).toHaveAttribute('aria-describedby', id as string);
+    expect(document.getElementById(id)).not.toBeVisible();
+    expect(root()).toHaveAttribute('aria-describedby', id);
     expect(seg('day')).not.toHaveAttribute('aria-describedby');
     unmount();
     render(<DateField defaultValue='2026-11-02' invalid />);
@@ -668,7 +672,7 @@ describe('date input (oracle rows and named fixes)', () => {
       expect(announced).toHaveBeenLastCalledWith('03', 'assertive');
       await u.keyboard('{ArrowRight}');
       expect(announced).toHaveBeenCalledTimes(1);
-      act(() => (document.activeElement as HTMLElement).blur());
+      act(() => ofType(document.activeElement, HTMLElement).blur());
       act(() => api?.setValue('2027-01-01'));
       expect(announced).toHaveBeenCalledTimes(1);
     } finally {
@@ -696,7 +700,7 @@ describe('date input (oracle rows and named fixes)', () => {
     const u = user();
     render(<DateField defaultValue='2026-11-02' />);
     const literals = screen.getAllByTestId('di--literal');
-    await u.click(literals[1] as HTMLElement);
+    await u.click(defined(literals[1]));
     expect(focused()).toBe('day');
     fireEvent.mouseDown(root());
     expect(focused()).toBe('year');
@@ -782,7 +786,7 @@ describe('locale', () => {
   });
   afterEach(() => {
     if (languages) Object.defineProperty(window.navigator, 'languages', languages);
-    else delete (window.navigator as { languages?: unknown }).languages;
+    else Reflect.deleteProperty(window.navigator, 'languages');
   });
 
   it('is en-US before connect and the user language after', () => {
@@ -839,11 +843,11 @@ describe('emission edges', () => {
 describe('UI SDK 64223f12 date input fixes', () => {
   /** A form that records the `input` and `change` events it hears, by the target's name. */
   const heardOn = () => {
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     const heard: string[] = [];
     for (const type of ['input', 'change']) {
       form.addEventListener(type, event => {
-        heard.push(`${type} ${(event.target as HTMLInputElement).name}`);
+        heard.push(`${type} ${ofType(event.target, HTMLInputElement).name}`);
       });
     }
     return { form, heard };
@@ -928,7 +932,7 @@ describe('UI SDK 64223f12 date input fixes', () => {
 describe('UI SDK c0159a7b date input fixes', () => {
   /** A form that records what each submit sends, without navigating. */
   function submits() {
-    const form = screen.getByTestId('form') as HTMLFormElement;
+    const form = byTestId('form', HTMLFormElement);
     const sent: string[][] = [];
     form.addEventListener('submit', event => {
       event.preventDefault();

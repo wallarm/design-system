@@ -2,6 +2,7 @@
 // Ours, after Ark's (Zag's) hover card; only `disabled`, Tab `flow`, the trigger payload and the
 // `window-blur` / `anchor-hidden` closes are UI SDK's (`components/hover-card/hover-card.ts`,
 // `foundation/popups/popup-behavior.ts`).
+
 import {
   escapeLayer,
   type Layer,
@@ -11,6 +12,7 @@ import {
 import { autoPosition, type PositionOptions } from '../../behaviors/popups-and-layers/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { EventOf } from '../../kernel/reasons';
 import type { ChangeDetails } from '../../kernel/types';
 import {
   type CloseOptions,
@@ -45,6 +47,20 @@ export type HoverCardReason =
   /** Ours: `disabled` turned on while open. */
   | 'disabled'
   | 'imperative';
+
+// Every reason an open can close with, so `open()` resolves with one of them.
+const HOVER_CARD_REASONS = {
+  'trigger-hover': 0,
+  'trigger-focus': 0,
+  'focus-out': 0,
+  'escape-key': 0,
+  'outside-press': 0,
+  'parent-close': 0,
+  'window-blur': 0,
+  'anchor-hidden': 0,
+  disabled: 0,
+  imperative: 0,
+} satisfies Record<HoverCardReason, 0>;
 
 /** @experimental */
 export interface HoverCardOptions {
@@ -211,14 +227,18 @@ export const hoverCard = definePrimitive({
       clear();
       store.set({ pointer: false });
     };
-    const { take, ...opens } = overlayOpen<HoverCardReason>(ctx, (open, reason) => {
-      clear();
-      return setOpen(open, reason);
-    });
+    const { take, ...opens } = overlayOpen<HoverCardReason>(
+      ctx,
+      (open, reason) => {
+        clear();
+        return setOpen(open, reason);
+      },
+      HOVER_CARD_REASONS,
+    );
     // `closed` to `opening`; a reopen while the content still fades out waits 0 ms.
     const open = (
       reason: 'trigger-hover' | 'trigger-focus',
-      event: Event,
+      event: EventOf<'trigger-hover' | 'trigger-focus'>,
       by?: HoverCardTriggerFrom,
     ) => {
       const { mounted } = store.get();
@@ -232,7 +252,7 @@ export const hoverCard = definePrimitive({
       by !== undefined && store.get().open && !isActiveTrigger(store.get(), by.key);
     const handOver = (
       reason: 'trigger-hover' | 'trigger-focus',
-      event: Event,
+      event: EventOf<'trigger-hover' | 'trigger-focus'>,
       by: HoverCardTriggerFrom,
     ) => {
       clear();

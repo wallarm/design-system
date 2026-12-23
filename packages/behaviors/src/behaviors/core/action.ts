@@ -3,6 +3,7 @@
 // settles. `useAction` and a dialog's Close part share this. Ours: layer 1, since it announces; no
 // `canceledAction`, which only upstream's web components return.
 import { DEV, devWarn } from '#dev';
+import { isRecord, shared } from '../../kernel/narrow';
 import { withCause } from '../../kernel/source';
 import type { ChangeSource } from '../../kernel/types';
 import { announce } from '../platform/announce';
@@ -29,10 +30,13 @@ export interface ActionDetails {
 // Ours: one record per realm, so a button, a dialog and an agent from different copies of behaviors
 // (Module Federation) agree. Its shape is a protocol between package copies: change it only with a
 // new key.
-const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.actions@1')] ??= {
-  popupResults: new WeakSet(),
-  errors: new WeakMap(),
-}) as { popupResults: WeakSet<object>; errors: WeakMap<Element, unknown> };
+type Realm = { popupResults: WeakSet<object>; errors: WeakMap<Element, unknown> };
+const realm = shared(
+  'wds.actions@1',
+  (value): value is Realm =>
+    isRecord(value) && value.popupResults instanceof WeakSet && value.errors instanceof WeakMap,
+  (): Realm => ({ popupResults: new WeakSet(), errors: new WeakMap() }),
+);
 
 /**
  * Ours: why the last action of a button failed, for the agent's step that pressed it. Deleted when
@@ -56,8 +60,10 @@ export const popupResult = <T extends object>(promise: T): T => {
  * @internal
  */
 export const isPromise = (value: unknown): value is PromiseLike<unknown> =>
-  !!value &&
-  typeof (value as PromiseLike<unknown>).then === 'function' &&
+  (typeof value === 'object' || typeof value === 'function') &&
+  value !== null &&
+  'then' in value &&
+  typeof value.then === 'function' &&
   !realm.popupResults.has(value);
 
 /**

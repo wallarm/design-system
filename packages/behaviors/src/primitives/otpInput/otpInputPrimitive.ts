@@ -9,6 +9,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { createCommit, notify } from '../../kernel/dispatch';
 import { isComposing } from '../../kernel/events';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeDetails, ChangeSource, CommitDetails } from '../../kernel/types';
 import { writeValue as writeControlValue } from '../../kernel/writeValue';
 
@@ -118,7 +119,7 @@ export interface OtpInputInternals extends OtpInputApi {
   blurCell(event: FocusEvent): void;
   keydown(event: KeyboardEvent): void;
   beforeinput(event: InputEvent, el: HTMLInputElement): void;
-  input(event: InputEvent, el: HTMLInputElement, index: number): void;
+  input(event: Event, el: HTMLInputElement, index: number): void;
   paste(event: ClipboardEvent): void;
   focusTabStop(): void;
 }
@@ -395,11 +396,13 @@ export const otpInput = definePrimitive({
       },
       input(event, el, index) {
         const { value: typed } = el;
+        // An `input` event is an `InputEvent` where the browser has one.
+        const { inputType }: Partial<InputEvent> = event;
         if (!editable()) {
           writeCells();
           return;
         }
-        if (event.inputType === 'insertFromPaste') {
+        if (inputType === 'insertFromPaste') {
           el.value = typed[0] ?? '';
           return;
         }
@@ -410,11 +413,11 @@ export const otpInput = definePrimitive({
           return;
         }
         const { focusedIndex } = store.get();
-        if (event.inputType === 'deleteContentBackward') {
+        if (inputType === 'deleteContentBackward') {
           if (focusedIndex !== -1) backspace(event);
           return;
         }
-        if (event.inputType === 'deleteByCut') {
+        if (inputType === 'deleteByCut') {
           if (focusedIndex !== -1 && focusedValue() !== '') spliceFocused('input-change', event);
           return;
         }
@@ -508,14 +511,17 @@ export const otpInput = definePrimitive({
         focus: (_event, ctx) => ctx.api.focusCell(ctx.props.index),
         blur: (event, ctx) => ctx.api.blurCell(event),
         keydown: (event, ctx) => ctx.api.keydown(event),
-        input: (event, ctx) =>
-          ctx.api.input(event as InputEvent, ctx.el as HTMLInputElement, ctx.props.index),
+        input: (event, ctx) => {
+          const { el } = ctx;
+          if (el instanceof viewOf(el).HTMLInputElement) ctx.api.input(event, el, ctx.props.index);
+        },
         paste: (event, ctx) => ctx.api.paste(event),
       },
       // Zag writes the cells' values itself (no React `value`): a refused change can be put back.
       bind: (el, ctx) => {
         const at = ctx.props.index;
-        const input = el as HTMLInputElement;
+        const input = el;
+        if (!(input instanceof viewOf(input).HTMLInputElement)) return;
         const { cells } = ctx.api;
         cells.set(at, input);
         writeValue(input, cellValues(ctx.store.get())[at] ?? '');
@@ -545,7 +551,8 @@ export const otpInput = definePrimitive({
         // A `<label for>` click lands here: send focus on to the tab-stop cell (O2, R129).
         focus: (_event, ctx) => ctx.api.focusTabStop(),
       },
-      bind: (el, ctx) => ctx.api.bindHidden(el as HTMLInputElement),
+      bind: (el, ctx) =>
+        el instanceof viewOf(el).HTMLInputElement ? ctx.api.bindHidden(el) : undefined,
     },
   },
 });

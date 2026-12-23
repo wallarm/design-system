@@ -39,7 +39,8 @@ afterAll(() => {
 
 let api: DrawerApi;
 const Api = () => {
-  api = useDrawerState((_state, drawerApi) => drawerApi) as DrawerApi;
+  const found = useDrawerState((_state, drawerApi) => drawerApi);
+  if (found) api = found;
   return null;
 };
 
@@ -517,10 +518,9 @@ describe('UI SDK f128ea6e: the close-focus hold of the dialog it composes', () =
     const leftFor: (EventTarget | null)[] = [];
     const onFocusOut = (event: FocusEvent) => leftFor.push(event.relatedTarget);
     document.addEventListener('focusout', onFocusOut);
-    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-    const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+    const actEnv: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
     // React's own scheduling renders the close before the focus returns.
-    env.IS_REACT_ACT_ENVIRONMENT = false;
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
     try {
       inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await new Promise(resolve => setTimeout(resolve, 50));
@@ -529,7 +529,7 @@ describe('UI SDK f128ea6e: the close-focus hold of the dialog it composes', () =
       expect(document.activeElement).toBe(trigger);
       expect(inside.isConnected).toBe(false);
     } finally {
-      env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnv);
       document.removeEventListener('focusout', onFocusOut);
     }
   });

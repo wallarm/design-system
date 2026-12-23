@@ -21,6 +21,7 @@ import { NumericBadge } from '../../../components/NumericBadge';
 import { Separator } from '../../../components/Separator';
 import { ChevronLeft, ChevronRight } from '../../../icons';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined, ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import { RadioGroup, RadioGroupItem } from '../Radio';
@@ -359,7 +360,7 @@ describe('Look parity with components/Button and components/Separator', () => {
   }
 
   it('a vertical toolbar: items and a horizontal separator match', async () => {
-    const items = LOOKS.Basic as LookItem[];
+    const items = defined(LOOKS.Basic, 'the Basic look');
     expect(
       await lookParity(labTree(items, 'vertical'), buttonTree(items, 'vertical'), IGNORE),
     ).toBe('');
@@ -731,7 +732,7 @@ describe('Members, fields and groups (roving scope)', () => {
         <ToolbarItem>Next</ToolbarItem>
       </Toolbar>,
     );
-    const field = screen.getByRole('textbox', { name: 'Search' }) as HTMLInputElement;
+    const field = ofType(screen.getByRole('textbox', { name: 'Search' }), HTMLInputElement);
     expect(field).toHaveAttribute('data-testid', 'bar--input');
     expect(field.className).toContain('bg-component-input-bg');
     await userEvent.tab();

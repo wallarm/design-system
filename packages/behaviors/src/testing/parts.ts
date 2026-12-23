@@ -7,11 +7,11 @@
 import { type Instance, readState } from '../kernel/definePrimitive';
 import { slotId } from '../kernel/ids';
 import { slotAttrs } from '../kernel/slotAttrs';
-import type { Attrs, SlotDefinition, SlotView } from '../kernel/types';
+import type { Attrs, SlotView } from '../kernel/types';
 
 function read<O, S, A>(instance: Instance<O, S, A>, slot: string, props: Record<string, unknown>) {
   const { primitive } = instance;
-  const def = (primitive.config.slots as Record<string, SlotDefinition<S, A>>)[slot];
+  const def = primitive.config.slots[slot];
   if (!def) throw new Error(`${primitive.name} has no ${slot} slot.`);
   const options = instance.options();
   const state = readState(primitive, instance.store.get(), options);

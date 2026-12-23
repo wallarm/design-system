@@ -41,7 +41,7 @@ strings, copied verbatim: those DS files reach react-aria).
 
 ```ts
 type DateInputGranularity = 'day' | 'hour' | 'minute' | 'second';
-type DateInputValueChangeReason = 'input-change' | 'step-key' | 'paste' | 'clear-press' | 'item-press' | 'reset';
+type DateInputValueChangeReason = DateInputReason;   // 'input-change' | 'step-key' | 'paste' | 'clear-press' | 'item-press' | 'reset' | 'imperative'
 type DateInputValueChangeDetails = ChangeDetails<DateInputValueChangeReason>;
 
 interface DateInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, TestableProps {
@@ -64,7 +64,7 @@ interface DateInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'
 ```
 
 `reason`: `input-change` (typing, Backspace, blur fitting a day), `step-key` (arrows, Page keys,
-Home/End), `paste`, `clear-press`, `item-press` (a TimeDropdown pick), `reset` (form reset).
+Home/End), `paste`, `clear-press`, `item-press` (a TimeDropdown pick), `reset` (form reset), `imperative` (an agent's `setValue`).
 `details` is the kernel object: `details.cancel()` keeps the value and the shown fields, controlled
 or not. A value is emitted whole: there is no commit callback.
 

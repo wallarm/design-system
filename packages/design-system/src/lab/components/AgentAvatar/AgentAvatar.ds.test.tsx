@@ -1,23 +1,25 @@
-// The DS oracle: components/AgentAvatar/AgentAvatar.test.tsx, unchanged but for the import lines and one type-only cast.
+// The DS oracle: components/AgentAvatar/AgentAvatar.test.tsx, unchanged but for the import lines and
+// the narrowing helpers (no casts).
 // The twin is the DS AgentAvatar, so these pin what it draws.
-import { createRef } from 'react';
+import { type ComponentProps, createRef } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { render } from '@testing-library/react';
 import { charTree } from '../../../lib/agent-characters/char';
 import { type AgentLook, CAST } from '../../../lib/agent-characters/data.gen';
 import { toSvgString } from '../../../lib/agent-characters/svg';
+import { defined, ofType, query } from '../../testing/dom';
 import { AgentAvatar } from './index';
 
 // The component's markup before any bake equals the core tree, which matches the page (char.test): classes become
 // data-part tokens and the .ch classes become data attributes on the root.
 const asPage = (svg: SVGSVGElement) => {
-  const c = svg.cloneNode(true) as SVGSVGElement;
+  const c = ofType(svg.cloneNode(true), SVGSVGElement);
   // data-part back to the leading class attribute, keeping every other attribute in its order
   for (const n of c.querySelectorAll('[data-part]')) {
     const rest = [...n.attributes]
       .filter(a => a.name !== 'data-part')
       .map(a => [a.name, a.value] as const);
-    const part = n.getAttribute('data-part') as string;
+    const part = n.getAttribute('data-part') ?? '';
     for (const [k] of rest) n.removeAttribute(k);
     n.removeAttribute('data-part');
     n.setAttribute('class', part);
@@ -28,12 +30,12 @@ const asPage = (svg: SVGSVGElement) => {
 const corePage = (tree: ReturnType<typeof charTree>) => {
   const host = document.createElement('div');
   host.innerHTML = toSvgString('svg', {}, tree.children);
-  return (host.querySelector('svg') as SVGSVGElement).innerHTML.replace(
+  return query(host, 'svg', SVGSVGElement).innerHTML.replace(
     /(id="|url\(#)([^"\)]+?)(g|k|c|vg|eg|s|v)(["\)])/g,
     '$1ID$3$4',
   );
 };
-const svgOf = (el: HTMLElement) => el.querySelector('svg') as SVGSVGElement;
+const svgOf = (el: HTMLElement) => query(el, 'svg', SVGSVGElement);
 
 describe('AgentAvatar (static)', () => {
   it('renders the core static frame for every preset and state', () => {
@@ -120,9 +122,10 @@ describe('AgentAvatar (static)', () => {
   });
 
   it('never draws Wally for an unknown agent', () => {
-    const { container } = render(
-      <AgentAvatar agent={'deep-agent-1' as 'radar'} seed='d' size={48} />,
-    );
+    // An id outside the cast, as an untyped caller passes it.
+    const props: ComponentProps<typeof AgentAvatar> = { agent: 'radar', seed: 'd', size: 48 };
+    Reflect.set(props, 'agent', 'deep-agent-1');
+    const { container } = render(<AgentAvatar {...props} />);
     expect(container.innerHTML).not.toContain('#FF4D2E');
   });
 
@@ -167,8 +170,9 @@ describe('AgentAvatar align', () => {
   });
 
   it('leaves a custom look where its box is', () => {
-    // a preset has no `v`, which the lab tsconfig checks and the DS unit run does not: a type-only cast
-    const look = CAST[2] as unknown as AgentLook;
+    // a preset has no `v`: the look is the preset's four traits
+    const { shape, color, eyes, prop } = defined(CAST[2], 'preset 2');
+    const look: AgentLook = { v: 1, shape, color, eyes, prop };
     const { container } = render(<AgentAvatar look={look} seed='l' size={56} align='drawing' />);
     expect(dyOf(container)).toBe('');
   });

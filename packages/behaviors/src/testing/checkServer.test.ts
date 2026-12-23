@@ -27,6 +27,7 @@ import { slider } from '../primitives/slider/sliderPrimitive';
 import { switchPrimitive } from '../primitives/switch/switchPrimitive';
 import { tabs } from '../primitives/tabs/tabsPrimitive';
 import { toolbar } from '../primitives/toolbar/toolbarPrimitive';
+import { defined } from '../tests/dom';
 import { FIXTURES } from '../tests/fixtures';
 import { checkDirection } from './checkDirection';
 import { checkServer } from './checkServer';
@@ -167,7 +168,7 @@ describe('checkDirection', () => {
           attrs: () => ({ tabIndex: 0, role: 'slider' }),
           on: {
             keydown: (event, { store }) => {
-              const { key } = event as KeyboardEvent;
+              const { key } = event;
               if (key === 'ArrowRight') store.set({ index: store.get().index + 1 });
               if (key === 'ArrowLeft') store.set({ index: store.get().index - 1 });
             },
@@ -234,7 +235,7 @@ describe('checkDirection', () => {
           attrs: () => ({ tabIndex: 0 }),
           on: {
             keydown: (event, { store }) => {
-              const { key } = event as KeyboardEvent;
+              const { key } = event;
               if (key === 'ArrowRight') store.set({ align: 'right' });
               if (key === 'ArrowLeft') store.set({ align: 'left' });
             },
@@ -306,7 +307,7 @@ describe('server references', () => {
     mounts.push(view);
     await settled();
     expect(view.part('trigger')?.hasAttribute('aria-controls')).toBe(false);
-    await view.click(view.part('trigger') as HTMLElement);
+    await view.click(defined(view.part('trigger'), 'the trigger'));
     await settled();
     expect(view.part('trigger')?.getAttribute('aria-controls')).toBe(view.part('panel')?.id);
   });

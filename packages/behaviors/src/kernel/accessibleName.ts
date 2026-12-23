@@ -3,6 +3,8 @@
 // (https://www.w3.org/TR/accname-1.2/#computation-steps) without layout, so
 // the testing kit, the agent, Dialog and development warnings agree on it.
 
+import { byId, prop, viewOf } from './narrow';
+
 // The roles elements have without a `role` attribute, for the ones patterns use.
 const implicitRoles: [selector: string, role: string][] = [
   ['button', 'button'],
@@ -54,14 +56,6 @@ function isHidden(el: Element) {
   }
   const style = el.ownerDocument.defaultView?.getComputedStyle(el);
   return style?.display === 'none' || style?.visibility === 'hidden';
-}
-
-// The element an id names in the tree `el` is in, so a label inside a shadow root is found.
-function byId(el: Element, id: string) {
-  const root = el.getRootNode() as Node & {
-    getElementById?: (id: string) => Element | null;
-  };
-  return root.getElementById?.(id) ?? null;
 }
 
 // The text of the elements aria-labelledby names, each by its aria-label or its content.
@@ -124,11 +118,11 @@ function contentOf(el: Element, labelling = false, hidden?: boolean): string {
       // Asked only here, since it reads computed styles and plain text never needs them.
       // biome-ignore lint/style/noParameterAssign: upstream's lazy read, kept as ported.
       hidden ??= isHidden(el);
-      if (!hidden && isHidden(node as Element)) {
+      if (!(node instanceof viewOf(el).Element) || (!hidden && isHidden(node))) {
         continue;
       }
-      const name = nameWithin(node as Element, labelling, hidden);
-      text += apart(node as Element, name) ? ` ${name} ` : name;
+      const name = nameWithin(node, labelling, hidden);
+      text += apart(node, name) ? ` ${name} ` : name;
     }
   }
   return text;
@@ -148,9 +142,10 @@ const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 // value there, like an option of that name. Read only when needed: Chromium
 // walks the page for them.
 function labelElements(el: Element): HTMLLabelElement[] {
-  const labels = (el as { labels?: unknown }).labels;
-  return labels && typeof (labels as NodeList).item === 'function'
-    ? [...(labels as NodeListOf<HTMLLabelElement>)]
+  const labels = prop(el, 'labels');
+  const view = viewOf(el);
+  return labels instanceof view.NodeList
+    ? [...labels].filter(label => label instanceof view.HTMLLabelElement)
     : [];
 }
 

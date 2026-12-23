@@ -8,6 +8,7 @@ import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
 import type { ChangeDetails } from '../../kernel/types';
 import { createParts } from '../../react/createParts';
+import { ofType } from '../../tests/dom';
 import { setAnnouncer } from '../platform/announce';
 import { createViewport, type Viewport, type ViewportReason } from './viewport';
 
@@ -19,17 +20,7 @@ afterEach(() => {
 });
 
 const rect = (left: number, top: number, width: number, height: number) =>
-  ({
-    left,
-    top,
-    right: left + width,
-    bottom: top + height,
-    width,
-    height,
-    x: left,
-    y: top,
-    toJSON: () => ({}),
-  }) as DOMRect;
+  new DOMRect(left, top, width, height);
 
 // A canvas: a surface 400 by 300 at the page's top left, panned and zoomed.
 type CanvasState = { viewport: Viewport };
@@ -176,10 +167,14 @@ describe('createViewport', () => {
   test('a press on the surface pans from the first pixel, as UI SDK (no threshold); right button does not', () => {
     const { instance, surface, get } = mountCanvas(320, 224);
     const pointer = (type: string, x: number, y: number, button = 0) =>
-      Object.assign(new MouseEvent(type, { clientX: x, clientY: y, button, cancelable: true }), {
+      new PointerEvent(type, {
+        clientX: x,
+        clientY: y,
+        button,
+        cancelable: true,
         pointerId: 1,
         pointerType: 'mouse',
-      }) as PointerEvent;
+      });
     instance.api.viewport.pointerdown(pointer('pointerdown', 260, 40));
     surface.dispatchEvent(pointer('pointermove', 262, 41));
     surface.dispatchEvent(pointer('pointerup', 262, 41));
@@ -193,10 +188,7 @@ describe('createViewport', () => {
     const { instance, surface, get } = mountCanvas();
     const removed = rs.spyOn(surface, 'removeEventListener');
     const pointer = (type: string, x: number) =>
-      Object.assign(new MouseEvent(type, { clientX: x, cancelable: true }), {
-        pointerId: 1,
-        pointerType: 'mouse',
-      }) as PointerEvent;
+      new PointerEvent(type, { clientX: x, cancelable: true, pointerId: 1, pointerType: 'mouse' });
     instance.api.viewport.pointerdown(pointer('pointerdown', 10));
     instance.disconnect();
     expect(removed.mock.calls.map(call => call[0])).toEqual(
@@ -209,10 +201,7 @@ describe('createViewport', () => {
   test('pointercancel ends the pan', () => {
     const { instance, surface, get } = mountCanvas();
     const pointer = (type: string, x: number) =>
-      Object.assign(new MouseEvent(type, { clientX: x, cancelable: true }), {
-        pointerId: 1,
-        pointerType: 'touch',
-      }) as PointerEvent;
+      new PointerEvent(type, { clientX: x, cancelable: true, pointerId: 1, pointerType: 'touch' });
     instance.api.viewport.pointerdown(pointer('pointerdown', 10));
     surface.dispatchEvent(pointer('pointermove', 30));
     surface.dispatchEvent(pointer('pointercancel', 30));
@@ -223,10 +212,13 @@ describe('createViewport', () => {
   test('two fingers pinch around their center', () => {
     const { instance, surface, get } = mountCanvas();
     const pointer = (type: string, id: number, x: number, y: number) =>
-      Object.assign(new MouseEvent(type, { clientX: x, clientY: y, cancelable: true }), {
+      new PointerEvent(type, {
+        clientX: x,
+        clientY: y,
+        cancelable: true,
         pointerId: id,
         pointerType: 'touch',
-      }) as PointerEvent;
+      });
     instance.api.viewport.pointerdown(pointer('pointerdown', 1, 100, 100));
     instance.api.viewport.pointerdown(pointer('pointerdown', 2, 200, 100));
     surface.dispatchEvent(pointer('pointermove', 2, 300, 100));
@@ -339,7 +331,7 @@ describe('createViewport bindFindable', () => {
     const { instance, surface } = mountCanvas();
     scrollable(surface);
     const unbind = instance.api.viewport.bindFindable(surface);
-    const spacer = surface.lastElementChild as HTMLElement;
+    const spacer = ofType(surface.lastElementChild, HTMLElement, 'the spacer');
     expect(spacer.getAttribute('aria-hidden')).toBe('true');
     expect(spacer.style.position).toBe('absolute');
     expect(spacer.style.visibility).toBe('hidden');
@@ -441,9 +433,9 @@ describe('createViewport bindFindable', () => {
     const at = { left: 0, top: 0 };
     let resized: (() => void) | undefined;
     const original = window.ResizeObserver;
-    window.ResizeObserver = class {
-      constructor(callback: () => void) {
-        resized = callback;
+    window.ResizeObserver = class implements ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        resized = () => callback([], this);
       }
       observe() {
         // The test calls `resized` itself.
@@ -454,7 +446,7 @@ describe('createViewport bindFindable', () => {
       unobserve() {
         // Nothing to stop.
       }
-    } as unknown as typeof ResizeObserver;
+    };
     cleanups.push(() => {
       window.ResizeObserver = original;
     });
@@ -514,8 +506,10 @@ describe('createViewport bindFindable', () => {
       },
     });
     const computed = window.getComputedStyle;
+    const rtl = document.createElement('div');
+    rtl.style.direction = 'rtl';
     rs.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
-      el === surface ? ({ direction: 'rtl' } as CSSStyleDeclaration) : computed(el, pseudo),
+      el === surface ? rtl.style : computed(el, pseudo),
     );
     cleanups.push(() => rs.restoreAllMocks());
     cleanups.push(instance.api.viewport.bindFindable(surface));

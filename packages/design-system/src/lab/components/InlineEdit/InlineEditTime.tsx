@@ -19,7 +19,7 @@ export const InlineEditTime: FC<InlineEditTimeProps> = ({
   ...props
 }) => {
   const testId = useTestId('input', testIdProp);
-  const { value, setValue } = useInlineEdit<string | null>();
+  const { value, setValue } = useInlineEdit();
   useInlineEditSubmitMode('blur');
   const handleValueChange = (next: string | null) => setValue(next);
 
@@ -31,7 +31,7 @@ export const InlineEditTime: FC<InlineEditTimeProps> = ({
       showTimeDropdown={showTimeDropdown}
       showIcon={showIcon}
       size={size}
-      value={value ?? null}
+      value={typeof value === 'string' ? value : null}
       onValueChange={handleValueChange}
     />
   );

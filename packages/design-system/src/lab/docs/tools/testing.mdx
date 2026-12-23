@@ -118,8 +118,9 @@ export const searchField = definePrimitive({
     input: {
       attrs: state => ({ type: 'search', value: state.query }),
       on: {
-        input: (event, ctx) =>
-          ctx.api.setQuery((event.target as HTMLInputElement).value, 'input', event),
+        input: (event, ctx) => {
+          if (ctx.el instanceof HTMLInputElement) ctx.api.setQuery(ctx.el.value, 'input', event);
+        },
         keydown: (event, ctx) => {
           if (event.key !== 'Escape' || !ctx.store.get().query) return;
           ctx.api.setQuery('', 'escape-key', event);
@@ -255,8 +256,8 @@ import { checkComponent, fixture, formatReport } from '@wallarm-org/behaviors/te
 it('Format passes checkComponent', async () => {
   const report = await checkComponent(
     // extra is { 'data-testid': 'format', 'data-analytics-id': 'format-check' }.
-    extra =>
-      render(
+    extra => {
+      const el = render(
         <ToggleGroupRoot aria-label='Format' multiple {...extra}>
           <ToggleGroupItem value='b' data-testid='format--item-b'>
             Bold
@@ -265,7 +266,10 @@ it('Format passes checkComponent', async () => {
             Italic
           </ToggleGroupItem>
         </ToggleGroupRoot>,
-      ).container.firstElementChild as Element,
+      ).container.firstElementChild;
+      if (!el) throw new Error('Nothing rendered');
+      return el;
+    },
     {
       name: 'Format',
       pattern: 'toggle-group',
@@ -308,14 +312,17 @@ What each check asks:
 
 ```tsx
 parts: {
-  FormatItem: (extra, part) =>
-    render(
+  FormatItem: (extra, part) => {
+    const rendered = render(
       <ToggleGroupRoot aria-label='Format' {...extra}>
         <ToggleGroupItem value='b' {...part}>
           Bold
         </ToggleGroupItem>
       </ToggleGroupRoot>,
-    ).container.firstElementChild as Element,
+    ).container.firstElementChild;
+    if (!rendered) throw new Error('Nothing rendered');
+    return rendered;
+  },
 },
 ```
 

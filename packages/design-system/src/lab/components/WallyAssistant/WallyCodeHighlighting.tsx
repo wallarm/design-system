@@ -4,15 +4,16 @@ import {
   AdapterContext,
   type AdapterContextValue,
 } from '../../../components/CodeSnippet/CodeSnippetContext';
-import {
-  loadPrismAdapter,
-  type PrismLanguage,
-  plainAdapter,
-  type SyntaxAdapter,
-  useAdapter,
-} from '../CodeSnippet';
+import { type HighlightResult, loadPrismAdapter, plainAdapter, useAdapter } from '../CodeSnippet';
 
-let prism: SyntaxAdapter<PrismLanguage> | undefined;
+// Prism takes any language at run time: one it has no grammar for comes back plain. Its type names
+// only the listed ones; the method syntax here takes it as it runs (aliases such as `js` included).
+interface AnyLanguageAdapter {
+  highlight(code: string, language: string): Promise<HighlightResult>;
+  getSupportedLanguages(): readonly string[];
+}
+
+let prism: AnyLanguageAdapter | undefined;
 /** Prism behind a stable adapter: the lazy chunk loads on the first highlight of a closed fence (an open
  *  fence renders as 'text', which stays on the plain adapter). Unknown languages come back plain. */
 const LAZY_PRISM: AdapterContextValue = {
@@ -21,7 +22,7 @@ const LAZY_PRISM: AdapterContextValue = {
     highlight: async (code, language) => {
       if (language === 'text') return plainAdapter.highlight(code, language);
       prism ??= await loadPrismAdapter();
-      return prism.highlight(code, language as PrismLanguage);
+      return prism.highlight(code, language);
     },
     getSupportedLanguages: () => prism?.getSupportedLanguages() ?? [],
   },

@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { CalendarDate, CalendarDateTime, getLocalTimeZone, today } from '../../index';
+import {
+  CalendarDate,
+  CalendarDateTime,
+  type DateValue,
+  getLocalTimeZone,
+  today,
+} from '../../index';
 import { DateFormatProvider } from '../DateFormatProvider';
 import { Field, FieldAction, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { HStack, VStack } from '../Stack';
@@ -236,10 +242,8 @@ export const Granularity: StoryFn<typeof meta> = () => (
  * context, so check the labelling rather than assuming it wired itself.
  */
 export const WithFieldComponents: StoryFn<typeof meta> = () => {
-  // With `granularity='day'` the runtime value is always a CalendarDate —
-  // onChange gets cast on the way in so app state stays narrowly typed.
-  const [value, setValue] = useState<CalendarDate | null>(null);
-  const [errorValue, setErrorValue] = useState<CalendarDate | null>(today(getLocalTimeZone()));
+  const [value, setValue] = useState<DateValue | null>(null);
+  const [errorValue, setErrorValue] = useState<DateValue | null>(today(getLocalTimeZone()));
 
   const handleSetNow = () => {
     setValue(today(getLocalTimeZone()));
@@ -252,21 +256,13 @@ export const WithFieldComponents: StoryFn<typeof meta> = () => {
           Label
           <FieldAction onClick={handleSetNow}>Set now</FieldAction>
         </FieldLabel>
-        <DateInput
-          placeholder='Select a date'
-          value={value}
-          onChange={v => setValue(v as CalendarDate | null)}
-        />
+        <DateInput placeholder='Select a date' value={value} onChange={setValue} />
         <FieldDescription>This is an input description.</FieldDescription>
       </Field>
 
       <Field invalid>
         <FieldLabel>Label</FieldLabel>
-        <DateInput
-          error
-          value={errorValue}
-          onChange={v => setErrorValue(v as CalendarDate | null)}
-        />
+        <DateInput error value={errorValue} onChange={setErrorValue} />
         <FieldError>An error message.</FieldError>
       </Field>
     </VStack>

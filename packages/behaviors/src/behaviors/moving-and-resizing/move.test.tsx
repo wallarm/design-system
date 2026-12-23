@@ -117,20 +117,17 @@ function makeBoard(extra: Extra = () => ({ step: () => 10, largeStep: () => 50 }
 }
 
 function pointer(type: string, x: number, y: number, init: { id?: number; touch?: boolean } = {}) {
-  const event = new MouseEvent(type, {
+  return new PointerEvent(type, {
     bubbles: true,
     cancelable: true,
     clientX: x,
     clientY: y,
     button: 0,
     buttons: type === 'pointerup' ? 0 : 1,
-  });
-  // jsdom has no PointerEvent: a MouseEvent carrying the pointer fields.
-  return Object.assign(event, {
     pointerId: init.id ?? 1,
     pointerType: init.touch ? 'touch' : 'mouse',
     isPrimary: (init.id ?? 1) === 1,
-  }) as PointerEvent;
+  });
 }
 
 const positions = () => ({
@@ -148,22 +145,21 @@ function setup(extra?: Extra) {
   instance.connect();
   cleanups.push(() => instance.disconnect());
   const { api } = instance;
-  const els = Object.fromEntries(
-    Object.keys(positions()).map(key => {
-      const el = document.createElement('div');
-      el.tabIndex = -1;
-      el.getBoundingClientRect = () => {
-        const at = instance.store.get().positions[key] ?? { x: 0, y: 0 };
-        return { ...box(at.x, at.y, 50), x: at.x, y: at.y, width: 50, height: 50 } as DOMRect;
-      };
-      el.addEventListener('keydown', event => {
-        if (!api.move.keydown(event, key)) api.roving.keydown(event);
-      });
-      document.body.append(el);
-      cleanups.push(api.roving.register(key, el, { disabled: false }));
-      return [key, el];
-    }),
-  ) as unknown as Record<'a' | 'b' | 'c', HTMLElement>;
+  const element = (key: 'a' | 'b' | 'c') => {
+    const el = document.createElement('div');
+    el.tabIndex = -1;
+    el.getBoundingClientRect = () => {
+      const at = instance.store.get().positions[key] ?? { x: 0, y: 0 };
+      return new DOMRect(at.x, at.y, 50, 50);
+    };
+    el.addEventListener('keydown', event => {
+      if (!api.move.keydown(event, key)) api.roving.keydown(event);
+    });
+    document.body.append(el);
+    cleanups.push(api.roving.register(key, el, { disabled: false }));
+    return el;
+  };
+  const els = { a: element('a'), b: element('b'), c: element('c') };
   const get = () => instance.store.get();
   return { instance, api, els, get, onPositionsChange };
 }

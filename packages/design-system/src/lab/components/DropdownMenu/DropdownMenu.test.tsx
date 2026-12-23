@@ -2,6 +2,7 @@
 // (`onOpenChange(open, details)`, `onValueChange(value)`). The rest pins the lab API, look parity
 // with every components/DropdownMenu story (open), the DS defaults, typing in the search input
 // (Review Focus 4) and a lab Tooltip nesting in an item.
+
 import type { ComponentProps, ReactElement, Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -9,9 +10,13 @@ import { userEvent } from '@testing-library/user-event';
 import {
   type ChangeDetails,
   type MenuData,
+  type MenuHighlightReason,
+  type MenuReason,
   type PositionOptions,
   topLayer,
 } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { MenuItems } from '@wallarm-org/behaviors/react';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../../components/Button';
@@ -22,10 +27,11 @@ import {
 } from '../../../components/DropdownMenu/classes';
 import { Kbd, KbdGroup } from '../../../components/Kbd';
 import { CirclePlus, Earth, LayoutTemplate, Plus } from '../../../icons';
+import { defined, ofType } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import { parentLayer } from '../../testing/parentLayer';
 import { scrollAreaParity } from '../../testing/scrollAreaParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 import { contentClassNames } from './classes';
 import * as Lab from './index';
@@ -280,7 +286,7 @@ describe('Keyboard select clicks the item (Zag `clickHighlightedItem`)', () => {
       const captured: (string | null)[] = [];
       const capture = (event: Event) =>
         captured.push(
-          (event.target as Element)
+          ofType(event.target, Element, 'the click target')
             .closest('[data-analytics-id]')
             ?.getAttribute('data-analytics-id') ?? null,
         );
@@ -481,9 +487,14 @@ describe('Keyboard focus', () => {
 
   // The lab ScrollArea (tabStop false): an overflowing list adds no tab stop and moves no focus.
   const overflow = () => {
-    const sizes = { scrollHeight: 600, clientHeight: 100, scrollWidth: 100, clientWidth: 100 };
-    for (const [key, value] of Object.entries(sizes))
-      rs.spyOn(Element.prototype, key as 'scrollHeight', 'get').mockReturnValue(value);
+    const sizes = [
+      ['scrollHeight', 600],
+      ['clientHeight', 100],
+      ['scrollWidth', 100],
+      ['clientWidth', 100],
+    ] as const;
+    for (const [key, value] of sizes)
+      rs.spyOn(Element.prototype, key, 'get').mockReturnValue(value);
   };
   const openAndTab = async () => {
     const user = userEvent.setup();
@@ -570,26 +581,15 @@ describe('Props', () => {
         ((open: boolean, details: DropdownMenuOpenChangeDetails) => void) | undefined
       >,
       Equals<DropdownMenuOpenChangeDetails, ChangeDetails<DropdownMenuOpenChangeReason>>,
-      // Every word a setOpen / closeChain sender in menuPrimitive passes; the api's no-reason
-      // `imperative` default is not reachable from the lab (R203).
-      Equals<
-        DropdownMenuOpenChangeReason,
-        | 'trigger-press'
-        | 'item-press'
-        | 'escape-key'
-        | 'outside-press'
-        | 'focus-out'
-        | 'trigger-hover'
-        | 'submenu-switch'
-        | 'parent-close'
-      >,
+      // Every reason the kernel menu reports: an agent's `setOpen` is `imperative` (R203).
+      Equals<DropdownMenuOpenChangeReason, MenuReason>,
       Equals<
         DropdownMenuProps['onHighlightChange'],
         ((value: string | null, details: DropdownMenuHighlightChangeDetails) => void) | undefined
       >,
       Equals<DropdownMenuHighlightChangeDetails, ChangeDetails<DropdownMenuHighlightChangeReason>>,
-      // Every word a highlight( sender in menuPrimitive passes (R221).
-      Equals<DropdownMenuHighlightChangeReason, 'item-hover' | 'list-navigation' | 'close'>,
+      // Every reason the kernel menu reports (R221).
+      Equals<DropdownMenuHighlightChangeReason, MenuHighlightReason>,
       Equals<DropdownMenuProps['positioning'], PositionOptions | undefined>,
       Equals<DropdownMenuProps['highlightedValue'], string | null | undefined>,
       Equals<DropdownMenuProps['defaultHighlightedValue'], string | null | undefined>,
@@ -622,7 +622,7 @@ describe('Props', () => {
       Equals<DropdownMenuItemSelectDetails, ChangeDetails<'item-press'>>,
       Equals<DropdownMenuItemProps['value'], string | undefined>,
       Equals<DropdownMenuItemProps['ref'], Ref<HTMLDivElement> | undefined>,
-      Equals<DropdownMenuCheckboxItemProps['checked'], boolean>,
+      Equals<DropdownMenuCheckboxItemProps['checked'], boolean | undefined>,
       Equals<
         DropdownMenuCheckboxItemProps['onCheckedChange'],
         | ((checked: boolean, details: DropdownMenuCheckboxItemCheckedChangeDetails) => void)
@@ -712,17 +712,15 @@ describe('Props', () => {
 
 describe('dropdown-menu-api', () => {
   it('the unkeyed details names and modal are gone', () => {
-    // @ts-expect-error DropdownMenuChangeDetails → DropdownMenuOpenChangeDetails
-    type Gone1 = import('./index').DropdownMenuChangeDetails;
-    // @ts-expect-error DropdownMenuHighlightDetails → DropdownMenuHighlightChangeDetails
-    type Gone2 = import('./index').DropdownMenuHighlightDetails;
-    // @ts-expect-error DropdownMenuRadioGroupChangeDetails → DropdownMenuRadioGroupValueChangeDetails
-    type Gone3 = import('./index').DropdownMenuRadioGroupChangeDetails;
-    const gone: Gone1 | Gone2 | Gone3 | undefined = undefined;
-    expect(gone).toBeUndefined();
-    // @ts-expect-error `modal` removed (it did nothing)
-    const el = <DropdownMenu modal>{null}</DropdownMenu>;
-    expect(el).toBeTruthy();
+    // DropdownMenuChangeDetails → DropdownMenuOpenChangeDetails, DropdownMenuHighlightDetails →
+    // DropdownMenuHighlightChangeDetails, DropdownMenuRadioGroupChangeDetails →
+    // DropdownMenuRadioGroupValueChangeDetails.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bDropdownMenu(ChangeDetails|HighlightDetails|RadioGroupChangeDetails)\b/,
+    );
+    // `modal` removed (it did nothing).
+    const modalGone: HasKey<DropdownMenuProps, 'modal'> = false;
+    expect(modalGone).toBe(false);
   });
 
   it('highlightedValue={null} is controlled: the parent keeps nothing highlighted (R206)', async () => {
@@ -1054,7 +1052,7 @@ describe('Behavior', () => {
     act(() => screen.getByTestId('menu--trigger').focus());
     await userEvent.keyboard('{Enter}');
     await frame();
-    await checkPattern(container.firstElementChild as Element, 'menu', { act });
+    await checkPattern(defined(container.firstElementChild, 'the root'), 'menu', { act });
   });
 
   it('defaults: the root sits bottom-start, a submenu right-start; positioning replaces them', async () => {
@@ -1363,7 +1361,7 @@ describe('Keyboard reveal (R98, a DS difference: Zag does not scroll)', () => {
       screen.getByTestId('menu--trigger').focus();
       await user.keyboard('{ArrowDown}');
       await waitFor(() => expect(screen.getByTestId('item-0')).toHaveAttribute('data-highlighted'));
-      const box = scroller(screen.getByTestId('item-0'))!;
+      const box = defined(scroller(screen.getByTestId('item-0')), 'the scroller');
       expect(box.scrollTop).toBe(0);
       await user.keyboard('{End}');
       expect(screen.getByTestId('item-19')).toHaveAttribute('data-highlighted');
@@ -1376,7 +1374,7 @@ describe('Keyboard reveal (R98, a DS difference: Zag does not scroll)', () => {
       expect(box.scrollTop).toBe(0);
     } finally {
       for (const key of ['scrollHeight', 'clientHeight', 'scrollTop'] as const) {
-        delete (proto as unknown as Record<string, unknown>)[key];
+        Reflect.deleteProperty(proto, key);
         const descriptor = saved[key];
         if (descriptor) Object.defineProperty(Element.prototype, key, descriptor);
       }

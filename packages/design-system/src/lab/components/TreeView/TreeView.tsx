@@ -1,17 +1,11 @@
-import {
-  Children,
-  type ComponentProps,
-  type ComponentPropsWithRef,
-  type FC,
-  isValidElement,
-  useState,
-} from 'react';
+import { Children, type ComponentPropsWithRef, type FC, isValidElement, useState } from 'react';
 import type {
   ChangeDetails,
   ListHighlightDetails,
   ListStatus,
   TreeCheckReason,
   TreeCheckStrategy,
+  TreeExpandReason,
   TreeItemData,
   TreeSelectReason,
 } from '@wallarm-org/behaviors';
@@ -38,11 +32,11 @@ export type TreeViewValueChangeDetails = ChangeDetails<TreeViewValueChangeReason
 export type TreeViewCheckedChangeReason = TreeCheckReason;
 export type TreeViewCheckedChangeDetails = ChangeDetails<TreeViewCheckedChangeReason>;
 /**
- * A branch row's press (click, Enter, Space: `item-press`, UI SDK's), its toggle (`trigger-press`)
- * or an arrow key / `*` (`list-navigation`). The kernel's `imperative` is sent only by its api
- * calls and `current`, which the lab doesn't expose.
+ * A branch row's press (click, Enter, Space: `item-press`, UI SDK's), its toggle (`trigger-press`),
+ * an arrow key / `*` (`list-navigation`), a find-in-page match (`find-in-page`, `virtual.findable`)
+ * or an agent's `setExpanded` / `current` (`imperative`).
  */
-export type TreeViewExpandedChangeReason = 'item-press' | 'trigger-press' | 'list-navigation';
+export type TreeViewExpandedChangeReason = TreeExpandReason;
 export type TreeViewExpandedChangeDetails = ChangeDetails<TreeViewExpandedChangeReason>;
 /** Flat mode: a keyboard move landed; `details.index` is the row's index in the visible rows. */
 export type TreeViewHighlightDetails = ListHighlightDetails;
@@ -167,6 +161,7 @@ export const TreeView: FC<TreeViewProps> = ({
   children,
   virtual,
   onHighlight,
+  onExpandedChange,
   ref,
   'data-testid': testId,
   ...props
@@ -187,7 +182,9 @@ export const TreeView: FC<TreeViewProps> = ({
     : Children.toArray(children).some(
         child =>
           isValidElement(child) &&
-          (child.type as { displayName?: string }).displayName === 'TreeViewItem',
+          typeof child.type !== 'string' &&
+          'displayName' in child.type &&
+          child.type.displayName === 'TreeViewItem',
       );
 
   return (
@@ -195,8 +192,8 @@ export const TreeView: FC<TreeViewProps> = ({
       <TreeDepthProvider value={{ depth: 0, indent: TREE_VIEW_INDENT_STEP, gap: undefined }}>
         <VirtualWindows value={windows}>
           <TreeRoot
-            // The rest keeps the value union; TS loses it through the destructuring above.
-            {...(props as ComponentProps<typeof TreeRoot>)}
+            {...props}
+            onExpandedChange={onExpandedChange}
             ref={windowed ? rootRef : ref}
             onHighlight={windowed ? reveal : onHighlight}
             data-testid={testId}

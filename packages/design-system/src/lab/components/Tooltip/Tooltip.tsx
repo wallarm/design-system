@@ -4,11 +4,9 @@ import { TooltipRoot, useTooltipState } from '@wallarm-org/behaviors/react';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
 import { SuppressTooltipsContext } from './SuppressTooltipsContext';
 
-/** Why it opens or closes. The kernel's `imperative` is not reported: only HoldClosed sends it. */
-export type TooltipOpenChangeReason = Exclude<TooltipReason, 'imperative'>;
+/** The kernel's reasons; `imperative` comes from an agent's `setOpen`. */
+export type TooltipOpenChangeReason = TooltipReason;
 export type TooltipOpenChangeDetails = ChangeDetails<TooltipOpenChangeReason>;
-
-type KernelOpenChange = (open: boolean, details: ChangeDetails<TooltipReason>) => void;
 
 export interface TooltipProps extends TestableProps {
   children: ReactNode;
@@ -67,9 +65,9 @@ export const Tooltip: FC<TooltipProps> = ({
   // Suppressed, the DS reports nothing: an open request is canceled, HoldClosed's close goes
   // unreported. A controlled tooltip renders hidden, as the DS (`open={suppressed ? false : open}`),
   // and shows again once unsuppressed if its `open` is still true.
-  const handleOpenChange: KernelOpenChange = (open, details) => {
+  const handleOpenChange = (open: boolean, details: ChangeDetails<TooltipReason>) => {
     if (suppressed) return open ? details.cancel() : undefined;
-    (onOpenChange as KernelOpenChange | undefined)?.(open, details);
+    onOpenChange?.(open, details);
   };
 
   return (

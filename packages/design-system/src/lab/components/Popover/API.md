@@ -20,9 +20,10 @@ for the twins built on the Popover (NotificationCenter, ChatPermissions); see
 ## Props
 
 ```ts
-type PopoverOpenChangeReason =
-  | 'trigger-press' | 'close-press' | 'escape-key' | 'outside-press' | 'focus-out'
-  | 'parent-close';                   // parent-close: its logical parent (a lab Dialog or Drawer) closed, no event
+type PopoverOpenChangeReason = PopoverReason;
+  // | 'trigger-press' | 'close-press' | 'item-press' | 'action' | 'escape-key' | 'back' | 'outside-press'
+  // | 'focus-out' | 'imperative'
+  // | 'parent-close'                 // its logical parent (a lab Dialog or Drawer) closed, no event
 type PopoverOpenChangeDetails = ChangeDetails<PopoverOpenChangeReason>; // reason, event, cancel()
 
 interface PopoverProps extends TestableProps {

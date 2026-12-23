@@ -4,7 +4,7 @@
 // no content placement, portal container or controller entry (put `Content` in a `Portal`); a
 // `List` without children renders the level's data items with `ListItems`; parts take no render
 // functions, so `Empty` shows its children only while nothing matches.
-import { type ComponentType, type ReactElement, type ReactNode, useId } from 'react';
+import { useId } from 'react';
 import { tokenInput } from '../../../primitives/tokenInput/tokenInputPrimitive';
 import {
   type TriggerMenuApi,
@@ -13,10 +13,12 @@ import {
   triggerMenu,
 } from '../../../primitives/triggerMenu/triggerMenuPrimitive';
 import {
-  createParts,
+  createPartSet,
+  type PartInput,
   type PartSpec,
   type Parts,
   type PartsRoot,
+  rawPart,
   useNearest,
 } from '../../createParts';
 import { useLayerParent } from '../../LayerParentContext';
@@ -38,8 +40,6 @@ export type TriggerMenuParts<E extends TriggerMenuElements> = Parts<
 > &
   PartsRoot<TriggerMenuState, TriggerMenuApi>;
 
-type Inner = (props: Record<string, unknown>) => ReactElement | null;
-
 /**
  * Trigger menu parts on the kernel `triggerMenu` primitive. `Root` without an `editor` follows the
  * nearest TokenInput's editor; a `Group` without an `id` gets one of its own (`useId`).
@@ -48,30 +48,29 @@ type Inner = (props: Record<string, unknown>) => ReactElement | null;
 /*! @__NO_SIDE_EFFECTS__ */ export function createTriggerMenuParts<E extends TriggerMenuElements>(
   elements: E,
 ): TriggerMenuParts<E> {
-  const parts = createParts(triggerMenu, elements);
-  const RootPart = parts.Root as unknown as Inner;
-  function Root(props: Record<string, unknown>) {
+  const { parts, raw } = createPartSet(triggerMenu, elements);
+  const RootPart = raw.root;
+  function Root(props: TriggerMenuOptions & PartInput) {
     const tokens = useNearest(tokenInput);
+    if (!RootPart) throw new Error('No TriggerMenu root');
     return <RootPart {...props} editor={props.editor ?? tokens?.api.editor()} />;
   }
   Root.displayName = parts.Root.displayName;
-  const GroupPart = parts.Group as unknown as Inner;
-  function Group(props: Record<string, unknown> & { id?: string }) {
+  const GroupPart = rawPart(raw, 'Group');
+  function Group(props: PartInput & { id?: string }) {
     const own = useId();
     return <GroupPart {...props} id={props.id ?? own} />;
   }
   Group.displayName = parts.Group.displayName;
   const listParts: ListParts = {
-    Item: parts.Item as ComponentType<never>,
-    Group: Group as ComponentType<never>,
-    GroupLabel: parts.GroupLabel as ComponentType<never>,
-    Separator: parts.Separator as ComponentType<never>,
+    Item: rawPart(raw, 'Item'),
+    Group,
+    GroupLabel: rawPart(raw, 'GroupLabel'),
+    Separator: rawPart(raw, 'Separator'),
   };
-  const ListPart = parts.List as unknown as Inner;
+  const ListPart = rawPart(raw, 'List');
   // Without children, the current level's data items.
-  function List(
-    props: Record<string, unknown> & { children?: ReactNode; itemProps?: ListItemProps },
-  ) {
+  function List(props: PartInput & { itemProps?: ListItemProps }) {
     const items = parts.useRoot((_state, api) => api.listbox.visibleData()?.list);
     const { children, itemProps, ...rest } = props;
     return (
@@ -82,33 +81,33 @@ type Inner = (props: Record<string, unknown>) => ReactElement | null;
     );
   }
   List.displayName = parts.List.displayName;
-  const EmptyPart = parts.Empty as unknown as Inner;
+  const EmptyPart = rawPart(raw, 'Empty');
   // Its children show only while nothing matches; rendering it keeps the menu open.
-  function Empty(props: Record<string, unknown> & { children?: ReactNode }) {
+  function Empty(props: PartInput) {
     const empty = parts.useRoot((state, api) => api.internal.isEmpty(state));
     const { children, ...rest } = props;
     return <EmptyPart {...rest}>{empty ? children : null}</EmptyPart>;
   }
   Empty.displayName = parts.Empty.displayName;
-  const StatusPart = parts.Status as unknown as Inner;
+  const StatusPart = rawPart(raw, 'Status');
   // Without children, it says the count and the keys itself. Gaining or losing children renders
   // a new element, as Hint does, so the text the core wrote doesn't stay next to them.
-  function Status(props: Record<string, unknown>) {
+  function Status(props: PartInput) {
     const text = props.children === undefined;
     return <StatusPart key={text ? 'text' : 'children'} {...props} text={text} />;
   }
   Status.displayName = parts.Status.displayName;
-  const HintPart = parts.Hint as unknown as Inner;
+  const HintPart = rawPart(raw, 'Hint');
   // Without children, it shows the hints of the arguments still to type. Ours: gaining or losing
   // children renders a new element, since React doesn't know the text the core wrote in the old one.
-  function Hint(props: Record<string, unknown>) {
+  function Hint(props: PartInput) {
     const text = props.children === undefined;
     return <HintPart key={text ? 'text' : 'children'} {...props} text={text} />;
   }
   Hint.displayName = parts.Hint.displayName;
-  const ContentPart = parts.Content as unknown as Inner;
+  const ContentPart = rawPart(raw, 'Content');
   // Nests its layer in the overlay it renders in, like a popover around the field.
-  function Content(props: Record<string, unknown>) {
+  function Content(props: PartInput) {
     const parentLayer = useLayerParent();
     return <ContentPart {...props} parentLayer={parentLayer} />;
   }
@@ -121,7 +120,7 @@ type Inner = (props: Record<string, unknown>) => ReactElement | null;
     Empty,
     Status,
     Hint,
-  }) as unknown as TriggerMenuParts<E>;
+  });
 }
 
 const parts = createTriggerMenuParts({

@@ -10,34 +10,33 @@ import { lookParity } from '../../testing/lookParity';
 import { Input } from '../Input';
 import { InputGroup, InputGroupAddon, InputGroupText } from '.';
 
-type Kit = { Group: typeof InputGroup; Addon: typeof InputGroupAddon; Control: typeof Input };
-const LAB: Kit = { Group: InputGroup, Addon: InputGroupAddon, Control: Input };
-const DS = {
-  Group: Ds.InputGroup,
-  Addon: Ds.InputGroupAddon,
-  Control: DsInput,
-} as unknown as Kit;
+type GroupProps = { disabled?: boolean; invalid?: boolean; size?: 'default' | 'small' };
 
-const group = (
-  { Group, Addon, Control }: Kit,
-  props: { disabled?: boolean; invalid?: boolean; size?: 'default' | 'small' } = {},
-  ds = false,
-): ReactElement => {
-  const { invalid, size, ...rest } = props;
-  const state = ds ? { ...rest, error: invalid } : { ...rest, invalid };
-  return (
-    <Group size={size} data-testid='group'>
-      <Addon>
-        <Search />
-      </Addon>
-      <Control placeholder='Enter' {...state} />
-      <Addon align='inline-end' variant='outline'>
-        <InputGroupText>.com</InputGroupText>
-        <Info />
-      </Addon>
-    </Group>
-  );
-};
+const labGroup = ({ invalid, size, ...rest }: GroupProps = {}): ReactElement => (
+  <InputGroup size={size} data-testid='group'>
+    <InputGroupAddon>
+      <Search />
+    </InputGroupAddon>
+    <Input placeholder='Enter' {...rest} invalid={invalid} />
+    <InputGroupAddon align='inline-end' variant='outline'>
+      <InputGroupText>.com</InputGroupText>
+      <Info />
+    </InputGroupAddon>
+  </InputGroup>
+);
+
+const dsGroup = ({ invalid, size, ...rest }: GroupProps = {}): ReactElement => (
+  <Ds.InputGroup size={size} data-testid='group'>
+    <Ds.InputGroupAddon>
+      <Search />
+    </Ds.InputGroupAddon>
+    <DsInput placeholder='Enter' {...rest} error={invalid} />
+    <Ds.InputGroupAddon align='inline-end' variant='outline'>
+      <InputGroupText>.com</InputGroupText>
+      <Info />
+    </Ds.InputGroupAddon>
+  </Ds.InputGroup>
+);
 
 describe('look parity with DS InputGroup', () => {
   const states: [string, { disabled?: boolean; invalid?: boolean; size?: 'small' }][] = [
@@ -52,9 +51,7 @@ describe('look parity with DS InputGroup', () => {
       const labOnlyAttrs: Record<string, string[]> = props.disabled
         ? { input: ['data-disabled'], 'input-group': ['data-disabled'] }
         : {};
-      expect(await lookParity(group(LAB, props), group(DS, props, true), { labOnlyAttrs })).toBe(
-        '',
-      );
+      expect(await lookParity(labGroup(props), dsGroup(props), { labOnlyAttrs })).toBe('');
     });
   }
 });

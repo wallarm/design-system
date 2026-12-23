@@ -1,10 +1,9 @@
 // Lab-only checks; the DS tests run unchanged on the twin as `*.ds.test.tsx`.
-import type { FC } from 'react';
 import { describe, expect, it } from '@rstest/core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as DsStories from '../../../components/InlineEdit/InlineEdit.stories';
-import { labStory, renderStory } from '../../testing/labStory';
+import { labStory, renderStory, storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { CalendarBody, CalendarContent, CalendarGrids, CalendarTrigger } from '../Calendar';
 import * as LabStories from './InlineEdit.stories';
@@ -157,7 +156,7 @@ describe('Look parity with components/InlineEdit', () => {
     'TimeEditor',
     'DateTimeEditor',
   ] as const)('%s at rest looks the same', async name => {
-    const Ds = (DsStories as unknown as Record<string, FC>)[name] as FC;
+    const Ds = storyComponent(DsStories, name);
     expect(
       await lookParity(labStory(LabStories[name]), <Ds />, { ignoreSlots: ['tooltip-trigger'] }),
     ).toBe('');
@@ -225,6 +224,6 @@ describe('Look parity with components/InlineEdit', () => {
   );
 });
 
-const DsText = DsStories.TextEditor as unknown as FC;
-const DsNumber = DsStories.NumberEditor as unknown as FC;
-const DsSelect = DsStories.SelectEditor as unknown as FC;
+const DsText = storyComponent(DsStories, 'TextEditor');
+const DsNumber = storyComponent(DsStories, 'NumberEditor');
+const DsSelect = storyComponent(DsStories, 'SelectEditor');

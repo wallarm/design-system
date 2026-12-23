@@ -18,6 +18,7 @@ import * as Menu from '../../react/parts/menu/Menu';
 import * as Popover from '../../react/parts/popover/Popover';
 import { keys, settle } from '../../testing/input';
 import { mount } from '../../testing/mount';
+import { defined, ofType, query } from '../../tests/dom';
 
 type Options = {
   defaultOpen?: boolean;
@@ -76,7 +77,11 @@ const popups: { name: string; trigger: string; mount(options: Options): View }[]
       mount(select, { items, ...options }, markup('Fruit', '<item value="apple">Apple</item>')),
   },
 ];
-const popupOf = (name: string) => popups.find(popup => popup.name === name) as (typeof popups)[0];
+const popupOf = (name: string) =>
+  defined(
+    popups.find(popup => popup.name === name),
+    name,
+  );
 
 const unmounts: (() => void)[] = [];
 // Ours: the last test's closed overlay is what `opened()` reads, until its task ends.
@@ -94,7 +99,7 @@ function mountPopup(popup: (typeof popups)[0], options: Options = {}) {
     view,
     api: view.api,
     isOpen: () => view.state.open,
-    trigger: () => view.part('trigger') as HTMLElement,
+    trigger: () => defined(view.part('trigger'), 'trigger'),
   };
 }
 // Ours: `keys` then the frames our overlays wait before they move focus.
@@ -115,8 +120,9 @@ function mountNext(name: string, options: Options = {}): View {
   return view;
 }
 
-const button = (text: string) =>
-  [...document.querySelectorAll('button')].find(el => el.textContent === text) as HTMLButtonElement;
+const findButton = (text: string) =>
+  [...document.querySelectorAll('button')].find(el => el.textContent === text);
+const button = (text: string) => defined(findButton(text), `the ${text} button`);
 function addButton(text: string, parent: Element = document.body) {
   const el = document.createElement('button');
   el.textContent = text;
@@ -328,7 +334,7 @@ describe.each(popups.filter(({ name }) => name !== 'select'))('$name', popup => 
       trigger().focus();
       await press(view, 'Enter');
       expect(view.state.open).toBe(true);
-      (trigger() as HTMLButtonElement).disabled = true;
+      ofType(trigger(), HTMLButtonElement).disabled = true;
       if (how === 'Escape') await press(view, 'Escape');
       else {
         view.rerender({ open: false });
@@ -387,7 +393,7 @@ function dropFocus(content: HTMLElement, how: (typeof dropWays)[number]) {
 function deepActive() {
   let active = document.activeElement;
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-  return active as HTMLElement;
+  return active;
 }
 
 describe.each(popups)("$name keeps focus its focused element can't keep", popup => {
@@ -395,7 +401,7 @@ describe.each(popups)("$name keeps focus its focused element can't keep", popup 
     const { view, trigger, isOpen } = mountPopup(popup);
     trigger().focus();
     await press(view, 'Enter');
-    const content = view.part('content') as HTMLElement;
+    const content = defined(view.part('content'), 'content');
     const dropped = dropFocus(content, how);
     await settle();
     expect(isOpen()).toBe(true);
@@ -408,7 +414,7 @@ describe.each(popups)("$name keeps focus its focused element can't keep", popup 
     const { view, trigger } = mountPopup(popup);
     trigger().focus();
     await press(view, 'Enter');
-    const content = view.part('content') as HTMLElement;
+    const content = defined(view.part('content'), 'content');
     const around = content.appendChild(document.createElement('div'));
     const button = around.appendChild(document.createElement('button'));
     const beside = content.appendChild(document.createElement('div'));
@@ -484,17 +490,18 @@ describe('mounted open', () => {
     const list = document.body.appendChild(document.createElement('div'));
     const row = actions.container;
     list.append(row, ...(following ? [following] : []));
-    await pressOn(actions, actions.part('trigger') as HTMLElement);
-    const item = actions.part('item', 'edit') as HTMLElement;
-    let view!: View;
+    await pressOn(actions, defined(actions.part('trigger'), 'trigger'));
+    const item = defined(actions.part('item', 'edit'), 'the Edit item');
+    const opened: { view?: View } = {};
     item.addEventListener(
       'click',
       () => {
-        view = mountNext('Edit', { defaultOpen: true });
+        opened.view = mountNext('Edit', { defaultOpen: true });
       },
       { capture: true },
     );
     await pressOn(actions, item);
+    const view = defined(opened.view, 'the dialog');
     expect(view.part('content')?.contains(document.activeElement)).toBe(true);
     return { actions, row, view };
   }
@@ -566,7 +573,7 @@ it.each(['puts the caret back where it was', 'keeps a caret the app placed while
     editor.textContent = 'Hello world';
     editor.tabIndex = 0;
     editor.focus();
-    const text = editor.firstChild as Text;
+    const text = ofType(editor.firstChild, Text);
     document.getSelection()?.setBaseAndExtent(text, 11, text, 6);
     const view = mount(
       popover,
@@ -726,7 +733,7 @@ describe('in React', () => {
       expect(focused()).toBe('Delete it');
       fireEvent.click(button('Delete it'));
       await act(settle);
-      expect(button('two')).toBeUndefined();
+      expect(findButton('two')).toBeUndefined();
       expect(focused()).toBe('three');
     },
   );
@@ -736,7 +743,7 @@ describe('in React', () => {
     act(() => button('two').focus());
     await user('Enter');
     await user('Enter');
-    expect(button('two')).toBeUndefined();
+    expect(findButton('two')).toBeUndefined();
     expect(focused()).toBe('three');
   });
 
@@ -886,7 +893,7 @@ describe('in React', () => {
       await setOpen(true);
       await act(settle);
       expect(screen.getByTestId('rename--content')).toContainElement(
-        document.activeElement as HTMLElement,
+        ofType(document.activeElement, HTMLElement),
       );
       if (who === 'a person') await user('Escape');
       else await setOpen(false);
@@ -976,7 +983,7 @@ describe('in React', () => {
       { modal: false, initialFocus: () => document.querySelector('input') },
       '<root><input aria-label="Search"><positioner><content aria-label="Results"><button>One</button></content></positioner></root>',
     );
-    const search = document.querySelector('input') as HTMLInputElement;
+    const search = query(document, 'input', HTMLInputElement);
     search.focus();
     view.api.setOpen(true);
     await settle();

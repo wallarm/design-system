@@ -4,7 +4,9 @@
 // points and back, so items keep plain positions however far you scroll. Wheel and trackpad pan,
 // Ctrl or ⌘ with the wheel and trackpad pinch zoom at the pointer, a drag on empty space pans, two
 // fingers pinch, and the keys zoom too.
-import type { PrimitiveContext } from '../../kernel/types';
+import { viewOf } from '../../kernel/narrow';
+import { entry } from '../../kernel/store';
+import type { PrimitiveContext, Store } from '../../kernel/types';
 import { isDrag, swallowNextClick } from '../drag-and-drop/drag';
 import { paintStyle } from '../motion/paintStyle';
 import { announce } from '../platform/announce';
@@ -14,6 +16,15 @@ import { announce } from '../platform/announce';
  * @stable
  */
 type Viewport = { x: number; y: number; zoom: number };
+
+/**
+ * The keys of `State` that can hold a `Viewport`.
+ * @internal
+ */
+type ViewportKey<State> = {
+  [K in keyof State]-?: State[K] extends Viewport | undefined ? K : never;
+}[keyof State] &
+  string;
 
 /**
  * A box on the canvas, in canvas units.
@@ -49,12 +60,12 @@ type ViewportDetails = { reason: ViewportReason; event?: Event };
  * How `createViewport` keeps the viewport.
  * @experimental
  */
-type ViewportOptions<State extends object> = {
+type ViewportOptions<State extends object, Key extends string = ViewportKey<State>> = {
   /**
    * The state key that holds the `Viewport`. Paint the world with `bindStyle` in its slot's `bind`,
    * so panning renders nothing (UI SDK lists the key in `live`; we have no `live`).
    */
-  key: keyof State & string;
+  key: Key;
   /** The element that clips the canvas and takes the gestures. */
   surface: () => HTMLElement | null | undefined;
   /** Asks for a new viewport. Defaults to setting the state key; pass the primitive's change to make it controllable. */
@@ -109,13 +120,16 @@ const spread = ([a, b]: { x: number; y: number }[]) =>
  * scrolls to, like a find in page match.
  * @stable
  */
-function createViewport<State extends object>(
+function createViewport<
+  State extends Partial<Record<Key, Viewport>>,
+  Key extends string = ViewportKey<State>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: ViewportOptions<State>,
+  options: ViewportOptions<State, Key>,
 ) {
   const { store } = context;
-  const write = (value: Viewport) =>
-    store.set({ [options.key]: value } as unknown as Partial<State>);
+  const views: Store<Partial<Record<Key, Viewport>>> = store;
+  const write = (value: Viewport) => views.set(entry(options.key, value));
   const minZoom = () => options.minZoom?.() ?? 0.1;
   const maxZoom = () => options.maxZoom?.() ?? 4;
   const clampZoom = (zoom: number) => Math.min(maxZoom(), Math.max(minZoom(), zoom));
@@ -158,7 +172,7 @@ function createViewport<State extends object>(
   const api = {
     /** The viewport now. */
     get(): Viewport {
-      return (store.get()[options.key] as Viewport | undefined) ?? home;
+      return store.get()[options.key] ?? home;
     },
     /** A point on screen, like a pointer's `clientX` and `clientY`, in canvas units. */
     toCanvas(clientX: number, clientY: number) {
@@ -420,7 +434,7 @@ function createViewport<State extends object>(
           modified ||
           event.defaultPrevented ||
           !path.includes(el) ||
-          (path[0] as Element).closest(takesSpace)
+          (path[0] instanceof viewOf(el).Element && path[0].closest(takesSpace))
         ) {
           return;
         }
@@ -451,7 +465,7 @@ function createViewport<State extends object>(
     },
     /** The world element's `style`: one transform for every item, so panning lays nothing out. */
     style(state: State) {
-      const { x, y, zoom } = (state[options.key] as Viewport | undefined) ?? home;
+      const { x, y, zoom } = state[options.key] ?? home;
       const at = findable ? rested : { x: 0, y: 0 };
       return `transform:translate(${x + at.x}px,${y + at.y}px) scale(${zoom});transform-origin:0 0;--canvas-zoom:${zoom}`;
     },

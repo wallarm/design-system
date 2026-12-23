@@ -7,6 +7,7 @@ import { definePrimitive } from '../kernel/definePrimitive';
 import type { ChangeDetails } from '../kernel/types';
 import { listbox } from '../primitives/listbox/listboxPrimitive';
 import { popover } from '../primitives/popover/popoverPrimitive';
+import { byTestId } from '../tests/dom';
 import { createParts, useNearest, usePart } from './createParts';
 import {
   ItemIndicator as ListboxItemIndicator,
@@ -254,7 +255,7 @@ describe('usePart under concurrent React (UI SDK concurrent)', () => {
       </Suspense>,
     );
     await act(async () => disable());
-    const button = screen.getByTestId('press') as HTMLButtonElement;
+    const button = byTestId('press', HTMLButtonElement);
     expect(button.disabled).toBe(false);
     act(() => button.click());
     expect(pressed).toHaveBeenCalledTimes(1);
@@ -309,9 +310,9 @@ function WrongRole() {
 
 describe('usePart and useNearest (R301)', () => {
   it('a hand-written item inside a generated Root binds like a generated one', () => {
-    let handle: ReturnType<typeof useNearest<unknown, unknown, unknown>>;
+    let handle: { instance: { parts: ReadonlyMap<string, unknown> } } | undefined;
     function Grab() {
-      handle = useNearest(listbox) as typeof handle;
+      handle = useNearest(listbox);
       return null;
     }
     render(

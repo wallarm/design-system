@@ -1,11 +1,13 @@
 // Ported from UI SDK (vercel-labs/ui, c0159a7b), Apache-2.0; modified.
 // Ours, after Ark's (Zag's) tooltip; only `type`, `toggleable`, `closeOnPress`, the trigger payload
 // and the `window-blur` / `anchor-hidden` closes are UI SDK's (`components/tooltip/tooltip.ts`).
+
 import { announce } from '../../behaviors/platform/announce';
 import { type Layer, layerShared, pushLayer } from '../../behaviors/popups-and-layers/layers';
 import { autoPosition, type PositionOptions } from '../../behaviors/popups-and-layers/position';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import type { EventOf } from '../../kernel/reasons';
 import type { ChangeDetails, Store } from '../../kernel/types';
 import {
   type CloseOptions,
@@ -45,6 +47,22 @@ export type TooltipReason =
   /** `disabled` turned on while open. */
   | 'disabled'
   | 'imperative';
+
+// Every reason an open can close with, so `open()` resolves with one of them.
+const TOOLTIP_REASONS = {
+  'trigger-hover': 0,
+  'trigger-focus': 0,
+  'focus-out': 0,
+  'escape-key': 0,
+  'trigger-press': 0,
+  'window-blur': 0,
+  'anchor-hidden': 0,
+  scroll: 0,
+  'parent-close': 0,
+  'tooltip-switch': 0,
+  disabled: 0,
+  imperative: 0,
+} satisfies Record<TooltipReason, 0>;
 
 /** @experimental */
 export interface TooltipOptions {
@@ -173,7 +191,8 @@ function trackModality(doc: Document) {
   };
   // A click with no pointer behind it (detail 0) is a screen reader's or a key's.
   const onClick = (event: MouseEvent) => {
-    if (event.detail !== 0 || (event as PointerEvent).pointerType) return;
+    const pointer: Partial<PointerEvent> = event;
+    if (event.detail !== 0 || pointer.pointerType) return;
     inputBeforeFocus = true;
     keyboard = true;
   };
@@ -320,15 +339,19 @@ export const tooltip = definePrimitive({
     };
     const visible = () => shared.openTooltip === self;
     const disabled = () => store.get().disabled;
-    const { take, ...opens } = overlayOpen<TooltipReason>(ctx, (open, reason) => {
-      clear();
-      return setOpen(open, reason);
-    });
+    const { take, ...opens } = overlayOpen<TooltipReason>(
+      ctx,
+      (open, reason) => {
+        clear();
+        return setOpen(open, reason);
+      },
+      TOOLTIP_REASONS,
+    );
     // A trigger's open, or its handover of the open tooltip; `show` opens a closed one.
     const openFrom = (
       from: TooltipTriggerFrom | undefined,
       reason: 'trigger-hover' | 'trigger-focus' | 'trigger-press',
-      event: Event,
+      event: EventOf<'trigger-hover' | 'trigger-focus' | 'trigger-press'>,
       show = () => setOpen(true, reason, event),
     ) => take(from?.key ?? null, from?.payload, reason, event, show);
     // A trigger that isn't the one the tooltip is open for: its events hand the tooltip over.

@@ -1,5 +1,6 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { describe, expect, it } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { paginationRange } from './paginationRange';
 
 const range = (page: number, pageCount: number, siblings?: number, boundaries?: number) =>
@@ -88,8 +89,11 @@ describe('paginationRange', () => {
         const items = range(page, count);
         items.forEach((item, index) => {
           if (typeof item === 'number') return;
-          const before = items[index - 1] as number;
-          const after = items[index + 1] as number;
+          const before = items[index - 1];
+          const after = items[index + 1];
+          if (typeof before !== 'number' || typeof after !== 'number') {
+            throw new Error(`An ellipsis at ${index} isn't between two pages`);
+          }
           expect(after - before).toBeGreaterThan(2);
         });
       }
@@ -196,11 +200,10 @@ describe('paginationRange as the DS pagination shows it (Zag)', () => {
     // Generated from @zag-js/pagination 1.43.3 `getRange` (outside the repo, range-cmp.mjs); one
     // row per `pageCount/siblings/boundaries`, one `|`-separated range per page from 0.
     for (const [setting, rows] of Object.entries(ZAG_GRID)) {
-      const [pageCount, siblings, boundaries] = setting.split('/').map(Number) as [
-        number,
-        number,
-        number,
-      ];
+      const [pages, around, ends] = setting.split('/').map(Number);
+      const pageCount = defined(pages, setting);
+      const siblings = defined(around, setting);
+      const boundaries = defined(ends, setting);
       const lines = rows.split('|');
       expect(lines).toHaveLength(pageCount + 2);
       lines.forEach((expected, page) => {

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, test, rs as vi } from '@rstest/core';
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import type { ChangeDetails, SlotEventContext, SlotView } from '../../kernel/types';
+import { defined } from '../../tests/dom';
 import {
   createTreeReorder,
   depthRange,
@@ -110,14 +111,8 @@ function render(options: Options, hidden: string[] = []) {
       el,
       store: instance.store,
     });
-    for (const [type, handler] of Object.entries(def.on ?? {})) {
-      const run = (event: Event) =>
-        (handler as (event: Event, ctx: SlotEventContext<State, Api, RowProps>) => void)(
-          event,
-          context(),
-        );
-      el.addEventListener(type, run);
-    }
+    el.addEventListener('keydown', event => def.on?.keydown?.(event, context()));
+    el.addEventListener('pointerdown', event => def.on?.pointerdown?.(event, context()));
     const unbind = def.bind?.(el, context());
     cleanups.push(() => unbind?.());
     els.set(row.key, el);
@@ -127,17 +122,10 @@ function render(options: Options, hidden: string[] = []) {
   ) {
     const shown = instance.api.tree.rows(instance.store.get()).filter(row => els.has(row.key));
     const top = shown.findIndex(row => row.key === this.textContent) * 20;
-    return {
-      top,
-      left: 0,
-      width: 200,
-      height: 20,
-      bottom: top + 20,
-      right: 200,
-    } as DOMRect;
+    return new DOMRect(0, top, 200, 20);
   });
   const press = (key: string) =>
-    (document.activeElement as HTMLElement).dispatchEvent(
+    defined(document.activeElement, 'the focused element').dispatchEvent(
       new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
     );
   const shown = () => outlineOf(instance.api.tree.rows(instance.store.get()));
@@ -217,7 +205,7 @@ describe('createTreeReorder with the keyboard', () => {
       defaultRows: notes,
       onRowsChange,
     });
-    els.get('site')!.focus();
+    defined(els.get('site')).focus();
     press(' ');
     expect(instance.store.get().moving?.keys).toEqual(['site', 'copy']);
     press('ArrowDown');
@@ -252,10 +240,10 @@ archive
     const listen = (event: KeyboardEvent) => heard.push(event.key);
     document.addEventListener('keydown', listen);
     cleanups.push(() => document.removeEventListener('keydown', listen));
-    els.get('site')!.focus();
+    defined(els.get('site')).focus();
     press(' ');
     heard.length = 0;
-    els.get('site')!.dispatchEvent(
+    defined(els.get('site')).dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'z',
         ctrlKey: true,
@@ -269,7 +257,7 @@ archive
 
   test('Left and Right take an item out a level and in one, as far as the rows around it allow', () => {
     const { els, press, shown } = render({ defaultRows: notes });
-    els.get('app')!.focus();
+    defined(els.get('app')).focus();
     press(' ');
     press('ArrowLeft');
     expect(shown()).toContain('projects\n  site\n    copy\napp\narchive');
@@ -286,17 +274,17 @@ archive
 
   test('focus moving to another row puts the picked-up row back', () => {
     const { instance, els, press, shown } = render({ defaultRows: notes });
-    els.get('app')!.focus();
+    defined(els.get('app')).focus();
     press(' ');
     press('ArrowLeft');
-    els.get('inbox')!.focus();
+    defined(els.get('inbox')).focus();
     expect(instance.store.get().moving).toBeNull();
     expect(shown()).toBe(outlineOf(notes));
   });
 
   test("an item never takes another's children: above a deeper row it goes in as deep", () => {
     const { els, press, shown } = render({ defaultRows: notes });
-    els.get('inbox')!.focus();
+    defined(els.get('inbox')).focus();
     press(' ');
     press('ArrowDown');
     expect(shown()).toContain('projects\n  inbox\n  site');
@@ -309,7 +297,7 @@ archive
 
   test('moving through a deeper branch comes back out at the depth it aimed for', () => {
     const { els, press, shown } = render({ defaultRows: notes });
-    els.get('inbox')!.focus();
+    defined(els.get('inbox')).focus();
     press(' ');
     for (let i = 0; i < 5; i++) {
       press('ArrowDown');
@@ -330,7 +318,7 @@ inbox
 
   test('rows inside a collapsed item are skipped, and dropping in one goes after its children', () => {
     const { els, press, shown } = render({ defaultRows: notes }, ['site', 'copy', 'app']);
-    els.get('inbox')!.focus();
+    defined(els.get('inbox')).focus();
     press(' ');
     press('ArrowDown');
     press('ArrowRight');
@@ -350,7 +338,7 @@ archive
 
   test('maxDepth caps how deep an item goes', () => {
     const { els, press, shown } = render({ defaultRows: notes, maxDepth: 1 });
-    els.get('archive')!.focus();
+    defined(els.get('archive')).focus();
     press(' ');
     press('ArrowRight');
     press('ArrowRight');
@@ -362,7 +350,7 @@ archive
       defaultRows: notes,
       maxDepth: 2,
     });
-    els.get('site')!.focus();
+    defined(els.get('site')).focus();
     press(' ');
     press('ArrowDown');
     press('ArrowRight');
@@ -390,7 +378,7 @@ next
     });
     expect(instance.api.tree.move('next', 'schedule', 0)).toBe(false);
     expect(onRowsChange).not.toHaveBeenCalled();
-    els.get('next')!.focus();
+    defined(els.get('next')).focus();
     press(' ');
     press('ArrowUp');
     expect(shown()).toBe('next\n  hiring\n    roles\nplans\n  budget\n    notes\n  schedule');
@@ -470,7 +458,7 @@ Wrap-up
       onRowsChange: next =>
         setTimeout(() => instance.setOptions({ rows: next, defaultRows: outline }), 50),
     });
-    els.get('Welcome')!.focus();
+    defined(els.get('Welcome')).focus();
     press(' ');
     press('ArrowDown');
     press(' ');
@@ -544,7 +532,7 @@ next
       defaultRows: outline,
       onRowsChange,
     });
-    els.get('budget')!.focus();
+    defined(els.get('budget')).focus();
     press(' ');
     press('ArrowDown');
     expect(shown()).toContain('plans\n  schedule\n  budget');
@@ -559,7 +547,7 @@ next
     instance.setOptions({ rows: next, defaultRows: outline, onRowsChange });
     expect(shown()).toContain('plans\n  schedule\n  budget\nintro');
     press(' ');
-    expect(onRowsChange.mock.calls[0]![1]).toMatchObject({
+    expect(onRowsChange.mock.calls[0]?.[1]).toMatchObject({
       key: 'budget',
       parent: 'plans',
     });
@@ -576,7 +564,7 @@ d
       rows: outline,
       defaultRows: outline,
     });
-    els.get('d')!.focus();
+    defined(els.get('d')).focus();
     press(' ');
     press('ArrowUp');
     instance.setOptions({

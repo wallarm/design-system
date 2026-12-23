@@ -2,6 +2,7 @@
 import type { ComponentProps } from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { createRequire } from 'node:module';
+import { defined, query } from '../../testing/dom';
 import { FileUpload } from './FileUpload';
 import { FileUploadDropzone } from './FileUploadDropzone';
 import { FileUploadError } from './FileUploadError';
@@ -17,10 +18,6 @@ export const makeFile = (
   lastModified?: number,
 ) => new File(['x'.repeat(size)], name, { type, lastModified });
 
-interface JsdomIdlUtils {
-  implForWrapper: (wrapper: object) => unknown;
-}
-
 /**
  * Since jsdom 30.1 each wrapper's implementation sits in a private field that only jsdom's own
  * idl utils can read. Resolve them through the test runner so it is the very jsdom instance the
@@ -28,9 +25,20 @@ interface JsdomIdlUtils {
  * natively (`testEnvironment.prebundle: false` in rstest.config.ts), not Rstest's prebundled copy.
  */
 const requireFromRunner = createRequire(createRequire(import.meta.url).resolve('@rstest/core'));
-const jsdomIdlUtils = requireFromRunner('jsdom/lib/generated/idl/utils.js') as JsdomIdlUtils;
+const jsdomIdlUtils: unknown = requireFromRunner('jsdom/lib/generated/idl/utils.js');
 
-const implOf = (wrapper: object): unknown => jsdomIdlUtils.implForWrapper(wrapper);
+const implOf = (wrapper: object): unknown => {
+  if (
+    typeof jsdomIdlUtils !== 'object' ||
+    jsdomIdlUtils === null ||
+    !('implForWrapper' in jsdomIdlUtils) ||
+    typeof jsdomIdlUtils.implForWrapper !== 'function'
+  ) {
+    throw new Error('jsdom idl utils have no implForWrapper');
+  }
+  const impl: unknown = jsdomIdlUtils.implForWrapper(wrapper);
+  return impl;
+};
 
 /**
  * jsdom has no `DataTransfer`, so nothing can write `input.files` the way a browser (and zag's
@@ -48,26 +56,25 @@ export const installDataTransfer = () => {
     get files(): FileList {
       const input = document.createElement('input');
       input.type = 'file';
-      const files = input.files as FileList;
-      (implOf(files) as unknown[]).push(...this.list.map(implOf));
+      const files = defined(input.files, 'input.files');
+      const impl = implOf(files);
+      if (!Array.isArray(impl)) throw new Error('A jsdom FileList is no longer an array');
+      impl.push(...this.list.map(implOf));
       return files;
     }
   }
-  const win = document.defaultView as unknown as Record<string, unknown>;
-  const targets = [win, globalThis as unknown as Record<string, unknown>];
-  const previous = targets.map(target => target.DataTransfer);
-  for (const target of targets) target.DataTransfer = TestDataTransfer;
+  const targets: object[] = [defined(document.defaultView, 'the window'), globalThis];
+  const previous = targets.map((target): unknown => Reflect.get(target, 'DataTransfer'));
+  for (const target of targets) Reflect.set(target, 'DataTransfer', TestDataTransfer);
   return () =>
     targets.forEach((target, i) => {
-      if (previous[i] === undefined) delete target.DataTransfer;
-      else target.DataTransfer = previous[i];
+      if (previous[i] === undefined) Reflect.deleteProperty(target, 'DataTransfer');
+      else Reflect.set(target, 'DataTransfer', previous[i]);
     });
 };
 
 export const hiddenInput = (container: HTMLElement) =>
-  container.querySelector<HTMLInputElement>(
-    '[data-slot="file-upload-hidden-input"]',
-  ) as HTMLInputElement;
+  query(container, '[data-slot="file-upload-hidden-input"]', HTMLInputElement);
 
 // The kernel listens to `input` (not `change`) on the hidden input, as Ark does.
 export const pick = (container: HTMLElement, ...files: File[]) =>

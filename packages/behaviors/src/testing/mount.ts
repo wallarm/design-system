@@ -8,11 +8,13 @@
 // instance, so the agent registry sees a mount as it sees a React one.
 // `changes` and `settled` are what `observe` hears from it, as upstream's. Also
 // ours: a string target names a part, `asAgent`, `rerender` and `container`.
+
 import { listen, type ObservedChange } from '../agent/registry';
 import { setAnnouncer } from '../behaviors/platform/announce';
 import { type Primitive, readState } from '../kernel/definePrimitive';
 import { ignoredKey } from '../kernel/events';
 import { slotId } from '../kernel/ids';
+import { isPressEvent } from '../kernel/narrow';
 import { slotAttrs } from '../kernel/slotAttrs';
 import { withSource } from '../kernel/source';
 import type { Attrs, SlotDefinition, SlotEventContext, SlotView } from '../kernel/types';
@@ -51,7 +53,9 @@ function layOut(el: HTMLElement) {
   el.getBoundingClientRect = () => {
     const siblings = el.parentElement
       ? [...el.parentElement.children].filter(
-          child => (child as HTMLElement).dataset?.slot === el.dataset.slot,
+          child =>
+            (child instanceof HTMLElement || child instanceof SVGElement) &&
+            child.dataset.slot === el.dataset.slot,
         )
       : [el];
     const index = Math.max(0, siblings.indexOf(el));
@@ -75,8 +79,18 @@ function layOut(el: HTMLElement) {
   };
   // Rendered while in the page, so what follows an element, like a popup its
   // trigger, finds it there after the first look.
-  el.getClientRects = () =>
-    (el.isConnected ? [el.getBoundingClientRect()] : []) as unknown as DOMRectList;
+  el.getClientRects = () => {
+    const rects = new RectList();
+    if (el.isConnected) rects.push(el.getBoundingClientRect());
+    return rects;
+  };
+}
+
+// The boxes `getClientRects` returns: an array, with the `item` a `DOMRectList` has.
+class RectList extends Array<DOMRect> implements DOMRectList {
+  item(index: number): DOMRect | null {
+    return this[index] ?? null;
+  }
 }
 
 let styleHolders = 0;
@@ -102,10 +116,8 @@ function holdTestingStyle(doc: Document): () => void {
 // it never runs, visibility, which it can't compute without layout, and hit
 // testing, answered from the boxes parts are given.
 function fillGaps(doc: Document) {
-  const proto = Element.prototype as {
-    getAnimations?: () => Animation[];
-    checkVisibility?: (this: Element) => boolean;
-  };
+  // Optional here: a test DOM may lack them.
+  const proto: Partial<Pick<Element, 'getAnimations' | 'checkVisibility'>> = Element.prototype;
   proto.getAnimations ??= () => [];
   Element.prototype.scrollIntoView ??= () => undefined;
   // Shown unless it or an ancestor is hidden, not displayed or invisible.
@@ -114,7 +126,7 @@ function fillGaps(doc: Document) {
       return false;
     }
     for (let node: Element | null = this; node; node = node.parentElement) {
-      if ((node as HTMLElement).hidden) {
+      if (node instanceof HTMLElement && node.hidden) {
         return false;
       }
       const style = getComputedStyle(node);
@@ -125,7 +137,7 @@ function fillGaps(doc: Document) {
     return true;
   };
   // Ours: over a stub a setup file left, like `() => []`, too; never over a browser's own.
-  const native = Document.prototype as Partial<Pick<Document, 'elementsFromPoint'>>;
+  const native: Partial<Pick<Document, 'elementsFromPoint'>> = Document.prototype;
   if (typeof native.elementsFromPoint !== 'function') {
     doc.elementsFromPoint = (x: number, y: number) =>
       [...doc.querySelectorAll('[data-slot]')]
@@ -284,8 +296,6 @@ function mount<O, S, A>(
   options: O,
   markup: string,
 ): Mounted<S, A, O> {
-  const schema = slotSchema(primitive);
-  const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
   const doc = document;
   fillGaps(doc);
   const id = `mount-${++mounted}`;
@@ -326,6 +336,9 @@ function mount<O, S, A>(
   let current = options;
   const instance = unmountingOnError(() => primitive.create(current, id));
   const { store, api } = instance;
+  // The instance's own primitive, typed with its slots.
+  const { slots } = instance.primitive.config;
+  const schema = slotSchema(slots);
   const entries: Entry[] = [];
   const state = () => readState(primitive, store.get(), current);
   const committedId = (slot: string, key?: string) => slotId(id, current, slot, key);
@@ -383,7 +396,9 @@ function mount<O, S, A>(
       (handlers[type] ??= []).push(run);
     };
     for (const [type, handler] of Object.entries(def.on ?? {})) {
-      const run = handler as (event: Event, ctx: SlotEventContext<S, A>) => void;
+      if (!handler) continue;
+      // Method syntax, as `SlotBehavior.on` declares it: a `keydown` handler takes a KeyboardEvent.
+      const run: { run(event: Event, ctx: SlotEventContext<S, A>): void }['run'] = handler;
       if (type !== 'change') {
         // As the React parts: an IME's composing key or a keyless keydown reaches no handler.
         add(type, event => {
@@ -407,21 +422,23 @@ function mount<O, S, A>(
       let armed = false;
       const ownPress = (event: Event, name: string) =>
         !ignoredKey(event) &&
-        (event as KeyboardEvent).key === name &&
+        'key' in event &&
+        event.key === name &&
         event.target === el &&
         !activatesOn(el, name);
-      add('click', event => press(context(), event));
+      const pressed = (event: Event) => press(context(), isPressEvent(event) ? event : undefined);
+      add('click', pressed);
       // Enter presses on keydown, Space on keyup (its keydown is prevented so the page doesn't scroll).
       add('keydown', event => {
         if (ownPress(event, ' ')) {
           event.preventDefault();
           armed = true;
-        } else if (ownPress(event, 'Enter')) press(context(), event);
+        } else if (ownPress(event, 'Enter')) pressed(event);
       });
       add('keyup', event => {
         if (ownPress(event, ' ') && armed) {
           armed = false;
-          press(context(), event);
+          pressed(event);
         }
       });
       el.addEventListener('blur', () => {
@@ -561,7 +578,8 @@ function mount<O, S, A>(
 
   const view: Mounted<S, A, O> = {
     container,
-    root: (container.firstElementChild as HTMLElement | null) ?? container,
+    root:
+      container.firstElementChild instanceof HTMLElement ? container.firstElementChild : container,
     get state() {
       return state();
     },

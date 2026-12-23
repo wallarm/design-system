@@ -8,6 +8,7 @@
 // Fixes from c0159a7b: c615d15f (one key listener per document, like an iframe's).
 import { DEV, devWarn, exposeShortcuts } from '#dev';
 import { isComposing } from '../../kernel/events';
+import { isRecord, shared } from '../../kernel/narrow';
 import type { Store } from '../../kernel/types';
 import {
   activeLayers,
@@ -140,14 +141,15 @@ function splitKeys(keys: string) {
   const tokens = keys.trim().split(/\s+/);
   let at = 0;
   while (at < tokens.length) {
-    const steps = [tokens[at] as string];
+    const steps = [tokens[at] ?? ''];
     at++;
-    while (tokens[at] === 'then' && at + 1 < tokens.length) {
-      steps.push(tokens[at + 1] as string);
+    for (let next = tokens[at + 1]; tokens[at] === 'then' && next !== undefined; ) {
+      steps.push(next);
       at += 2;
+      next = tokens[at + 1];
     }
     if (steps.length > 1) sequences.push(steps);
-    else singles.push(steps[0] as string);
+    else singles.push(...steps);
   }
   return { sequences, singles: singles.join(' ') };
 }
@@ -175,7 +177,7 @@ const documentOf = (layer: ShortcutOptions['layer']) =>
 
 // Whether a key press happened in the document the shortcut listens to.
 const hears = (entry: Entry, event: KeyboardEvent) => {
-  const target = event.target as Node | null;
+  const target: Partial<Node> | null = event.target;
   const from = target?.ownerDocument ?? target;
   return !from || !entry.doc || entry.doc === from;
 };
@@ -211,25 +213,27 @@ export function isShortcutAllowed(order: number | null, blocking: number | undef
 
 /** Whether a key press happened while typing text, where letters are text. */
 export function isTypingIn(target: EventTarget | null | undefined): boolean {
-  if (!target || !(target as Element).tagName) return false;
-  const el = target as HTMLElement;
+  if (!target) return false;
+  // Read by its fields, so an element of another frame counts.
+  const el: Partial<HTMLInputElement> = target;
+  if (!el.tagName) return false;
   if (el.isContentEditable) return true;
   if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
   if (el.tagName !== 'INPUT') return false;
-  const type = (el as HTMLInputElement).type;
-  return !/^(button|checkbox|radio|submit|reset|range|color|file|image)$/.test(type);
+  return !/^(button|checkbox|radio|submit|reset|range|color|file|image)$/.test(el.type ?? '');
 }
 
 // Whether a key press activates the focused control itself, like Enter on a button or Space on a
 // checkbox (UI SDK 9d8eb4d8).
 function activatesControl(target: EventTarget | null | undefined, key: string) {
-  if ((key !== 'Enter' && key !== ' ') || !(target as Element)?.tagName) return false;
-  const el = target as HTMLElement;
+  if ((key !== 'Enter' && key !== ' ') || !target) return false;
+  const el: Partial<HTMLInputElement> = target;
+  if (!el.tagName) return false;
   if (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY') return true;
   if (el.tagName === 'A' || el.tagName === 'AREA')
-    return key === 'Enter' && el.hasAttribute('href');
+    return key === 'Enter' && el.hasAttribute?.('href') === true;
   if (el.tagName !== 'INPUT') return false;
-  const type = (el as HTMLInputElement).type;
+  const type = el.type ?? '';
   return (
     /^(button|submit|reset|image|file|color)$/.test(type) ||
     (key === ' ' && /^(checkbox|radio)$/.test(type))
@@ -477,9 +481,15 @@ export const runsShortcut = (set: Shortcuts, event: KeyboardEvent): boolean =>
  * package load. It listens only once something registers.
  * @experimental
  */
-export const shortcuts: Shortcuts = ((globalThis as Record<symbol, unknown>)[
-  Symbol.for('wds.shortcuts@1')
-] ??= createShortcuts()) as Shortcuts;
+export const shortcuts: Shortcuts = shared(
+  'wds.shortcuts@1',
+  (value): value is Shortcuts =>
+    isRecord(value) &&
+    ['register', 'list', 'setScope', 'isScopeActive', 'destroy'].every(
+      name => typeof value[name] === 'function',
+    ),
+  createShortcuts,
+);
 
 /**
  * Registers a shortcut in the shared `shortcuts`, like `registerShortcut("mod+k", open)`.

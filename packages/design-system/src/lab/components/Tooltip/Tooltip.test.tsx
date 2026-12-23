@@ -2,10 +2,13 @@
 // internals, so none is dropped). The rest pins the lab API, look parity with every
 // components/Tooltip story but WithNestedDialog (step 5 brings the lab Dialog), the DS defaults,
 // the portal container and the pattern check.
+
 import { type FC, type ReactNode, type Ref, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { PositionOptions } from '@wallarm-org/behaviors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checkPattern } from '@wallarm-org/behaviors/testing';
 import { Button } from '../../../components/Button';
 import { Kbd } from '../../../components/Kbd';
@@ -19,6 +22,8 @@ import {
 import * as ArkStories from '../../../components/Tooltip/Tooltip.stories';
 import { ChevronRight } from '../../../icons';
 import { PortalContainerContext } from '../../../lib/portal/PortalContainerContext';
+import { ofType } from '../../testing/dom';
+import { storyComponent } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import { parentLayer } from '../../testing/parentLayer';
 import type { Equals } from '../../testing/typeEquals';
@@ -40,8 +45,6 @@ import {
   type TooltipTriggerProps,
 } from './index';
 import { SuppressTooltipsContext } from './SuppressTooltipsContext';
-
-const Ark = ArkStories as unknown as Record<string, FC>;
 
 describe('Attribute pass-through', () => {
   it('forwards data-analytics-id to the default TooltipTrigger element', () => {
@@ -145,7 +148,7 @@ describe('Props', () => {
         TooltipProps['onOpenChange'],
         ((open: boolean, details: TooltipOpenChangeDetails) => void) | undefined
       >,
-      // The kernel union without `imperative`: only HoldClosed sends it, and that close is unreported.
+      // The kernel union: `imperative` is an agent's setOpen (HoldClosed's close is unreported).
       Equals<
         TooltipOpenChangeReason,
         | 'trigger-hover'
@@ -159,8 +162,8 @@ describe('Props', () => {
         | 'parent-close'
         | 'tooltip-switch'
         | 'disabled'
+        | 'imperative'
       >,
-      Equals<Extract<TooltipOpenChangeReason, 'imperative'>, never>,
       Equals<TooltipOpenChangeDetails['reason'], TooltipOpenChangeReason>,
       Equals<TooltipProps['openDelay'], number | undefined>,
       Equals<TooltipProps['closeDelay'], number | undefined>,
@@ -199,16 +202,15 @@ describe('Props', () => {
       true,
       true,
       true,
-      true,
     ];
     expect(pins.every(Boolean)).toBe(true);
   });
 
   it('tooltip-api: the unkeyed details name is gone', () => {
-    // @ts-expect-error TooltipChangeDetails → TooltipOpenChangeDetails
-    type Gone = import('./index').TooltipChangeDetails;
-    const gone: Gone | undefined = undefined;
-    expect(gone).toBeUndefined();
+    // TooltipChangeDetails → TooltipOpenChangeDetails: the index names every export, not it.
+    expect(readFileSync(join(__dirname, 'index.ts'), 'utf8')).not.toMatch(
+      /\bTooltipChangeDetails\b/,
+    );
   });
 });
 
@@ -248,7 +250,7 @@ const story = (
 describe('Look parity with components/Tooltip', () => {
   for (const [name, content] of Object.entries(contents)) {
     it(`${name}: the closed story looks the same`, async () => {
-      const ArkStory = Ark[name] as FC;
+      const ArkStory = storyComponent(ArkStories, name);
       expect(
         await lookParity(story(Tooltip, TooltipTrigger, TooltipContent, content), <ArkStory />),
       ).toBe('');
@@ -579,7 +581,7 @@ describe('Behavior', () => {
     );
     fireEvent.keyDown(document.body, { key: 'Tab' });
     act(() => screen.getByTestId('tooltip--trigger').focus());
-    await checkPattern(container.firstElementChild as Element, 'tooltip', { act });
+    await checkPattern(ofType(container.firstElementChild, Element), 'tooltip', { act });
   });
 
   it('sits below the trigger by default (data-side); positioning replaces it', async () => {

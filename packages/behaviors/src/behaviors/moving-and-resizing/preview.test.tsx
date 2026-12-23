@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, rs, test } from '@rstest/core'
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
 import { mount } from '../../testing/mount';
+import { defined, ofType } from '../../tests/dom';
 import { setAnnouncer } from '../platform/announce';
 import { createPreview, type PreviewReason } from './preview';
 
@@ -108,7 +109,7 @@ describe('the slide', () => {
         props: slotProps<{ value: string }>({ value: true }),
         on: {
           pointerdown: (event, { el, api, key }) =>
-            api.preview.pointerdown(event, String(key), el.parentElement as HTMLElement),
+            api.preview.pointerdown(event, String(key), ofType(el.parentElement, HTMLElement)),
         },
       },
     },
@@ -158,7 +159,7 @@ describe('the slide', () => {
   });
 
   test('a slide cut short clears the preview and chooses nothing', () => {
-    const option = view.part('option', 'dark') as HTMLElement;
+    const option = defined(view.part('option', 'dark'), 'the dark option');
     const press = (type: string) =>
       option.dispatchEvent(
         new PointerEvent(type, {

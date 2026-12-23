@@ -7,7 +7,7 @@
 // left and right to the next list.
 
 import { isRTL } from '../../kernel/env';
-import type { PrimitiveContext } from '../../kernel/types';
+import type { PrimitiveContext, StateKey } from '../../kernel/types';
 import { labelOf } from '../../text/typeahead';
 import { announce } from '../platform/announce';
 import { type AutoScrollOptions, createAutoScroll } from './autoScroll';
@@ -68,11 +68,15 @@ type TransferMessage = {
  * How `createTransfer` reads, renders and changes the lists.
  * @experimental
  */
-type TransferOptions<State extends object> = {
+type TransferOptions<
+  State extends object,
+  Key extends string = StateKey<State, TransferLists>,
+  Draft extends string = StateKey<State, TransferDraft | null>,
+> = {
   /** The state key that holds every list, a `TransferLists`. */
-  key: keyof State & string;
+  key: Key;
   /** The state key that holds the `TransferDraft` while an item moves. Start it at `null`. */
-  draft: keyof State & string;
+  draft: Draft;
   /**
    * Asks for the new lists and returns whether they went through. Pass the
    * primitive's change: `set: (value, details) => change("lists", value, details)`.
@@ -176,9 +180,13 @@ const sameLists = (a: TransferLists, b: TransferLists) => {
  * `data-dragging`, and a drag near a scroller's edge scrolls it.
  * @experimental
  */
-function createTransfer<State extends object>(
+function createTransfer<
+  State extends Record<Key, TransferLists> & Record<Draft, TransferDraft | null>,
+  Key extends string = StateKey<State, TransferLists>,
+  Draft extends string = StateKey<State, TransferDraft | null>,
+>(
   context: Pick<PrimitiveContext<unknown, State>, 'store' | 'onConnect'>,
-  options: TransferOptions<State>,
+  options: TransferOptions<State, Key, Draft>,
 ) {
   const { store } = context;
   const items = new Map<string, HTMLElement>();
@@ -200,8 +208,9 @@ function createTransfer<State extends object>(
         if (!moved) {
           return { ...current, from, lists: now };
         }
-        const list = listWith(current.lists, current.key)!;
+        const list = listWith(current.lists, current.key);
         if (
+          list === undefined ||
           !now[list] ||
           (list !== from && options.accepts && !options.accepts(current.key, list))
         ) {
@@ -400,19 +409,16 @@ function createTransfer<State extends object>(
     },
     /** The lists to render: the draft's while an item moves, else the value. Pure, so `state` and `attrs` can call it. */
     lists(state: State) {
-      return (
-        (state[options.draft] as TransferDraft | null)?.lists ??
-        (state[options.key] as TransferLists)
-      );
+      return state[options.draft]?.lists ?? state[options.key];
     },
     /** Whether an item is being moved. */
     moving(state: State, key: string) {
-      const current = state[options.draft] as TransferDraft | null;
+      const current = state[options.draft];
       return current?.key === key && !current.dropped;
     },
     /** Whether a pointer is dragging the item. */
     dragging(state: State, key: string) {
-      const current = state[options.draft] as TransferDraft | null;
+      const current = state[options.draft];
       return current?.key === key && current.pointer && !current.dropped;
     },
     /**
@@ -472,7 +478,8 @@ function createTransfer<State extends object>(
         const names = order();
         // The next list that takes it, at about the same height.
         for (let i = names.indexOf(list) + across; i >= 0 && i < names.length; i += across) {
-          if (moveTo(names[i]!, index)) {
+          const name = names[i];
+          if (name !== undefined && moveTo(name, index)) {
             break;
           }
         }
@@ -523,10 +530,14 @@ function createTransfer<State extends object>(
 }
 
 /**
- * What `createTransfer` returns.
+ * What `createTransfer` returns for a state like `State`: `Transfer<MyState>`.
  * @experimental
  */
-type Transfer = ReturnType<typeof createTransfer>;
+type Transfer<
+  State extends Record<Key, TransferLists> & Record<Draft, TransferDraft | null>,
+  Key extends string = StateKey<State, TransferLists>,
+  Draft extends string = StateKey<State, TransferDraft | null>,
+> = ReturnType<typeof createTransfer<State, Key, Draft>>;
 
 export {
   createTransfer,

@@ -2,7 +2,7 @@
 // onto the lab parts, plus the lab-only cases: the status callback (R139, notification details), the
 // asChild merge order (D3), the type pins (R132), and look parity with `hidden` compared (R130).
 
-import { createRef, type FC, StrictMode, useState } from 'react';
+import { createRef, type FC, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,7 +18,7 @@ import { defaultLook } from '../../../lib/agent-characters/look';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
 import { TestIdProvider } from '../../../utils/testId';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import * as LabFileUpload from '../FileUpload';
 import { byTestId, makeFile, nextFrame, pick } from '../FileUpload/FileUpload.test.helpers';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -328,7 +328,7 @@ describe('Avatar', () => {
   });
 
   it('forwards the ref, className and rest props to the root', () => {
-    const ref = { current: null as HTMLElement | null };
+    const ref = createRef<HTMLElement>();
     render(
       <Avatar ref={ref} data-testid='av' className='-m-4' title='Ada'>
         <AvatarFallback />
@@ -393,7 +393,7 @@ describe('Avatar — status callback (R115, R122)', () => {
     const seen: AvatarStatusChangeDetails[] = [];
     const handleStatusChange = (_status: AvatarStatus, details: AvatarStatusChangeDetails) => {
       seen.push(details);
-      (details as { cancel?: () => void }).cancel?.();
+      if ('cancel' in details && typeof details.cancel === 'function') details.cancel();
     };
     renderAvatar({ src: '/me.png', onStatusChange: handleStatusChange });
     const img = screen.getByTestId('av--image');
@@ -408,9 +408,10 @@ describe('Avatar — status callback (R115, R122)', () => {
 
 describe('Avatar — asChild merge order (D3, named)', () => {
   it("the Avatar's own data-slot and type win over the child's (Ark lets the child's win)", () => {
+    // `type` is the child's now; an untyped one still reaches it at runtime.
+    const untypedType: object = { type: 'button' };
     render(
-      // @ts-expect-error `type` is the child's now; an untyped one still reaches it at runtime
-      <Avatar asChild type='button'>
+      <Avatar asChild {...untypedType}>
         <button type='submit' data-slot='own' aria-label='Save'>
           <AvatarFallback />
         </button>
@@ -485,9 +486,9 @@ describe('AvatarContent', () => {
 
   it('forwards ref, className and rest props on each part', () => {
     const refs = {
-      content: { current: null as HTMLSpanElement | null },
-      name: { current: null as HTMLSpanElement | null },
-      description: { current: null as HTMLSpanElement | null },
+      content: createRef<HTMLSpanElement>(),
+      name: createRef<HTMLSpanElement>(),
+      description: createRef<HTMLSpanElement>(),
     };
     render(
       <Avatar data-testid='av'>
@@ -670,7 +671,7 @@ describe('asChild + <button>', () => {
   });
 
   // Untyped since step 9b, but FileUploadTrigger asChild still delivers them at runtime.
-  const buttonAttributes = { disabled: true, name: 'photo', value: '1', form: 'f' } as object;
+  const buttonAttributes: object = { disabled: true, name: 'photo', value: '1', form: 'f' };
 
   it('a span root drops untyped button attributes', () => {
     render(
@@ -700,15 +701,11 @@ describe('asChild + <button>', () => {
   });
 
   it('types: no `as`, and no button attributes on the root', () => {
-    const tree = (
-      <>
-        {/* @ts-expect-error `as` is gone; use asChild + <button type='button'> */}
-        <Avatar as='button' />
-        {/* @ts-expect-error button attributes belong on the asChild child */}
-        <Avatar disabled />
-      </>
-    );
-    expect(tree).toBeDefined();
+    // `as` is gone (use asChild + <button type='button'>); button attributes belong on the child.
+    const asGone: HasKey<AvatarProps, 'as'> = false;
+    const disabledGone: HasKey<AvatarProps, 'disabled'> = false;
+    const typeGone: HasKey<AvatarProps, 'type'> = false;
+    expect([asGone, disabledGone, typeGone]).toEqual([false, false, false]);
   });
 });
 
@@ -1265,9 +1262,13 @@ describe('character size in a slot that sizes svgs', () => {
 });
 
 // The same fixtures on both kits: the lab parts or the DS ones.
-type Kit = typeof LabIndex;
+interface Kit {
+  Avatar: FC<{ size?: 'sm' | 'md' | 'lg' | 'xl'; 'data-testid'?: string; children?: ReactNode }>;
+  AvatarImage: FC<{ src: string }>;
+  AvatarFallback: FC<{ name?: string }>;
+}
 const LAB: Kit = LabIndex;
-const DS = DsIndex as unknown as Kit;
+const DS: Kit = DsIndex;
 
 const PHOTO = 'data:image/png;base64,iVBORw0KGgo=';
 

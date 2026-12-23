@@ -16,6 +16,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { defined, ofType } from '../../testing/dom';
 import { renderStory } from '../../testing/labStory';
 import * as Stories from './stories/FilterInputComposition.stories';
 
@@ -100,7 +101,7 @@ describe('Interactions', () => {
   it('Should delete chip when delete button clicked', async () => {
     const user = setup();
     await createChip(user);
-    const chip = chips()[0] as HTMLElement;
+    const chip = defined(chips()[0], 'a chip');
     expect(chip).toBeVisible();
 
     await user.hover(chip);
@@ -127,7 +128,7 @@ describe('Interactions', () => {
   it('Should open operator menu when chip operator clicked', async () => {
     const user = setup();
     await createChip(user);
-    const chip = chips()[0] as HTMLElement;
+    const chip = defined(chips()[0], 'a chip');
     await press(user, within(chip).getByTestId('filter-input--condition-chip--operator'));
 
     expect(chip).toBeVisible();
@@ -138,7 +139,7 @@ describe('Interactions', () => {
   it('Should open value menu when chip value clicked', async () => {
     const user = setup();
     await createChip(user);
-    const chip = chips()[0] as HTMLElement;
+    const chip = defined(chips()[0], 'a chip');
     await press(user, within(chip).getByTestId('filter-input--condition-chip--value'));
 
     expect(chip).toBeVisible();
@@ -149,7 +150,7 @@ describe('Interactions', () => {
   it('Should open field menu when chip attribute clicked', async () => {
     const user = setup();
     await createChip(user);
-    const chip = chips()[0] as HTMLElement;
+    const chip = defined(chips()[0], 'a chip');
     await press(user, within(chip).getByTestId('filter-input--condition-chip--attribute'));
 
     expect(chip).toBeVisible();
@@ -196,7 +197,7 @@ describe('Interactions', () => {
     const user = setup();
     await createChipWithSelection(user, 'Status', 'Active');
     await createChipWithSelection(user, 'Priority', 'Low');
-    const andChip = connectors('AND')[0] as HTMLElement;
+    const andChip = defined(connectors('AND')[0], 'the AND chip');
     expect(andChip).toBeVisible();
 
     await user.click(andChip);
@@ -228,7 +229,7 @@ describe('Interactions', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 
     // The empty space after the chips is the cursor-text wrapper that holds them and the input.
-    const wrapper = input().parentElement as HTMLElement;
+    const wrapper = ofType(input().parentElement, HTMLElement, 'the input wrapper');
     await user.click(wrapper);
     await waitFor(() => expect(fieldMenu()).toBeVisible());
   });
@@ -240,12 +241,12 @@ describe('Interactions', () => {
 
     const debug = await screen.findByTestId('expression-debug');
     expect(debug).toBeVisible();
-    const expression = JSON.parse(debug.textContent ?? '');
-    expect(expression.type).toBe('group');
-    expect(expression.operator).toBe('and');
-    expect(expression.children).toHaveLength(2);
-    expect(expression.children[0].field).toBe('status');
-    expect(expression.children[1].field).toBe('priority');
+    const expression: unknown = JSON.parse(debug.textContent ?? '');
+    expect(expression).toMatchObject({
+      type: 'group',
+      operator: 'and',
+      children: [{ field: 'status' }, { field: 'priority' }],
+    });
   });
 });
 
@@ -280,7 +281,7 @@ describe('Accessibility', () => {
   it('Should announce menu items to screen readers', async () => {
     const user = setup();
     await user.click(input());
-    const menu = fieldMenu() as HTMLElement;
+    const menu = defined(fieldMenu(), 'the field menu');
     expect(menu).toHaveAttribute('role', 'menu');
     expect(within(menu).getAllByRole('menuitem')[0]).toHaveAttribute('role', 'menuitem');
   });

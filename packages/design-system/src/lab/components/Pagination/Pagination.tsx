@@ -1,5 +1,5 @@
 import type { ComponentProps, FC, ReactNode, Ref } from 'react';
-import type { ChangeDetails, PaginationOptions } from '@wallarm-org/behaviors';
+import type { ChangeDetails, PaginationOptions, PaginationReason } from '@wallarm-org/behaviors';
 import { PaginationRoot } from '@wallarm-org/behaviors/react';
 import { paginationVariants } from '../../../components/Pagination/classes';
 import { PAGINATION_ROOT_LABEL } from '../../../components/Pagination/constants';
@@ -7,14 +7,14 @@ import { PaginationSizeProvider } from '../../../components/Pagination/Paginatio
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../../utils/testId';
 
-/** Why the page changed. `page-size-reset`: a page size commit left the page out of range. */
-export type PaginationPageChangeReason =
-  | 'item-press'
-  | 'previous-press'
-  | 'next-press'
-  | 'page-size-reset';
-/** Why the page size changed: a pick in `PaginationPageSize`. */
-export type PaginationPageSizeChangeReason = 'item-press';
+/**
+ * Why the page changed. `page-size-reset`: a page size commit left the page out of range;
+ * `first-press` / `last-press`: a composed `PaginationFirst` / `PaginationLast`;
+ * `imperative`: an agent's `setPage`.
+ */
+export type PaginationPageChangeReason = PaginationReason;
+/** Why the page size changed: a pick in `PaginationPageSize`, or an agent's `setPageSize` (`imperative`). */
+export type PaginationPageSizeChangeReason = 'item-press' | 'imperative';
 /** Cancelable (`cancel()` vetoes an uncontrolled change), with the page size in effect. */
 export type PaginationPageChangeDetails = ChangeDetails<PaginationPageChangeReason> & {
   pageSize: number;
@@ -68,22 +68,31 @@ export const Pagination: FC<PaginationProps> = ({
   'data-testid': testId,
   'aria-label': ariaLabel = PAGINATION_ROOT_LABEL,
   ...props
-}) => (
-  <PaginationSizeProvider size={size}>
-    <TestIdProvider value={testId}>
-      <PaginationRoot
-        {...props}
-        siblings={siblingCount}
-        boundaries={boundaryCount}
-        // The kernel object as is (a copy would freeze `canceled`); the lab narrows its reasons.
-        onPageChange={onPageChange as PaginationOptions['onPageChange']}
-        onPageSizeChange={onPageSizeChange as PaginationOptions['onPageSizeChange']}
-        aria-label={ariaLabel}
-        className={cn(paginationVariants({ align }), className)}
-        data-testid={testId}
-      />
-    </TestIdProvider>
-  </PaginationSizeProvider>
-);
+}) => {
+  // The kernel objects as they are (a copy would freeze `canceled`). Only a pick or an agent
+  // changes the page size.
+  const handlePageSizeChange: PaginationOptions['onPageSizeChange'] =
+    onPageSizeChange &&
+    ((pageSize, details) => {
+      if (details.reason === 'item-press' || details.reason === 'imperative')
+        onPageSizeChange(pageSize, details);
+    });
+  return (
+    <PaginationSizeProvider size={size}>
+      <TestIdProvider value={testId}>
+        <PaginationRoot
+          {...props}
+          siblings={siblingCount}
+          boundaries={boundaryCount}
+          onPageChange={onPageChange}
+          onPageSizeChange={handlePageSizeChange}
+          aria-label={ariaLabel}
+          className={cn(paginationVariants({ align }), className)}
+          data-testid={testId}
+        />
+      </TestIdProvider>
+    </PaginationSizeProvider>
+  );
+};
 
 Pagination.displayName = 'Pagination';

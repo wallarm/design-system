@@ -1,4 +1,5 @@
 // Ported from UI SDK (vercel-labs/ui, 64223f12), Apache-2.0; modified.
+import { viewOf } from '../../kernel/narrow';
 import { layoutBox } from './layout';
 
 /**
@@ -25,7 +26,8 @@ function trackHover(options: {
     if (event.pointerType === 'touch' || !options.enabled()) {
       return;
     }
-    const item = options.itemOf(event.target as Element);
+    const { target } = event;
+    const item = target instanceof viewOf(listened).Element ? options.itemOf(target) : undefined;
     if (item && !item.matches('[disabled], [aria-disabled="true"]')) {
       set(item);
     }
@@ -140,9 +142,9 @@ function bindIndicator(options: IndicatorOptions) {
     itemOf: target => {
       const list = options.list();
       if (options.items) {
-        const items = new Set(options.items());
+        const items = new Set<Element>(options.items());
         for (let node: Element | null = target; node && node !== list; node = node.parentElement) {
-          if (items.has(node as HTMLElement)) return node as HTMLElement;
+          if (items.has(node) && node instanceof viewOf(node).HTMLElement) return node;
         }
         return undefined;
       }

@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactElement } from 'react';
 import { avatar } from '../../../primitives/avatar/avatarPrimitive';
-import { createParts, type PartProps, usePart } from '../../createParts';
+import { createParts, usePart } from '../../createParts';
 import { usePrimitive } from '../../usePrimitive';
 
 const parts = createParts(avatar, { root: 'span', image: 'img', fallback: 'span' });
@@ -22,7 +22,7 @@ type SlottedProps = Omit<RootProps, 'dataSlot'> & { dataSlot: string };
 function SlottedRoot({ dataSlot, onStatusChange, ...props }: SlottedProps): ReactElement | null {
   const options = { onStatusChange };
   const handle = usePrimitive(avatar, options);
-  return usePart(handle, 'root', {}, props as PartProps<'span'>, 'span', dataSlot, options);
+  return usePart(handle, 'root', {}, props, 'span', dataSlot, options);
 }
 
 /**

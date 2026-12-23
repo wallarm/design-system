@@ -10,6 +10,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { isRecord, prop } from '../src/kernel/narrow';
 import { type SizeRow, sizeProblems } from '../src/tests/sizeBudget';
 import { bundle, namespacePage } from './bundle';
 
@@ -24,16 +25,21 @@ const fail = (message: string): never => {
 
 if (!existsSync(path.join(ROOT, 'dist/index.js'))) fail('dist/index.js missing — run build first');
 
-const { exports } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
-  exports: Record<string, string | { default?: string }>;
-};
+const manifest: unknown = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const exports = prop(manifest, 'exports');
+if (!isRecord(exports)) fail('package.json has no exports');
 // A string target is a plain file (the metadata JSON), not a bundle.
-const jsOf = (target: string | { default?: string }) =>
-  typeof target === 'object' && target.default?.endsWith('.js') ? target.default : undefined;
+const jsOf = (target: unknown) => {
+  const file = prop(target, 'default');
+  return typeof file === 'string' && file.endsWith('.js') ? file : undefined;
+};
 const entries: [name: string, files: string[]][] = [
-  ...Object.entries(exports)
-    .filter(([, target]) => jsOf(target))
-    .map(([name, target]): [string, string[]] => [name, [jsOf(target) as string]]),
+  ...Object.entries(isRecord(exports) ? exports : {}).flatMap(
+    ([name, target]): [string, string[]][] => {
+      const js = jsOf(target);
+      return js ? [[name, [js]]] : [];
+    },
+  ),
   ...readdirSync(path.join(ROOT, 'src', PARTS))
     .sort()
     .map((folder): [string, string[]] => [
@@ -71,9 +77,12 @@ for (const [probe, forbidden] of Object.entries(CLOSURE)) {
   for (const re of forbidden) if (re.test(code)) closure.push(`react ${probe}: bundles ${re}`);
 }
 
-const budgets = existsSync(BUDGET)
-  ? (JSON.parse(readFileSync(BUDGET, 'utf8')) as Record<string, number>)
-  : {};
+const saved: unknown = existsSync(BUDGET) ? JSON.parse(readFileSync(BUDGET, 'utf8')) : {};
+const budgets = Object.fromEntries(
+  Object.entries(isRecord(saved) ? saved : {}).filter(
+    (budget): budget is [string, number] => typeof budget[1] === 'number',
+  ),
+);
 process.stdout.write('| Entry | Size, B | Budget, B |\n| --- | ---: | ---: |\n');
 for (const { name, size } of rows) {
   process.stdout.write(`| ${name} | ${size} | ${budgets[name] ?? '–'} |\n`);

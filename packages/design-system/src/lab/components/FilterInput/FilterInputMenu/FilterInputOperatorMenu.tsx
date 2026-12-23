@@ -1,10 +1,6 @@
 import type { RefObject } from 'react';
 import { type FC, Fragment } from 'react';
-import type {
-  FieldType,
-  FilterInputDropdownItem,
-  FilterOperator,
-} from '../../../../components/FilterInput/types';
+import type { FieldType, FilterOperator } from '../../../../components/FilterInput/types';
 import { Kbd } from '../../../../components/Kbd/Kbd';
 import { KbdGroup } from '../../../../components/Kbd/KbdGroup';
 import { cn } from '../../../../utils/cn';
@@ -26,7 +22,7 @@ import {
   toKernelPositioning,
   vetoMenuHandoff,
 } from '../lib';
-import { useKeyboardNav } from './hooks/useKeyboardNav';
+import { type NavItem, useKeyboardNav } from './hooks/useKeyboardNav';
 import { MenuEmptyState } from './MenuEmptyState';
 
 /**
@@ -133,7 +129,7 @@ export const FilterInputOperatorMenu: FC<FilterInputOperatorMenuProps> = ({
         .filter(group => group.length > 0)
     : operatorGroups;
 
-  const flatItems: FilterInputDropdownItem[] = filteredGroups.flat().map(op => ({
+  const flatItems: NavItem<FilterOperator>[] = filteredGroups.flat().map(op => ({
     id: op,
     label: getOperatorLabel(op, fieldType),
     value: op,
@@ -142,7 +138,7 @@ export const FilterInputOperatorMenu: FC<FilterInputOperatorMenuProps> = ({
   const { highlightedValue, onHighlightChange, registerItem } = useKeyboardNav({
     items: flatItems,
     open,
-    onSelect: item => onSelect(item.value as FilterOperator),
+    onSelect: item => onSelect(item.value),
     onClose: onEscape ?? (() => onOpenChange?.(false)),
     onArrowRight: () => {},
     arrowRightSelectsActive: true,

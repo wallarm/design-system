@@ -19,6 +19,22 @@ let clock = 0;
 const originalRaf = global.requestAnimationFrame;
 const originalCaf = global.cancelAnimationFrame;
 
+/** A `matchMedia` answer that matches `prefers-reduced-motion: reduce` queries only. */
+class ReducedMotionQuery extends EventTarget implements MediaQueryList {
+  readonly media: string;
+  readonly matches: boolean;
+  onchange: MediaQueryList['onchange'] = null;
+  constructor(media: string) {
+    super();
+    this.media = media;
+    this.matches = media.includes('reduce');
+  }
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
+  addListener() {}
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: test double
+  removeListener() {}
+}
+
 const settle = () => {
   for (let i = 0; i < 1000 && frameQueue.size; i++) {
     clock += FRAME_MS;
@@ -81,7 +97,7 @@ afterEach(() => {
   global.cancelAnimationFrame = originalCaf;
   for (const [key, descriptor] of originals) {
     if (descriptor) Object.defineProperty(Element.prototype, key, descriptor);
-    else delete (Element.prototype as unknown as Record<string, unknown>)[key];
+    else Reflect.deleteProperty(Element.prototype, key);
   }
 });
 
@@ -125,12 +141,7 @@ describe('Accessibility', () => {
 
   it('Should reach the bottom via scroll button with reduced motion', async () => {
     const original = window.matchMedia;
-    window.matchMedia = ((query: string) => ({
-      matches: query.includes('reduce'),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    })) as unknown as typeof window.matchMedia;
+    window.matchMedia = (query: string) => new ReducedMotionQuery(query);
     try {
       renderStory(Stories.Default);
       scrollUp();

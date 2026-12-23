@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
-// @ts-expect-error the kernel never exports TourStepDetails (DS uses that name for the step config)
-import type { TourOpenChange, TourStepChange, TourStepDetails } from '../../index';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { TourOpenChange, TourStepChange } from '../../index';
 import { type TourOptions, type TourStepConfig, tour } from './tourPrimitive';
 
 type Instance = ReturnType<typeof tour.create>;
 let instances: Instance[] = [];
+
+// DS uses the name TourStepDetails for the step config, so the kernel never exports one.
+it('the package exports no TourStepDetails', () => {
+  const index = readFileSync(path.resolve(import.meta.dirname, '../../index.ts'), 'utf8');
+  expect(index).not.toMatch(/\bTourStepDetails\b/);
+});
 
 function make(options: TourOptions) {
   const instance = tour.create(options, 'tour');
@@ -255,7 +262,7 @@ describe('tour machine: targets', () => {
 
 describe('tour machine: effects', () => {
   it('a tour open at mount runs the first step effect and shows it only on show()', () => {
-    let show = () => undefined as void;
+    let show = (): void => undefined;
     const effect = rs.fn((args: { show(): void }) => {
       show = args.show;
     });

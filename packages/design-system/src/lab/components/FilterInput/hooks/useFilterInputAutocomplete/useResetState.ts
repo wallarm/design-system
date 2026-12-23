@@ -75,7 +75,7 @@ export const useResetState = ({
       doReset();
     }
 
-    const active = document.activeElement as HTMLElement | null;
+    const active = document.activeElement;
     const stayedInside =
       active === document.body || containerRef.current?.contains(active) || isMenuRelated(active);
     if (stayedInside) {

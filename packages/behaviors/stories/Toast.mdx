@@ -47,13 +47,13 @@ The store holds the toasts, newest first. Each has an `id`, a `type`, a `duratio
 - `update(id, patch)` merges `type`, `duration` or `content` into a toast. A missing id creates the toast.
 - `dismiss(id)` closes one toast; `dismiss()` closes them all. A closed toast gets `data-state="closed"` and leaves the store 200 ms later.
 
-`sharedToastStore()` returns one store shared by every copy of the package on the page.
+`sharedToastStore()` returns one store shared by every copy of the package on the page. Those copies can't agree on one content type, so its toasts' `content` is `unknown`: narrow it where you read it.
 
 ## Usage
 
 ```tsx
 import { useSyncExternalStore } from 'react';
-import { createToastStore, type ToastStore } from '@wallarm-org/behaviors';
+import { createToastStore } from '@wallarm-org/behaviors';
 import {
   ToastClose,
   ToastRegion,
@@ -68,7 +68,7 @@ export const toasts = createToastStore<Content>();
 export const Notifications = () => {
   const list = useSyncExternalStore(toasts.subscribe, toasts.toasts, toasts.toasts);
   return (
-    <ToastRegion store={toasts as ToastStore} data-testid='notifications'>
+    <ToastRegion store={toasts} data-testid='notifications'>
       {list.map(item => (
         <ToastRoot key={item.id} value={item.id}>
           <ToastTitle>{item.content.title}</ToastTitle>

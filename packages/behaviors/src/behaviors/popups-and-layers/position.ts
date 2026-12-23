@@ -33,10 +33,22 @@ export type InlineSide = 'inline-start' | 'inline-end';
 export const resolvePlacement = (
   placement: NonNullable<PositionOptions['placement']>,
   rtl: boolean,
-): Placement =>
-  placement.replace(/^inline-(start|end)/, (_, edge) =>
-    (edge === 'start') === rtl ? 'right' : 'left',
-  ) as Placement;
+): Placement => (isInline(placement) ? INLINE[placement][rtl ? 1 : 0] : placement);
+
+// Each inline placement, left to right and right to left.
+const INLINE = {
+  'inline-start': ['left', 'right'],
+  'inline-end': ['right', 'left'],
+  'inline-start-start': ['left-start', 'right-start'],
+  'inline-start-end': ['left-end', 'right-end'],
+  'inline-end-start': ['right-start', 'left-start'],
+  'inline-end-end': ['right-end', 'left-end'],
+} as const satisfies Record<
+  InlineSide | `${InlineSide}-start` | `${InlineSide}-end`,
+  readonly [Placement, Placement]
+>;
+const isInline = (placement: string): placement is keyof typeof INLINE =>
+  Object.hasOwn(INLINE, placement);
 
 /** @stable */
 export interface PositionOptions {
@@ -84,7 +96,8 @@ const ORIGIN = {
   bottom: (x: number, _y: number, gap: number) => `${x}px ${-gap}px`,
   left: (_x: number, y: number, gap: number) => `calc(100% + ${gap}px) ${y}px`,
   right: (_x: number, y: number, gap: number) => `${-gap}px ${y}px`,
-};
+} satisfies Record<Side, (x: number, y: number, gap: number) => string>;
+const isSide = (side: string): side is Side => Object.hasOwn(ORIGIN, side);
 
 /**
  * A reference with no element of its own, like a point: what `autoPosition` reads of an element.
@@ -180,7 +193,9 @@ export function autoPosition(
     });
     if (stopped) return;
     const dpr = window.devicePixelRatio || 1;
-    const [side, align = 'center'] = result.placement.split('-') as [Side, string?];
+    const [word = '', align = 'center'] = result.placement.split('-');
+    // floating-ui's placements are ours, so the first word is always a side.
+    const side: Side = isSide(word) ? word : 'bottom';
     const { x = 0, y = 0 } = result.middlewareData.arrow ?? {};
     const style = floating.style;
     style.setProperty('--x', `${Math.round(result.x * dpr) / dpr}px`);

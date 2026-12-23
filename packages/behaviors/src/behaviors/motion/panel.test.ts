@@ -14,12 +14,79 @@ async function nextFrames(count: number) {
   }
 }
 
-const transition = (target: Element, transitionProperty = 'opacity') =>
-  ({
-    transitionProperty,
-    effect: { target },
-    finish: rs.fn(),
-  }) as unknown as Animation;
+// A fake `AnimationEffect`: the computed timing it's given, and the element it moves.
+class FakeEffect implements AnimationEffect {
+  constructor(
+    private readonly timing: ComputedEffectTiming = {},
+    readonly target: Element | null = null,
+  ) {}
+  getComputedTiming() {
+    return this.timing;
+  }
+  getTiming() {
+    return {};
+  }
+  updateTiming = () => undefined;
+}
+
+type AnimationInit = Partial<
+  Pick<Animation, 'effect' | 'pending' | 'playState' | 'startTime' | 'timeline'>
+>;
+
+// A fake `Animation`, as jsdom has none: a `finished` the test settles with `end` or `cancel`.
+class FakeAnimation extends EventTarget implements Animation {
+  id = '';
+  currentTime: CSSNumberish | null = null;
+  overallProgress: number | null = null;
+  effect: AnimationEffect | null = null;
+  pending = false;
+  playState: AnimationPlayState = 'running';
+  playbackRate = 1;
+  replaceState: AnimationReplaceState = 'active';
+  startTime: CSSNumberish | null = null;
+  timeline: AnimationTimeline | null = null;
+  oncancel = null;
+  onfinish = null;
+  onremove = null;
+  readonly finished: Promise<Animation>;
+  readonly ready: Promise<Animation> = Promise.resolve(this);
+  end: () => void = () => undefined;
+  fail: () => void = () => undefined;
+  finish = rs.fn(() => undefined);
+  constructor(init: AnimationInit = {}) {
+    super();
+    Object.assign(this, init);
+    this.finished = new Promise((resolve, reject) => {
+      this.end = () => resolve(this);
+      this.fail = () => reject(new DOMException('canceled', 'AbortError'));
+    });
+    this.finished.catch(() => undefined);
+  }
+  cancel = () => undefined;
+  commitStyles = () => undefined;
+  pause = () => undefined;
+  persist = () => undefined;
+  play = () => undefined;
+  reverse = () => undefined;
+  updatePlaybackRate = () => undefined;
+}
+
+// A fake `CSSTransition`: a `FakeAnimation` with the property it transitions.
+class FakeTransition extends FakeAnimation implements CSSTransition {
+  constructor(
+    readonly transitionProperty: string,
+    init: AnimationInit = {},
+  ) {
+    super(init);
+  }
+}
+
+// A transition on `target` whose `finished` has settled.
+const transition = (target: Element, transitionProperty = 'opacity') => {
+  const animation = new FakeTransition(transitionProperty, { effect: new FakeEffect({}, target) });
+  animation.end();
+  return animation;
+};
 
 describe('animateIn', () => {
   test('an enter jumps the transitions its starting style starts, inside the element too', () => {
@@ -199,7 +266,8 @@ describe('bindFindable', () => {
 describe('animateOut', () => {
   const animating = () => {
     const el = document.createElement('div');
-    const animation = { finished: Promise.resolve() } as unknown as Animation;
+    const animation = new FakeAnimation();
+    animation.end();
     el.getAnimations = () => [animation];
     document.body.append(el);
     return el;
@@ -231,11 +299,12 @@ describe('animateOut', () => {
   test("a scroll-driven animation inside doesn't hold the exit", async () => {
     rs.useFakeTimers();
     const el = document.createElement('div');
-    const scrolling = {
-      finished: new Promise(() => undefined),
-      timeline: { source: document.body },
-      effect: { getComputedTiming: () => ({ endTime: 100_000, localTime: 0 }) },
-    } as unknown as Animation;
+    // A scroll timeline: lib.dom has no `ScrollTimeline` yet.
+    const timeline = { currentTime: null, duration: null, source: document.body };
+    const scrolling = new FakeAnimation({
+      timeline,
+      effect: new FakeEffect({ endTime: 100_000, localTime: 0 }),
+    });
     el.getAnimations = () => [scrolling];
     document.body.append(el);
     const done = rs.fn();
@@ -261,20 +330,14 @@ describe('animateOut', () => {
   // Ours: `whenExitEnds` ignores transitions and what's inside; these helpers don't.
   test('animateOut waits for a data-ending-style transition', async () => {
     const el = document.body.appendChild(document.createElement('div'));
-    let finish: () => void = () => undefined;
-    const running = {
-      transitionProperty: 'height',
-      finished: new Promise<void>(resolve => {
-        finish = resolve;
-      }),
-    } as unknown as Animation;
+    const running = new FakeTransition('height');
     el.getAnimations = options =>
       options?.subtree && el.hasAttribute('data-ending-style') ? [running] : [];
     const done = rs.fn();
     animateOut(el, done);
     await Promise.resolve();
     expect(done).not.toHaveBeenCalled();
-    finish();
+    running.end();
     await nextFrames(1);
     expect(done).toHaveBeenCalledTimes(1);
   });
@@ -283,19 +346,14 @@ describe('animateOut', () => {
   test('parts that leave together keep their ending styles until the last one finishes', async () => {
     const quick = animating();
     const slow = document.body.appendChild(document.createElement('div'));
-    let finish: () => void = () => undefined;
-    const running = {
-      finished: new Promise<void>(resolve => {
-        finish = resolve;
-      }),
-    } as unknown as Animation;
+    const running = new FakeAnimation();
     slow.getAnimations = () => [running];
     const done = rs.fn();
     animateOutTogether([quick, slow], done);
     await Promise.resolve();
     expect(done).not.toHaveBeenCalled();
     expect(quick).toHaveAttribute('data-ending-style');
-    finish();
+    running.end();
     await nextFrames(3);
     expect(done).toHaveBeenCalledTimes(1);
     expect(quick).not.toHaveAttribute('data-ending-style');

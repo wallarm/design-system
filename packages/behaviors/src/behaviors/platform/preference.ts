@@ -14,6 +14,7 @@
 
 import type { ChangeReason } from '../../kernel/reasons';
 import { changeSource, createDetails } from '../../kernel/source';
+import { entry } from '../../kernel/store';
 import type { ChangeDetails } from '../../kernel/types';
 import { literal, readSaved, type ValueStorage } from './storage';
 
@@ -89,14 +90,14 @@ const checkAttribute = (attribute: string) => {
  */
 export function followIn<State, Key extends string>(
   source: { get: () => State; subscribe: (listener: () => void) => () => void },
-  store: PreferenceStore<Key, State>,
+  // A `PreferenceStore`, written one key at a time: `key` is all `set` gets.
+  store: { get: () => { [K in Key]: State }; set(partial: Partial<{ [K in Key]: State }>): void },
   key: Key,
 ): () => void {
   const write = () => {
     const next = source.get();
-    // A cast, since TypeScript can't tell that a computed key makes the mapped type.
     if (store.get()[key] !== next) {
-      store.set({ [key]: next } as { [K in Key]: State });
+      store.set(entry(key, next));
     }
   };
   let stopped = false;
@@ -126,7 +127,7 @@ export function createPreference<const Value extends string>(options: Preference
   checkAttribute(options.attribute);
   const { storage, values } = options;
   const isValue = (value: string | null | undefined): value is Value =>
-    value != null && (values as readonly string[]).includes(value);
+    value != null && values.some(known => known === value);
   if (!isValue(options.defaultValue)) {
     throw new Error(`"${options.defaultValue}" isn't one of the preference's values.`);
   }

@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type FC, type ReactElement, useContext } from 'react';
+import { type ComponentPropsWithRef, type FC, useContext } from 'react';
 import { FieldLabel as LabelPart, Slot } from '@wallarm-org/behaviors/react';
 import { fieldLabelClassNames } from '../../../components/Field/classes';
 import { type TestableProps, useTestId } from '../../../utils/testId';
@@ -30,7 +30,7 @@ export const FieldLabel: FC<FieldLabelProps> = ({
   // Outside a Field (or in a fieldset-mode one) `asChild` still renders the child, as Ark's label.
   return asChild ? (
     <Slot {...own} id={id}>
-      {own.children as ReactElement}
+      {own.children}
     </Slot>
   ) : (
     <label {...own} id={id} />

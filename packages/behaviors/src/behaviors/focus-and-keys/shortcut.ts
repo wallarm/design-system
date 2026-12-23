@@ -49,9 +49,10 @@ export function initialApple(): boolean {
 // Servers and the first client render use neutral names, so a microtask lets
 // hydration finish first.
 export function adoptPlatform<State extends { apple: boolean }>(store: Store<State>): void {
+  // The store as its `apple` field, which a patch of `apple` alone fits.
+  const own: Store<{ apple: boolean }> = store;
   queueMicrotask(() => {
-    // A cast, since TypeScript can't tell that `apple` alone is a Partial<State>.
-    if (store.get().apple !== isApple()) store.set({ apple: isApple() } as Partial<State>);
+    if (own.get().apple !== isApple()) own.set({ apple: isApple() });
   });
 }
 
@@ -216,11 +217,11 @@ function matchesPunctuation(event: KeyboardEvent, key: string) {
   return event.key === physical[1] || !/^[!-~]$/.test(event.key);
 }
 
-const parsed = [new Map<string, string[]>(), new Map<string, string[]>()];
+const parsed = { false: new Map<string, string[]>(), true: new Map<string, string[]>() };
 const alternatives = new Map<string, string[]>();
 
 function matchesKeys(event: KeyboardEvent, shortcut: string, onApple: boolean) {
-  const cache = parsed[+onApple] as Map<string, string[]>;
+  const cache = parsed[`${onApple}`];
   let keys = cache.get(shortcut);
   if (!keys) {
     keys = ariaKeys(shortcut, onApple).split('+');

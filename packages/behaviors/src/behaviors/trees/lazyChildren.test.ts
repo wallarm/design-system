@@ -2,8 +2,9 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { createLazyChildren, type LoadStatus } from './lazyChildren';
 
 const deferred = <T>() => {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
+  // Both set before the promise returns: its executor runs at once.
+  let resolve: (value: T) => void = () => undefined;
+  let reject: (reason?: unknown) => void = () => undefined;
   const promise = new Promise<T>((res, rej) => {
     resolve = res;
     reject = rej;

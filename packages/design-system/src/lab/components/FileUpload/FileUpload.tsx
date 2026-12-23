@@ -32,7 +32,7 @@ import { toAcceptList, toAcceptString } from '../../../components/FileUpload/lib
 import type { FileUploadLimits } from '../../../components/FileUpload/types';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
-import { useField, useFieldControl } from '../Field/FieldContext';
+import { controlAttr, useField, useFieldControl } from '../Field/FieldContext';
 import {
   FileUploadRootContextProvider,
   type FileUploadRootContextValue,
@@ -50,14 +50,17 @@ export interface FileUploadRejection {
 }
 
 /**
- * The kernel's words the lab sends: no part or api changes the files `imperative`ly, and the DS
- * takes no pastes (`allowPaste={false}`).
+ * The kernel's words the lab sends: an agent's `setValue`, `addFiles` or `clear` is `imperative`,
+ * and the DS takes no pastes (`allowPaste={false}`).
  */
-export type FileUploadValueChangeReason = Exclude<FileInputReason, 'imperative' | 'paste'>;
+export type FileUploadValueChangeReason = Exclude<FileInputReason, 'paste'>;
 export type FileUploadValueChangeDetails = ChangeDetails<FileUploadValueChangeReason>;
 
-/** A pick (a rejected Replace included, as its success reports `picker`) or a drop. */
-export type FileUploadFileRejectReason = 'picker' | 'drop';
+/**
+ * A pick (a rejected Replace included, as its success reports `picker`), a drop, or an agent's
+ * `addFiles` (`imperative`).
+ */
+export type FileUploadFileRejectReason = 'picker' | 'drop' | 'imperative';
 /** A notification: no `cancel()`. */
 export interface FileUploadFileRejectDetails {
   reason: FileUploadFileRejectReason;
@@ -65,9 +68,6 @@ export interface FileUploadFileRejectDetails {
   /** How the user caused it, like `keyboard`; `programmatic` for a script, `agent` for an agent. */
   source: ChangeSource;
 }
-
-type KernelValueChange = (files: File[], details: ChangeDetails<FileInputReason>) => void;
-type KernelReject = (rejections: FileRejection[], details: FileInputRejectDetails) => void;
 
 export interface FileUploadProps
   extends Omit<ComponentPropsWithoutRef<'div'>, 'defaultValue' | 'children'>,
@@ -155,7 +155,7 @@ export const FileUpload: FC<FileUploadProps> = ({
   const isRequired = required ?? field?.required ?? false;
   const invalid = invalidProp || Boolean(field?.invalid);
   const single = maxFiles <= 1;
-  const controlId = control?.attrs.id as string | undefined;
+  const controlId = controlAttr(control, 'id');
 
   const [loadingCount, setLoadingCount] = useState(0);
   const registerLoading = () => {
@@ -183,7 +183,9 @@ export const FileUpload: FC<FileUploadProps> = ({
       .filter(r => r.reasons.length > 0);
 
   // The kernel details, passed through as is: a spread would drop `cancel()`.
-  const handleAccept = (files: File[], details: FileUploadValueChangeDetails) => {
+  const handleAccept = (files: File[], details: ChangeDetails<FileInputReason>) => {
+    // Never: the root takes no pastes.
+    if (details.reason === 'paste') return;
     onValueChange?.(files, details);
     if (details.canceled) return;
     setReplaceRejections([]);
@@ -193,10 +195,9 @@ export const FileUpload: FC<FileUploadProps> = ({
   // The latest held files and api, for the reject callback the kernel calls (set by the provider).
   const linkRef = useRef<RootLink>(null);
 
-  const handleReject = (
-    rejections: FileUploadRejection[],
-    details: FileUploadFileRejectDetails,
-  ) => {
+  const handleReject = (rejections: FileRejection[], details: FileInputRejectDetails) => {
+    // Never: the root takes no pastes.
+    if (details.reason === 'paste') return;
     // Single mode: the kernel rejects a re-pick that matches the held file by name, size and type
     // as `file-exists` (Zag). When it is a newer version (edited, same byte count) take it; the
     // very same file (same `lastModified`) stays a silent no-op.
@@ -278,8 +279,8 @@ export const FileUpload: FC<FileUploadProps> = ({
       allowPaste={false}
       value={value}
       defaultValue={defaultValue}
-      onValueChange={handleAccept as KernelValueChange}
-      onReject={handleReject as KernelReject}
+      onValueChange={handleAccept}
+      onReject={handleReject}
       // The hidden input takes the Field's id, so a FieldLabel click opens the picker.
       ids={controlId === undefined ? undefined : { 'hidden-input': () => controlId }}
       onDragOver={handleDragOver}
@@ -307,7 +308,7 @@ export const FileUpload: FC<FileUploadProps> = ({
         onFileReject={onFileReject}
         linkRef={linkRef}
         registerLoading={registerLoading}
-        describedBy={control?.attrs['aria-describedby'] as string | undefined}
+        describedBy={controlAttr(control, 'aria-describedby')}
         controlRef={control?.ref}
       >
         {children}

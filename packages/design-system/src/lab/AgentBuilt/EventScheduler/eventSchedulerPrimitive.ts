@@ -188,7 +188,8 @@ export const eventScheduler = definePrimitive({
       const vertical = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
       if (vertical && event.shiftKey) return resized(current, current.end + vertical * step);
       if (vertical) return placed(current, current.day, current.start + vertical * step);
-      const rtl = getComputedStyle(event.target as Element).direction === 'rtl';
+      const { target } = event;
+      const rtl = target instanceof Element && getComputedStyle(target).direction === 'rtl';
       const forward = (event.key === 'ArrowRight') !== rtl;
       const list = days();
       const day = list[list.indexOf(current.day) + (forward ? 1 : -1)];
@@ -207,7 +208,9 @@ export const eventScheduler = definePrimitive({
     const grab = (id: string, as: 'grabbed' | 'dragging' | 'resizing') => {
       const event = find(id);
       if (!event) return false;
-      ctx.store.set({ [as]: id, draft: get().value } as Partial<EventSchedulerState>);
+      const patch: Partial<EventSchedulerState> = { draft: get().value };
+      patch[as] = id;
+      ctx.store.set(patch);
       if (as !== 'resizing') say('grab', event);
       return true;
     };

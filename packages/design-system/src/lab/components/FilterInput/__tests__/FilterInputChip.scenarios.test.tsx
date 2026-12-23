@@ -4,6 +4,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../../testing/dom';
 import { renderStory } from '../../../testing/labStory';
 import meta, * as Stories from '../stories/FilterInputChip.stories';
 
@@ -18,7 +19,7 @@ describe('Interactions', () => {
   it('Should show delete button when chip is hovered', async () => {
     const user = userEvent.setup();
     show(Stories.WithDeleteButton);
-    const chip = chips()[0]!;
+    const chip = defined(chips()[0]);
     const deleteButton = removeButton(chip);
 
     // In the DOM but transparent until the chip (group/chip) is hovered.
@@ -33,7 +34,7 @@ describe('Interactions', () => {
     show(Stories.InteractiveDeleteExample);
     expect(chips()).toHaveLength(3);
 
-    const firstChip = chips()[0]!;
+    const firstChip = defined(chips()[0]);
     await user.hover(firstChip);
     await user.click(removeButton(firstChip));
 
@@ -45,7 +46,7 @@ describe('Interactions', () => {
     show(Stories.InteractiveDeleteExample);
 
     while (chips().length > 0) {
-      const firstChip = chips()[0]!;
+      const firstChip = defined(chips()[0]);
       await user.hover(firstChip);
       await user.click(removeButton(firstChip));
     }
@@ -58,7 +59,7 @@ describe('Accessibility', () => {
   it('Should be focusable via keyboard for chip delete button', async () => {
     const user = userEvent.setup();
     show(Stories.WithDeleteButton);
-    const chip = chips()[0]!;
+    const chip = defined(chips()[0]);
     await user.hover(chip);
 
     const deleteButton = removeButton(chip);
@@ -75,7 +76,7 @@ describe('Accessibility', () => {
   it('Should have proper ARIA label for delete button', async () => {
     const user = userEvent.setup();
     show(Stories.WithDeleteButton);
-    const chip = chips()[0]!;
+    const chip = defined(chips()[0]);
     await user.hover(chip);
 
     expect(removeButton(chip)).toHaveAttribute('aria-label', 'Remove filter');

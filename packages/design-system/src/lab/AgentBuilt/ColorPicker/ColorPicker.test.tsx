@@ -11,6 +11,7 @@ import {
   keys,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import {
   ColorPicker,
   ColorPickerAlphaSlider,
@@ -25,7 +26,8 @@ import {
   toHex,
 } from './index';
 
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'the root');
 
 const Picker = (props: ColorPickerProps) => (
   <ColorPicker aria-label='Color' data-testid='picker' {...props}>

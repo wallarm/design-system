@@ -224,7 +224,8 @@ const filing = definePrimitive({
       const next = { ...contents, [open]: rest, [folder]: [...(contents[folder] ?? []), file] };
       if (!change('contents', next, details)) return;
       announce(`${FILES[file]?.name} moved to ${FOLDERS[folder]}.`);
-      if (rest.length) roving.focus(rest[Math.min(at, rest.length - 1)]!);
+      const after = rest[Math.min(at, rest.length - 1)];
+      if (after !== undefined) roving.focus(after);
       else element('folder', open)?.focus();
     };
     return {
@@ -249,14 +250,19 @@ const filing = definePrimitive({
           );
           return;
         }
-        const step = (
-          { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>
-        )[event.key];
+        const steps: Record<string, number> = {
+          ArrowDown: 1,
+          ArrowRight: 1,
+          ArrowUp: -1,
+          ArrowLeft: -1,
+        };
+        const step = steps[event.key];
         if (step) {
           event.preventDefault();
           const list = targets();
           const at = list.indexOf(over ?? '') + step;
-          const folder = list[(at + list.length) % list.length]!;
+          const folder = list[(at + list.length) % list.length];
+          if (folder === undefined) return;
           store.set({ over: folder });
           announce(FOLDERS[folder] ?? folder);
         } else if (isPress && over) {
@@ -278,7 +284,8 @@ const filing = definePrimitive({
           cancelOnEscape: true,
           onStart: start => {
             // Carry the icon and name only, held a little above and to the left of them.
-            const label = el.firstElementChild as HTMLElement;
+            const label = el.firstElementChild;
+            if (!(label instanceof HTMLElement)) return;
             const box = label.getBoundingClientRect();
             preview = bindDragPreview(label, { x: box.left - 12, y: box.top - 8 });
             preview.move(start.clientX, start.clientY);
@@ -383,7 +390,9 @@ function FilingPanes() {
         <h3 className={heading}>{FOLDERS[open]}</h3>
         <Filing.Files className='flex flex-col gap-1'>
           {files.map(key => {
-            const { name, size, Icon } = FILES[key]!;
+            const file = FILES[key];
+            if (!file) return null;
+            const { name, size, Icon } = file;
             return (
               <Filing.File key={key} value={key} className={fileRow}>
                 <span className={fileLabel}>

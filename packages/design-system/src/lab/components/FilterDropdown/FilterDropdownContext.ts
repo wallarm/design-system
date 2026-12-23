@@ -35,7 +35,7 @@ export interface FilterDropdownContextValue {
   /** The "Selected" snapshot's items, in pick order; each row is an alias of its item. */
   selectedItems: SelectDataItem[];
   /** Clears the value (`clear-press`). */
-  clear: (event?: Event) => void;
+  clear: (event?: MouseEvent | KeyboardEvent) => void;
   contentRef: RefObject<HTMLDivElement | null>;
   /** Width the menu is pinned to while a query is active, so it does not jump as rows drop. */
   lockedWidth: number | undefined;
@@ -61,22 +61,18 @@ export interface UseFilterDropdownResult<T extends SelectDataItem = SelectDataIt
   isSearchActive: boolean;
   multiple: boolean;
   value: string[];
-  clear: (event?: Event) => void;
+  clear: (event?: MouseEvent | KeyboardEvent) => void;
 }
 
-/** The state of the surrounding `FilterDropdown`: chiefly the filtered items and groups. */
+/**
+ * The state of the surrounding `FilterDropdown`: chiefly the filtered items and groups. They come
+ * as `SelectDataItem`s: the context can't carry the collection's item type. `T` stays only so
+ * `useFilterDropdown<Item>()` still compiles; it changes nothing.
+ */
 export const useFilterDropdown = <
-  T extends SelectDataItem = SelectDataItem,
->(): UseFilterDropdownResult<T> => {
+  _T extends SelectDataItem = SelectDataItem,
+>(): UseFilterDropdownResult => {
   const { filteredCollection, groups, query, isSearchActive, multiple, value, clear } =
     useFilterDropdownContext();
-  return {
-    filteredCollection: filteredCollection as unknown as ListCollection<T>,
-    groups: groups as [string, T[]][],
-    query,
-    isSearchActive,
-    multiple,
-    value,
-    clear,
-  };
+  return { filteredCollection, groups, query, isSearchActive, multiple, value, clear };
 };

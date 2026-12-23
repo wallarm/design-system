@@ -4,17 +4,26 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createOverlays } from '../../behaviors/popups-and-layers/overlays';
+import { prop } from '../../kernel/narrow';
 import { OverlayHost } from '../../react/OverlayHost';
 import * as Dialog from '../../react/parts/dialog/Dialog';
 import { settle } from '../../testing/input';
-import { type ConfirmEntry, createConfirm } from './confirm';
+import { createConfirm } from './confirm';
 
 type Question = { name: string };
 
+/** Calls `open` or `done` of a hosted question (`ConfirmEntry`), which overlays keep untyped. */
+function run(entry: unknown, method: 'open' | 'done') {
+  const call = prop(entry, method);
+  if (typeof call !== 'function') throw new Error(`Expected the entry to have ${method}()`);
+  call();
+}
+
 function Name() {
-  const name = Dialog.useDialogState(
-    (_state, api) => (api.payload() as Question | undefined)?.name,
-  );
+  const name = Dialog.useDialogState((_state, api) => {
+    const given = prop(api.payload(), 'name');
+    return typeof given === 'string' ? given : undefined;
+  });
   return <>{name}</>;
 }
 
@@ -44,8 +53,8 @@ describe('confirm with your own alert dialog', () => {
 
   it('a question asked while another is open waits for it, and gets its own answer', async () => {
     const confirm = setup();
-    let first!: Promise<boolean>;
-    let second!: Promise<boolean>;
+    let first: Promise<boolean> | undefined;
+    let second: Promise<boolean> | undefined;
     act(() => {
       first = confirm({ name: 'Acme' });
       second = confirm({ name: 'Globex' });
@@ -60,13 +69,13 @@ describe('confirm with your own alert dialog', () => {
 
   it('an idle alert dialog opens at once', async () => {
     const confirm = setup();
-    let first!: Promise<boolean>;
+    let first: Promise<boolean> | undefined;
     act(() => {
       first = confirm({ name: 'Acme' });
     });
     await press('yes');
     expect(await first).toBe(true);
-    let second!: Promise<boolean>;
+    let second: Promise<boolean> | undefined;
     act(() => {
       second = confirm({ name: 'Globex' });
     });
@@ -105,7 +114,7 @@ describe('confirm with a signal', () => {
   it('an abort closes the open question and resolves false', async () => {
     confirm_ = setup();
     const stop = new AbortController();
-    let answer!: Promise<boolean>;
+    let answer: Promise<boolean> | undefined;
     act(() => {
       answer = confirm_({ name: 'Acme' }, { signal: stop.signal });
     });
@@ -119,9 +128,9 @@ describe('confirm with a signal', () => {
   it('a waiting question that aborts resolves false at once, and the next one is asked', async () => {
     confirm_ = setup();
     const stop = new AbortController();
-    let first!: Promise<boolean>;
-    let second!: Promise<boolean>;
-    let third!: Promise<boolean>;
+    let first: Promise<boolean> | undefined;
+    let second: Promise<boolean> | undefined;
+    let third: Promise<boolean> | undefined;
     act(() => {
       first = confirm_({ name: 'Acme' });
       second = confirm_({ name: 'Globex' }, { signal: stop.signal });
@@ -139,13 +148,13 @@ describe('confirm with a signal', () => {
   it('an abort after the answer leaves the answer and the next question alone', async () => {
     confirm_ = setup();
     const stop = new AbortController();
-    let first!: Promise<boolean>;
+    let first: Promise<boolean> | undefined;
     act(() => {
       first = confirm_({ name: 'Acme' }, { signal: stop.signal });
     });
     await press('yes');
     expect(await first).toBe(true);
-    let second!: Promise<boolean>;
+    let second: Promise<boolean> | undefined;
     act(() => {
       second = confirm_({ name: 'Globex' });
     });
@@ -160,7 +169,7 @@ describe('confirm with a signal', () => {
 
   it('an already aborted signal never asks', async () => {
     confirm_ = setup();
-    let answer!: Promise<boolean>;
+    let answer: Promise<boolean> | undefined;
     act(() => {
       answer = confirm_({ name: 'Acme' }, { signal: AbortSignal.abort() });
     });
@@ -184,7 +193,7 @@ describe('confirm with a signal', () => {
     const confirm = createConfirm({ overlays });
     render(<OverlayHost overlays={overlays} />);
     const stop = new AbortController();
-    let answer!: Promise<boolean>;
+    let answer: Promise<boolean> | undefined;
     await act(async () => {
       answer = confirm({ title: 'Delete it?' }, { signal: stop.signal });
     });
@@ -202,13 +211,15 @@ describe('confirm with a signal', () => {
     const stop = new AbortController();
     const first = confirm({ name: 'Archive it?' }, { signal: stop.signal });
     await waitFor(() => expect(overlays.entries()).toHaveLength(1));
-    (overlays.entries()[0]?.data as ConfirmEntry<Question>).done();
+    run(overlays.entries()[0]?.data, 'done');
     expect(await first).toBe(false);
     const second = confirm({ name: 'Delete it?' });
     await waitFor(() => expect(overlays.entries()).toHaveLength(1));
-    const entry = overlays.entries()[0]?.data as ConfirmEntry<Question>;
+    const entry = overlays.entries()[0]?.data;
+    // A hosted question drives `confirm.controller`, the one alert dialog.
+    expect(prop(entry, 'controller')).toBe(confirm.controller);
     render(
-      <Dialog.Root controller={entry.controller} role='alertdialog' closeOnOutsidePress={false}>
+      <Dialog.Root controller={confirm.controller} role='alertdialog' closeOnOutsidePress={false}>
         <Dialog.Content data-testid='question'>
           <Dialog.Close data-testid='yes' value='confirm'>
             Yes
@@ -216,7 +227,7 @@ describe('confirm with a signal', () => {
         </Dialog.Content>
       </Dialog.Root>,
     );
-    act(() => entry.open());
+    act(() => run(entry, 'open'));
     stop.abort();
     act(() => {
       confirm({ name: 'Rename it?' });

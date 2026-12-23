@@ -5,6 +5,7 @@
 import { describe, expect, it } from '@rstest/core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defined } from '../../testing/dom';
 import { renderStory, runFor, withFakeTimers } from '../../testing/labStory';
 import * as Stories from './AssistantMessage.stories';
 
@@ -143,7 +144,7 @@ describe('Interactions', () => {
 
   it('Should expand the reasoning when its step is clicked', async () => {
     renderStory(Stories.WithReasoning);
-    const step = screen.getAllByTestId('collapsed--chain-of-thought--step')[0] as HTMLElement;
+    const step = defined(screen.getAllByTestId('collapsed--chain-of-thought--step')[0]);
     await userEvent.click(step);
     expect(step).toHaveAttribute('aria-expanded', 'true');
   });
@@ -189,7 +190,7 @@ describe('Accessibility', () => {
   it('Should be reachable via Tab key for links and the copy button', async () => {
     renderStory(Stories.Markdown);
     await highlighted('markdown--code-block');
-    const docs = screen.getAllByTestId('markdown--link')[0] as HTMLElement;
+    const docs = defined(screen.getAllByTestId('markdown--link')[0]);
     const copy = screen.getByTestId('markdown--code-block--copy-button');
     for (let i = 0; i < 20 && document.activeElement !== copy; i++) await userEvent.tab();
     expect(copy).toHaveFocus();

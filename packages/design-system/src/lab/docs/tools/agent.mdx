@@ -151,12 +151,14 @@ A press the bridge makes is a real click, so document-level click capture must s
 <Example of={AgentStories.Analytics} />
 
 ```ts
-import { AGENT_ACTION_EVENT, type AgentActionDetail, isAgentEvent } from '@wallarm-org/behaviors/agent';
+import { AGENT_ACTION_EVENT, isAgentEvent } from '@wallarm-org/behaviors/agent';
 
 declare function send(name: string, data: object): void;
 
 const idOf = (event: Event) =>
-  (event.target as Element | null)?.closest('[data-analytics-id]')?.getAttribute('data-analytics-id');
+  event.target instanceof Element
+    ? event.target.closest('[data-analytics-id]')?.getAttribute('data-analytics-id')
+    : undefined;
 
 document.addEventListener(
   'click',
@@ -167,7 +169,9 @@ document.addEventListener(
   true,
 );
 document.addEventListener(AGENT_ACTION_EVENT, event => {
-  send('agent-action', { id: idOf(event), ...(event as CustomEvent<AgentActionDetail>).detail });
+  // An `AgentActionDetail`: read as `unknown`, it is an object.
+  const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+  send('agent-action', { id: idOf(event), ...(typeof detail === 'object' ? detail : null) });
 });
 ```
 

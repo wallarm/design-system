@@ -2,6 +2,7 @@
 // The `createSwipeActions` cases of UI SDK's `packages/core/test/editor-blocks.test.ts`.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
 import { definePrimitive, slotProps } from '../../kernel/definePrimitive';
+import { query } from '../../tests/dom';
 import { createSwipeActions, type SwipeDraft, type SwipeOpen } from './swipeActions';
 
 let cleanups: (() => void)[] = [];
@@ -38,17 +39,7 @@ function box(
   parent: Element = document.body,
 ) {
   const el = document.createElement('div');
-  el.getBoundingClientRect = () =>
-    ({
-      left,
-      top,
-      width,
-      height,
-      right: left + width,
-      bottom: top + height,
-      x: left,
-      y: top,
-    }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(left, top, width, height);
   parent.append(el);
   return el;
 }
@@ -265,7 +256,7 @@ describe('createSwipeActions', () => {
   test('a press anywhere but the open row closes it', () => {
     const { instance, swipe: actions, row } = mount();
     actions.show('a', 'end');
-    row.querySelector('button')!.dispatchEvent(pointer('pointerdown', 250, 30));
+    query(row, 'button', HTMLButtonElement).dispatchEvent(pointer('pointerdown', 250, 30));
     expect(instance.store.get().open).toEqual({ key: 'a', side: 'end' });
     document.body.dispatchEvent(pointer('pointerdown', 600, 300));
     expect(instance.store.get().open).toBeNull();

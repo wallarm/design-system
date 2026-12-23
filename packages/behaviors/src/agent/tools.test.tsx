@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { cleanup, render } from '@testing-library/react';
 import { definePrimitive } from '../kernel/definePrimitive';
+import { isRecord } from '../kernel/narrow';
 import { createParts } from '../react/createParts';
 import * as Checkbox from '../react/parts/checkbox/Checkbox';
 import { type Agent, agentTools, createAgent, registerTools } from './index';
@@ -14,7 +15,7 @@ import { offPage } from './registry';
 afterEach(() => {
   cleanup();
   offPage.clear();
-  delete (document as { modelContext?: unknown }).modelContext;
+  Reflect.deleteProperty(document, 'modelContext');
 });
 
 function Digest() {
@@ -99,7 +100,9 @@ describe('agent', () => {
     expect(checkedOf(agent)).toBe(false);
     expect(asked).toHaveLength(2);
     // Without one, it refuses to register.
-    expect(() => registerTools(agent, {} as never)).toThrow('registerTools needs an `allow`');
+    const noAllow: Parameters<typeof registerTools>[1] = { allow: () => true };
+    Reflect.deleteProperty(noAllow, 'allow');
+    expect(() => registerTools(agent, noAllow)).toThrow('registerTools needs an `allow`');
     // Each tool is the method of the same name.
     expect(await tools.get('snapshot')?.execute({})).toEqual(agent.snapshot());
     expect(await tools.get('query')?.execute({ within: 'Nothing' })).toEqual({
@@ -107,7 +110,7 @@ describe('agent', () => {
     });
     remove();
     expect(tools.size).toBe(0);
-    delete (document as { modelContext?: unknown }).modelContext;
+    Reflect.deleteProperty(document, 'modelContext');
     // Without WebMCP it does nothing.
     expect(() => registerTools(agent, { allow: () => true })()).not.toThrow();
   });
@@ -234,7 +237,8 @@ describe('the tool descriptions', () => {
 
   it("act's example shows a step's shape, a confirm dialog answered in the same call, and the save last", () => {
     const example = described('act').match(/Example: (\{.*\})$/)?.[1];
-    const { steps } = JSON.parse(example ?? '{}');
+    const parsed: unknown = JSON.parse(example ?? '{}');
+    const steps: unknown[] = isRecord(parsed) && Array.isArray(parsed.steps) ? parsed.steps : [];
     expect(steps[0]).toEqual({ ref: 'Display name', action: 'setValue', args: ['Acme'] });
     expect(steps).toContainEqual({ ref: 'dialog', action: 'press', args: ['Delete'] });
     expect(steps.at(-1)).toEqual({ ref: 'Save', action: 'press' });

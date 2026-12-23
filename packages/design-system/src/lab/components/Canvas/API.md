@@ -43,10 +43,10 @@ interface CanvasViewport { x: number; y: number; zoom: number }
 
 type CanvasPositionsChangeReason = 'drag' | 'move-key';
 type CanvasEdgesChangeReason = 'drag' | 'connect-key' | 'remove-press';
-type CanvasSelectionChangeReason = 'item-press' | 'escape-key' | 'lasso';
-type CanvasViewportChangeReason =
-  | 'wheel' | 'drag' | 'pinch' | 'zoom-key' | 'zoom-press' | 'fit-press' | 'focus-in' | 'find-in-page'
-  | 'imperative';                     // the fit a frame after mounting (no user event)
+type CanvasSelectionChangeReason = CanvasSelectionReason; // 'item-press' | 'escape-key' | 'lasso' | 'imperative'
+type CanvasViewportChangeReason = ViewportReason;
+  // | 'wheel' | 'drag' | 'pinch' | 'zoom-key' | 'zoom-press' | 'fit-press' | 'focus-in' | 'find-in-page'
+  // | 'imperative'                   // the fit a frame after mounting, or an agent's `setViewport`
 // Each: reason, event, cancel()
 type CanvasPositionsChangeDetails = ChangeDetails<CanvasPositionsChangeReason>;
 type CanvasEdgesChangeDetails = ChangeDetails<CanvasEdgesChangeReason>;
@@ -78,11 +78,13 @@ DS and DOM types (4); flat `Canvas` plus its types (5); `ref` on the surface, wh
 gestures (6); `className` on the surface (7); styling keys on `data-slot` and the state attributes
 above (8); test ids cascade from `{id}` (10).
 
-Each reason union lists what the lab's senders send. `imperative` is only in
-`CanvasViewportChangeReason`, and its one sender is the component's own fit a frame after mounting
-(with neither `viewport` nor `defaultViewport`; the Command precedent, R222). The kernel api
-calls that also send it (`setPositions`, `addEdge`, `removeEdge`, `select`, `setViewport`,
-`showAll`) are not exposed: the lab exports no `ref` handle or hook returning the canvas api.
+The positions and edges unions list what the lab's senders send; the selection and viewport unions
+are the kernel's. `imperative` is in `CanvasSelectionChangeReason` (an agent's `select`) and
+`CanvasViewportChangeReason` (the component's own fit a frame after mounting, with neither
+`viewport` nor `defaultViewport`, the Command precedent, R222, or an agent's `setViewport`). The
+kernel api calls that would send it for positions and edges (`setPositions`, `addEdge`,
+`removeEdge`) are not exposed and are not reported: the lab exports no `ref` handle or hook
+returning the canvas api.
 
 ## Usage
 

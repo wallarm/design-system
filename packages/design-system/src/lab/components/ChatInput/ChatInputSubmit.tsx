@@ -3,6 +3,7 @@ import { useChatInputContext } from '../../../components/ChatInput/ChatInputCont
 import { ArrowUp, CircleStop } from '../../../icons';
 import { cn } from '../../../utils/cn';
 import { type TestableProps, useTestId } from '../../../utils/testId';
+import { buttonClick } from '../../lib/buttonClick';
 import { Button } from '../Button';
 import { Kbd } from '../Kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
@@ -62,7 +63,7 @@ export const ChatInputSubmit: FC<ChatInputSubmitProps> = ({
           color={isRunning ? 'neutral' : 'brand'}
           size='small'
           disabled={disabled || disabledProp || (!isRunning && !value.trim())}
-          onClick={handleClick}
+          onClick={buttonClick(handleClick)}
           data-testid={testId}
           className={cn('ms-auto', className)}
         >

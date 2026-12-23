@@ -10,8 +10,10 @@ import { afterEach, describe, expect, it, rstest } from '@rstest/core';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createAgent } from '../../../agent';
 import { offPage } from '../../../agent/registry';
+import type { ListItemData } from '../../../collections/listData';
 import type { TriggerDefinition } from '../../../primitives/triggerMenu/triggerMenuPrimitive';
 import { checkPattern, keys, trustedEvent, typeText } from '../../../testing';
+import { byTestId, defined, query } from '../../../tests/dom';
 import { textFieldAdapter } from '../../../text/caret';
 import type { TextEditorAdapter } from '../../../text/textEditor';
 import {
@@ -38,7 +40,7 @@ afterEach(() => {
   offPage.clear();
 });
 
-const field = () => screen.getByTestId('menu--input') as HTMLTextAreaElement;
+const field = () => byTestId('menu--input', HTMLTextAreaElement);
 
 // Ours: an Empty shown only for one trigger, as upstream's render function picks it.
 function EmptyFor({ trigger, children }: { trigger: string; children: ReactNode }) {
@@ -152,7 +154,7 @@ describe('TriggerMenu parts', () => {
     ]),
   )("an agent's $action leaves $name as it is", async ({ action, args, view }) => {
     render(view);
-    const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
+    const textarea = query(document, 'textarea', HTMLTextAreaElement);
     textarea.focus();
     const agent = createAgent();
     const menu = agent.snapshot().find(entry => entry.component === 'trigger-menu');
@@ -292,7 +294,7 @@ describe('TriggerMenu triggers', () => {
         </Content>
       </Root>,
     );
-    const input = screen.getByTestId('menu--input') as HTMLInputElement;
+    const input = byTestId('menu--input', HTMLInputElement);
     input.focus();
     await act(() => typeText(document, '@'));
     expect(input.getAttribute('role')).toBe('combobox');
@@ -463,11 +465,11 @@ describe('TriggerMenu fixes from c0159a7b', () => {
         if (!editor.dispatchEvent(new InputEvent('beforeinput', { ...init, cancelable: true }))) {
           return;
         }
-        const selection = document.getSelection() as Selection;
+        const selection = defined(document.getSelection(), 'the selection');
         const range = selection.getRangeAt(0);
         const node =
-          range.startContainer.nodeType === Node.TEXT_NODE
-            ? (range.startContainer as Text)
+          range.startContainer instanceof Text
+            ? range.startContainer
             : editor.appendChild(document.createTextNode(''));
         const offset = node === range.startContainer ? range.startOffset : node.length;
         node.insertData(offset, char);
@@ -620,8 +622,8 @@ describe('TriggerMenu fixes from c0159a7b', () => {
   });
 
   // Ours: the item's marks come through List's `itemProps`.
-  const marks = (item: unknown) => {
-    const value = typeof item === 'string' ? item : (item as { value: string }).value;
+  const marks = (item: ListItemData | string) => {
+    const value = typeof item === 'string' ? item : item.value;
     return {
       'data-testid': `item-${value}`,
       ...(value === 'wipe' ? { 'data-agent-confirm': 'Erases the workspace.' } : {}),
@@ -652,7 +654,7 @@ describe('TriggerMenu fixes from c0159a7b', () => {
     await act(async () => {
       outcome = await createAgent().act({ steps });
     });
-    return outcome!;
+    return defined(outcome, 'the outcome');
   }
 
   it('an agent opens the menu and chooses an item as a person would', async () => {
@@ -665,7 +667,7 @@ describe('TriggerMenu fixes from c0159a7b', () => {
       { ref: 'Message', action: 'choose', args: ['translate'] },
     ]);
     expect(outcome.ok).toBe(true);
-    expect((screen.getByTestId('message') as HTMLTextAreaElement).value).toBe('/translate ');
+    expect(byTestId('message', HTMLTextAreaElement).value).toBe('/translate ');
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
@@ -674,7 +676,7 @@ describe('TriggerMenu fixes from c0159a7b', () => {
     await act(async () => undefined);
     const outcome = await act$([{ ref: 'Message', action: 'choose', args: ['translate'] }]);
     expect(outcome.ok).toBe(false);
-    expect((screen.getByTestId('message') as HTMLTextAreaElement).value).toBe('');
+    expect(byTestId('message', HTMLTextAreaElement).value).toBe('');
   });
 
   it('insert into a field that never had focus writes there', async () => {
@@ -682,7 +684,7 @@ describe('TriggerMenu fixes from c0159a7b', () => {
     await act(async () => undefined);
     const outcome = await act$([{ ref: 'Message', action: 'insert', args: ['Hello'] }]);
     expect(outcome.ok).toBe(true);
-    expect((screen.getByTestId('message') as HTMLTextAreaElement).value).toBe('Hello');
+    expect(byTestId('message', HTMLTextAreaElement).value).toBe('Hello');
   });
 
   const model = [
@@ -720,7 +722,7 @@ describe('TriggerMenu fixes from c0159a7b', () => {
     expect(screen.getByTestId('item-wipe').getAttribute('aria-selected')).toBe('true');
     const outcome = await act$([{ ref: 'Message', action: 'choose', args: ['fast'] }]);
     expect(outcome.ok).toBe(true);
-    expect((screen.getByTestId('message') as HTMLTextAreaElement).value).toBe('/model fast ');
+    expect(byTestId('message', HTMLTextAreaElement).value).toBe('/model fast ');
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(
       'model',

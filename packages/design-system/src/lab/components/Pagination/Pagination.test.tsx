@@ -8,6 +8,7 @@ import { describe, expect, it, rs } from '@rstest/core';
 import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ChangeDetails } from '@wallarm-org/behaviors';
+import { PaginationFirst, PaginationLast } from '@wallarm-org/behaviors/react';
 import type * as DsIndex from '../../../components/Pagination';
 import {
   Pagination as DsPagination,
@@ -24,7 +25,7 @@ import {
 import * as DsStories from '../../../components/Pagination/Pagination.stories';
 import { VStack } from '../../../components/Stack';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Equals, HasKey } from '../../testing/typeEquals';
 import * as LabIndex from './index';
 import {
   Pagination,
@@ -335,10 +336,9 @@ describe('PaginationEllipsis', () => {
   });
 
   it('renders no index attribute, and index is no longer a prop (pagination-api #6)', () => {
-    // Compile-only: the DS's required, ignored `index` is gone.
-    // @ts-expect-error index was removed
-    const removed = <PaginationEllipsis index={0} />;
-    expect(removed).toBeTruthy();
+    // The DS's required, ignored `index` is gone.
+    const removed: HasKey<PaginationEllipsisProps, 'index'> = false;
+    expect(removed).toBe(false);
     render(
       <Pagination total={500} data-testid='pg'>
         <PaginationEllipsis data-analytics-id='GAP' />
@@ -946,9 +946,15 @@ describe('Public API (pagination-api)', () => {
       >,
       Equals<
         PaginationPageChangeReason,
-        'item-press' | 'previous-press' | 'next-press' | 'page-size-reset'
+        | 'item-press'
+        | 'previous-press'
+        | 'next-press'
+        | 'first-press'
+        | 'last-press'
+        | 'page-size-reset'
+        | 'imperative'
       >,
-      Equals<PaginationPageSizeChangeReason, 'item-press'>,
+      Equals<PaginationPageSizeChangeReason, 'item-press' | 'imperative'>,
       Equals<
         PaginationPageChangeDetails,
         ChangeDetails<PaginationPageChangeReason> & { pageSize: number }
@@ -1076,5 +1082,23 @@ describe('useClientPagination (lab-owned)', () => {
     expect(screen.getByRole('button', { name: 'last page, page 5' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'page 2' }));
     expect(result.current.page).toBe(2);
+  });
+});
+
+describe('composed behaviors steps', () => {
+  it('a composed PaginationFirst / PaginationLast reaches onPageChange with its reason', async () => {
+    const onPageChange = rs.fn<(page: number, details: PaginationPageChangeDetails) => void>();
+    render(
+      <Pagination total={50} pageSize={10} defaultPage={3} onPageChange={onPageChange}>
+        <PaginationFirst>First</PaginationFirst>
+        <PaginationLast>Last</PaginationLast>
+      </Pagination>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'First' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Last' }));
+    expect(onPageChange.mock.calls.map(([page, details]) => [page, details.reason])).toEqual([
+      [1, 'first-press'],
+      [5, 'last-press'],
+    ]);
   });
 });

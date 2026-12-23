@@ -18,6 +18,7 @@ import {
 import { Item as ListboxItem, Root as ListboxRoot } from '../react/parts/listbox/Listbox';
 import { Item, ItemInput, Root } from '../react/parts/radioGroup/RadioGroup';
 import { useTestId } from '../react/testId';
+import { defined } from '../tests/dom';
 import { FIXTURES } from '../tests/fixtures';
 import {
   type CheckName,
@@ -30,6 +31,10 @@ import {
 import { fixture } from './fixture';
 
 const STARS = ['1', '2', '3', '4', '5'];
+
+// The element a render put first in its container: the root `checkComponent` checks.
+const rootOf = (result: { container: HTMLElement }) =>
+  defined(result.container.firstElementChild, 'the rendered root');
 
 interface RatingProps extends Partial<CheckProps> {
   starTestId?: (star: string) => string;
@@ -86,10 +91,10 @@ const spec: ComponentSpec = {
 };
 
 function check(props: Omit<RatingProps, keyof CheckProps> = {}, over: Partial<ComponentSpec> = {}) {
-  return checkComponent(
-    extra => render(<Rating {...extra} {...props} />).container.firstElementChild as Element,
-    { ...spec, ...over },
-  );
+  return checkComponent(extra => rootOf(render(<Rating {...extra} {...props} />)), {
+    ...spec,
+    ...over,
+  });
 }
 
 const messages = (report: Awaited<ReturnType<typeof check>>, name: CheckName) =>
@@ -119,7 +124,7 @@ describe('checkComponent', () => {
     await checkComponent(
       extra => {
         seen = extra;
-        return render(<Rating {...extra} />).container.firstElementChild as Element;
+        return rootOf(render(<Rating {...extra} />));
       },
       { name: 'Star Rating' },
     );
@@ -169,11 +174,13 @@ describe('checkComponent', () => {
     ]);
     const raw = await checkComponent(
       extra =>
-        render(
-          <div data-slot='pair' {...extra}>
-            <button type='button'>One</button>
-          </div>,
-        ).container.firstElementChild as Element,
+        rootOf(
+          render(
+            <div data-slot='pair' {...extra}>
+              <button type='button'>One</button>
+            </div>,
+          ),
+        ),
       { name: 'Rating' },
     );
     expect(messages(raw, 'testid')).toEqual([
@@ -184,13 +191,15 @@ describe('checkComponent', () => {
   it('a control hidden from assistive technology needs no test id', async () => {
     const report = await checkComponent(
       extra =>
-        render(
-          <div data-slot='pair' {...extra}>
-            <span aria-hidden='true'>
-              <input tabIndex={-1} />
-            </span>
-          </div>,
-        ).container.firstElementChild as Element,
+        rootOf(
+          render(
+            <div data-slot='pair' {...extra}>
+              <span aria-hidden='true'>
+                <input tabIndex={-1} />
+              </span>
+            </div>,
+          ),
+        ),
       { name: 'Rating' },
     );
     expect(messages(report, 'testid')).toEqual([]);
@@ -200,14 +209,16 @@ describe('checkComponent', () => {
     const popup = (inner: ReactElement) =>
       checkComponent(
         extra =>
-          render(
-            <>
-              <button type='button' data-slot='picker' aria-label='Color' {...extra} />
-              <Portal>
-                <div data-slot='picker-content'>{inner}</div>
-              </Portal>
-            </>,
-          ).container.firstElementChild as Element,
+          rootOf(
+            render(
+              <>
+                <button type='button' data-slot='picker' aria-label='Color' {...extra} />
+                <Portal>
+                  <div data-slot='picker-content'>{inner}</div>
+                </Portal>
+              </>,
+            ),
+          ),
         { name: 'Picker' },
       );
     const good = await popup(
@@ -228,10 +239,7 @@ describe('checkComponent', () => {
 
   it('analytics may sit on a splitter, or on the root of a composite or of several controls', async () => {
     const analyticsOf = async (markup: (extra: CheckProps) => ReactElement) => {
-      const report = await checkComponent(
-        extra => render(markup(extra)).container.firstElementChild as Element,
-        { name: 'Part' },
-      );
+      const report = await checkComponent(extra => rootOf(render(markup(extra))), { name: 'Part' });
       cleanup();
       return messages(report, 'analytics');
     };
@@ -377,23 +385,25 @@ describe('checkComponent', () => {
       </div>
     );
     const run = (over: Partial<ComponentSpec>) =>
-      checkComponent(
-        extra => render(<Viewer {...extra} />).container.firstElementChild as Element,
-        {
-          name: 'Viewer',
-          primitive: FIXTURES.radioGroup,
-          ...over,
-        },
-      );
+      checkComponent(extra => rootOf(render(<Viewer {...extra} />)), {
+        name: 'Viewer',
+        primitive: FIXTURES.radioGroup,
+        ...over,
+      });
     expect(messages(await run({}), 'direction')).not.toEqual([]);
     cleanup();
     expect(messages(await run({ cleanup }), 'direction')).toEqual([]);
   });
 
   it('a dark: class and an inline color fail conventions', async () => {
+    const style: CSSProperties & Record<`--${string}`, string> = {
+      color: 'red',
+      width: 10,
+      '--gap': '4px',
+    };
     const report = await check({
       className: 'p-2 dark:bg-black',
-      style: { color: 'red', width: 10, '--gap': '4px' } as CSSProperties,
+      style,
     });
     expect(messages(report, 'conventions')).toEqual([
       'class "dark:bg-black" on <div>: use a semantic token, not a dark: variant',
@@ -422,7 +432,7 @@ describe('checkComponent', () => {
   it('a root data-slot that is not kebab case fails conventions', async () => {
     const conventionsOf = async (slot: string) => {
       const report = await checkComponent(
-        extra => render(<div data-slot={slot} {...extra} />).container.firstElementChild as Element,
+        extra => rootOf(render(<div data-slot={slot} {...extra} />)),
         { name: 'TagPicker' },
       );
       cleanup();
@@ -453,13 +463,15 @@ describe('checkComponent', () => {
   it("a FileInput on the kit passes conventions despite the hidden input's inline style", async () => {
     const report = await checkComponent(
       extra =>
-        render(
-          <FileRoot data-slot='upload' {...extra}>
-            <Dropzone data-testid='upload--dropzone'>Drop files</Dropzone>
-            <Trigger data-testid='upload--trigger'>Choose</Trigger>
-            <HiddenInput data-testid='upload--input' aria-label='Files' />
-          </FileRoot>,
-        ).container.firstElementChild as Element,
+        rootOf(
+          render(
+            <FileRoot data-slot='upload' {...extra}>
+              <Dropzone data-testid='upload--dropzone'>Drop files</Dropzone>
+              <Trigger data-testid='upload--trigger'>Choose</Trigger>
+              <HiddenInput data-testid='upload--input' aria-label='Files' />
+            </FileRoot>,
+          ),
+        ),
       { name: 'Upload' },
     );
     expect(messages(report, 'conventions')).toEqual([]);
@@ -514,22 +526,26 @@ function checkParts(
 ) {
   return checkComponent(
     extra =>
-      render(
-        <Fruits {...extra}>
-          <FruitsOption value='apple'>Apple</FruitsOption>
-        </Fruits>,
-      ).container.firstElementChild as Element,
+      rootOf(
+        render(
+          <Fruits {...extra}>
+            <FruitsOption value='apple'>Apple</FruitsOption>
+          </Fruits>,
+        ),
+      ),
     {
       name: 'Fruits',
       parts: {
         FruitsOption: (root, part) =>
-          render(
-            <Root {...root}>
-              <Option value='apple' {...part}>
-                Apple
-              </Option>
-            </Root>,
-          ).container.firstElementChild as Element,
+          rootOf(
+            render(
+              <Root {...root}>
+                <Option value='apple' {...part}>
+                  Apple
+                </Option>
+              </Root>,
+            ),
+          ),
       },
     },
   );
@@ -545,22 +561,21 @@ describe('checkComponent parts', () => {
 
   it('hands each part the analytics id of its name, a className and a ref', async () => {
     let seen: PartCheckProps | undefined;
-    await checkComponent(
-      extra => render(<Fruits {...extra} />).container.firstElementChild as Element,
-      {
-        name: 'Fruits',
-        parts: {
-          FruitsOption: (root, part) => {
-            seen = part;
-            return render(
+    await checkComponent(extra => rootOf(render(<Fruits {...extra} />)), {
+      name: 'Fruits',
+      parts: {
+        FruitsOption: (root, part) => {
+          seen = part;
+          return rootOf(
+            render(
               <Fruits {...root}>
                 <FruitsOption value='apple' {...part} />
               </Fruits>,
-            ).container.firstElementChild as Element;
-          },
+            ),
+          );
         },
       },
-    );
+    });
     expect(seen).toMatchObject({
       'data-analytics-id': 'fruits-option-check',
       className: 'fruits-option-check',

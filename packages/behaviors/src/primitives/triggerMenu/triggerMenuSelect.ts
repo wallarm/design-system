@@ -2,8 +2,8 @@
 // TriggerMenu's choosing: an item, its arguments one by one, then `onSelect`,
 // the insertion and what the item does after.
 // Ours: string values only (R333); data items are our nested `ListData` shape (R350).
-import { toListItem } from '../../collections/listboxEngine';
-import { changeSource, createDetails } from '../../kernel/source';
+import { isRecord, prop } from '../../kernel/narrow';
+import { changeSource } from '../../kernel/source';
 import type { TextEditorAdapter, TextRange, TokenInsert } from '../../text/textEditor';
 import { argumentOf, type TriggerLevel, type TriggerLevels } from './triggerMenuLevels';
 import type {
@@ -12,7 +12,6 @@ import type {
   TriggerMenuDataItem,
   TriggerMenuItemProps,
   TriggerMenuOptions,
-  TriggerMenuSelectDetails,
 } from './triggerMenuPrimitive';
 
 type ItemMeta = TriggerMenuItemProps & { group?: string };
@@ -23,7 +22,7 @@ type Pending = PromiseLike<void | Partial<TokenInsert>>;
 
 // Whether a handler returned a Promise (upstream `kernel/action`).
 const isPromise = (value: unknown): value is PromiseLike<unknown> =>
-  !!value && typeof (value as PromiseLike<unknown>).then === 'function';
+  isRecord(value) && typeof value.then === 'function';
 
 // Every data item by key, with what only the data knows, like its arguments.
 function itemsByKey(data: TriggerMenuData | undefined, toKey: (value: unknown) => string) {
@@ -36,7 +35,8 @@ function itemsByKey(data: TriggerMenuData | undefined, toKey: (value: unknown) =
         }
         continue;
       }
-      const item = toListItem(entry) as TriggerMenuDataItem;
+      const item: TriggerMenuDataItem =
+        typeof entry === 'string' ? { value: entry, label: entry } : entry;
       map.set(toKey(item.value), item);
     }
   };
@@ -87,7 +87,7 @@ function createTriggerSelect({
   items: () => TriggerMenuData | undefined;
   find: (
     key: string,
-  ) => { value: string; label: string; keywords?: string[]; disabled: boolean } | undefined;
+  ) => { value: unknown; label: string; keywords?: string[]; disabled: boolean } | undefined;
   // The highlighted item while the list is open.
   highlighted: () => string | null;
   itemProps: (key: string) => ItemMeta | undefined;
@@ -117,7 +117,7 @@ function createTriggerSelect({
     // Only a handler the item was given: web components turn any callback into an event.
     const onSelect = props && 'onSelect' in props ? props.onSelect : undefined;
     const composed: ChosenItem = {
-      value: entry.value,
+      value: toKey(entry.value),
       label: entry.label,
       keywords: entry.keywords,
       disabled: entry.disabled,
@@ -142,14 +142,14 @@ function createTriggerSelect({
 
   // The default insert ends with a space, so it takes the place of one right after the match.
   function spaced(range: TextRange) {
-    const text = (editor()?.element as HTMLInputElement | undefined)?.value;
+    const text = prop(editor()?.element, 'value');
     return typeof text === 'string' && text[range.end] === ' '
       ? { ...range, end: range.end + 1 }
       : range;
   }
 
   // Choosing a highlighted item: an item with arguments asks for them first.
-  function choose(key: string, event?: Event, { tab = false } = {}) {
+  function choose(key: string, event?: MouseEvent | KeyboardEvent, { tab = false } = {}) {
     const level = levels.current();
     if (!level) {
       return;
@@ -189,10 +189,15 @@ function createTriggerSelect({
 
   // Accepts the current argument: the chosen suggestion, else the highlighted one, else the typed text.
   function accept(
-    event?: Event,
+    event?: MouseEvent | KeyboardEvent,
     { tab = false, key = highlighted() }: { tab?: boolean; key?: string | null } = {},
   ) {
-    const level = levels.current()!;
+    // Only an argument level accepts: it has the item that asked.
+    const level = levels.current();
+    const item = level?.item;
+    if (!level || !item) {
+      return;
+    }
     const argument = argumentOf(level);
     const at = levels.caret();
     if (!argument || at === null) {
@@ -210,7 +215,7 @@ function createTriggerSelect({
     };
     const label = chosen ? chosen.label : query;
     const index = level.starts.length - 1;
-    const rest = level.item!.arguments!.slice(index + 1);
+    const rest = item.arguments?.slice(index + 1) ?? [];
     // Enter finishes once only optional arguments are left. Tab moves to the next one.
     const finish = !rest.length || (!tab && rest.every(next => !next.required));
     const text = label ? `${label} ` : '';
@@ -219,7 +224,7 @@ function createTriggerSelect({
     }
     const next = level.queryStart + text.length;
     if (finish) {
-      return complete(level.item!, { ...level, values }, next, event, { tab });
+      return complete(item, { ...level, values }, next, event, { tab });
     }
     levels.enter(
       {
@@ -241,11 +246,14 @@ function createTriggerSelect({
     item: ChosenItem,
     level: TriggerLevel,
     at: number,
-    event?: Event,
+    event?: MouseEvent | KeyboardEvent,
     { tab = false } = {},
   ) {
-    // Ours: `!` for noUncheckedIndexedAccess; a level's rule always exists.
-    const rule = options().triggers[level.rule]!;
+    // A level's rule always exists.
+    const rule = options().triggers[level.rule];
+    if (!rule) {
+      return;
+    }
     const range = { start: level.match.start, end: at };
     const match = {
       ...level.match,
@@ -255,38 +263,49 @@ function createTriggerSelect({
     let prevented = false;
     let inserted = false;
     let waited: Pending | undefined;
-    const details = createDetails(
-      {
-        reason: 'item-press',
-        event,
-        trigger: level.match.trigger,
-        match,
-        item,
-        arguments: level.values,
-        insert(content: string | TokenInsert) {
-          inserted = true;
-          write(range, content);
-        },
-        waitUntil: (promise: Pending) => {
-          waited = promise;
-        },
-        preventDefault: () => {
-          prevented = true;
-        },
+    let canceled = false;
+    // `createDetails`' fields, plus `defaultPrevented`, read live after both callbacks. A web
+    // component's canceled event cancels the details.
+    const selectDetails = {
+      reason: 'item-press' as const,
+      event,
+      source: changeSource('item-press', event),
+      trigger: level.match.trigger,
+      match,
+      item,
+      arguments: level.values,
+      insert(content: string | TokenInsert) {
+        inserted = true;
+        write(range, content);
       },
-      changeSource('item-press', event),
-    );
-    // Read live, after both callbacks. A web component's canceled event cancels the details.
-    Object.defineProperty(details, 'defaultPrevented', {
-      get: () => prevented || inserted || details.canceled,
-    });
-    const selectDetails = details as unknown as TriggerMenuSelectDetails;
+      waitUntil: (promise: Pending) => {
+        waited = promise;
+      },
+      preventDefault: () => {
+        prevented = true;
+      },
+      cancel: () => {
+        canceled = true;
+      },
+      get canceled() {
+        return canceled;
+      },
+      get defaultPrevented() {
+        return prevented || inserted || canceled;
+      },
+    };
     // The item hears first, then the menu. Either can prevent the insertion or return a Promise.
     const results = [
       item.onSelect?.(item.value, selectDetails),
       options().onSelect?.(item.value, selectDetails),
     ];
-    const pending = (results.find(isPromise) as Pending | undefined) ?? waited;
+    let pending = waited;
+    for (const result of results) {
+      if (isPromise(result)) {
+        pending = result;
+        break;
+      }
+    }
     if (pending) {
       waiting(pending);
     }

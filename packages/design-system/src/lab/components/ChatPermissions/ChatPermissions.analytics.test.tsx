@@ -2,6 +2,7 @@
 // lines change, but two (MIGRATION.md chat-permissions-api): the content's `data-slot` is the
 // kernel's `popover-content`, and a row's `ref` and consumer props land on its switch `<input>` (the
 // lab Switch, switch-api #3), not the `<label>`; a click on the row still resolves to its id.
+import { createRef } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -54,7 +55,7 @@ describe('ChatPermissionsTrigger — analytics pass-through', () => {
   });
 
   it('forwards a ref to the real <button>', () => {
-    const ref = { current: null as HTMLButtonElement | null };
+    const ref = createRef<HTMLButtonElement>();
     render(
       <ChatPermissions>
         <ChatPermissionsTrigger ref={ref} data-testid='trigger' />
@@ -67,7 +68,7 @@ describe('ChatPermissionsTrigger — analytics pass-through', () => {
 
 describe('ChatPermissionsContent — analytics (dialog panel)', () => {
   it('forwards a ref and analytics attributes to the dialog and sets its own data-slot', async () => {
-    const ref = { current: null as HTMLDivElement | null };
+    const ref = createRef<HTMLDivElement>();
     render(
       <ChatPermissions open>
         <ChatPermissionsTrigger />
@@ -124,7 +125,7 @@ describe('ChatPermissionsItem — analytics (switch input)', () => {
   });
 
   it('forwards a ref to the switch <input>', async () => {
-    const ref = { current: null as HTMLInputElement | null };
+    const ref = createRef<HTMLInputElement>();
     render(
       <ChatPermissions open>
         <ChatPermissionsTrigger />

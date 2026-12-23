@@ -78,7 +78,7 @@ const label = 'text-xs text-text-secondary mb-8';
 /** Click "Checkout API", type, press Enter: it commits, and focus is back on the value. */
 export const TextEditor: Story = () => {
   const [text, setText] = useState('Checkout API');
-  const handleCommit = (value: unknown) => setText(value as string);
+  const handleCommit = (value: unknown) => setText(String(value));
   // DS: TextEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsText, setDsText] = useState('Checkout API');
   return (
@@ -104,11 +104,7 @@ export const TextEditor: Story = () => {
           <DS.Attribute>
             <DS.AttributeLabel>Name</DS.AttributeLabel>
             <DS.AttributeValue>
-              <DS.InlineEdit
-                value={dsText}
-                onValueCommit={v => setDsText(v as string)}
-                data-testid='text'
-              >
+              <DS.InlineEdit value={dsText} onValueCommit={v => setDsText(v)} data-testid='text'>
                 <DS.InlineEditPreview data-analytics-id='inline-edit-name'>
                   {dsText}
                 </DS.InlineEditPreview>
@@ -131,7 +127,7 @@ export const TextEditor: Story = () => {
 /** Click the port: a number input with steppers; Enter commits. */
 export const NumberEditor: Story = () => {
   const [port, setPort] = useState('8443');
-  const handleCommit = (value: unknown) => setPort(value as string);
+  const handleCommit = (value: unknown) => setPort(String(value));
   // DS: NumberEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsPort, setDsPort] = useState('8443');
   return (
@@ -156,11 +152,7 @@ export const NumberEditor: Story = () => {
           <DS.Attribute>
             <DS.AttributeLabel>Port</DS.AttributeLabel>
             <DS.AttributeValue>
-              <DS.InlineEdit
-                value={dsPort}
-                onValueCommit={v => setDsPort(v as string)}
-                data-testid='number'
-              >
+              <DS.InlineEdit value={dsPort} onValueCommit={v => setDsPort(v)} data-testid='number'>
                 <DS.InlineEditPreview>{dsPort}</DS.InlineEditPreview>
                 <DS.InlineEditControl>
                   <DS.InlineEditNumber />
@@ -180,7 +172,7 @@ const NOTE =
 /** Click the note: Enter adds a line, Cmd/Ctrl+Enter commits. */
 export const TextareaEditor: Story = () => {
   const [note, setNote] = useState(NOTE);
-  const handleCommit = (value: unknown) => setNote(value as string);
+  const handleCommit = (value: unknown) => setNote(String(value));
   // DS: TextareaEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [about, setAbout] = useState(
     'Displays a labeled value for a single object attribute. Used in detail panels, drawers and forms to present structured information.',
@@ -208,11 +200,7 @@ export const TextareaEditor: Story = () => {
           <DS.Attribute>
             <DS.AttributeLabel>About</DS.AttributeLabel>
             <DS.AttributeValue>
-              <DS.InlineEdit
-                value={about}
-                onValueCommit={v => setAbout(v as string)}
-                data-testid='textarea'
-              >
+              <DS.InlineEdit value={about} onValueCommit={v => setAbout(v)} data-testid='textarea'>
                 <DS.InlineEditPreview lineClamp={3}>{about}</DS.InlineEditPreview>
                 <DS.InlineEditControl>
                   <DS.InlineEditTextarea minRows={2} maxRows={6} />
@@ -268,7 +256,7 @@ const dsRoleItems: DS.SelectDataItem[] = [
 /** Click the role: the list opens; a pick closes it and commits. */
 export const SelectEditor: Story = () => {
   const [role, setRole] = useState<string[]>(['editor']);
-  const handleCommit = (value: unknown) => setRole(value as string[]);
+  const handleCommit = (value: unknown) => setRole(Array.isArray(value) ? value.map(String) : []);
   // DS: SelectEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsRole, setDsRole] = useState<string[]>(['editor']);
   const roleLabel = dsRoleItems.find(i => i.value === (dsRole[0] ?? ''))?.label ?? '';
@@ -311,11 +299,7 @@ export const SelectEditor: Story = () => {
           <DS.Attribute>
             <DS.AttributeLabel>Role</DS.AttributeLabel>
             <DS.AttributeValue>
-              <DS.InlineEdit
-                value={dsRole}
-                onValueCommit={v => setDsRole(v as string[])}
-                data-testid='select'
-              >
+              <DS.InlineEdit value={dsRole} onValueCommit={v => setDsRole(v)} data-testid='select'>
                 <DS.InlineEditPreview>
                   <DS.InlineEditPreviewValue>{roleLabel}</DS.InlineEditPreviewValue>
                   <DS.InlineEditPreviewIcon>
@@ -349,7 +333,7 @@ export const SelectEditor: Story = () => {
 /** The same editor with `multiple`: picks keep the list open; closing it commits. */
 export const MultiSelectEditor: Story = () => {
   const [roles, setRoles] = useState<string[]>(['editor', 'viewer']);
-  const handleCommit = (value: unknown) => setRoles(value as string[]);
+  const handleCommit = (value: unknown) => setRoles(Array.isArray(value) ? value.map(String) : []);
   // DS: MultiSelectEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsRoles, setDsRoles] = useState<string[]>(['editor', 'viewer']);
   const rolesLabel = dsRoles.map(v => dsRoleItems.find(i => i.value === v)?.label ?? v).join(', ');
@@ -394,7 +378,7 @@ export const MultiSelectEditor: Story = () => {
             <DS.AttributeValue>
               <DS.InlineEdit
                 value={dsRoles}
-                onValueCommit={v => setDsRoles(v as string[])}
+                onValueCommit={v => setDsRoles(v)}
                 data-testid='multi-select'
               >
                 <DS.InlineEditPreview>
@@ -440,7 +424,7 @@ const dsTagItems: DS.SelectDataItem[] = [
 export const TagsEditor: Story = () => {
   const renderTag = (tag: string) => <Tag key={tag}>{tag}</Tag>;
   const [tags, setTags] = useState<string[]>(['production', 'critical']);
-  const handleCommit = (value: unknown) => setTags(value as string[]);
+  const handleCommit = (value: unknown) => setTags(Array.isArray(value) ? value.map(String) : []);
   // DS: TagsEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsTags, setDsTags] = useState<string[]>(['production', 'critical']);
   return (
@@ -484,11 +468,7 @@ export const TagsEditor: Story = () => {
           <DS.Attribute>
             <DS.AttributeLabel>Tags</DS.AttributeLabel>
             <DS.AttributeValue>
-              <DS.InlineEdit
-                value={dsTags}
-                onValueCommit={v => setDsTags(v as string[])}
-                data-testid='tags'
-              >
+              <DS.InlineEdit value={dsTags} onValueCommit={v => setDsTags(v)} data-testid='tags'>
                 <DS.InlineEditPreview>
                   <DS.InlineEditPreviewValue>
                     <DSOverflowList.OverflowList
@@ -553,7 +533,7 @@ export const DateEditor: Story = () => {
       <CalendarTrigger>
         <DateInput
           data-testid='date--input'
-          value={value as string | null}
+          value={typeof value === 'string' ? value : null}
           onValueChange={setValue}
           granularity='day'
           size='inline-edit'
@@ -568,7 +548,7 @@ export const DateEditor: Story = () => {
     </InlineEditDate>
   );
   const [date, setDate] = useState<string | null>('2026-06-15');
-  const handleCommit = (value: unknown) => setDate(value as string | null);
+  const handleCommit = (value: unknown) => setDate(typeof value === 'string' ? value : null);
   // DS: DateEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsDate, setDsDate] = useState<DS.DateValue | null>(new DS.CalendarDate(2026, 6, 15));
   const dateLabel = dsDate
@@ -602,11 +582,7 @@ export const DateEditor: Story = () => {
             <DS.Attribute>
               <DS.AttributeLabel>Date</DS.AttributeLabel>
               <DS.AttributeValue>
-                <DS.InlineEdit
-                  value={dsDate}
-                  onValueCommit={v => setDsDate(v as DS.DateValue | null)}
-                  data-testid='date'
-                >
+                <DS.InlineEdit value={dsDate} onValueCommit={v => setDsDate(v)} data-testid='date'>
                   <DS.InlineEditPreview>
                     <DS.InlineEditPreviewValue>{dateLabel}</DS.InlineEditPreviewValue>
                     <DS.InlineEditPreviewIcon>
@@ -638,7 +614,7 @@ export const DateEditor: Story = () => {
 /** Click the time: type or pick from the list; leaving commits. The value is `'HH:mm'`. */
 export const TimeEditor: Story = () => {
   const [time, setTime] = useState<string | null>('14:30');
-  const handleCommit = (value: unknown) => setTime(value as string | null);
+  const handleCommit = (value: unknown) => setTime(typeof value === 'string' ? value : null);
   // DS: TimeEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsTime, setDsTime] = useState<TimeValue | null>(new DS.Time(14, 30));
   const timeLabel = dsTime
@@ -674,11 +650,7 @@ export const TimeEditor: Story = () => {
             <DS.Attribute>
               <DS.AttributeLabel>Time</DS.AttributeLabel>
               <DS.AttributeValue>
-                <DS.InlineEdit
-                  value={dsTime}
-                  onValueCommit={v => setDsTime(v as TimeValue | null)}
-                  data-testid='time'
-                >
+                <DS.InlineEdit value={dsTime} onValueCommit={v => setDsTime(v)} data-testid='time'>
                   <DS.InlineEditPreview>
                     <DS.InlineEditPreviewValue>{timeLabel}</DS.InlineEditPreviewValue>
                     <DS.InlineEditPreviewIcon>
@@ -705,7 +677,7 @@ export const DateTimeEditor: Story = () => {
       <CalendarTrigger>
         <DateInput
           data-testid='datetime--input'
-          value={value as string | null}
+          value={typeof value === 'string' ? value : null}
           onValueChange={setValue}
           granularity='minute'
           size='inline-edit'
@@ -721,7 +693,7 @@ export const DateTimeEditor: Story = () => {
     </InlineEditDateTime>
   );
   const [dateTime, setDateTime] = useState<string | null>('2026-06-15T14:30');
-  const handleCommit = (value: unknown) => setDateTime(value as string | null);
+  const handleCommit = (value: unknown) => setDateTime(typeof value === 'string' ? value : null);
   // DS: DateTimeEditor (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsDateTime, setDsDateTime] = useState<DS.CalendarDateTime | null>(
     new DS.CalendarDateTime(2026, 6, 15, 14, 30),
@@ -770,7 +742,7 @@ export const DateTimeEditor: Story = () => {
               <DS.AttributeValue>
                 <DS.InlineEdit
                   value={dsDateTime}
-                  onValueCommit={v => setDsDateTime(v as DS.CalendarDateTime | null)}
+                  onValueCommit={v => setDsDateTime(v)}
                   data-testid='datetime'
                 >
                   <DS.InlineEditPreview>
@@ -802,10 +774,10 @@ export const DateTimeEditor: Story = () => {
   );
 };
 
-const save = (value: unknown) =>
+const save = (value: string) =>
   new Promise<void>((resolve, reject) => {
     setTimeout(() => {
-      if ((value as string).trim().length === 0) reject(new Error('Name is required.'));
+      if (value.trim().length === 0) reject(new Error('Name is required.'));
       else resolve();
     }, 1200);
   });
@@ -813,15 +785,18 @@ const save = (value: unknown) =>
 /** Commit a name: a spinner, then a check. Commit an empty name: the error, still editing. */
 export const Async: Story = () => {
   const [value, setValue] = useState('Checkout API');
-  const handleCommit = (next: unknown) => save(next).then(() => setValue(next as string));
+  const handleCommit = (next: unknown) => {
+    const text = String(next);
+    return save(text).then(() => setValue(text));
+  };
   // DS: Async (from components/InlineEdit/InlineEdit.stories.tsx)
   const [dsValue, setDsValue] = useState('Checkout API');
-  const dsSave = (v: unknown) =>
+  const dsSave = (v: string) =>
     new Promise<void>((resolve, reject) => {
       setTimeout(() => {
-        if ((v as string).trim().length === 0) reject(new Error('Name is required.'));
+        if (v.trim().length === 0) reject(new Error('Name is required.'));
         else {
-          setDsValue(v as string);
+          setDsValue(v);
           resolve();
         }
       }, 1200);
@@ -943,15 +918,16 @@ export const ConfirmCommit: Story = () => {
     setPending(null);
   };
   const handleBefore = (next: unknown, prev: unknown) =>
-    next === prev || confirmChange(`Change email to ${next as string}?`);
-  const handleCommit = (value: unknown) => setEmail(value as string);
+    next === prev || confirmChange(`Change email to ${String(next)}?`);
+  const handleCommit = (value: unknown) => setEmail(String(value));
   // The guard runs on every close of the list, a no-op one too.
   const handleBeforeRole = (next: unknown, prev: unknown) => {
-    const nextRole = (next as string[]).join();
-    if (nextRole === (prev as string[]).join()) return true;
-    return confirmChange(`Change role to ${roleLabelOf((next as string[])[0] ?? '')}?`);
+    const nextRole = Array.isArray(next) ? next.map(String) : [];
+    if (nextRole.join() === (Array.isArray(prev) ? prev.join() : '')) return true;
+    return confirmChange(`Change role to ${roleLabelOf(nextRole[0] ?? '')}?`);
   };
-  const handleRoleCommit = (value: unknown) => setRole(value as string[]);
+  const handleRoleCommit = (value: unknown) =>
+    setRole(Array.isArray(value) ? value.map(String) : []);
   const handleOpenChange = (open: boolean) => {
     if (!open) settle(false);
   };

@@ -18,7 +18,7 @@ function phone(layoutHeight = 800) {
     offsetTop: 0,
     offsetLeft: 0,
     scale: 1,
-  }) as FakeViewport;
+  });
   Object.defineProperty(window, 'visualViewport', {
     value: visual,
     configurable: true,
@@ -50,16 +50,14 @@ function type() {
 }
 
 function box(el: HTMLElement, top: number, bottom: number) {
-  el.getBoundingClientRect = () =>
-    ({
-      top,
-      bottom,
-      left: 0,
-      right: 400,
-      width: 400,
-      height: bottom - top,
-    }) as DOMRect;
+  el.getBoundingClientRect = () => new DOMRect(0, top, 400, bottom - top);
 }
+
+// A real style declaration whose `translate` is the element's own: jsdom computes none.
+const translated = (el: Element) =>
+  Object.assign(document.createElement('div').style, {
+    translate: (el instanceof HTMLElement && el.style.translate) || 'none',
+  });
 
 // Focus moving between buttons, which open no keyboard.
 function tabThroughButtons(count: number) {
@@ -234,7 +232,8 @@ describe('bindViewport', () => {
       // jsdom drops env() from the probe's style, so it's found by what it is.
       if (
         el.getAttribute('aria-hidden') !== 'true' ||
-        (el as HTMLElement).style.position !== 'fixed'
+        !(el instanceof HTMLElement) ||
+        el.style.position !== 'fixed'
       ) {
         return style;
       }
@@ -242,9 +241,9 @@ describe('bindViewport', () => {
         'padding-top': '47px',
         'padding-bottom': '34px',
       };
-      return {
+      return Object.assign(document.createElement('div').style, {
         getPropertyValue: (name: string) => insets[name] ?? '0px',
-      } as CSSStyleDeclaration;
+      });
     });
     const onChange = rs.fn();
     cleanups.push(bindViewport(document.createElement('div'), { onChange }));
@@ -284,12 +283,7 @@ describe('bindAvoidKeyboard', () => {
   test("lifts a bar at the bottom by the whole keyboard, and an inline composer only by what's covered", () => {
     const { move } = phone();
     // A browser shows the inline translate once no transition runs; jsdom doesn't follow it.
-    rs.spyOn(window, 'getComputedStyle').mockImplementation(
-      el =>
-        ({
-          translate: (el as HTMLElement).style.translate || 'none',
-        }) as CSSStyleDeclaration,
-    );
+    rs.spyOn(window, 'getComputedStyle').mockImplementation(translated);
     const bar = document.createElement('div');
     const composer = document.createElement('div');
     const below = document.createElement('div');
@@ -329,25 +323,13 @@ describe('bindAvoidKeyboard', () => {
 
   test("measures iOS's boxes, which start at the panned visual viewport, from the layout viewport", () => {
     const { visual, move } = phone();
-    rs.spyOn(window, 'getComputedStyle').mockImplementation(
-      el =>
-        ({
-          translate: (el as HTMLElement).style.translate || 'none',
-        }) as CSSStyleDeclaration,
-    );
+    rs.spyOn(window, 'getComputedStyle').mockImplementation(translated);
     // iOS reports a fixed element at the top as far above the screen as the page is panned.
     rs.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
       const top = this.hasAttribute('data-viewport-origin') ? -visual.offsetTop : 0;
-      return {
-        top,
-        bottom: top,
-        left: 0,
-        right: 0,
-        width: 0,
-        height: 0,
-      } as DOMRect;
+      return new DOMRect(0, top, 0, 0);
     });
     const pill = document.createElement('div');
     // 603 to 630 on the page, which iOS reports 100 higher while panned by 100.
@@ -362,12 +344,7 @@ describe('bindAvoidKeyboard', () => {
 
   test("keeps a toolbar's own percentages, like -50% to center it, and lifts its y around them", () => {
     const { move } = phone();
-    rs.spyOn(window, 'getComputedStyle').mockImplementation(
-      el =>
-        ({
-          translate: (el as HTMLElement).style.translate || 'none',
-        }) as CSSStyleDeclaration,
-    );
+    rs.spyOn(window, 'getComputedStyle').mockImplementation(translated);
     const centered = document.createElement('div');
     const middle = document.createElement('div');
     centered.style.translate = '-50% 0px';
@@ -438,17 +415,7 @@ describe('bindAvoidKeyboard', () => {
     phone();
     const styles = rs.spyOn(window, 'getComputedStyle');
     const bar = document.createElement('div');
-    const measure = rs.fn(
-      () =>
-        ({
-          top: 740,
-          bottom: 800,
-          left: 0,
-          right: 400,
-          width: 400,
-          height: 60,
-        }) as DOMRect,
-    );
+    const measure = rs.fn(() => new DOMRect(0, 740, 400, 60));
     bar.getBoundingClientRect = measure;
     cleanups.push(bindAvoidKeyboard(bar));
     styles.mockClear();
@@ -512,8 +479,8 @@ function fakeOuterHeight(value: number, matches?: (query: string) => boolean) {
     });
   }
   cleanups.push(() => {
-    delete (window as { matchMedia?: unknown }).matchMedia;
-    delete (window as { outerHeight?: unknown }).outerHeight;
+    Reflect.deleteProperty(window, 'matchMedia');
+    Reflect.deleteProperty(window, 'outerHeight');
     if (outer) Object.defineProperty(window, 'outerHeight', outer);
   });
   return (next: number) =>

@@ -12,6 +12,7 @@ import {
   mount,
   settle,
 } from '@wallarm-org/behaviors/testing';
+import { defined } from '../../testing/dom';
 import { activityHeatmap } from './activityHeatmapPrimitive';
 import {
   ActivityHeatmap,
@@ -25,7 +26,8 @@ import {
 
 // January 2026 starts on a Thursday and ends on a Saturday.
 const COUNTS: Record<string, number> = { '2026-01-05': 3, '2026-01-06': 12, '2026-01-12': 1 };
-const root = (element: { container: Element }) => element.container.firstElementChild as Element;
+const root = (element: { container: Element }) =>
+  defined(element.container.firstElementChild, 'the root');
 const cell = (day: string) => screen.getByTestId(`activity-heatmap--cell-${day}`);
 const tick = () => act(() => settle());
 

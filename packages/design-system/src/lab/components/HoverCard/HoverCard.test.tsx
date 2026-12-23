@@ -7,7 +7,7 @@
 // - AvatarName "no data-scope=tooltip" (`:263`) → no tooltip trigger state on the name and no
 //   tooltip on hover (the lab Tooltip sets no data-scope).
 import { type FC, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
+import { afterEach, beforeEach, describe, expect, it, type Mock, rs } from '@rstest/core';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AgentAvatar } from '../../../components/AgentAvatar';
@@ -23,6 +23,7 @@ import { Separator } from '../../../components/Separator';
 import { HStack } from '../../../components/Stack';
 import { Tag } from '../../../components/Tag';
 import { captureAnalyticsClicks } from '../../../testUtils/captureAnalyticsClicks';
+import { defined } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
 import { parentLayer } from '../../testing/parentLayer';
 import type { Equals } from '../../testing/typeEquals';
@@ -53,6 +54,8 @@ import {
 } from './index';
 
 const { AgentItem, Avatar, AvatarContent, AvatarFallback, AvatarName } = LabAvatar;
+
+type OnOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => void;
 
 const flushMicrotasks = () => act(() => Promise.resolve());
 
@@ -165,7 +168,7 @@ describe('HoverCard — behaviour', () => {
     await advance(600);
 
     pointerLeave(trigger());
-    pointerEnter(content()!);
+    pointerEnter(defined(content(), 'content'));
     await advance(1000);
     expect(trigger()).toHaveAttribute('data-state', 'open');
   });
@@ -673,7 +676,7 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
     const onOpenChange = rs.fn();
     render(<Controlled onOpenChange={onOpenChange} />);
     fireEvent.click(screen.getByTestId('open'));
-    const el = content()!;
+    const el = defined(content(), 'content');
     expect(el).toHaveAttribute('data-state', 'open');
     expect(el.parentElement).toHaveAttribute('data-slot', 'hover-card-positioner');
     await advance(0);
@@ -691,15 +694,15 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
 
   it('a re-hover during the exit reopens at 0 ms without unmounting, animated once from the exit frame', async () => {
     fadeOut();
-    const animate = rs.fn();
     const original = HTMLElement.prototype.animate;
-    HTMLElement.prototype.animate = animate as unknown as typeof original;
+    const animate = rs.fn<typeof original>();
+    HTMLElement.prototype.animate = animate;
     try {
       const onOpenChange = rs.fn();
       render(<Controlled onOpenChange={onOpenChange} />);
       pointerEnter(trigger());
       await advance(600);
-      const el = content()!;
+      const el = defined(content(), 'content');
       pointerLeave(trigger());
       await advance(300);
       expect(el).toHaveAttribute('data-state', 'closed');
@@ -711,8 +714,12 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
       expect(el).toHaveAttribute('data-state', 'open');
       expect(el).toHaveClass('animate-none!');
       expect(animate).toHaveBeenCalledOnce();
-      const [keyframes, timing] = animate.mock.calls[0] as [Keyframe[], KeyframeAnimationOptions];
-      expect(Object.keys(keyframes[0]!).sort()).toEqual(['opacity', 'transform']);
+      const [keyframes, timing] = defined(animate.mock.calls[0], 'animate call');
+      if (!Array.isArray(keyframes)) throw new Error('keyframes is not a list');
+      expect(Object.keys(defined(keyframes[0], 'first keyframe')).sort()).toEqual([
+        'opacity',
+        'transform',
+      ]);
       expect(keyframes[1]).toEqual({ opacity: 1, transform: 'none' });
       expect(timing).toEqual({ duration: 150, easing: 'ease' });
       expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false, true]);
@@ -731,7 +738,7 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
     renderCard();
     pointerEnter(trigger());
     await advance(600);
-    const el = content()!;
+    const el = defined(content(), 'content');
     pointerLeave(trigger());
     await advance(300);
     pointerEnter(el);
@@ -759,8 +766,8 @@ describe('Review Focus 3: controlled open and reopen mid-exit (R124, R125)', () 
 describe('defaultOpen, open-change details and the veto (R141)', () => {
   withFakeTimers();
 
-  const reasons = (fn: ReturnType<typeof rs.fn>) =>
-    fn.mock.calls.map(([open, details]) => [open, (details as HoverCardOpenChangeDetails).reason]);
+  const reasons = (fn: Mock<OnOpenChange>) =>
+    fn.mock.calls.map(([open, details]) => [open, details.reason]);
 
   const openByHover = async () => {
     pointerEnter(trigger());
@@ -786,8 +793,22 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
     );
   });
 
+  it('reports a window blur as window-blur, a reason of the public type', async () => {
+    const onOpenChange = rs.fn<OnOpenChange>();
+    renderCard({}, { onOpenChange });
+    await openByHover();
+    fireEvent.blur(window);
+    await advance(0);
+    await nextFrame();
+    expect(content()).toBeNull();
+    expect(reasons(onOpenChange)).toEqual([
+      [true, 'trigger-hover'],
+      [false, 'window-blur'],
+    ]);
+  });
+
   it('reports pointer, focus, escape and outside-press; never imperative', async () => {
-    const onOpenChange = rs.fn();
+    const onOpenChange = rs.fn<OnOpenChange>();
     renderCard({}, { onOpenChange });
     await openByHover();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
@@ -809,7 +830,7 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
       [true, 'trigger-focus'],
       [false, 'outside-press'],
     ]);
-    expect(onOpenChange.mock.calls[0]![1]).toHaveProperty('event');
+    expect(defined(onOpenChange.mock.calls[0], 'first call')[1]).toHaveProperty('event');
   });
 
   it('details.cancel() on open keeps the card unmounted (uncontrolled)', async () => {
@@ -824,7 +845,7 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
   });
 
   it('details.cancel() on Escape keeps it open (uncontrolled)', async () => {
-    const onOpenChange = rs.fn((open: boolean, details: HoverCardOpenChangeDetails) => {
+    const onOpenChange = rs.fn<OnOpenChange>((open, details) => {
       if (!open) details.cancel();
       expect(details.canceled).toBe(!open);
     });
@@ -842,9 +863,9 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
 
   it('a vetoed reopen mid-exit leaves the exit alone and unmounts at animationend (Review Focus 2)', async () => {
     fadeOut();
-    const animate = rs.fn();
     const original = HTMLElement.prototype.animate;
-    HTMLElement.prototype.animate = animate as unknown as typeof original;
+    const animate = rs.fn<typeof original>();
+    HTMLElement.prototype.animate = animate;
     try {
       let veto = false;
       const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
@@ -853,7 +874,7 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
       renderCard({}, { onOpenChange: handleOpenChange });
       pointerEnter(trigger());
       await advance(600);
-      const el = content()!;
+      const el = defined(content(), 'content');
       pointerLeave(trigger());
       await advance(300);
       expect(el).toHaveAttribute('data-state', 'closed');
@@ -873,9 +894,9 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
 
   it('a vetoed close leaves an in-flight reopen animation alone', async () => {
     fadeOut();
-    const animate = rs.fn();
     const original = HTMLElement.prototype.animate;
-    HTMLElement.prototype.animate = animate as unknown as typeof original;
+    const animate = rs.fn<typeof original>();
+    HTMLElement.prototype.animate = animate;
     try {
       const handleOpenChange = (open: boolean, details: HoverCardOpenChangeDetails) => {
         if (!open && details.reason === 'escape-key') details.cancel();
@@ -883,7 +904,7 @@ describe('defaultOpen, open-change details and the veto (R141)', () => {
       renderCard({}, { onOpenChange: handleOpenChange });
       pointerEnter(trigger());
       await advance(600);
-      const el = content()!;
+      const el = defined(content(), 'content');
       pointerLeave(trigger());
       await advance(300);
       pointerEnter(trigger());
@@ -939,7 +960,7 @@ describe('data-slot', () => {
         <HoverCardContent>Body</HoverCardContent>
       </HoverCard>,
     );
-    const el = content()!;
+    const el = defined(content(), 'content');
     expect(el).toHaveAttribute('data-slot', 'hover-card-content');
     expect(el.parentElement).toHaveAttribute('data-slot', 'hover-card-positioner');
     expect(el.parentElement?.parentElement).toBe(document.body);
@@ -1011,9 +1032,11 @@ describe('E2E scenarios in jsdom (HoverCard.e2e.ts:99-243)', () => {
 });
 
 // The same fixtures on both kits: the lab parts, lab Avatar and lab OverflowTooltip, or the DS ones.
-type Kit = typeof LabIndex & typeof LabAvatar & typeof LabOverflowTooltip;
+type LabKit = typeof LabIndex & typeof LabAvatar & typeof LabOverflowTooltip;
+type DsKit = typeof DsIndex & typeof DsAvatar & typeof DsOverflowTooltip;
+type Kit = { [N in keyof LabKit & keyof DsKit]: LabKit[N] | DsKit[N] };
 const LAB: Kit = { ...LabIndex, ...LabAvatar, ...LabOverflowTooltip };
-const DS = { ...DsIndex, ...DsAvatar, ...DsOverflowTooltip } as unknown as Kit;
+const DS: Kit = { ...DsIndex, ...DsAvatar, ...DsOverflowTooltip };
 
 const WEEK_AGO = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
@@ -1170,6 +1193,9 @@ describe('Public API parity with components/HoverCard', () => {
         | 'escape-key'
         | 'outside-press'
         | 'parent-close'
+        | 'imperative'
+        | 'window-blur'
+        | 'anchor-hidden'
       >,
       Equals<HoverCardOpenChangeDetails['reason'], HoverCardOpenChangeReason>,
       Equals<Extract<keyof HoverCardOpenChangeDetails, 'reopen'>, never>,

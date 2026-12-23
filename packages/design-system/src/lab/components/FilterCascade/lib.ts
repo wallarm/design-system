@@ -32,12 +32,20 @@ export interface FilterCascadeCollection<T> {
   accessors: FilterCascadeAccessors<T>;
 }
 
-interface DefaultItem {
+/** An item read without accessors: `{ value, label, children?, disabled? }`. */
+export interface DefaultItem {
   value: string;
   label: string;
   children?: DefaultItem[];
   disabled?: boolean;
 }
+
+const defaultAccessors: FilterCascadeAccessors<DefaultItem> = {
+  getValue: item => item.value,
+  getLabel: item => item.label,
+  getChildren: item => item.children,
+  isDisabled: item => Boolean(item.disabled),
+};
 
 /**
  * The collection a `FilterCascade` picks from. Items can be any objects — say how to read them;
@@ -47,22 +55,15 @@ export function createFilterCascadeCollection<T>(
   items: T[],
   accessors: FilterCascadeAccessors<T>,
 ): FilterCascadeCollection<T>;
-export function createFilterCascadeCollection<T extends DefaultItem>(
-  items: T[],
-): FilterCascadeCollection<T>;
+export function createFilterCascadeCollection(
+  items: DefaultItem[],
+): FilterCascadeCollection<DefaultItem>;
 export function createFilterCascadeCollection<T>(
-  items: T[],
-  accessors?: FilterCascadeAccessors<T>,
-): FilterCascadeCollection<T> {
-  return {
-    items,
-    accessors: accessors ?? {
-      getValue: item => (item as DefaultItem).value,
-      getLabel: item => (item as DefaultItem).label,
-      getChildren: item => (item as DefaultItem).children as T[] | undefined,
-      isDisabled: item => Boolean((item as DefaultItem).disabled),
-    },
-  };
+  ...args: [items: T[], accessors: FilterCascadeAccessors<T>] | [items: DefaultItem[]]
+): FilterCascadeCollection<T> | FilterCascadeCollection<DefaultItem> {
+  return args.length === 2
+    ? { items: args[0], accessors: args[1] }
+    : { items: args[0], accessors: defaultAccessors };
 }
 
 /** One node of the open levels: the consumer's item plus what the cascade needs about it (DS). */
@@ -138,3 +139,37 @@ export const toListCollection = <T>({
     items: toCascadeItems(items, accessors),
     hasChildren: item => Boolean(item.lazy),
   });
+
+/**
+ * @internal The accessors for the parts, which read the consumer items as `unknown` (the context
+ * drops `T`): each reads an item it finds among `items` (at any depth), and nothing for another.
+ */
+export const eraseAccessors = <T>(
+  accessors: FilterCascadeAccessors<T>,
+  items: CascadeItem<T>[],
+): FilterCascadeAccessors<unknown> => {
+  const own = new Map<unknown, { data: T }>();
+  const remember = (list: CascadeItem<T>[]) => {
+    for (const item of list) {
+      own.set(item.data, { data: item.data });
+      if (item.children) remember(item.children);
+    }
+  };
+  remember(items);
+  const read =
+    <R>(get: ((item: T) => R) | undefined) =>
+    (item: unknown): R | undefined => {
+      const found = own.get(item);
+      return found && get ? get(found.data) : undefined;
+    };
+  const { getChildren, hasChildren, isDisabled, getIcon, getDescription } = accessors;
+  return {
+    getValue: item => read(accessors.getValue)(item) ?? '',
+    getLabel: item => read(accessors.getLabel)(item) ?? '',
+    getChildren: getChildren && read(getChildren),
+    hasChildren: hasChildren && (item => read(hasChildren)(item) ?? false),
+    isDisabled: isDisabled && (item => read(isDisabled)(item) ?? false),
+    getIcon: getIcon && read(getIcon),
+    getDescription: getDescription && read(getDescription),
+  };
+};

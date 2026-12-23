@@ -3,15 +3,17 @@
 // grouping, the step 9b API (R142: a joined string value, `(value, details)` callbacks, `invalid`),
 // the exports and types, and look parity with the DS.
 // The keys, paste and focus model are pinned on the primitive (behaviors otpInput, R128).
-import { createRef, isValidElement, useState } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createAgent } from '@wallarm-org/behaviors/agent';
 import { trustedEvent } from '@wallarm-org/behaviors/testing';
 import * as DsIndex from '../../../components/InputOTP';
 import * as DsStories from '../../../components/InputOTP/OTPInput.stories';
+import { defined, ofType, query, queryAll } from '../../testing/dom';
 import { lookParity } from '../../testing/lookParity';
-import type { Equals } from '../../testing/typeEquals';
+import type { Assignable, Equals, HasKey } from '../../testing/typeEquals';
 import { Field, FieldDescription, FieldLabel } from '../Field';
 import type {
   OTPInputProps,
@@ -30,24 +32,28 @@ type DsProps = DsIndex.OTPInputProps;
 type StoryArgs = Partial<OTPInputProps>;
 
 // DS story args in the lab API (otp-input-api B1, B3, B5): `error` → `invalid`, the array
-// `defaultValue` joined; the DS callbacks (other shapes) are dropped.
+// `value` and `defaultValue` joined; the DS callbacks (other shapes) are dropped.
 const toLab = ({
   error,
+  value,
   defaultValue,
   onValueChange: _change,
   onValueComplete: _complete,
   onValueInvalid: _invalid,
   ...rest
-}: Partial<DsProps>) =>
-  ({
-    ...rest,
-    ...(error === undefined ? {} : { invalid: error }),
-    ...(defaultValue === undefined ? {} : { defaultValue: defaultValue.join('') }),
-  }) as StoryArgs;
+}: Partial<DsProps>): StoryArgs => ({
+  ...rest,
+  ...(error === undefined ? {} : { invalid: error }),
+  ...(value === undefined ? {} : { value: value.join('') }),
+  ...(defaultValue === undefined ? {} : { defaultValue: defaultValue.join('') }),
+});
 
 // The DS meta args (alphanumeric, 6 cells in groups of 2), as every DS story starts from.
-const DS_META = DsStories.default.args as Partial<DsProps>;
-const dsArgs = (story: { args?: object }) => ({ ...DS_META, ...story.args }) as Partial<DsProps>;
+const DS_META: Partial<DsProps> = DsStories.default.args;
+const dsArgs = (story: { args?: Partial<DsProps> }): Partial<DsProps> => ({
+  ...DS_META,
+  ...story.args,
+});
 const DS_FIXTURES = {
   Basic: DS_META,
   Disabled: dsArgs(DsStories.Disabled),
@@ -75,14 +81,14 @@ const FIXTURES = {
 };
 
 const root = () => screen.getByTestId('otp');
-const cells = () => [...root().querySelectorAll('input:not([aria-hidden])')] as HTMLInputElement[];
-const cell = (i: number) => cells()[i] as HTMLInputElement;
-const hidden = () => root().querySelector('input[aria-hidden]') as HTMLInputElement;
+const cells = () => queryAll(root(), 'input:not([aria-hidden])', HTMLInputElement);
+const cell = (i: number) => defined(cells()[i], `cell ${i}`);
+const hidden = () => query(root(), 'input[aria-hidden]', HTMLInputElement);
 const shown = () =>
   cells()
     .map(el => el.value || '_')
     .join('');
-const focused = () => cells().indexOf(document.activeElement as HTMLInputElement);
+const focused = () => cells().findIndex(el => el === document.activeElement);
 const flush = () => act(async () => await Promise.resolve());
 const frame = () => act(() => new Promise(resolve => requestAnimationFrame(resolve)));
 const paste = (i: number, text: string) =>
@@ -167,7 +173,7 @@ describe('DOM per story fixture (recon §5 check 1)', () => {
     expect(el.tagName).toBe('DIV');
     expect(el.getAttribute('data-slot')).toBe('pin-input');
     expect(el.getAttribute('class')).toBe('flex flex-col gap-4');
-    const control = el.firstElementChild as HTMLElement;
+    const control = ofType(el.firstElementChild, HTMLElement, 'control');
     expect(control.getAttribute('class')).toBe('flex items-center gap-8');
     expect([...control.children].map(child => child.tagName)).toEqual([
       'DIV',
@@ -274,9 +280,9 @@ describe('DOM per story fixture (recon §5 check 1)', () => {
 
 describe('grouping', () => {
   const groups = () =>
-    [...(root().firstElementChild as HTMLElement).querySelectorAll(':scope > div')].map(
-      group => group.querySelectorAll('input').length,
-    );
+    [
+      ...ofType(root().firstElementChild, HTMLElement, 'control').querySelectorAll(':scope > div'),
+    ].map(group => group.querySelectorAll('input').length);
   const separators = () => root().querySelectorAll('span[aria-hidden]').length;
 
   it('groupSize 0: one group, no separator', () => {
@@ -396,11 +402,11 @@ describe('callbacks (R142)', () => {
 
   it('Review Focus 4: the commit details are a notification (no cancel / canceled)', async () => {
     const user = userEvent.setup();
-    const onValueCommit = rs.fn();
+    const onValueCommit = rs.fn<(value: string, details: OTPInputValueCommitDetails) => void>();
     renderOtp({ ...META, count: 2, groupSize: 0, onValueCommit });
     await user.click(cell(0));
     await user.keyboard('AB');
-    const details = onValueCommit.mock.calls[0]?.[1] as OTPInputValueCommitDetails;
+    const [, details] = defined(onValueCommit.mock.calls[0], 'the commit');
     expect(Object.keys(details).sort()).toEqual(['event', 'reason', 'source']);
   });
 
@@ -518,7 +524,7 @@ describe('callbacks (R142)', () => {
   });
 
   it('Review Focus 3: a parent value that fills the code commits as imperative, with no event', async () => {
-    const onValueCommit = rs.fn();
+    const onValueCommit = rs.fn<(value: string, details: OTPInputValueCommitDetails) => void>();
     const { rerender } = render(
       <OTPInput {...META} value='12' onValueCommit={onValueCommit} data-testid='otp' />,
     );
@@ -532,7 +538,20 @@ describe('callbacks (R142)', () => {
       reason: 'imperative',
       source: 'programmatic',
     });
-    expect((onValueCommit.mock.calls[0]?.[1] as OTPInputValueCommitDetails).event).toBeUndefined();
+    expect(defined(onValueCommit.mock.calls[0], 'the commit')[1].event).toBeUndefined();
+  });
+
+  it("an agent's setValue reaches onValueChange as imperative, with no event", async () => {
+    const onValueChange = rs.fn<(value: string, details: OTPInputValueChangeDetails) => void>();
+    renderOtp({ ...META, onValueChange });
+    const agent = createAgent();
+    const otp = defined(
+      agent.snapshot().find(entry => entry.component === 'pin-input'),
+      'the pin input',
+    );
+    await act(() => agent.act({ steps: [{ ref: otp.ref, action: 'setValue', args: ['123456'] }] }));
+    const [value, details] = defined(onValueChange.mock.lastCall, 'the change');
+    expect([value, details.reason, details.event]).toEqual(['123456', 'imperative', undefined]);
   });
 
   it('a value longer than count is cut; a full default value never commits on mount', () => {
@@ -554,7 +573,7 @@ describe('OTPInput in a lab Field (R129)', () => {
         <FieldDescription>From the app</FieldDescription>
       </Field>,
     );
-    const label = root().parentElement?.querySelector('label') as HTMLLabelElement;
+    const label = query(defined(root().parentElement, 'the field'), 'label', HTMLLabelElement);
     expect(hidden().id).not.toBe('');
     expect(label.htmlFor).toBe(hidden().id);
     expect(hidden()).toBeRequired();
@@ -684,7 +703,7 @@ describe('Public API (otp-input-api)', () => {
       Equals<Parameters<NonNullable<P['onValueChange']>>, [string, OTPInputValueChangeDetails]>,
       Equals<Parameters<NonNullable<P['onValueCommit']>>, [string, OTPInputValueCommitDetails]>,
       Equals<Parameters<NonNullable<P['onValueInvalid']>>, [string, OTPInputValueInvalidDetails]>,
-      Equals<OTPInputValueChangeReason, 'input-change' | 'paste'>,
+      Equals<OTPInputValueChangeReason, 'input-change' | 'paste' | 'imperative'>,
       Equals<OTPInputValueCommitReason, 'input-change' | 'paste' | 'imperative'>,
       Equals<OTPInputValueChangeDetails['reason'], OTPInputValueChangeReason>,
       Equals<
@@ -715,9 +734,10 @@ describe('Public API (otp-input-api)', () => {
       true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    // @ts-expect-error B5: `error` is gone; use `invalid`.
-    expect(isValidElement(<OTPInput error />)).toBe(true);
-    // @ts-expect-error B1: an array value no longer compiles.
-    expect(isValidElement(<OTPInput value={['1', '2']} />)).toBe(true);
+    // B5: `error` is gone; use `invalid`.
+    const errorGone: HasKey<OTPInputProps, 'error'> = false;
+    // B1: an array value no longer compiles.
+    const arrayValue: Assignable<{ value: string[] }, OTPInputProps> = false;
+    expect([errorGone, arrayValue]).toEqual([false, false]);
   });
 });

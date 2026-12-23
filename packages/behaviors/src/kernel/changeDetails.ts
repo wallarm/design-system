@@ -1,3 +1,4 @@
+import type { EventOf } from './reasons';
 import { changeSource, createDetails } from './source';
 import type { ChangeDetails, ChangeSource } from './types';
 
@@ -8,7 +9,7 @@ import type { ChangeDetails, ChangeSource } from './types';
  */
 export function changeDetails<R extends string>(
   reason: R,
-  event?: Event,
+  event?: EventOf<R>,
   source: ChangeSource = changeSource(reason, event),
 ): ChangeDetails<R> {
   return createDetails({ reason, event }, source);

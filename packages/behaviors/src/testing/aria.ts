@@ -24,7 +24,9 @@ const isUnreachable = (el: Element) => !!el.closest('[aria-hidden="true"], [iner
 
 // The parent the page renders an element in: the slot it's assigned to, or a shadow root's host.
 const renderedParent = (el: Element) =>
-  el.assignedSlot ?? el.parentElement ?? ((el.parentNode as ShadowRoot | null)?.host || null);
+  el.assignedSlot ??
+  el.parentElement ??
+  (el.parentNode instanceof ShadowRoot ? el.parentNode.host : null);
 
 /** Whether `display: none` on `el` or an element around it hides it, like a closed branch its styles hide. */
 // check-code: allow return-type recursive, so TypeScript cannot infer it.
@@ -76,7 +78,10 @@ function isTabStop(el: Element, known: Map<Element, boolean>) {
   if (!el.matches(focusable) || isGone(el)) {
     return false;
   }
-  if ((el as HTMLElement).tabIndex < 0 || el.matches(':disabled')) {
+  if (
+    ('tabIndex' in el && typeof el.tabIndex === 'number' && el.tabIndex < 0) ||
+    el.matches(':disabled')
+  ) {
     return false;
   }
   if (el instanceof HTMLInputElement && el.type === 'hidden') {
@@ -87,10 +92,13 @@ function isTabStop(el: Element, known: Map<Element, boolean>) {
   }
   // Native radios that share a name are one stop: the checked one, else the first.
   if (el instanceof HTMLInputElement && el.type === 'radio' && el.name) {
-    const group = [
-      ...el.ownerDocument.querySelectorAll<HTMLInputElement>('input[type=radio]'),
-    ].filter(
-      radio => radio.name === el.name && radio.form === el.form && !isUndisplayed(radio, known),
+    const group = [...el.ownerDocument.querySelectorAll('input[type=radio]')].flatMap(radio =>
+      radio instanceof HTMLInputElement &&
+      radio.name === el.name &&
+      radio.form === el.form &&
+      !isUndisplayed(radio, known)
+        ? [radio]
+        : [],
     );
     return el === (group.find(radio => radio.checked) ?? group[0]);
   }

@@ -43,7 +43,7 @@ export interface FilterDropdownOpenChangeDetails {
 
 /**
  * Select props FilterDropdown owns itself, as DS: the value model, the highlight (reset when the
- * query changes) and form wiring.
+ * query changes) and form wiring. A flat list has no levels to load or parent options to label.
  */
 type FilterDropdownOmittedSelectProps =
   | 'collection'
@@ -60,6 +60,8 @@ type FilterDropdownOmittedSelectProps =
   | 'name'
   | 'form'
   | 'loading'
+  | 'loadChildren'
+  | 'parentLabel'
   | 'children';
 
 export type FilterDropdownProps<T extends SelectDataItem = SelectDataItem> = Omit<
@@ -123,14 +125,12 @@ export const FilterDropdown = <T extends SelectDataItem>({
   const [openState, setOpenState] = useState(defaultOpen ?? false);
   const open = openProp ?? openState;
 
-  const base = collection as unknown as ListCollection<SelectDataItem>;
+  const base: ListCollection<SelectDataItem> = collection;
   const {
     searchValue: query,
     onSearchChange,
     filteredCollection,
-  } = useSelectSearch(base, {
-    filterFn: filterFn as UseSelectSearchOptions<SelectDataItem>['filterFn'],
-  });
+  } = useSelectSearch(collection, { filterFn });
 
   // "Selected" is a snapshot (DS): taken on open and when the query clears.
   const [snapshot, setSnapshot] = useState<string[]>(value);
@@ -205,7 +205,7 @@ export const FilterDropdown = <T extends SelectDataItem>({
       }),
     });
   };
-  const clear = (event?: Event) => {
+  const clear = (event?: MouseEvent | KeyboardEvent) => {
     if (disabled || value.length === 0) return;
     const { reason, source } = changeDetails('clear-press', event);
     commit([], { reason, event, source });
@@ -257,7 +257,7 @@ export const FilterDropdown = <T extends SelectDataItem>({
   return (
     <FilterDropdownContext value={context}>
       <Select<SelectDataItem, boolean, 'leaf'>
-        {...(props as Omit<SelectProps<SelectDataItem, boolean, 'leaf'>, 'collection'>)}
+        {...props}
         data-slot='filter-dropdown'
         data-testid={testId}
         className={cn('inline-flex max-w-full', className)}

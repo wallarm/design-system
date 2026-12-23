@@ -5,7 +5,7 @@
 // `agent.test.ts`. Ours: React parts stand in for `bind`, and the image's load for `loaded`.
 import { afterEach, describe, expect, it, rs } from '@rstest/core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createToastStore, type ToastStore } from '../primitives/toast/toaster';
+import { createToastStore } from '../primitives/toast/toaster';
 import * as Command from '../react/parts/command/Command';
 import * as FileInput from '../react/parts/fileInput/FileInput';
 import {
@@ -25,9 +25,8 @@ afterEach(() => {
 
 const settle = () => act(async () => undefined);
 const entryOf = (agent: ReturnType<typeof createAgent>) => {
-  const [entry = { ref: '', actions: [] as string[] }] = agent
-    .snapshot()
-    .filter(component => !component.offPage);
+  const none: { ref: string; actions: string[] } = { ref: '', actions: [] };
+  const [entry = none] = agent.snapshot().filter(component => !component.offPage);
   return entry;
 };
 
@@ -213,9 +212,9 @@ describe('image cropper', () => {
 describe('toast region', () => {
   // Ours: our toasts have no action slot here, so the region lists `pause` and the toast `press`.
   it('an agent pauses the timers while it reads', async () => {
-    const store = createToastStore<{ title: string }>();
+    const store = createToastStore();
     render(
-      <ToastRegion store={store as ToastStore}>
+      <ToastRegion store={store}>
         <ToastRoot value='saved'>
           <ToastTitle>Saved</ToastTitle>
         </ToastRoot>

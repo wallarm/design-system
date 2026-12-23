@@ -2,6 +2,7 @@
 // The first six cases are UI SDK's `createVirtualizer` tests (packages/core/test/rebuilt-blocks.test.ts),
 // with its `scroller()` helper; the rest are ours.
 import { afterEach, describe, expect, rs, test } from '@rstest/core';
+import { defined } from '../../tests/dom';
 import { createVirtualizer } from './virtualizer';
 
 let cleanups: (() => void)[] = [];
@@ -26,9 +27,9 @@ function scroller(height: number, contentHeight: () => number) {
       },
     },
   });
-  el.scrollTo = ((options: ScrollToOptions) => {
-    el.scrollTop = options.top ?? top;
-  }) as typeof el.scrollTo;
+  el.scrollTo = (options?: ScrollToOptions | number) => {
+    if (typeof options === 'object') el.scrollTop = options.top ?? top;
+  };
   document.body.append(el);
   return el;
 }
@@ -68,12 +69,12 @@ describe('createVirtualizer', () => {
     const rows = createVirtualizer({
       count: () => keys.length,
       estimate: () => 20,
-      key: i => keys[i] as string,
+      key: i => defined(keys[i], `key ${i}`),
     });
     const el = scroller(200, () => rows.size());
     cleanups.push(rows.connect(el));
     const row = document.createElement('div');
-    row.getBoundingClientRect = () => ({ height: 50, width: 300 }) as DOMRect;
+    row.getBoundingClientRect = () => new DOMRect(0, 0, 300, 50);
     cleanups.push(rows.measure(1, row));
     expect(rows.items().map(item => item.start)).toEqual([0, 20, 70, 90]);
     expect(rows.size()).toBe(110);
@@ -135,8 +136,8 @@ describe('createVirtualizer', () => {
   });
 
   test('a row above the viewport that grows moves scrollTop by the change', async () => {
-    const observers: { callback: ResizeObserverCallback; targets: Set<Element> }[] = [];
-    class StubResizeObserver {
+    const observers: StubResizeObserver[] = [];
+    class StubResizeObserver implements ResizeObserver {
       targets = new Set<Element>();
       constructor(public callback: ResizeObserverCallback) {
         observers.push(this);
@@ -151,11 +152,10 @@ describe('createVirtualizer', () => {
         this.targets.clear();
       }
     }
-    const view = window as unknown as { ResizeObserver?: unknown };
-    const original = view.ResizeObserver;
-    view.ResizeObserver = StubResizeObserver;
+    const original = window.ResizeObserver;
+    window.ResizeObserver = StubResizeObserver;
     cleanups.push(() => {
-      view.ResizeObserver = original;
+      window.ResizeObserver = original;
     });
 
     const rows = createVirtualizer({ count: () => 100, estimate: () => 20 });
@@ -165,13 +165,21 @@ describe('createVirtualizer', () => {
     el.dispatchEvent(new Event('scroll'));
     const row = document.createElement('div');
     let height = 20;
-    row.getBoundingClientRect = () => ({ height, width: 300 }) as DOMRect;
+    row.getBoundingClientRect = () => new DOMRect(0, 0, 300, height);
     cleanups.push(rows.measure(5, row));
     expect(el.scrollTop).toBe(400);
 
     height = 50;
     const watcher = observers.find(observer => observer.targets.has(row));
-    watcher?.callback([{ target: row } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    const size = [{ inlineSize: 300, blockSize: height }];
+    const entry: ResizeObserverEntry = {
+      target: row,
+      contentRect: row.getBoundingClientRect(),
+      borderBoxSize: size,
+      contentBoxSize: size,
+      devicePixelContentBoxSize: size,
+    };
+    if (watcher) watcher.callback([entry], watcher);
     // Recorded in the next frame (UI SDK 527002e9).
     await new Promise(resolve => requestAnimationFrame(resolve));
     expect(el.scrollTop).toBe(430);
@@ -192,9 +200,9 @@ describe('createVirtualizer', () => {
       clientWidth: { get: () => 300 },
       scrollLeft: { get: () => left, set: (value: number) => (left = value) },
     });
-    el.scrollTo = ((options: ScrollToOptions) => {
-      left = options.left ?? left;
-    }) as typeof el.scrollTo;
+    el.scrollTo = (options?: ScrollToOptions | number) => {
+      if (typeof options === 'object') left = options.left ?? left;
+    };
     document.body.append(el);
     cleanups.push(rows.connect(el));
     left = 1000;
@@ -280,7 +288,7 @@ describe('createVirtualizer', () => {
     cleanups.push(rows.connect(el));
     const row = document.createElement('div');
     Object.defineProperty(row, 'offsetHeight', { value: 33 });
-    row.getBoundingClientRect = () => ({ height: 31.35, width: 285 }) as DOMRect;
+    row.getBoundingClientRect = () => new DOMRect(0, 0, 285, 31.35);
     cleanups.push(rows.measure(0, row));
     expect(rows.items()[1]).toMatchObject({ start: 33 });
   });
@@ -322,7 +330,7 @@ describe('measure cost', () => {
     cleanups.push(rows.connect(scroller));
     const row = (start: number) => {
       const el = document.createElement('div');
-      el.getBoundingClientRect = () => ({ width: 300, height: 32, top: start, left: 0 }) as DOMRect;
+      el.getBoundingClientRect = () => new DOMRect(0, start, 300, 32);
       scroller.append(el);
       return el;
     };

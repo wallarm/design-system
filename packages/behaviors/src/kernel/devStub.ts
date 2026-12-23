@@ -44,7 +44,7 @@ export function devError(_code: DevCode, message: string): Error {
   return new Error(message);
 }
 
-export function checkBoth(_component: string, _keys: readonly string[], _options: object): void {
+export function checkBoth(_component: string, _keys: readonly string[], _options: unknown): void {
   // nothing in production
 }
 
@@ -56,7 +56,7 @@ export function expectControlled(
   // nothing in production
 }
 
-export function heardControlled(_instance: object, _options: object): void {
+export function heardControlled(_instance: object, _options: unknown): void {
   // nothing in production
 }
 

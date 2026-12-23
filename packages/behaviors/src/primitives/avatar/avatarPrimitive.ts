@@ -1,6 +1,7 @@
 // Ported from UI SDK (vercel-labs/ui, 220c1a0), Apache-2.0; modified.
 import { createChange } from '../../kernel/createChange';
 import { definePrimitive } from '../../kernel/definePrimitive';
+import { viewOf } from '../../kernel/narrow';
 import type { ChangeDetails } from '../../kernel/types';
 
 /** @experimental */
@@ -109,7 +110,8 @@ export const avatar = definePrimitive({
         hidden: status === 'loaded' ? undefined : true,
         'data-state': status === 'loaded' ? 'visible' : 'hidden',
       }),
-      bind: (el, { api }) => api.watchImage(el as HTMLImageElement),
+      bind: (el, { api }) =>
+        el instanceof viewOf(el).HTMLImageElement ? api.watchImage(el) : undefined,
     },
     fallback: {
       attrs: ({ status }) => ({

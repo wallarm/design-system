@@ -236,7 +236,7 @@ function conventions(root: Element, popups: Element[]) {
         problems.push(`class "${name}" on ${tag(el)}: use a semantic token, not a palette color`);
       }
     }
-    const style = (el as HTMLElement).style;
+    const style = el instanceof HTMLElement || el instanceof SVGElement ? el.style : undefined;
     if (!style) continue;
     for (const property of Array.from(style)) {
       if (!isKitStyle(property)) {

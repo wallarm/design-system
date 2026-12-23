@@ -119,7 +119,7 @@ slots: {
   input: {
     attrs: () => ({ tabIndex: -1, 'aria-hidden': true }),
     on: { focus: (_event, ctx) => ctx.api.focusStars() },
-    bind: (el, ctx) => ctx.api.bindInput(el as HTMLInputElement),
+    bind: (el, ctx) => (el instanceof HTMLInputElement ? ctx.api.bindInput(el) : undefined),
   },
 },
 ```

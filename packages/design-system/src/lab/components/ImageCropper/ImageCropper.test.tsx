@@ -11,6 +11,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { ChangeSource } from '@wallarm-org/behaviors';
 import { patternProblems } from '@wallarm-org/behaviors/testing';
 import * as Ds from '../../../components/ImageCropper';
+import { defined, ofType } from '../../testing/dom';
+import { labStory } from '../../testing/labStory';
 import { lookParity } from '../../testing/lookParity';
 import type { Equals } from '../../testing/typeEquals';
 import { Slider, SliderControl, SliderThumb } from '../Slider';
@@ -49,6 +51,14 @@ const height = (el: HTMLElement) => {
 };
 let observers: ResizeObserverCallback[] = [];
 const NativeObserver = window.ResizeObserver;
+class FakeResizeObserver implements ResizeObserver {
+  constructor(callback: ResizeObserverCallback) {
+    observers.push(callback);
+  }
+  observe = () => undefined;
+  unobserve = () => undefined;
+  disconnect = () => undefined;
+}
 beforeEach(() => {
   rs.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
@@ -56,14 +66,7 @@ beforeEach(() => {
     return new DOMRect(0, 0, width(this), height(this));
   });
   observers = [];
-  window.ResizeObserver = class {
-    constructor(callback: ResizeObserverCallback) {
-      observers.push(callback);
-    }
-    observe = () => undefined;
-    unobserve = () => undefined;
-    disconnect = () => undefined;
-  } as unknown as typeof ResizeObserver;
+  window.ResizeObserver = FakeResizeObserver;
 });
 let restore: (() => void)[] = [];
 afterEach(async () => {
@@ -94,7 +97,7 @@ const stubImages = (values: Record<string, unknown>) => {
     Object.defineProperty(proto, key, { configurable: true, get: () => value });
     restore.push(() => {
       if (own) Object.defineProperty(proto, key, own);
-      else delete (proto as unknown as Record<string, unknown>)[key];
+      else Reflect.deleteProperty(proto, key);
     });
   }
 };
@@ -147,8 +150,7 @@ const flush = () => act(() => Promise.resolve());
 const byId = (slot = '', base = 'cropper') => screen.getByTestId(slot ? `${base}--${slot}` : base);
 type CropSpy = ReturnType<typeof rs.fn<NonNullable<ImageCropperProps['onCropChange']>>>;
 const lastCrop = (spy: CropSpy) => spy.mock.calls.at(-1)?.[0];
-const reasons = (spy: { mock: { calls: unknown[][] } }) =>
-  spy.mock.calls.map(call => (call[1] as { reason: string }).reason);
+const reasons = (spy: CropSpy) => spy.mock.calls.map(([, details]) => details.reason);
 
 // A 400 × 200 source in the mocked 100 × 100 frame: cover viewport 200 × 100, 2 source px per
 // viewport px at zoom 1, the full square crop 200 × 200 at x 100.
@@ -323,9 +325,9 @@ describe('ImageCropper (DS unit cases, ported)', () => {
     expect(byId('image', 'c')).toHaveAttribute('id', 'custom-image');
     // R199: the root controls the ids the parts carry.
     expect(byId('', 'c')).toHaveAttribute('aria-controls', 'custom-viewport custom-selection');
-    fireEvent.keyDown(selectionRef.current as HTMLDivElement, { key: 'ArrowRight' });
+    fireEvent.keyDown(defined(selectionRef.current, 'selection'), { key: 'ArrowRight' });
     expect(onKeyDown).toHaveBeenCalledTimes(1);
-    press(viewportRef.current as HTMLDivElement);
+    press(defined(viewportRef.current, 'viewport'));
     expect(onPointerDown).toHaveBeenCalledTimes(1);
   });
 
@@ -521,10 +523,18 @@ describe('ImageCropper (DS e2e scenarios as jsdom geometry; pixels are probes P3
   it('cropImage(img, crop, { width: 512, height: 256 }) draws the crop at that size (e2e :152-165)', async () => {
     const { onCropChange } = loaded();
     const drawImage = rs.fn();
-    const context = { drawImage, imageSmoothingEnabled: false, imageSmoothingQuality: 'low' };
-    rs.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      context as unknown as CanvasRenderingContext2D,
-    );
+    const context: Pick<
+      CanvasRenderingContext2D,
+      'drawImage' | 'imageSmoothingEnabled' | 'imageSmoothingQuality'
+    > = { drawImage, imageSmoothingEnabled: false, imageSmoothingQuality: 'low' };
+    // jsdom has no 2D context, and a whole CanvasRenderingContext2D is more than a stub can
+    // honestly be: patch getContext to hand out the part cropImage uses.
+    const proto = HTMLCanvasElement.prototype;
+    const own = Object.getOwnPropertyDescriptor(proto, 'getContext');
+    Object.defineProperty(proto, 'getContext', { configurable: true, value: () => context });
+    restore.push(() => {
+      if (own) Object.defineProperty(proto, 'getContext', own);
+    });
     const blob = new Blob(['cropped'], { type: 'image/png' });
     let size: number[] = [];
     rs.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
@@ -534,8 +544,8 @@ describe('ImageCropper (DS e2e scenarios as jsdom geometry; pixels are probes P3
       size = [this.width, this.height];
       callback(blob);
     });
-    const image = byId('image') as HTMLImageElement;
-    const crop = lastCrop(onCropChange) as ImageCropperCrop;
+    const image = ofType(byId('image'), HTMLImageElement);
+    const crop = defined(lastCrop(onCropChange), 'crop');
     await expect(cropImage(image, crop, { width: 512, height: 256 })).resolves.toBe(blob);
     expect(size).toEqual([512, 256]);
     expect(drawImage).toHaveBeenCalledWith(image, 100, 0, 200, 200, 0, 0, 512, 256);
@@ -673,7 +683,8 @@ describe('ImageCropper named fixes (Task 0: all reproduced or code-verified)', (
     byId('frame').style.width = '60px';
     byId('frame').style.height = '60px';
     act(() => {
-      for (const callback of observers) callback([], {} as ResizeObserver);
+      const observer = new FakeResizeObserver(() => undefined);
+      for (const callback of observers) callback([], observer);
     });
     expect(onCropChange).not.toHaveBeenCalled();
     expect(onZoomChange).not.toHaveBeenCalled();
@@ -780,7 +791,10 @@ describe('ImageCropper types (R132)', () => {
         Parameters<NonNullable<ImageCropperProps['onCropChange']>>,
         [ImageCropperCrop | null, ImageCropperCropChangeDetails]
       >,
-      Equals<ImageCropperZoomChangeReason, 'wheel' | 'pinch' | 'zoom-key' | 'image-load'>,
+      Equals<
+        ImageCropperZoomChangeReason,
+        'wheel' | 'pinch' | 'zoom-key' | 'image-load' | 'imperative'
+      >,
       Equals<
         ImageCropperCropChangeReason,
         | 'image-load'
@@ -792,6 +806,7 @@ describe('ImageCropper types (R132)', () => {
         | 'zoom-key'
         | 'zoom-input'
         | 'aspect-ratio-change'
+        | 'imperative'
       >,
       Equals<
         ImageCropperCropChangeDetails,
@@ -842,9 +857,6 @@ describe('ImageCropper types (R132)', () => {
       true,
     ];
     expect(pins.every(Boolean)).toBe(true);
-    // @ts-expect-error outputSize is gone (→ aspectRatio, spec §4 row 2).
-    const removed = <ImageCropper outputSize={{ width: 1, height: 1 }} />;
-    expect(removed).toBeTruthy();
   });
 
   it('exports exactly the value names', () => {
@@ -939,9 +951,7 @@ describe('ImageCropper look and pattern', () => {
 
 describe('ImageCropper Controlled story', () => {
   it('Reset is a no-op while zoom is locked, as in DS (Zag rejects the reset zoom)', () => {
-    // A `StoryFn` takes `(args, context)`; the story reads only `args`.
-    const LabControlled = LabStories.Controlled as unknown as () => ReactNode;
-    render(<LabControlled />);
+    render(labStory(LabStories.Controlled));
     const lab = within(screen.getByTestId('lab'));
     completeImage(lab.getByTestId('cropper--image'));
     const selection = lab.getByTestId('cropper--selection');

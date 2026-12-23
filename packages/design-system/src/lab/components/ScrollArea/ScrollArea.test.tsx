@@ -481,9 +481,7 @@ describe('Public API (spec §3.2)', () => {
       true,
       true,
     ];
+    // `slot` (pinned above): the root slot is internal (ScrollAreaRoot).
     expect(pins.every(Boolean)).toBe(true);
-    // @ts-expect-error the root slot is internal (ScrollAreaRoot)
-    const slotted = <ScrollArea slot='drawer-body' />;
-    expect(slotted).toBeDefined();
   });
 });

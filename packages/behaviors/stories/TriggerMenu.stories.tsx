@@ -1,10 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import type {
-  TriggerDefinition,
-  TriggerMenuData,
-  TriggerMenuSelectDetails,
-} from '@wallarm-org/behaviors';
+import type { TriggerDefinition, TriggerMenuSelectDetails } from '@wallarm-org/behaviors';
 import {
   TokenInputEditor,
   TokenInputRoot,
@@ -170,7 +166,7 @@ export const LoadingItems: StoryFn<typeof meta> = () => {
         setStatus('loading');
         try {
           await wait(700, signal);
-          return FILES.filter(file => file.includes(query)) as TriggerMenuData;
+          return FILES.filter(file => file.includes(query));
         } finally {
           if (!signal.aborted) setStatus('idle');
         }

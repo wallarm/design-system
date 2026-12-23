@@ -1,5 +1,4 @@
 import { Children, type FC, isValidElement, type ReactElement, type ReactNode } from 'react';
-import type { TourOptions } from '@wallarm-org/behaviors';
 import { Portal, TourBackdrop, TourRoot, TourSpotlight } from '@wallarm-org/behaviors/react';
 import { Overlay } from '../../../components/Overlay';
 import { type TestableProps, TestIdProvider, useTestId } from '../../../utils/testId';
@@ -76,8 +75,8 @@ export const Tour: FC<TourProps> = ({
     steps={steps}
     open={open}
     defaultOpen={defaultOpen}
-    // The kernel objects as they are (a copy would break `cancel()`); the lab narrows the status.
-    onOpenChange={onOpenChange as TourOptions['onOpenChange']}
+    // The kernel's details as they are (a copy would break `cancel()`).
+    onOpenChange={onOpenChange}
     step={step}
     defaultStep={defaultStep}
     onStepChange={onStepChange}

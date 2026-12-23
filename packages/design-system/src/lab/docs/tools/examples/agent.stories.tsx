@@ -4,7 +4,6 @@ import type { ChangeDetails } from '@wallarm-org/behaviors';
 import {
   AGENT_ACTION_EVENT,
   type AgentAction,
-  type AgentActionDetail,
   createAgent,
   isAgentEvent,
   stageChanges,
@@ -190,18 +189,24 @@ export const Analytics: StoryFn<typeof meta> = () => {
     const el = rootRef.current;
     if (!el) return;
     const idOf = (event: Event) =>
-      (event.target as Element | null)
-        ?.closest('[data-analytics-id]')
-        ?.getAttribute('data-analytics-id');
+      event.target instanceof Element
+        ? event.target.closest('[data-analytics-id]')?.getAttribute('data-analytics-id')
+        : undefined;
     const onClick = (event: MouseEvent) => {
       if (isAgentEvent(event)) return;
       const id = idOf(event);
       if (id) setLog(lines => [...lines, `click ${id}`]);
     };
     const onAgentAction = (event: Event) => {
-      const detail = (event as CustomEvent<AgentActionDetail>).detail;
+      if (!(event instanceof CustomEvent)) return;
+      const detail: unknown = event.detail;
+      if (typeof detail !== 'object' || !detail || !('action' in detail) || !('ok' in detail))
+        return;
       const verdict = detail.ok ? 'ok' : 'failed';
-      setLog(lines => [...lines, `agent-action ${idOf(event)} ${detail.action} ${verdict}`]);
+      setLog(lines => [
+        ...lines,
+        `agent-action ${idOf(event)} ${String(detail.action)} ${verdict}`,
+      ]);
     };
     el.addEventListener('click', onClick, true);
     el.addEventListener(AGENT_ACTION_EVENT, onAgentAction);

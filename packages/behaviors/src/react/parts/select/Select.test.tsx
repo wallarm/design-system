@@ -12,6 +12,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { setAnnouncer } from '../../../behaviors/platform/announce';
 import { pushLayer, topLayer } from '../../../behaviors/popups-and-layers/layers';
+import { prop } from '../../../kernel/narrow';
 import { isParentKey, parentKey } from '../../../primitives/select/selectLevels';
 import type {
   SelectHighlightReason,
@@ -23,6 +24,7 @@ import { patternProblems } from '../../../testing';
 import { keys, settle, trustedEvent } from '../../../testing/input';
 import type { Equals } from '../../../testing/typeEquals';
 import { emulateAndroidBack, pressBack } from '../../../tests/androidBack';
+import { defined, ofType, query } from '../../../tests/dom';
 import { type PathNode, pathSearch } from '../../../text/pathSearch';
 import { LayerParentContext } from '../../LayerParentContext';
 import { Portal } from '../../Portal';
@@ -71,6 +73,7 @@ const ITEMS: PathNode[] = [
   { value: 'mongodb', label: 'MongoDB' },
 ];
 const items = () => ITEMS;
+const item = (index: number) => defined(ITEMS[index], `item ${index}`);
 
 type FixtureProps = Partial<ComponentProps<typeof Root>> & {
   /** The options shown, as a search filters them; all items when not given. */
@@ -120,6 +123,7 @@ function Fixture({
 const trigger = () => screen.getByRole('combobox', { name: 'Framework' });
 // The list: a listbox, or a tree once Levels render.
 const listbox = () => screen.queryByRole('listbox') ?? screen.queryByRole('tree');
+const openList = () => defined(listbox(), 'the open list');
 const option = (name: string) => screen.getByRole('option', { name: new RegExp(`^${name}`) });
 const highlighted = () => {
   const id = listbox()?.getAttribute('aria-activedescendant');
@@ -175,7 +179,7 @@ describe('select primitive, flat', () => {
     expect(trigger()).not.toHaveAttribute('aria-controls');
     expect(listbox()).toBe(null);
     await click(trigger());
-    const content = listbox()!;
+    const content = openList();
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
     expect(trigger()).toHaveAttribute('aria-controls', content.id);
     expect(trigger()).toHaveAttribute('data-state', 'open');
@@ -332,7 +336,7 @@ describe('select primitive, flat', () => {
     // WithSearch: the field takes focus on open and keeps Space, Home, End and the side arrows.
     render(<Fixture header={<input aria-label='Search' />} />);
     await openByKey();
-    const input = screen.getByRole<HTMLInputElement>('textbox');
+    const input = ofType(screen.getByRole('textbox'), HTMLInputElement);
     expect(document.activeElement).toBe(input);
     expect(highlighted()).toBe('React');
     await press(['j', 'Space', 'a']);
@@ -509,7 +513,7 @@ describe('select primitive, flat', () => {
   it('a content that leaves at once hands the focus to the trigger first, never the page (Zag)', async () => {
     render(<Fixture />);
     await click(trigger());
-    const content = listbox()!;
+    const content = openList();
     expect(document.activeElement).toBe(content);
     const to: (EventTarget | null)[] = [];
     content.addEventListener('focusout', event => to.push(event.relatedTarget));
@@ -561,7 +565,7 @@ describe('select primitive, flat', () => {
       expect.objectContaining({ reason: 'item-hover' }),
     );
     fireEvent.pointerLeave(option('Vue'), mouse);
-    fireEvent.pointerLeave(listbox()!, mouse);
+    fireEvent.pointerLeave(openList(), mouse);
     expect(highlighted()).toBe('Vue');
     // A disabled option takes no highlight; touch does not highlight.
     fireEvent.pointerMove(option('Angular'), mouse);
@@ -681,20 +685,20 @@ describe('select primitive, flat', () => {
       render(<Fixture defaultValue={[['mongodb']]} />);
       await click(trigger());
       expect(highlighted()).toBe('MongoDB');
-      expect(listbox()!.scrollTop).toBe(200);
+      expect(openList().scrollTop).toBe(200);
       await press(['Home']);
-      expect(listbox()!.scrollTop).toBe(0);
+      expect(openList().scrollTop).toBe(0);
       // A pointer highlight never scrolls (measured).
       fireEvent.pointerMove(option('MongoDB'), mouse);
       expect(highlighted()).toBe('MongoDB');
-      expect(listbox()!.scrollTop).toBe(0);
+      expect(openList().scrollTop).toBe(0);
       await press(['Home', 'ArrowDown']);
-      expect(listbox()!.scrollTop).toBe(0);
+      expect(openList().scrollTop).toBe(0);
       await press(['End']);
-      expect(listbox()!.scrollTop).toBe(200);
+      expect(openList().scrollTop).toBe(200);
     } finally {
       for (const key of ['scrollHeight', 'clientHeight', 'scrollTop'] as const) {
-        delete (proto as unknown as Record<string, unknown>)[key];
+        Reflect.deleteProperty(proto, key);
         const descriptor = saved[key];
         if (descriptor) Object.defineProperty(Element.prototype, key, descriptor);
       }
@@ -758,7 +762,7 @@ describe('select primitive, flat', () => {
     expect(listbox()).toBe(null);
     await click(trigger());
     await press(['Escape']);
-    const content = listbox()!;
+    const content = openList();
     expect(content).toHaveAttribute('data-state', 'closed');
     expect(trigger()).toHaveAttribute('aria-controls', content.id);
     expect(topLayer()).toBe(undefined);
@@ -777,7 +781,7 @@ describe('select primitive, flat', () => {
     unmount();
     render(<Fixture multiple />);
     await openByKey();
-    expect(await patternProblems(listbox()!, 'listbox', { act })).toEqual([]);
+    expect(await patternProblems(openList(), 'listbox', { act })).toEqual([]);
   });
 });
 
@@ -1003,12 +1007,12 @@ describe('select primitive, carried fixes', () => {
     render(<Fixture onValueChange={onValueChange} />);
     await openByKey();
     fakeTimers();
-    pressOn(listbox()!, 'j');
+    pressOn(openList(), 'j');
     expect(highlighted()).toBe('Java');
-    pressOn(listbox()!, ' ');
+    pressOn(openList(), ' ');
     expect(onValueChange).not.toHaveBeenCalled();
     wait(350);
-    pressOn(listbox()!, ' ');
+    pressOn(openList(), ' ');
     await act(async () => undefined);
     expect(lastValue(onValueChange)).toEqual([['java']]);
   });
@@ -1018,9 +1022,9 @@ describe('select primitive, carried fixes', () => {
     render(<Fixture onValueChange={onValueChange} />);
     await openByKey();
     fakeTimers();
-    pressOn(listbox()!, 'j');
+    pressOn(openList(), 'j');
     expect(highlighted()).toBe('Java');
-    pressOn(listbox()!, 'j');
+    pressOn(openList(), 'j');
     expect(highlighted()).toBe('JavaScript');
     expect(onValueChange).not.toHaveBeenCalled();
     expect(listbox()).not.toBe(null);
@@ -1042,14 +1046,14 @@ describe('select primitive, carried fixes', () => {
   });
 });
 
-const hiddenSelect = () => document.querySelector('select')!;
+const hiddenSelect = () => query(document, 'select', HTMLSelectElement);
 const formValue = (form: HTMLFormElement) => new FormData(form).getAll('framework');
 const inForm = (props: FixtureProps) => (
   <form aria-label='Form'>
     <Fixture name='framework' field={<HiddenSelect />} {...props} />
   </form>
 );
-const theForm = () => screen.getByRole<HTMLFormElement>('form');
+const theForm = () => ofType(screen.getByRole('form'), HTMLFormElement);
 
 describe('select primitive, forms, clear and value text', () => {
   it('form submit carries the value', async () => {
@@ -1147,7 +1151,7 @@ describe('select primitive, forms, clear and value text', () => {
         <Fixture field={<HiddenSelect />} />
       </fieldset>,
     );
-    const fieldset = document.querySelector('fieldset')!;
+    const fieldset = query(document, 'fieldset', HTMLFieldSetElement);
     act(() => {
       fieldset.disabled = true;
     });
@@ -2134,7 +2138,7 @@ describe('select primitive, parked step 5 gaps', () => {
     await click(trigger());
     expect(positioner()).toHaveAttribute('dir', 'rtl');
     await press(['Escape']);
-    (container.firstChild as HTMLElement).dir = 'ltr';
+    ofType(container.firstChild, HTMLElement).dir = 'ltr';
     await click(trigger());
     expect(positioner()).toHaveAttribute('dir', 'ltr');
     unmount();
@@ -2715,11 +2719,16 @@ const PERIODS: PathNode[] = [
   { value: 'custom', label: 'Custom range', content: true },
 ];
 const periods = () => PERIODS;
-type Range = { from: string; to: string };
 
+// A field of the committed custom range, which the select keeps as `unknown`.
+const rangeField = (custom: unknown, key: 'from' | 'to') => {
+  const value = prop(custom, key);
+  return typeof value === 'string' ? value : undefined;
+};
 const rangeOf = (state: SelectState, api: SelectInternals) => ({
   api,
-  custom: state.custom as Range | undefined,
+  from: rangeField(state.custom, 'from'),
+  to: rangeField(state.custom, 'to'),
 });
 // The custom range level: a form whose submit commits the range (R78).
 function RangeLevel({ parent, extra }: { parent: string; extra?: ReactNode }) {
@@ -2732,8 +2741,8 @@ function RangeLevel({ parent, extra }: { parent: string; extra?: ReactNode }) {
   return (
     <ContentLevel parent={parent} asChild>
       <form onSubmit={onSubmit}>
-        <input name='from' aria-label='From' defaultValue={own?.custom?.from} />
-        <input name='to' aria-label='To' defaultValue={own?.custom?.to} />
+        <input name='from' aria-label='From' defaultValue={own?.from} />
+        <input name='to' aria-label='To' defaultValue={own?.to} />
         {extra}
         <button type='submit'>Set</button>
       </form>
@@ -2779,7 +2788,7 @@ function PeriodFixture({ footer, extra, ...props }: PeriodProps) {
 
 const period = () => screen.getByRole('combobox', { name: 'Period' });
 const rangeLevel = () => screen.queryByRole('dialog', { name: 'Custom range' });
-const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
+const field = (name: string) => ofType(screen.getByRole('textbox', { name }), HTMLInputElement);
 // Opens the select and highlights the Custom range row (the last top row).
 async function toCustom() {
   act(() => period().focus());
@@ -3165,7 +3174,7 @@ describe('select primitive, data order (items carry an index)', () => {
   });
 
   it('setsize is the filtered count', async () => {
-    const one = [MANY[5] as PathNode];
+    const one = [defined(MANY[5], 'item 5')];
     render(<WindowFixture items={() => one} rows={one} />);
     await openByKey();
     expect(option('Item 5')).toHaveAttribute('aria-setsize', '1');
@@ -3470,12 +3479,12 @@ describe('select primitive, highlights by index (onHighlight, R83, R84)', () => 
 });
 
 // A scroller with a fixed size, as jsdom has no layout, scrolled to `top`.
-function scrollEnd(el: Element, top = 160) {
+function scrollEnd(el: HTMLElement, top = 160) {
   Object.defineProperties(el, {
     clientHeight: { configurable: true, get: () => 200 },
     scrollHeight: { configurable: true, get: () => 400 },
   });
-  (el as HTMLElement).scrollTop = top;
+  el.scrollTop = top;
   fireEvent.scroll(el);
 }
 
@@ -3889,9 +3898,7 @@ describe('UI SDK 64223f12 select fixes', () => {
     const { rerender } = render(<Fixture header={search} onValueChange={onValueChange} />);
     await openByKey();
     expect(highlighted()).toBe('React');
-    rerender(
-      <Fixture header={search} onValueChange={onValueChange} list={[ITEMS[1]!, ITEMS[3]!]} />,
-    );
+    rerender(<Fixture header={search} onValueChange={onValueChange} list={[item(1), item(3)]} />);
     await act(settle);
     expect(highlighted()).toBe('Vue');
     await press(['Enter']);
@@ -3901,9 +3908,7 @@ describe('UI SDK 64223f12 select fixes', () => {
     // The open highlights the value, Vue.
     await press(['ArrowDown']);
     expect(highlighted()).toBe('Node.js');
-    rerender(
-      <Fixture header={search} onValueChange={onValueChange} list={[ITEMS[4]!, ITEMS[3]!]} />,
-    );
+    rerender(<Fixture header={search} onValueChange={onValueChange} list={[item(4), item(3)]} />);
     await act(settle);
     expect(highlighted()).toBe('Node.js');
   });
@@ -3918,7 +3923,7 @@ describe('UI SDK 64223f12 select fixes', () => {
     rerender(<Fixture header={search} list={[]} />);
     await act(settle);
     expect(highlighted()).toBe(null);
-    rerender(<Fixture header={search} list={[ITEMS[4]!]} />);
+    rerender(<Fixture header={search} list={[item(4)]} />);
     await act(settle);
     expect(highlighted()).toBe('Python');
   });
@@ -3946,8 +3951,11 @@ describe('UI SDK 64223f12 select fixes', () => {
     await openByKey();
     await press(['ArrowDown', 'ArrowDown', 'ArrowDown']);
     expect(highlighted()).toBe('Python');
-    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Search' });
-    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const input = ofType(screen.getByRole('textbox', { name: 'Search' }), HTMLInputElement);
+    const setValue = defined(
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set,
+      'the value setter',
+    );
     await act(async () => {
       setValue.call(input, 'ja');
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -4266,7 +4274,7 @@ describe('select primitive, List part', () => {
     expect(trigger()).toHaveAttribute('aria-haspopup', 'tree');
     const groups = screen.getAllByRole('group');
     expect(groups).toHaveLength(2);
-    expect(tree.contains(groups[1]!)).toBe(false);
+    expect(tree.contains(defined(groups[1], 'second group'))).toBe(false);
     expect(tree).toHaveAttribute('aria-owns', groups[1]?.id);
     await press(['ArrowRight']);
     expect(tree).toHaveAttribute(
@@ -4309,16 +4317,15 @@ describe('UI SDK c6507be6 select fixes', () => {
       }
       render(controlled ? <Controlled /> : <Fixture defaultOpen />);
       await act(settle);
-      const inside = listbox()!;
+      const inside = openList();
       act(() => inside.focus());
       expect(document.activeElement).toBe(inside);
       const leftFor: (EventTarget | null)[] = [];
       const onFocusOut = (event: FocusEvent) => leftFor.push(event.relatedTarget);
       document.addEventListener('focusout', onFocusOut);
-      const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
-      const actEnv = env.IS_REACT_ACT_ENVIRONMENT;
+      const actEnv: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
       // React's own scheduling renders the close before the focus returns.
-      env.IS_REACT_ACT_ENVIRONMENT = false;
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false);
       try {
         inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await new Promise(resolve => setTimeout(resolve, 50));
@@ -4326,7 +4333,7 @@ describe('UI SDK c6507be6 select fixes', () => {
         expect(document.activeElement).toBe(trigger());
         expect(inside.isConnected).toBe(false);
       } finally {
-        env.IS_REACT_ACT_ENVIRONMENT = actEnv;
+        Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actEnv);
         document.removeEventListener('focusout', onFocusOut);
       }
     },

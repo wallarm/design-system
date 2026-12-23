@@ -3,6 +3,7 @@ import { useConversationInternal } from '../../../components/Conversation/Conver
 import { conversationScrollButtonVariants } from '../../../components/Conversation/classes';
 import { ArrowDown } from '../../../icons';
 import { type TestableProps, useTestId } from '../../../utils/testId';
+import { buttonClick } from '../../lib/buttonClick';
 import { Button } from '../Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../Tooltip';
 
@@ -64,7 +65,7 @@ export const ConversationScrollButton: FC<ConversationScrollButtonProps> = ({
             color='neutral'
             size='small'
             data-testid={testId}
-            onClick={handleClick}
+            onClick={buttonClick(handleClick)}
           >
             <ArrowDown />
           </Button>

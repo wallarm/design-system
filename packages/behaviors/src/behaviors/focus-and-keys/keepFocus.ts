@@ -4,6 +4,7 @@
 // Porting note: `keepFocusInside` is the focus-lost watch of `foundation/popups/popup.ts` (318b39bb).
 
 import { moveFocus } from '../../kernel/modality';
+import { viewOf } from '../../kernel/narrow';
 
 // `closest` across shadow roots, and the focused element inside them.
 function composedClosest(node: Element, selector: string) {
@@ -132,13 +133,20 @@ function keepFocusInside(el: HTMLElement, open: () => boolean): () => void {
   // A field can focus as the content mounts, like with React's `autoFocus`.
   const current = activeElement(el.ownerDocument);
   if (current && composedContains(el, current)) track(current);
+  // The element the focus event is about, inside shadow roots too.
+  const origin = (event: FocusEvent) => {
+    const [first] = event.composedPath();
+    return first instanceof viewOf(el).Element ? first : undefined;
+  };
   const focusin = (event: FocusEvent) => {
-    if (claim(event)) track(event.composedPath()[0] as Element);
+    const from = claim(event) && origin(event);
+    if (from) track(from);
   };
   const focusout = (event: FocusEvent) => {
     if (!claim(event)) return;
     focused = undefined;
-    if (!event.relatedTarget) recover(event.composedPath()[0] as Element);
+    const from = origin(event);
+    if (!event.relatedTarget && from) recover(from);
   };
   el.addEventListener('focusin', focusin);
   el.addEventListener('focusout', focusout);

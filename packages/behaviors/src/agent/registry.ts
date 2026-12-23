@@ -9,13 +9,14 @@
 
 import { fieldOf } from '../behaviors/fields-and-forms/fieldRoot';
 import { labelElements } from '../kernel/accessibleName';
-import type { Instance } from '../kernel/definePrimitive';
 import { commitFrom } from '../kernel/dispatch';
+import { isRecord, prop, shared, viewOf } from '../kernel/narrow';
 import type { AgentSurface, ChangeSource, PropSpec } from '../kernel/types';
 import {
   cancels,
   type Part,
   type WatchedDefinition,
+  type WatchedInstance,
   watchEarlier,
   watchers,
 } from '../kernel/watchers';
@@ -53,7 +54,7 @@ type ObservedChange = {
   source: ChangeSource;
 };
 
-type AnyInstance = Instance<unknown, unknown, unknown>;
+type AnyInstance = WatchedInstance;
 
 type Entry = {
   ref: string;
@@ -106,15 +107,7 @@ type Listener = (change: ObservedChange, parts: Bound[]) => void;
 //   without opening it.
 // - `partsOf`: each instance's parts; `count`: the refs handed out so far.
 // - `listeners`: every listener, and whether it hears each step (`live`) rather than settled changes.
-const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.registry@1')] ??= {
-  entries: new Map(),
-  byId: new Map(),
-  retired: new Map(),
-  offPage: new Map(),
-  partsOf: new WeakMap(),
-  count: 0,
-  listeners: new Map(),
-}) as {
+type Realm = {
   entries: Map<string, Entry>;
   byId: Map<string, Entry>;
   retired: Map<string, { at: number; refs: string[] }>;
@@ -123,9 +116,31 @@ const realm = ((globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.reg
   count: number;
   listeners: Map<Listener, boolean>;
 };
+const realm = shared(
+  'wds.agent.registry@1',
+  (value): value is Realm =>
+    isRecord(value) &&
+    value.entries instanceof Map &&
+    value.byId instanceof Map &&
+    value.retired instanceof Map &&
+    value.offPage instanceof Map &&
+    value.partsOf instanceof WeakMap &&
+    typeof value.count === 'number' &&
+    value.listeners instanceof Map,
+  (): Realm => ({
+    entries: new Map(),
+    byId: new Map(),
+    retired: new Map(),
+    offPage: new Map(),
+    partsOf: new WeakMap(),
+    count: 0,
+    listeners: new Map(),
+  }),
+);
 const { entries, byId, retired, offPage, partsOf, listeners } = realm;
 
-type Details = { reason: string; source: ChangeSource };
+// `cancel` and `canceled` ride along on a cancelable change's details; a commit drops them.
+type Details = { reason: string; source: ChangeSource; cancel?: unknown; canceled?: unknown };
 
 // What an agent's step changed on a key its component commits, like a
 // slider's value, with no commit since, and the value before the step.
@@ -133,9 +148,11 @@ type Details = { reason: string; source: ChangeSource };
 // upstream), not its ref, which a component that comes back can trade, so an
 // agent from a second copy of behaviors commits what the first copy's watchers heard.
 type Uncommitted = Map<string, { details: Details; from: unknown }>;
-const uncommitted = ((globalThis as Record<symbol, unknown>)[
-  Symbol.for('wds.agent.uncommitted@1')
-] ??= new Map()) as Map<Entry, Uncommitted>;
+const uncommitted = shared(
+  'wds.agent.uncommitted@1',
+  (value): value is Map<Entry, Uncommitted> => value instanceof Map,
+  () => new Map<Entry, Uncommitted>(),
+);
 const retiredLimit = 500;
 // Where each component that left was on the page, from `listed`. Ours: module-local, not in the
 // realm record (R253): what another copy's registry retires sorts by its ref.
@@ -198,7 +215,8 @@ function retire(entry: Entry) {
     retired.delete(entry.key);
     retired.set(entry.key, { at: realm.count, refs: [entry.ref] });
     if (retired.size > retiredLimit) {
-      retired.delete(retired.keys().next().value as string);
+      const [oldest] = retired.keys();
+      if (oldest !== undefined) retired.delete(oldest);
     }
   }
   keepOffPage(entry);
@@ -211,7 +229,7 @@ function keepOffPage(entry: Entry, seen = entry.instance.deref()?.store.get()) {
     return;
   }
   // Values and checks are worth keeping. A closed menu's `open: false` isn't.
-  const state = seen as Record<string, unknown> | undefined;
+  const state = isRecord(seen) ? seen : undefined;
   const keys = stateKeys(entry, state ?? {}).filter(key => key !== 'open');
   if (!state || !keys.length) {
     return;
@@ -243,7 +261,8 @@ function keepOffPage(entry: Entry, seen = entry.instance.deref()?.store.get()) {
   offPage.set(entry.ref, last);
   // The most recent 50, for a page that swaps many components in and out.
   if (offPage.size > 50) {
-    offPage.delete(offPage.keys().next().value as string);
+    const [oldest] = offPage.keys();
+    if (oldest !== undefined) offPage.delete(oldest);
   }
 }
 
@@ -311,7 +330,8 @@ function remember(entry: Entry, parts: Bound[]): void {
   // A region can turn off-limits and back, like a panel an app locks while it's busy.
   // A hidden input holds what the page keeps from people, like a token.
   entry.offLimits =
-    isOffLimits(elements) || elements.every(el => (el as HTMLInputElement).type === 'hidden');
+    isOffLimits(elements) ||
+    elements.every(el => el instanceof viewOf(el).HTMLInputElement && el.type === 'hidden');
   entry.sections = sectionsOf(parts);
   // A fresh one can't be named yet, so it claims a ref once it shows.
   if (first && hidden && entry.label === undefined) {
@@ -359,10 +379,15 @@ function editorFieldOf(component: string, instance: AnyInstance | undefined): El
   if (component !== 'trigger-menu') {
     return undefined;
   }
-  const field = (
-    instance?.api as { internal?: { editor?: () => { element?: HTMLElement } | undefined } }
-  )?.internal?.editor?.()?.element;
-  return field?.matches('input, textarea') && !isOffLimits([field]) ? field : undefined;
+  const editor = prop(prop(instance?.api, 'internal'), 'editor');
+  const field = typeof editor === 'function' ? prop(editor(), 'element') : undefined;
+  // Its frame is its parts' frame.
+  const [part] = instance?.parts.values() ?? [];
+  return field instanceof viewOf(part?.el).Element &&
+    field.matches('input, textarea') &&
+    !isOffLimits([field])
+    ? field
+    : undefined;
 }
 
 // Ours: the slots are ours (bridge.md §2): a field's `label`, tabs' and accordion items' `trigger`.
@@ -613,19 +638,16 @@ function commitStep(step?: { entry: Entry; secret: boolean }): void {
     return;
   }
   const { entry, secret } = step;
-  const state = instance.store.get() as Record<string, unknown>;
+  const state = instance.store.get();
   const ctx = { id: entry.id, name: entry.component, options: instance.options };
   let failed: { error: unknown } | undefined;
   for (const [key, { details, from }] of changed) {
-    const { cancel, canceled, source, ...given } = details as Details & {
-      cancel?: unknown;
-      canceled?: unknown;
-    };
-    if (sameValue(state[key], from)) {
+    const { cancel, canceled, source, ...given } = details;
+    if (sameValue(prop(state, key), from)) {
       continue;
     }
     try {
-      commitFrom(ctx, () => source)(key, state[key], given);
+      commitFrom(ctx, () => source)(key, prop(state, key), given);
     } catch (error) {
       // What a private field's handler throws can repeat its value.
       failed ??= {
