@@ -57,7 +57,11 @@ export const NumberScale: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('');
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSent(new URLSearchParams(new FormData(event.currentTarget) as never).toString());
+    setSent(
+      new URLSearchParams(
+        [...new FormData(event.currentTarget)].map(([name, value]) => [name, String(value)]),
+      ).toString(),
+    );
   };
   return (
     <form data-testid='rating-scale-form' onSubmit={handleSubmit}>
@@ -87,7 +91,11 @@ export const Form: StoryFn<typeof meta> = () => {
   const [sent, setSent] = useState('');
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSent(new URLSearchParams(new FormData(event.currentTarget) as never).toString());
+    setSent(
+      new URLSearchParams(
+        [...new FormData(event.currentTarget)].map(([name, value]) => [name, String(value)]),
+      ).toString(),
+    );
   };
   const rateFive = () => rate.setValue(5);
   return (

@@ -1,6 +1,6 @@
 import { type FC, useSyncExternalStore } from 'react';
 import type { Meta, StoryFn } from 'storybook-react-rsbuild';
-import { createToastStore, type ToastStore } from '@wallarm-org/behaviors';
+import { createToastStore } from '@wallarm-org/behaviors';
 import {
   ToastAction,
   ToastClose,
@@ -82,7 +82,7 @@ export const Basic: StoryFn<typeof meta> = () => {
       <button type='button' onClick={handleDismissAll}>
         Dismiss all
       </button>
-      <ToastRegion data-testid='toast-region' store={store as ToastStore}>
+      <ToastRegion data-testid='toast-region' store={store}>
         {toasts.map(toast => {
           const Icon = ICONS[toast.type];
           return (
@@ -137,11 +137,7 @@ export const UpdateToast: StoryFn<typeof meta> = () => {
       <button type='button' onClick={handleFinishExport}>
         Finish export
       </button>
-      <ToastRegion
-        data-testid='toast-update-region'
-        store={exportStore as ToastStore}
-        label='Exports'
-      >
+      <ToastRegion data-testid='toast-update-region' store={exportStore} label='Exports'>
         {toasts.map(toast => {
           const Icon = ICONS[toast.type];
           return (
@@ -179,11 +175,7 @@ export const UndoAction: StoryFn<typeof meta> = () => {
         <Trash />
         Delete rule
       </button>
-      <ToastRegion
-        data-testid='toast-undo-region'
-        store={undoStore as ToastStore}
-        label='Deleted rules'
-      >
+      <ToastRegion data-testid='toast-undo-region' store={undoStore} label='Deleted rules'>
         {toasts.map(toast => (
           <ToastRoot key={toast.id} value={toast.id} data-testid={toast.id}>
             <CircleCheck />
@@ -223,7 +215,7 @@ export const NotClosable: StoryFn<typeof meta> = () => {
       </button>
       <ToastRegion
         data-testid='toast-busy-region'
-        store={busyStore as ToastStore}
+        store={busyStore}
         max={5}
         gap={4}
         label='Sync status'
@@ -263,7 +255,7 @@ export const PauseOptions: StoryFn<typeof meta> = () => {
       </button>
       <ToastRegion
         data-testid='toast-pause-region'
-        store={pauseStore as ToastStore}
+        store={pauseStore}
         label='Reports'
         pauseOnHover={false}
         pauseOnWindowBlur

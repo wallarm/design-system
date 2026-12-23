@@ -7,9 +7,9 @@ import { type Symbol as MorphSymbol, type Node, SyntaxKind, type Type } from 'ts
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import * as core from '../../index';
-import type { Primitive } from '../../kernel/definePrimitive';
+import { isRecord, prop } from '../../kernel/narrow';
 import { slotName } from '../../kernel/slotAttrs';
-import type { PropKind, PropSpec } from '../../kernel/types';
+import type { PropKind } from '../../kernel/types';
 import { PARTS_INFO } from '../../react/createParts';
 import * as react from '../../react/index';
 import { type PartRef, partReference, projectFor } from './partReference';
@@ -101,7 +101,7 @@ function docOf(symbol: MorphSymbol): { text: string; tags: Map<string, string> }
   for (const tag of compiler.getJsDocTags(checker)) {
     tags.set(tag.name, (tag.text ?? []).map(part => part.text).join(''));
   }
-  for (const [, name] of raw.matchAll(STABILITY)) tags.set(name as string, '');
+  for (const [, name = ''] of raw.matchAll(STABILITY)) tags.set(name, '');
   return { text: raw.replace(STABILITY, '').trim(), tags };
 }
 
@@ -180,8 +180,23 @@ function reasonsOf(options: Type | undefined, at: Node): string[] {
   return [...reasons].sort();
 }
 
-const kindOf = (spec: PropSpec | undefined): PropKind | undefined =>
-  typeof spec === 'string' ? spec : spec?.kind;
+const PROP_KINDS = [
+  'string',
+  'number',
+  'boolean',
+  'list',
+  'value',
+  'callback',
+  'action',
+  'id',
+  'key',
+] as const satisfies readonly PropKind[];
+
+// A schema entry read off a runtime export: a kind, or a spec with one.
+const kindOf = (spec: unknown): PropKind | undefined => {
+  const kind = typeof spec === 'string' ? spec : prop(spec, 'kind');
+  return PROP_KINDS.find(known => known === kind);
+};
 
 /** The file's own header: its `//` lines before the first statement, the port line left out. */
 function headerOf(decl: Node): string {
@@ -336,10 +351,17 @@ function guaranteesOf(root: string, file: string): string[] {
   return [...new Set(titles)];
 }
 
-type AnyPrimitive = Primitive<unknown, unknown, unknown, unknown>;
-
-const isPrimitive = (value: unknown): value is AnyPrimitive =>
-  typeof value === 'object' && value !== null && 'config' in value && 'create' in value;
+/** What the docs read off a primitive export at runtime, or `undefined` when it isn't one. */
+function runtimePrimitive(value: unknown) {
+  const name = prop(value, 'name');
+  const schema = prop(value, 'schema');
+  const config = prop(value, 'config');
+  const slots = prop(config, 'slots');
+  if (!isRecord(value) || typeof name !== 'string' || !isRecord(schema) || !isRecord(slots)) {
+    return undefined;
+  }
+  return { key: value, name, schema, slots, agent: prop(config, 'agent') };
+}
 
 /** The docs model of the package at `root`. */
 export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
@@ -347,7 +369,6 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
   // Each part set fills PARTS_INFO as its module loads. The package is `"sideEffects":
   // ["*.css"]`, so a bare import of the entry is dropped; reading the namespace keeps it.
   if (Object.keys(react).length === 0) throw new Error('the React parts did not load');
-  const runtime = core as Record<string, unknown>;
   // The name `/react` exports each generated part under: its displayName follows the DS data-slot
   // (`TreeViewRoot`), the export may not (`TreeRoot`). A part `/react` re-wraps keeps no name.
   const exportName = new Map<unknown, string>();
@@ -355,8 +376,8 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
     if (!exportName.has(value)) exportName.set(value, key);
   const primitives: PrimitiveDoc[] = [];
   for (const [name, { symbol, decl }] of primitiveExports(exports)) {
-    const primitive = runtime[name];
-    if (!isPrimitive(primitive)) throw new Error(`${name} is not a primitive at runtime`);
+    const primitive = runtimePrimitive(prop(core, name));
+    if (!primitive) throw new Error(`${name} is not a primitive at runtime`);
     const file = decl.getSourceFile().getFilePath();
     const { text, tags } = docOf(symbol);
     const { options, api } = primitiveTypes(decl);
@@ -364,15 +385,12 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
     // (`input` → `InputRoot`) is named by that export; one with none (`nativeField`, joined by
     // `useNativeField`) stays unnamed.
     const info =
-      PARTS_INFO.get(primitive) ??
-      Object.keys(primitive.config.slots as object).map(slot => ({
+      PARTS_INFO.get(primitive.key) ??
+      Object.keys(primitive.slots).map(slot => ({
         slot,
         displayName: '',
         dataSlot: slotName(primitive.name, slot),
-        component:
-          slot === 'root'
-            ? (react as Record<string, unknown>)[`${pascalSlot(name)}Root`]
-            : undefined,
+        component: slot === 'root' ? prop(react, `${pascalSlot(name)}Root`) : undefined,
       }));
     const parts = info.map(part => ({
       slot: part.slot,
@@ -380,7 +398,7 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
       dataSlot: part.dataSlot,
       ...partReference(file, part.slot, primitive.name),
     }));
-    const agent = primitive.config.agent;
+    const { agent } = primitive;
     primitives.push({
       name,
       summary: forReaders(oneLine(text)) || oneLine(text),
@@ -400,10 +418,10 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
       })),
       reasons: reasonsOf(options, decl),
       parts,
-      ...(agent
+      ...(isRecord(agent)
         ? {
             agent: {
-              actions: Object.keys(agent.actions ?? {}),
+              actions: Object.keys(isRecord(agent.actions) ? agent.actions : {}),
               closed: Boolean(agent.closed),
               reveals: Boolean(agent.reveals),
               secret: Boolean(agent.secret),
@@ -444,9 +462,9 @@ export async function buildMetadata(root: string): Promise<BehaviorsMetadata> {
   const twice = names.filter((n, i) => names.indexOf(n) !== i);
   if (twice.length) throw new Error(`two behavior modules share a page name: ${twice.join(', ')}`);
 
-  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
-    version: string;
-  };
+  const pkg: unknown = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const version = prop(pkg, 'version');
+  if (typeof version !== 'string') throw new Error('package.json has no version');
   return {
     version,
     primitives: primitives.sort((a, b) => a.name.localeCompare(b.name)),

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from '@rstest/core';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as root from './index';
+import { isRecord, prop } from './kernel/narrow';
 import { exempt, PRIMITIVE_EXEMPTIONS } from './tests/coverageExemptions';
 import { FIXTURES } from './tests/fixtures';
 
@@ -16,17 +17,14 @@ afterEach(() => {
 
 type AnyPrimitive = { config: { agent?: unknown }; create: unknown };
 const isPrimitive = (value: unknown): value is AnyPrimitive =>
-  typeof value === 'object' &&
-  value !== null &&
-  'config' in value &&
-  typeof (value as { create?: unknown }).create === 'function';
+  isRecord(prop(value, 'config')) && typeof prop(value, 'create') === 'function';
 
-const PRIMITIVES = Object.entries(root as Record<string, unknown>).filter(
-  (entry): entry is [string, AnyPrimitive] => isPrimitive(entry[1]),
+const PRIMITIVES = Object.entries<unknown>(root).filter((entry): entry is [string, AnyPrimitive] =>
+  isPrimitive(entry[1]),
 );
 
-// A parts folder's export names (`createParts(<name>,` in its non-test `.tsx`), when one of its
-// tests runs checkPattern.
+// A parts folder's export names (`createParts(<name>,` or `createPartSet(<name>,` in its non-test
+// `.tsx`), when one of its tests runs checkPattern.
 const PARTS = join(__dirname, 'react/parts');
 const patterned = new Set(
   readdirSync(PARTS).flatMap(folder => {
@@ -39,7 +37,7 @@ const patterned = new Set(
     return files
       .filter(file => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
       .flatMap(file =>
-        [...read(file).matchAll(/createParts\((\w+),/g)].map(match => match[1] ?? ''),
+        [...read(file).matchAll(/create(?:Parts|PartSet)\((\w+),/g)].map(match => match[1] ?? ''),
       );
   }),
 );

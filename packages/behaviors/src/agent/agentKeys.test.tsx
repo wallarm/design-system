@@ -6,7 +6,8 @@ import { act, cleanup, render } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as behaviors from '../index';
-import type { Primitive } from '../kernel/definePrimitive';
+import { isRecord, prop } from '../kernel/narrow';
+import type { AgentSurface } from '../kernel/types';
 import * as Field from '../react/parts/field/Field';
 import { createAgent } from './index';
 import { offPage } from './registry';
@@ -17,7 +18,7 @@ afterEach(() => {
 });
 
 const primitivesDir = join(__dirname, '../primitives');
-const primitiveFiles = (readdirSync(primitivesDir, { recursive: true }) as string[])
+const primitiveFiles = readdirSync(primitivesDir, { encoding: 'utf8', recursive: true })
   .filter(file => file.endsWith('Primitive.ts'))
   .map(file => join(primitivesDir, file));
 
@@ -29,13 +30,21 @@ const blocks = primitiveFiles.flatMap(file =>
     .map(block => ({ file, block })),
 );
 
-type AnyPrimitive = Primitive<unknown, unknown, unknown, unknown>;
-const isPrimitive = (value: unknown): value is AnyPrimitive =>
-  typeof value === 'object' &&
-  value !== null &&
-  'config' in value &&
-  typeof (value as { create?: unknown }).create === 'function';
-const exported = Object.entries(behaviors as Record<string, unknown>).filter(
+// What the test reads of a primitive: its `agent` key and `create`.
+interface AnyPrimitive {
+  config: { agent?: AgentSurface<unknown, unknown> };
+  create(options: object, id: string): { api: unknown };
+}
+const isPrimitive = (value: unknown): value is AnyPrimitive => {
+  const config = prop(value, 'config');
+  const agent = prop(config, 'agent');
+  return (
+    isRecord(config) &&
+    (agent === undefined || isRecord(agent)) &&
+    typeof prop(value, 'create') === 'function'
+  );
+};
+const exported = Object.entries<unknown>(behaviors).filter(
   (entry): entry is [string, AnyPrimitive] => isPrimitive(entry[1]),
 );
 
@@ -144,7 +153,9 @@ describe("a primitive's agent surface", () => {
       for (const [action, adapter] of Object.entries(actions)) {
         const instance = primitive.create(sample.options ?? {}, `${name}-${action}`);
         try {
-          adapter(instance.api, ...((sample.args[action] ?? []) as never[]));
+          // Method syntax, as the `agent` key declares adapters: each takes its own arguments.
+          const call: { run(api: unknown, ...args: unknown[]): unknown }['run'] = adapter;
+          call(instance.api, ...(sample.args[action] ?? []));
         } catch (error) {
           expect([name, action, String(error)]).not.toEqual([
             name,

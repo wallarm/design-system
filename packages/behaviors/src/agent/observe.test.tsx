@@ -16,6 +16,7 @@ import * as Select from '../react/parts/select/Select';
 import * as Slider from '../react/parts/slider/Slider';
 import { useNativeField } from '../react/useNativeField';
 import { trustedEvent } from '../testing/input';
+import { byTestId } from '../tests/dom';
 import { createAgent } from './agent';
 import { type ObservedChange, observe } from './observe';
 import { entries } from './registry';
@@ -152,7 +153,7 @@ describe('observe', () => {
     render(<Password />);
     // Input tracking installs a microtask after the instance is made.
     await act(async () => undefined);
-    typeInto(screen.getByTestId('password') as HTMLInputElement, 'hunter2');
+    typeInto(byTestId('password', HTMLInputElement), 'hunter2');
     expect(changes).toEqual([
       expect.objectContaining({ label: 'Password', key: 'value', value: '[redacted]' }),
     ]);

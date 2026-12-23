@@ -7,8 +7,9 @@
 // attributes are React's, written as HTML the way React writes them.
 import { type Primitive, readState } from '../kernel/definePrimitive';
 import { slotId } from '../kernel/ids';
+import { isRecord, prop } from '../kernel/narrow';
 import { slotAttrs } from '../kernel/slotAttrs';
-import type { SlotDefinition, SlotView } from '../kernel/types';
+import type { SlotView } from '../kernel/types';
 import { type MarkupNode, parseMarkup, slotOfTag } from './markup';
 import { domName, hostAttrs, kebab } from './mount';
 import { slotProps, slotSchema, tagOf } from './schema';
@@ -16,7 +17,7 @@ import { slotProps, slotSchema, tagOf } from './schema';
 let checked = 0;
 
 const stopped = (error: unknown) =>
-  (error as Error).message?.endsWith("isn't available on a server.");
+  String(prop(error, 'message')).endsWith("isn't available on a server.");
 
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -32,8 +33,8 @@ const cssText = (style: Record<string, unknown>) =>
 // and `false` as text, other booleans are bare or left out.
 function toHtml(tag: string, attributes: Record<string, unknown>, children: string) {
   const { style, ...rest } = attributes;
-  if (style && typeof style === 'object') {
-    rest.style = cssText(style as Record<string, unknown>);
+  if (isRecord(style)) {
+    rest.style = cssText(style);
   } else if (style !== undefined) {
     rest.style = style;
   }
@@ -63,9 +64,7 @@ function isolated<T>(what: (reading: string) => void, read: () => T) {
     const saved = Object.getOwnPropertyDescriptor(target, name);
     Object.defineProperty(target, name, { configurable: true, ...replacement });
     restores.push(() =>
-      saved
-        ? Object.defineProperty(target, name, saved)
-        : delete (target as Record<string, unknown>)[name],
+      saved ? Object.defineProperty(target, name, saved) : Reflect.deleteProperty(target, name),
     );
   };
   const stop = (name: string) => () => {
@@ -134,20 +133,24 @@ function checkServer<O, S, A, Slots>(
   options: O,
   markup: string,
 ): string {
-  const schema = slotSchema(primitive);
-  const slots = primitive.config.slots as Record<string, SlotDefinition<S, A>>;
   const id = `server-${++checked}`;
   const problems = new Set<string>();
   let rendering = '';
   // Options read while a part renders are recorded, by key.
-  const watched = new Proxy({ ...options } as Record<string, unknown>, {
-    get(target, key) {
-      if (rendering && typeof key === 'string') {
-        problems.add(`${rendering} reads option \`${key}\``);
-      }
-      return target[key as string];
-    },
-  }) as O;
+  // Real options are an object; anything else has no keys to watch.
+  const watched: O = !isRecord(options)
+    ? options
+    : new Proxy(
+        { ...options },
+        {
+          get(target, key) {
+            if (rendering && typeof key === 'string') {
+              problems.add(`${rendering} reads option \`${key}\``);
+            }
+            return prop(target, key);
+          },
+        },
+      );
   const fail = () =>
     new Error(
       `checkServer found ${problems.size} problem${problems.size === 1 ? '' : 's'}:\n- ${[...problems].join('\n- ')}`,
@@ -164,6 +167,9 @@ function checkServer<O, S, A, Slots>(
     },
   );
   const { api } = instance;
+  // The instance's own primitive, typed with its slots.
+  const { slots } = instance.primitive.config;
+  const schema = slotSchema(slots);
   let count = 0;
 
   function render(
@@ -206,7 +212,7 @@ function checkServer<O, S, A, Slots>(
       } catch (error) {
         // A read this check stopped was reported already; render on, so parts inside are checked too.
         if (!stopped(error)) {
-          report(`throws while rendering: ${(error as Error).message}`);
+          report(`throws while rendering: ${prop(error, 'message')}`);
         }
         return { attributes: {}, shown: true };
       }

@@ -23,7 +23,7 @@ afterEach(() => {
   offPage.clear();
 });
 
-type CheckboxApi = NonNullable<ComponentProps<typeof Checkbox.Root>['controller']>;
+type CheckboxApi = Required<NonNullable<ComponentProps<typeof Checkbox.Root>['controller']>>;
 
 function Actions({ onSelect }: { onSelect: (details: { source: ChangeSource }) => void }) {
   return (

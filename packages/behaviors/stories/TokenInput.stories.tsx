@@ -143,8 +143,13 @@ export const Deletion: StoryFn<typeof meta> = () => {
   const [deletion, setDeletion] = useState<TokenDeletion>('whole');
   const [removed, setRemoved] = useState('nothing');
 
-  const handlePick = (event: FormEvent<HTMLFieldSetElement>) =>
-    setDeletion((event.target as HTMLInputElement).value as TokenDeletion);
+  const handlePick = (event: FormEvent<HTMLFieldSetElement>) => {
+    const { target } = event;
+    const picked = DELETIONS.find(
+      option => target instanceof HTMLInputElement && option === target.value,
+    );
+    if (picked) setDeletion(picked);
+  };
   const handleValueChange = (_value: TokenInputValue, details: TokenInputValueChangeDetails) => {
     if (details.removed.length) setRemoved(details.removed.map(token => token.label).join(', '));
   };

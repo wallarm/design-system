@@ -19,6 +19,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { isRecord, prop } from '../src/kernel/narrow';
 import { manifestProblems, type PackedManifest } from '../src/tests/packedManifest';
 import { bundle, namespacePage } from './bundle';
 import { PEERS, pack, run as runIn } from './pack';
@@ -45,7 +46,44 @@ const files = run('tar', ['-tzf', tarball])
   .split('\n')
   .filter(Boolean)
   .map(f => f.replace(/^package\//, ''));
-const pkg = JSON.parse(readFileSync(path.join(pkgDir, 'package.json'), 'utf8')) as PackedManifest;
+// The packed `package.json`, read field by field: one of the wrong type fails here, by name.
+const isStrings = (value: unknown): value is Record<string, string> =>
+  isRecord(value) && Object.values(value).every(item => typeof item === 'string');
+function readManifest(file: string): PackedManifest {
+  const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!isRecord(raw)) return fail('package.json is not an object');
+  const { name, license, files, dependencies, peerDependencies } = raw;
+  if (typeof name !== 'string') return fail('package.json has no name');
+  if (!isRecord(raw.exports)) return fail('package.json has no exports');
+  const exports: PackedManifest['exports'] = {};
+  for (const [key, target] of Object.entries(raw.exports)) {
+    if (typeof target !== 'string' && !isStrings(target)) {
+      return fail(`exports ${key} is neither a path nor conditions of paths`);
+    }
+    exports[key] = target;
+  }
+  if (license !== undefined && typeof license !== 'string') return fail('license is not text');
+  const list: unknown[] | undefined = Array.isArray(files) ? files : undefined;
+  const paths = list?.filter((file): file is string => typeof file === 'string');
+  if (files !== undefined && (!list || paths?.length !== list.length)) {
+    return fail('files is not a list of paths');
+  }
+  if (dependencies !== undefined && !isStrings(dependencies)) {
+    return fail('dependencies are not names and versions');
+  }
+  if (peerDependencies !== undefined && !isStrings(peerDependencies)) {
+    return fail('peerDependencies are not names and versions');
+  }
+  return {
+    name,
+    exports,
+    ...(license !== undefined && { license }),
+    ...(paths && { files: paths }),
+    ...(dependencies !== undefined && { dependencies }),
+    ...(peerDependencies !== undefined && { peerDependencies }),
+  };
+}
+const pkg = readManifest(path.join(pkgDir, 'package.json'));
 const problems = manifestProblems(pkg, files);
 
 for (const name of PEERS) {
@@ -104,7 +142,7 @@ for (const [mode, { files: runFiles, options }] of Object.entries(RUNS)) {
   try {
     run(path.join(ROOT, 'node_modules/.bin/tsc'), ['-p', config], app);
   } catch (error) {
-    tscErrors.push(`tsc (${mode}):\n${(error as { stdout?: string }).stdout ?? String(error)}`);
+    tscErrors.push(`tsc (${mode}):\n${String(prop(error, 'stdout') ?? error)}`);
   }
 }
 
@@ -115,7 +153,9 @@ for (const key of keys) {
   try {
     run('node', ['--input-type=module', '-e', `await import(${JSON.stringify(specifier)})`], app);
   } catch (error) {
-    importErrors.push(`node import ${specifier}: ${(error as Error).message}`);
+    importErrors.push(
+      `node import ${specifier}: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 

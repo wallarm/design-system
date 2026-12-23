@@ -20,7 +20,15 @@ import * as Toolbar from '../react/parts/toolbar/Toolbar';
 import * as Tree from '../react/parts/tree/Tree';
 import { useAction } from '../react/useAction';
 import { useNativeField } from '../react/useNativeField';
-import { AGENT_ACTION_EVENT, type Agent, type AgentActionDetail, createAgent } from './index';
+import { agentActionDetail } from '../tests/agentResults';
+import { byTestId } from '../tests/dom';
+import {
+  AGENT_ACTION_EVENT,
+  type Agent,
+  type AgentActionDetail,
+  type AgentStep,
+  createAgent,
+} from './index';
 import { offPage } from './registry';
 
 let cleanups: (() => void)[] = [];
@@ -76,12 +84,12 @@ const noData = () => [];
 const onPage = (agent: Agent) => agent.snapshot().filter(component => !component.offPage);
 
 // A field's value as the page shows it, by its test id.
-const fieldValue = (label: string) => (screen.getByTestId(label) as HTMLInputElement).value;
+const fieldValue = (label: string) => byTestId(label, HTMLInputElement).value;
 
 // Every `wds:agent-action` the document hears, until the test ends.
 function agentActions() {
   const heard: AgentActionDetail[] = [];
-  const listener = (event: Event) => heard.push((event as CustomEvent<AgentActionDetail>).detail);
+  const listener = (event: Event) => heard.push(agentActionDetail(event));
   document.addEventListener(AGENT_ACTION_EVENT, listener);
   cleanups.push(() => document.removeEventListener(AGENT_ACTION_EVENT, listener));
   return heard;
@@ -311,10 +319,9 @@ describe('data-agent-confirm', () => {
     });
     await rs.waitFor(() => expect(asked).toBe(true));
     const stop = new AbortController();
-    const second = agent.act(
-      { steps: [{ ref: 'Save', action: 'press', unexpected: 1n } as never] },
-      { signal: stop.signal },
-    );
+    // A key a step doesn't take, holding what JSON can't write.
+    const step: AgentStep = Object.assign({ ref: 'Save', action: 'press' }, { unexpected: 1n });
+    const second = agent.act({ steps: [step] }, { signal: stop.signal });
     stop.abort();
     await expect(second).rejects.toThrow(TypeError);
     answer(false);
@@ -538,7 +545,7 @@ describe('while allow decides', () => {
     });
     expect(steps.map(step => step.confirm)).toEqual([undefined, 'Changes where invoices go']);
     section.removeAttribute('data-agent-confirm');
-    const field = screen.getByTestId('Billing email') as HTMLInputElement;
+    const field = byTestId('Billing email', HTMLInputElement);
     const before = field.value;
     const disabling = createAgent({ allow: () => !!(field.disabled = true) });
     const outcome = await disabling.act({
@@ -596,7 +603,7 @@ describe('data-agent-hidden', () => {
   it("a hidden input is left out too, and isn't kept after it leaves", async () => {
     const agent = createAgent();
     const { unmount } = render(<Field label='Session token' type='hidden' />);
-    const el = screen.getByTestId('Session token') as HTMLInputElement;
+    const el = byTestId('Session token', HTMLInputElement);
     // Ours: an app's own write, the way a hidden field gets its value.
     act(() => {
       el.value = 'tok_123';
@@ -655,7 +662,7 @@ describe('data-agent-secret', () => {
   it("a password's value never reaches the snapshot, even while shown", async () => {
     const agent = createAgent();
     render(<Field label='Password' type='password' />);
-    const el = screen.getByTestId('Password') as HTMLInputElement;
+    const el = byTestId('Password', HTMLInputElement);
     await agent.act({ steps: [{ ref: 'Password', action: 'setValue', args: ['swordfish'] }] });
     // A show-password toggle turns it into a text field; it stays secret.
     el.type = 'text';

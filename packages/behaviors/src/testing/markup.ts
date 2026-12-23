@@ -44,7 +44,8 @@ function parseMarkup(markup: string) {
   const token =
     /<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)/g;
   for (const [, close, tag, attributes, selfClosing, text] of markup.matchAll(token)) {
-    const parent = open.at(-1)!;
+    // `root` is never closed, so `open` is never empty.
+    const parent = open.at(-1) ?? root;
     if (text !== undefined) {
       if (text.trim()) {
         parent.children.push(decode(text));
@@ -52,7 +53,7 @@ function parseMarkup(markup: string) {
       continue;
     }
     if (close) {
-      if (open.length > 1 && open.at(-1)!.tag === close.toLowerCase()) {
+      if (open.length > 1 && open.at(-1)?.tag === close.toLowerCase()) {
         open.pop();
       }
       continue;

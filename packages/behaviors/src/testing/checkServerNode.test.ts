@@ -18,8 +18,13 @@ describe('checkServer in plain Node', () => {
     expect(typeof document).toBe('undefined');
     const controller = createController<{ setValue(value: string): void }>();
     // Ours: every primitive takes a `controller`, which its options type leaves out.
-    tabs.create({ defaultValue: 'a', controller } as TabsOptions, 'alice');
-    tabs.create({ defaultValue: 'b', controller } as TabsOptions, 'bob');
+    const alice: TabsOptions & { controller: typeof controller } = {
+      defaultValue: 'a',
+      controller,
+    };
+    const bob: TabsOptions & { controller: typeof controller } = { defaultValue: 'b', controller };
+    tabs.create(alice, 'alice');
+    tabs.create(bob, 'bob');
     expect(isControllerAttached(controller)).toBe(false);
     // Ours: an action before it attaches does nothing and returns undefined.
     expect(controller.setValue('b')).toBeUndefined();

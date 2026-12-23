@@ -4,6 +4,7 @@
 // meanwhile.
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core';
 import { type Agent, createAgent } from '@wallarm-org/behaviors/agent';
+import { prop } from '../src/kernel/narrow';
 import { AGENT_VIEW_EXEMPTIONS } from './agentViewExemptions';
 import { renderStory } from './renderStory';
 
@@ -78,8 +79,9 @@ describe("The agent's view of every primitive story", () => {
   let errors: ReturnType<typeof rs.spyOn>;
   beforeEach(() => {
     // Realm-global: what one story listed would be off the page in the next.
-    const registry = (globalThis as Record<symbol, unknown>)[Symbol.for('wds.agent.registry@1')];
-    (registry as { offPage: Map<string, unknown> }).offPage.clear();
+    const offPage = prop(prop(globalThis, Symbol.for('wds.agent.registry@1')), 'offPage');
+    if (!(offPage instanceof Map)) throw new Error('The agent registry has no offPage map.');
+    offPage.clear();
     errors = rs.spyOn(console, 'error').mockImplementation(() => undefined);
   });
   afterEach(() => {

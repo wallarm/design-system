@@ -19,8 +19,10 @@ import * as Select from '../react/parts/select/Select';
 import * as Tabs from '../react/parts/tabs/Tabs';
 import * as ToggleGroup from '../react/parts/toggleGroup/ToggleGroup';
 import * as Tree from '../react/parts/tree/Tree';
+import { listOf } from '../tests/agentResults';
+import { defined } from '../tests/dom';
 import type { PathNode } from '../text/pathSearch';
-import { type Agent, type AgentComponent, createAgent } from './index';
+import { type Agent, createAgent } from './index';
 import { offPage } from './registry';
 
 afterEach(() => {
@@ -264,7 +266,7 @@ describe('agent lists', () => {
   it("query on a list whose items show only while it's open leaves it closed and says how act reaches them", async () => {
     const onOpenChange = rs.fn();
     render(<Region rendered={[{ value: 'de', label: 'Germany' }]} onOpenChange={onOpenChange} />);
-    const [region] = (await createAgent().query({ within: 'Region' })) as AgentComponent[];
+    const [region] = listOf(await createAgent().query({ within: 'Region' }));
     expect(region).toMatchObject({
       items: [],
       note: expect.stringMatching(/act's setValue takes an item's label/),
@@ -442,14 +444,16 @@ describe('agent lists', () => {
     render(
       <>
         <RadioGroup.Root aria-label='Plan' onValueChange={onPlan}>
-          {[
-            ['free', 'Free'],
-            ['pro', 'Pro'],
-          ].map(([value, text]) => (
-            <RadioGroup.Item key={value} value={value as string}>
-              <RadioGroup.ItemControl value={value as string} />
-              <RadioGroup.ItemText value={value as string}>{text}</RadioGroup.ItemText>
-              <RadioGroup.ItemInput value={value as string} />
+          {(
+            [
+              ['free', 'Free'],
+              ['pro', 'Pro'],
+            ] as const
+          ).map(([value, text]) => (
+            <RadioGroup.Item key={value} value={value}>
+              <RadioGroup.ItemControl value={value} />
+              <RadioGroup.ItemText value={value}>{text}</RadioGroup.ItemText>
+              <RadioGroup.ItemInput value={value} />
             </RadioGroup.Item>
           ))}
         </RadioGroup.Root>
@@ -642,13 +646,15 @@ describe('agent act on sections', () => {
     const onValueChange = rs.fn();
     render(
       <Accordion.Root multiple onValueChange={onValueChange}>
-        {[
-          ['email', 'Email'],
-          ['slack', 'Slack'],
-        ].map(([value, text]) => (
-          <Accordion.Item key={value} value={value as string}>
+        {(
+          [
+            ['email', 'Email'],
+            ['slack', 'Slack'],
+          ] as const
+        ).map(([value, text]) => (
+          <Accordion.Item key={value} value={value}>
             <Accordion.Heading>
-              <Accordion.Trigger value={value as string}>{text}</Accordion.Trigger>
+              <Accordion.Trigger value={value}>{text}</Accordion.Trigger>
             </Accordion.Heading>
           </Accordion.Item>
         ))}
@@ -831,7 +837,7 @@ describe('agent query', () => {
         <Region items={['Tokyo']} />
       </>,
     );
-    const selects = (await agent.query({ kind: 'select' })) as AgentComponent[];
+    const selects = listOf(await agent.query({ kind: 'select' }));
     expect(
       selects.filter(component => !component.offPage).map(component => component.label),
     ).toEqual(['Region']);
@@ -849,7 +855,7 @@ describe('agent query', () => {
         items={Array.from({ length: 70 }, (_, index) => `Country ${index + 1}`)}
       />,
     );
-    const [country] = (await agent.query({ within: 'Country' })) as AgentComponent[];
+    const [country] = listOf(await agent.query({ within: 'Country' }));
     expect(country?.items).toHaveLength(50);
     expect(country?.more).toBe(20);
   });
@@ -889,14 +895,13 @@ describe('agent query', () => {
       </Combobox.Root>
     );
   }
-  const heldBy = (agent: Agent, label: string) =>
-    (stateOf(agent, label) as { value?: unknown } | undefined)?.value;
+  const heldBy = (agent: Agent, label: string) => stateOf(agent, label)?.value;
   const step = async (agent: Agent, ref: string, args: unknown[]) => {
     let outcome: Awaited<ReturnType<Agent['act']>> | undefined;
     await act(async () => {
       outcome = await agent.act({ steps: [{ ref, action: 'setValue', args }] });
     });
-    return outcome as Awaited<ReturnType<Agent['act']>>;
+    return defined(outcome, 'the outcome');
   };
   const regions = [
     { value: 'fra', label: 'Frankfurt' },
@@ -941,7 +946,7 @@ describe('agent query', () => {
       />,
     );
     await settle();
-    const [found] = (await agent.query({ within: 'Region' })) as AgentComponent[];
+    const [found] = listOf(await agent.query({ within: 'Region' }));
     expect(found?.items).toEqual([
       { value: 'fra', label: 'Frankfurt' },
       { value: 'tok', label: 'Tokyo' },
@@ -1063,7 +1068,7 @@ describe('agent query', () => {
     const { rerender } = render(<Combo label='Region' items={regions} defaultValue='sin' />);
     await settle();
     rerender(
-      <Combo label='Region' items={[regions[0] as (typeof regions)[0]]} defaultValue='sin' />,
+      <Combo label='Region' items={[defined(regions[0], 'Frankfurt')]} defaultValue='sin' />,
     );
     await settle();
     const outcome = await step(agent, 'Region', ['sin']);

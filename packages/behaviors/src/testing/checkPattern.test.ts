@@ -2,11 +2,13 @@
 import { afterEach, describe, expect, it } from '@rstest/core';
 import { isComposing } from '../kernel/events';
 import { command } from '../primitives/command/commandPrimitive';
+import { defined, ofType, query, queryAll } from '../tests/dom';
 import { danglingReferences } from './aria';
-import { checkPattern, patternProblems, STRICTER_THAN_APG } from './checkPattern';
+import { checkPattern, type Pattern, patternProblems, STRICTER_THAN_APG } from './checkPattern';
 import { settle } from './index';
 import { mount } from './mount';
 import { popupOf, triggerOf } from './patternContext';
+import type { Assignable } from './typeEquals';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -16,7 +18,7 @@ function render(markup: string) {
   const container = document.createElement('div');
   container.innerHTML = markup.trim();
   document.body.append(container);
-  return container.firstElementChild as HTMLElement;
+  return ofType(container.firstElementChild, HTMLElement, 'the markup root');
 }
 
 // Roving focus done by hand: arrows, Home and End move focus and the tab stop
@@ -35,8 +37,8 @@ function rove(
   } = {},
 ) {
   container.addEventListener('keydown', event => {
-    const items = [...container.querySelectorAll<HTMLElement>(selector)];
-    const index = items.indexOf(document.activeElement as HTMLElement);
+    const items = queryAll(container, selector, HTMLElement);
+    const index = items.findIndex(item => item === document.activeElement);
     const moves: Record<string, number> = {
       [next]: index + 1,
       [previous]: index - 1,
@@ -61,7 +63,8 @@ function rove(
 
 // Selection that follows focus, by aria-selected.
 const selectOnly = (selector: string) => (item: HTMLElement) => {
-  for (const other of item.closest('[role]')!.parentElement!.querySelectorAll(selector)) {
+  const parent = defined(item.closest('[role]')?.parentElement, 'the parent of the item role');
+  for (const other of parent.querySelectorAll(selector)) {
     other.setAttribute('aria-selected', String(other === item));
   }
 };
@@ -90,14 +93,14 @@ it('a hand-made vertical menubar passes, its menus opening with ArrowRight', asy
         <div role="menuitem" tabindex="-1">Open</div>
       </div>
     </div>`);
-  const bar = root.querySelector<HTMLElement>('[role=menubar]')!;
-  const file = bar.querySelector<HTMLElement>('[aria-haspopup]')!;
-  const fileMenu = root.querySelector<HTMLElement>('#file-menu')!;
+  const bar = query(root, '[role=menubar]', HTMLElement);
+  const file = query(bar, '[aria-haspopup]', HTMLElement);
+  const fileMenu = query(root, '#file-menu', HTMLElement);
   rove(bar, '[role=menuitem]');
   const openMenu = (open: boolean) => {
     fileMenu.hidden = !open;
     file.setAttribute('aria-expanded', String(open));
-    (open ? fileMenu.querySelector<HTMLElement>('[role=menuitem]')! : file).focus();
+    (open ? query(fileMenu, '[role=menuitem]', HTMLElement) : file).focus();
   };
   file.addEventListener('keydown', event => event.key === 'ArrowRight' && openMenu(true));
   fileMenu.addEventListener(
@@ -121,15 +124,15 @@ function submenuFixture(opens: boolean) {
         <div role="menuitem" tabindex="-1">Email</div>
       </div>
     </div>`);
-  const menu = root.querySelector<HTMLElement>('[role=menu]')!;
-  const share = menu.querySelector<HTMLElement>('[aria-haspopup]')!;
-  const sub = root.querySelector<HTMLElement>('#share')!;
+  const menu = query(root, '[role=menu]', HTMLElement);
+  const share = query(menu, '[aria-haspopup]', HTMLElement);
+  const sub = query(root, '#share', HTMLElement);
   rove(menu, ':scope > [role=menuitem]');
   menu.addEventListener('keydown', event => {
     if (!opens || event.key !== 'ArrowRight' || document.activeElement !== share) return;
     sub.hidden = false;
     share.setAttribute('aria-expanded', 'true');
-    sub.querySelector<HTMLElement>('[role=menuitem]')!.focus();
+    query(sub, '[role=menuitem]', HTMLElement).focus();
   });
   sub.addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft') return;
@@ -137,7 +140,7 @@ function submenuFixture(opens: boolean) {
     share.setAttribute('aria-expanded', 'false');
     share.focus();
   });
-  menu.querySelector<HTMLElement>('[role=menuitem]')!.focus();
+  query(menu, '[role=menuitem]', HTMLElement).focus();
   return root;
 }
 
@@ -210,8 +213,8 @@ function gridCombobox(haspopup: string, { imeAware = true } = {}) {
       <input role="combobox" aria-label="Date" aria-expanded="false" aria-controls="dates" ${haspopup}>
       <div role="grid" id="dates" aria-label="Dates" hidden><div role="row"><div role="gridcell">1</div></div></div>
     </div>`);
-  const input = root.querySelector('input')!;
-  const grid = root.querySelector<HTMLElement>('[role=grid]')!;
+  const input = query(root, 'input', HTMLInputElement);
+  const grid = query(root, '[role=grid]', HTMLElement);
   input.addEventListener('keydown', event => {
     if ((imeAware && isComposing(event)) || (event.key !== 'ArrowDown' && event.key !== 'Escape')) {
       return;
@@ -264,8 +267,8 @@ function cascadeCombobox(itemAttrs: string, extra = '', role = 'tree') {
         <div role="group"><div role="treeitem" aria-selected="false" ${itemAttrs}>Europe</div></div>
       </div>
     </div>`);
-  const input = root.querySelector('input')!;
-  const list = root.querySelector<HTMLElement>(`[role=${role}]`)!;
+  const input = query(root, 'input', HTMLInputElement);
+  const list = query(root, `[role=${role}]`, HTMLElement);
   input.addEventListener('keydown', event => {
     if (isComposing(event)) return;
     if (event.key !== 'ArrowDown' && event.key !== 'Escape') {
@@ -315,17 +318,17 @@ function contentCombobox(dialogAttrs: string, focusIn: boolean) {
         <div role="dialog" id="custom-level" ${dialogAttrs} hidden><input aria-label="From"></div>
       </div>
     </div>`);
-  const input = root.querySelector<HTMLInputElement>('input[role=combobox]')!;
-  const list = root.querySelector<HTMLElement>('[role=tree]')!;
-  const row = root.querySelector<HTMLElement>('[role=treeitem]')!;
-  const level = root.querySelector<HTMLElement>('[role=dialog]')!;
+  const input = query(root, 'input[role=combobox]', HTMLInputElement);
+  const list = query(root, '[role=tree]', HTMLElement);
+  const row = query(root, '[role=treeitem]', HTMLElement);
+  const level = query(root, '[role=dialog]', HTMLElement);
   const showLevel = (shown: boolean) => {
     level.hidden = !shown;
     row.setAttribute('aria-expanded', String(shown));
   };
   root.addEventListener('keydown', event => {
     if (isComposing(event)) return;
-    if (event.key === 'Escape' && level.contains(event.target as Node)) {
+    if (event.key === 'Escape' && event.target instanceof Node && level.contains(event.target)) {
       showLevel(false);
       input.focus();
     } else if (event.key === 'ArrowDown' || event.key === 'Escape') {
@@ -365,8 +368,8 @@ it('id references inside a shadow root resolve in that shadow root', () => {
     <span id="fruit-label">Fruit</span>
     <input role="combobox" aria-labelledby="fruit-label" aria-expanded="true" aria-controls="fruits">
     <div role="listbox" id="fruits"><div role="option" aria-selected="false">Apple</div></div>`;
-  const input = shadow.querySelector('input')!;
-  const list = shadow.querySelector('[role=listbox]')!;
+  const input = query(shadow, 'input', HTMLInputElement);
+  const list = query(shadow, '[role=listbox]', Element);
   expect(danglingReferences(input)).toEqual([]);
   expect(popupOf(input, ['listbox'])).toBe(list);
   expect(triggerOf(list)).toBe(input);
@@ -531,7 +534,7 @@ it('a hand-made checkbox group passes with a hidden native input beside its chec
     <button role="checkbox" aria-checked="true" aria-label="Cheese"></button>
     <input type="checkbox" checked aria-hidden="true" tabindex="-1">
   </div>`;
-  const cheese = group.querySelector('button')!;
+  const cheese = query(group, 'button', HTMLButtonElement);
   cheese.addEventListener('click', () =>
     cheese.setAttribute('aria-checked', String(cheese.getAttribute('aria-checked') !== 'true')),
   );
@@ -549,7 +552,7 @@ it('the open list of a select, which its trigger owns', async () => {
       <div role="option" aria-selected="false" tabindex="-1">Avocado</div>
     </div>
   </div>`);
-  const list = root.querySelector<HTMLElement>('[role=listbox]')!;
+  const list = query(root, '[role=listbox]', HTMLElement);
   rove(list, '[role=option]');
   await checkPattern(list, 'listbox');
   expect(list.querySelector('[aria-selected=true]')?.textContent).toBe('Apricot');
@@ -582,7 +585,7 @@ it('read-only controls, which take focus and keep their state', async () => {
 
 // Tab wraps by hand inside `#box`, the way a dialog keeps focus inside, from its first button.
 function trapTab(root: HTMLElement) {
-  const box = root.querySelector<HTMLElement>('#box')!;
+  const box = query(root, '#box', HTMLElement);
   box.addEventListener('keydown', event => {
     if (event.key !== 'Tab') {
       return;
@@ -591,13 +594,13 @@ function trapTab(root: HTMLElement) {
     const stops = [...box.querySelectorAll('button')];
     const next =
       stops[
-        (stops.indexOf(document.activeElement as HTMLButtonElement) +
+        (stops.findIndex(stop => stop === document.activeElement) +
           (event.shiftKey ? stops.length - 1 : 1)) %
           stops.length
       ];
     next?.focus();
   });
-  root.querySelector<HTMLElement>('#one')!.focus();
+  query(root, '#one', HTMLElement).focus();
   return root;
 }
 
@@ -608,8 +611,8 @@ it('a hand-made dialog that keeps Tab inside and leaves the page usable passes w
     <aside inert>A closed panel</aside>
     <div id="box" role="dialog" aria-label="Box"><button id="one">One</button><button id="two">Two</button></div>
   </div>`);
-  const box = root.querySelector<HTMLElement>('#box')!;
-  const opener = root.querySelector<HTMLElement>('#opener')!;
+  const box = query(root, '#box', HTMLElement);
+  const opener = query(root, '#opener', HTMLElement);
   box.addEventListener('keydown', event => {
     if (isComposing(event)) return;
     if (event.key === 'Escape') {
@@ -621,7 +624,7 @@ it('a hand-made dialog that keeps Tab inside and leaves the page usable passes w
   opener.addEventListener('click', () => {
     box.hidden = false;
     opener.setAttribute('aria-expanded', 'true');
-    root.querySelector<HTMLElement>('#one')!.focus();
+    query(root, '#one', HTMLElement).focus();
   });
   await checkPattern(trapTab(root), 'dialog');
 });
@@ -635,14 +638,14 @@ it('a dialog with no trigger that leaves the page beside it usable passes withou
       <button>After</button>
     </main>
   </div>`);
-  const box = root.querySelector<HTMLElement>('#box')!;
+  const box = query(root, '#box', HTMLElement);
   box.addEventListener('keydown', event => {
     if (isComposing(event)) return;
     if (event.key === 'Escape') {
       box.hidden = true;
     }
   });
-  root.querySelector<HTMLElement>('#one')!.focus();
+  query(root, '#one', HTMLElement).focus();
   await checkPattern(root, 'dialog');
 });
 
@@ -705,7 +708,7 @@ describe('broken markup fails', () => {
     const root = render(`<div>
       <div role="dialog" aria-modal="true" aria-label="Box"><button id="one">One</button><button id="two">Two</button></div>
     </div>`);
-    const box = root.querySelector<HTMLElement>('[role=dialog]')!;
+    const box = query(root, '[role=dialog]', HTMLElement);
     box.addEventListener('keydown', event => {
       if (isComposing(event)) return;
       if (event.key === 'Tab') {
@@ -715,7 +718,7 @@ describe('broken markup fails', () => {
         box.hidden = true;
       }
     });
-    root.querySelector<HTMLElement>('#one')!.focus();
+    query(root, '#one', HTMLElement).focus();
     const error = await checkPattern(root, 'dialog').catch((caught: Error) => caught);
     expect(String(error)).toContain(
       'checkPattern found 2 problems with the dialog pattern:\n- div[role=dialog]: Tab keeps focus on button#one',
@@ -745,11 +748,11 @@ describe('broken markup fails', () => {
         <h3><button type="button" aria-expanded="false" aria-controls="panel"></button></h3>
         <div id="panel" hidden>Ships in a day.</div>
       </div>`);
-    const button = root.querySelector('button')!;
+    const button = query(root, 'button', HTMLButtonElement);
     button.addEventListener('click', () => {
       const expanded = button.getAttribute('aria-expanded') === 'true';
       button.setAttribute('aria-expanded', String(!expanded));
-      root.querySelector<HTMLElement>('#panel')!.hidden = expanded;
+      query(root, '#panel', HTMLElement).hidden = expanded;
     });
     await expect(checkPattern(root, 'accordion')).rejects.toThrow(
       'checkPattern found 1 problem with the accordion pattern:\n- button: has no accessible name',
@@ -766,7 +769,7 @@ describe('broken markup fails', () => {
         <div role="tabpanel" id="panel-a" aria-labelledby="tab-a">Account panel</div>
         <div role="tabpanel" id="panel-b" aria-labelledby="tab-b" hidden>Password panel</div>
       </div>`);
-    rove(root.querySelector('[role=tablist]')!, '[role=tab]', {
+    rove(query(root, '[role=tablist]', HTMLElement), '[role=tab]', {
       next: 'ArrowRight',
       previous: 'ArrowLeft',
       onMove: selectOnly('[role=tab]'),
@@ -796,7 +799,7 @@ describe('broken markup fails', () => {
         <button type="button" aria-expanded="true" aria-controls="details">Details</button>
         <div id="detail">More about it.</div>
       </div>`);
-    const button = root.querySelector('button')!;
+    const button = query(root, 'button', HTMLButtonElement);
     button.addEventListener('click', () =>
       button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true')),
     );
@@ -898,7 +901,7 @@ describe('broken markup fails', () => {
         </div>
         <div role="tabpanel" id="panel" aria-labelledby="tab-a">Panel</div>
       </div>`);
-    rove(root.querySelector('[role=tablist]')!, '[role=tab]', {
+    rove(query(root, '[role=tablist]', HTMLElement), '[role=tab]', {
       next: 'ArrowRight',
       previous: 'ArrowLeft',
     });
@@ -916,7 +919,7 @@ describe('broken markup fails', () => {
       </div>`);
     root.addEventListener('keydown', event => {
       if (event.key.startsWith('Arrow')) {
-        (event.target as HTMLElement).remove();
+        ofType(event.target, Element, 'the target').remove();
       }
     });
     await expect(checkPattern(root, 'radio-group')).rejects.toThrow(
@@ -938,10 +941,14 @@ describe('broken markup fails', () => {
   });
 
   it("a pattern it doesn't support yet says which it does", async () => {
-    await expect(
-      // @ts-expect-error A feed isn't a pattern it checks yet, which its type says too.
-      checkPattern(render(`<div role="feed"></div>`), 'feed'),
-    ).rejects.toThrow(
+    // A feed isn't a pattern it checks yet, which its type says too; a JS caller can still pass it.
+    const feedIsAPattern: Assignable<'feed', Pattern> = false;
+    expect(feedIsAPattern).toBe(false);
+    const checked: unknown = Reflect.apply(checkPattern, undefined, [
+      render(`<div role="feed"></div>`),
+      'feed',
+    ]);
+    await expect(checked).rejects.toThrow(
       'checkPattern doesn\'t support "feed" yet. It supports listbox, menu, menubar, tabs, radio-group',
     );
   });
@@ -955,7 +962,7 @@ function popover() {
     <button id="opener" aria-haspopup="dialog" aria-expanded="false" aria-controls="box">Open</button>
     <button id="after">After</button>
   </div>`);
-  const opener = root.querySelector<HTMLElement>('#opener')!;
+  const opener = query(root, '#opener', HTMLElement);
   const box = render(`<div id="box" role="dialog" aria-label="Box"><button>One</button></div>`);
   const show = (open: boolean) => {
     if (open) {
@@ -969,7 +976,7 @@ function popover() {
     if (isComposing(event)) return;
     if (event.key === 'Enter') {
       show(true);
-      box.querySelector('button')!.focus();
+      query(box, 'button', HTMLButtonElement).focus();
     }
   });
   box.addEventListener('keydown', event => {
@@ -980,7 +987,7 @@ function popover() {
     }
   });
   box.addEventListener('focusout', event => {
-    if (!box.contains(event.relatedTarget as Node | null)) {
+    if (!(event.relatedTarget instanceof Node && box.contains(event.relatedTarget))) {
       show(false);
     }
   });
@@ -1000,7 +1007,7 @@ it('a non-modal popover that closes when Tab leaves it passes the dialog pattern
 // open, named by the trigger's aria-describedby, and gone on Escape.
 function tooltip({ describedby = true, content = 'Copies the link' } = {}) {
   const root = render(`<div><button type="button" id="copy">Copy</button></div>`);
-  const trigger = root.querySelector('button')!;
+  const trigger = query(root, 'button', HTMLButtonElement);
   const tip = document.createElement('div');
   tip.id = 'tip';
   tip.setAttribute('role', 'tooltip');
@@ -1034,7 +1041,7 @@ describe('tooltip', () => {
   it('reports a tooltip with no id, one that holds focusable elements, and an Escape that keeps it', async () => {
     const root = render(`<div><button type="button" aria-describedby="x">Copy</button></div>`);
     const tip = render(`<div role="tooltip">Copied <a href="/undo">Undo</a></div>`);
-    root.querySelector('button')!.focus();
+    query(root, 'button', HTMLButtonElement).focus();
     const problems = await patternProblems(root, 'tooltip', { exempt: ['points at "x"'] });
     expect(problems).toEqual([
       'div[role=tooltip]: has no id, so no aria-describedby can name it (APG tooltip).',
@@ -1144,7 +1151,7 @@ it('STRICTER_THAN_APG drops the problems the APG does not require', async () => 
       <div role="tabpanel" id="panel-a" aria-labelledby="tab-a">Account panel</div>
       <div role="tabpanel" id="panel-b" aria-labelledby="tab-b" hidden>Password panel</div>
     </div>`);
-  rove(tablist.querySelector('[role=tablist]')!, '[role=tab]', {
+  rove(query(tablist, '[role=tablist]', HTMLElement), '[role=tab]', {
     next: 'ArrowRight',
     previous: 'ArrowLeft',
     onMove: selectOnly('[role=tab]'),
@@ -1159,7 +1166,7 @@ it('STRICTER_THAN_APG drops the problems the APG does not require', async () => 
     <main inert><p>The page</p></main>
     <div id="box" role="dialog" aria-label="Box"><button id="one">One</button><button id="two">Two</button></div>
   </div>`);
-  const box = dialog.querySelector<HTMLElement>('#box')!;
+  const box = query(dialog, '#box', HTMLElement);
   // The page beside it is inert, so the dialog is modal; Tab wraps by hand and Escape closes it.
   box.addEventListener('keydown', event => {
     if (isComposing(event)) return;
@@ -1173,13 +1180,13 @@ it('STRICTER_THAN_APG drops the problems the APG does not require', async () => 
     const stops = [...box.querySelectorAll('button')];
     const next =
       stops[
-        (stops.indexOf(document.activeElement as HTMLButtonElement) +
+        (stops.findIndex(stop => stop === document.activeElement) +
           (event.shiftKey ? stops.length - 1 : 1)) %
           stops.length
       ];
     next?.focus();
   });
-  dialog.querySelector<HTMLElement>('#one')!.focus();
+  query(dialog, '#one', HTMLElement).focus();
   expect(await patternProblems(dialog, 'dialog')).toContainEqual(
     expect.stringContaining('has no aria-modal="true"'),
   );
@@ -1231,8 +1238,8 @@ it('Escape is checked after what it schedules, like a close and focus return a f
     <button id="opener" aria-haspopup="dialog" aria-expanded="true" aria-controls="box">Open</button>
     <div id="box" role="dialog" aria-modal="true" aria-label="Box"><button id="one">One</button></div>
   </div>`);
-  const opener = root.querySelector<HTMLElement>('#opener')!;
-  const box = root.querySelector<HTMLElement>('#box')!;
+  const opener = query(root, '#opener', HTMLElement);
+  const box = query(root, '#box', HTMLElement);
   // Tab stays on the one button, the way a modal dialog keeps focus inside.
   box.addEventListener('keydown', event => {
     if (isComposing(event)) return;
@@ -1247,7 +1254,7 @@ it('Escape is checked after what it schedules, like a close and focus return a f
       });
     }
   });
-  root.querySelector<HTMLElement>('#one')!.focus();
+  query(root, '#one', HTMLElement).focus();
   const problems = await patternProblems(root, 'dialog');
   expect(problems.filter(problem => /Escape|fell to the body/.test(problem))).toEqual([]);
   expect(box.hidden).toBe(true);
@@ -1258,7 +1265,11 @@ it('Escape is checked after what it schedules, like a close and focus return a f
 function spinbuttonFixture({
   valueNow = true,
   stepperTabIndex = '-1',
-  dead = [] as string[],
+  dead = [],
+}: {
+  valueNow?: boolean;
+  stepperTabIndex?: string;
+  dead?: string[];
 } = {}) {
   const root = render(`<div>
     <label for="qty">Quantity</label>
@@ -1266,7 +1277,7 @@ function spinbuttonFixture({
     <button type="button" tabindex="${stepperTabIndex}" aria-label="increment value" aria-controls="qty">+</button>
     <button type="button" tabindex="${stepperTabIndex}" aria-label="decrease value" aria-controls="qty">-</button>
   </div>`);
-  const input = root.querySelector<HTMLInputElement>('#qty')!;
+  const input = query(root, '#qty', HTMLInputElement);
   const show = (value: number) => {
     input.value = String(value);
     if (valueNow) {
@@ -1368,7 +1379,7 @@ it('checkPattern spinbutton flags a root with no spinbutton', async () => {
 // to them, and Enter collapses it and puts it back.
 function splitter(markup: string) {
   const root = render(markup);
-  const thumb = root.querySelector<HTMLElement>('[role=separator]')!;
+  const thumb = query(root, '[role=separator]', HTMLElement);
   let restore = 0;
   thumb.addEventListener('keydown', event => {
     if (isComposing(event)) return;
@@ -1403,7 +1414,7 @@ describe('window-splitter', () => {
   it('a hand-made splitter passes and is left where it was', async () => {
     const root = splitter(good);
     expect(await patternProblems(root, 'window-splitter')).toEqual([]);
-    expect(root.querySelector('[role=separator]')!.getAttribute('aria-valuenow')).toBe('40');
+    expect(query(root, '[role=separator]', Element).getAttribute('aria-valuenow')).toBe('40');
   });
 
   it('a splitter at its maximum passes', async () => {
@@ -1427,12 +1438,12 @@ describe('window-splitter', () => {
     );
     document.body.replaceChildren();
     const root = splitter(good);
-    root.querySelector('[role=separator]')!.addEventListener(
+    query(root, '[role=separator]', Element).addEventListener(
       'keydown',
       event => {
-        if ((event as KeyboardEvent).key !== 'End') return;
+        if (!(event instanceof KeyboardEvent) || event.key !== 'End') return;
         event.stopImmediatePropagation();
-        (event.target as Element).setAttribute('aria-valuenow', '90');
+        ofType(event.target, Element, 'the target').setAttribute('aria-valuenow', '90');
       },
       { capture: true },
     );
@@ -1455,12 +1466,12 @@ function grid(markup: string) {
   const root = render(markup);
   const rows = () =>
     [...root.querySelectorAll('[role=row]')].map(row => [
-      ...row.querySelectorAll<HTMLElement>('[role=gridcell], [role=columnheader]'),
+      ...queryAll(row, '[role=gridcell], [role=columnheader]', HTMLElement),
     ]);
   root.addEventListener('keydown', event => {
     const all = rows();
-    const r = all.findIndex(row => row.includes(document.activeElement as HTMLElement));
-    const c = all[r]!.indexOf(document.activeElement as HTMLElement);
+    const r = all.findIndex(row => row.some(cell => cell === document.activeElement));
+    const c = defined(all[r], 'the focused row').findIndex(cell => cell === document.activeElement);
     const last = all.length - 1;
     const ctrl = event.ctrlKey;
     const moves: Record<string, [number, number]> = {
@@ -1469,7 +1480,9 @@ function grid(markup: string) {
       ArrowDown: [r + 1, c],
       ArrowUp: [r - 1, c],
       Home: ctrl ? [0, 0] : [r, 0],
-      End: ctrl ? [last, all[last]!.length - 1] : [r, all[r]!.length - 1],
+      End: ctrl
+        ? [last, defined(all[last], 'the last row').length - 1]
+        : [r, defined(all[r], 'the focused row').length - 1],
     };
     const move = moves[event.key];
     if (!move) return;
@@ -1505,7 +1518,7 @@ describe('grid', () => {
   it('a hand-made grid passes and keeps its tab stop', async () => {
     const root = grid(gridMarkup);
     expect(await patternProblems(root, 'grid')).toEqual([]);
-    expect(root.querySelector('[tabindex="0"]')!.textContent).toBe('Name');
+    expect(query(root, '[tabindex="0"]', Element).textContent).toBe('Name');
   });
 
   it('a grid entered on a middle cell passes', async () => {

@@ -54,7 +54,11 @@ const density = definePrimitive({
       role: 'radiogroup',
       on: {
         focusout: (event, { el, api }) => {
-          if (api.preview.dragging() || el.contains(event.relatedTarget as Node | null)) return;
+          if (
+            api.preview.dragging() ||
+            (event.relatedTarget instanceof Node && el.contains(event.relatedTarget))
+          )
+            return;
           api.preview.clear({ reason: 'focus-out', event });
         },
       },

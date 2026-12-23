@@ -47,12 +47,13 @@ it('leaves out a `once` listener that fired, and still calls it', () => {
 });
 
 it('takes `null` options, as the DOM does', () => {
-  // The DOM's types leave `null` out.
-  const none = null as unknown as undefined;
-  expect(during(() => document.addEventListener('keydown', noop, none))).toEqual([
-    'document keydown: +1',
-  ]);
-  document.removeEventListener('keydown', noop, none);
+  // The DOM's types leave `null` out, so it's passed as an untyped caller would.
+  expect(
+    during(() => {
+      Reflect.apply(document.addEventListener, document, ['keydown', noop, null]);
+    }),
+  ).toEqual(['document keydown: +1']);
+  Reflect.apply(document.removeEventListener, document, ['keydown', noop, null]);
   expect(track.read().listeners).toEqual({});
 });
 
@@ -117,8 +118,18 @@ it('reports an observer until it disconnects or has nothing left to observe', ()
 
 it('follows a ResizeObserver through unobserve', () => {
   const native = globalThis.ResizeObserver;
-  globalThis.ResizeObserver = class {} as unknown as typeof ResizeObserver;
-  Object.assign(ResizeObserver.prototype, { observe: noop, unobserve: noop, disconnect: noop });
+  // On the prototype, where trackLeaks wraps them; they do nothing.
+  globalThis.ResizeObserver = class implements ResizeObserver {
+    observe() {
+      noop();
+    }
+    unobserve() {
+      noop();
+    }
+    disconnect() {
+      noop();
+    }
+  };
   const own = trackLeaks();
   const observer = new ResizeObserver(noop);
   observer.observe(document.body);

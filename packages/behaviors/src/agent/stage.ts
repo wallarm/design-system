@@ -33,11 +33,9 @@ async function stageChanges(
   agent: Agent,
   changes: readonly StagedChange[],
 ): Promise<{ applied: readonly Applied[]; revert(): Promise<Applied[]> }> {
-  const onPage = (list: unknown) =>
+  const onPage = (list: AgentComponent[] | Awaited<ReturnType<Agent['query']>>) =>
     Array.isArray(list)
-      ? (list as AgentComponent[]).filter(
-          c => !c.offPage && c.component !== 'more' && c.component !== 'closed',
-        )
+      ? list.filter(c => !c.offPage && c.component !== 'more' && c.component !== 'closed')
       : [];
   const components = onPage(agent.snapshot());
   // A long page's snapshot stops at its limit, so a control past it is looked up by ref, then name.
