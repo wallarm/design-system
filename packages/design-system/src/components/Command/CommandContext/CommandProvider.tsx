@@ -1,13 +1,6 @@
-import {
-  useLayoutEffect,
-  type FC,
-  type ReactNode,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../../hooks/useSyncRef';
 import { CommandContext } from './CommandContext';
 import type { CommandContextValue } from './types';
 
@@ -30,23 +23,18 @@ export const CommandProvider: FC<CommandProviderProps> = ({
   const listRef = useRef<HTMLDivElement>(null);
 
   const onQueryChangeRef = useRef(onQueryChange);
-  useLayoutEffect(() => {
-    onQueryChangeRef.current = onQueryChange;
-  });
+  useSyncRef(onQueryChangeRef, onQueryChange);
 
   const onCloseRef = useRef(onClose);
-  useLayoutEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  useSyncRef(onCloseRef, onClose);
 
-  const [previousOpen, setPreviousOpen] = useState(open);
-  if (open !== previousOpen) {
-    setPreviousOpen(open);
+  useEffect(() => {
     if (open) {
+      // oxlint-disable-next-line react/set-state-in-effect -- reset the query and highlight each time the palette opens.
       setQueryState('');
       setActiveIndex(0);
     }
-  }
+  }, [open]);
 
   const setQuery = useCallback((value: string) => {
     setQueryState(value);

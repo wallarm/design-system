@@ -10,6 +10,7 @@ import {
 import { calculateVisibleCount } from './useOverflowItems.helpers';
 import { observeOverflowResize } from './useOverflowItems.observer';
 import { scheduleOverflowMeasurement, type WritePhase } from './useOverflowItems.scheduler';
+import { useSyncRef } from './useSyncRef';
 
 export interface UseOverflowItemsOptions<T> {
   /**
@@ -81,9 +82,7 @@ export function useOverflowItems<T>({
 
   // Lets a stable `recompute` reach the current items' cache entry.
   const itemsRef = useRef(items);
-  useLayoutEffect(() => {
-    itemsRef.current = items;
-  });
+  useSyncRef(itemsRef, items);
 
   // Hidden measurement layer: a ref per item + a ref for the '+N' indicator.
   const measurementRefs = useRef<(HTMLElement | null)[]>([]);
@@ -170,9 +169,7 @@ export function useOverflowItems<T>({
   // Latest-ref so the observer reaches `measure` without re-subscribing on
   // every items change.
   const measureRef = useRef(measure);
-  useLayoutEffect(() => {
-    measureRef.current = measure;
-  });
+  useSyncRef(measureRef, measure);
 
   // Read→write recompute for resize ticks and cached items.
   const recomputeRead = useCallback((): WritePhase => {

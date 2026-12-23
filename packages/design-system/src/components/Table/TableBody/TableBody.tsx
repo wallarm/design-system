@@ -1,4 +1,4 @@
-import { useLayoutEffect, type FC } from 'react';
+import { type FC, useLayoutEffect } from 'react';
 
 import { useTestId } from '../../../utils/testId';
 import { TABLE_PREPEND_SKELETON_ROWS } from '../lib';

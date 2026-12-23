@@ -1,5 +1,6 @@
-import { useLayoutEffect, type RefObject, useCallback, useRef, useState } from 'react';
+import { type RefObject, useCallback, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../../../hooks/useSyncRef';
 import {
   type AnchorBounds,
   MENU_BASE_GUTTER,
@@ -64,9 +65,7 @@ export const useMenuPositioning = ({
   // it across repositions — closures of reactive state would go stale.
   // Read everything dynamic through this ref so the function stays stable.
   const anchorStateRef = useRef({ editingEl, isBuilding, chipsCount });
-  useLayoutEffect(() => {
-    anchorStateRef.current = { editingEl, isBuilding, chipsCount };
-  });
+  useSyncRef(anchorStateRef, { editingEl, isBuilding, chipsCount });
   // Publish the committed anchor before the resize notification reads it.
   useFloatingRecomputeOn(chipsCount, isMenuOpen);
 

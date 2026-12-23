@@ -1,15 +1,8 @@
-import {
-  useLayoutEffect,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CheckboxCheckedState } from '@ark-ui/react/checkbox';
 
+import { useSyncRef } from '../../../../hooks/useSyncRef';
 import { collapseValueOptions, collectLeaves } from '../../lib';
 import type { ValueMenuRow, ValueMenuSection } from '../../lib/buildValueMenuSections';
 import type { FieldValueOption, FilterInputDropdownItem } from '../../types';
@@ -72,9 +65,7 @@ export const useNestedValueMenuState = ({
 }: UseNestedValueMenuStateOptions) => {
   const [checkedValues, setCheckedValues] = useState<ConditionValue[]>(initialValues);
   const checkedValuesRef = useRef(checkedValues);
-  useLayoutEffect(() => {
-    checkedValuesRef.current = checkedValues;
-  });
+  useSyncRef(checkedValuesRef, checkedValues);
 
   const [openParentId, setOpenParentId] = useState<string | null>(null);
 
@@ -100,9 +91,7 @@ export const useNestedValueMenuState = ({
 
   const topRows = useMemo(() => sections.flatMap(section => section.rows), [sections]);
   const topRowsRef = useRef(topRows);
-  useLayoutEffect(() => {
-    topRowsRef.current = topRows;
-  });
+  useSyncRef(topRowsRef, topRows);
 
   const openParentRow = useMemo(
     () => topRows.find(row => row.id === openParentId && row.isGroup && !row.isSelectAll),
@@ -143,9 +132,7 @@ export const useNestedValueMenuState = ({
 
   // ---- commit plumbing (mirrors flat useValueMenuState) ---------------------
   const onCommitRef = useRef(onCommit);
-  useLayoutEffect(() => {
-    onCommitRef.current = onCommit;
-  });
+  useSyncRef(onCommitRef, onCommit);
   const committingRef = useRef(false);
 
   const commitChecked = useCallback((): boolean => {
@@ -292,9 +279,7 @@ export const useNestedValueMenuState = ({
     inputRef,
     menuRef,
   });
-  useLayoutEffect(() => {
-    topHighlightRef.current = top.highlightedValue;
-  });
+  useSyncRef(topHighlightRef, top.highlightedValue);
 
   // ---- submenu keyboard nav -------------------------------------------------
   const submenuNavItems: FilterInputDropdownItem[] = useMemo(() => {

@@ -1,5 +1,4 @@
 import {
-  useLayoutEffect,
   type HTMLAttributes,
   type ReactNode,
   useEffect,
@@ -12,6 +11,7 @@ import {
 import * as cascadeSelect from '@zag-js/cascade-select';
 import { normalizeProps, useMachine } from '@zag-js/react';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { FilterCascadeContext, type FilterCascadeContextValue } from './FilterCascadeContext';
@@ -157,9 +157,7 @@ export const FilterCascade = <T,>({
     loadChildren(node.data, node.path).then(set, (error: unknown) => set({ error }));
   };
   const loadRef = useRef(load);
-  useLayoutEffect(() => {
-    loadRef.current = load;
-  });
+  useSyncRef(loadRef, load);
 
   // A picked path that runs through lazy levels loads them, so the trigger can name every segment.
   useEffect(() => {

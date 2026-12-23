@@ -1,5 +1,4 @@
 import {
-  useLayoutEffect,
   type ComponentPropsWithoutRef,
   type DragEvent,
   type FC,
@@ -22,6 +21,7 @@ import {
   useFileUpload,
 } from '@ark-ui/react/file-upload';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider, useTestId } from '../../utils/testId';
 import { fileUploadVariants } from './classes';
@@ -226,9 +226,7 @@ export const FileUpload: FC<FileUploadProps> = ({
     onFileAccept: handleAccept,
     onFileReject: handleReject,
   });
-  useLayoutEffect(() => {
-    apiRef.current = api;
-  });
+  useSyncRef(apiRef, api);
 
   // zag writes the hidden input only when the list changes (its tracker skips the first run),
   // so files held from mount (`defaultValue` / `value`) would never be submitted with the form.

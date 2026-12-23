@@ -1,5 +1,6 @@
-import { useLayoutEffect, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../../../hooks/useSyncRef';
 import type { FilterInputDropdownItem } from '../../types';
 
 interface UseKeyboardNavOptions {
@@ -66,11 +67,9 @@ export const useKeyboardNav = ({
   const activeIndexRef = useRef(-1);
 
   const pendingIdsRef = useRef(pendingIds);
-  useLayoutEffect(() => {
-    pendingIdsRef.current = pendingIds;
-  });
+  useSyncRef(pendingIdsRef, pendingIds);
 
-  const stateRef = useRef({
+  const state = {
     items,
     onSelect,
     onClose,
@@ -80,20 +79,9 @@ export const useKeyboardNav = ({
     arrowRightSelectsActive,
     inputRef,
     menuRef,
-  });
-  useLayoutEffect(() => {
-    stateRef.current = {
-      items,
-      onSelect,
-      onClose,
-      onArrowRight,
-      onArrowLeft,
-      onPendingCommit,
-      arrowRightSelectsActive,
-      inputRef,
-      menuRef,
-    };
-  });
+  };
+  const stateRef = useRef(state);
+  useSyncRef(stateRef, state);
 
   const prevOpenRef = useRef(open);
   const prevItemsLenRef = useRef(items.length);

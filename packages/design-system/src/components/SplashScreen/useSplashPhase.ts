@@ -1,5 +1,6 @@
-import { useLayoutEffect, type TransitionEvent, useEffect, useRef, useState } from 'react';
+import { type TransitionEvent, useEffect, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import type { PhaseType, SplashScreenShrinkTarget } from './types';
 
 const doubleRaf = (callback: () => void): (() => void) => {
@@ -19,9 +20,7 @@ export const useSplashPhase = (
   onPhaseChange?: (phase: PhaseType) => void,
 ) => {
   const shrinkTargetRef = useRef(shrinkTarget);
-  useLayoutEffect(() => {
-    shrinkTargetRef.current = shrinkTarget;
-  });
+  useSyncRef(shrinkTargetRef, shrinkTarget);
 
   const [phase, setPhase] = useState<PhaseType>(() =>
     visible ? 'enter-start' : shrinkTarget ? 'settled' : 'exited',

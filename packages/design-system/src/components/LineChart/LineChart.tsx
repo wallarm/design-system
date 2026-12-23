@@ -1,5 +1,4 @@
 import {
-  useLayoutEffect,
   type HTMLAttributes,
   type ReactElement,
   type Ref,
@@ -12,6 +11,7 @@ import {
 
 import type { SyncMethod } from 'recharts/types/synchronisation/types';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
 import { type TestableProps, TestIdProvider } from '../../utils/testId';
 import { lineChartRootClasses } from './classes';
@@ -137,9 +137,7 @@ export function LineChart<T extends LineChartDatum = LineChartDatum>({
   // `onZoomChange` invalidates `dataValue` and re-renders every context
   // consumer on each parent render.
   const onZoomChangeRef = useRef(onZoomChange);
-  useLayoutEffect(() => {
-    onZoomChangeRef.current = onZoomChange;
-  });
+  useSyncRef(onZoomChangeRef, onZoomChange);
   const emitZoom = useCallback((range: LineChartZoomRange | null) => {
     onZoomChangeRef.current?.(range);
   }, []);

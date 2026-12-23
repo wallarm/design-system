@@ -1,5 +1,6 @@
-import { useLayoutEffect, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../../../hooks/useSyncRef';
 import type { Condition, ExprNode, FieldMetadata } from '../../types';
 import { clearDragAttributes, hasDragSelection } from './lib';
 import { useDragSelection } from './useDragSelection';
@@ -48,10 +49,8 @@ export const useFilterInputSelection = ({
   const dismissPasteError = useCallback(() => setPasteError(null), []);
 
   // Clear chip selection when clicking outside the filter input.
-  const allSelectedRef = useRef(false);
-  useLayoutEffect(() => {
-    allSelectedRef.current = allSelected;
-  });
+  const allSelectedRef = useRef(allSelected);
+  useSyncRef(allSelectedRef, allSelected);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

@@ -1,5 +1,4 @@
 import {
-  useLayoutEffect,
   type FC,
   type FocusEvent,
   type HTMLAttributes,
@@ -12,6 +11,7 @@ import {
   useRef,
 } from 'react';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import { cn } from '../../utils/cn';
 import { useTestId } from '../../utils/testId';
 import { InlineEditActions } from './InlineEditActions';
@@ -87,9 +87,7 @@ export const InlineEditControl: FC<InlineEditControlProps> = ({
   // Capture selectOnFocus in a ref so the mount-only effect reads the value at mount time
   // without needing it in the dependency array.
   const selectOnFocusRef = useRef(selectOnFocus);
-  useLayoutEffect(() => {
-    selectOnFocusRef.current = selectOnFocus;
-  });
+  useSyncRef(selectOnFocusRef, selectOnFocus);
 
   // Focus the first focusable descendant each time editing begins — unless
   // it controls an already-open listbox (see findOpenListbox above), which

@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 
 import { describe, expect, it, rs } from '@rstest/core';
 import { act, renderHook } from '@testing-library/react';

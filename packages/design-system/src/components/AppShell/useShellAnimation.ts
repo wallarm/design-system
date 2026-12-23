@@ -1,13 +1,6 @@
-import {
-  useLayoutEffect,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useSyncRef } from '../../hooks/useSyncRef';
 import type { AppShellExpandFrom } from './AppShell';
 import { EXPAND_BORDER_MS, EXPAND_MS, HERO_EASE, SKELETON_DELAY } from './constants';
 
@@ -66,9 +59,7 @@ export function useShellAnimation(
 ) {
   const { reveal, expandFrom, onRevealed, appearedProp } = options;
   const onRevealedRef = useRef(onRevealed);
-  useLayoutEffect(() => {
-    onRevealedRef.current = onRevealed;
-  });
+  useSyncRef(onRevealedRef, onRevealed);
 
   const hasAnimation = Boolean(expandFrom || reveal);
   const [phase, setPhase] = useState<RevealPhase>(hasAnimation ? 'initial' : 'done');

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { useControlled } from '../../../hooks';
+import { useSyncRef } from '../../../hooks/useSyncRef';
 import type { LineChartSeries } from '../LineChartContext';
 
 interface UseLineChartActiveKeyResult {
@@ -64,17 +65,13 @@ export const useLineChartActiveKey = ({
   // with the same value frame after frame (useState bails out, callbacks don't).
   // Refs are synced after commit so parent-driven external resets flow through.
   const lastActiveKeyRef = useRef<string | null | undefined>(undefined);
-  useLayoutEffect(() => {
-    lastActiveKeyRef.current = activeKey;
-  });
+  useSyncRef(lastActiveKeyRef, activeKey);
   // Consumer callback held behind a ref so `setActiveKey` stays referentially
   // stable. Without this, an inline `onActiveKeyChange` from the caller
   // invalidates `setActiveKey`, which cascades into `LineChartDataContext`
   // and re-renders every chart consumer on every parent render.
   const onActiveKeyChangeRef = useRef(onActiveKeyChange);
-  useLayoutEffect(() => {
-    onActiveKeyChangeRef.current = onActiveKeyChange;
-  });
+  useSyncRef(onActiveKeyChangeRef, onActiveKeyChange);
   const setActiveKey = useCallback(
     (key: string | null) => {
       if (lastActiveKeyRef.current === key) return;
